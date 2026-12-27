@@ -300,7 +300,7 @@ export function SeamPage(props: Props) {
     <div data-region="seam">
       <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} part={phone ? LOW_BUS : undefined} />}>
         {!phone && <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>{WAY.seam}</h1>}
-        <p style={{ margin: 0 }}>{MENTOR}{props.model.obs?.act === 1 && <><br />{FIRST_RIDE}</>}</p>
+        <p style={{ margin: 0 }}>{MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}</p>
         {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />You sleep: +{page.mends} patience</span>}
       </Told>
       <Bar {...props} />

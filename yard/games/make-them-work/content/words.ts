@@ -61,7 +61,7 @@ const POSTS = [
 ] as const;
 /** The post of the last who signed. Where a run begins in the list is a matter of who signed first in it. */
 export const postOf = (signed: readonly string[]): string => POSTS[([...(signed[0] ?? "")].reduce((n, c) => n + c.charCodeAt(0), 0) + signed.length) % POSTS.length]!;
-/** What she says as he gets on for the first time. */
+/** What she says as he gets on for the first time, unless he has found something for his feet. */
 export const FIRST_RIDE = `${PARTNER}: "You're in slippers."`;
 export const MENTOR = "\"You have to meet my mentor. I'll make an intro.\"";
 /**
