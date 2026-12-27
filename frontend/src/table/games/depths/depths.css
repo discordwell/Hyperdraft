@@ -20,7 +20,7 @@
 .t-play[data-holding] .dp-depth:is([data-can], [data-poor]) .dp-depth-name { opacity: .75; }
 .t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; }
 .dp-mark { position: absolute; width: 34px; height: 54px; margin: -28px 0 0 -6px; }
-.dp-step { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(rgb(12 34 42 / .8), rgb(12 34 42 / 0) 70%); animation: t-in .15s; }
+.dp-step { position: absolute; z-index: 7; /* over the boats: one stood on the held boat itself, whose hull took the tap and was put back (2026-12-27) */ width: 74px; height: 74px; margin: -37px 0 0 -37px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(rgb(12 34 42 / .8), rgb(12 34 42 / 0) 70%); animation: t-in .15s; }
 .dp-step svg { width: 38px; fill: none; stroke: var(--dp-salt); stroke-width: 5; }
 .dp-step[data-down] svg:first-child { transform: scaleY(-1); }
 .dp-step .dp-again { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 74px; height: 74px; stroke-width: 4; } .dp-step .dp-again circle:not(:last-child) { display: none; } .dp-step .dp-again circle:last-child { stroke-width: 4; opacity: 1; } /* the arrow is in its middle */
@@ -59,6 +59,8 @@
 .dp-plate[data-is=hull][data-then] b { color: #8e2715; }
 .dp-plate[data-maybe] b { color: #ffb39a; }
 .dp-plate[data-maybe] svg { height: .8em; width: auto; }
+.dp-hits .dp-plate[data-maybe] b { font-size: calc(var(--s) * .56); white-space: nowrap; } /* "4–5" broke in two and ran out of its frame (2026-12-27) */
+.dp[data-looks] :is([data-their-hand] .t-then, .dp-boat:not([data-dark]) .t-fate) { display: none; } /* a shape may be one that lets them draw: a "?" over their hand said that to nobody, and hid the number (2026-12-27); and on one that is found there is no question any more */
 .dp-price { display: inline-flex; align-items: center; gap: calc(var(--s) * .08); }
 .dp-eye { height: calc(var(--s) * .6); width: auto; filter: drop-shadow(0 1px 3px rgb(2 8 12 / .8)); }
 .dp-eye[data-then] { height: calc(var(--s) * .86); animation: t-in .15s; }
@@ -233,6 +235,7 @@
 .dp-face[data-size=large] .dp-face-price { left: 2cqw; top: 2cqw; }
 .dp-face[data-size=large] .dp-face-worth { left: 2cqw; top: 19cqw; }
 .dp-face[data-size=large] .dp-reach { left: 3cqw; bottom: 9cqw; }
+.dp-face[data-size=large] .dp-face-name { display: none; } .t-announce-face .dp-face[data-size=large] .dp-face-name { display: block; } /* its plate has the name over it; one that is held up had it nowhere, and a Rubber Decoy that was found stayed nameless (2026-12-27) */
 .dp-face[data-size=tiny] :is(.dp-face-price, .dp-face-worth, .dp-reach, .dp-face-name) { display: none; }
 .dp-face[data-back] { background: linear-gradient(#2d7a80, #0c2f40); }
 .dp-face[data-back] svg { position: absolute; inset: 0; }
