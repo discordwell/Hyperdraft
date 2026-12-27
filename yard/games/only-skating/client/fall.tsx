@@ -27,15 +27,17 @@ export function fallPicture(art: Pictures, enemy: string): FallPicture | null {
 }
 
 const named = (boss: Pick<Beaten, "name">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)}`;
-/** That a boss is down, as the page says it: "The Town Clock is down". */
-export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${named(boss)} ${boss.both === true ? "are" : "is"} down`;
+/** Who is painted beaten and up in the air. Regression (a reader new to it, 2026-12-27): "Lord Alabaster is down.", and there he hung from his own hook. */
+const HANGS = "lord";
+/** That a boss is beaten, as the page says it: "The Town Clock is down". */
+export const isDown = (boss: Pick<Beaten, "enemy" | "name" | "both">): string => `${named(boss)} ${looksLike(boss.enemy) === HANGS ? "is beaten" : boss.both === true ? "are down" : "is down"}`;
 /** Who is painted as he falls, and stands yet: somebody new (2026-12-25) read that the Giant was down, and there it stood with its eyes lit. */
 const FALLING: ReadonlySet<string> = new Set(["giant"]);
 
 /** The act after which she alone is left. */
 export const BEFORE_VELVET = game.content.acts.at(-1)!.act - 1;
-/** The page of his fall, at the end of `act`. Once Lord Alabaster was down somebody new (2026-12-25) did not know whether they had won. */
-export const fallOf = (boss: Beaten, act: number): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${FALLING.has(boss.enemy) ? `${named(boss)} comes down` : isDown(boss)}.${act === BEFORE_VELVET ? ` One boss is left: ${game.content.enemies["velvet" as keyof typeof game.content.enemies]!.name}.` : ""}` }] });
+/** The page of his fall, at the end of `act`. Once Lord Alabaster was down somebody new (2026-12-25) did not know whether they had won. Whom the last fight is with is not said: Velvet asks her in first. */
+export const fallOf = (boss: Beaten, act: number): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${FALLING.has(boss.enemy) ? `${named(boss)} comes down` : isDown(boss)}.${act === BEFORE_VELVET ? " One fight is left." : ""}` }] });
 /** Whose fall a picture of the story is, or null. */
 export const whoFell = (p: Pick<ScenePicture, "picture">): string | null => (p.picture?.startsWith(FELLED) === true ? p.picture.slice(FELLED.length) : null);
 

@@ -180,6 +180,7 @@ would have met. After the colon stands the test that shows it; **class** means t
 - A sign read as another thing: coins over a soldier, the bolt as a price of energy, "½" on a card (12-24, 12-25). Whether a sign is read right is
   asked of somebody new; the tests hold only what was done about it: `c/misread`
 - The two piles were pictures with a number, and a press on them did nothing (12-23): `c/piles`
+- The Huntsman had a name only on the page of a run lost to him: whoever a hard fight is against has it on the page as it begins (12-27): `c/steps-in`
 
 ### A fight, or a turn, that never ends
 
