@@ -24,11 +24,11 @@ export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or
   moira: { home: scene('who-moira-bench', 1024, 1536, [0.452, 1.135, 0.19]) },
   dot: { home: scene('who-dot-glasses', 1536, 1024, [0.545, 0.232, 0.13]) },
   // Whoever is met most often: two scenes more for each.
-  esperanza: { home: [scene('who-esperanza-wool', 1536, 1024, [0.155, 0.15, 0.19])] },
-  obuya: { home: [scene('who-obuya-soup', 1536, 1024, [0.478, 0.325, 0.17])] },
+  esperanza: { home: [scene('who-esperanza-wool', 1536, 1024, [0.155, 0.15, 0.19]), scene('who-esperanza-arms', 1536, 1024, [0.508, 0.152, 0.18])] },
+  obuya: { home: [scene('who-obuya-soup', 1536, 1024, [0.478, 0.325, 0.17]), scene('who-obuya-guitar', 1086, 1448, [0.5, 0.41, 0.32])] },
   tam: { home: [scene('who-tam-socks', 1086, 1448, [0.503, 0.205, 0.26])] },
   pim: { home: [scene('who-pim-tidy', 1536, 1024, [0.357, 0.172, 0.15])] },
-  luis: { home: [scene('who-luis-needle', 1448, 1086, [0.222, 0.09, 0.12])] },
+  luis: { home: [scene('who-luis-needle', 1448, 1086, [0.222, 0.09, 0.12]), scene('who-luis-skates', 1774, 887, [0.947, 0.366, 0.1])] },
   bernadette: { work: scene('who-bernadette-work', 941, 1672, [0.5, 0.8, 0.27]), home: scene('who-bernadette-home', 1672, 941, [0.4985, 0.066, 0.13]) },
 };
 /** All of them round one table, and who of ours is there. */
