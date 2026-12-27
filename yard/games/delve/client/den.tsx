@@ -176,9 +176,12 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {/* As asked (2026-12-23): his press reaches over his health, which stands above his hollow. */}
         {who !== null && <span aria-hidden="true" data-den-reach="" style={{ position: "absolute", left: 0, right: 0, top: chipTop, height: -chipTop }} />}
         {who !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, pointerEvents: "none" }}>
+          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, display: "flex", gap: 4, pointerEvents: "none" }}>
             {/* As asked, 2026-12-24, after a stranger who counted "a wolf 16" among eight signs of a first turn: while he sleeps, that he sleeps
                 and no number, which his words have; his health by the heart, as everybody's, where this Work wakes him. */}
+            {/* Regression (a player by hand, 2026-12-27): what he will hit the front foe for, thrown a bone, stood in that foe's row of what
+                this Work does, and the foe was counted as fallen. It is over him, and dashed as his health is: both are still to come. */}
+            {wakes?.blow != null && <ChipFace glyph="hit" u={0.8} dashed label={`Hits the front foe for ${wakes.blow} from next turn`}><span data-den-hits="">{wakes.blow}</span></ChipFace>}
             {wakes === null ? <ChipFace glyph="asleep" u={0.8} label="Asleep" /> : <ChipFace glyph="health" u={0.8} dashed label={`${wakes.hp} health`}><span>{wakes.hp}</span></ChipFace>}
           </span>
         )}

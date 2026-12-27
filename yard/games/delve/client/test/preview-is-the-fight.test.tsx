@@ -30,7 +30,7 @@ import { HERO, KEY, VALUE, cracksTake, foeFigure } from "../shape.tsx";
 import { laidWalls, waitingOf } from "../table.tsx";
 import { turnOf, waits } from "../turn.tsx";
 import { rowOf as laidWhole, obsOf, played } from "./deep-run.ts";
-import { FORMS, draw, html, pageOf, storeAt, valuesOf, words, wrongOn } from "./drawn.tsx";
+import { FORMS, around, draw, html, pageOf, readOf, storeAt, valuesOf, words, wrongOn } from "./drawn.tsx";
 import { wrongHit } from "./strikes.ts";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -364,6 +364,28 @@ it("the note on a Ring Wall and on a Rocking Stone that stand says what each giv
   for (const note of ring.notes) expect(note).toContain(`heals it ${before!.mends} to ${after!.mends}, and one just right of it makes that wall hit for ${before!.mends} to ${after!.mends}.`);
   const stone = both(["pick", null, { stands: "foot" }, "pick", null, null], 2, [2]);
   for (const note of stone.notes) expect(note).toContain(`hits every foe for ${stone.gives[0]!.hits[0]}`);
+});
+
+// Regression (a player by hand, 2026-12-27): the blow of one who wakes for a bone, which first comes a turn later, stood in the front
+// foe's row of what this Work does, and he was counted as fallen. The number was not the blow's either: 21, and 24 came.
+it("who wakes for a bone has his next blow over his hollow, as he then strikes, and the front foe's row has none of it", () => {
+  const drawn = new Set<string>();
+  for (const c of CASES) {
+    const f = foeFight([{ key: "wolf", full: 9000 }], ["chisel", "bone"], { hard: true, sleeps: true, room: c.id }), foe = f.foes[0]!, x = told(c.id, f.s, observe(game, f.s), f.payload);
+    const on = (es: readonly GameEvent[]) => es.reduce((n, e) => n + (e.e === "hit" && e.target.unit === "enemy" && (e.target.uid as unknown as number) === foe ? e.amount : 0), 0);
+    const next = told(`${c.id}, the turn after`, x.end, observe(game, x.end), ""), blow = on([...next.work, ...next.then]), [woken] = x.turn.after.came;
+    // Where the move he comes in with is no hit he has no number, nor for a Lake Eel's Shock, which goes by the row she lays next.
+    expect([on(x.then), woken!.blow ?? 0], x.where).toEqual([0, blow]);
+    if (woken!.enemy === "delve_eel") expect(woken!.blow, x.where).toBeUndefined();
+    if (drawn.has(`${woken!.enemy} ${blow}`)) continue;
+    drawn.add(`${woken!.enemy} ${blow}`);
+    for (const form of FORMS) {
+      const page = draw({ inner: f.s, row: x.row }, form), { els, texts } = readOf(page), tag = els.find((e) => e.attrs["data-value-of"] === VALUE.afterHp(foeFigure(foe)))!.parent;
+      expect(Number(/data-den-hits="">(\d+)</.exec(page)?.[1] ?? 0), `${x.where}, ${form}`).toBe(blow);
+      expect(texts.filter((t) => around(t.el).includes(tag!)).map((t) => t.text).join(""), `${x.where}, ${form}`).toBe(`→${x.turn.after.foes[0]!.hp}`);
+    }
+  }
+  expect(drawn.size).toBeGreaterThan(4);
 });
 
 it("whoever flees as the boss falls is said to, with no number, and one who falls beside him is not", () => {
