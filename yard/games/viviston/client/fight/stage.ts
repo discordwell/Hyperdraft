@@ -41,7 +41,7 @@ import { makeHulls, piece } from "./hulls.ts";
 import { columnsOf, type Free, SIGN, type Stood } from "./blow-column.ts";
 import { HAND, fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
 import { C, OWED, dark, type Face, GAINS, NAMES, NAMES_PHONE, TAKES, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
-import { city, glare, ray } from "./city.ts";
+import { city, ray, revolt } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, leaning, onBlock, PLACED, sized, strewn, heldBy } from "./grasp.ts";
 import { CROSSES, Clasps, SHUTS } from "./clasps.ts";
@@ -211,7 +211,7 @@ export type Fx =
   | { readonly k: "pours"; readonly x: number; readonly y: number; readonly to: Spot; readonly text: string; readonly px: number; readonly from: number; readonly life: number }
   | { readonly k: "mark"; readonly x: number; readonly y: number; readonly weapon: Weapon; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "chips"; /** The kind of ship they come from. */ readonly of?: string | undefined; /** They come from all along this, to both sides of the place, and fly off mostly the way it goes. */ readonly line?: Spot | undefined; readonly x: number; readonly y: number; /** Which way most of them go. */ readonly way: Spot; readonly n: number; readonly size: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
-  | { readonly k: "glare"; readonly a: Spot; readonly b: Spot; readonly of: string; readonly wide: number; readonly r: number; readonly lead: number; readonly from: number; readonly life: number }
+  | { readonly k: "revolt"; readonly a: Spot; readonly b: Spot; readonly of: string; readonly keel: Spot; readonly lead: number; readonly from: number; readonly life: number }
   | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; readonly from: number; readonly life: number }
   | { readonly k: "bits"; readonly x: number; readonly y: number; readonly n: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
   | { readonly k: "dust"; readonly x: number; readonly y: number; readonly from: number; readonly life: number; readonly seed: number }
@@ -280,7 +280,7 @@ const FIELD = { ours: "36,84,150", harm: "158,42,30", none: "31,27,38" } as cons
 /** Said where a hand would hold another and nothing would come of it. */
 const NOTHING = "Adds nothing";
 /** What a part's own act is called where it has a word of its own. */
-const USES: Readonly<Record<string, string>> = { afterYou: "Give it", somebodysAnchor: "Throw the chain" };
+const USES: Readonly<Record<string, string>> = { afterYou: "Give it", somebodysAnchor: "Throw the chain", burningGlass: "Call the city" };
 /** What each field is called while it is only there, as the owner saw it on the sketch (2026-12-27). A bay and a cubicle show it themselves. */
 const WORDS: Readonly<Record<string, (f: Field) => string>> = { throw: () => "Throw it", stow: () => "Stow it", grab: (f) => (/^f/.test(f.on ?? "") ? "Hold it" : ""), move: (f) => (/^f/.test(f.on ?? "") ? "Hold it" : ""), strike: () => "Hit it", use: () => "Use it", put: () => "Cover", swarm: (f) => (f.on === "her" ? "You" : "Send them") };
 /** `?drag=old` in the address: the way before the fields, for comparing. */
@@ -1891,7 +1891,7 @@ export class Stage {
   }
   /** What the act of its own is called that this hand has. */
   private useOf(id: string): string { return USES[handOf(this.asSeen, id)?.card ?? ""] ?? "Use it"; }
-  /** The acts that a hand has with what it holds itself, each on a sign beside it: nobody had found that the City Mirror could do anything (2026-12-27). */
+  /** The acts that a hand has with what it holds itself, each on a sign beside it: nobody had found that the City Mirror (Rebel Radio since) could do anything (2026-12-27). */
   private readonly actSigns = new Map<string, Box & { readonly move: Move; readonly at: Fight; readonly palm: Spot }>(); private signDown: string | null = null;
   private onSign(): Move | null { if (this.busy || leads()) return null; for (const s of this.actSigns.values()) if (inside(s, this.mouse, this.finger ? 8 : 2) && this.moves.some((m) => m.key === s.move.key)) return s.move; return null; }
   private drawsActs(t: CanvasRenderingContext2D, v: Fight): void {
@@ -3143,11 +3143,8 @@ export class Stage {
   }
   /** Three ships at once have stood here: the tail of the third lies where the city would be, so for this fight it is lower down, before her head, and on a phone above what is said over the button (asked for so, 2026-12-24). Where Appeal or Absolute stands it hangs under the foot of their wall: over that, in the grey, neither could be read. */
   private crowded: "ships" | "wall" | null = null;
-  /** Every light of the city on that ship, out of its picture in the bar or out of the small window where that is there: broad there, one point on the hull, and in `lead` seconds that has burned through (Burning Glass: asked for so, 2026-12-24). */
-  glares(id: string, lead: number): void {
-    const z = this.z, bar = this.view !== null && this.watches(this.view) ? undefined : document.querySelector(`[data-value-of="lights"] > :first-child`)?.getBoundingClientRect(), host = this.host.getBoundingClientRect(), k = host.width > 0 ? this.w / host.width : 1, a = bar === undefined ? this.window : { x: (bar.left + 0.5 * bar.width - host.left) * k, y: (bar.top + 0.5 * bar.height - host.top) * k };
-    this.add({ k: "glare", a, b: this.p(id), of: id, wide: bar === undefined ? 150 * z : 0.9 * bar.width * k, r: this.radius(id), lead, from: this.now, life: lead + 0.45 });
-  }
+  /** The radio in the hand `by` has called Viviston, and the ship breaks from the inside in `lead` seconds. */
+  revolts(id: string, by: string, lead: number): void { const f = this.view === null ? undefined : foeOf(this.view, id); this.add({ k: "revolt", a: this.p(by === "" ? id : by), b: this.p(id), of: id, keel: f === undefined ? { x: this.radius(id), y: 0 } : this.keel(f), lead, from: this.now, life: lead + 0.45 }); }
   get window(): Spot { return { x: this.w - 118 * this.z, y: this.crowded === null ? this.bar + 74 * this.z : this.phone ? this.h * (this.crowded === "wall" ? 0.53 : 0.38) : this.bar + 400 * this.z }; }
   /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). One number for what several ships take one after the other: it grows. */
   loses(n: number): void {
@@ -5067,7 +5064,7 @@ export class Stage {
           t.beginPath(); t.moveTo(-s, -s * 0.5); t.lineTo(s * 0.5, -s * (0.3 + 0.5 * w)); t.lineTo(s, s * 0.35); t.lineTo(-s * 0.4 * u, s * 0.6); t.closePath(); t.fill(); t.stroke(); t.restore();
         }
       } else if (e.k === "ray") { t.globalAlpha = faint; ray(t, e.a, e.b, e.r, q, z); }
-      else if (e.k === "glare") { t.globalAlpha = faint; glare(t, e.a, e.wide, this.pos.has(e.of) ? this.p(e.of) : e.b, e.r, (this.now - e.from) / e.lead, (e.life / e.lead) - 1, z); }
+      else if (e.k === "revolt") { t.globalAlpha = faint; revolt(t, e.a, this.pos.has(e.of) ? this.p(e.of) : e.b, e.keel, (this.now - e.from) / e.lead, (e.life / e.lead) - 1, z); }
       // Fine stuff thrown off: most of it dust, drawn out while it is quick, and nothing falls out here.
       else if (e.k === "bits") {
         t.strokeStyle = e.color; t.lineCap = "round";

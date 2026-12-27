@@ -13,7 +13,7 @@ export const NEW_TALES = {
     picture: "From above: somebody in a hardsuit, flat and perfectly still between a red and a blue container, and one of your fingers coming down to touch him.",
     says: ["A Melk has been lying on your back since you left the station.", "He was sent to take you, and his air is running out."],
     choices: [
-      { id: "food", label: "Give him food; ask what is ahead", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "food", label: "Give him rations; ask what is ahead", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "weak" }] },
       { id: "cutters", label: "Take his cutters; he uses them first", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "jackInTheBox" }] },
       { id: "sell", label: "Sell him to Talok, who then finds you", price: [{ v: "next", how: "seen" }], gain: [{ v: "containers", n: 3 }] },
     ],
@@ -40,7 +40,7 @@ export const NEW_TALES = {
   sprout: {
     acts: [1],
     picture: "One of your containers, burst open, and a new arm out of it.",
-    says: ["One of your containers got too warm, and what was in it has grown into an arm."],
+    says: ["You are bringing arms to Viviston, and in one container it was the other kind.", "It got too warm in there, and one of them has grown."],
     choices: [
       { id: "grow", label: "Let it grow onto you", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "grown", rarity: null, n: 1 }] },
       { id: "eat", label: "Eat it", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 16 }] },
@@ -145,7 +145,7 @@ export const NEW_TALES = {
     picture: "A small pod with six seats behind one window, and one of them empty.",
     says: ["A pod on its way to Viviston has one seat left.", "Whoever came aboard you first asks to have it."],
     choices: [
-      { id: "mirror", label: "Let them go and work a mirror", price: [{ v: "off" }], gain: [{ v: "lights", n: 9 }] },
+      { id: "mirror", label: "Let them go and fight for the city", price: [{ v: "off" }], gain: [{ v: "lights", n: 9 }] },
       { id: "swap", label: "Swap them for somebody in the pod", price: [{ v: "off" }], gain: [{ v: "person", n: 3 }] },
     ],
   },
@@ -195,10 +195,10 @@ export const NEW_TALES = {
   },
   shadow: {
     acts: [3],
-    picture: "One of your hands in a beam of light, and behind it, on the cloud of ice, its shadow as large as a fleet.",
-    says: ["A mirror of Viviston lights up a supply ship of the siege.", "A hand held into that light throws a shadow as large as a fleet."],
+    picture: "One of your hands in the light, and behind it, on the cloud of ice, its shadow as large as a fleet.",
+    says: ["A searchlight of Viviston has found a supply ship of the siege.", "A hand held into that light throws a shadow as large as a fleet."],
     choices: [
-      { id: "scare", label: "Borrow the mirror; scare them off their cargo", price: [{ v: "lights", n: -3 }], gain: [{ v: "containers", n: 5 }] },
+      { id: "scare", label: "Borrow it; scare them off their cargo", price: [{ v: "lights", n: -3 }], gain: [{ v: "containers", n: 5 }] },
       { id: "bask", label: "Lie in its light for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 22 }] },
     ],
   },

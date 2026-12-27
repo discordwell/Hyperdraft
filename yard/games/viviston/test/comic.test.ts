@@ -149,7 +149,7 @@ describe("the comic of a run", () => {
     expect(wrong).toEqual([]); expect([...ways].sort()).toEqual(["force", "lights"]);
   }, 300_000);
 
-  // The City Mirror strikes "by the city", and a thrown container was praised for it: whatever began with a "c" was taken for one (found 2026-12-27). What a shutter took its wall took too, and was counted twice; what the districts fire is nobody's aboard.
+  // The City Mirror (Rebel Radio since) strikes "by the city", and a thrown container was praised for it: whatever began with a "c" was taken for one (found 2026-12-27). What a shutter took its wall took too, and was counted twice; what the districts fire is nobody's aboard.
   it("who broke a ship is who did it: a container only where one was thrown, and the city where the city fired", () => {
     const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh), l: Log = EMPTY;
     for (let key = go(s); key !== "f:end"; key = go(s)) [l, s] = write(l, s, key);

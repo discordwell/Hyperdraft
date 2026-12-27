@@ -20,7 +20,7 @@ Three acts: **the Approach** (the Melk, clan by clan), **the Cordon** (the Melk 
 |---|---|---|
 | **Blood** | Her health, 70 to begin with | Wounds bleed. Back by eating wrecks, and by lying in quiet water |
 | **Racks** | 16 places along her spine. A container fills one; so does every part that joins her after the start | When all are full and a part joins, a container goes overboard. When no container is left to lose, no part can join until somebody goes home |
-| **Lights** | The quarters of Viviston still lit, 40 to begin with. One goes dark every day | Every lane takes days, and so does lying still. In the last fight the city fires with her, each turn, as many as it has lights |
+| **Lights** | The districts of Viviston that still fight, 40 to begin with. One goes dark every day | Every lane takes days, and so does lying still. In the last fight the city fires with her, each turn, as many as it has lights |
 
 There is no gold. **Containers** are the money, and in a fight they are armour and things to throw. She sets out with 9.
 
