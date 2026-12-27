@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Decided, GameClient, Speed } from "../src/game.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
+import { undoStands } from "../src/ui/UndoButton.tsx";
 import type { TinyShape, TinyState } from "./fixture/engine.ts";
 import { FIGHTS, engine, newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -72,9 +73,24 @@ describe("a fight that is decided", () => {
   });
 
   it("is decided where the game says so, in a step that strikes no blow", async () => {
-    const own: GameClient<TinyShape> = { ...game, cues: { ...tiny.cues, beats: (c) => (c.t !== "event" ? [] : c.event.e === "played" ? [{ beat: "hold", ms: 1000 }] : c.event.e === "defeat" ? [{ beat: "decided" }, { beat: "hold", ms: 500 }] : c.event.e === "page" ? [{ beat: "cut" }] : []) } };
-    const seen = await ends("won", { game: own });
-    expect(seen.map((s) => s.at)).toEqual([0, expect.closeTo(1000, -2), expect.closeTo(1500, -2), expect.closeTo(3900, -2)]);
+    // Its last picture takes a second and a half, and it is won with that picture or so far into it.
+    for (const after of [undefined, 700]) {
+      const own: GameClient<TinyShape> = { ...game, cues: { ...tiny.cues, beats: (c) => (c.t !== "event" ? [] : c.event.e === "played" ? [{ beat: "hold", ms: 1000 }] : c.event.e === "defeat" ? [{ beat: "decided", ...(after === undefined ? {} : { after }) }, { beat: "hold", ms: 1500 }] : c.event.e === "page" ? [{ beat: "cut" }] : []) } };
+      const blow = 1000 + (after ?? 0), says = Math.min(blow + 900, 2500);
+      expect((await ends("won", { game: own })).map((s) => s.at)).toEqual([0, expect.closeTo(blow, -2), expect.closeTo(says, -2), expect.closeTo(says + 2400, -2)]);
+    }
+  });
+
+  // On Regular UNDO stands all the run long, and what won the run is not taken back: it stood grey on the last page.
+  it("leaves UNDO on a run's last page only where it leads back into the run", () => {
+    const stands = (which: keyof typeof save): boolean => {
+      const { store } = testStore({ game });
+      store.loadFixture(save[which]);
+      expect(store.press(which === "lost" ? "end" : "play:1")).toBeNull();
+      store.settleNow();
+      return undoStands(store.getSnapshot());
+    };
+    expect({ fight: stands("fight"), lost: stands("lost"), won: stands("won") }).toEqual({ fight: true, lost: true, won: false });
   });
 
   it("goes on at a press once the words can have been read, and a press before them comes to them", async () => {

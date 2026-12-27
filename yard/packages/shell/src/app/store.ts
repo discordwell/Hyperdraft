@@ -666,7 +666,7 @@ export class Store<G extends GameShape> {
   }
 
   private shellState(): ShellState {
-    const s = this.session, decided = this.over.seen();
+    const s = this.session, decided = this.over.seen(), undoDepth = s?.undoDepth() ?? 0, aheadDepth = s?.aheadDepth() ?? 0;
     return {
       screen: this.screen,
       // A replay that waits behind a panel is the player's to go on from: the page is at rest.
@@ -676,10 +676,11 @@ export class Store<G extends GameShape> {
       drawer: this.drawer,
       status: this.status,
       announce: this.announce,
-      undoDepth: s?.undoDepth() ?? 0,
-      aheadDepth: s?.aheadDepth() ?? 0,
+      undoDepth,
+      aheadDepth,
       ...(this.leftUndo === null || this.turnedOn() ? {} : { undoStood: this.leftUndo }),
-      free: s?.difficulty === "regular",
+      // On a run's last page UNDO leads back into it, or is not there: a grey one stood on two games' last pages (the players' films, 2026-12-27).
+      free: s?.difficulty === "regular" && (undoDepth + aheadDepth > 0 || !s.over()),
       back: this.back || this.peeked !== null,
       ...(this.wayOpen === null ? {} : { way: true }),
       jump: this.jumps,
@@ -934,7 +935,6 @@ export class Store<G extends GameShape> {
     const own = run === null || lesson ? null : this.game.words.over?.[run];
     return { how, says: own === undefined ? OVER[run!] : own };
   }
-
 
   /**
    * The fights the run may come to next, as each will open, for what is made of one beforehand (next-fight.ts): the one it

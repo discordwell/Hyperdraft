@@ -889,6 +889,8 @@ export type Replayer<G extends GameShape> = {
   onPress?(fn: (p: Pressed) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
+  /** Whether the page of a fight that is over stands on with all of it played (ReplayerDeps.leaves): the stage leaves everything as the fight left it. */
+  lingers(): boolean;
   /** The cues of the playing replay yet to run, in order, with when each starts and how long it lasts on its clock. */
   coming(): readonly Pick<Delivered<EventOf<G>>, "cue" | "beats" | "at" | "dur">[];
   /**
@@ -1133,8 +1135,9 @@ export type Beat =
   /**
    * The fight is won or lost here, for a step that ends one where the last blow does not say so (no blow is struck in it, or
    * more is after the one that decides). It takes no time and shows nothing: what lay on the table leaves (docs/yard/shell/ends.md).
+   * `after`: so long after the cue began, in ms at Normal, for a game that plays a whole moment in one.
    */
-  | { readonly beat: "decided" };
+  | { readonly beat: "decided"; readonly after?: number };
 
 /** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
 export type SoundAsk = {
@@ -1540,7 +1543,7 @@ export type StageProps = {
    * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
    * says how far a blow must travel. A cue asks for a picture at the frame's end (stage/frame-end.ts), never for one of its own.
    */
-  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & Partial<Pick<Replayer<GameShape>, "lingers">> & { subscribe(fn: (d: StageCue) => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;

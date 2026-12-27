@@ -97,6 +97,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - It is kept over a reload and by a newer build (2026-12-24), whole where no page shows what that build does otherwise (33 of 37 runs, 2026-12-25): way, way-newer
 - Its list: pointing shows, a press goes, and forward again: lines, way-back, gfx/way-back
 - UNDO works at the first press while the play still plays (three games, 2026-12-19): undo-live, gfx/replay-tap
+- No grey UNDO on the last page of a won run (two games, 2026-12-27): fight-ends
 - UNDO says what it took back, in words (T7-undo-said, T7-undo-start): undo-said, undo-words, did
 - One press takes back one order, not half of one (2026-12-21); a part of a page is a page (2026-12-24): undo-span, undo-part
 - Undo on Hard takes back only what showed nothing; a step taken again lands where it did: undo.soak
