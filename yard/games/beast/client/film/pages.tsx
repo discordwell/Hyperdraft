@@ -162,7 +162,7 @@ export function FilmPages(props: {
           {tiny !== null && <img key={`tiny ${page.picture}`} src={tiny} alt="" aria-hidden="true" draggable={false} style={{ ...laid, filter: `blur(${Math.round(size.w / 90)}px)${held ? " brightness(.35)" : ""}` }} />}
           {/* Always on the page, seen or not: what is fetched ahead stands back for a picture the page itself waits for (the shell's ahead.ts). In a box that is not seen until it is whole, so that the page's turn waits for it neither (coming.ts `forLater`): time stood still for the words too, for seconds. */}
           {url !== null && (
-            <div key={page.picture} style={{ position: "absolute", inset: 0, opacity: (flat || held) && whole === page.picture ? 1 : 0 }}>
+            <div key={page.picture} style={{ position: "absolute", inset: 0, opacity: whole === page.picture ? 1 : 0, transition: "opacity 240ms" }}>
               <img ref={(el) => void (el?.complete && el.naturalWidth > 0 && setWhole(page.picture))} onLoad={() => setWhole(page.picture)} src={url} alt="" draggable={false} data-art={page.picture} style={{ ...laid, ...(held ? { filter: "brightness(.35)" } : {}) }} />
             </div>
           )}
