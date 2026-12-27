@@ -280,7 +280,7 @@ const FIELD = { ours: "36,84,150", harm: "158,42,30", none: "31,27,38" } as cons
 /** Said where a hand would hold another and nothing would come of it. */
 const NOTHING = "Adds nothing";
 /** What a part's own act is called where it has a word of its own. */
-const USES: Readonly<Record<string, string>> = { afterYou: "Give it", somebodysAnchor: "Throw the chain" };
+const USES: Readonly<Record<string, string>> = { afterYou: "Give it", somebodysAnchor: "Throw the chain", burningGlass: "Call the city" };
 /** What each field is called while it is only there, as the owner saw it on the sketch (2026-12-27). A bay and a cubicle show it themselves. */
 const WORDS: Readonly<Record<string, (f: Field) => string>> = { throw: () => "Throw it", stow: () => "Stow it", grab: (f) => (/^f/.test(f.on ?? "") ? "Hold it" : ""), move: (f) => (/^f/.test(f.on ?? "") ? "Hold it" : ""), strike: () => "Hit it", use: () => "Use it", put: () => "Cover", swarm: (f) => (f.on === "her" ? "You" : "Send them") };
 /** `?drag=old` in the address: the way before the fields, for comparing. */
@@ -1887,7 +1887,7 @@ export class Stage {
   }
   /** What the act of its own is called that this hand has. */
   private useOf(id: string): string { return USES[handOf(this.asSeen, id)?.card ?? ""] ?? "Use it"; }
-  /** The acts that a hand has with what it holds itself, each on a sign beside it: nobody had found that the City Mirror could do anything (2026-12-27). */
+  /** The acts that a hand has with what it holds itself, each on a sign beside it: nobody had found that the City Mirror (Rebel Radio since) could do anything (2026-12-27). */
   private readonly actSigns = new Map<string, Box & { readonly move: Move; readonly at: Fight }>(); private signDown: string | null = null;
   private onSign(): Move | null { if (this.busy || leads()) return null; for (const s of this.actSigns.values()) if (inside(s, this.mouse, this.finger ? 8 : 2) && this.moves.some((m) => m.key === s.move.key)) return s.move; return null; }
   private drawsActs(t: CanvasRenderingContext2D, v: Fight): void {
@@ -3121,7 +3121,6 @@ export class Stage {
   }
   /** Three ships at once have stood here: the tail of the third lies where the city would be, so for this fight it is lower down, before her head, and on a phone above what is said over the button (asked for so, 2026-12-24). Where Appeal or Absolute stands it hangs under the foot of their wall: over that, in the grey, neither could be read. */
   private crowded: "ships" | "wall" | null = null;
-  /** Every light of the city on that ship, out of its picture in the bar or out of the small window where that is there: broad there, one point on the hull, and in `lead` seconds that has burned through (Burning Glass: asked for so, 2026-12-24). */
   /** The radio in the hand `by` has called Viviston, and the ship breaks from the inside in `lead` seconds. */
   revolts(id: string, by: string, lead: number): void { const f = this.view === null ? undefined : foeOf(this.view, id); this.add({ k: "revolt", a: this.p(by === "" ? id : by), b: this.p(id), of: id, keel: f === undefined ? { x: this.radius(id), y: 0 } : this.keel(f), lead, from: this.now, life: lead + 0.45 }); }
   get window(): Spot { return { x: this.w - 118 * this.z, y: this.crowded === null ? this.bar + 74 * this.z : this.phone ? this.h * (this.crowded === "wall" ? 0.53 : 0.38) : this.bar + 400 * this.z }; }
