@@ -11,7 +11,7 @@ import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { BACK, keptOf, tornBy } from "./beasts.ts";
-import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
+import { TUNING, answered, fightOf, gets, getsOf, holdsRule, hurlsOf, limbsOf, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -231,7 +231,6 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const does = (es: EncSim, s: Fought, ev: Does, n: number, ctx: EffectCtx = SELF): void => void inner.ownOp!.apply(es, s as unknown as Json, ev, n, ctx);
   const of = (s: Json): Fought => s as unknown as Fought;
 
-  const limbs = (s: Fought): number => TUNING.limbs + s.grown - s.lost;
   const priced = (es: EncSim, s: Json, card: CardUid, face: CardFace): number => {
     const dear = dearer(es, card, face);
     return inner.costs!(es, s, card, dear) - inner.costLess!(es, s, card, dear);
@@ -241,7 +240,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     if (!has(es, "nippers") || isFavor(es.run, card) || once(es, card) || leads(es, s, card)) return false;
     const def = defOf(es.game, es.run, card);
     const takes = def.type !== "junk" && (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].limb === true;
-    return limbs(of(s)) > (takes ? 2 : 1) && priced(es, s, card, face) > es.enc.player.energy;
+    return limbsOf(of(s)) > (takes ? 2 : 1) && priced(es, s, card, face) > es.enc.player.energy;
   }
   /** While what she walks in wearing goes on her. */
   let walksIn = false;
@@ -278,6 +277,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     apronPays(es, s, _n, ctx) {
       const might = apronMight(es, s, s.shedLast, s.oldShed, s.tightShed ?? TUNING.per), wind = s.windShed ?? null, shed = s.shedLast + s.oldShed, { lost } = s.things;
       s.things.lost = 0;
+      const per = s.tightShed ?? TUNING.per, hurls = hurlsOf(es, s, s.shedLast + lost, per, s.oldShed) - hurlsOf(es, s, s.shedLast, per, s.oldShed);
+      if (hurls > 0) inner.ownOp!.apply(es, s as unknown as Json, "hurl", hurls, SELF);
       // Get My Wind Back: her moult gave energy and cards, and so does this.
       if (wind !== null) return gets(es, s, worth(shed + lost, wind) - worth(shed, wind));
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
@@ -455,7 +456,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
     const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s) };
     const why = dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? view.moult.why, torn = tornBy(es, gives);
-    return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }) }, ...mine } as unknown as Json;
+    return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }), ...(view.moult.hurls === undefined ? {} : { hurls: { ...view.moult.hurls, n: hurlsOf(es, at, lent + shell + hurt) } }) }, ...mine } as unknown as Json;
   };
   const { hooks } = inner;
   return {
@@ -464,7 +465,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const s = of(inner.init!(es, run));
       s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, dealt: [], held: false, brief: 0, due: 0, struck: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
       s.slip += sum(es, "lure");
-      s.lost = Math.min(TUNING.limbs - 1, sum(es, "jaws"));
+      s.lost = Math.min(limbsOf(s) - 1, sum(es, "jaws"));
       s.grown += sum(es, "bud");
       return s as unknown as Json;
     },
@@ -519,7 +520,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
       // What a relic lends or adds counts: it said "0 Shell for 0 Might" in the Shoehorn, and Might came (2026-12-25).
       // Of the moult alone: each relic The Porter gives back was called one too (the page beside its text, 2026-12-26).
-      name: (es, s, payload) => (payload.startsWith(BACK) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView)),
+      name: (es, s, payload) => (payload.startsWith(BACK) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.hurls === undefined ? `${v.moult.might} Might` : `${v.moult.hurls.n} damage to the nearest foe`}`)(observe(es, s) as unknown as MoultView)),
       problem: (es, s, payload) => dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
         const at = of(s);

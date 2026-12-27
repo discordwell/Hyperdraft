@@ -10,10 +10,11 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { ASIDE, FALL, PAST, SURE, ordered } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
+import type { Kind } from "./shells.ts";
+import { OWN, TUNING, kindOf } from "./shells.ts";
 import { cardWords, lineWords } from "./words.ts";
 
-/** What a shell holds, what she walks in wearing, the Shell that makes 1 Might, how much more a shell holds after a moult, what a moult costs; how much she has to shed for the Spare Shell. */
-export const TUNING = { holds: 30, wears: 15, per: 5, grows: 5, cost: 1, limbs: 4, spare: 15 };
+export { TUNING };
 
 /** The id of the move a foe makes when it smells her. Every foe with a quiet move has one, and no order names it. */
 export const LUNGE = "lunge" as ActionId;
@@ -93,8 +94,8 @@ export type Fight = {
   dropped: number; stuffed: number;
   /** Shell she has taken off until her turn ends. */
   hung: number;
-  /** Limbs past four, for the fight. */
-  grown: number;
+  /** Limbs past four, for the fight. How many she has whole in a shell where it is not four. */
+  grown: number; few?: number;
   /** This turn: hits that will take a limb and not health; hits go past her Shell; what a card costs more, and how often it was played. */
   better: number; chin: boolean; holding: CardId[]; raps: Record<number, number>;
   /** Hits of hers on each foe, this turn and this fight. */
@@ -166,7 +167,8 @@ function copied(s: Fight): Fight {
 
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false };
-const own = (ev: Does | "fallOn" | "fallOnAll", n = 1): Op => ({ op: "mech", id: MOULT, ev, n });
+type Mine = "fallOn" | "fallOnAll" | "hurl";
+const own = (ev: Does | Mine, n = 1): Op => ({ op: "mech", id: MOULT, ev, n });
 const s0 = (s: Fight | Json): Fight => s as unknown as Fight;
 const foeUnit = (uid: EnemyUid): UnitRef => ({ unit: "enemy", uid });
 
@@ -252,7 +254,11 @@ export function mightOf(es: EncSim, s: Fight, n: number, per: number = TUNING.pe
 }
 /** The Shell that makes a step of Might, and the Might in a step. */
 const perOf = (s: Fight, per: number = TUNING.per): number => Math.min(per, s.tightPer ?? per);
-const eachOf = (es: EncSim, s: Fight): number => (holdsRule(es, "broken") || s.wind != null ? 0 : Math.max(1, ...rules(es, "rate")));
+const eachOf = (es: EncSim, s: Fight): number => (holdsRule(es, "broken") || s.wind != null || kindOf(es.game).throws ? 0 : rateOf(es));
+const rateOf = (es: EncSim): number => Math.max(1, ...rules(es, "rate"));
+/** In the Stag's shell, what a moult of `n` Shell hits the nearest foe for: all that would have made Might, so that a tighter moult and twice the Might are worth there what they are in her own. */
+export const hurlsOf = (es: EncSim, s: Fight, n: number, per: number = TUNING.per, more: number = besides(es, s)): number =>
+  kindOf(es.game).throws ? Math.max(0, Math.floor(((n + more) * TUNING.per) / perOf(s, per))) * rateOf(es) : 0;
 /** The energy and the cards a moult of `n` Shell gives now in place of Might (Get My Wind Back); null where it gives Might. */
 export const getsOf = (es: EncSim, s: Fight, n: number = es.enc.player.block, more: number = besides(es, s)): number | null => (s.wind == null ? null : worth(n + more, s.wind));
 /** So much energy and so many cards: at once, or with the next hand where her turn is over. */
@@ -347,7 +353,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   const worn = es.enc.player.block;
   const shed = worn + more;
   const beside = besides(es, s);
-  const might = mightOf(es, s, shed, per, beside), wind = getsOf(es, s, shed, beside);
+  const might = mightOf(es, s, shed, per, beside), wind = getsOf(es, s, shed, beside), hurls = hurlsOf(es, s, shed, per, beside);
   s.windShed = s.wind ?? null;
   s.wind = null;
   // Limbs grow back once a turn: with every moult of a turn they cost nothing, and Eat One of Your Own beside Split the Back
@@ -366,7 +372,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   layCast(es, s, shed);
   s.moultsNow += 1;
   s.moults += 1;
-  s.holds += TUNING.grows;
+  s.holds += kindOf(es.game).grows;
   s.lost -= back;
   if (grows) s.grown += sum(es, "grows");
   s.tight = 0;
@@ -374,6 +380,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   if (holdsRule(es, "oil")) s.oil = true;
   emitMech(es, MOULT, "moult", shed, () => (might > 0 ? `You climb out. ${shed} Shell off, ${might} Might.` : (wind ?? 0) > 0 ? `You climb out. ${shed} Shell off, ${wind} energy and ${wind} ${wind === 1 ? "card" : "cards"}.` : `You climb out. ${shed} Shell off.`));
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
+  if (hurls > 0) pushEffect(es, [own("hurl", hurls)], SELF, null);
   gets(es, s, wind ?? 0);
   // A moult gives it afresh, and does not add to what the last one left.
   s.milk = [...rules(es, "milk")];
@@ -437,7 +444,8 @@ function whyNotMoult(es: EncSim, s: Fight): string | null {
 
 // ---- limbs, the cast ------------------------------------------------------------------------------------------------
 
-const limbsOf = (s: Fight): number => TUNING.limbs + s.grown - s.lost;
+/** The limbs she has. `few`: her shell's, where those are not four. */
+export const limbsOf = (s: Pick<Fight, "few" | "grown" | "lost">): number => (s.few ?? TUNING.limbs) + s.grown - s.lost;
 function loseLimb(es: EncSim, s: Fight, foe: EnemyUid | null = null): void {
   if (limbsOf(s) <= 1) return;
   s.lost += 1;
@@ -627,6 +635,11 @@ export function throughSet(es: EncSim, s: Fight, n: number): number {
   const each = Math.max(1, ...rules(es, "sets")), old = oldOf(es, s), fresh = es.enc.player.block - old, left = n - fresh;
   return each === 1 || left <= 0 ? n : fresh + Math.min(old, Math.ceil(left / each)) + Math.max(0, left - old * each);
 }
+/** The most health a hit takes off her: what a card has said, or her shell. Behind the Bit of Fence half of 1 is nothing. */
+const mostOf = (es: EncSim, s: Fight): number => {
+  const { most } = kindOf(es.game);
+  return Math.min(s.most?.n ?? Infinity, most === null ? Infinity : s.wedge === 1 ? Math.floor(most / 2) : most);
+};
 /** A foe's hit that nothing before her has stopped: what of it is over her Shell takes a limb, or no more than so much, or waits. */
 export function arrives(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: number): HitAnswer {
   const block = !s.chin && !hit.flags.includes(FALL), stops = block && !hit.flags.includes(PAST) ? es.enc.player.block : 0;
@@ -636,7 +649,7 @@ export function arrives(es: EncSim, s: Fight, hit: IncomingHit, pass: number, am
     loseLimb(es, s, hit.source.src === "enemy" ? hit.source.enemy : null);
     return { pass: 0, block, amount };
   }
-  return waits(es, s, hit, Math.min(pass, stops + (s.most?.n ?? Infinity)), amount, block);
+  return waits(es, s, hit, Math.min(pass, stops + mostOf(es, s)), amount, block);
 }
 
 // ---- what a card's own words do -------------------------------------------------------------------------------------
@@ -662,7 +675,7 @@ export function movesNow(es: EncSim, uid: EnemyUid): void {
   hesitate(es, uid);
 }
 
-const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fight, n: number, ctx: EffectCtx) => void } = {
+const DOES: { readonly [K in Does | Mine]: (es: EncSim, s: Fight, n: number, ctx: EffectCtx) => void } = {
   moult: (es, s) => void (whyStuck(es, s) === null && moult(es, s)),
   moultAt: (es, s, n) => void (whyStuck(es, s) === null && moult(es, s, n)),
   moultAgain(es, s, n) {
@@ -850,6 +863,12 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   wind: (_es, s, n) => void (s.wind = n),
   endTurn: (_es, s) => { s.ending = true; s.staying = true; },
   fallOnAll: (es, _s, n) => foes(es).forEach((uid) => dealHit(es, SELF.source, PLAYER, foeUnit(uid), n, false)),
+  hurl(es, _s, n) {
+    const [foe] = foes(es);
+    if (foe === undefined) return;
+    emitMech(es, MOULT, "hurled", n, () => `The old shell hits ${enemyDef(es.game.content, enemyByUid(es, foe)!.enemy).name}.`, { foe });
+    dealHit(es, SELF.source, PLAYER, foeUnit(foe), n, false);
+  },
   fallOn: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null) dealHit(es, SELF.source, PLAYER, foeUnit(to), n, false); },
   react: (es, s) => answer(es, s),
 };
@@ -939,7 +958,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   wornThrees: (es) => Math.floor(es.enc.player.block / 3),
   health: (es) => es.run.hp,
   mightNow: (_es, s) => s.gained,
-  mightAtThree: (es, s) => (whyStuck(es, s) === null ? mightOf(es, s, es.enc.player.block, 3) : 0),
+  mightAtThree: (es, s) => (whyStuck(es, s) === null ? mightOf(es, s, es.enc.player.block, 3) + hurlsOf(es, s, es.enc.player.block, 3) : 0),
   halfAtFive: (es, s) => halfWorth(es, s, TUNING.per),
   halfAtThree: (es, s) => halfWorth(es, s, 3),
   mightBack: (es) => (holdsRule(es, "noShell") ? 0 : es.enc.player.statuses.grit),
@@ -1080,6 +1099,7 @@ function nextOfSlab(es: EncSim, s: Fight): void {
 
 // ---- the module -----------------------------------------------------------------------------------------------------
 
+export type Hurl = { readonly foe: EnemyUid | null; readonly n: number };
 /** What the fight's page shows of it (client). */
 export type MoultView = {
   /** `old`: how much of her Shell is still on from last turn. `idle`: how much of it gives no Might this turn. */
@@ -1087,7 +1107,7 @@ export type MoultView = {
   /** Shell she has hung up until her turn ends. */
   readonly hung: number;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
-  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; /** It is the one moult of this turn, and she is in the first act: later she knows. */ readonly once?: true; readonly smells: readonly EnemyUid[]; readonly after: number };
+  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** In the Stag's shell: what it hits the nearest foe for, and who that is. */ readonly hurls?: Hurl; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; /** It is the one moult of this turn, and she is in the first act: later she knows. */ readonly once?: true; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; /** Cards fewer she draws for those she lacks; below nothing where they bring her more. */ readonly fewer: number;
   readonly cast: number; readonly stand: Fight["stand"];
   /** The attacks that lie in the shell in front of her, by name. */
@@ -1113,18 +1133,24 @@ export type MoultView = {
   readonly bets?: readonly number[];
   /** Cards more she draws for each limb she lacks (One Is Plenty). */
   readonly brings?: number;
+  /** What is told in health costs her this part of it, in a shell that has so much less (shells.ts `Kind`). */
+  readonly part?: number;
 };
 export const viewOf = (enc: { readonly mech?: Readonly<Record<string, Json>> | undefined }): MoultView | null => (enc.mech?.[MOULT] as unknown as MoultView | undefined) ?? null;
 
 /** The words for it wherever it is said: the rules, the wiki, the lesson and the note on her Shell, where a stranger looked for it (the lead, 2026-12-23). */
 export const DOUBLE = "Shell still on from last turn counts double.";
-export const RULES = [
-  { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. A shell holds ${TUNING.holds} at first; what goes over is lost.` },
-  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back, once a turn. ${DOUBLE}` },
+/** The rules as they are in this shell: her own, or one of a boss (shells.ts). */
+export const rulesIn = (kind: Kind) => [
+  { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. A shell holds ${kind.holds} at first; what goes over is lost.` },
+  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. ${kind.throws ? "The old shell hits the nearest foe for all the Shell in it, and gives no Might. Your" : `Gain 1 Might for every ${TUNING.per} Shell shed, your`} shell holds ${kind.grows} more, and lost limbs grow back, once a turn. ${DOUBLE}` },
+  ...(kind.most === null ? [] : [{ id: "moult.most", text: `No hit takes more than ${kind.most} health off you, and what heals you or costs you health on the road is a quarter of what it was.` }]),
   { id: "moult.smell", text: "Foes smell a moult. One that was not going to attack goes for you instead." },
-  { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. The first moult of a turn grows them all back. You start with four and never lose the last." },
+  { id: "moult.limb", text: `You draw one card fewer each turn for each limb lost. The first moult of a turn grows them all back. You start with ${COUNT[kind.limbs]!} and never lose the last.` },
   { id: "moult.cast", text: "Your old shell is the last one you shed. Cards use it. One that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
-] as const;
+];
+const COUNT: Readonly<Record<number, string>> = { 3: "three", 4: "four" };
+export const RULES = rulesIn(OWN);
 
 const PAYLOAD = "moult";
 const options = (): readonly string[] => [""];
@@ -1150,11 +1176,12 @@ function firstHand(es: EncSim): void {
 }
 
 const mechanic: Mechanic<Fight & Json> = {
-  id: MOULT, role: "defining", secondWay: false, writes: ["statuses", "block", "hp", "energy"], tuning: {}, rules: RULES, check: () => [],
+  id: MOULT, role: "defining", secondWay: false, writes: ["statuses", "block", "hp", "energy"], tuning: {}, rules: RULES, rulesAt: (game) => rulesIn(kindOf(game)), check: () => [],
   init: (es) => {
+    const kind = kindOf(es.game);
     firstHand(es);
     return {
-      holds: TUNING.holds + sum(es, "holds"), cap: null,
+      holds: kind.holds + sum(es, "holds"), cap: null, ...(kind.limbs === TUNING.limbs ? {} : { few: kind.limbs }),
       shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, old: 0, oldShed: 0, idle: 0, wet: false, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], most: null, grips: [], held: [], elbows: [], smelt: [], busy: [], waiters: [], strikes: null,
       again: 0, twice: 0, anyAgain: 0, size: 0, milk: [], softAttacks: 0, swings: 1, lacked: 0, ending: false, staying: false, carry: 0,
@@ -1243,7 +1270,10 @@ const mechanic: Mechanic<Fight & Json> = {
   },
   foeHit: (es, _s, hit) => worse(es, enemyByUid(es, hit.foe)?.statuses.exposed ?? 0, hit.amount),
   beforeBlock(es, s, hit) {
-    if (!hit.attack) return waits(es, s, hit, hit.amount, hit.amount, true);
+    if (!hit.attack) {
+      const { most } = kindOf(es.game), stops = hit.flags.includes(PAST) ? 0 : es.enc.player.block;
+      return waits(es, s, hit, most === null ? hit.amount : Math.min(hit.amount, stops + most), hit.amount, true);
+    }
     const from = hit.source.src === "enemy" ? hit.source.enemy : null;
     const foe = from === null ? undefined : { foe: from };
     const cast = shutOf(s, from);
@@ -1388,7 +1418,7 @@ const mechanic: Mechanic<Fight & Json> = {
         if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
       }
       for (const times of s.halfway.splice(0)) climbs(es, "halfMoult", times * s.knocked);
-      if (es.enc.turn === 1) addBlock(es, PLAYER, TUNING.wears, SELF.source);
+      if (es.enc.turn === 1) addBlock(es, PLAYER, kindOf(es.game).wears, SELF.source);
     },
     afterDraw(es, s) {
       const more = s.carry + s.early.more;
@@ -1505,14 +1535,14 @@ const mechanic: Mechanic<Fight & Json> = {
   turnsLeft: (es) => Math.min(6, Math.max(1, es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0) / ([20, 38, 65][es.run.act - 1] ?? 65))),
   observe: (es, s): Json => ({
     holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), idle: among(es, s.idle ?? 0, es.enc.player.block), soft: soft(es), hung: s.hung ?? 0,
-    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), left: ownMoults(es, s), ...(es.run.act === 1 && ownMoults(es, s) === 1 && moultsAgain(es).length === 0 ? { once: true as const } : {}), smells: smellers(es), after: afterMoult(es, s) },
+    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), ...(kindOf(es.game).throws ? { hurls: { foe: foes(es)[0] ?? null, n: hurlsOf(es, s, es.enc.player.block) } satisfies Hurl } : {}), left: ownMoults(es, s), ...(es.run.act === 1 && ownMoults(es, s) === 1 && moultsAgain(es).length === 0 ? { once: true as const } : {}), smells: smellers(es), after: afterMoult(es, s) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(es, s), cast: s.cast, stand: s.stand, ...(s.stand?.in === undefined ? {} : { inIt: s.stand.in.map((uid) => defOf(es.game, es.run, uid).name) }), ...(asksToLoad(es) ? { goIn: goIn(es) } : {}), barely: barelyNow(es), eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
     decoys: s.decoys.length, most: s.most ?? null, held: s.held.map(({ foe, n, card }) => ({ foe, n: asHeld(es, () => takes(es, foe, n, { src: "card", card, attack: true }, true)) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
-    boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight, ...((s.bets?.length ?? 0) > 0 ? { bets: s.bets! } : {}), ...(holdsRule(es, "handless") ? { brings: sum(es, "handless") } : {}),
+    boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight, ...((s.bets?.length ?? 0) > 0 ? { bets: s.bets! } : {}), ...(holdsRule(es, "handless") ? { brings: sum(es, "handless") } : {}), ...(kindOf(es.game).part === 1 ? {} : { part: kindOf(es.game).part }),
   } satisfies MoultView) as unknown as Json,
   counts: [
-    { id: "holds", name: "Shell", on: "fight", says: RULES[0].text, read: (es: EncSim) => es.enc.player.block, set: (es: EncSim, _s: Json, n: number) => void (es.enc.player.block = n), claims: { raisedBy: ["card"], loweredBy: ["turn", "card"], does: [{ move: "guards", when: "foes" }] } },
+    { id: "holds", name: "Shell", on: "fight", says: RULES[0]!.text, read: (es: EncSim) => es.enc.player.block, set: (es: EncSim, _s: Json, n: number) => void (es.enc.player.block = n), claims: { raisedBy: ["card"], loweredBy: ["turn", "card"], does: [{ move: "guards", when: "foes" }] } },
   ],
   endTurn: {
     none: () => "", menu: options, cards: () => [], search: { seeds: options, reorder: true },

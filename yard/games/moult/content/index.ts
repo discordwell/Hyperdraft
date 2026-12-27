@@ -1,7 +1,7 @@
 // Moult: the pack. Cards in content/cards, beasts and their fights in content/foes, the rule in mechanics/moult.ts.
 
-import type { ActDef, CardDef, Content, Game, LeadDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Game, LeadDef, NamedTuning, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, cardId, caseId, indexById, leadId, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
@@ -16,6 +16,7 @@ import { beasts3, fights3, left3 } from "./foes/act3.ts";
 import { INTRO, SPEAKERS, endingOf, flagsOf, scenesOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, asks, relics } from "./relics.ts";
+import { SHELLS } from "../deals/index.ts";
 import { withBeasts } from "../mechanics/beasts.ts";
 import { LOYS } from "../mechanics/beasts/loy.ts";
 import { moultRule } from "../mechanics/moult.ts";
@@ -97,4 +98,7 @@ const content: Content = {
   intro: INTRO,
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTally(withTracks(withRoad(withWaits(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars, asks, leans }))), OPENERS, THIRDS)) } }, statuses, words };
+/** Her own shell: the game as it is. Every other tuning of it is a shell of a boss (deals/). */
+const HERS: NamedTuning = { name: "hers", title: "Your own", about: "The one you came in.", sets: {} };
+
+export const game: Game = { content, tunings: withDeals({ base: content, list: [HERS] }, SHELLS), anyBuild: true, rules: { ...rules, mechanics: { defining: withTally(withTracks(withRoad(withWaits(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars, asks, leans }))), OPENERS, THIRDS)) } }, statuses, words };

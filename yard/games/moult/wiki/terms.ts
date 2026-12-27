@@ -49,6 +49,6 @@ function gold(g: number | { readonly min: number; readonly max: number }): strin
   return typeof g === "number" ? `${g}` : `${g.min} to ${g.max}`;
 }
 
-const counts = modulesOf(game).flatMap((m) => (m.counts ?? []).map((c) => word(c.id, c.name, c.says, [], { rules: [RULES[0].id] })));
+const counts = modulesOf(game).flatMap((m) => (m.counts ?? []).map((c) => word(c.id, c.name, c.says, [], { rules: [RULES[0]!.id] })));
 
 export const terms: GameTerms = { game: "moult", terms: [...counts, ...WORDS, ...STOPS], questions: ASKED };
