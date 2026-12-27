@@ -1,6 +1,6 @@
 // Lays out a hill: its rock, what lies in it, and its rooms. The same seed and the same finds give the same hill.
 
-import { BANDS, H, HALL_Y, HAS, R, ROOM_0, ROWS, SHELF, W, bandAt, round, shelfAt, sides } from "./grid.mjs";
+import { BANDS, H, HALL_Y, HAS, NEAR, R, ROOM_0, ROWS, SHELF, W, bandAt, round, shelfAt, sides } from "./grid.mjs";
 
 export function dice(seed) {
   let a = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ (seed >>> 13)) >>> 0;
@@ -72,6 +72,16 @@ function share(d, met) {
     // A loose stone is a thing of the rock as much as a find: most layers have one.
     if (!mine.includes("loose") && d.next() < 0.6) mine.push("loose");
     out.push(mine);
+  }
+  // In every other hill or so the water lies in the keg's layer: what nobody hears is there to be found, not to be counted on.
+  const keg = out.findIndex((mine) => mine.includes("keg")), water = out.findIndex((mine) => mine.includes("water"));
+  if (keg > 0 && water !== keg && d.next() < 0.6) { if (water >= 0) out[water].splice(out[water].indexOf("water"), 1); out[keg].push("water"); }
+  // A lamp is worth something only while there is much left to see.
+  const late = out.findIndex((mine, b) => b > 2 && mine.includes("lamp"));
+  if (late > 0) {
+    const early = out[d.int(0, 2)], other = early.findIndex((f) => f !== "keg" && f !== "water");
+    out[late].splice(out[late].indexOf("lamp"), 1, ...early.splice(other, other < 0 ? 0 : 1));
+    early.push("lamp");
   }
   // Two geodes to a hill at least, so that somebody who has met everything still has something loud to deal with.
   if (!out[3].includes("geode")) out[3].push("geode");
@@ -149,7 +159,7 @@ function sound(g, cells, y0) {
 }
 
 /** The large ones first, then what is laid beside them. */
-const ORDER = ["rail", "gallery", "sleeper", "keg", "water", "loose", "geode", "chest", "lamp", "anvil", "moss"];
+const ORDER = ["rail", "gallery", "sleeper", "water", "keg", "loose", "geode", "chest", "lamp", "anvil", "moss"];
 
 const single = (has, rock, rows) => ({ d, g, set, at, hold, taken, underRoom }) => {
   for (let t = 0; t < 60; t++) {
@@ -167,7 +177,17 @@ const single = (has, rock, rows) => ({ d, g, set, at, hold, taken, underRoom }) 
 export const NOISES = 3;
 
 const LAY = {
-  geode: single(HAS.GEODE, R.STONE, [1, 4]),
+  /** Where there is a keg, within its reach. */
+  geode(o) {
+    const { d, g, set, cells, taken, hold } = o, keg = cells.find((i) => g.rock[i] === R.KEG);
+    const near = keg === undefined ? [] : round(keg, NEAR).filter((i) => cells.includes(i) && !taken.has(i));
+    if (near.length === 0) return single(HAS.GEODE, R.STONE, [1, 4])(o);
+    const i = d.pick(near);
+    set(i, R.STONE, HAS.GEODE);
+    g.left[i] = 1;
+    hold([i]);
+    return true;
+  },
   chest: single(HAS.CHEST, R.STONE, [2, 4]),
   lamp: single(HAS.LAMP, R.EARTH, [1, 3]),
   anvil: single(HAS.ANVIL, R.STONE, [2, 4]),
@@ -216,28 +236,25 @@ const LAY = {
     return false;
   },
 
-  /** The miners left it at the vein it was meant for. */
-  keg({ d, g, set, at, free, hold, taken }) {
+  /** The miners left it at the vein it was meant for; and where there is water in the rock, beside the way that would take. */
+  keg({ d, g, set, at, free, hold, taken, cells }) {
+    const spring = cells.find((i) => g.rock[i] === R.SPRING);
     for (let t = 0; t < 80; t++) {
-      const x = d.int(2, W - 3), y = d.int(1, 3), i = at(x, y);
-      if (!free([i, i - W, i - 1, i + 1])) continue;
+      const x = spring === undefined ? d.int(2, W - 3) : (spring % W) + d.pick([-1, 1]), y = d.int(1, 3), i = at(x, y), high = spring === undefined ? 0 : Math.floor((i - spring) / W);
+      if (x < 2 || x > W - 3 || !free([i, i - 1, i + 1].filter((j) => j !== spring)) || (spring !== undefined && high < 1)) continue;
       set(i, R.KEG);
-      const near = round(i, 2).filter((j) => j !== i && Math.floor(j / W) >= Math.floor(at(0, 0) / W) && Math.floor(j / W) <= Math.floor(at(0, 4) / W) && !taken.has(j));
       hold([i]);
-      const ore = d.mix(near).slice(0, d.int(5, 7));
+      const near = round(i, NEAR).filter((j) => cells.includes(j) && !taken.has(j)), ore = d.mix(near).slice(0, d.int(6, 8));
       for (const j of ore) { set(j, d.next() < 0.4 ? R.EARTH : R.STONE, HAS.ORE); taken.add(j); }
-      return ore.length >= 5;
+      for (let n = 1; n <= high; n++) set(spring + n * W, R.EARTH, g.has[spring + n * W]);
+      return ore.length >= 6;
     }
     return false;
   },
 
-  water({ d, g, set, at, hold, taken, underRoom, finds }) {
-    // Beside a keg, a geode's or a sleeper's column when one of them is here: so it is worth something to let it out.
-    const kegs = finds.includes("keg") ? Array.from({ length: W }, (_, x) => x).filter((x) => [1, 2, 3].some((y) => g.rock[at(x, y)] === R.KEG)) : [];
+  water({ d, g, set, at, hold, taken, underRoom }) {
     for (let t = 0; t < 80; t++) {
-      const x = kegs.length > 0 && t < 30 ? kegs[0] + d.pick([-1, 1]) : d.int(1, W - 2), y = underRoom(x) ? 1 : d.pick([0, 0, 1]);
-      if (x < 0 || x >= W) continue;
-      const i = at(x, y);
+      const x = d.int(1, W - 2), y = underRoom(x) ? 1 : d.pick([0, 0, 1]), i = at(x, y);
       if (taken.has(i) || g.rock[i + W] === R.HOLLOW || g.rock[i + W] === R.KEG) continue;
       set(i, R.SPRING);
       hold([i]);

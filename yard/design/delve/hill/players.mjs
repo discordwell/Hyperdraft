@@ -101,7 +101,7 @@ export function ahead(s) {
   }
   for (const i of lit) add(way(k, i, map));
   // Two things one after another, for what only pays together: the nearest dozen of each.
-  const firsts = lit.slice().sort((x, y) => map.cost[x] - map.cost[y]).slice(0, 9);
+  const byCost = lit.slice().sort((x, y) => map.cost[x] - map.cost[y]), firsts = [...new Set([...byCost.slice(0, 9), ...byCost.filter((i) => touches(k, i)).slice(0, 4)])];
   for (const i of firsts) {
     const first = dig(k, way(k, i, map), false).state;
     if (first.end) continue;

@@ -145,6 +145,31 @@ export function makeView(canvas) {
     else g.drawImage(p.img, Math.round(a - p.x * scale), Math.round(b - p.y * scale), p.img.width * scale, p.img.height * scale);
   }
 
+  /** So long after she begins a swing the pick meets the block. */
+  v.HIT = 118;
+  /** The block that has just been struck: it gives way by a cell or two, away from her, and flares. */
+  let hit = null;
+  v.strikes = (i, dx, dy, hard) => {
+    hit = { i, dx, dy, t: v.time, long: hard ? 90 : 60 };
+    for (let n = 0; n < (hard ? 3 : 5); n++) puffs.push({ x: (i % W) + 0.5 - dx * 0.45 + (Math.random() - 0.5) * 0.7, y: Math.floor(i / W) + 0.5 - dy * 0.45 + (Math.random() - 0.5) * 0.4, t: v.time, big: 3 + Math.random() * 4, long: 260 + Math.random() * 200 });
+  };
+  let puffs = [];
+  function struck(now) {
+    const K = k(), c = S * K;
+    if (hit !== null) {
+      const u = (now - hit.t) / hit.long, x = hit.i % W, y = Math.floor(hit.i / W);
+      if (u >= 1 || v.rooms.has(hit.i) || y >= Q.HALL_Y) hit = null;
+      else if (!isOpen(hit.i)) {
+        const [a, b] = v.on(x, y), give = Math.round(2 * (1 - u)) * K;
+        g.drawImage(ground, x * S, y * S, S, S, a + hit.dx * give, b + hit.dy * give, c, c);
+        g.globalAlpha = 0.5 * (1 - u); g.fillStyle = A.I.rime; g.fillRect(a + hit.dx * give, b + hit.dy * give, c, c); g.globalAlpha = 1;
+      }
+    }
+    puffs = puffs.filter((o) => now - o.t < o.long);
+    for (const o of puffs) { const u = (now - o.t) / o.long, [a, b] = v.on(o.x, o.y - 0.25 * u), r = o.big * (0.6 + u) * K; g.globalAlpha = 0.34 * (1 - u); g.fillStyle = A.I.dust ?? A.I.ash; g.fillRect(Math.round(a - r / 2), Math.round(b - r / 2), Math.round(r), Math.round(r)); }
+    g.globalAlpha = 1;
+  }
+
   v.frame = (now, dt) => {
     v.time = now;
     const u = v.still ? 1 : 1 - Math.exp(-dt / 130), quick = v.still ? 1 : 1 - Math.exp(-dt / 90);
@@ -161,6 +186,7 @@ export function makeView(canvas) {
     g.drawImage(ground, x0, y0, W * S * K, H * S * K);
     water(now);
     hollows(now);
+    struck(now);
     moving(now);
     den(now, dt);
     drawBits(dt);
@@ -234,8 +260,9 @@ export function makeView(canvas) {
     const h = v.her, t = now - h.t, right = h.right;
     let p;
     if (h.pose === "swing") {
-      const at = t < 95 ? lerp(0.2, 0.36, t / 95) : t < 130 ? lerp(0.36, 0.5, (t - 95) / 35) : lerp(0.5, 0.9, clamp((t - 130) / 210));
-      p = A.her(`d${Math.round(at * 24)}`, A.digPose(Math.round(at * 24) / 24), right, 0.68);
+      // Back, over, and then the pick stands in the block for a moment before it comes out.
+      const hit = v.HIT, at = t < hit - 34 ? lerp(0.12, 0.38, t / (hit - 34)) : t < hit ? lerp(0.38, 0.5, (t - hit + 34) / 34) : t < hit + 70 ? lerp(0.5, 0.6, (t - hit) / 70) : lerp(0.6, 0.95, clamp((t - hit - 70) / 170)), blow = h.blow ?? "side";
+      p = A.her(`${blow}${Math.round(at * 24)}`, A.digPose(Math.round(at * 24) / 24, blow), right, 0.68);
     } else if (h.pose === "walk") p = A.stride(Math.floor(now / 75) % 4, right, 0.68);
     else p = A.her(`r${Math.floor(now / 900) % 2}`, { ...A.REST, y: Math.floor(now / 900) % 2 ? -0.7 : 0 }, right, 0.68);
     const cx = h.x + 0.5, cy = h.y + 0.97;
@@ -299,8 +326,15 @@ export function makeView(canvas) {
       for (let q = 0; q < swings; q++) g.fillRect(a + c / 2 - (swings * 5 * K) / 2 + q * 5 * K + K, b + c / 2 - 1.5 * K, 3 * K, 3 * K);
       g.globalAlpha = 1;
     });
+    // What comes of it by itself: what blows open or falls, and where the water runs.
+    for (const { at: i, wet } of w.changes) {
+      const [a, b] = v.on(i % W, Math.floor(i / W));
+      g.globalAlpha = 0.3 + 0.1 * Math.sin(now / 160);
+      g.fillStyle = wet ? A.I.ice : A.I.flame; g.fillRect(a + K, b + K, c - 2 * K, c - 2 * K);
+      g.globalAlpha = 1;
+    }
     for (const i of w.sets) {
-      // What the way sets off: whom it wakes, what falls, where the water goes.
+      // Whom it wakes, or does away with.
       const [a, b] = v.on(i % W, Math.floor(i / W));
       g.globalAlpha = 0.35 + 0.25 * Math.sin(now / 160);
       g.fillStyle = A.I.hit; g.fillRect(a + K, b + K, c - 2 * K, c - 2 * K);
@@ -387,12 +421,12 @@ export function makeView(canvas) {
     const size = awake ? 38 + Math.min(44, s.over * 1.5) : 0;
     d.size = d.size === 0 || size === 0 ? size : lerp(d.size, size, 1 - Math.exp(-dt / 160));
     const share = s.breath / (v.breathAll || 1), eye = awake ? 2 : d.eye > 0 || share < 0.12 ? 1 : 0;
-    const p = awake ? A.foe("enemy/delve_bear", d.jolt > 0.4 ? "attack" : "idle", Math.round(d.size / 2) * 2) : A.sleeper(Math.floor(now / 850) % 2, d.ear > 0 ? 1 : 0, eye, share < 0.35 ? 1 : 0);
+    const p = awake ? A.foe("enemy/delve_bear", d.fell ? "defeat" : d.jolt > 0.4 ? "attack" : "idle", Math.round(d.size / 2) * 2) : A.sleeper(Math.floor(now / 850) % 2, d.ear > 0 ? 1 : 0, eye, share < 0.35 ? 1 : 0);
     // In the hall, at the foot of the hill.
     const hx = 4.2, hy = H - 0.35;
     const boss = A.foe(v.bossKey(), v.bossPose ?? "idle", 70);
     put(boss, 10.6, H - 0.35, k(), false);
-    if (!s.asleepGone) put(p, hx, hy);
+    put(p, hx, hy);
     // And in the window beside the hill, for as long as the hall is out of sight.
     const box = v.window;
     if (box) {
@@ -410,8 +444,8 @@ export function makeView(canvas) {
       g.drawImage(boss.img, x + w - boss.img.width * kk * 0.82, foot - bossH + 4 * kk, boss.img.width * kk, bossH);
       g.filter = "none"; g.globalAlpha = 1;
       const jump = d.jolt > 0 ? Math.round(Math.sin(d.jolt * Math.PI) * 3) * kk : 0;
-      if (!s.asleepGone) g.drawImage(p.img, x + w * 0.42 - p.x * kk, foot - p.y * kk - jump, p.img.width * kk, p.img.height * kk);
-      if (!awake && !s.asleepGone) for (let n = 0; n < 3; n++) { const q = ((now / 2600 + n / 3) % 1), zx = x + w * 0.2 + n * 3 * kk + q * 8 * kk, zy = foot - 26 * kk - q * 26 * kk, z = Math.round(3 + q * 3) * kk; g.globalAlpha = Math.sin(q * Math.PI) * 0.9; g.fillStyle = A.I.paper; g.fillRect(zx, zy, z, kk); g.fillRect(zx, zy + z, z, kk); for (let m = 0; m < z / kk; m++) g.fillRect(zx + z - kk - m * kk, zy + m * kk, kk, kk); }
+      g.drawImage(p.img, x + w * 0.42 - p.x * kk, foot - p.y * kk - jump, p.img.width * kk, p.img.height * kk);
+      if (!awake) for (let n = 0; n < 3; n++) { const q = ((now / 2600 + n / 3) % 1), zx = x + w * 0.2 + n * 3 * kk + q * 8 * kk, zy = foot - 26 * kk - q * 26 * kk, z = Math.round(3 + q * 3) * kk; g.globalAlpha = Math.sin(q * Math.PI) * 0.9; g.fillStyle = A.I.paper; g.fillRect(zx, zy, z, kk); g.fillRect(zx, zy + z, z, kk); for (let m = 0; m < z / kk; m++) g.fillRect(zx + z - kk - m * kk, zy + m * kk, kk, kk); }
       g.globalAlpha = 1;
       g.restore();
     }
@@ -446,7 +480,8 @@ export function makeView(canvas) {
   function signs() {
     const K = k(), small = v.whole > 0.4;
     for (const r of v.s.rooms) if (!r.open) {
-      const o = Q.sign(v.state ?? v.s, r), [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
+      // The room she points at says what it will take when she gets there, with the ore she takes on the way.
+      const o = v.way?.fight?.room === v.s.rooms.indexOf(r) ? v.way.fight : Q.sign(v.state ?? v.s, r), [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
       if (b < -60 || b > v.h + 60) continue;
       const parts = r.kind === "fight" || r.kind === "hard" ? [["heart", `−${o.cost}`], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${o.heals}`]] : r.kind === "stall" ? [["pick", o.levels > 0 ? `+${o.levels}` : ""], ["coin", `${Q.NUM.price}`]] : [["", "?"]];
       const px = Math.round((r.kind === "ask" ? 26 : 19) * u);

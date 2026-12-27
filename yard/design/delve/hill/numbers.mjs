@@ -5,8 +5,8 @@
 export const forgeAt = 3;
 
 export const NUM = {
-  /** The noises of a geode, and of a keg. */
-  bell: 5,
+  /** The noises of a geode, and of a keg. A keg has to be so loud that it is worth a swing or three to light it unheard. */
+  bell: 5, blast: 10,
   /** The coins in a block of gold, and what a level costs at the stall. */
   purse: 2, price: 4,
   /** What a won fight pays in ore and in coins. */
@@ -18,6 +18,6 @@ export const NUM = {
   // `fight` and `hard` are what a room of each layer takes from her at level 0, `per` what each level takes off that, `ahead` what
   // each who went on before her adds. `boss`, `bossPer` and `least` are the same for the hall. The one who sleeps there takes
   // `rises` once he is up, and `grows` more for every noise after it.
-  regular: { health: 50, breath: 64, fight: [6, 9, 12, 15, 18], hard: [12, 15, 19, 23, 27], per: 2, ahead: [3, 4, 5, 6, 7, 8], boss: 48, bossPer: 4, least: 4, rises: 5, grows: 1 },
-  hard: { health: 40, breath: 54, fight: [7, 10, 14, 18, 22], hard: [13, 17, 22, 27, 32], per: 2, ahead: [4, 5, 6, 7, 8, 10], boss: 56, bossPer: 4, least: 4, rises: 8, grows: 2 },
+  regular: { health: 50, breath: 64, fight: [6, 10, 14, 18, 22], hard: [12, 16, 21, 26, 31], per: 2, ahead: [3, 4, 5, 6, 7, 8], boss: 48, bossPer: 4, least: 4, rises: 5, grows: 1 },
+  hard: { health: 40, breath: 54, fight: [7, 11, 16, 21, 26], hard: [13, 18, 24, 30, 36], per: 2, ahead: [4, 5, 6, 7, 8, 10], boss: 56, bossPer: 4, least: 4, rises: 8, grows: 2 },
 };

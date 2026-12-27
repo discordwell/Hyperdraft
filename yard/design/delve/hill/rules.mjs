@@ -75,7 +75,7 @@ export const risen = (s) => s.breath <= 0;
 /** How the hall would end if she stood in it now, with what she carries. The fight in the hall is this function. */
 export function forecast(s) {
   const n = num(s), level = s.level + Math.floor(s.ore / forgeAt);
-  const boss = Math.max(n.least, n.boss - n.bossPer * level), sleeper = s.asleepGone ? 0 : risen(s) ? n.rises + n.grows * s.over : 0, ahead = s.ahead * n.ahead[BANDS];
+  const boss = Math.max(n.least, n.boss - n.bossPer * level), sleeper = risen(s) ? n.rises + n.grows * s.over : 0, ahead = s.ahead * n.ahead[BANDS];
   const health = s.health - boss - sleeper - ahead;
   return { boss, sleeper, ahead, health: Math.max(0, health), short: Math.max(0, -health) };
 }
@@ -149,7 +149,6 @@ function noise(s, ev, i, n, quiet) {
     else { s.has[j] = 0; s.ahead++; ev.push({ e: "wakes", at: j }); }
   }
   // The one in the hall hears all of it.
-  if (s.asleepGone) return;
   const slept = Math.min(s.breath, n), rest = n - slept, was = s.breath;
   s.breath -= slept;
   s.over += rest;
@@ -217,7 +216,7 @@ function bang(s, ev, q, i, quiet) {
       else take(s, ev, j);
     }
   }
-  noise(s, ev, i, NUM.bell, quiet);
+  noise(s, ev, i, NUM.blast, quiet);
   for (const j of next) if (s.rock[j] === R.KEG) bang(s, ev, q, j, byWater(s, j) ? "water" : null);
 }
 /** The cart goes to the end of its rail, through whatever is in the way. */
@@ -307,10 +306,10 @@ export function glint(s, i) {
   if (h === HAS.ORE || h === HAS.GEODE || h === HAS.HEAP) return "blue";
   if (h === HAS.GOLD || h === HAS.CHEST) return "gold";
   if (h === HAS.SLEEPER || h === HAS.MINER) return "eyes";
-  if (h !== 0 || k === R.KEG || k === R.CART) return "odd";
+  if (h !== 0 || k === R.KEG || k === R.CART || k === R.SPRING) return "odd";
   return null;
 }
-const shown = (s, i) => glint(s, i) !== null || s.rock[i] === R.SPRING || s.rock[i] === R.LOOSE;
+const shown = (s, i) => glint(s, i) !== null || s.rock[i] === R.LOOSE;
 
 function light(s, ev, i) {
   for (const j of round(i, s.lamp ? FAR : NEAR)) if (s.seen[j] < 2) {
@@ -350,7 +349,7 @@ export function reach(s) {
     if (!digs(k)) return Infinity;
     const swings = k === R.EARTH || k === R.STONE ? (k === R.STONE && s.kept.includes("steel") ? 1 : s.left[i]) : 1;
     // A swing nobody hears is still a swing: a tenth keeps the shorter of two silent ways.
-    return byWater(s, i) ? swings * 0.1 : s.has[i] === HAS.GEODE ? NUM.bell : k === R.KEG ? NUM.bell : swings;
+    return byWater(s, i) ? swings * 0.1 : s.has[i] === HAS.GEODE ? NUM.bell : k === R.KEG ? NUM.blast : swings;
   };
   const put = (i, c, f) => {
     if (c >= cost[i]) return;
@@ -379,8 +378,10 @@ export function way(s, to, map = reach(s)) {
   for (let i = to; i !== -1 && s.rock[i] !== R.OPEN; i = map.from[i]) if (s.rock[i] !== R.HOLLOW) out.unshift(i);
   return out;
 }
+/** Whether she stands still after a swing: her lamp has lit something that is neither ore nor coins. A far glint does not stop her. */
+export const stops = (s, events) => events.some((e) => e.e === "shows" && e.lit && s.has[e.at] !== HAS.ORE && s.has[e.at] !== HAS.GOLD);
 /**
- * Digs a list of blocks one after another, each until it is gone, and stops where her lamp shows something new, where a block
+ * Digs a list of blocks one after another, each until it is gone, and stops where she would stand still to look, where a block
  * is no longer to be reached, or at the end. `stop` false: digs on whatever shows.
  */
 export function dig(s, blocks, stop = true) {
@@ -390,7 +391,7 @@ export function dig(s, blocks, stop = true) {
     s = r.state;
     keys.push(`d${i}`);
     events.push(...r.events);
-    if (stop && r.events.some((e) => e.e === "shows")) return { state: s, events, keys, stopped: true };
+    if (stop && stops(s, r.events)) return { state: s, events, keys, stopped: true };
   }
   return { state: s, events, keys, stopped: false };
 }

@@ -35,6 +35,8 @@ function begin(seed, how = {}) {
   round++; v.flies = []; v.rings = []; v.says = []; v.cart = v.stone = null;
   past = []; todo = []; found = new Set(); over = false; preview = null; v.way = null; v.room = null; v.bossPose = undefined; v.bits = []; v.whole = v.wholeGoal = 0;
   v.breathAll = s.breath;
+  best = { ore: 0, quiet: false };
+  v.den.fell = false;
   v.lay(s);
   Object.assign(v.her, { x: 7, y: 1, right: false, pose: "rest" });
   v.follow(1, true);
@@ -44,6 +46,8 @@ function begin(seed, how = {}) {
   teach.start();
 }
 let begun = null;
+/** The most ore one swing has brought on this hill, and whether anybody heard it. */
+let best = null;
 /** Goes up whenever the hill on the page is another one than it was, so that nothing still on its way lands in it. */
 let round = 0;
 
@@ -96,12 +100,13 @@ function draw() {
   b.firstElementChild.style.display = n.breath > 0 ? "" : "none";
   el("ahead").innerHTML = Array.from({ length: n.ahead }, () => img(A.dozer(2, 0).img)).join("");
   el("kept").innerHTML = [...n.kept.map((k) => `<span class="pic" data-says="${SAYS[k]}">${img(KEEP[k]())}</span>`), ...(n.lamp ? [`<span class="pic" data-says="Her lamp lights four blocks round">${img(A.thing("lamp", "fell", 0))}</span>`] : [])].join("");
-  ends(null);
+  ends();
 }
 const KEEP = { steel: () => A.item("pick", 1, "#FFFFFF").img, boots: () => A.item("cloth", 1).img, wool: () => A.item("sack", 1).img, bread: () => A.item("bread", 1).img };
 const SAYS = { steel: "Steel pick: stone breaks at the first swing", boots: "Felt boots: nobody who sleeps in the rock hears her", wool: "Wool: he has ten breaths more", bread: "Bread: twelve health back" };
-/** How the hall would end: now, or, with a way in sight, after it. */
-function ends(after) {
+/** How the hall would end: now, and, with a way in sight, after it. */
+function ends() {
+  const after = preview?.after ?? null;
   // Once it is over there is nothing more to foretell: the plate keeps how it went.
   const tells = (x) => (x.end ? { health: x.health, short: x.short } : Q.forecast(x)), f = tells(s), g = after === null ? f : tells(after), e = el("ends"), say = (x) => (x.health > 0 ? `${x.health}` : `−${x.short}`), [, was, now] = e.children;
   was.textContent = after !== null && say(f) !== say(g) ? `${say(f)} →` : "";
@@ -137,26 +142,31 @@ async function walk(path, fast = 1) {
   v.her.pose = "rest";
 }
 
+/** She swings, and it is as far as the blow. */
+function strike() { v.her.pose = "swing"; v.her.t = performance.now(); return later(v.HIT); }
 /** One swing: the rules' step, and then everything it did, one after another. */
 async function swing(i) {
   const before = s, r = Q.step(s, `d${i}`), ev = r.events, after = r.state;
   await walk(stance(i));
   s = after;
-  const h = v.her, dx = (i % W) - Math.round(h.x);
+  const h = v.her, dx = (i % W) - Math.round(h.x), dy = Math.floor(i / W) - Math.round(h.y);
   if (dx !== 0) h.right = dx > 0;
-  h.pose = "swing"; h.t = performance.now();
-  await later(112);
+  h.blow = dy > 0 ? "down" : dy < 0 ? "up" : "side";
+  await strike();
   const k = before.rock[i], quiet = ev.find((e) => e.e === "noise")?.quiet ?? null;
   v.shake = k === R.STONE ? 5 : 3;
   sound(k === R.STONE || k === R.LOOSE || k === R.CART ? "stone" : k === R.KEG ? "fuse" : "earth", { soft: quiet !== null });
-  if (k !== R.KEG) v.crumbs(i, inks(i, k), k === R.STONE ? 5 : 4, 0.8);
+  if (k !== R.KEG) { v.crumbs(i, inks(i, k), k === R.STONE ? 5 : 4, 0.8); v.strikes(i, Math.sign(dx), Math.sign(dy), k === R.STONE); }
+  // The blow stands for a moment before the block goes.
+  await later(k === R.STONE ? 46 : 24);
   let lit = false;
   const light = () => { if (lit) return; lit = true; reveal(after); };
   for (const e of ev) await SEEN[e.e]?.(e, { after, before, light, quiet });
   sync(after);
   if (h.pose === "swing") setTimeout(() => { if (h.pose === "swing" && performance.now() - h.t > 300) h.pose = "rest"; }, 340);
   // She goes in after it.
-  if (after.rock[i] === R.OPEN && !after.end && v.room === null) await walk([Math.round(h.y) * W + Math.round(h.x), i], 1.1);
+  if (after.rock[i] === R.OPEN && !after.end && v.room === null) { await later(40); await walk([Math.round(h.y) * W + Math.round(h.x), i], 1.1); }
+  else if (after.rock[i] === k) await later(90);
   note(ev);
   return ev;
 }
@@ -220,7 +230,7 @@ const SEEN = {
       b.classList.toggle("up", breath <= 0);
       b.firstElementChild.style.display = breath > 0 ? "" : "none";
       if (breath > 0) { sound("ear", { near: 1 - breath / v.breathAll }); if (breath % 10 === 0 || breath === 5) { v.den.eye = 1; sound("turns"); } }
-      ends(null);
+      ends();
     }, ms);
     if (rises) return later(v.RING + 60).then(() => { v.shake = 14; v.den.jolt = 1; sound("rises"); return later(900); });
   },
@@ -293,8 +303,8 @@ const SEEN = {
   },
   async forge({ n, level }) {
     for (let a = 0; a < n; a++) {
-      v.her.pose = "swing"; v.her.t = performance.now();
-      await later(112);
+      v.her.blow = "down";
+      await strike();
       sound("anvil", { n: a }); v.shake = 4;
       v.crumbs(Math.round(v.her.y) * W + Math.round(v.her.x), [A.I.flame, A.I.hit], 7, 1.3);
       shown.ore -= Q.forgeAt; shown.level = level - n + a + 1; draw(); bump("level");
@@ -311,8 +321,8 @@ const SEEN = {
       for (let a = 0; a < blows; a++) {
         const share = Math.round((cost * (a + 1)) / blows) - Math.round((cost * a) / blows);
         await walk([at - 1, at], 0.8);
-        v.her.pose = "swing"; v.her.t = performance.now();
-        await later(112);
+        v.her.blow = "side";
+        await strike();
         sound("blow"); v.shake = 8; v.crumbs(at + 1, [A.I.furDeep, A.I.stone], 6, 1.2);
         await later(130);
         sound("hurt"); shown.health = Math.max(0, shown.health - share); draw(); bump("health"); v.shake = 6;
@@ -333,13 +343,13 @@ const SEEN = {
   async hall({ boss, sleeper, ahead, health }) {
     v.follow(H - 2);
     await walk([Math.round(v.her.y) * W + Math.round(v.her.x), (H - 2) * W + Math.round(v.her.x), (H - 2) * W + 6], 3);
-    v.her.y = H - 1.4; v.her.right = true;
+    v.her.y = H - 1.4; v.her.right = true; v.her.blow = "side";
     await later(350);
-    const hit = async (n, x) => { if (n <= 0 || shown.health <= 0) return; v.her.pose = "swing"; v.her.t = performance.now(); await later(112); sound("blow"); v.shake = 9; await later(140); sound("hurt"); v.shake = 11; shown.health = Math.max(0, shown.health - n); draw(); bump("health"); v.say(v.her.x + 0.5 + x, v.her.y - 0.5, `−${n}`, A.I.rose, 2.2); await later(420); };
-    if (sleeper > 0) { v.her.right = false; v.den.jolt = 1; sound("turns"); await hit(sleeper + ahead, -1); v.her.right = true; }
+    const hit = async (n, x) => { if (n <= 0 || shown.health <= 0) return; await strike(); sound("blow"); v.shake = 9; await later(140); sound("hurt"); v.shake = 11; shown.health = Math.max(0, shown.health - n); draw(); bump("health"); v.say(v.her.x + 0.5 + x, v.her.y - 0.5, `−${n}`, A.I.rose, 2.2); await later(420); };
+    if (sleeper > 0) { v.her.right = false; v.den.jolt = 1; sound("turns"); await hit(sleeper + ahead, -1); if (shown.health > 0) { v.den.fell = true; sound("fells"); v.crumbs((H - 2) * W + 4, [A.I.furDeep, A.I.stone], 24, 1.8); } await later(200); v.her.right = true; }
     const parts = Math.min(3, Math.max(1, Math.ceil(boss / 9)));
     for (let n = 0; n < parts; n++) { v.bossPose = "attack"; await hit(Math.round((boss * (n + 1)) / parts) - Math.round((boss * n) / parts) + (sleeper > 0 ? 0 : n === 0 ? ahead : 0), 1); v.bossPose = "idle"; }
-    if (health > 0) { v.her.pose = "swing"; v.her.t = performance.now(); await later(112); sound("bang"); v.shake = 22; v.bossPose = "defeat"; v.crumbs((H - 2) * W + 10, [A.I.stone, A.I.crown], 40, 2.4); await later(500); }
+    if (health > 0) { await strike(); sound("bang"); v.shake = 22; v.bossPose = "defeat"; v.crumbs((H - 2) * W + 10, [A.I.stone, A.I.crown], 40, 2.4); await later(500); }
   },
   async over({ won }) { over = true; await later(500); sound(won ? "won" : "lost"); ending(won); },
 };
@@ -360,6 +370,8 @@ function fallsIn(pic, x, y0, y1) {
 /** What of all this she had never found before. */
 const FOUND = { falls: "loose", bursts: "water", bang: "keg", rolls: "rail", flees: "gallery", wakes: "sleeper" };
 function note(ev) {
+  const ore = ev.reduce((n, e) => n + (e.e === "takes" ? e.ore : 0), 0);
+  if (ore > best.ore) best = { ore, quiet: !ev.some((e) => e.e === "noise" && e.quiet === null) };
   for (const e of ev) {
     const name = e.e === "takes" ? { [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "sleeper" }[e.has] : e.e === "gone" ? (e.who === HAS.MINER ? "gallery" : e.who === HAS.SLEEPER ? "sleeper" : null) : FOUND[e.e];
     if (name && watching === null) found.add(name);
@@ -376,16 +388,18 @@ async function go(blocks) {
   past.push(s);
   el("undo").disabled = true;
   while (todo.length > 0 && !s.end) {
-    const i = todo[0], swings = Q.targets(s).includes(i);
-    if (!swings) { todo.shift(); continue; }
+    const i = todo[0];
+    if (!Q.targets(s).includes(i)) { todo.shift(); continue; }
     v.way = null;
-    const ev = await swing(i);
+    // Nothing that has been shown is taken back: UNDO goes to the last thing her lamp showed.
+    if (past.length === 0) past.push(s);
+    const ev = await swing(i), stops = Q.stops(s, ev) || ev.some((e) => e.e === "room");
     teach.did(ev);
+    v.room = null;
     if (s.rock[i] === R.OPEN || s.rock[i] === R.HOLLOW) todo.shift();
-    // Nothing that has been shown is taken back; and she stops to look at it.
-    if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) { past = []; if (ev.some((e) => e.e === "shows")) todo = []; }
-    if (ev.some((e) => e.e === "room")) { v.room = null; todo = []; }
-    if (todo.length === 0 && held && pointer !== null && !ev.some((e) => e.e === "shows" || e.e === "room")) { const w = wayTo(v.cellAt(pointer.x, pointer.y)); if (w !== null) todo = w.blocks; }
+    if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) past = [];
+    if (stops) todo = [];
+    else if (todo.length === 0 && held && pointer !== null) todo = wayTo(v.cellAt(pointer.x, pointer.y))?.blocks ?? [];
   }
   digging = false;
   if (v.her.pose !== "rest" && !s.end) setTimeout(() => { if (!digging) v.her.pose = "rest"; }, 200);
@@ -415,7 +429,7 @@ function undo() {
 function wayTo(i) {
   if (i === null || s.end || i < W) return null;
   const k = Q.known(s), rock = k.rock[i];
-  if (rock === R.OPEN || rock === R.SLATE || rock === R.HOLLOW && k.seen[i] === 2 && !Q.sides(i).some(() => true)) return null;
+  if (rock === R.OPEN || rock === R.SLATE) return null;
   const map = Q.reach(k);
   let to = i;
   if (rock === R.ROOM) { const r = s.rooms.find((x) => x.cells.includes(i)); to = r.cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)); }
@@ -428,38 +442,51 @@ function wayTo(i) {
 }
 function look() {
   if (digging || watching !== null) return;
-  const i = pointer === null || pointer.off ? null : v.cellAt(pointer.x, pointer.y), w = i === null || over ? null : wayTo(i);
-  preview = w;
-  hint(w);
+  const i = pointer === null || pointer.off ? null : v.cellAt(pointer.x, pointer.y);
+  hint(i === null || over ? null : wayTo(i));
 }
 function hint(w) {
   const tip = el("tip");
-  if (w === null) { v.way = null; tip.style.display = "none"; if (s) ends(null); return; }
+  preview = w;
+  if (w === null) { v.way = null; tip.style.display = "none"; if (s) ends(); return; }
   const heard = w.events.filter((e) => e.e === "noise" && e.quiet === null).reduce((n, e) => n + e.n, 0), hushed = w.events.filter((e) => e.e === "noise" && e.quiet !== null).length;
   const sets = new Set();
-  for (const e of w.events) if ((e.e === "wakes" || e.e === "flees" || e.e === "gone" || e.e === "falls" || e.e === "bursts") && s.seen[e.at ?? e.from] === 2) sets.add(e.at ?? e.from);
-  v.way = { blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], live: false };
-  ends(w.after);
-  const parts = [`<span class="${heard === 0 ? "hush" : ""}">${EAR(heard)}<b class="n">${heard}</b></span>`];
-  const wakes = w.events.filter((e) => e.e === "wakes" || e.e === "flees").length, rises = w.events.some((e) => e.rises), room = s.rooms.find((r) => r.cells.includes(w.to) && !r.open);
-  if (rises) parts.push(`<span>${img(A.sleeper(0, 1, 2, 1).img).replace("<img", '<img style="height:30px"')}!</span>`);
-  if (wakes) parts.push(`<span>${img(A.dozer(2, 0).img).replace("<img", '<img style="height:26px"')}!</span>`);
-  if (hushed && heard > 0) parts.push("");
-  if (room !== undefined) parts.push(`<small>${roomSays(room, w)}</small>`);
-  tip.innerHTML = parts.filter(Boolean).join("");
+  for (const e of w.events) if ((e.e === "wakes" || e.e === "flees" || e.e === "gone") && s.seen[e.at] === 2) sets.add(e.at);
+  // Everything that will be otherwise without a swing at it.
+  const changes = [];
+  for (let i = W; i < Q.HALL_Y * W; i++) if (!w.blocks.includes(i) && w.known.rock[i] !== R.ROOM && w.known.rock[i] !== R.HOLLOW && (w.after.rock[i] !== w.known.rock[i] || w.after.wet[i] !== w.known.wet[i])) changes.push({ at: i, wet: w.after.wet[i] === 1 });
+  const fight = w.events.find((e) => e.e === "fight"), room = s.rooms.find((r) => r.cells.includes(w.to) && !r.open);
+  v.way = { blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], changes, live: false, fight: fight && room ? { room: s.rooms.indexOf(room), cost: fight.cost, ore: fight.ore } : null };
+  ends();
+  const wakes = w.events.filter((e) => e.e === "wakes" || e.e === "flees").length, rises = w.events.some((e) => e.rises), ore = w.events.reduce((n, e) => n + (e.e === "takes" ? e.ore : 0), 0), says = room !== undefined ? ROOMSAYS[room.kind] : TELLS[named(w.known, w.at)];
+  tip.innerHTML = [
+    `<span class="${heard === 0 ? "hush" : ""}">${EAR(heard)}<b class="n">${heard}</b></span>`,
+    ore > 0 ? `<span><i class="ore">${img(A.bit(v.place))}</i><b class="n">+${ore}</b></span>` : "",
+    rises ? `<span>${img(A.sleeper(0, 1, 2, 1).img).replace("<img", '<img style="height:30px"')}!</span>` : "",
+    wakes ? `<span>${img(A.dozer(2, 0).img).replace("<img", '<img style="height:26px"')}!</span>` : "",
+    says ? `<small>${says}</small>` : "",
+  ].join("");
   tip.style.display = "flex";
-  place(tip);
+  place(tip, w);
 }
-function roomSays(r, w) {
-  const o = w.events.find((e) => e.e === "fight");
-  if (r.kind === "fight" || r.kind === "hard") return `${r.kind === "hard" ? "A hard fight" : "A fight"}: takes ${o?.cost ?? 0}, pays ${o?.ore ?? 0} ore`;
-  if (r.kind === "bunk") return `A bunk: ${Q.sign(s, r).heals} health back`;
-  if (r.kind === "stall") return `A stall: ${Q.NUM.price} coins for a level`;
-  return "Something, and no saying what";
-}
-function place(tip) {
-  const b = tip.getBoundingClientRect(), up = pointer.touch ? 92 : 46;
-  tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, pointer.x - b.width / 2)))}px, ${Math.round(Math.max(6, pointer.y - up - b.height / 2))}px)`;
+/** What a block that her lamp has lit holds, by the name of the find. */
+const named = (k, i) => (k.seen[i] < 2 ? null : { [R.KEG]: "keg", [R.SPRING]: "water", [R.LOOSE]: "loose", [R.CART]: "rail" }[k.rock[i]] ?? { [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "sleeper", [HAS.SLEEPER]: "sleeper", [HAS.MINER]: "gallery" }[k.has[i]] ?? null);
+/** Each find's one rule, in one breath. */
+const TELLS = {
+  geode: "Three ore in one swing. It rings", loose: "Falls once nothing is under it", water: "Runs straight down, through earth. Beside it nobody hears a swing",
+  keg: "Blows open all that lies two blocks round it", sleeper: "Three noises near him, and he goes ahead into her next fight", gallery: "One of the King's. Break in, and he runs ahead with his ore",
+  rail: "The cart runs to the end of its rail, through the rock", anvil: "A level for nothing", chest: "Something she keeps", lamp: "Lights four blocks round", moss: `Nobody hears her next ${Q.NUM.muffled} swings`,
+};
+const ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", bunk: "A bed, and an anvil", stall: `${Q.NUM.price} coins buy a level`, ask: "Could be anything but a fight" };
+/** Beside the block she points at, where it hides neither her nor the way. */
+function place(tip, w) {
+  const b = tip.getBoundingClientRect(), on = (x, y) => v.on(x, y).map((n) => n / v.dpr), box = (i) => { const [x, y] = on(i % W, Math.floor(i / W)), [x1, y1] = on((i % W) + 1, Math.floor(i / W) + 1); return [x, y, x1, y1]; };
+  const [x, y, x1, y1] = box(w.at), mx = (x + x1) / 2 - b.width / 2, my = (y + y1) / 2 - b.height / 2, off = pointer.touch ? 40 : 9;
+  const spots = [[mx, y - b.height - off], [x1 + off, my], [x - b.width - off, my], [mx, y1 + 9]], her = Math.round(v.her.y) * W + Math.round(v.her.x);
+  const hides = ([a, c], i) => { const [p, q, r, t] = box(i); return a < r && a + b.width > p && c < t && c + b.height > q; };
+  const cost = (o, n) => (o[0] < 6 || o[0] + b.width > innerWidth - 6 || o[1] < 6 || o[1] + b.height > innerHeight - 6 ? 20 : 0) + (hides(o, her) ? 9 : 0) + w.blocks.filter((i) => hides(o, i)).length * 2 + (pointer.touch && n > 0 ? 3 : 0) + n * 0.1;
+  const [a, c] = spots.map((o, n) => [o, cost(o, n)]).sort((p, q) => p[1] - q[1])[0][0];
+  tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, a)))}px, ${Math.round(Math.max(6, Math.min(innerHeight - b.height - 6, c)))}px)`;
 }
 
 const hill = el("hill");
@@ -472,7 +499,7 @@ hill.addEventListener("pointermove", (e) => {
     look();
     // Held and pulled through the rock, a mouse digs what it comes to.
     if (held && !pointer.touch && preview !== null) go(preview.blocks);
-  } else if (preview !== null) place(el("tip"));
+  }
 });
 hill.addEventListener("pointerdown", (e) => {
   wake();
@@ -496,15 +523,25 @@ hill.addEventListener("pointerup", (e) => {
   pointer.off = true;
   hint(null);
   if (w !== null) go(w.blocks);
-  preview = null;
 });
-hill.addEventListener("pointercancel", () => { held = false; pointer = null; preview = null; hint(null); });
-hill.addEventListener("pointerleave", () => { if (!held && !digging) { pointer = null; preview = null; hint(null); } });
+hill.addEventListener("pointercancel", () => { held = false; pointer = null; hint(null); });
+hill.addEventListener("pointerleave", () => { if (!held && !digging) { pointer = null; hint(null); } });
 hill.addEventListener("wheel", (e) => { v.camGoal = Math.max(1, Math.min(H - 2, v.camGoal + e.deltaY / 90)); look(); }, { passive: true });
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 // Words come only where one points.
-for (const e of document.querySelectorAll("[data-says]")) says_(e);
-function says_(e) { e.addEventListener("pointerenter", () => { const r = e.getBoundingClientRect(), tip = el("tip"); tip.innerHTML = `<small>${e.dataset.says}</small>`; tip.style.display = "flex"; const b = tip.getBoundingClientRect(); tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, r.left)))}px, ${Math.round(r.top > innerHeight / 2 ? r.top - b.height - 8 : r.bottom + 8)}px)`; }); e.addEventListener("pointerleave", () => { el("tip").style.display = "none"; }); }
+let told = null;
+document.addEventListener("pointerover", (ev) => {
+  const e = ev.target.closest?.("[data-says]") ?? null, tip = el("tip");
+  if (e === told) return;
+  if (told !== null) tip.style.display = "none";
+  told = e;
+  if (e === null) return;
+  const r = e.getBoundingClientRect();
+  tip.innerHTML = `<small>${e.dataset.says}</small>`;
+  tip.style.display = "flex";
+  const b = tip.getBoundingClientRect();
+  tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, r.left)))}px, ${Math.round(r.top > innerHeight / 2 ? r.top - b.height - 8 : r.bottom + 8)}px)`;
+});
 addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();
@@ -518,12 +555,12 @@ addEventListener("keydown", (e) => {
 // ---- the corner, the lesson and the end ----------------------------------------------------------------------------------------
 
 const ICON = {
-  whole: '<svg viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M5 0h2v1h1v1h1v2h1v2h1v3h1v3H0V9h1V6h1V4h1V2h1V1h1z"/><path fill="#2D495B" d="M5 3h1v2h1v2H6v2h1v2H5V9H4V7h1z"/></svg>',
+  whole: '<svg viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M2 0h4v1h1v1h1v4H7v1h1v1h1v1h1v1h1v1h1v1h-2v-1H9v-1H8V9H7V8H6V7H2V6H1V5H0V2h1V1h1z"/><path fill="#2D495B" d="M2 1h4v1h1v3H6v1H2V5H1V2h1z"/><path d="M2 3h4v1H2z"/></svg>',
   loud: '<svg viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M0 4h2V3h1V2h1V1h1v10H4v-1H3V9H2V8H0zM7 4h1v4H7zM9 2h1v1h1v6h-1v1H9V9h1V3H9z"/></svg>',
   mute: '<svg viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M0 4h2V3h1V2h1V1h1v10H4v-1H3V9H2V8H0z"/><path fill="#FF8976" d="M7 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7H9v1H8v1H7V8h1V7h1V6H8V5H7z"/></svg>',
   menu: '<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M1 1h10v2H1zM1 5h10v2H1zM1 9h10v2H1z"/></svg>',
 };
-function whole(on) { v.wholeGoal = on ? 1 : 0; pointer = null; preview = null; hint(null); }
+function whole(on) { v.wholeGoal = on ? 1 : 0; pointer = null; hint(null); }
 function muteIt() { kept.muted = !kept.muted; mute(kept.muted); keep(); corner(); }
 function corner() {
   el("corner").innerHTML = `<button aria-label="The whole hill">${ICON.whole}</button><button aria-label="Sound">${kept.muted ? ICON.mute : ICON.loud}</button><button aria-label="Menu">${ICON.menu}</button>`;
@@ -547,12 +584,16 @@ function ending(won) {
   if (won) kept.won++;
   for (const f of found) kept.met[f] = kept.hills;
   keep();
-  const e = el("end"), swings = s.swings;
+  const e = el("end"), tells = [
+    won ? "" : s.rooms.some((r) => r.band === Q.BANDS - 1 && r.done) ? `She was ${s.short} health short in the hall.` : `She was ${s.short} health short in the ${s.rooms.filter((r) => r.done).length}${["", "st", "nd", "rd"][s.rooms.filter((r) => r.done).length] ?? "th"} room.`,
+    s.breath > 0 ? `He slept through it all, with ${s.breath} breaths to spare.` : s.over > 0 ? `She woke him, and he heard ${s.over} more.` : "Her last swing woke him.",
+    best.ore > 2 ? `Best swing: ${best.ore} ore${best.quiet ? ", and nobody heard it" : ""}.` : "",
+  ].filter(Boolean);
   e.innerHTML = `<h1>${won ? "She is through" : "She got no further"}</h1><div class="sums"><span>${img(pics.pick).replace("<img", '<img style="height:32px;image-rendering:pixelated"')}${s.level}</span><span>${EAR(5)}${v.breathAll - s.breath + s.over}</span><span style="gap:8px"><i style="width:30px;height:28px;display:block">${HEART}</i>${s.health}</span></div>
-    <div id="finds">${FINDS.map((f) => `<i class="${kept.met[f] === undefined ? "no" : fresh.includes(f) ? "new" : ""}">${img(FINDPIC[f]())}</i>`).join("")}</div><button class="next">NEXT HILL</button>`;
+    <p>${tells.join("<br>")}</p>
+    <div id="finds">${FINDS.map((f) => `<i class="${kept.met[f] === undefined ? "no" : fresh.includes(f) ? "new" : ""}" data-says="${kept.met[f] === undefined ? "Not found yet" : TELLS[f]}">${img(FINDPIC[f]())}</i>`).join("")}</div><button class="next">NEXT HILL</button>`;
   e.style.display = "grid";
   e.querySelector(".next").onclick = next;
-  void swings;
 }
 const T = (name) => () => A.thing(name, v.place, 0);
 const FINDPIC = { geode: T("geode"), loose: T("loose"), water: T("spring"), keg: T("keg"), sleeper: () => A.dozer(1, 0).img, gallery: () => A.foe("enemy/delve_hallminer", "idle", 21).img, rail: T("cart"), anvil: T("anvil"), chest: T("chest"), lamp: T("lamp"), moss: T("moss") };
@@ -564,7 +605,7 @@ const teach = {
     { says: "Press a block beside her", mark: () => [22 + W], done: (ev) => ev.some((e) => e.e === "breaks") },
     { says: "Three ore make a level. Take one", mark: () => { const i = s.has.findIndex((h, n) => h === HAS.ORE && s.seen[n] === 2); return i < 0 ? [] : [i]; }, done: (ev) => ev.some((e) => e.e === "takes" && e.ore > 0) },
     { says: "He hears each swing. When his sleep is gone, he gets up", mark: () => ["den"], done: (ev) => ev.some((e) => e.e === "hears") },
-    { says: "Dig down to a room and break in", mark: () => { const r = s.rooms.filter((x) => x.band === 0).sort((a, b) => Q.sign(s, a).cost - Q.sign(s, b).cost)[0]; return r.open ? [] : r.cells; }, done: (ev) => ev.some((e) => e.e === "room") },
+    { says: "Dig down to a room and break in", mark: () => { const { cost } = Q.reach(Q.known(s)), far = (r) => Math.min(...r.cells.map((i) => cost[i])); return s.rooms.filter((x) => x.band === 0 && !x.open).sort((a, b) => far(a) - far(b))[0]?.cells ?? []; }, done: (ev) => ev.some((e) => e.e === "room") },
   ],
   start() { this.at = kept.taught || params.has("taught") ? this.steps.length : 0; this.show(); },
   show() {

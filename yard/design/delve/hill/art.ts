@@ -185,7 +185,32 @@ export { MOTIONS, REST };
 const PICK: Item = { kind: "pick" };
 /** Wren in a pose, facing left or right, and with what in her hand. */
 export const her = (key: string, body: Body, right: boolean, scale: number, lead: Item | null = PICK): Pic => figureOf(`w:${key}:${right}:${scale}`, () => { const m = new Model(); wren(m, body, { lead, off: null }); return stood(m, right, scale); });
-export const digPose = (at: number): Body => poseAt(MOTIONS.dig as never, at);
+/** Her blow at a block beside her is the game's own; the one under her feet and the one over her head are only needed here. */
+const ready = { yaw: 56, look: 74, lean: 2, hx: 5, hy: 16, hz: -3, ta: -10, haft: 1, hs: -4 }, after = { yaw: 48, twist: 0, look: 60, nod: 0, lean: 3, x: 0, y: 0, hx: 8, hy: 15, hz: -3, ta: 0, haft: 1, fx: 2, bx: -2, bt: 0 };
+const quick = (u: number) => u ** 2.6, slow = (u: number) => 1 - (1 - u) ** 3;
+const BLOWS = {
+  side: MOTIONS.dig,
+  down: { keys: [
+    [0, ready],
+    [.3, { yaw: 44, twist: -18, look: 56, nod: 8, lean: -8, y: 2, hx: -1, hy: 27, hz: -4, ta: -44, haft: 1, fx: 5, bx: -5 }, slow],
+    [.4, { hy: 28, ta: -54, lean: -11, y: 3 }],
+    [.5, { yaw: 66, twist: 20, look: 72, nod: 22, lean: 36, x: -2, y: -5, hx: 12, hy: 5, hz: -2, ta: 132, haft: 1, fx: 8, bx: -7, bt: 40 }, quick],
+    [.6, { hy: 4, ta: 137, lean: 39 }, slow],
+    [.72, { hx: 10, hy: 13, ta: 70, lean: 12, y: -2, nod: 8 }, slow],
+    [1, after],
+  ] },
+  up: { keys: [
+    [0, ready],
+    [.3, { yaw: 44, twist: -10, look: 50, nod: -12, lean: 10, y: -5, hx: 10, hy: 9, hz: -4, ta: 96, haft: 1, fx: 6, bx: -5 }, slow],
+    [.4, { hy: 8, ta: 104, lean: 12, y: -6 }],
+    [.5, { yaw: 58, twist: 10, look: 60, nod: -34, lean: -12, x: 0, y: 3, hx: 7, hy: 27, hz: -2, ta: 6, haft: 1, fx: 3, bx: -4, bt: 30 }, quick],
+    [.6, { hy: 28, ta: 0, lean: -14 }, slow],
+    [.72, { hx: 8, hy: 20, ta: 24, lean: -2, y: 0, nod: -10 }, slow],
+    [1, after],
+  ] },
+};
+export type Blow = keyof typeof BLOWS;
+export const digPose = (at: number, blow: Blow = "side"): Body => poseAt(BLOWS[blow] as never, at);
 /** Anything she can hold, by itself. */
 export const item = (kind: Item["kind"], scale = 1, ink?: string): Pic => figureOf(`i:${kind}:${scale}:${ink}`, () => { const m = new Model(); held(m, ink === undefined ? { kind } : { kind, ink }); return stood(m, true, scale); });
 /** One of the game's own foes, so many cells high. */

@@ -50,11 +50,12 @@ function wander(how, each) {
   // What the page says of a way is what the way does, as long as nothing comes to light on it.
   const bad = []; let same = 0;
   const FACTS = ["health", "ore", "gold", "level", "breath", "over", "ahead", "moss", "end", "short"];
-  for (const how of hills.slice(0, 90)) {
+  for (const how of hills) {
     let s = start(how); const d = dice(how.seed + 11);
     for (let n = 0; n < 60 && !s.end; n++) {
       const k = known(s), map = reach(k), goals = map.cost.map((c, i) => (c > 0 && c < 9 ? i : -1)).filter((i) => i >= 0), to = d.pick(goals), blocks = way(k, to, map), said = dig(k, blocks, false), done = dig(s, blocks, true);
-      const dark = done.events.some((e) => e.e === "shows" || (e.at !== undefined && s.seen[e.at] < 2 && e.e !== "noise" && e.e !== "swing" && e.e !== "breaks") || e.e === "asked" || e.e === "keepsake");
+      // Something came to light if a block was not what she took it for, and has been lit or changed since.
+      const t = done.state, dark = done.events.some((e) => e.e === "asked" || e.e === "keepsake") || s.rock.some((r, i) => s.seen[i] < 2 && (r !== k.rock[i] || s.has[i] !== k.has[i]) && (t.seen[i] === 2 || t.rock[i] !== r || t.has[i] !== s.has[i]));
       if (!dark && !done.stopped) { same++; for (const f of FACTS) if (said.state[f] !== done.state[f]) bad.push([how.seed, n, f, said.state[f], done.state[f]]); }
       s = done.state;
     }

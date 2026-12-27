@@ -48,7 +48,8 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 /* At the pointer: what the way costs. */
 #tip { position: fixed; left: 0; top: 0; pointer-events: none; display: none; gap: 10px; align-items: center; background: var(--paper); color: var(--text); border-radius: 4px; padding: 5px 11px; font-size: 25px; line-height: 1; white-space: nowrap; box-shadow: 0 3px 0 rgba(10, 26, 42, .5); z-index: 5; }
 #tip .hush { color: #1D7F93; }
-#tip small { font-family: "Delve Words", sans-serif; font-size: 16px; font-weight: 500; }
+#tip small { font-family: "Delve Words", sans-serif; font-size: 16px; line-height: 1.15; font-weight: 500; white-space: normal; width: max-content; max-width: 270px; }
+#tip .ore { display: block; width: 24px; height: 24px; } #tip .ore img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
 #tip span { display: inline-flex; align-items: center; gap: 5px; }
 .panel { position: fixed; z-index: 10; background: rgba(236, 246, 245, .97); color: var(--text); border-radius: 5px; box-shadow: 0 5px 0 rgba(10, 26, 42, .55); }
 #menu { right: 14px; top: 68px; padding: 12px; display: none; gap: 8px; width: 250px; }
