@@ -1,0 +1,125 @@
+{
+ "stair": {
+  "moth": {
+   "high": 1.05,
+   "stands": {
+    "file": "dclass-4417-runaway",
+    "size": [
+     505,
+     556
+    ],
+    "foot": [
+     212,
+     553
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "dclass-4417-2",
+    "size": [
+     521,
+     519
+    ],
+    "foot": [
+     178,
+     516
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "dclass-4417-3",
+    "size": [
+     251,
+     315
+    ],
+    "foot": [
+     122,
+     312
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "light_well": {
+  "moth": {
+   "high": 1.05,
+   "stands": {
+    "file": "dclass-4417-awake",
+    "size": [
+     246,
+     602
+    ],
+    "foot": [
+     130,
+     598
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "dclass-4417-2",
+    "size": [
+     521,
+     519
+    ],
+    "foot": [
+     178,
+     516
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "dclass-4417-3",
+    "size": [
+     251,
+     315
+    ],
+    "foot": [
+     122,
+     312
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "laundry": {
+  "moth": {
+   "high": 1.05,
+   "stands": {
+    "file": "dclass-4417-hostage",
+    "size": [
+     649,
+     642
+    ],
+    "foot": [
+     307,
+     639
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "dclass-4417-2",
+    "size": [
+     521,
+     519
+    ],
+    "foot": [
+     178,
+     516
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "dclass-4417-3",
+    "size": [
+     251,
+     315
+    ],
+    "foot": [
+     122,
+     312
+    ],
+    "tall": 640
+   }
+  }
+ }
+}
