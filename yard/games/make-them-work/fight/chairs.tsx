@@ -13,6 +13,7 @@ import { HERO } from "../content/who.ts";
 import { wonOf } from "../content/cities.ts";
 import { ASKS_ALONG, OWNER_STAYS } from "../content/words.ts";
 import { canCome } from "./door.ts";
+import { useQuiet } from "../client/carry.ts";
 import { Face, Him } from "../client/figure/index.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
@@ -54,6 +55,7 @@ export function ChairsPage(props: Props) {
     window.addEventListener("pointercancel", away);
     return () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", drop), window.removeEventListener("pointercancel", away));
   }, [send, legal]);
+  useQuiet(drag !== null);
   const page = obs?.page;
   if (obs === null || looks === null || page === undefined || !("ask" in page) || page.ask !== "chairs") return null;
   const { along } = obs.own, busy = drag ?? held, came = page.came;
@@ -64,6 +66,8 @@ export function ChairsPage(props: Props) {
     onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => void (dragged.current && (e.stopPropagation(), e.preventDefault(), (dragged.current = false))),
   });
   const top = barOf(phone), wide = Math.min(phone ? 104 : 176, (w - 40) / Math.max(4, page.from.length)), figure = phone ? 76 : 150, seat = { w: phone ? 124 : 210, figure: phone ? 82 : 176 };
+  // On a phone the row makes room for the two buttons beside it.
+  const aside = !phone ? 0 : w < 780 ? 170 : 100;
   const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${inSentence(came)} comes along.` : "Your row";
   return (
     <div data-region="chairs" style={{ position: "absolute", inset: 0 }}>
@@ -78,7 +82,7 @@ export function ChairsPage(props: Props) {
         <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
           {page.from.map((who) => <Signed key={who} who={who} w={wide} h={figure} phone={phone} picked={held?.who === who && held.chair === null} faint={drag?.who === who && drag.chair === null} onPick={() => hold(held?.who === who && held.chair === null ? null : { who, chair: null })} takes={takes({ who, chair: null })} />)}
         </div>
-        <div className="row" data-region="row" style={{ marginRight: phone ? 100 : 0, gap: phone ? 6 : 14, justifyContent: "center", alignItems: "flex-end", flexWrap: "nowrap" }}>
+        <div className="row" data-region="row" style={{ marginRight: aside, gap: phone ? 6 : 14, justifyContent: "center", alignItems: "flex-end", flexWrap: "nowrap" }}>
           <div className="col" style={{ alignItems: "center", gap: 2, width: phone ? 70 : 130 }}>
             <Him {...looks} sign={false} h={seat.figure} dot={phone ? 1 : 2} /><b style={{ fontSize: phone ? 12 : 17 }}>{HERO}</b>
           </div>
@@ -88,7 +92,7 @@ export function ChairsPage(props: Props) {
             return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>
-        <span style={{ ...PLATE, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${OWNER_STAYS}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
+        <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${OWNER_STAYS}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
       </div>
       <div className="row" style={{ position: "absolute", right: phone ? 8 : 40, bottom: phone ? 6 : 28, gap: 10, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}

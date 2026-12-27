@@ -216,7 +216,7 @@ export function OfferPage(props: Props) {
   if (page === null || obs === null) return null;
   const { cards, artifacts, gold, mended } = page, { crossed } = obs.own, z = QUIET_PAGE[phone ? "phone" : "desk"], { w, h } = props.box.size;
   // The window gives way where there is no room for it beside the cards. A phone's page is drawn smaller as a whole, and nobody stands on its lawn.
-  const beside = phone ? z.window : Math.min(z.window, w - CARDS_TAKE - z.list - GAPS), foot = phone || cards === null ? 0 : Math.min(ON_LAWN.high, h - barOf(false) - ON_LAWN.cards);
+  const beside = phone ? (w < 780 ? 0 : z.window) : Math.min(z.window, w - CARDS_TAKE - z.list - GAPS), foot = phone || cards === null ? 0 : Math.min(ON_LAWN.high, h - barOf(false) - ON_LAWN.cards);
   const none = <GoOn at="pass" word="NONE OF THEM" />;
   // What his clothes have paid is in the sum, and they hang beside it.
   const pays = wearing(obs.artifacts, "gold"), heals = wearing(obs.artifacts, "heal");
@@ -355,7 +355,7 @@ export function RestPage(props: Props) {
       <Told w={w} h={h} top={barOf(phone)} right={<Way at="leave" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? LOW_NIGHT : undefined)}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
           {page.offers.map((x) => (
-            <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
+            <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? Math.min(250, (w - 266) / 2) : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
               <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{RESTS[x.id] ?? x.id}</span>
               {x.mends > 0 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)" }}><Glyph name="health" size={phone ? 20 : 34} />+{x.mends}</span> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{x.words}</span>}
             </ActionButton>
@@ -379,9 +379,9 @@ const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of
   const id = String(u["id"]);
   return (
     <span key={i} className="col" style={{ alignItems: "center", gap: 8, flex: 1 }}>
-      {SUMS[u.v] !== undefined && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.small ? 24 : 40, lineHeight: 1.1, ...(SUMS[u.v]!.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={SUMS[u.v]!.glyph} size={props.small ? 20 : 32} />{SUMS[u.v]!.sign}{SUMS[u.v]!.glyph === "gold" ? "$" : ""}{String(u["n"])}</span>}
+      {SUMS[u.v] !== undefined && <span className="display" aria-label={words.words([u])} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.small ? 24 : 40, lineHeight: 1.1, ...(SUMS[u.v]!.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={SUMS[u.v]!.glyph} size={props.small ? 20 : 32} />{SUMS[u.v]!.sign}{SUMS[u.v]!.glyph === "gold" ? "$" : ""}{String(u["n"])}</span>}
       {(u.v === "upgrade" || u.v === "remove") && <Listed by={u.v} h={props.small ? 52 : 84} />}
-      <span style={{ fontSize: props.small ? 15 : "var(--fs-lg)" }}>{words.words([u])}</span>
+      {SUMS[u.v] === undefined && <span style={{ fontSize: props.small ? 15 : "var(--fs-lg)" }}>{words.words([u])}</span>}
       {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={props.small ? 86 : 122} h={props.small ? 120 : 170} zone="event" tips kindWord={false} />}
       {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 64 : 96} h={props.small ? 64 : 96} style={{ width: props.small ? 64 : 96, height: props.small ? 64 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
     </span>

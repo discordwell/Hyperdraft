@@ -36,6 +36,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F38. Phone, a hand of five: the words run out of the card (Healthy Competition ends "outdoes the", Unpaid Internship+ "and work at", Cc Everybody "more for", Employee of the Month "the highest step"). The picture is gone already.
 - F41. Once Reply All is played its name hangs as a small white label at the upper edge of the hand, right on the card below: "Reply All" over The Gutters reads as if that card were called so.
 - F42. Doug says "Do mine too." on days 1, 2 and 3 of the same fight, and the bubble does not change with anything one does.
+- F43. Desk, act 4: "−52 3 OF YOURS SLEEP A DAY" runs to the very edge of the window. Phone: "+913 H ♥ YOU GIVE IN" loses half its plus and its last N, so it reads as −913. (With F5.)
+- F44. OVERTIME says YOU GIVE IN while END TURN costs nothing: neither the button nor its note says who does it or for how much, so one can't tell how much to shrug off to dare it. (Whoever comes down in the night, it seems.)
+- F45. The arrow with the 2 of the Motivational Speaker hangs on his easel, and the calendar over his head cuts into his hair.
 - F36. The red "−10" of lost patience comes up half behind the edge of the patience box.
 - F4. ~~When the pointer rests on somebody upstairs all of his row slides to make room for the ghost, and back. Nothing moves under a resting pointer. The tag "makes room" on an Intern is not understood, and pointing at him says nothing of it.~~ a3d28401754
 - F5. Desk: "−8 4 OF YOURS SLEEP A DAY" still runs over both edges of OVERTIME (seen in a3d28401754 on the last fight of act 3; the thousands and the other lines are mended).

@@ -253,8 +253,8 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     for (const y of [68, 73, 78, 83]) p.rect(227, y, 18, 1, G.dark);
     p.disc(236, 92, 2, t % 4 < 2.500 ? G.lit : G.dark);
     // The courier lies there, on the bag the lunches were in.
-    p.box(196, 184, 20, 14, G.near, G.line);
-    p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 250, 206);
+    p.box(174, 184, 20, 14, G.near, G.line);
+    p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206);
   },
 };
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
