@@ -11,6 +11,7 @@
 import { useState, type CSSProperties } from 'react';
 import { Place, usePlay } from '../../kit';
 import { TABLE, hasThings, place, thing } from '../../kit/acting';
+import { u } from './layout';
 import type { Card, KinBoard } from './types';
 
 type Part = 'body' | 'mouth';
@@ -60,17 +61,20 @@ export function useLets(): 'feed' | 'play' | 'lay' | undefined {
 }
 
 /** Where one feeds it: all of it, or the lower half. It is bound at its lower end, so that a finger near the half above does not find it. */
-export function Mouth({ id, halves: { eats, full, plays, comes }, whole, lower }: {
+export function Mouth({ id, halves: { eats, full, plays, comes }, whole, lower, stand }: {
   id: string;
   halves: Halves;
   /** How far up from its feet it reaches, how far down, and how wide it is. */
   whole: readonly [number, number, number];
   lower: readonly [number, number, number];
+  /** On the table: so far up from its feet it is only so wide. */
+  stand: readonly [number, number];
 }) {
   const { bind, el } = usePlay();
   if (!eats && !full) return null;
   const [up, down, wide] = plays ? lower : whole, reach = { '--up': up, '--down': down, '--wide': wide } as CSSProperties;
-  const over = { onPointerEnter: () => comes('mouth'), onPointerLeave: () => comes(null) };
+  const [low, l, r] = [u(up - stand[0]), `calc(50% - ${u(stand[1] / 2)})`, `calc(50% + ${u(stand[1] / 2)})`];
+  const over = { onPointerEnter: () => comes('mouth'), onPointerLeave: () => comes(null), style: wide > stand[1] ? { clipPath: `polygon(0 0, 100% 0, 100% ${low}, ${r} ${low}, ${r} 100%, ${l} 100%, ${l} ${low}, 0 ${low})` } : undefined };
   return eats
     ? <Place name={`mouth_${id}`} exact className="kin-mouth" style={reach}><span className="kin-part" {...over} /></Place>
     // The rules say once for all of them why nobody is fed: that is told at the one that is pointed at.

@@ -84,7 +84,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     guard: () => `Attacks do ${n} less damage to ${it}`,
     rage: () => `${it} does ${n} more damage this turn`,
   };
-  if (b.kind === 'draw' && move !== 'end_turn') return { says: b.came === 1 ? 'draws a card' : `draws ${b.came} cards`, by: b.who };
+  if (b.kind === 'draw') return { says: `draws ${b.came === 1 ? 'a card' : `${b.came} cards`}${b.gave ? `: ${name(b.gave)}` : b.lost ? ` for losing ${name(b.lost)}` : ''}`, by: b.who };
   return { says: said[b.kind]?.() || null };
 }
 
