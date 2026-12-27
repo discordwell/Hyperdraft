@@ -1,14 +1,14 @@
 {
- "commit": "4b6991940526cce0b956c5408fb232133d9dce53",
+ "commit": "7c51eef66b6ad23ef8230f37a9cc45e62d5e48b5",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-26T13:27:10Z",
+ "moved": "2026-12-27T04:29:43Z",
  "news": {
-  "said": "Lay a Rubble and it's gone",
-  "at": "2026-12-26T13:27:10Z"
+  "said": "There's a mute button on every page now.",
+  "at": "2026-12-27T04:29:43Z"
  }
 }
