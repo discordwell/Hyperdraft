@@ -1,11 +1,15 @@
 // What a fight is drawn with comes in its order (the site on a slow line, 2026-12-27: the first fight stood 4.5 s in a black room without the Beast).
 
 import { afterEach, expect, it, vi } from "vitest";
+import { storyOf } from "../../../../packages/shell/src/app/early-draw.tsx";
 import { look } from "../art.tsx";
 import { engine, fightsNext } from "../engine.tsx";
+import client from "../index.tsx";
+import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { HIM, himself, personPhoto, photo, photosOf, roomPhoto } from "../skin/photo-files.ts";
+import { boxAt, plain } from "./page.tsx";
 
 const names = (glob: Readonly<Record<string, unknown>>): readonly string[] => Object.keys(glob).map((file) => file.replace(/^.*\/|\.webp$/g, ""));
 const ROOMS = names(import.meta.glob("../skin/rooms/film/*.webp", { query: "?url" })), PEOPLE = names(import.meta.glob("../skin/figures/film/*.webp", { query: "?url" }));
@@ -52,4 +56,16 @@ it("lets him have the line to himself, and asks again for a picture that did not
   waits[2]!.done();
   await room;
   vi.useRealTimers();
+});
+
+it("says the opening's words and shows its painting before the script is here", () => {
+  const story = storyOf(client as unknown as Parameters<typeof storyOf>[0], { still: false, text: "normal" }, { seed: 3, difficulty: "regular" });
+  if (story === null || typeof story === "string") throw new Error(String(story));
+  const box = boxAt("desk"), pages = INTRO.screens!.map((_, n) => story.page(n, box, { w: 1440, h: 900 }, (url) => url));
+  for (const [n, { lines }] of INTRO.screens!.entries()) {
+    const page = pages[n]!, words = /<div data-scene-lines="" style="([^"]*)"/.exec(page)![1]!, painting = /<div style="([^"]*)"><img[^>]*data-art=/.exec(page)![1]!;
+    expect(words).not.toContain("opacity:0");
+    expect(painting).toContain("opacity:1");
+    for (const { text } of lines) expect(plain(page.replace(/<[^>]*>/g, ""))).toContain(plain(text));
+  }
 });

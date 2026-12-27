@@ -81,6 +81,8 @@ const pause = (ms: number): Promise<void> => new Promise((then) => setTimeout(th
 
 /** Has a photograph come now, before all that is only ahead; once for whoever asks. It is asked for again until it is here. */
 export function photo(url: string): Promise<HTMLImageElement> {
+  // Where no picture is ever drawn (a test) it never comes.
+  if (typeof Image === "undefined") return new Promise(() => {});
   const coming = asked.get(url) ?? bring(url);
   asked.delete(url);
   asked.set(url, coming);

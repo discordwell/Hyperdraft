@@ -8,6 +8,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { hasCome } from "../../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
@@ -70,10 +71,10 @@ export function FilmPages(props: {
   const now = useRef({ size, held, lifts, moments: props.moments ?? [] });
   now.current = { size, held, lifts, moments: props.moments ?? [] };
   const lifted = useRef<number | null>(null);
-  /** The page whose film runs, and the one whose painting came too late for its words to wait. */
-  const [runs, setRuns] = useState<string | null>(null), [late, setLate] = useState<string | null>(null);
-  /** Which painting has come whole: it stands under the film, and where none draws. Regression (a slow line, 2026-12-27): it waited for the film with its painting here, and both pages of the opening were read through a blur. */
-  const [whole, setWhole] = useState<string | null>(null);
+  /** The page whose film runs, and the one whose painting came too late for its words to wait. Drawn before the script no film comes, and they are said by the sheet alone; and as the script takes over the page they are on, they stay. */
+  const [runs, setRuns] = useState<string | null>(typeof document === "undefined" ? said : null), [late, setLate] = useState<string | null>(typeof document !== "undefined" && document.querySelector("[data-early]") !== null ? said : null);
+  /** Which painting has come whole: it stands under the film, and where none draws. Regression (a slow line, 2026-12-27): it waited for the film with its painting here, and until the script came, eleven seconds, the opening was a blur without a word. */
+  const [whole, setWhole] = useState<string | null>(() => { const url = paintingOf(page.picture); return url !== null && hasCome(url) ? page.picture : null; });
 
   // Every painting of it is asked for at once, this one first; until one is here its blurred copy stands there.
   useLayoutEffect(() => {
