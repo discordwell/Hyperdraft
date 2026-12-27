@@ -20,7 +20,7 @@ import { useMoves } from "./door.tsx";
 import { speakerName } from "./dress.tsx";
 import type { FilmPage, Moment } from "./film/pages.tsx";
 import { FilmPages } from "./film/pages.tsx";
-import { RED_AT, SHUTS, SPARKS_AT, STILL_MS } from "./film/shots.ts";
+import { RED_AT, SHUTS, STILL_MS } from "./film/shots.ts";
 import type { GlyphName, Msg, Shape } from "./shape.tsx";
 import { HOLDS } from "./skin.tsx";
 
@@ -33,7 +33,7 @@ const CHOICE_AT = 7600;
 const HEARD: readonly (readonly { readonly at: number; readonly msg: Msg }[])[] = [
   [{ at: SHUTS.from, msg: { t: "heard", what: "doorsGo" } }, { at: SHUTS.meets, msg: { t: "heard", what: "doorsMeet" } }],
   [{ at: RED_AT, msg: { t: "after", part: "cut" } }, { at: RED_AT, msg: { t: "heard", what: "redLamp" } }, { at: RED_AT + STILL_MS, msg: { t: "after", part: "hum" } }],
-  [{ at: 0, msg: { t: "after", part: "hum" } }, ...SPARKS_AT.map((at) => ({ at, msg: { t: "heard", what: "sparks" } as const }))],
+  [{ at: 0, msg: { t: "after", part: "hum" } }],
   [],
 ];
 

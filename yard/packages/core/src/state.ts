@@ -119,7 +119,7 @@ export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" |
 export type FoundPiece = KitPiece & { readonly from: CaseId | "caller" };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
-export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[]; /** The rooms the act deals early, in the order they come (content `MapRules.early`). */ readonly early?: readonly CaseId[] };
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[]; /** The rooms the act deals early, in the order they come (content `MapRules.early`). */ readonly early?: readonly CaseId[]; /** What the module's event stops ask in the act, in the order they come (content `MapRules.asks`); absent for a player who has met none. */ readonly asks?: readonly string[] };
 
 /** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, the relics its first choice held (content `offersRelics`), and the fights it opened with, which stand on none of this one's first rows (content `MapRules.unlikeLast`). */
 export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[]; readonly opened?: readonly CaseId[] };
@@ -169,6 +169,8 @@ export type RunState = {
   sent?: { readonly act: ActNo; readonly enemy: EnemyId };
   /** Who called at the office, what you answered and when, in order (content `Callers`); absent until somebody has. */
   called?: readonly { readonly id: string; readonly way: string; readonly act: ActNo; readonly day: number }[];
+  /** What the module's event stops asked this run (content `MapRules.asks`), in order; absent until one has. */
+  asked?: readonly string[];
   /** Who has been to the office door this act, and who stands there today with what he sells and his price (content `Door`); absent until a morning has come. */
   door?: { readonly act: ActNo; readonly came: readonly string[]; readonly now?: { readonly id: string; readonly gift: CallerGift; readonly price: number; readonly sold?: true } };
   /** How many fights each relic that wears out has been through (content `RelicDef.fights`); absent until one has. */

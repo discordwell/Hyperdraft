@@ -46,6 +46,8 @@ sentence that says what is going on in it. Then:
 
 - Between two pictures stands "so" or "but", never only "then". The step with which it all begins (how the thing was stolen, and who helped) is the one
   that gets left out, because you know it.
+- A fight is a link of that chain too, and so is the step from the last picture of the opening into the first fight. For each write what one sees last on
+  the one side and first on the other: where is whoever lost, what is broken and what still stands, how did one get from there to here.
 - A picture and its words say the same thing. Whoever has died does not stand there alive; whoever is behind is painted behind; whoever speaks is in the
   picture.
 - A joke happens to somebody, in the picture and in what they say. It is not summed up in a caption.

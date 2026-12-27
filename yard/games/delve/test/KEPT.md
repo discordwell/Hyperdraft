@@ -93,7 +93,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 33 | The Badger digs in after his blow. The noise of her Works wakes him once there is enough of it, that of what stands included, and he comes up past her walls, weaker the longer he slept. | 2026-12-24 | `foes`, the three tests that begin with 33 |
 | 34 | The Shield-bearer's shield lies over half the course in the turn before his blow, and not all fight long. | 2026-12-22, 12-23 | `foes` "34:" |
 | 35 | The Great Digger goes under the block with the most health, breaks out right after it has fired, and the block wears his sign before. | 2026-12-23, 12-24 | `foes` "35:" |
-| 36 | A King's Miner in the Old Country digs under her thickest wall on turns two and four, and says so a turn before. | 2026-12-22 | `foes` "36:" |
+| 36 | A King's Miner in the King's Country digs under her thickest wall on turns two and four, and says so a turn before. | 2026-12-22 | `foes` "36:" |
 | 37 | The elder Mender on Hard gets the Shield-bearer up once, the moment he falls. | 2026-12-24 | `foes` "37:" |
 | 38 | With none of her lights lit the Lamp-thief on Hard takes her thickest wall, and she has every wall back as he falls. | 2026-12-24 | `foes` "38:" |
 | 39 | The Climber on the Shell-Beast's back jumps at her as it falls, but not if something of hers hit him first in that Work. | 2026-12-24 | `foes` "39:" |

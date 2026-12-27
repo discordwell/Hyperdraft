@@ -102,7 +102,7 @@ describe("a keepsake laid out", () => {
     for (const act of ACTS)
       for (const run of runsAt(act, (s) => s.kind === "vein")) {
         expect(canAct(game, run, "On the meadow, every foe's move shows.")).toBe(act === 1);
-        expect(canAct(game, run, "In the Old Country, every foe's move shows.")).toBe(true);
+        expect(canAct(game, run, "In the King's Country, every foe's move shows.")).toBe(true);
         for (const id of pool(run)) expect([act, id, canAct(game, run, game.content.relics[id as never]!.says ?? "")]).toEqual([act, id, true]);
         expect(pool(run)).toContain(keepsakeId("hardhat"));
       }

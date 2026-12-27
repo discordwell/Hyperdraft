@@ -37,6 +37,12 @@ export const TAKE_OUT_WORDS = {
   burn: { ask: "Pick the card you burn.", gone: "Every copy of it leaves your deck for good.", take: "Burn it" },
 } as const satisfies Readonly<Record<string, TakeOutWords>>;
 
+/**
+ * The button of a card whose copies go with it, with their number on it. Regression (a player, 2026-12-27): under Brace, of
+ * which there were three, it read "Burn it", all three went, and the "×3" over the card had looked like how many there are.
+ */
+export const takesAll = (by: keyof typeof TAKE_OUT_WORDS, n: number, price: ReactNode): { readonly says?: { readonly gone: string; readonly take: string; readonly price: ReactNode } } => (by === "burn" && n > 1 ? { says: { gone: TAKE_OUT_WORDS.burn.gone, take: `Burn all ${n}`, price } } : {});
+
 /** What the sign over the deck says of each. */
 const TAKES = {
   trader: { title: "The crusher", line: "Pick the card it takes. That card is out of your deck for good." },
@@ -105,7 +111,7 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
     <div style={ON_DECK}>
       <OverPage>
         <TakeOut
-          cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, spans: widthOf(card.card), key, why: key === null ? staysWhy(card, g) : null }))}
+          cards={props.cards.map(({ card, key, goes }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, spans: widthOf(card.card), key, why: key === null ? staysWhy(card, g) : null, ...takesAll(props.by, goes?.length ?? 1, props.price) }))}
           words={TAKE_OUT_WORDS[props.by]}
           signs={{
             ask: <PlankSign name="out" says={TAKES[props.by]} />,

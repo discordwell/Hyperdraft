@@ -378,6 +378,29 @@ describe("a card of the second half", () => {
     }
   });
 
+  // Regression (two newcomers, 27 December 2026): with two foes there Force Quit said 8 and dealt 12, and Follow Up said 5 and dealt 28 to the one hit before.
+  const HITS = Object.values(game.content.cards).filter((c) => c.type === "attack" && JSON.stringify(c.base.effect).includes('"op":"damage"') && !JSON.stringify(c.base.effect).includes('"op":"delay')).map((c) => c.id as string);
+  describe.each([["nothing else", []], ["the Duck", ["duck"]]] as const)("with two foes there, and %s, says what it deals to the one and to the other", (_, relics) => {
+    it.each(HITS)("%s", (card) => {
+      for (const tier of [0, 1]) for (const was of ["as they come", "one hit twice", "one with Faults", "one opened up"]) {
+        const s = into("boiler", fill(5, card), relics);
+        Object.assign(s.run.deck[held(s, card) as never]!, { tier });
+        for (const e of enc(s).enemies) { e.hp = e.maxHp = 9000; e.block = 0; }
+        const [, second] = enc(s).enemies as unknown as { statuses: Record<string, number>; uid: number }[];
+        if (was === "one with Faults") second!.statuses["bleeding"] = 4;
+        if (was === "one opened up") second!.statuses["exposed"] = 2;
+        const from = was !== "one hit twice" ? s : [0, 1].reduce((x) => after(x, observe(game, x).legal.find((l) => l.action.t === "play" && l.action.card === held(x, "fix") && l.action.target === second!.uid)!.action), s);
+        enc(from).player.energy = card === "byhand" ? 0 : 12;
+        const text = (observe(game, from).screen as unknown as { hand: readonly { uid: number; text: string }[] }).hand.find((h) => h.uid === held(from, card))!.text;
+        const deals = enc(from).enemies.flatMap((e) => { const way = observe(game, from).legal.find((l) => l.action.t === "play" && l.action.card === held(from, card) && (l.action.target === null || l.action.target === e.uid)); if (way === undefined) return []; const then = enc(after(from, way.action)).enemies.find((x) => x.uid === e.uid)!; return [e.hp - then.hp]; });
+        // One that would do nothing to either says its rule.
+        if (deals.every((n) => n === 0)) continue;
+        const said = /[Dd]eals? (\d+)(?: to (\d+))? damage(?: (\d+) times)?/.exec(text), times = Number(said?.[3] ?? 1);
+        expect([text, was, tier, said === null ? null : [Number(said[1]) * times, Number(said[2] ?? said[1]) * times]]).toEqual([text, was, tier, [Math.min(...deals), Math.max(...deals)]]);
+      }
+    });
+  });
+
   // Regression (a check of what trying an act says, 26 December 2026): it said 4 for as it is thrown away, however hard his attacks hit.
   it.each([[[]], [["duck"]]])("says what it lands for if it goes with the hand, with Scale Up in play as well: %j", (relics) => {
     const plain = into("clock", ["running", "scale", "fix", "fix", "fix"], relics);

@@ -35,9 +35,9 @@ export function boxOf({ seen, state, turns: [turn] }, m, words, gripped) {
 }
 /** Whose work a blow at him is: his own torpedo, the rubble he swings into, his own ram and his own cable are his. */
 const his = (b) => b.his || ['rubble', 'cable', 'falls', 'ram'].includes(b.how)
-/** What stands on a plate: what goes, −2. And beside a bar: how many are missing and something would come of it, "2 short": of a side whose armor takes all of it, and of a foe that is not broken. ("3 of 5" and "4 of 4" were read as so much done, four times, and then "+2" as healing or as a turn more, twelve times; 24 December 2026.) */
+/** What stands on a plate: what goes, −2. And beside a bar: how many are missing and something would come of it, "needs 2": of a side whose armor takes all of it, and of a foe that is not broken. ("3 of 5" and "4 of 4" were read as so much done, four times, and then "+2" as healing or as a turn more, twelve times; 24 December 2026.) */
 export const amount = (m) => (m.n && !m.of ? `−${m.n}` : m.of ? short(m.of - (m.took ?? m.n)) : m.all && m.all <= m.armor ? short(m.armor - m.all + 1) : '0')
-export const short = (n) => `${n} short`
+export const short = (n) => `needs ${n}`
 /** ONE WAY TO SAY WHEN, on plates, outlines and in every box: this turn is what this End turn does, next turn what the one after it does. n: so many End turns from this one. ("▸−4" was taken for this turn and for the next, and "in 2" meant the next: 24 December 2026.) */
 export const when = (n) => (n < 1 ? 'this turn' : n === 1 ? 'next turn' : `in ${n} turns`)
 /** What a later turn takes: `−5` when it is on its way already, `up to −5` when nothing is yet, `−1 to −5` between the two. (A bare "0–1" was read as 0 minus 1 and as a score.) */

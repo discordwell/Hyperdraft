@@ -18,7 +18,7 @@ import { CUTS, TRADES } from "./times.ts";
 
 type Jar = JarOnShelf & { readonly sold: boolean };
 /** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what, how hard it landed and how much of it her Shell stopped; who stood there as she died, that one first; and whether she wore any Shell. */
-export type Last = { readonly fight: string; readonly turn: number; readonly went: boolean; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null; readonly blow: { readonly n: number; readonly shell: number } | null } | null; readonly stood: readonly string[]; readonly worn: boolean };
+export type Last = { readonly fight: string; readonly turn: number; readonly went: boolean; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null; readonly blow: { readonly n: number; readonly shell: number } | null } | null; readonly stood: readonly { readonly foe: string; /** How many of its kind stood before it. */ readonly kin: number }[]; readonly worn: boolean };
 export type Paid = { readonly gold: number; readonly jars: readonly string[]; /** The health a won fight gave back. */ readonly healed: number };
 export type More = {
   readonly jars: readonly Jar[];
@@ -51,7 +51,8 @@ function lastOf(run: RunState): Last | null {
   if (at === null || fight === undefined) return null;
   const by = at.result === "victory" ? undefined : tallyOf(run)?.by;
   const foe = by === undefined ? undefined : game.content.enemies[by.foe as never];
-  const first = by === undefined || foe === undefined ? [] : [by.foe], stood = [...(at.result === "victory" ? [] : (tallyOf(run)?.stood ?? first))], struck = stood.indexOf(first[0] ?? "");
+  const { stood: left, kin = [] } = tallyOf(run) ?? {}, first = by === undefined || foe === undefined ? [] : [{ foe: by.foe, kin: by.kin ?? 0 }];
+  const stood = at.result === "victory" ? [] : (left?.map((f, i) => ({ foe: f, kin: kin[i] ?? 0 })) ?? first), struck = stood.findIndex((x) => x.foe === first[0]?.foe && x.kin === first[0].kin);
   return {
     fight: fight.name, turn: at.turns, went: run.flags.includes(LEFT.alive), foes: fight.enemies.map((e) => e.enemy as string),
     stood: struck < 0 ? stood : [...first, ...stood.filter((_, i) => i !== struck)], worn: (((run.mech?.[MOULT] ?? {}) as { readonly wore?: number }).wore ?? 0) > 0,

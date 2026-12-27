@@ -207,7 +207,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), heavy(9)]] },
   // Everyone out one turn, everyone home the next. (Nothing grows on turn 1.)
   "a1-mackerel": { name: "Snake Mackerel", health: 30,
-    own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
+    own: { word: "told", says: "Every other turn it dives: it can't strike you, you can strike it." },
     turns: again([[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(14), light(6), light(5), light(5)], [rest("Dive")], [heavy(16), light(7), light(6), light(5)], [rest("Dive")]]),
     frenzy: [[heavy(16), light(7), light(6), light(6)], [rest("Dive")]] },
   // A way past guards that sting.
@@ -274,7 +274,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), light(3), heavy(10, "beckon")]] },
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
   "a2-first-teeth": { name: "Daggertooth", health: 58,
-    own: { word: "cuts", says: "However many strike it, each takes that much damage." },
+    own: { word: "cuts", says: "If 2 strike it, each takes 2. If 3 do, each takes 3." },
     turns: [[grow(1)], [heavy(14, "gape"), light(6), light(4)], [light(9), light(7), light(4)], [heavy(15, "gape"), light(8), light(4)], [light(10), light(7), light(5)]],
     frenzy: [[light(10), light(7), heavy(14, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.

@@ -21,6 +21,7 @@ import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { asleep, crab, open, shut, snail, star } from "../skin/bed.ts";
 import { sand } from "../skin/sand.ts";
+import { HOVER } from "./hover.ts";
 import type { Shape } from "./shape.tsx";
 import { SAND, STONE, STONE_LIT, crestOver, url } from "./stone.ts";
 
@@ -227,7 +228,7 @@ const SHEET = `
 
 /* A stone: flat, dark, lit from above. */
 [data-bed] :is(.bed-way button, .bed-close) { ${STONE} font-size: 20px; min-height: 52px; padding: 6px 26px 8px; transition: translate 90ms ease-out; }
-[data-bed] :is(.bed-way button, .bed-close):hover { ${STONE_LIT} }
+[data-bed] :is(.bed-way button, .bed-close)${HOVER} { ${STONE_LIT} }
 [data-bed] :is(.bed-way button, .bed-close):active { translate: 0 3px; }
 [data-bed] :is(.bed-way button, .bed-close):focus-visible { ${RING} }
 [data-bed] button.bed-close { position: absolute; z-index: 2; top: -36px; right: 40px; width: 54px; min-width: 0; display: grid; place-items: center; padding: 0 0 3px; border-radius: 50% 48% 52% 50% / 52% 50% 50% 48%; }
@@ -244,7 +245,7 @@ const SHEET = `
 [data-bed] [role="radio"][aria-checked="true"] { font-weight: 800; }
 [data-bed] [data-scroll-more] { background: linear-gradient(transparent, ${sand.deep} 40%) !important; border-top: none !important; }
 [data-bed] [data-control="scroll-more"] { color: var(--ink); background: none; border: none; }
-[data-bed] [role="radio"]:not([aria-checked="true"]):hover { background: color-mix(in srgb, ${sand.lit} 70%, transparent); }
+[data-bed] [role="radio"]:not([aria-checked="true"])${HOVER} { background: color-mix(in srgb, ${sand.lit} 70%, transparent); }
 .bed-ways { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; align-content: center; gap: 18px 26px; }
 /* On a desk the clams lie in the first column, and each row of them is a row of the others too. */
 [data-bed="desk"] .bed-lies { grid-auto-flow: row dense; }
@@ -295,7 +296,7 @@ const SHEET = `
 .bed-clam { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 4px; padding-top: calc(var(--clam) * .72); }
 .bed-clam::before { content: ""; position: absolute; top: 0; left: calc(50% - var(--clam) / 2); width: var(--clam); height: calc(var(--clam) * .714); background: ${url(shut)} center / contain no-repeat; pointer-events: none; transform-origin: 50% 92%; transition: scale 140ms ease-out; animation: bed-shuts 220ms ease-out; }
 .bed-clam[data-open]::before { background-image: ${url(open)}; animation: bed-opens 320ms cubic-bezier(.3,1.5,.5,1); }
-.bed-clam:has(> [role="radio"]:not([aria-checked="true"]):hover)::before { scale: 1.06; }
+.bed-clam:has(> [role="radio"]:not([aria-checked="true"])${HOVER})::before { scale: 1.06; }
 @keyframes bed-opens { from { transform: scale(1.06, .66); } }
 @keyframes bed-shuts { from { transform: scale(.98, 1.12); } 60% { transform: scale(1.04, .92); } }
 /* It keeps its place as it is pressed: moved, it would take the clam that hangs on it (::after) out from under the pointer. */

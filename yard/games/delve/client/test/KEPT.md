@@ -65,6 +65,8 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `stills-queue` "waits for the pictures that the one that comes shows". Newer than that commit.
 - **B29** What a foe will do to the course is on the page before Work: the gas a turn before it comes, a stone also where a card lies. (2026-12-25)
   Shown by `preview-is-the-fight` "the gas takes the blocks the page showed" and "a stone that will fall where a card lies". Newer than that commit.
+- **B30** Whoever is beaten last lies there until his page has gone: the King in his hall, under his words and on the way up. (2026-12-27)
+  Shown by `ending` "leaves the King where he fell while his words stand" and "goes by the King in his hall". Newer than that commit.
 
 ## Rulings
 

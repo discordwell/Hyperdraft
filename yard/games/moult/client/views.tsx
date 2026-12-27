@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { ownOf } from "./pages/deck.tsx";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import type { Model, Shape } from "./engine.tsx";
 import { Event, eventOf } from "./event.tsx";
@@ -99,7 +100,7 @@ const bound = (V: (props: Props) => ReactNode) => (props: Props) => <V {...props
 /** What a tab opens lies on the leaf too, with the tabs in reach. */
 const opened = (name: string, V: (props: Props) => ReactNode) => (props: Props) => (
   <>
-    <TabsOver box={props.box} open={name} deck={props.model.obs?.run.deck.length ?? 0} />
+    <TabsOver box={props.box} open={name} deck={ownOf(props.model.obs?.run.deck ?? []).length} />
     <V {...props} box={leafOf(props.box)} />
   </>
 );

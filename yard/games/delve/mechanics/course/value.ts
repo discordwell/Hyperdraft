@@ -53,7 +53,7 @@ const FIGHTS_AN_ACT = 7;
 const TURNS_A_FIGHT = 4;
 /** The most turns ahead what stands is priced over (the simulation's leaf: six). */
 const HORIZON = 6;
-/** What a light is worth where it shows intents and does no more (the meadow and the Old Country): a share of the foes' hits (the simulation's leaf). */
+/** What a light is worth where it shows intents and does no more (the meadow and the King's Country): a share of the foes' hits (the simulation's leaf). */
 const READ = 0.15;
 // A3 r1 cap 8 (2026-12-12; synthesis section 2 and bold B7: "The leaf's EDGES_A_WORK 2 and WORKED_A_ROW 3: the course's
 // length"): Temper's term no longer counts at most two edges a Work and prices its lift at three edges. It reads the
@@ -199,7 +199,7 @@ export const LEAF: Leaf = {
   foesTerm: FOES_TERM,
 };
 
-/** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the Old Country. */
+/** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the King's Country. */
 const placeTier = (place: Place): number => placeIndex(place) + 1;
 
 /**
@@ -387,7 +387,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
 
 /**
  * What a light standing is worth over the Works the fight has left (2.11): at each Work, a share of the hits of each foe
- * it reaches (on the meadow the foes behind the front and in the Old Country every foe, whose move it shows; in the caves
+ * it reaches (on the meadow the foes behind the front and in the King's Country every foe, whose move it shows; in the caves
  * each night thing, which it settles), and for each foe never more than that foe's fall
  * is worth at the leaf (its health and its place in the room, the chassis's prices). 2026-12-12, A2 (LN86, LN90): priced
  * by the hits of the foes alive with no such bound, a light made a foe's fall cost the leaf more than it gave, so every
