@@ -19,7 +19,7 @@ const ARM_NAMES: Record<keyof typeof ARMS, string> = {
 
 const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
   crate: "A Container Adrift", stack: "A Stack of Containers", larder: "A Cold Store", keel: "A Sound Frame", logbook: "A Siege Code Book", surgery: "An Operating Room",
-  tank: "A Blood Tank", beacon: "A Relay Mirror",
+  tank: "A Blood Tank", beacon: "A Rack of Rifles",
 };
 
 /** Apart from the others: a signal has the id of the person it is about, here and there. No name has a person's in it: who only comes later is not told of before. */

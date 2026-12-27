@@ -87,7 +87,7 @@ export const TAKEN = {
   bigLoudOne: { name: "Throwing Spar", is: "a long pale spar that bends right back and lets its load go slowly" },
   bilgePump: { name: "Spare Heart", is: "a white pump out of a Pardon, that empties a container into her when her own heart stops" },
   bootScraper: { name: "Ram Head", is: "the split iron head of a ram on the end of an arm, for hitting with" },
-  burningGlass: { name: "City Mirror", is: "a small mirror of Viviston's, taken back from whoever stole it. Where it points, every mirror of the city turns" },
+  burningGlass: { name: "Rebel Radio", is: "a field radio of Viviston's, taken back from whoever stole it. One word over it, and whoever in the city has loaded, fueled or mended that ship pulls out what they had loosened" },
   captainsChair: { name: "Override", is: "the white block in which a ship of the Court kept its orders. A caught ship does what it says" },
   cargoVise: { name: "Cargo Vise", is: "the vise in which the Melk press loose cargo into one block, with a palm behind it" },
   churchOrgan: { name: "Broadside", is: "eight long pale blades in one frame, one for each of her racks, that fall together" },

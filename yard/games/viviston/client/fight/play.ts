@@ -161,7 +161,7 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
   const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), off = goesOff(events), row = rows(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
   const home = fetched(events, brief), isBack = (e: Ev): boolean => home.of.has(e.id ?? "") && (e.t === "returns" || (e.t === "stow" && events.findLastIndex((q) => q.t === "returns" && q.id === e.id) < events.indexOf(e)));
   const lastly = !brief && events.some((e) => e.t === "won"), runs = (e: Ev): boolean => e.t === "bleed" && e.rib != null;
-  const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined && !along.has(e)) return hands.takes - hands.soon; return isBack(e) ? 0 : falling(e) > 0 ? falling(e) : far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : lastly && runs(e) ? RUNS_OUT : called(events, e) ? BURNS : crosses(e) && crosses(events[events.indexOf(e) + 1]) ? 0 : ofItself(e); };
+  const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined && !along.has(e)) return hands.takes - hands.soon; return isBack(e) ? 0 : falling(e) > 0 ? falling(e) : far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : lastly && runs(e) ? RUNS_OUT : called(events, e) ? REVOLTS : crosses(e) && crosses(events[events.indexOf(e) + 1]) ? 0 : ofItself(e); };
   if (events.every((e) => QUIET.has(e.t) || (e.t === "stow" && e.arm === undefined) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
   const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || falling(e) > 0 || ((dies || lastly) && runs(e));
@@ -279,8 +279,8 @@ const COMES = 500;
 /** Seconds a ship is without its shield before it breaks; one that is struck by what is thrown loses it in the hit. */
 const BARE = 0.2;
 const HITS: ReadonlySet<string> = new Set(["wound", "batter", "block", "blank"]);
-/** A hand has called the city's light down on a ship: that needs its time to burn, and the ship stands until it has (Burning Glass: asked for so, 2026-12-24). */
-const called = (events: readonly Ev[], e: Ev | undefined): boolean => e?.t === "city" && events.some((q) => q.t === "use"), BURNS = 760;
+/** A hand has called the city against a ship: that needs its time, and the ship stands until it has broken (Rebel Radio: asked for so, 2026-12-24). */
+const called = (events: readonly Ev[], e: Ev | undefined): boolean => e?.t === "city" && events.some((q) => q.t === "use"), REVOLTS = 1100;
 /** Two ships strike each other before one of her bays (False Rib: asked for so, 2026-12-24): both blows meet there in one moment. */
 const crosses = (e: Ev | undefined): boolean => e?.t === "gun" && e.rib != null;
 /** A blow that has met another so: it does not come a second time. */
@@ -438,7 +438,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "dark": case "lights": if (e.left !== undefined) v.lights = e.left; break;
     // She goes for the ship that is held out before her brow, and the hurt that comes next is the blow itself (Dead Ahead: asked for so, 2026-12-24).
     case "ram": s.runsDown(e.to ?? "", takes / 1000, n); break;
-    case "city": if (called(events, e)) s.glares(e.to ?? "", takes / 1000); else s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;
+    case "city": if (called(events, e)) s.revolts(e.to ?? "", events.find((q) => q.t === "use")?.who ?? "", takes / 1000); else s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;
     case "blast": { s.goesOff(id); s.jolt(1); const hit = later.find((q) => HITS.has(q.e.t) && q.e.by === id); if (hit !== undefined) seen.add(hit.e); /* its blow needs no mark */ break; }
     case "block": case "blank": case "wound": case "batter": {
       if (ribAt !== null) s.fallen(e.by ?? "", ribAt);

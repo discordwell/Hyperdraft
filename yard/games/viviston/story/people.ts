@@ -19,7 +19,7 @@ export const PEOPLE = {
   keepDry: { name: "Orrek", was: "carried containers, two at a time", from: "hard" },
   sixtieth: { name: "The Sixtieth", was: "told Bitaxi ships when to strike", from: "hard" },
   lunt: { name: "Miss Lunt", was: "heard where a hull was thin", from: "anywhere" },
-  bashir: { name: "Bashir Noor", was: "carried light into dark quarters", from: "hard" },
+  bashir: { name: "Bashir Noor", was: "lit dark districts with his hands", from: "hard" },
   colin: { name: "Colin", was: "grew green skin for burn wards", from: "hard" },
   esperanza: { name: "Esperanza Quiroga", was: "midwife, who also delivered arms", from: "boss" },
 

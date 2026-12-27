@@ -5,7 +5,7 @@ import { type Trait, trait } from "../../fight/types.ts";
 import type { C, Hand } from "../../fight/types.ts";
 
 export type Maker = "melk" | "bitaxi" | "court";
-/** Nobody's here: her own, and what was Viviston's before somebody stole it (City Mirror, Ship Hook). */
+/** Nobody's here: her own, and what was Viviston's before somebody stole it (Rebel Radio, Ship Hook). */
 export const MADE: Readonly<Record<Maker, readonly string[]>> = {
   melk: ["bagOfBolts", "bootScraper", "cargoVise", "coldHands", "dogLead", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "halfABridge", "jackInTheBox", "keelhaul", "niceGun", "pileUp", "politeCough", "readingLamp", "somebodysAnchor", "stillTicking", "teaUrn", "wrongWayUp"],
   bitaxi: ["bigLoudOne", "churchOrgan", "hatStand", "inTow", "longNose", "looseOne", "paperweight", "sorryGun", "tinOpener"],

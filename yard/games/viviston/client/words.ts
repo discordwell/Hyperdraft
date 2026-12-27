@@ -22,7 +22,7 @@ export const litOr = (n: number): string => (n < 0 ? `${-n} black` : `${lights(n
 
 export const TITLE_WORDS = {
   // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
-  hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
+  hook: "You are a living freight ship, bringing weapons to Viviston, a city under siege. One of its lights goes out each day.",
   /** On the page of another way to set out, in place of the hook. */
   begins: (parts: readonly string[]): string => `You begin with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside your usual parts. A run from here counts in no row of wins.`,
   /** No line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
@@ -51,10 +51,10 @@ export const BAR = {
   /** What a throw costs, beside what is thrown while it is still in the hand; `more`: under what the throw does. */
   price: (lights: number, more: boolean): string => `${more ? "Costs" : "Thrown, it costs"} Viviston ${lights === 1 ? "a light" : `${lights} lights`}.`,
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
-  cargo: (relights: number): string => `Throw them, pay with them: each one you bring to Viviston is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
+  cargo: (relights: number): string => `Weapons for Viviston. Throw them, pay with them: each one you deliver is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
   racks: (relights: number): { readonly title: string; readonly line: string } => ({ title: "Containers", line: `${BAR.cargo(relights)} Each takes a cubicle, and so does a part that joins you: when none is free, you say what is cut loose.` }),
   // What they are, what a day does to them and what they do in the last battle (the owner's rules, 2026-12-26).
-  lights: { title: "The lights of Viviston", line: (n: number): string => n > 0 ? `${litOr(n)}. One goes out each day. In the last battle every ${EACH} of them are one Swarmer, who fights for you.`
+  lights: { title: "The lights of Viviston", line: (n: number): string => n > 0 ? `${litOr(n)}, each a district that still fights. One goes out each day. In the last battle every ${EACH} of them are one Swarmer, who fights for you.`
     : `${n === 0 ? "No light is left." : `${litOr(n)}.`} Each day one more turns black, and with ${WHOLE} black the city has fallen. In the last battle every ${EACH} black ones are one Swarmer against you.` },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
   siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? (i === 0 ? "no" : "none") : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights each ship's first blow of a turn is` : ","} ${m.harder} larger`).join("; with ")}.`,
