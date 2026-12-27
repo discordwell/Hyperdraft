@@ -1790,7 +1790,7 @@ export class Stage {
     /* A hand on a ship is taken over from on its number, and itself taken hold of a little lower, on its arm. */ if (small) return { x: p.x, y: p.y + 2 * i * r, r };
     const own = 42 * z, far = r + own * 0.7, others = [...v.foes, ...v.things.filter((q) => q.home === null), ...v.arms].flatMap((q) => (q.id === to || q.id === this.grab?.hand || q.id === this.grab?.id ? [] : [this.p(q.id)]));
     const sides = [1, -1].map((side) => ({ x: p.x + side * (far + Math.floor(Math.max(0, i - 1) / 2) * 2 * own), y: p.y })).filter((q) => q.x > own && q.x < this.w - own);
-    return { ...(i > 1 && sides.length > 1 ? sides[(i - 1) % 2] as Spot : clearest(sides, others, r + 2 * own)), r: own };
+    return { ...(i > 1 && sides.length > 1 ? sides[(i - 1) % 2] as Spot : clearest(sides.length > 0 ? sides : /* at the edge there is room on neither side */ [{ x: Math.max(own, Math.min(this.w - own, p.x)), y: p.y + r }], others, r + 2 * own)), r: own };
   }
   /** The hand of this name, if it is on the same ship as this one. */
   private mates(a: Hand | undefined, to: string | null): Hand | undefined { const v = this.view as Fight, b = handOf(v, to); return a !== undefined && b !== undefined && b !== a && a.on === b.on && foeOf(v, a.on) !== undefined ? b : undefined; }
