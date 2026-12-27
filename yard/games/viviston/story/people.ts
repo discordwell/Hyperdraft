@@ -57,7 +57,7 @@ export const PEOPLE = {
   dot: { name: "Dot Kowalski", was: "knocked ships down with other ships", from: "anywhere" },
   tariq: { name: "Tariq Benali", was: "juggler, nine things in the air", from: "anywhere" },
   gwen: { name: "Gwen Pritchard", was: "union steward, called out whole harbors", from: "anywhere" },
-  kostas: { name: "Kostas Vellis", was: "smuggled guns into the dark city", from: "anywhere" },
+  kostas: { name: "Kostas Vellis", was: "smuggled weapons into the dark city", from: "anywhere" },
   buzz: { name: "Buzz Halloran", was: "sports announcer, now on Rebel Radio", from: "anywhere" },
   haroldIris: { name: "Harold and Iris", was: "married forty years, share one body", from: "anywhere" },
   verity: { name: "Verity Cole", was: "lawyer, sued whole fleets for damages", from: "anywhere" },

@@ -9,7 +9,7 @@ import type { RunUse } from "./verbs.ts";
 /** Whether another hand holds this one. */
 const isHeld = (c: C, a: Hand): boolean => c.holders(a.id).length > 0;
 /** The grip of every hand that hangs on this one: that holds it, or holds one that does. As it stands on them, so nothing goes round in a circle. */
-const hanging = (c: C, a: Hand, deep = 0): number => (deep > 24 ? 0 : c.holders(a.id).reduce((n, h) => n + h.grip + hanging(c, h, deep + 1), 0));
+const hanging = (c: C, a: Hand, deep = 0): number => (deep > 40 ? 0 : c.holders(a.id).reduce((n, h) => n + h.grip + hanging(c, h, deep + 1), 0));
 /** Moira gets into this ship, if it is the first one caught. */
 const within = (c: C, share: number, id: string): void => {
   const f = c.foe(id);

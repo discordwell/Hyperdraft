@@ -169,7 +169,7 @@ export const LOOKS = {
   },
   kostas: {
     look: "A pouch of his own skin across his belly, as a kangaroo has. It is always full, and it rattles.",
-    pic: "Kostas Vellis, who smuggled guns into the dark city, a broad, cheerful, sun-browned Greek man of sixty-six with a white stubble beard, a gap between the teeth and innocent eyes. The one change: his belly, which is a pouch: a deep, wide pocket of his own strong skin across the whole front of him from hip to hip, as a kangaroo has, open at the top, and things of all kinds look out of it. A short open jacket and a shirt that ends above the pouch, wide trousers.",
+    pic: "Kostas Vellis, who smuggled weapons into the dark city, a broad, cheerful, sun-browned Greek man of sixty-six with a white stubble beard, a gap between the teeth and innocent eyes. The one change: his belly, which is a pouch: a deep, wide pocket of his own strong skin across the whole front of him from hip to hip, as a kangaroo has, open at the top, and things of all kinds look out of it. A short open jacket and a shirt that ends above the pouch, wide trousers.",
   },
   buzz: {
     look: "Eyes like a chameleon's, in two little turrets. Each looks where it likes.",

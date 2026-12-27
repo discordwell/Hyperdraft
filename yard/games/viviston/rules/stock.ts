@@ -104,11 +104,13 @@ export const somebodies = (book: Book, s: RunState, n: number): string[] => Arra
 export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), freshest(next(book, s), s.before?.people));
 /**
  * Who asks to come aboard once such a group is beaten; null: nobody. Whoever is locked up in one of its ships, unless this run has met
- * them already, aboard or left behind. A prison ship always holds something: without such a name it is a stranger, whom the dice choose
+ * them already, aboard or left behind, or the run before had them. A prison ship always holds something: without such a name it is a stranger, whom the dice choose
  * only then, and with nobody left to meet it is containers. The chart shows it before she goes there, and the fight that is won frees by it.
  */
 export function prisoner(book: Book, s: RunState, rank: Rank, group: string): Prisoner | null {
-  const id = foesIn(book, s, group).map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
+  // Whoever was in the run before sits there no second time running: then it is somebody else, too (asked for so by the owner, 2026-12-27: "your essentially crew that joins will need variety").
+  const justNow = rank === "hard" ? (s.before?.people.at(-1) ?? "").split(" ") : [];
+  const id = foesIn(book, s, group).map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p) && !justNow.includes(p));
   if (id !== undefined) return { is: "person", id };
   if (rank !== "hard") return null;
   return next(book, s).length > 0 ? { is: "stranger" } : { is: "containers", n: book.numbers.noPerson };

@@ -3,6 +3,9 @@
 import { expect, test } from "vitest";
 import { allowed, ask, board, end, press } from "./board.ts";
 import type { State } from "../fight/types.ts";
+import { book } from "../content/index.ts";
+import { prisoner } from "../rules/stock.ts";
+import { quick } from "./quick.ts";
 
 const deck = Array.from({ length: 12 }, () => "palm:3"), POST = { hull: 60, pull: 99 };
 const grips = (s: State): string => s.arms.map((a) => `${a.id}:${a.on ?? "-"}:${a.grip}`).join(" ");
@@ -69,4 +72,16 @@ test("Breshka: on the first turn hands take nothing but ships, and each ship tha
 test("Moira: the first ship caught loses a third of its hull, and is not thrown before the next turn is over", () => {
   const s = press(board({ hand: ["palm:9", "palm:9"], foes: [{ hull: 60, pull: 5 }, { hull: 60, pull: 5 }], people: ["moira"], deck }), "grab:a0:f1", "grab:a1:f2"), next = end(s), then = end(next);
   expect([hull(s, "f1"), hull(s, "f2"), allowed(next, "throw:f1:f2"), allowed(next, "throw:f2:f1"), allowed(then, "throw:f1:f2")]).toEqual([40, 60, false, true, true]);
+});
+// "Your essentially crew that joins will need variety" (the owner, 2026-12-27): each prison ship held the same one every time.
+test("a prison ship holds its own prisoner, and somebody else if the run before had met that one", () => {
+  const s = quick.newRun({ seed: 1, difficulty: "hard" }), group = Object.keys(book.groups).find((g) => book.groups[g]?.foes.includes("seenAndNotHeard")) as string;
+  const held = (people: readonly string[]): unknown => prisoner(book, { ...s, before: { events: [], ships: [], people } }, "hard", group);
+  expect([held([]), held(["tam lunt", "norm"]), held(["norm", "tam lunt"])]).toEqual([{ is: "person", id: "tam" }, { is: "person", id: "tam" }, { is: "stranger" }]);
+});
+// Ten hands that held each other were as many as ten in her row, and no new one came (2026-12-27).
+test("a chain on a ship goes on growing: its hands are not in her row", () => {
+  let s = chain(["oksana"], 5);
+  for (let turn = 0; turn < 4; turn++) { s = end(s); let top = s.arms.find((a) => a.on !== null && ask(s).holders(a.id).length === 0)!.id; for (const a of s.arms.filter((q) => q.on === null)) { s = press(s, `grab:${a.id}:${top}`); top = a.id; } }
+  expect([s.arms.filter((a) => a.on !== null).length, ask(s).taken()]).toEqual([17, 1]);
 });
