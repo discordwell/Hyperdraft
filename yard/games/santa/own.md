@@ -21,6 +21,13 @@ After he had played it, 25 December 2026:
 
 (Whom he means stays out of this repository. The likeness is hair, glasses, clothes and manner, as in a cartoon; in the game nobody is named and nothing alludes to anybody's firm or life.)
 
+Christmas over, 27 December 2026:
+
+> I would like to update the branding? theming? of Santa Claude now that Christmas is over. It should be themed around their holiday promotion [an article] "Special Holiday Promotion: available through January 3rd, 4pm PT"
+
+(His line stands word for word in `content/after.ts`, with the hour it ends. No firm is named, and the title says that this is a fan game and not an offer by anybody. What the promotion of the real one is like
+gave the things: twice the usage, a meter at half speed, a guest pass of 31 days, one reset that expires, stickers while supplies last, and the fine print.)
+
 **Its one tension, in a sentence a player would say:** you run dry just when something is about to hit you, and what would save you is somebody else's present.
 
 **What only this game does:** what one pays with comes back by the clock, every third turn, and not as a turn ends. The thing that makes it whole
