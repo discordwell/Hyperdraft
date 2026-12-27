@@ -1,0 +1,36 @@
+# The lead's tools
+
+What whoever leads the card games uses in the first two hours: play a match by program, serve a build, check it, join a branch. Each file's head says the rest.
+Which game stands where, and what a build is asked for, is in `docs/cards/next.md`.
+
+**Once on a fresh machine** (Linux; Python 3.12, Node 20 or later, a C compiler for the compiled rules):
+
+```bash
+python3.12 -m venv ~/venv && . ~/venv/bin/activate       # and this again in each new shell
+pip install -r requirements-server.txt pytest pytest-asyncio pytest-xdist
+(cd frontend && npm ci)
+mkdir -p ~/tools && (cd ~/tools && npm init -y && npm i playwright && npx playwright install --with-deps chromium)
+export PLAYWRIGHT_FROM=~/tools
+git lfs pull                                              # the paintings, 2.7 GB; without them a board shows cards with no picture
+```
+
+`HANDS` (`~/hands`) is the folder for what is not in the repository: builds, matches, compiled rules, results. A build is 200 MB; old ones in `HANDS/serve` may go.
+
+| Tool | What for |
+|---|---|
+| `serve.sh [PORT]` | builds this tree with the rules compiled and serves it; open matches go on. The first build takes two minutes, a later one less |
+| `play.mjs GAME [desk\|phone\|side] [PORT]` | plays a match through the page with a real pointer and says what a person would trip over |
+| `sheet.py FOLDER` | lays out a film that `play.mjs` made with `FILM=1`: the pictures of each move and the sounds under them |
+| `check.sh [GAME...]` | everything a build is asked before it is named, green or red a line |
+| `land.sh` | joins the branch you stand on into `cards/main`, if the two go together |
+| `goes_on.py open\|check` | before and after a deploy: do the open matches go on |
+| `heavy.sh COMMAND` | three heavy things at a time on this machine; the others wait |
+| `kinds.py` | lines that run as plain Python and throw once compiled |
+| `names_gone.py` | names gone from `src/cards`; the deploy refuses more than 30 |
+| `reads_client.py GAME...` | the Python tests that read these games' client |
+
+The rest belongs to these: `browse.mjs` (a page at one of the four sizes, for a script of your own), `film.mjs`, `cores.py`, `types.sh`.
+
+**Beside them, in their own places:** `scripts/ci_quick.sh GAME` (one game's server tests), `scripts/yardstick.py` (which deck wins), `scripts/table/hands` (a new player at the page),
+`scripts/shelf/doors.mjs` (is every door whole), `scripts/shelf/shoot.mjs` (the pictures on the front page), `frontend/hear.mjs` (a game's sounds as pictures and numbers),
+`scripts/engine/same_games.py` (did a change leave the rules as they were).
