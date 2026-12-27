@@ -103,7 +103,7 @@ export type Ev =
   | { readonly t: "aim"; readonly id: number }
   | { readonly t: "horn" }
   /** Somebody comes into the room, down from upstairs or, with `man`, from outside. */
-  | { readonly t: "arrive"; readonly id: number; readonly man?: Man }
+  | { readonly t: "arrive"; readonly id: number; readonly man?: Man; readonly top?: true }
   /** Somebody sits down in his row: out of the room, or in from the street. */
   | { readonly t: "join"; readonly man: Man; readonly from: "room" | "street" }
   /** Whoever sits at the top: the week is full; he fails and begins the next; it is longer; it is half free again. */
@@ -168,7 +168,7 @@ function arrive(f: Fight, ev: Log, top = false): void {
   const i = f.lift.findIndex((p) => (p.top === true) === top), [m] = f.lift.splice(i < 0 ? 0 : i, 1) as [Man];
   f.room.push(m);
   f.aim.push(m.id);
-  ev?.push({ t: "arrive", id: m.id });
+  ev?.push({ t: "arrive", id: m.id, ...(m.top === true ? { top: true } : {}) });
   if (m.top !== true || f.came > 0) return;
   f.came = f.day;
   if (oddOf(m) === "opens") open(f, m, ev);
@@ -286,7 +286,7 @@ function lands(f: Fight, m: Man, hit: number, n: number, held: number, by: numbe
 // Every way has its ceiling: ten desks, twelve rounds, five steps, one rival each. So one way alone stops growing, and two or three go on.
 function up(f: Fight, m: Man, n: number, ev: Log): void {
   const was = m.step;
-  m.step = Math.max(1, Math.min(TOP, m.step + n));
+  m.step = n > 0 ? Math.max(m.step, Math.min(TOP, m.step + n)) : Math.max(1, m.step + n);
   ev?.push({ t: "step", id: m.id, step: m.step });
   if (m.step > was && f.stands.options > 0 && f.crew.includes(m)) for (let i = 0; i < f.stands.options; i++) work(f, 0, m, ev);
 }

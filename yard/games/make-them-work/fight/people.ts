@@ -38,6 +38,20 @@ export const ME = "doug";
  * emails (counted 27 December 2026: 67, 28 and 32 of a hundred runs before, 47, 60 and 62 after): emails make a third of an hour each and not a half,
  * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
  */
+/** What a boss says as he comes down, and as he signs. */
+export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string }>> = {
+  rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
+  founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
+  carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
+  angel: { signs: "Put me down for all of it." },
+  passive: { comes: "I make money in my sleep.", signs: "I haven't slept in years. What do you need?" },
+  philanthropist: { comes: "It's for a cause.", signs: "I just want to give something back." },
+  father: { comes: "So you're the one with the lawn.", signs: "I'll take the early shift." },
+  mail: { comes: "pls fix", signs: "thx. on it" },
+  admissions: { comes: "We had nine thousand applicants.", signs: "Oh, I got in? I got in!" },
+  investor: { signs: "Love this. Keep me busy." },
+  twelve: { comes: "One of us is always up.", signs: "We'll take turns.", each: "shift", next: "My shift. You can go to bed." },
+};
 export const PEOPLE: Readonly<Record<string, Person>> = {
   [ME]: white(HERO, 0, "strike", 2, "Standing there.", "Lies in bed"),
   intern: white("Intern", 8, "strike", 3, "Carrying nine coffees.", "Carries the tenth"),
@@ -66,7 +80,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   father: owner(NY.father, 1, "strike", 4, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower", "rises"),
   mail: owner(NY.mail, 1, "crunch", 5, "Writing \"pls fix\", at three in the morning.", "Fixes it"),
   admissions: owner("The Admissions Lady", 1, "poach", 5, "Behind a very small table.", "Lets everybody in"),
-  investor: owner("The Investor", 1, "debt", 30, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
+  investor: owner("The Investor", 1, "debt", 12, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
   twelve: owner("Twelve Founders", 1, "strike", 5, "Sleeping in turns, so that one is always awake.", "Trim the edges", "opens"),
 };
 /** Those who are called by a name of their own; every other one is "the" somebody in a sentence. */
