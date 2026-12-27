@@ -1,4 +1,4 @@
-// The night is won (under.md, "How it ends"): his basket lies there empty and the windows go on over the whole valley, then the last house (wonhouse.tsx),
+// The night is won (under.md, "How it ends"): Santa Claude pulls him back up by the hand; his basket lies there empty and the windows go on over the whole valley, then the last house (wonhouse.tsx),
 // and then the page with everybody's windows (dawn.tsx). There is no word in it, on the page or on a button.
 
 import type { CSSProperties } from "react";
@@ -11,10 +11,10 @@ import { PICTURES } from "./painted.ts";
 import { LastHouse } from "./wonhouse.tsx";
 
 /** The light goes home; the present is in his hand; it stands on the desk; the lights come on; the fingers move; and the page after it. */
-export type Step = "roofs" | "held" | "set" | "on" | "types" | "page";
+export type Step = "saved" | "roofs" | "held" | "set" | "on" | "types" | "page";
 
 // How far who won has come, for this end alone: a page drawn anew (a phone turned) goes on where it was.
-let now: { readonly end: string; readonly step: Step } = { end: "", step: "roofs" };
+let now: { readonly end: string; readonly step: Step } = { end: "", step: "saved" };
 const heard = new Set<() => void>(), hear = (f: () => void): (() => void) => (heard.add(f), () => void heard.delete(f)), read = () => now;
 const endOf = (o: Observation): string => JSON.stringify([o.run.day, o.run.hp, o.run.deck.map((c) => c.uid)]);
 function go(o: Observation, step: Step): void {
@@ -25,9 +25,11 @@ function go(o: Observation, step: Step): void {
 /** Where the end of a night stands; `page` for everything but a night just won. */
 export function useWon(o: Observation | null): Step {
   const { end, step } = useSyncExternalStore(hear, read, read);
-  return o?.screen.view !== "over" || o.screen.result !== "won" ? "page" : end === endOf(o) ? step : "roofs";
+  return o?.screen.view !== "over" || o.screen.result !== "won" ? "page" : end === endOf(o) ? step : "saved";
 }
 
+/** Santa has him by the hand: how long that stands before the windows go on, in ms. */
+const HOLDS = 3400;
 /** How long the windows take from the last roof to the west, and how long the valley then stands with all of them lit, in ms. */
 const RUNS = 2600, STANDS = 2200;
 // The shell's own sign says UNDO, and there is no word here.
@@ -40,6 +42,9 @@ const CSS = `
 /** On 1440 by 810: where the first window goes on, below his feet, and how far it is from there to the last one of the picture. */
 const FIRST = { x: 1300, y: 720, far: 1420 };
 
+/** He fell over the gutter, and Santa Claude has him by the hand (a reader of the breaks, 2026-12-27: how the two came to sit side by side was missing). */
+const Saved = ({ size }: { readonly size: Size }) => <img src={PICTURES["saved"]!.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: size.w / size.h > 1.9 ? "50% 38%" : "50% 50%" }} />;
+
 /** The whole valley from the last roof: its windows go on, the near ones first. */
 function Roofs({ size }: { readonly size: Size }) {
   // On a low page the foot of the picture goes, never his head.
@@ -49,6 +54,12 @@ function Roofs({ size }: { readonly size: Size }) {
 
 export function WonPage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly o: Observation; readonly step: Exclude<Step, "page">; readonly moves: boolean }) {
   const { o, step, moves, size } = props, to = (s: Step) => go(o, s);
+  useEffect(() => {
+    if (step !== "saved") return;
+    ends("saved");
+    const t = setTimeout(() => to("roofs"), HOLDS);
+    return () => clearTimeout(t);
+  }, [step]);
   useEffect(() => {
     if (step !== "roofs") return;
     ends("roofs");
@@ -62,7 +73,7 @@ export function WonPage(props: { readonly size: Size; readonly phone: boolean; r
   return (
     <Page act={props.act} region="ending">
       <style>{CSS}</style>
-      {step === "roofs" ? <><Roofs size={size} /><button type="button" className="i-bare" aria-label="On to the last house" data-move-on="won" onClick={() => to("held")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></> : <LastHouse size={size} step={step} moves={moves} onStep={to} />}
+      {step === "saved" ? <><Saved size={size} /><button type="button" className="i-bare" aria-label="On" data-move-on="won" onClick={() => to("roofs")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></> : step === "roofs" ? <><Roofs size={size} /><button type="button" className="i-bare" aria-label="On to the last house" data-move-on="won" onClick={() => to("held")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></> : <LastHouse size={size} step={step} moves={moves} onStep={to} />}
     </Page>
   );
 }
