@@ -21,6 +21,7 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("pantry", "The Goose in the Pantry", "normal", "merge", "merge2"),
   fight("door", "The Front Door", "normal", "spam"),
   // A drop that grows while something else has to be guarded against every other turn.
+  fight("offer", "The Offer on the Table", "normal", "terms"),
   fight("both", "The Night Kitchen", "normal", ["flaky", 34], ["leak", 50]),
   // It grows behind the tablecloth, where nobody can get at the tap.
   fight("table", "The Laid Table", "normal", "cookie", "leak"),
