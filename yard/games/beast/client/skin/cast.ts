@@ -561,9 +561,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
   const foe = foeOf(kind), shots = hero !== null ? null : shotsOf(foe ?? kind, whoOf(key), small);
   if (shots !== null) {
-    // A thing that is no man is unseen whole, and its photographs go where it goes (`carried`).
-    const him = trained as Trained | null;
-    if (him === null) rig.visible = false;
+    // A thing that is no man is taken off the stage whole, measured as it is by now, and its photographs go where it goes (`carried`).
+    const him = foe === null ? null : (trained as Trained | null);
+    if (him === null) rig.removeFromParent();
     else {
       unseen(him.stage);
       him.rests?.();
