@@ -202,7 +202,7 @@ export function Undo(props: { readonly style: CSSProperties }) {
 const LETTERS = { ["--fs-md" as string]: "17px" } as const;
 
 /**
- * Deck, map, rules and settings, at the end of the bar on every page of a run. The shell lays them there, opens and shuts what they open, and has D and M
+ * Deck, map, rules, sound and settings, at the end of the bar on every page of a run. The shell lays them there, opens and shuts what they open, and has D and M
  * for the first two. The owner, 2026-12-24: "You should always have a map button that you can pull up because sometimes when you're taking a card, you
  * have to decide on the map."
  */

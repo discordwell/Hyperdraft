@@ -13,6 +13,7 @@ import type { Difficulty } from "../../../packages/shell/src/game.ts";
 import { DIFFICULTIES, DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton, Speaker } from "../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { Front, type Item, press } from "./front.tsx";
@@ -73,6 +74,7 @@ export function TitlePage({ box: { size } }: Props) {
     ...DIFFICULTIES.map(start),
     press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: under("Tutorial", words.starts?.tutorial), go: () => store.openTutorial(), first: !goes && fresh }),
     ...(goes ? [] : onward),
+    { id: "sound", says: <Speaker size={phone ? 24 : 30} />, button: (on, held) => <SoundButton key="sound" row {...on}>{held}</SoundButton> },
     press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
     press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => openWiki() }),
   ];
