@@ -3,7 +3,7 @@
 // there by a line, in lead; taken, the pen writes it.
 
 import type { ReactNode, RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { MANNER } from "../book/manner.ts";
@@ -57,6 +57,8 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
     return () => goes.cancel();
   }, [open, cut, says]);
   const wide = cols * colW + (cols - 1) * gap;
+  // It went on under the edge of the page and looked as if it ended there (a player on a phone, 2026-12-27): its last row in sight says how many more there are.
+  const [top, setTop] = useState(0), below = cut && open < 0 && top + rows < long ? lines.filter((_, i) => i - col(i) * fill >= top + rows - 1).length : 0;
   useSaidHere(list, open < 0 ? null : { x: -MARGIN * k, y: (el) => (narrow ? Math.min(open, 1) * pitch : (open - col(open) * fill) * pitch - el.scrollTop), w: wide + MARGIN * k, pitch, e: narrow ? 15 : Math.max(15, 20 * k) });
   useWrites(list, writes, k);
   const her = pictureOf("page/her");
@@ -64,7 +66,7 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
     <section className="m-hers" data-region="hers" aria-label={`Your deck, ${deck.length} cards`} style={{ height: h, ["--pitch" as string]: `${pitch}px`, ["--letters" as string]: `${props.laid.letters}px` }}>
       <span className="m-hers-initial"><img src={her} alt="" draggable={false} /></span>
       <span className="m-hers-bar"><Penwork h={h - 84 * k} k={1.35 * k} colour={MANNER.book.initial.skill} /></span>
-      <div ref={list} className="m-lines" data-cut={cut || narrow ? "" : undefined} data-says={says ? "" : undefined} onClick={narrow ? () => store.openDrawer("deck") : undefined} style={{ width: wide, height: rows * pitch }}>
+      <div ref={list} className="m-lines" data-cut={cut || narrow ? "" : undefined} data-says={says ? "" : undefined} onScroll={(e) => setTop(Math.round(e.currentTarget.scrollTop / pitch))} onClick={narrow ? () => store.openDrawer("deck") : undefined} style={{ width: wide, height: rows * pitch }}>
         <ul style={{ height: tall * pitch }}>
           {Array.from({ length: cols }, (_, c) => <li key={c} className="m-ruled" aria-hidden="true" style={{ left: c * (colW + gap), width: colW }} />)}
           {lines.map((l, i) => {
@@ -73,6 +75,7 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
           })}
         </ul>
       </div>
+      {below > 0 && <span className="m-hers-more" style={{ width: wide - 2, top: (rows - 1) * pitch, height: pitch }}>{below} more</span>}
     </section>
   );
 }
@@ -157,5 +160,6 @@ export const HERS_CSS = `
 .m-lead { color: ${LEAD}; } .m-lead .m-initial { background: none; color: inherit; box-shadow: inset 0 0 0 1.4px ${LEAD}; }
 .m-line:not([data-writes]) .m-ink { visibility: hidden; }
 .m-line b:has(> .m-ink) { position: relative; align-self: stretch; } .m-line b > .m-lead, .m-line b > .m-ink { left: auto; right: 0; font-style: normal; } .m-line b:has(> .m-ink) > s { visibility: hidden; }
+.m-hers-more { position: absolute; right: 1px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; padding-right: calc(.2 * var(--pitch)); background: ${INK.chalk}; font-family: var(--font-body); font-size: var(--letters); color: ${INK.iron}; pointer-events: none; }
 .m-pen { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; }
 `;
