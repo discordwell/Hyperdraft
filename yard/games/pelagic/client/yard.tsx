@@ -168,7 +168,7 @@ export function YardPage(props: YardPage) {
   const stones = (l: StopLayout, over: number) => {
     const sand = Math.max(0, footTaken(m, box) - (box.size.h - l.body.y - l.body.h));
     const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.list.h - 2 * l.pad - over - sand };
-    return all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} sand={sand} settings={m.shell.settings} phone={box.form === "phone"} />;
+    return all.length > 0 && <Stones all={all} home={(uid) => home.has(uid)} zone={zone} act={act} room={room} sand={sand} settings={m.shell.settings} phone={box.form === "phone"} />;
   };
   if (box.form !== "phone") {
     const l = stopLayout(box, foot !== null);
@@ -183,8 +183,8 @@ export function YardPage(props: YardPage) {
   );
 }
 
-function Stones(props: { readonly all: readonly Kind[]; readonly zone: string; readonly act: number; /** The room for them, and how much of the page under it the sand has. */ readonly room: Size; readonly sand: number; readonly settings: Pick<Settings, "motion" | "speed">; readonly phone: boolean }) {
-  const { all, zone, act, room, sand, settings, phone } = props;
+function Stones(props: { readonly all: readonly Kind[]; /** Whether one stays home. */ readonly home: (uid: number) => boolean; readonly zone: string; readonly act: number; /** The room for them, and how much of the page under it the sand has. */ readonly room: Size; readonly sand: number; readonly settings: Pick<Settings, "motion" | "speed">; readonly phone: boolean }) {
+  const { all, home, zone, act, room, sand, settings, phone } = props;
   const [shown, show] = useState<number | null>(null);
   const up = all.find((x) => x.was.uid === shown) ?? all[0]!;
   const lay = yardLay(all.length, room.w, room.h, { phone, cards: up.up === null ? 1 : 2 });
@@ -243,7 +243,7 @@ function Stones(props: { readonly all: readonly Kind[]; readonly zone: string; r
                 onClickCapture={(e) => { if (finger.current) { e.stopPropagation(); show(uid); } finger.current = false; }}
               >
                 <ActionButton actionKey={x.k} tip={null}>
-                  <Slab face={x.up === null ? faceOf(x.was, uid) : besideThe(x.up, x.was)} name={DECK_WORDS.kind(called(x.was), x.n)} act={act} w={lay.every} seed={i} small={phone} />
+                  <Slab face={x.up === null ? faceOf(x.was, uid) : besideThe(x.up, x.was)} name={DECK_WORDS.kind(called(x.was), x.n)} act={act} w={lay.every} seed={i} small={phone} {...(home(uid) ? { note: DECK_WORDS.home } : {})} />
                 </ActionButton>
               </span>
             );

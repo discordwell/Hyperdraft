@@ -173,7 +173,8 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
         {took !== undefined && <span data-comes-back="" style={{ flex: "none", display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
         <Figure card={card.card} w={Math.round(lay.came * 1.5)} h={lay.came} />
       </span>
-      <span style={{ fontWeight: 700 }}>{called(card)}</span>
+      {/* On one line however long: "Greenland Shark" took two on a phone, and the question's last words went out of the sand (by hand, 2026-12-27). */}
+      <span style={{ fontWeight: 700, whiteSpace: "nowrap", fontSize: Math.min(lay.name, Math.floor(lay.ask / (LETTER.name * called(card).length))) }}>{called(card)}</span>
       <span style={{ fontSize: lay.asks, lineHeight: 1.05, whiteSpace: "nowrap" }}>{DECK_WORDS.insteadOf[0]}<br />{DECK_WORDS.insteadOf[1]}</span>
     </>
   );
@@ -248,7 +249,8 @@ export function footTaken(m: Model, box: DesignBox): number {
   const o = pageObs(m);
   if (o === null || o.screen.view === "encounter") return 0;
   if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view, kindsAsked(o)).bank.h;
-  return wentOf(m) === null ? 0 : NOTE_HIGH[box.form === "phone" ? "phone" : "desk"];
+  const form = box.form === "phone" ? "phone" : "desk";
+  return wentOf(m, form === "phone") === null ? 0 : NOTE_HIGH[form];
 }
 
 export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {

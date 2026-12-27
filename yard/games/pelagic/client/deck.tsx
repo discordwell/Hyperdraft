@@ -174,10 +174,11 @@ const NOTE_MORE = 42;
 /** A line of words alone is no higher than its letters: two of them lie under the cards a won hunt offers, not over what those say. */
 const NOTE_LINE = 24;
 
-/** What the note says now: who stays home for a card, who came back, who grew and who joined for the last fight; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx). */
-export function wentOf(m: Model): { readonly out: readonly CardView[]; readonly back: readonly CardView[]; readonly grew: readonly CardView[]; readonly come: readonly string[] } | null {
+/** What the note says now: who stays home for a card, who came back, who grew and who joined for the last fight; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx).
+ * On a phone it waits till the reward is taken: it lay over the words of the cards laid out and over PASS (by hand, 2026-12-27). */
+export function wentOf(m: Model, phone: boolean): { readonly out: readonly CardView[]; readonly back: readonly CardView[]; readonly grew: readonly CardView[]; readonly come: readonly string[] } | null {
   const o = pageObs(m);
-  if (o === null || o.deck === null || o.screen.view === "encounter" || o.deck.asks.length > 0) return null;
+  if (o === null || o.deck === null || o.screen.view === "encounter" || (phone && o.screen.view === "reward") || o.deck.asks.length > 0) return null;
   const mine = (uids: readonly number[] = []): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
   const went = { out: mine(o.deck.sent), back: mine(m.local.went?.back), grew: mine(m.local.went?.grew), come: m.local.went?.come ?? [] };
   return went.out.length + went.back.length + went.grew.length + went.come.length === 0 ? null : went;
@@ -189,10 +190,10 @@ export function wentOf(m: Model): { readonly out: readonly CardView[]; readonly 
  */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) {
   const o = pageObs(props.m);
-  const went = wentOf(props.m);
+  const phone = props.box.form === "phone";
+  const went = wentOf(props.m, phone);
   if (o === null || went === null) return null;
   const { out, back, grew, come } = went;
-  const phone = props.box.form === "phone";
   const map = o.screen.view === "board";
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;

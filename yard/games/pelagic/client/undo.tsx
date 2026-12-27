@@ -194,8 +194,8 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
           </span>
         </>
       )}
-      {/* A name fills its line to the edge, and UNDO never does: "Spawning Run" ran under it (2026-12-27). */}
-      {arrow({ right: 5, ...(phone || long ? { bottom: 5 } : { top: 5 }) })}
+      {/* A name fills its line to the edge, and UNDO never does: "Spawning Run" ran under it, and on a phone "Greenland Shark" (2026-12-27). */}
+      {arrow({ right: 5, ...(long && !phone ? { bottom: 5 } : { top: 5 }) })}
     </button>
   );
 }
