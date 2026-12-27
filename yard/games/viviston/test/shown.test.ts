@@ -28,9 +28,20 @@ it.each(FIGHTS.map((f) => [`${f.group}${f.phone ? ", phone" : ""}`, f] as const)
     const p = spot(stage.p(id)), n = String(s.things.find((q) => q.id === id)!.n), number = written().filter((q) => q.s === n).map((q) => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 })).toSorted((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], k = phone ? 0.59 : 1;
     // Beside it another may be the nearer one.
     const alone = [...s.things.filter((q) => q.id !== id && q.home === null).map((q) => stage.p(q.id)), ...stage.legalFor(a.id).flatMap((m) => (m.to?.[0] === "x" ? [stage.spot(m) ?? p] : []))].every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 130 * k);
-    for (const at of [p, ...(number === undefined || Math.hypot(number.x - p.x, number.y - p.y) > 45 * k ? [] : [number]), ...(alone ? [{ x: p.x - 34 * k, y: p.y }, { x: p.x + 34 * k, y: p.y }, { x: p.x, y: p.y + 30 * k }, { x: p.x, y: p.y - 30 * k }] : [])]) {
-      stage.down(spot(stage.p(a.id))); stage.move({ x: at.x, y: at.y - 40 }); stage.move(at); draw(1); const shown = stage.aimed; stage.up(at); const did = done.splice(0).join(); if (did !== shown || !new RegExp(`^(grab|pass):${a.id}:${id}(:|$)`).test(did)) wrong.push(`${id} ${s.things.find((q) => q.id === id)!.kind} at ${Math.round(at.x - p.x)},${Math.round(at.y - p.y)}: shows ${shown}, does ${did || "nothing"}`); stage.cancel(); shows(s); draw(1);
+    for (const at of [p, /* and its number, but where another lies nearer: on the Orchard a wreck and a fruit had one middle */ ...(number === undefined || Math.hypot(number.x - p.x, number.y - p.y) > 45 * k || [...may].some((q) => q !== id && Math.hypot(stage.p(q).x - number.x, stage.p(q).y - number.y) < Math.hypot(p.x - number.x, p.y - number.y)) ? [] : [number]), ...(alone ? [{ x: p.x - 34 * k, y: p.y }, { x: p.x + 34 * k, y: p.y }, { x: p.x, y: p.y + 30 * k }, { x: p.x, y: p.y - 30 * k }] : [])]) {
+      // Nearer the palm of a hand, that hand may be meant: one that takes its orders, one of a chain, or one on whose palm the number of the thing lies.
+      const near = s.arms.filter((q) => { const palm = stage.drawn.get(q.id)?.palm; return q.on !== null && palm !== undefined && Math.hypot(palm.x - at.x, palm.y - at.y) < Math.hypot(p.x - at.x, p.y - at.y); }).map((q) => `grab:${a.id}:${q.id}`);
+      stage.down(spot(stage.p(a.id))); stage.move({ x: at.x, y: at.y - 40 }); stage.move(at); draw(1); const shown = stage.aimed; stage.up(at); const did = done.splice(0).join(); if (did !== shown || !(new RegExp(`^(grab|pass):${a.id}:${id}(:|$)`).test(did) || near.includes(did))) wrong.push(`${id} ${s.things.find((q) => q.id === id)!.kind} at ${Math.round(at.x - p.x)},${Math.round(at.y - p.y)}: shows ${shown}, does ${did || "nothing"}`); stage.cancel(); shows(s); draw(1);
     }
   }
   stage.dispose(); expect(wrong).toEqual([]);
+});
+
+// As a hand was lifted before five ships the page stood still for fourteen seconds: every place on it was asked for its distance to each of them, several times over (reported 2026-12-27).
+it("a hand is lifted and carried over six ships without asking every place on the page for each of them", async () => {
+  const { s, phone } = FIGHTS.find((f) => f.group === "muster")!, { stage } = await page(s, { phone }), ships = s.foes.length, asked = vi.spyOn(stage as unknown as { offSeen: () => number }, "offSeen"), from = spot(stage.p(s.arms.find((a) => a.on === null)!.id)); draw(3); asked.mockClear();
+  const since = (): number => { const n = asked.mock.calls.length; asked.mockClear(); return n / ships; };
+  stage.down(from); stage.move({ x: from.x + 30, y: from.y - 60 }); draw(1); /* every place 8 px apart once would be 23 760 a ship */ expect(since()).toBeLessThan(12000);
+  for (let i = 0; i < 6; i++) { stage.move({ x: from.x + 40 + 60 * i, y: from.y - 80 - 40 * i }); draw(1); expect(since()).toBeLessThan(100); }
+  stage.dispose();
 });

@@ -37,6 +37,7 @@ import { WonPage, useWon } from "./won.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
 import { HourBack, MachinePage, OfficePage, TablePage } from "./places.tsx";
+import { BarStrip } from "./promo.tsx";
 import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
 import { StablePage, isStable } from "./stable.tsx";
@@ -59,15 +60,16 @@ export function Bar(props: Dressed) {
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
-      {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
+      {...(dress === null ? {} : { dress: dress.bar(o) })}
       left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`${hp} of ${o.run.maxHp} health`} tip={{ title: `${hp} of ${o.run.maxHp} health`, line: "At 0 it is dawn, and the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`${o.run.gold} cookies`} tip={{ title: `${o.run.gold} cookies`, line: "You get them after fights, and you pay with them at vending machines." }} />
+          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`${o.run.gold} cookies`} tip={{ title: `${o.run.gold} cookies`, line: "Left over from Christmas. You get them after fights, and you pay with them at vending machines." }} />
           <Held o={o} />
           <BehindItem o={o} />
         </>
       }
+      middle={<BarStrip />}
       // The bar says itself which lines his list has ("Hard +2"); as a variant it would be called a tuning.
       variant={null}
     />

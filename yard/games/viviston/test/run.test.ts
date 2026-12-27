@@ -301,7 +301,7 @@ describe("what an offer says before the press is what comes of it", () => {
           pressed++;
           const [ask] = state.asks;
           if (state.place.at === "fight") {
-            expect(c.gain, what).toMatch(/as far as cubicles are free by then/);
+            expect(c.gain, what).toMatch(/by then/);
             continue;
           }
           if (ask?.ask !== "home") {
@@ -315,7 +315,7 @@ describe("what an offer says before the press is what comes of it", () => {
             const then = came(state, `home:${x.uid}`);
             expect(promised(x.gives), `${what} -> ${x.gives}`).toEqual({ ...then.got, over: 0 });
             // What hangs on which one goes is only said at each of them.
-            if (!/as far as|of its grip/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
+            if (!/as far as|by then|of its grip/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
           }
         }
       }

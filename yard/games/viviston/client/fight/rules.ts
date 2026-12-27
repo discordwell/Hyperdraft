@@ -4,6 +4,7 @@
 import { ARMS } from "../../content/arms.ts";
 import { CARDS, PARTS } from "../../content/cards.ts";
 import { makerOf, orders } from "../../content/parts/peoples.ts";
+import { begun, doings } from "../../fight/whose.ts";
 import { KINDS } from "../../content/foes.ts";
 import { glassOn, lastOfRow } from "../../content/foes/glasshouse.ts";
 import { book, tongue } from "../../content/game.ts";
@@ -22,7 +23,8 @@ import { plusOf } from "../../rules/plus.ts";
 import { PER, stormOf } from "../../rules/siege.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
-import { OWED } from "./ink.ts";
+import { BATTLE } from "../words.ts";
+import { C, OWED } from "./ink.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
 import { fewerIn, foeOf, handOf, isWound, moveOf, once, open, outFor, stowedIn, thingOf } from "./seam.ts";
 import { nextTurn } from "./laid.ts";
@@ -67,6 +69,11 @@ const PARTS_OF: Readonly<Record<string, (foe: Foe, says: string, caught: boolean
 };
 /** In the turn one of the row breaks nothing hurts the others on Hard: the sign of a limit, with 0, until the turn ends (asked for so, 2026-12-25). No other ship keeps `gone`. */
 const spared = (f: Fight, foe: Foe): readonly Sign[] => (foe.memo?.["gone"] === f.turn ? [{ icon: "limits", n: 0, says: "Can't be hurt this turn: one of the row broke." }] : []);
+/** What the city takes off it as this turn ends, seen before it comes: its hull fell from 431 to 146 in the look ahead, and that was taken for the work of a hand just laid on (two players, 2026-12-27). */
+const struck = (foe: Foe, end: Tried | null): readonly Sign[] => {
+  const at = end?.events.find((e) => e.t === "storm" && (e.to as unknown as readonly string[]).includes(foe.id)), n = end?.events.reduce((k, e) => k + (e.t === "hurt" && e.id === foe.id && e.by === "storm" ? (e.n ?? 0) : 0), 0) ?? 0;
+  return at === undefined || n === 0 ? [] : [{ icon: "missile", n: `−${n}`, color: C.good, says: BATTLE.willStrike(n, Number(at.at)) }];
+};
 /** At Appeal, by how much it makes each of their blows larger as things lie: nothing at it said that a hand there takes something off, and its text alone was read once and forgotten (asked for so by the lead, 2026-12-27). */
 const hardens = (f: Fight, foe: Foe): readonly Sign[] => {
   if (foe.kind !== "appeal" || ask(f).caught(foe.id)) return [];
@@ -85,6 +92,7 @@ const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => 
     return { n, says: `${n === 0 ? "Each further act of yours this turn is one more blow." : `${fill(n === 1 ? "One more act of yours is" : "{n:word} more acts of yours are", { n })} free this turn. Each one after that is one more blow.`} Letting go is free.` };
   },
   noHolding: () => ({ dots: 1 }),
+  /* The outline of a ship with a plus was taken for a white hand, and never understood (two players, 2026-12-27). */ call: (_f, _foe, a) => { const of = (a as { readonly of?: string }).of; return of === undefined ? {} : { n: rules.who(of).replace(/^The /, "") }; },
   past: (_f, foe) => ({ n: KINDS[foe.kind]?.n["twice"] as number }),
 };
 /** What a ship of the Court will do next turn, if this one ends as things lie; null: nobody knows, or it breaks before that. */
@@ -311,7 +319,7 @@ function adds(f: Fight, hand: Hand): number {
   let n = known.get(hand.id);
   if (n === undefined) {
     const lost = (it: Tried): number => it.events.reduce((k, e) => k + (e.t === "hurt" && e.id === hand.on ? (e.n ?? 0) : 0), 0), bare = { ...f, arms: f.arms.map((a) => (a.id === hand.id ? { ...a, card: "palm", way: null, learned: [] } : a)) };
-    known.set(hand.id, (n = lost(rules.ends(f)) - lost(tried(forecast(door.known, state(bare))))));
+    known.set(hand.id, (n = lost(rules.ends(f)) - lost(tried(forecast(door.known, state(bare), true)))));
   }
   return n;
 }
@@ -343,13 +351,14 @@ function awaited(f: Fight, id: string): string {
 /** A hand by name in the middle of a sentence. */
 const named = (a: Hand): string => { const name = partName(a as unknown as Arm); return /^The /.test(name) ? name : `the ${name}`; };
 export const rules: Rules = {
+  doings: (f, key, events) => doings(door.known, state(f), key, events), begun: (f) => begun(door.known, state(f)),
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
   can: (f, key) => can(door.known, state(f), key),
   takesBack(since, hand) {
     const r = door.without(since as unknown as Since<State>, hand), did = since.acts.findLast((key) => doerOf(key) === hand); if (r === null || did === undefined) return null;
     const without = tried({ state: r.state, events: [] }).state; return { state: without, keys: may(without), did, goes: [...new Set(r.goes.flatMap((key) => doerOf(key) ?? []))], names: r.names };
   },
-  ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f))))); return it; },
+  ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f), true)))); return it; },
   power: (f, a, on) => ask(f).power(a.id, on),
   gripOn: (f, id) => ask(f).gripOn(id),
   // A foe that nothing holds says so with a pull no hands can reach.
@@ -412,13 +421,19 @@ export const rules: Rules = {
   relieves: (f, a) => new Engine(door.known, state(f)).relieves(a as unknown as Arm),
   orders: (f, a, b) => makerOf((a as unknown as Arm).card) === "court" && can(door.known, state(f), `grab:${a.id}:${b.id}`) && orders(new Engine(door.known, state(f)), a, b.id) !== undefined,
   word: (a) => PARTS[(a as unknown as Arm).card]?.trait?.name ?? null,
-  // The Override hung on the last ship, and nothing came of it and no word said so (the owner, 2026-12-27). Which these are was found by trying every part beside a Palm of the same grip, on every kind of thing, for three turns.
+  // The Override hung on the last ship, and nothing came of it and no word said so (found 2026-12-27). Which these are was found by trying every part beside a Palm of the same grip, on every kind of thing, for three turns.
   idle(f, id, to) {
     const a = f.arms.find((q) => q.id === id) as unknown as (Hand & { readonly way: string | null }) | undefined, foe = foeOf(f, to); if (a === undefined || to === null) return null;
     if (foe === undefined) return FOR_SHIPS.has(a.card) && (isWound(to) || (thingOf(f, to) !== undefined && !(a.card === "captainsChair" && has(a.way, "metal")))) ? "ships" : null;
     if (rules.pull(f, foe) !== null || foe.kind === "cable") return null;
     return a.card === "coatHooks" ? "hook" : a.card === "hug" && !has(a.way, "metal") ? "choke" : ["gullet", "keelhaul", "convoyLine"].includes(a.card) || (a.card === "holdStill" && !has(a.way, "metal")) || (a.card === "captainsChair" && !has(a.way, "own") && /* the Absolute: its open shutters strike it */ foe.kind !== "everythingInItsPlace") ? "caught" : null;
   },
+  flails(f, id, to) {
+    const a = handOf(f, id); if (a?.card !== "somebodysAnchor" || handOf(f, a.on) === undefined || foeOf(f, to) === undefined) return null;
+    let on = a.on; for (let i = 0; i < 60 && handOf(f, on) !== undefined; i++) on = handOf(f, on)!.on; if (on === to) return "held";
+    return (new Engine(door.known, state(f)).hand(id)?.turns ?? 1) < 1 ? "next" : null;
+  },
+  crown: (kind) => KINDS[kind]?.storms !== undefined,
   strikesFirst(f) {
     const many = Math.floor((f.battle?.stormed ?? 0) / PER), ship = f.foes.find((x) => KINDS[x.kind]?.storms !== undefined); if (many === 0 || f.turn !== 1 || ship === undefined) return [];
     const all = (KINDS[ship.kind]!.storms === "itself" ? [ship] : f.foes.filter((x) => x.memo?.["blood"] !== undefined)).map((x) => ({ id: x.id, n: stormOf(x.max), left: x.hull, max: x.max })).filter((x) => x.left + many * x.n <= x.max);
@@ -462,14 +477,15 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...spared(f, foe), ...boarded(f, foe)], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...struck(foe, end), ...spared(f, foe), ...boarded(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
-      if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
+      // What Talok is ready for is written out beside him (`swarm.tsx`), and no sign on his ship says it again: nobody read the crossed-out one (2026-12-27).
+      if (SHOWN.has(a.t) || (foe.kind === "talok" && a.t in BATTLE.means) || (foe.kind === "talok" && a.t === "past") || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;
       if (icon === undefined) { words.push(text); continue; }
       const of = (a as { readonly of?: string }).of, twin = icons.findIndex((q) => q.icon === icon && q.of === of), it: Sign = { icon, says: text, ...(a.n === undefined ? {} : { n: a.n }), ...(of === undefined ? {} : { of }), ...TOLD[a.t]?.(f, foe, a, end) }, { says } = it;
       // The same thing done twice is one icon and how often.
-      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: Number(q.n ?? 1) + Number(it.n ?? 1) }; continue; }
+      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: typeof it.n === "string" ? `${it.n} ×${1 + (Number(/×(\d+)$/.exec(String(q.n))?.[1] ?? 1))}` : Number(q.n ?? 1) + Number(it.n ?? 1) }; continue; }
       icons.push(it);
       if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
     }

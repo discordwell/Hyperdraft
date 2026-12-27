@@ -65,7 +65,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     const half = card.offsetWidth / 2; style.left = `${Math.max(from + half, Math.min(to - half, x))}px`; const r = card.getBoundingClientRect(); return (edges = { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
   };
   const tell: Options["tell"] = (what) => {
-    if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; edges = null; } return edges; }
+    if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; edges = null; stage.cardLies = null; } return edges; }
     /* on its way to a word that opens the pointer passes over other things of hers */ if (what.stands !== undefined && said !== null && edges !== null && said.title !== what.told.title && reached()) return edges;
     left = null;
     const { told, at, clear, now, steps, stands } = what, /* the old picture of a part is nowhere else any more (asked for so, 2026-12-23) */ art = stands === undefined ? what.art : null, fresh = said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy();
@@ -83,11 +83,11 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (card.offsetHeight > innerHeight - 56) card.dataset["tall"] = "";
     }
     said = told;
-    if (stands !== undefined) { const at = stands_(stands, fresh); card.style.visibility = "visible"; return at; }
+    if (stands !== undefined) { const at = stands_(stands, fresh); card.style.visibility = "visible"; stage.cardLies = at; return at; }
     delete card.dataset["stands"]; card.style.maxWidth = card.style.fontSize = ""; edges = null;
     const p = stage.beside(at, card.offsetWidth, card.offsetHeight, clear, still(lay, at), true);
     lay = { x: p.x, y: p.y, by: { x: at.x, y: at.y } };
-    card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
+    card.style.left = `${p.x}px`; card.style.top = `${p.y}px`; stage.cardLies = { left: p.x, top: p.y, right: p.x + card.offsetWidth, bottom: p.y + card.offsetHeight };
     card.style.visibility = "visible"; return null;
   };
   let read = false;
@@ -139,7 +139,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     if (document.querySelector("[role=dialog]") !== null) return;
     // While a turn plays the keys are the page's: they hurry it on.
     if (stage.busy) return stage.hastens();
-    if (/^[1-9]$/.test(e.key)) stage.point(+e.key);
+    if (/^[0-9]$/.test(e.key)) stage.point(+e.key || 10);
     else if (e.key.toLowerCase() === "e" && !e.repeat && stage.bringsIn()) { /* it is on its way in */ }
     else if (e.key === "ArrowRight" || e.key === "ArrowLeft") stage.step(e.key === "ArrowRight" ? 1 : -1);
     else if (e.key === "Enter" && stage.holding) stage.confirm();

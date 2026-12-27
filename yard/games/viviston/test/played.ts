@@ -17,7 +17,7 @@ function placeOf(stage: Board, s: State, m: Move): Spot | undefined {
   if (stage.pop !== null) { stage.move({ x: 4, y: 4 }); draw(2); }
   const at = all.find((q) => { stage.move(q); return stage.over()?.key === m.key; }); if (at !== undefined) return at;
   // Where several things can be done at one, they come out beside it once the pointer is there.
-  for (const id of [m.to, ...(m.to === null ? [] : s.arms.filter((a) => a.on === m.to).map((a) => a.id))]) { if (id === null || /^[nr]\d/.test(id)) continue; const p = stage.drawn.get(id)?.palm ?? stage.p(id); stage.move({ x: p.x, y: p.y }); draw(24); const { pop } = stage, i = pop?.choices.findIndex((c) => c.move.key === m.key) ?? -1; if (i >= 0) { const { x, y } = pop!.boxes[i]!; stage.move({ x, y }); if (stage.over()?.key === m.key) return { x, y }; } }
+  for (const id of [m.to, ...(m.to === null ? [] : s.arms.filter((a) => a.on === m.to).map((a) => a.id))]) { if (id === null || /^[nr]\d/.test(id)) continue; const p = stage.drawn.get(id)?.palm ?? stage.p(id); stage.move({ x: p.x, y: p.y }); draw(24); const { pop } = stage, i = pop?.choices.findIndex((c) => c.move.key === m.key) ?? -1; if (i >= 0) { const { x, y } = pop!.rings[i]!; stage.move({ x, y }); if (stage.over()?.key === m.key) return { x, y }; } }
   return undefined;
 }
 /** Which of these acts have such a place, once this is taken up; what is not found at once is looked for again when all is at rest. There is a picture before a player takes hold of anything, and one before it is anywhere else. */
@@ -28,11 +28,12 @@ function reached(stage: Board, s: State, id: string, moves: readonly Move[]): re
 }
 /** Takes this up and lets go of it there, by a pull or by a press here and a press there; whether that could be done. */
 function brings(stage: Board, s: State, id: string, m: Move, pull: boolean): boolean {
-  draw();
+  // What was just thrown is on its way home.
+  draw(); if (grips(stage, s, id).length === 0) draw(30);
   for (const from of grips(stage, s, id)) {
     stage.down(from); /* a tap on an icon explains it; pulled from there it takes up the hand */ if (!pull) { stage.up(from); if (!stage.holding) stage.down(from); }
     draw(); const at = placeOf(stage, s, m); if (at === undefined) { stage.cancel(); draw(); continue; }
-    if (stage.grab?.stuck === true) stage.down(at); stage.up(at); return true;
+    /* what is let go of is what was shown last, so there is a picture first */ stage.move(at); draw(); if (stage.grab?.stuck === true) stage.down(at); stage.up(at); return true;
   }
   return false;
 }
@@ -45,6 +46,8 @@ const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" |
 /** What the fields took away on purpose (the owner, 2026-12-27: "there are too many things you can do that all have their own circles nearby"): where two things could be done in one place there is one now, and it stands here why. */
 function oneThing(key: string, s: State, had: ReadonlySet<string>): boolean {
   const [verb = "", who = "", to = ""] = key.split(":"), all = acts(s), x = s.things.find((q) => q.id === to);
+  // What it holds comes along with it, and with that the other hand that has it.
+  if (verb === "move" && s.arms.some((a) => a.id === to && a.on !== null && a.on === s.arms.find((b) => b.id === who)?.on && s.things.some((q) => q.id === a.on && q.home === null))) return true;
   // Two hands on a ship or a wound are always worth more than one: the second holds it too, and takes it over from nobody.
   if (verb === "pass" && x === undefined) return true;
   // A thing in the hand of another is taken over, or held by both where that is worth something; the rules know which.

@@ -7,11 +7,11 @@ import { AT } from './body/ink-hands.ts';
 const PICTURE: Readonly<Record<string, string>> = {
   readingLamp: 'magnet', dogLead: 'hostage', coatHooks: 'hook', doorstop: 'keeper', frontDoor: 'ramplate', bootScraper: 'ramhead', letterbox: 'trap', sorryGun: 'parting', looseOne: 'twin', kettleLid: 'lid', coldHands: 'stopper', wrongWayUp: 'plug', jackInTheBox: 'hatch', pileUp: 'pileup',
   bigLoudOne: 'spar', longNose: 'lance', niceGun: 'driver', hatStand: 'perch', goodBoots: 'engine', bagOfBolts: 'net', tinOpener: 'shears', teaUrn: 'press', oneWithButtons: 'command', dinnerGong: 'reprisal', convoyLine: 'limit', burningGlass: 'mirror', cargoVise: 'vise', keelhaul: 'keelhaul',
-  halfABridge: 'pair', somebodysAnchor: 'flail', stillTicking: 'fuse', inTow: 'tow', captainsChair: 'override', bilgePump: 'heart', paperweight: 'blade', politeCough: 'triple', sundayBest: 'rebuttal', goodSilver: 'flay', fishSlice: 'saw', churchOrgan: 'broadside',
+  halfABridge: 'pair', somebodysAnchor: 'flail', stillTicking: 'fuse', inTow: 'tow', captainsChair: 'override', bilgePump: 'heart', paperweight: 'blade', politeCough: 'triple', sundayBest: 'rebuttal', goodSilver: 'flay', fishSlice: 'saw', churchOrgan: 'broadside', tugOfWar: 'winch', trapeze: 'trapeze',
 };
 /** What goes into a hull, in dots of the picture, and what goes round it; every other one lies flat against it. */
 const DOES: Readonly<Record<string, Pick<Held, 'how' | 'into'>>> = {
-  hook: { how: 'round', into: 40 }, lance: { how: 'point', into: 90 }, twin: { how: 'point', into: 80 }, parting: { how: 'point', into: 70 }, flay: { how: 'point', into: 50 }, blade: { how: 'point', into: 40 }, triple: { how: 'point', into: 60 }, saw: { how: 'point', into: 70 }, driver: { how: 'point', into: 80 }, ramhead: { how: 'point', into: 40 },
+  hook: { how: 'round', into: 40 }, winch: { how: 'round', into: 40 }, trapeze: { how: 'flat', into: 10 }, lance: { how: 'point', into: 90 }, twin: { how: 'point', into: 80 }, parting: { how: 'point', into: 70 }, flay: { how: 'point', into: 50 }, blade: { how: 'point', into: 40 }, triple: { how: 'point', into: 60 }, saw: { how: 'point', into: 70 }, driver: { how: 'point', into: 80 }, ramhead: { how: 'point', into: 40 },
   vise: { how: 'over', into: 70 }, stopper: { how: 'over', into: 60 }, shears: { how: 'over', into: 60 }, net: { how: 'over', into: 60 }, hostage: { how: 'over', into: 40 }, keelhaul: { how: 'over', into: 40 }, tow: { how: 'over', into: 40 }, pair: { how: 'over', into: 40 }, spar: { how: 'flat', into: 20 },
 };
 /** So wide a plain hand is over its knuckles in these pictures, the wrist is here, and here the number of a hand stands. */

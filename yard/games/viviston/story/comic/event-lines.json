@@ -114,7 +114,7 @@
 {"slot":"event","key":"strike.fund","say":["We paid into the strike fund, and the union hid us among its boats."],"dry":false},
 {"slot":"event","key":"strike.fund","say":["Fifteen small boats hid us as well as fifteen small boats can hide a freighter."],"dry":true},
 {"slot":"event","key":"strike.cross","say":["We pushed through the strikers' boats and took what nobody was loading. It hurt."],"dry":false},
-{"slot":"event","key":"strike.cross","say":["We broke a strike, and they threw everything they had at us. We kept two containers."],"dry":true},
+{"slot":"event","key":"strike.cross","say":["We broke a strike, and they threw everything they had at us. We kept what we caught."],"dry":true},
 {"slot":"event","key":"unionHelps.city","say":["The union struck in Viviston next, and its dockers took their hooks and fought."],"dry":false},
 {"slot":"event","key":"unionHelps.city","say":["The union voted to fight in one minute, and then the minutes were read."],"dry":true},
 {"slot":"event","key":"unionHelps.siege","say":["The dockers of the siege put everything down where they stood, some of it near us."],"dry":false},

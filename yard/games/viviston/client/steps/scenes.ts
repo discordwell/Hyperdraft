@@ -488,6 +488,74 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     { says: "Both hit, unasked", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] , now: { me: "gone", b: "gone" } },
     { says: "New hands come", acts: [], arrow: null, hands: true },
   ] } },
+  // Hands that hold hands.
+  fingerLadder: {
+    as: { cast: { f: [40, 14] }, steps: [
+      { says: "Hold a ship", acts: ["grab:me:f"] },
+      { says: "Three Fingers climb on", acts: [], arrow: null },
+      { says: "Only the last lets go", acts: ["end"], arrow: null },
+    ] },
+    own: { cast: { f: [40, 14] }, steps: [
+      { says: "Three Fingers climb on", acts: ["grab:me:f"] },
+      { says: "The last lets go", acts: ["end"], arrow: null },
+      { says: "Another climbs on", acts: [], arrow: null },
+    ] },
+  },
+  graspReflex: {
+    as: { cast: { b: "palm", c: "palm", f: [40, 14], deck: true }, steps: [
+      { says: "Put it on a hand", acts: ["grab:b:f", "grab:me:b"], hands: true },
+      { says: "A new hand comes", acts: [], arrow: null, hands: true },
+      { says: "Another joins, another comes", acts: ["grab:c:me"], hands: true },
+    ] },
+    metal: { cast: { b: "palm", c: "palm", f: [40, 14], deck: true }, steps: [
+      { says: "Put it on a hand", acts: ["grab:b:f", "grab:me:b"], hands: true },
+      { says: "It hurts the ship", acts: [], arrow: ["me", "f"], hits: ["f"] },
+      { says: "Another joins: harder", acts: ["grab:c:me"], during: true, hits: ["f"] },
+    ] },
+  },
+  tugOfWar: {
+    as: { cast: { b: "palm", c: "palm", f: [40, 9] }, steps: [
+      { says: "One holds the ship", acts: ["grab:b:f"] },
+      { says: "The others hold on", acts: ["grab:me:b", "grab:c:me"], arrow: ["c", "me"], caught: ["f"] },
+      { says: "All of them squeeze", acts: ["end"], during: true, arrow: ["b", "f"], hits: ["f"] },
+    ] },
+  },
+  trapeze: {
+    as: { cast: { b: "palm", c: "palm", f: [24, 14], g: [40, 14] }, steps: [
+      { says: "A chain on a ship", acts: ["grab:b:f", "grab:c:b", "grab:me:c"], arrow: ["me", "c"] },
+      { says: "It swings over", acts: ["use:me:g"], arrow: ["me", "g"] },
+      { says: "Nobody has let go", acts: ["end"], during: true, arrow: ["b", "g"], hits: ["g"] },
+    ] },
+    own: { cast: { b: "greatArm", f: [6, 14], g: [40, 14] }, steps: [
+      { says: "A chain on a ship", acts: ["grab:b:f", "grab:me:b"] },
+      { says: "The ship breaks", acts: ["end"], during: true, arrow: ["b", "f"], hits: ["f"] },
+      { says: "It has the next", acts: [], arrow: ["b", "g"], hits: ["g"] },
+    ] },
+    metal: { cast: { b: "greatArm", f: [20, 6], g: [60, 14] }, steps: [
+      { says: "Catch a ship", acts: ["grab:b:f", "grab:me:b"], caught: ["f"] },
+      { says: "Swing at another", acts: ["use:me:g"], during: true, arrow: ["f", "g"], hits: ["g"] },
+      { says: "Now it holds that", acts: [], arrow: ["b", "g"] },
+    ] },
+  },
+  armInArm: {
+    as: { cast: { b: "palm", c: "palm", f: [40, 14], w: 0, blow: { by: "f", ns: [9], at: "w" } }, steps: [
+      { says: "A blow will come", acts: ["grab:b:f"], arrow: null },
+      { says: "Put hands on it", acts: ["grab:me:b", "grab:c:me"], arrow: ["c", "me"] },
+      { says: "Little gets through", acts: ["end"], during: true, arrow: ["f", "w"] },
+    ] },
+    own: { cast: { b: "palm", c: "palm", f: [40, 14], w: 0, blow: { by: "f", ns: [9], at: "w" } }, steps: [
+      { says: "A blow will come", acts: ["grab:b:f"], arrow: null },
+      { says: "Put hands on it", acts: ["grab:me:b", "grab:c:me"], arrow: ["c", "me"] },
+      { says: "The rest goes back", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] },
+    ] },
+  },
+  crackTheWhip: {
+    as: { cast: { b: "palm", c: "palm", f: [40, 14], g: [60, 14] }, steps: [
+      { says: "Make a chain", acts: ["grab:b:f", "grab:me:b", "grab:c:me"], arrow: ["c", "me"] },
+      { says: "Fling its last hand", acts: ["use:me:g"], during: true, arrow: ["c", "g"], hits: ["g"] },
+      { says: "It holds that ship", acts: [], arrow: ["c", "g"] },
+    ] },
+  },
   qoksana: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "oksana", f: [40, 14], deck: true }, steps: [
     { says: "Hold a ship", acts: ["grab:b:f"] },
     { says: "A hand on it", acts: ["grab:c:b", "grab:me:c"], arrow: ["me", "c"] },

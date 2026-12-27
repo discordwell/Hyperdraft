@@ -2,7 +2,7 @@
 // comes, and ends on the events that say no click is coming (a new press, the pointer taken, a key), never on a clock.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openedBy, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
+import { openedBy, pageCame, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
 
 const click = (on: EventTarget): boolean => {
   const e = new Event("click", { cancelable: true });
@@ -60,5 +60,29 @@ describe("the second of two quick presses, once the first put another page under
     expect(openedBy(FIRST, 5_300), "a drawer that took its time").toBe(FIRST);
     expect(openedBy(FIRST, 125_000), "a press from minutes ago opened something else").toBeNull();
     expect(openedBy(null, 5_300)).toBeNull();
+  });
+});
+
+// The rule of every game: a click never spends or chooses anything by accident. HOLD FAST, 2026-12-27: whoever pressed once more where the first press had opened a choice of
+// parts had chosen the one that came to lie there, half a second later and with nothing said.
+describe("a press meant for the page before", () => {
+  const press = (on: EventTarget, x: number, y: number, at: number, control: string | null, detail = 1): boolean => {
+    const e = Object.defineProperties(new Event("click", { cancelable: true }), { clientX: { value: x }, clientY: { value: y }, timeStamp: { value: at }, detail: { value: detail }, control: { value: control } });
+    on.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const on = (e: Event): string | null => (e as unknown as { readonly control: string | null }).control;
+  /** The page came by a press on "further" at 600, 300, and was drawn 200 ms after it. */
+  const came = (): EventTarget => { const to = new EventTarget(); pageCame({ x: 600, y: 300, at: 5_000 }, "further", to, (then) => then(5_200), on); return to; };
+
+  it("does nothing on the one that has just come, however often it is made", () => {
+    const to = came();
+    expect([press(to, 604, 297, 5_620, "pick:c1"), press(to, 604, 297, 5_800, null)]).toEqual([true, true]);
+    expect(press(to, 604, 297, 5_950, "pick:c1"), "the page has stood there long enough to be seen").toBe(false);
+  });
+  it("is one of this page anywhere else, on the same control drawn anew, and by a key", () => {
+    expect(press(came(), 700, 300, 5_300, "pick:c2")).toBe(false);
+    expect(press(came(), 604, 297, 5_600, "further")).toBe(false);
+    expect(press(came(), 604, 297, 5_300, "pick:c1", 0)).toBe(false);
   });
 });

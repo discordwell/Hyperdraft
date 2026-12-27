@@ -38,7 +38,7 @@ export type Numbers = {
   readonly weight: Readonly<Record<Shown, number>>;
   /** What a part weighs on a wreck once she has one, against one she has not; with two of them, that share of it again. */
   readonly again: number;
-  /** How much more a part weighs that goes with what a run set out with (`starts`). */
+  /** How much more a part or somebody weighs that goes with what a run set out with (`starts`), or with what she has begun (`goesWith`). */
   readonly leans: number;
   /** A part she has left lying on wrecks so often in an act is not shown on another in it. */
   readonly leaves: number;
@@ -72,6 +72,12 @@ export type Numbers = {
   readonly noPerson: number;
 };
 
+/** Parts and people, by id. */
+export type Company = { readonly parts: readonly string[]; readonly people: readonly string[] };
+/** The same of a run, and what of it came last, the newest first. */
+export type Has = Company & { readonly lately?: readonly { readonly part?: string; readonly person?: string }[] };
+/** What goes with it, and the parts that do nothing without others of their kind while she has none of those: so much of its usual weight each of them has. */
+export type GoesWith = Company & { readonly waits: Readonly<Record<string, number>> };
 export type Book = {
   readonly tongue: Tongue<Hands>;
   /** Whether a stop of this kind may show this part of its own accord: a few have one place of their own. */
@@ -94,6 +100,8 @@ export type Book = {
   readonly starter: readonly string[];
   /** Other ways to set out, by name: what she has beside the starter. */
   readonly starts: Readonly<Record<string, { readonly title: string; readonly parts: readonly string[]; /** Parts that go with those: such a run is shown each of them `leans` times as often. */ readonly goWith: readonly string[] }>>;
+  /** Every part and everybody that goes with what she has begun with these; one that is named twice counts twice. Nothing, where she has begun nothing (content/goes-with.ts). */
+  readonly goesWith: (has: Has) => GoesWith;
   readonly numbers: Numbers;
   readonly door: FightDoor;
 };

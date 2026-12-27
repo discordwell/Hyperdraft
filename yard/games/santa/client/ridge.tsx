@@ -23,10 +23,12 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
+import { GUEST, NO_OFFER, PREMISE } from "../content/after.ts";
 import { LINES } from "../content/levels.ts";
 import { useFits } from "./fits.ts";
 import { Page, Snow, moves } from "./ink.tsx";
 import { painted } from "./painted.ts";
+import { BOARD, Board, Strip, useOffer } from "./promo.tsx";
 
 /** The picture's own size, and the panes of the windows at its right in it: they go out in this order. */
 const PICTURE = { w: 1672, h: 941 } as const;
@@ -52,6 +54,7 @@ const CSS = `
 .i-page .r-small p, .i-page .r-small [data-region="past"] { color: var(--sheet-2); }
 .i-page .r-starts button.r-low { padding: 4px 12px 6px; }
 .r-low [data-start-line] { font-size: 13px; }
+[data-form="phone"] .i-page .r-starts button { padding: 6px 11px 7px; }
 .i-page .r-starts [data-region="hard-steps"] button { text-align: center; padding: 0; }
 .i-page .r-starts [data-region="hard-steps"] button:disabled { opacity: 1; background: var(--snow-2); color: var(--dark-3); }
 .i-page .r-small button { background: none; border: none; box-shadow: none; color: var(--sheet); text-transform: none; letter-spacing: .02em; font-size: var(--fs-lg); padding: 6px 12px; min-width: 0; text-decoration: underline; text-decoration-color: var(--snow-1); text-underline-offset: 5px; }
@@ -74,27 +77,40 @@ function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("going"
 }
 
 const COVER = { w: 1586, h: 992 } as const;
+/** Where the hand with the present begins, in its pixels: on a phone nothing lies over it. */
+const PRESENT = 640;
 /** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. A phone's buttons lie over Krampus, so its picture is without him. Before the picture is here its small copy stands there: until 2026-12-25 the title was a bare blue page till the script came. */
+/** Where that picture lies on the page: on a phone a little higher, for the board. */
+const lies = ({ w, h }: DesignBox["size"], phone: boolean) => ((k: number) => ({ k, left: w - COVER.w * k, top: (h - COVER.h * k) * (phone ? 0.24 : 0.12) }))(Math.max(w / COVER.w, h / COVER.h));
 function Cover({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
-  const k = Math.max(w / COVER.w, h / COVER.h);
-  return <div aria-hidden="true" style={{ position: "absolute", left: w - COVER.w * k, top: (h - COVER.h * k) * 0.12, width: COVER.w * k, height: COVER.h * k }}><Art artKey={phone ? "cover.phone" : "cover"} w={COVER.w * k} h={COVER.h * k} fit="fill" /></div>;
+  const { k, left, top } = lies({ w, h }, phone);
+  return <div aria-hidden="true" style={{ position: "absolute", left, top, width: COVER.w * k, height: COVER.h * k }}><Art artKey={phone ? "cover.phone" : "cover"} w={COVER.w * k} h={COVER.h * k} fit="fill" /></div>;
+}
+/** What stands on his board, as much of it as stands over the black strip. Over the snow: no flake lies on the owner's words (2026-12-27). */
+function OnBoard({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
+  const { k, left, top } = lies({ w, h }, phone);
+  return <div style={{ position: "absolute", left, top, "--k": `${k}px` } as CSSProperties}><Board h={(h - (phone ? 42 : 46) - top) / k - BOARD.y - 6} /></div>;
 }
 
 export function TitlePage(props: { readonly box: DesignBox; readonly level: string }) {
-  const store = useStore(), { box } = props, { w, h } = box.size, phone = box.form === "phone", words = store.game.words, hard = store.hard(), starts = useStarts(), rules = useRulesTip(store.game), save = useSnap().shell.save;
+  const store = useStore(), { box } = props, { w, h } = box.size, phone = box.form === "phone", words = store.game.words, hard = store.hard(), starts = useStarts(), rules = useRulesTip(store.game), save = useSnap().shell.save, offer = useOffer();
   // With a night to go on with the four stand two by two: what Regular and Hard ask before they give it up needs its room. Regular and Hard are as large as each other always, though only Hard has a line.
   const four = starts.onward !== null, ways = (four ? [starts.onward, starts.tutorial, starts.regular, starts.hard] : [starts.regular, starts.hard, starts.tutorial]).filter((x) => x !== null);
   const fits = useFits<HTMLDivElement>(phone), foot = phone ? 42 : 46;
   // On a small phone the buttons are narrower, and the list has what room is beside them. Regression (2026-12-27): there it lay over the words, over Tutorial and Hard, and over the button that makes Hard harder.
-  const across = hard === null ? 372 : Math.min(372, Math.round(w * 0.46)), room = w - w * 0.012 - w * 0.045 - across - 8, short = phone && room < 414;
+  const across = Math.min(372, Math.floor(lies(box.size, phone).left + PRESENT * lies(box.size, phone).k - w * 0.045 - 8)), room = w - w * 0.012 - w * 0.045 - across - 8, short = phone && room < 414;
+  // His list lies over the roofs at the left; on a phone, and beside a night to go on with, the buttons are there, and it hangs over the board: then what that says stands on a strip over the list.
+  const onBoard = hard !== null && (phone || four), large = phone ? "var(--fs-md)" : `min(var(--fs-xl), ${(w * 0.0185).toFixed(1)}px)`;
   return (
     <Page act={1} region="title">
       <style>{CSS}</style>
       <Cover w={w} h={h} phone={phone} />
       <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
+      {!onBoard && <OnBoard w={w} h={h} phone={phone} />}
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36), ...(phone ? { bottom: foot + 8 } : {}) }} ref={fits}><div>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
-        {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? (four ? across : Math.min(330, across)) : 500, fontSize: phone ? (four ? "var(--fs-sm)" : "var(--fs-md)") : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
+        <p data-words="story" style={{ margin: phone ? "9px 0 0" : "20px 0 0", fontSize: large, fontWeight: 700, lineHeight: 1.2 }}>{PREMISE[offer === 0 ? "over" : "on"]}</p>
+        {words.hook !== null && <p data-words="story" style={{ margin: phone ? "2px 0 0" : "6px 0 0", maxWidth: phone ? (four ? across : Math.min(330, across)) : 500, fontSize: phone && four ? "var(--fs-sm)" : large, lineHeight: 1.25 }}>{words.hook}</p>}
         <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", ...(four ? { display: "grid", gridTemplateColumns: "1fr 1fr", width: phone ? across : Math.min(w * 0.36, 520) } : { display: "grid", gridTemplateColumns: phone ? "1fr 1fr" : "1fr 1fr auto", width: phone ? across : Math.min(w * 0.36, 540) }) }}>{ways.map((way) => <StartButton key={way.id} way={way} {...(phone && four ? { className: "r-low" } : {})} />)}
           {/* Under the button of Hard, how much harder it is; the list at the right says what by. */}
           <HardSteps style={{ gridColumn: 2, marginTop: phone ? -2 : -4 }} each={{ minWidth: 0 }} />
@@ -107,12 +123,13 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>Settings</TipButton>
         {words.terms !== undefined && <TipButton words={rules} data-control="rules" onClick={() => openWiki()}>{sentence(rulesWord(store.game))}</TipButton>}
         {(words.credits ?? []).length > 0 && <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>Credits</TipButton>}
+        {onBoard && <span style={{ marginLeft: 8, maxWidth: 176, fontSize: 12, lineHeight: 1.15 }}>{NO_OFFER}</span>}
         <span style={{ flex: 1 }} />
         {store.past.last.length > 0 && <span data-region="past" style={phone ? { maxWidth: 210, fontSize: 13, lineHeight: 1.2 } : undefined}><StreakLine />{!phone && <LastRuns />}</span>}
         {save.kind === "stale" && <SaveRefused save={save} />}
         <span style={{ maxWidth: phone ? 270 : undefined }}><RecordNotice holds /></span>
       </div>
-      {hard !== null && <List lines={game.content.intro?.lines ?? []} hard={hard} runs={false} phone={phone} short={short} title style={{ right: w * 0.012, bottom: phone ? 58 : 76, width: short ? room : phone ? 414 : 348 }} />}
+      {hard !== null && <List lines={game.content.intro?.lines ?? []} hard={hard} runs={false} phone={phone} short={short} title={onBoard ? "board" : "roofs"} style={phone ? { right: w * 0.012, bottom: 58, width: short ? room : 414 } : onBoard ? { right: w * 0.176, bottom: 76, width: Math.min(360, w * 0.26) } : { left: w * 0.045, bottom: 62, width: Math.min(w * 0.41, 600) }} />}
     </Page>
   );
 }
@@ -121,6 +138,7 @@ const sentence = (x: ReactNode): ReactNode => (typeof x === "string" ? x.charAt(
 /** The sizes of his list: on the first page over the roof, and on the title, where it hangs from the chimney; on a desk and on a phone. */
 const SIZES = {
   roof: { desk: { head: 52, line: 24, says: 17, gap: 11, pad: "20px 32px 34px" }, phone: { head: 28, line: 17, says: 13, gap: 5, pad: "10px 18px 18px" } },
+  roofs: { head: 32, line: 17, says: 15, gap: 3, pad: "9px 18px 19px" },
   title: { desk: { head: 36, line: 18, says: 15, gap: 5, pad: "12px 18px 24px" }, phone: { head: 21, line: 14, says: 13, gap: 1, pad: "5px 10px 14px" } },
 } as const;
 
@@ -129,12 +147,13 @@ const SIZES = {
  * 2026-12-26: "it needs to be revealed to the player that they're doing ascension runs!", "it can show on the naughty list"): under their own
  * small heading, the numbers going on, each line saying itself what it does.
  */
-function List(props: { readonly lines: readonly string[]; readonly hard?: HardNow | null; readonly runs: boolean; readonly phone: boolean; readonly title?: boolean; /** It has no room for the three lines it always has beside what was added: only its name stands over that. */ readonly short?: boolean; readonly children?: ReactNode; readonly style: CSSProperties }) {
-  const [head, ...rest] = props.lines, { runs, phone, title = false, hard = null } = props, rules = LINES.slice(0, hard?.at ?? 0), z = SIZES[title ? "title" : "roof"][phone ? "phone" : "desk"];
-  // On a phone what was added stands beside the three: one under the other they would hide him whole.
-  const added = rules.length > 0, short = props.short === true && added, beside = phone && added && !short;
+function List(props: { readonly lines: readonly string[]; readonly hard?: HardNow | null; readonly runs: boolean; readonly phone: boolean; readonly title?: "roofs" | "board"; /** It has no room for the three lines it always has beside what was added: only its name stands over that. */ readonly short?: boolean; readonly children?: ReactNode; readonly style: CSSProperties }) {
+  const [head, ...rest] = props.lines, { runs, phone, title, hard = null } = props, rules = LINES.slice(0, hard?.at ?? 0), z = title === "roofs" ? SIZES.roofs : SIZES[title === undefined ? "roof" : "title"][phone ? "phone" : "desk"];
+  // On the title what was added stands beside the three: one under the other they would hide him whole, or reach up to the buttons.
+  const added = rules.length > 0, short = props.short === true && added, beside = (phone || title === "roofs") && added && !short;
   return (
     <div style={{ position: "absolute", transform: "rotate(-1.6deg)", ...props.style, ...(runs ? { animation: `r-list ${THERE - LIST}ms ${LIST}ms cubic-bezier(.3,.1,.3,1) both` } : {}) }}>
+      {title === "board" && <span className="promo-room" style={{ position: "absolute", left: 0, right: 0, bottom: "100%", paddingBottom: 3 }}><Strip /></span>}
       <div className="r-list" data-region="list" style={{ padding: z.pad, ...(beside ? { display: "grid", gridTemplateColumns: "max-content 1fr", columnGap: 14 } : {}) }}>
         {!short && <div>
           <p className="display" data-words="story" style={{ fontSize: z.head, lineHeight: 0.95, fontFamily: "var(--font-display)", letterSpacing: ".03em" }}>{head}</p>
@@ -164,8 +183,10 @@ function FirstPage({ screen, box, level, go }: IntroDrawn) {
         <style>{CSS}</style>
         <Ridge box={box} lit={there ? ["off", "off", "off"] : ["going", "going", "going"]} />
         <Snow size={box.size} n={phone ? 40 : 90} falls={moves(level)} />
-        <List lines={screen.lines.map((l) => introLine(l).text)} runs={!there} phone={phone} style={{ left: w * (phone ? 0.3 : 0.385), top: h * (phone ? 0.36 : 0.535), width: phone ? 330 : 470 }}>
-          {cloneElement(button, { className: "i-press", words: { title: "Set off", line: "The night begins." }, children: "Set off" })}
+        <Strip style={{ position: "absolute", left: w * 0.03, top: phone ? 14 : 30, transform: "rotate(-1deg)", ...(phone ? { fontSize: 14 } : { fontSize: 19, padding: "7px 24px 8px" }) }} />
+        <List lines={screen.lines.map((l) => introLine(l).text)} runs={!there} phone={phone} style={{ left: w * (phone ? 0.3 : 0.385), top: h * (phone ? 0.3 : 0.5), width: phone ? 330 : 470 }}>
+          <p data-words="story" style={{ marginBottom: phone ? 9 : 16, fontSize: phone ? 13 : 17, lineHeight: 1.25 }}>{GUEST}</p>
+          {cloneElement(button, { className: "i-press", words: { title: "Set off", line: "Overtime begins." }, children: "Set off" })}
         </List>
       </Page>
     </div>

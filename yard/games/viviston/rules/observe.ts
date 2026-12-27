@@ -2,11 +2,11 @@
 // wreck will show, what a port will want) is not in the state either, until it is shown.
 
 import type { Book } from "./book.ts";
-import { type About, choicesOf } from "./about.ts";
+import type { About } from "./about.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, landsWith, lightsIn, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, landsWith, lightsIn, meetingOf, offersOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { WHOLE, fallen, harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner, showsIn } from "./stock.ts";
@@ -281,8 +281,8 @@ const CAME_TO_NOTHING: Came = { blood: 0, containers: 0, lights: 0, free: 0, ove
  * Uses in words, as they will come out on this press and not as they are written: "Take on 1 of 2 containers (one rack is free)".
  * What waits until a fight is won or it is said who goes home says that it hangs on that, unless it is the same whoever goes.
  */
-function comes(book: Book, press: Press, r: Stepped | Refused, uses: readonly Use[]): string {
-  const { words } = book.tongue;
+function comes(book: Book, press: Press, r: Stepped | Refused, uses: readonly Use[], /** Nothing is paid for it. */ free = false): string {
+  const words = (of: readonly Use[], came?: Parameters<Book["tongue"]["words"]>[1]): string => book.tongue.words(of, came, free);
   if (!r.ok) return words(uses);
   const now = uses.map((u) => r.did.find((d) => d.use === u)?.came);
   if (!now.includes(undefined)) return words(uses, now);
@@ -380,10 +380,10 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
     case "signal":
       return {
         at: "signal", id: place.id, ...(place.about === undefined ? {} : { about: place.about }),
-        choices: choicesOf(book.signals[place.id], place.about).map((c) => {
+        choices: offersOf(book, s, place).map((c) => {
           const r = press(`choose:${c.id}`);
           const no = choiceNo(book, s, c), gain = atOnce(c.gain);
-          return { id: c.id, brings: comingBy(book, s, [...c.price, ...c.gain]), price: comes(book, press, r, c.price), gain: no === "nothing" ? tongue.words(gain, gain.map(() => CAME_TO_NOTHING)) : comes(book, press, r, gain), pays: c.price, gives: c.gain, after: afterPress(r), ...can(no) };
+          return { id: c.id, brings: comingBy(book, s, [...c.price, ...c.gain]), price: comes(book, press, r, c.price), gain: no === "nothing" ? tongue.words(gain, gain.map(() => CAME_TO_NOTHING)) : comes(book, press, r, gain, c.price.length === 0), pays: c.price, gives: c.gain, after: afterPress(r), ...can(no) };
         }),
       };
     case "seam":

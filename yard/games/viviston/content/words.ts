@@ -22,11 +22,16 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
 const NTH = ["Second", "Third", "Fourth", "Fifth"] as const;
 
 const FIGHTS = ["Next", ...NTH] as const, MANY = ["", "", "two", "three", "four", "five"] as const;
+/** What she learns of several things is one sentence. */
+function knowing(lines: readonly string[]): readonly string[] {
+  const is = (l: string): boolean => l.startsWith("You know "), known = lines.filter(is), first = lines.findIndex(is);
+  return known.length < 2 ? lines : lines.flatMap((l, i) => (!is(l) ? [l] : i === first ? [`You know ${both(known.map((k) => k.slice("You know ".length)))}`] : []));
+}
 /** One sentence after the other; but what is said of the same fight is one sentence, and so is what is the same in several fights on end (asked for so, 2026-12-24). */
 export function told(lines: readonly string[]): string {
   type Of = { readonly from: number; to: number; says: string };
   const all: (string | Of)[] = [];
-  for (const line of lines) {
+  for (const line of knowing(lines)) {
     const [, which = "", says = ""] = /^(\w+) fight(?: from now)?: (.+)$/.exec(line) ?? [], at = (FIGHTS as readonly string[]).indexOf(which), last = all.at(-1);
     if (at < 0) all.push(line);
     // The same thing again, of a choice that cannot be paid now: it is for the fight after that one.
@@ -47,7 +52,7 @@ const KNOW_WORDS: Readonly<Record<Known, string>> = {
 };
 
 /** Somebody a choice brings only asks, and the choice is paid by then. (Asked for by the lead, 2026-12-22.) */
-const asks = (who: string): string => `${who} asks to come aboard. If you say no, the price stays paid`;
+const asks = (who: string, free = false): string => `${who} asks to come aboard${free ? "" : ". If you say no, the price stays paid"}`;
 const is = (n: number, one: string, more: string): string => (n === 1 ? `one ${one} is` : `${n} ${more} are`);
 /** What is cut loose for it, once she is asked. */
 const goes = (n: number): string => `${n === 1 ? "one container or part is" : `${n} containers or parts are`} cut loose, and you say which`;
@@ -61,6 +66,8 @@ const backs = (id: string): Back => { const { back } = (SIGNALS as Readonly<Reco
 export const COMES_BACK = {
   /** By name too: of a small face alone a player said "I don't know who or what that is" (asked for so, 2026-12-24). */
   when: ({ id, act, days }: Pick<Coming, "id" | "act" | "days">): string => `${backs(id).who} in ${days === null ? `act ${act}` : many(days, "day")}`,
+  /** What stands there: the same, and of somebody who goes home with the part she leaves, that. */
+  says: (of: Pick<Coming, "id" | "act" | "days">): string => { const { leaves } = backs(of.id), when = COMES_BACK.when(of); return leaves === undefined ? when : `${leaves}${when.slice(backs(of.id).who.length)}.`; },
   where: ({ id, act, days, at }: Coming): string => `${backs(id).who} will be ${AT[at]} ${days === null ? `in act ${act}` : `${many(days, "day")} from here`}.`,
   /** On the chart, at the stop: who it is and what you did. */
   line: (id: string): string => backs(id).line,
@@ -84,7 +91,7 @@ const inFew = (u: Use): string => {
   const n = Number(u["n"]);
   switch (u.v) {
     case "hurt": return `you lose ${n} blood`;
-    case "containers": return many(n, "container");
+    case "cargo": return many(n, "container");
     case "heal": return `${n} blood`;
     case "person": return "somebody who asks to come aboard";
     case "parts": return `one of three ${String(u["rarity"])} parts${u["family"] === "taken" ? " off wrecks" : ""}`;
@@ -98,6 +105,14 @@ export const RUN_WORDS: RunWords = {
     const got = now(came)?.containers ?? n;
     if (came === "then") return `Take on ${many(n, "container")}, as far as cubicles are free by then`;
     return got === n ? `Take on ${many(n, "container")}` : got === 0 ? "No cubicle is free: no container" : `Take on ${got} of ${many(n, "container")} (${is(got, "cubicle", "cubicles")} free)`;
+  },
+  // "House for Sale", met with every cubicle full, gave nothing to whoever had paid the house off: in two of three events cargo was no gain by then (393 runs, 2026-12-27).
+  cargo: (n, came) => {
+    const is = now(came), fit = is?.containers ?? n, on = n - fit, lit = is?.lights ?? 0;
+    if (came === "then") return `Take on ${many(n, "container")}; ${n === 1 ? "if no cubicle is free by then, it goes to Viviston and lights a light" : "those without a cubicle by then go to Viviston, and each lights a light"}`;
+    if (on === 0 || lit === 0) return RUN_WORDS.containers(n, came);
+    const city = `${many(lit, "light")} of the city ${lit === 1 ? "is" : "are"} lit again`;
+    return fit === 0 ? `No cubicle is free: ${n === 1 ? "the container goes" : `${n === 2 ? "both" : `all ${n}`} containers go`} to Viviston, and ${city}` : `Take on ${fit} of ${n} containers; ${on === 1 ? "the last one goes" : `the other ${on} go`} to Viviston, and ${city}`;
   },
   pay: (n) => `Give ${many(n, "container")}`,
   heal: (n, came) => {
@@ -133,13 +148,13 @@ export const RUN_WORDS: RunWords = {
   risk: (to, of) => `1 in ${of}: ${outcome(to)}, and you get nothing`,
   off: (name) => `${name ?? "Whoever came aboard first"} leaves you`,
   parts: (family, rarity, n) => (n === 1 ? `One part${family === null ? "" : family === "taken" ? " off a wreck" : " of your own"}. You see it first, and may say no` : `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of your own"}`),
-  person: (n, came) => {
+  person: (n, came, free) => {
     const it = now(came);
-    if (n > 1 && (it === null || it.people > 0)) return "Three ask to come aboard, and one can. If you take none, the price stays paid";
-    if (it === null || it.people > 0) return asks("Somebody");
+    if (n > 1 && (it === null || it.people > 0)) return `Three ask to come aboard, and one can${free === true ? "" : ". If you take none, the price stays paid"}`;
+    if (it === null || it.people > 0) return asks("Somebody", free);
     return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no cubicle is free: nothing";
   },
-  gain: (name) => asks(name),
+  gain: asks,
   fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
   // The next fight has the same already: this one is for the fight after it (asked for so, 2026-12-24).
   next: (how, came) => { const nth = now(came)?.begins ?? 1; return nth === 0 ? `${BEGIN_WORDS[how]}, and that was so already` : nth === 1 ? BEGIN_WORDS[how] : BEGIN_WORDS[how].replace("Next fight", `${NTH[nth - 2] ?? `${nth}th`} fight from now`); },

@@ -3,9 +3,11 @@
 
 import type { Asked, Seating } from "../../fight/door.ts";
 import type { Did, Pieces } from "../../fight/types.ts";
+import type { Doing } from "../../fight/whose.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Habit, Since } from "../../rules/fight-door.ts";
 import { bayAt } from "../../rules/cubicles.ts";
+import { TAKE_BACK } from "../../rules/fight-door.ts";
 import type { Plus } from "../../rules/plus.ts";
 export type { Seating };
 
@@ -38,6 +40,7 @@ export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; /** Who is used: a hand, or somebody aboard. */ readonly who?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number; /** In so many ms it goes up again. */ readonly up?: number;
   readonly wreck?: string | null; readonly kind?: string; /** How large it is drawn, and in `in` ms a hand has shut on it. */ readonly large?: number; /** What is made is a piece of a ship of this kind. */ readonly of?: string; /** And it was cut off this. */ readonly off?: string; /** The hand that comes with it. */ readonly hand?: Hand; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Of a wound that a hand made of a blunt blow: which hand, and how large the blow was. */ readonly soft?: string; readonly whole?: number; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number; /** What she threw comes back with every hand still on it. */ readonly held?: boolean; /** Who gave the order for this blow, if not whoever strikes it. */ readonly order?: string;
   /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
+  /** Of a squeeze: a whole chain pulls, and its hands stand in `hands` from the one on the ship up. */ readonly chained?: true;
   /** The fight is won, and another ship comes as this one falls. */ readonly next?: true;
 };
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
@@ -90,6 +93,10 @@ export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly light
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
   tries(f: Fight, key: string): Tried;
+  /** Who of those aboard does something by this act, and where that is seen. */
+  doings(f: Fight, key: string, events: readonly Ev[]): readonly Doing[];
+  /** And who has done something before her first act. */
+  begun(f: Fight): readonly Doing[];
   /** Whether the act can be done now. */
   can(f: Fight, key: string): boolean;
   /** The fight without the last act of this hand: what can be done there, the key of that act, whose acts go with it, and what is called otherwise there, by the name it has now. null: it has done nothing that can be taken back (asked for so, 2026-12-24). */
@@ -184,6 +191,10 @@ export interface Rules {
   forHand(hand: Hand): boolean;
   /** What the city did to the flagship before her first turn, for the lights she landed with, as if it had been told (rules/siege.ts). */
   strikesFirst?(f: Fight): readonly Ev[];
+  /** Whether a ship of this kind is a flagship: with it gone the battle is won. */
+  crown(kind: string): boolean;
+  /** Why a Chain Flail can't throw its chain at this ship: the chain holds it, or it was hung there only now. null: it can, or it is none. */
+  flails(f: Fight, hand: string, to: string | null): "held" | "next" | null;
   /** What a hand gives to another it holds besides more grip: "" where that is nothing. */
   lends(before: Fight, then: Fight, held: string): string;
   /** Whether nothing comes of the rule of this hand where it is brought: "ships": it is for ships; "caught": it wants a caught one, and nothing catches this; "hook", "choke": the same for the two that do nothing but catch. null: it does something, or may. */
@@ -240,6 +251,8 @@ export type Refusal = { readonly text: string; readonly light: readonly string[]
 
 /** A key of the fight, as a drag does it: what is taken up, and what it is brought to. `to` null: it is let go. */
 export type Move = { readonly key: string; readonly verb: string; readonly who: string; readonly to: string | null };
+/** The key of what is done, without the act that is taken back for it: only then are its words where they are looked for. */
+export const actIn = (key: string): string => (key.startsWith(TAKE_BACK) ? key.split(":").slice(2).join(":") : key);
 export function moveOf(key: string): Move | null {
   const [verb = "", a = "", b = ""] = key.split(":");
   switch (verb) {

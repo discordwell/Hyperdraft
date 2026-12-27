@@ -30,8 +30,8 @@ export function crewRow(many: number, room: number, whole: number): { readonly s
  * row all five who saw the game for the first time took them for their cards (2026-12-26). Safari on most iPhones leaves 712 to 756 px of the width, and there the settings were half outside the window and
  * the "+3" of the people lay on the number before it (found on a phone's page 740 wide, 2026-12-24): there they are smaller.
  */
-export function quayOf(all: number, phone: boolean, w: number): { readonly wide: number; readonly high: number; readonly columns: number } {
-  const columns = Math.ceil(all / 2), room = phone ? 216 - 0.56 * Math.max(0, 844 - w) : 288, gap = phone ? 1 : 3, wide = Math.floor((room / Math.max(8, columns) - gap) * 2) / 2;
+export function quayOf(all: number, phone: boolean, w: number, /** In the battle over the city its squares and the Swarmers want the room: on a phone their number lay under the hand beside it (2026-12-27). */ battle = false): { readonly wide: number; readonly high: number; readonly columns: number } {
+  const columns = Math.ceil(all / 2), room = phone && battle ? (w < 700 ? 40 : w < 800 ? 50 : 104) : phone ? 216 - 0.56 * Math.max(0, 844 - w) : 288, gap = phone ? 1 : 3, wide = Math.floor((room / Math.max(8, columns) - gap) * 2) / 2;
   return { wide, high: Math.max(phone ? 7 : 11, Math.min(phone ? 10 : 13, Math.round(wide / 2.5))), columns };
 }
 

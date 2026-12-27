@@ -143,6 +143,8 @@ void main(){/* the ring lies flat in the skin, seen from the side */float l=leng
 /** Where an arm goes through one: the middle of its wrist there, half how wide it is, the way it goes in (an angle, y down), and how hard its hand holds. */
 export type Ring = Spot & { readonly wide: number; readonly turn: number; readonly hard: number; readonly seed: number; readonly alpha: number; readonly whose: Whose };
 
+/** Whether anything of it is to be seen. */
+export const isSeen = (s: Shield): boolean => s.alpha >= 0.01 && (s.out === null || s.out <= 0.4);
 /** What they are drawn with (`begin` in gl.ts). */
 export const SHIELD_WORDS = [[SKIN_V, SKIN_F], [RING_V, RING_F]] as const;
 /** Draws them, in the one context that draws her arms. */
@@ -165,7 +167,7 @@ export class Shields {
   draw(all: readonly Shield[], now: number, w: number, h: number): void {
     const { gl, skin: p } = this; if (this.deep.size > 24) this.forget(all);
     for (const s of all) {
-      if (s.alpha < 0.01 || (s.out !== null && s.out > 0.4) ) continue; const field = this.textured(s.field), c = Math.cos(s.turn), n = Math.sin(s.turn), one = s.R * s.field.unit, look = LOOKS[s.whose];
+      if (!isSeen(s)) continue; const field = this.textured(s.field), c = Math.cos(s.turn), n = Math.sin(s.turn), one = s.R * s.field.unit, look = LOOKS[s.whose];
       const along = (x: number, y: number): readonly [number, number] => [c * x + n * y, -n * x + c * y], on = (q: Spot): readonly [number, number] => along((q.x - s.at.x) / one, (q.y - s.at.y) / one);
       const touch = new Float32Array(TOUCHES * 4), touched = new Float32Array(TOUCHES * 4), blow = new Float32Array(BLOWS * 4), went = new Float32Array(BLOWS * 4), by = new Float32Array(BLOWS * 3);
       s.touches.slice(0, TOUCHES).forEach((q, i) => { touch.set([...on(q.at), ...along(Math.cos(q.way), Math.sin(q.way))], i * 4); touched.set([q.size / one, Number(q.hand), q.in, q.hard], i * 4); });

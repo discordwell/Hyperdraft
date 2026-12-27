@@ -252,7 +252,7 @@ export const BOSSES_TOLD = {
   // Shipkhan Talok. The Mocker in act 1 is his pupil (asked for so, 2026-12-26).
   talok: {
     looks: "A long, low, dark red ship with nothing sticking out of it. It is no larger than you are, and a Maul and a Looter fly beside it.",
-    does: "He is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt twice as much. Every third turn he calls a Raider.",
+    does: "He is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt twice as much. Every third turn he calls a Raider. As his ship breaks, all the others turn and run.",
     half: "He says one thing: \"There you are.\"",
     asks: "What does he expect of us now, and what else can we do?",
   },

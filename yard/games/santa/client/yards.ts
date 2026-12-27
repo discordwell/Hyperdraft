@@ -21,14 +21,18 @@ const FOOT: Readonly<Record<Area, readonly string[]>> = {
   suburb: ["chimney", "hedge", "garage", "tree", "ranch", "hedge", "porch", "tree"],
   city: ["warehouse", "bay", "loft", "printing", "firestation", "rounded"],
 };
+/** Christmas is over: at every other house lies the tree, thrown out, in the city two on a heap with the bags. */
+const thrown = (file: string, w: number, h: number): Piece => { const url = file === "heap" ? new URL("./town/thrown-heap.webp", import.meta.url).href : new URL("./town/thrown-tree.webp", import.meta.url).href; return { kind: "thing", w, h, foot: h - 6, lit: url, dark: url }; };
+const TREE = thrown("tree", 172, 88), HEAP = thrown("heap", 196, 100);
+const OUT: Readonly<Record<Area, readonly string[]>> = { village: ["thrown"], suburb: ["thrown", "thrown", "heap"], city: ["heap", "thrown"] };
 /** The small things of a place, the oftenest first. */
 const ABOUT: Readonly<Record<Area, readonly string[]>> = {
-  village: ["fir", "fir2", "fir", "wall", "fir2", "apple", "wood", "fir", "sledge", "wall", "well"],
-  suburb: ["tree", "hedge", "fence", "tree", "car", "hedge", "fence", "tree", "van", "hoop", "letterbox"],
-  city: ["tree", "car", "lamp", "tree", "taxi", "bins", "car", "tree", "lamp", "bins", "shelter", "hydrant"],
+  village: ["fir", "thrown", "fir2", "fir", "wall", "fir2", "apple", "wood", "fir", "sledge", "wall", "well"],
+  suburb: ["tree", "thrown", "hedge", "fence", "tree", "heap", "car", "hedge", "fence", "tree", "van", "hoop", "letterbox"],
+  city: ["tree", "heap", "car", "lamp", "tree", "taxi", "bins", "car", "thrown", "tree", "lamp", "bins", "shelter", "hydrant"],
 };
-const SMALL: Readonly<Record<Area, readonly string[]>> = { village: ["fir2", "fir2", "fir", "wood", "sledge"], suburb: ["tree", "hedge", "letterbox", "tree", "hoop", "fence"], city: ["tree", "bins", "tree", "lamp", "hydrant", "car"] };
-const FEW: Readonly<Record<string, number>> = { hoop: 3, letterbox: 6, van: 3, car: 5, well: 2, sledge: 3, apple: 3, hydrant: 5, shelter: 2, taxi: 3, bins: 6 };
+const SMALL: Readonly<Record<Area, readonly string[]>> = { village: ["fir2", "thrown", "fir2", "fir", "wood", "sledge"], suburb: ["tree", "thrown", "hedge", "letterbox", "tree", "hoop", "fence"], city: ["tree", "heap", "bins", "tree", "lamp", "hydrant", "car"] };
+const FEW: Readonly<Record<string, number>> = { hoop: 3, letterbox: 6, van: 3, car: 5, well: 2, sledge: 3, apple: 3, hydrant: 5, shelter: 2, taxi: 3, bins: 6, thrown: 14, heap: 9 };
 const meet = (a: Box, b: Box, room = 0): boolean => a.x < b.x + b.w + room && a.x + a.w > b.x - room && a.y < b.y + b.h + room && a.y + a.h > b.y - room;
 const grown = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by });
 
@@ -39,7 +43,7 @@ export type Ground = {
 };
 
 export function yardsOf({ area, size: { w, h }, u, wide, seed, snow, few, small, lots, streets, kept, deep }: Ground): Pick<Board, "things" | "drifts"> {
-  const things: (Lot & { readonly idle?: true })[] = [], taken: Box[] = [...kept], town = TOWN[area];
+  const things: (Lot & { readonly idle?: true })[] = [], taken: Box[] = [...kept], town: Readonly<Record<string, Piece>> = { ...TOWN[area], thrown: TREE, heap: HEAP };
   const trodden = streets.flatMap((s) => s.flatMap((p, i) => { const q = s[i + 1], n = q === undefined ? 1 : Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (8 * u))); return Array.from({ length: n }, (_, k): Pt => (q === undefined ? p : [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n])); }));
   // Where a street lies, in squares.
   const cell = 6 * u, wideC = Math.ceil(w / cell) + 1, highC = Math.ceil(h / cell) + 8, streetC = new Uint8Array(wideC * (highC + 1)), reachC = Math.ceil((wide / 2 + 3 * u) / cell);
@@ -83,6 +87,12 @@ export function yardsOf({ area, size: { w, h }, u, wide, seed, snow, few, small,
     stand(lot);
     return true;
   };
+  // The tree lies in the yard of its house, wherever there is room for it: at one side or the other, before the street or a little further back.
+  if (!few) lots.forEach((l, n) => {
+    if (dice(n, 90) > 0.8) return;
+    const name = OUT[area][n % OUT[area].length]!, piece = town[name]!, b = boxOf(l), s = THING * u * (small ? 0.86 : 1.06), out = b.w / 2 + (piece.w * s) / 2 - 8 * u, sides = dice(n, 91) < 0.5 ? [-1, 1] : [1, -1];
+    for (const up of [0, 9, 18, 28, 40]) for (const side of sides) for (const by of [0, 14]) if (put(name, l.x + side * (out + by * u), l.y - up * u, s, side < 0, 0)) return;
+  });
   // A yard: at each house something of its own, beside it or behind.
   if (!few) lots.forEach((l, n) => { for (const [k, side] of [[0, -1], [1, 1], [2, -1], [3, 1]] as const) { const name = ABOUT[area][Math.floor(dice(n, 30 + k) * ABOUT[area].length)]!, piece = town[name]!, b = boxOf(l), s = THING * u * (0.72 + dice(n, 40 + k) * 0.16); put(name, l.x + side * (b.w / 2 + (piece.w * s) / 2 - (k < 2 ? 4 : 24) * u), l.y - (k < 2 ? 2 : b.h * 0.3), s, dice(n, 50 + k) < 0.5, 1.5 * u); } });
   // Past the city, on the way to the last house of all, there are only firs.

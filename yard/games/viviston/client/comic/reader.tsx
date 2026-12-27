@@ -103,6 +103,7 @@ export function Reader({ open, motion = 1, heard }: { readonly open: Open; reado
   const look = stop === null ? null : stops[stop]!, box = look?.box ?? ALL, s = scaleOf(box, room), x = room.x + (room.w - box[2] * s) / 2 - box[0] * s, y = room.y + (room.h - box[3] * s) / 2 - box[1] * s;
 
   const el = useRef<HTMLDivElement>(null), section = useRef<HTMLElement>(null), was = useRef<{ readonly page: number; readonly x: number; readonly y: number; readonly s: number; readonly w: number } | null>(null), waits = useRef(0);
+  useEffect(() => open.sees?.(given[at.page]!.id), [open, given, at.page]);
   const [again, draws] = useState(0), art = useMemo(() => drawn(page, { art: artOf }), [page, again]);
   useEffect(() => { const out = leavesOut(page), lays = (): void => { if (el.current !== null) laysIn(el.current, motion); if (out && !leavesOut(page)) draws((n) => n + 1); }; lays(); return onComing(lays); }, [art, page, motion]);
 

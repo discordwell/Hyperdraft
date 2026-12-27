@@ -19,7 +19,7 @@ function strokes(g: G, days: number, seen: number): void {
 }
 export const onYourBack: Call = {
   pictures: () => [],
-  desk: { mid: spot(DESK, PICTURE.him), unit: DESK.to / PICTURE.w, who: { id: 'dhan', to: DESK.to, over: true }, her: (box) => ({ ...lies(box), x: 464, y: box.size.h * 0.8, w: 760 }), words: 700, answers: { food: { at: [840, 236, 340], thing: [300, 100, 280, 190, -33] }, cutters: { at: [1226, 236, 360] }, sell: { at: [840, 426, 380] } } },
+  desk: { mid: spot(DESK, PICTURE.him), unit: DESK.to / PICTURE.w, who: { id: 'dhan', to: DESK.to, over: true }, her: (box) => ({ ...lies(box), x: 464, y: box.size.h * 0.8, w: 760 }), words: 700, answers: { food: { at: [840, 236, 340], thing: [300, 100, 280, 190, -33] }, cutters: { at: [1226, 236, 360] }, sell: { at: [840, 452, 380] } } },
   phone: { mid: spot(PHONE, PICTURE.him), unit: PHONE.to / PICTURE.w, who: { id: 'dhan', to: PHONE.to, over: true }, her: (box) => ({ ...lies(box), x: 190, y: box.size.h * 0.84, w: 300 }), words: 440, answers: { food: { at: [388, 104, 214], thing: [140, 50, 130, 88, -33] }, cutters: { at: [614, 104, 214] }, sell: { at: [388, 214, 300] } } },
   at({ mid, unit, day }, t) {
     const on = ([x, y]: readonly [number, number]) => ({ x: mid.x + (x - PICTURE.him[0]) * unit, y: mid.y + (y - PICTURE.him[1]) * unit }), hand = on(PICTURE.hand), him = on(PICTURE.him);

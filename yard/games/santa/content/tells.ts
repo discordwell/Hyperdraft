@@ -11,7 +11,7 @@ import { HAND, LAST_ACT, TURN_WORDS, nightOf, now, passedBy, turnNow } from "./n
 import { ASLEEP, FABLES, SPENT, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
 import { brought, presentGives } from "./krampus.ts";
 import { krampusSoFar } from "./stops.ts";
-import { called, cardsMore, fullOf, has, leftOver, savedFrom, stays } from "./things.ts";
+import { called, cardsMore, fullIn, has, leftOver, savedFrom, stays } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
 /** A foe's sign as the text takes it (views.ts `Mark`): one with the id of a trait stands for it. */
@@ -36,7 +36,7 @@ export function opened(es: EncSim): { readonly gives: number; readonly cards: nu
 }
 
 function lines(es: EncSim): string[] {
-  const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), present = opened(es), last = lastSeen(es.game, es.state);
+  const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullIn(es), present = opened(es), last = lastSeen(es.game, es.state);
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
   const night = nightOf(es.run), soFar = night === null || last !== null || es.run.act === LAST_ACT ? null : krampusSoFar({ brings: brought(es.game, es.run), left: passedBy(night).length, gave: night.gave.length });
   return [

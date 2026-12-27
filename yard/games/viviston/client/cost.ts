@@ -64,6 +64,8 @@ export function useCost(meeting: Meeting | null): Cost | "soon" | null {
   const key = useMemo(() => JSON.stringify(meeting), [meeting]);
   useEffect(() => { pointed = key; }, [key]);
   const left = useSyncExternalStore(hear, () => (hand === null ? null : all.get(key)?.left ?? NONE));
-  return meeting === null || left === null ? null : left.length < FIRST ? "soon" : costOf(meeting.blood, left);
+  const cost = meeting === null || left === null || left.length < FIRST ? null : costOf(meeting.blood, left);
+  // That it kills her is not said before all of them are fought, for the next one may take it back.
+  return meeting === null || left === null ? null : cost === null || (cost === "dies" && left.length < DICE) ? "soon" : cost;
 }
 const NONE: readonly number[] = [];

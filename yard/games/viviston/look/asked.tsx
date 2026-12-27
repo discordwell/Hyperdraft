@@ -13,11 +13,13 @@ import { her } from '../client/her-layer.tsx';
 import { highOf } from '../client/hold-hand.ts';
 import type { AskOf, Props } from '../client/parts.tsx';
 import { Backs } from '../client/back.tsx';
+import { Face } from '../client/marks.tsx';
 import { Choice, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Pointing, Will } from '../client/point.ts';
 import { point, waits as picksFirst } from '../client/point.ts';
 import { Named } from '../client/picked.tsx';
 import { Signed } from '../client/signed.tsx';
+import { goesBoth, twins } from '../client/helps.ts';
 import { FURTHER, HOME, PAIR, PICKS, ROOM, SEAM, goesWords } from '../client/words.ts';
 import { Dust } from './drift.tsx';
 import { ASKS, Asking, IN, LIES, OUT, Over, SMALLER, laidBy, tipOf, useLater } from './grow.tsx';
@@ -93,8 +95,8 @@ const askedOf = (props: Props, all: ReturnType<typeof piles>, k: string, tells: 
 /** What grows further, and then which way. */
 export function AskFurther(props: Props) {
   const page = askOf(props, 'further'), { obs } = props.model; if (page === null || obs === null) return null;
-  const can = new Set(page.cards), card = obs.deck.find((c) => c.uid === page.uid), pays = FURTHER.pays(page.days, page.price); if (card !== undefined) return <Fork key={card.uid} props={props} page={page} card={card} pays={pays} />;
-  return <Asks props={props} at="further" goal="heart" does="better" back={page.back} title={ASKS.further} under={page.fuses === true ? FURTHER.fuses : pays} shows={page.fuses === true ? bothIn : waysIn} all={askedOf(props, piles(obs.deck.filter((c) => can.has(c.uid))), 'pick', () => ({ will: {} }))} />;
+  const phone = isPhone(props.box), can = new Set(page.cards), card = obs.deck.find((c) => c.uid === page.uid), pays = FURTHER.pays(page.days, page.price); if (card !== undefined) return <Fork key={card.uid} props={props} page={page} card={card} pays={pays} />;
+  return <Asks props={props} at="further" goal="heart" does="better" back={page.back} title={ASKS.further} under={page.fuses === true ? FURTHER.fuses : ((who) => (who === null ? pays : <>{pays} <span className="lk-keeps"><Face id={who} size={phone ? 20 : 28} />{FURTHER.twin}</span></>))(twins(obs))} shows={page.fuses === true ? bothIn : waysIn} all={askedOf(props, piles(obs.deck.filter((c) => can.has(c.uid))), 'pick', () => ({ will: {} }), (c) => (page.fuses === true || !goesBoth(c) ? {} : { note: FURTHER.other.part(obs.rules.bothWays), good: true }))} />;
 }
 /** Which part goes home. What was promised for it is said once where it is the same for every one, else at each; and those that leave no rack free say so, for two Palms can be alike in all but that. */
 export function AskHome(props: Props) {

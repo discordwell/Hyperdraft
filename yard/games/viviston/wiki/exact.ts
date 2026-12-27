@@ -381,6 +381,37 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     own: "The ship it came from is the one whose blows it goes on striking.",
     metal: "It does what any New Hand does. The name says that the Graft Bed it came from grew the metal's way.",
   },
+  // Hands that hold hands. A chain is all hands that hang together, two at least: said here once, and at each of them in the rulings.
+  fingerLadder: {
+    as: "It comes before any other hand is drawn, and takes a place as any does. Its grip is higher for each hand in its chain, itself and the Fingers too, for as long as they hang there. The Fingers come each time it grabs. A Finger has a grip of 1 and takes no place. Only the last hand of a chain loses grip, so the ladder loses one Finger a turn, from its end, and this hand loses none until the last is gone. Put a hand on the last Finger, and the Fingers stay.",
+    own: "As your turn begins, if this hand holds something. It climbs onto whatever hand is the last of the chain then, a Finger or not.",
+    metal: "The number on this hand when it grabs, with all it has gained for the fight, and without what its chain gives it.",
+  },
+  graspReflex: {
+    as: "A hand joins when it takes hold of a hand of the chain. This hand itself joining a chain counts too. A hand that has joined takes no place until it lets go. The new hand comes from your deck, beside all the others, however many there are. Fingers that climb on do not count.",
+    own: "The chain with the hand that has just joined. It keeps that grip until the fight is over.",
+    metal: "Each time a hand joins, for all hands there are in the chain then. If the chain holds no ship, nobody is hurt.",
+  },
+  tugOfWar: {
+    as: "Each with its own grip and its own words, as if it were on it: it squeezes, and it counts for catching. The first is the hand that holds the ship, and gains nothing. This hand may be anywhere in the chain. A weapon that holds on takes no place in it, for it holds that ship with the others. It works on a wound as well: then the whole chain closes it.",
+    own: "These numbers in place of the others.",
+    metal: "After the squeeze, for all hands in the chain, this one and the one on the ship too.",
+  },
+  trapeze: {
+    as: "It is this hand's act, and it can do it in the turn it has grabbed, too. The hand that holds the ship lets go of it and has the other in the same moment, and all the others stay on it. What the chain held is free again, and a wreck drifts. The squeeze is one more: all of them squeeze again as the turn ends.",
+    own: "However it broke. Where no other ship is left, the chain keeps the wreck. The wreck drifts, and pays only if a hand has it when the fight is won.",
+    metal: "A ship is thrown with all its hull, and both lose the smaller number. A wreck goes too. A ship that was not caught just stays behind.",
+  },
+  armInArm: {
+    as: "Every blow, at any bay, a missile's too, whatever stands there. With no hand on it, and on no hand, it does nothing. Two of them in one chain both count.",
+    own: "As the blow comes, before it lands. What a missile loses goes back to the ship it came from.",
+    metal: "This number in place of the other.",
+  },
+  crackTheWhip: {
+    as: "The hand furthest from the ship the chain holds. If two are as far, the one that joined later. That can be this very hand. The rest of the chain stays as it is. If the ship breaks, the last hand stays where it was.",
+    own: "The hand on the ship counts once, the next twice, the one after it three times. All of it doubled, as always.",
+    metal: "Before it is hurt. It does nothing as this turn ends, however hard it is to catch.",
+  },
   milkTeeth: {
     as: "Only then. They are there for the next turn, empty, and stay until each has let go once.",
     own: "Four of them on one ship have four each. Every Finger there is one of them, whatever made it.",

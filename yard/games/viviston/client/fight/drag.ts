@@ -4,9 +4,10 @@
 
 import { inTurns } from "../../fight/words.ts";
 import { TAKE_BACK } from "../../rules/fight-door.ts";
+import { BATTLE } from "../words.ts";
 import { nextTurn } from "./laid.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Tried } from "./seam.ts";
-import { foeOf, goesIn, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
+import { foeOf, goesIn, handOf, handsOn, holds, isWound, actIn, stowedIn, thingOf } from "./seam.ts";
 
 /** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
 export type Taken = { readonly id: string; readonly hand: string | null; readonly load: string | null; readonly moves: readonly Move[] };
@@ -31,7 +32,7 @@ export function taken(f: Fight, all: readonly Move[], id: string, keyed = false,
   const itself = pressed === undefined && theirs.some((m) => m.verb === "put" || m.verb === "throw");
   const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use" || (m.verb === "move" && !itself && thingOf(f, id) === undefined && (isWound(id) || foeOf(f, m.to) === undefined))));
   // Taking over goes both ways: what is held is brought to the hand that takes it, or that hand to the one that holds it (asked for so by the lead, 2026-12-22).
-  const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? m.key.split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
+  const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? actIn(m.key).split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
   // A container is gripped where it stands and brought out of its place: the hand it is brought to takes it (asked for so, 2026-12-23).
   // So is one that drifts, in nobody's hand: pulled on to her it is brought in by the hand that takes it (asked for so by the owner's coordinator, 2026-12-27).
   const out = !loose(f, id) && thingOf(f, id)?.home == null ? [] : all.flatMap((m): Move[] => (m.to === id && (m.verb === "grab" || m.verb === "move") ? [{ ...m, who: id, to: m.who }] : []));
@@ -109,6 +110,8 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
   // A container that is brought to a hand is taken by that hand.
   const m = asked.to !== null && thingOf(before, asked.who)?.home != null && handOf(before, asked.to) !== undefined ? { ...asked, who: asked.to, to: asked.who } : asked;
   const twice = (word: string): string => (brief ? "" : word);
+  /** What Talok is ready for, where this act would be lost on it (2026-12-27). */
+  const his = rules.readies(before), lost = (what: "threw" | "held" | "kept", is: boolean): string => (his?.now === what && is ? BATTLE.lost[what] : ""), strikesAt = (f: Fight, rib: number): number => (his === null ? 0 : (foeOf(f, his.id)?.acts ?? []).filter((a) => a.t === "shot" && a.rib === rib).length);
   // The whole of it, and not only when: "Missing: whether it will hold" (asked for so, 2026-12-24).
   if (it.events.some((e: Ev) => e.t === "putoff")) return nextTurn(m);
   const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);
@@ -125,7 +128,7 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
     // A piece that comes off in the hand is what it holds then, and not the ship.
     const torn = it.events.some((e) => e.t === "make" && e.kind === "wreck") ? thingOf(it.state, handOf(it.state, m.who)?.on ?? "") : undefined;
     if (is !== undefined && was !== undefined && torn !== undefined) return `Tears off ${torn.n}`;
-    if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return [rules.caught(it.state, is) && !rules.caught(before, was) ? twice(`Catches ${one}`) : is.kind === "cable" ? "Hauls it in" : pull === null ? `Holds ${the} ship` : twice(`Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`), louder(was, is, rules.caught(it.state, is))].filter((q) => q !== "").join(". "); }
+    if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return [rules.caught(it.state, is) && !rules.caught(before, was) ? twice(`Catches ${one}`) : is.kind === "cable" ? "Hauls it in" : pull === null ? `Holds ${the} ship` : twice(`Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`), louder(was, is, rules.caught(it.state, is)), lost("held", was.kind !== "cable")].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/\.$/, "") : q)).join(". "); }
     if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; const closes = end.events.reduce((k, e) => k + (e.t === "knit" && e.rib === Number(m.to?.[1]) ? (e.n ?? 0) : 0), 0); return twice(n <= 0 ? `Holds ${one} shut` : closes > 0 ? `Closes ${closes} of ${before.wounds[Number(m.to[1])]?.n ?? closes}` : `Holds: bleeds ${n}`); }
     // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
     const thing = m.to === null ? undefined : thingOf(before, m.to), kind = thing === undefined ? undefined : rules.noun(thing), rib = thing?.home != null && m.to !== null ? thingOf(it.state, m.to)?.rib : null, stands = rib != null, stopped = rib == null || m.to === null ? null : stops(m.to, rib, end);
@@ -133,7 +136,8 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
   };
   switch (m.verb) {
     // A wreck that would be hers if the fight ended now, and is not any more: said while it is still in the hand (2026-12-22).
-    case "throw": return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand") + (thingOf(before, m.who)?.kind === "wreck" && rules.keeps(rules.paid(before)).includes(m.who) && !rules.keeps(rules.paid(it.state)).includes(m.who) ? ". It won't come home." : it.events.some((e) => e.t === "back" && e.held === true) ? ". Every hand stays on it." : /* the last ship breaks in this turn (asked for so, 2026-12-24) */ it.events.some((e) => e.t === "returns" && e.id === m.who) ? ". It comes back." : "");
+    case "throw": { const kept = his === null ? "" : lost("threw", foeOf(it.state, his.id)?.has?.some((q) => q.id === m.who) === true); if (kept !== "") return kept; }
+      return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand") + (thingOf(before, m.who)?.kind === "wreck" && rules.keeps(rules.paid(before)).includes(m.who) && !rules.keeps(rules.paid(it.state)).includes(m.who) ? ". It won't come home." : it.events.some((e) => e.t === "back" && e.held === true) ? ". Every hand stays on it." : /* the last ship breaks in this turn (asked for so, 2026-12-24) */ it.events.some((e) => e.t === "returns" && e.id === m.who) ? ". It comes back." : "");
     case "strike": return loses("Hit");
     case "use": return was !== undefined && is?.hull === was.hull ? "Use" : loses("Use");
     // What costs a hand its turn is said while it is still in the air (asked for so by the lead, 2026-12-22).
@@ -152,11 +156,11 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
       // What stood there goes where this one came from (2026-12-26: it did so without a word).
       const from = (thingOf(before, m.who) ?? foeOf(before, m.who))?.rib ?? null, at = [...before.things.filter((q) => q.home === null), ...before.foes].find((q) => q.id !== m.who && q.rib === rib), now = at === undefined ? undefined : (thingOf(it.state, at.id) ?? foeOf(it.state, at.id)), swaps = at === undefined || now === undefined || now.rib === rib ? [] : [now.rib === from && from !== null ? "Changes places with what stands here." : "What stood here makes room."];
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
-      return [...swaps, says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
+      return [...swaps, says, lost("kept", strikesAt(before, rib) > strikesAt(it.state, rib)), ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
     }
     case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); /* it stayed out, a new hand did not come for it, and that was seen a turn later (2026-12-26) */ const stays = end === null || end.state.over !== null ? "" : `. ${then === undefined ? "The hand" : rules.name(then)} stays out next turn, and no new hand comes for it`; /* with no cubicle free both are said: what goes in, and what comes out (asked for so, 2026-12-27) */ if (then !== undefined && thingOf(before, then.on)?.home != null) return `Stows it, and holds the container that stood there${brief || was_ === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}${stays}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
-    case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); const b = handOf(before, giver), n = it.events.filter((e) => e.t === "draw").length;
+    case "pass": { const [, taker = "", , giver = ""] = actIn(m.key).split(":"); const b = handOf(before, giver), n = it.events.filter((e) => e.t === "draw").length;
       /* who gives it up, what that costs, and what comes with it (asked for so by the owner's coordinator, 2026-12-27) */
       return [b === undefined ? "Takes it over" : `Takes over from ${rules.name(b).replace(/^(The )?/, "the ")}`, done(taker) && done(giver) ? "Both are done for this turn." : done(giver) ? "It's done for this turn." : "", n === 0 ? "" : n === 1 ? "A new hand comes." : "New hands come."].filter((q) => q !== "").join(". ").replace(/\.\. /g, ". "); }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").
@@ -166,7 +170,7 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
       // It was put on a ship, and its second squeeze waited for (asked for so, 2026-12-23).
       const a = handOf(before, m.who), plain = a !== undefined && m.to !== null && handOf(before, m.to) === undefined && rules.forHand(a);
       const idle = a === undefined || plain ? null : rules.idle(before, a.id, m.to), it_ = a === undefined ? "" : rules.name(a);
-      return [takes(), plain ? `Only its grip counts here. ${it_} is for another hand` : idle === null ? "" : idle === "ships" ? `Only its grip counts here. ${it_} is for ships` : idle === "hook" ? "Nothing catches this ship, not even this hand" : idle === "choke" ? "Nothing catches this ship: this hand does nothing here" : `Only its grip counts here. Nothing catches this ship`].filter((q) => q !== "").join(". ");
+      return [takes(), plain ? `Only its grip counts here. ${it_} is for another hand${((why) => (why === "held" ? ". Its chain can't be thrown at the ship it holds" : why === "next" ? ". From next turn on it can throw its chain" : ""))(rules.flails(before, a.id, m.to))}` : idle === null ? "" : idle === "ships" ? `Only its grip counts here. ${it_} is for ships` : idle === "hook" ? "Nothing catches this ship, not even this hand" : idle === "choke" ? "Nothing catches this ship: this hand does nothing here" : `Only its grip counts here. Nothing catches this ship`].filter((q) => q !== "").join(". ");
     }
   }
 }

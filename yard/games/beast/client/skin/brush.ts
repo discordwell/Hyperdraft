@@ -4,6 +4,7 @@
 import type { CSSProperties } from "react";
 import { LOUD } from "../letters.ts";
 import { CONTAINMENT, LAMPS, shades } from "./drawn-room.ts";
+import { filmInk } from "./stock.ts";
 
 export type Pen = CanvasRenderingContext2D;
 export type Inks = { readonly deep: string; readonly steel: string; readonly light: string; readonly signal: string };
@@ -12,6 +13,9 @@ type At = readonly [x: number, y: number];
 
 /** The Deep Cells: their dark, their steel, their lamps and their warning paint. */
 export const DEEP_CELLS: Inks = { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e" };
+
+/** The same as a page is lit by them, on film (stock.ts). */
+export const DEEP_CELLS_SEEN: Inks = { deep: filmInk(DEEP_CELLS.deep), steel: filmInk(DEEP_CELLS.steel), light: filmInk(DEEP_CELLS.light), signal: DEEP_CELLS.signal };
 
 /** The three floors' inks, by act, and the name over each one's door. */
 export const PLACES = [
@@ -124,12 +128,12 @@ export const placeInks = (backdrop: string): (typeof PLACES)[number] => (/yard|a
  * the window's foot. The place's own dark with a little of its lamps in it; the room he steps into has its own floor's.
  */
 export function floorOf(backdrop: string): { readonly near: string; readonly far: string } {
-  const { deep, light } = backdrop === CONTAINMENT ? { deep: shades["floor"]!.at(-1) as string, light: shades["tile"]![4] as string } : inksAt(backdrop);
+  const own = backdrop === CONTAINMENT ? { deep: shades["floor"]!.at(-1) as string, light: shades["tile"]![4] as string } : inksAt(backdrop), [deep, light] = [filmInk(own.deep), filmInk(own.light)];
   return { near: `color-mix(in srgb, ${deep} 94%, ${light})`, far: `color-mix(in srgb, ${deep} 60%, #000)` };
 }
 
-/** The colour of a place's lamps. */
-export const lampsOf = (backdrop: string): string => (backdrop === CONTAINMENT ? LAMPS : inksAt(backdrop).light);
+/** The colour of a place's lamps, as they are on film. */
+export const lampsOf = (backdrop: string): string => filmInk(backdrop === CONTAINMENT ? LAMPS : inksAt(backdrop).light);
 /** What steel drawn over a room takes that room's light from (cage.ts): set on the page the room is behind. */
 export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: lampsOf(backdrop) });
 

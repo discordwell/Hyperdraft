@@ -202,6 +202,10 @@ export class Fight implements C {
   readonly ev: Json[];
   /** The end of a turn is only being looked at: what nobody can know yet stays unknown. */
   peek = false;
+  /** `forecast`, for whoever looks: her death is no end of it. */
+  past = false;
+  /** Her blood has run out in such a look ahead, and whatever is told since then comes too late for her. */
+  dead = false;
   /** Something hidden has been shown: a card of the deck, or a die. */
   showed = false;
   /** A turn is ending: hands that come now are there for the next. */
@@ -303,7 +307,7 @@ export class Fight implements C {
     if (!this.lit()) return undefined;
     const from = this.ev.length;
     const out = hook(this, a, d.n, x, y, z);
-    if (this.ev.length > from) this.ev.splice(from, 0, who === null ? { t: "part", arm: (a as Hand).id, card: d.id } : { t: "person", id: who });
+    if (this.ev.length > from) this.ev.splice(from, 0, who === null ? { t: "part", arm: (a as Hand).id, card: d.id } : { t: "person", id: who, /* so much of what follows is their doing */ many: this.ev.length - from });
     return out;
   }
   private lit(): boolean {
@@ -395,7 +399,7 @@ export class Fight implements C {
   }
   gripOn(id: string): number {
     let g = 0;
-    for (const a of this.s.arms) if (holds(a, id)) g += this.power(a, id);
+    for (const a of this.s.arms) if (this.grips(a, id)) g += this.power(a, id);
     return g + this.moored(id);
   }
   /** Where her Swarmers go, and how many: by a ship's id, `w0` to `w4`, or `her` for those that only give blood. */
@@ -446,7 +450,7 @@ export class Fight implements C {
       let g = this.moored(f.id);
       let held = g > 0;
       for (const a of this.s.arms) {
-        if (!holds(a, f.id) || without.includes(a.id)) continue;
+        if (!this.grips(a, f.id) || without.includes(a.id)) continue;
         held = true;
         for (const d of this.defs(a)) if (d.on.catches?.(this, a, d.n, f)) yes = true;
         for (const m of this.crew) if (m.d.on.catches?.(this, a, m.d.n, f)) yes = true;
@@ -860,9 +864,19 @@ export class Fight implements C {
       if (w) this.trade(first, f.id, w.id);
       else this.release(first, [f.id], "gone");
     } else if (w) this.adrifts(w);
-    const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length };
+    const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length, slot: f.slot };
     this.broken(hs, what);
     this.foeCall(f, "broke", what);
+    if (this.kind(f).storms !== undefined) this.flees(f.id);
+  }
+  /** The flagship is gone: whoever is left turns and runs, and nobody comes any more. One broke it, did not know whether that wins, and bled to death before the two that were left (a player, 2026-12-27). */
+  private flees(by: string): void {
+    const { s } = this;
+    if (s.battle === undefined) return;
+    const all = s.foes.map((f) => f.id);
+    s.comes = [];
+    this.ev.push({ t: "flees", id: by, to: all, why: "broken" });
+    for (const id of all) { const f = this.foe(id) as Foe | undefined; if (f) { this.spill(f, true); this.leave(f); } }
   }
   /** It breaks, and will be back whole: its place is kept, and nobody has anything of it. */
   private fallsBack(f: Foe, turns: number): void {
@@ -971,6 +985,8 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     this.ev.push({ t: "leave", id: f.id });
     for (const a of this.holders(f.id)) this.release(a, [f.id], "gone");
+    // Swallowed whole, or made a hand of: it is gone all the same. Appeal only breaks with the last of its ships.
+    if (this.kind(f).storms === "itself") this.flees(f.id);
   }
   swallow(a: Hand, g: SeenFoe): void {
     this.ev.push({ t: "swallow", id: g.id, arm: a.id, rib: g.rib });
@@ -1097,9 +1113,12 @@ export class Fight implements C {
   blunt(f: Foe, act: Act): boolean {
     return act.blunt ?? this.kind(f).blunt ?? false;
   }
-  hit(rib: number, n: number, by: string, blunt = false): void {
+  hit(rib: number, whole: number, by: string, blunt = false): void {
     const { s } = this;
-    if (this.all("blanks", rib, n, by) === true) return void this.ev.push({ t: "blank", by, rib, n });
+    if (this.all("blanks", rib, whole, by) === true) return void this.ev.push({ t: "blank", by, rib, n: whole });
+    const n = this.softer(rib, whole, by);
+    if (n < whole) this.all("softened", whole - n, rib, by);
+    if (n <= 0) return void this.ev.push({ t: "blank", by, rib, n: whole });
     const x = this.front(rib);
     let through = n;
     if (x) {
@@ -1132,6 +1151,13 @@ export class Fight implements C {
     }
     this.ev.push({ t: "batter", by, rib, n: through });
     this.lose(through);
+  }
+  /** How large a blow of `x` still is as it lands there. */
+  softer(rib: number, x: number, by: string): number {
+    let y = x;
+    for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.softens !== undefined) y = d.on.softens(this, a, d.n, y, rib, by);
+    for (const m of this.crew) if (m.d.on.softens !== undefined) y = m.d.on.softens(this, null, m.d.n, y, rib, by);
+    return Math.max(0, Math.floor(y));
   }
   /** The hand that makes a wound of a blunt blow of `x` there, and how large a one. Null: the blow takes the blood. */
   bruises(rib: number, x: number, by: string): { readonly hand: Arm; readonly n: number } | null {
@@ -1310,7 +1336,7 @@ export class Fight implements C {
     this.ev.push({ t: "again", arm: a.id });
   }
   squeeze(a: Hand, more = 0): void {
-    for (const id of heldBy(a)) if (this.inPlay(a) && holds(a, id)) { const g = this.power(a, id) + more, x = this.work(a as Arm, id, g); this.press1(id, x, gives(a.id, g, x)); }
+    for (const id of [...heldBy(a), ...this.tugged(a)]) if (this.inPlay(a) && this.grips(a, id)) { const g = this.power(a, id) + more, x = this.work(a as Arm, id, g); this.press1(id, x, gives(a.id, g, x)); }
   }
   become(h: Hand, card: string, way: Face): void {
     const a = h as Arm;
@@ -1385,11 +1411,29 @@ export class Fight implements C {
     const y = this.squeezeOn(a, f, x);
     return y > 0 ? this.hurt(f, y, a, y, true) : 0;
   }
+  /** Whether it has a grip on this: it holds it, or its chain does and somebody's words have every hand in it pull there. */
+  grips(a: Hand, id: string): boolean { return holds(a, id) || ((a.on?.charCodeAt(0) === 97 || a.also.length > 0) && this.atFoot(a).includes(id) && this.pullsAlong(a)); }
+  /** What it grips though it holds a hand: whatever its chain holds in the end, where somebody's words have it so (`tugs`). */
+  private tugged(a: Hand): readonly string[] { const all = this.atFoot(a); return all.length > 0 && this.pullsAlong(a) ? all : NONE; }
+  /** What is no hand and is held by the hands below this one: found first, for it is asked of every hand and every ship many times a picture. */
+  private atFoot(a: Hand): readonly string[] {
+    if (a.on === null || (a.on.charCodeAt(0) !== 97 && a.also.length === 0)) return NONE;
+    const on: Arm[] = [], out: string[] = [], more = (ids: readonly string[], own: boolean): void => { for (const id of ids) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); } else if (!own && !out.includes(id)) out.push(id); };
+    more(heldBy(a), true); for (let i = 0; i < on.length && i < 60; i++) more(heldBy(on[i] as Arm), false);
+    return out;
+  }
+  private pullsAlong(a: Hand): boolean { return this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true)); }
+  /** Whose hands they are, as the page tells it: those of a chain that pulls as one from the hand on the ship up. */
+  private fromFoot(id: string, hands: Given): { readonly hands: Given; readonly chained?: true } {
+    const far = (a: Arm | undefined, deep = 0): number => (a === undefined || deep > 60 || holds(a, id) ? deep : far(this.hand(heldBy(a).find((q) => q.charCodeAt(0) === 97) ?? null), deep + 1));
+    const row = hands.map((h) => [h, h[0] === null ? 99 : far(this.hand(h[0]))] as const);
+    return row.some(([, n]) => n > 0 && n < 99) ? { hands: row.toSorted((p, q) => p[1] - q[1]).map(([h]) => h), chained: true } : { hands };
+  }
   /** What a squeeze of `x` does to it. `hands`: what each of them gives to it, one after the other. */
   private press1(id: string, x: number, hands: Given): void {
     const f = this.foe(id);
     if (f && x > 0) {
-      this.ev.push({ t: "squeeze", id, n: x, hands });
+      this.ev.push({ t: "squeeze", id, n: x, ...this.fromFoot(id, hands) });
       this.hurt(f, x, "hands");
     } else if (id.charCodeAt(0) === 119 && x > 0) this.knit(ribOf(id), x, "hands");
     else if (this.thing(id)?.kind === "gun") this.fire(this.thing(id) as Thing);
@@ -1800,6 +1844,8 @@ export class Fight implements C {
     this.s.earned = [...this.s.earned, use];
     this.ev.push({ t: "earn", v: use.v });
   }
+  linked(a: Hand, n: number): void { this.ev.push({ t: "linked", arm: a.id, n }); }
+  runs(a: Hand, to: string, hands: readonly (readonly [string, number])[]): void { this.ev.push({ t: "crack", who: a.id, to, n: hands.reduce((n, [, x]) => n + x, 0), hands: hands.map(([id, n]) => [id, n]) }); }
   lure(rib: number | null): void {
     this.s.lure = rib;
     this.ev.push({ t: "lure", rib });
@@ -1822,7 +1868,7 @@ export class Fight implements C {
     this.s.carry = { ...this.s.carry, [key]: value };
   }
   win(): void {
-    if (this.owed()) return;
+    if (this.owed() || this.dead) return;
     const caught = this.caughtNow();
     for (const f of this.s.foes.slice()) if (this.s.foes.includes(f) && caught.has(f.id)) this.breaks(f, "win");
     this.s.foes = [];
@@ -1875,13 +1921,14 @@ export class Fight implements C {
    * reach it (2026-12-26): then it lies there for one turn more, with new hands, and that one ends the fight and does nothing else.
    */
   private wins(): void {
+    if (this.dead) return;
     const { s } = this, lies = s.follows === undefined && s.battle === undefined && !(s.act === 3 && s.rank === "boss") && this.fell.some((id) => { const x = this.thing(id); return x !== undefined && x.home === null && !this.isHeld(id) && x.memo["pays"] !== 0; });
     if (!lies) return this.won();
     this.getsBack();
     s.remains = true;
   }
   private won(): void {
-    if (this.s.over !== null) return;
+    if (this.s.over !== null || this.dead) return;
     this.getsBack();
     this.all("fightEnd");
     for (const card of [...this.hers(), ...(this.s.flown ?? NONE)]) { const d = this.def(card); if (d.on.won !== undefined) this.call(d, "won", card, null); }
@@ -2387,10 +2434,10 @@ export class Fight implements C {
   }
   private workAll(when: "end" | "late" | "dawn"): void {
     const jobs: { a: Arm; id: string; g: number }[] = [];
-    for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of heldBy(a)) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
+    for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of [...heldBy(a), ...this.tugged(a)]) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
     const sums = new Map<string, { n: number; hands: Given }>();
     const add = (id: string, n: number, hands: Given): void => { const was = sums.get(id); sums.set(id, { n: (was?.n ?? 0) + n, hands: [...(was?.hands ?? []), ...hands] }); };
-    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g, true); add(id, x, gives(a.id, g, x)); }
+    for (const { a, id, g } of jobs) if (this.grips(a, id)) { const x = this.work(a, id, g, true); add(id, x, gives(a.id, g, x)); }
     if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) add(f.id, g, [[null, g]]); }
     for (const [id, { n, hands }] of sums) this.press1(id, n, hands);
   }
@@ -2419,7 +2466,7 @@ export class Fight implements C {
     this.bleed();
     // Who has broken the last ship is not killed by the same turn's end (2026-12-22: the ship was gone, and the fight went on to her death).
     if (s.blood <= 0 && this.isWon()) s.blood = 1;
-    if (this.lost()) return false;
+    if (this.lost(true)) return false;
     // 4. Is it won?
     if (!this.isWon()) return true;
     this.wins();
@@ -2458,9 +2505,14 @@ export class Fight implements C {
     s.lights = lightsAfter(was, by.reduce((n, x) => n + x.n, 0));
     this.counts(s.lights - was);
     this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
-    if (s.lights >= WHOLE) this.won();
+    if (s.lights >= WHOLE) {
+      // All of them turn and run, the flagship first; the state keeps them, for whoever draws it.
+      const crown = s.foes.find((f) => this.kind(f).storms !== undefined);
+      if (!this.dead) this.ev.push({ t: "flees", id: crown?.id ?? null, to: s.foes.flatMap((f) => (f === crown ? [] : [f.id])), why: "lit" });
+      this.won();
+    }
     else if (this.storms(was)) this.won();
-    else if (fallen(s.lights)) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
+    else if (fallen(s.lights) && !this.dead) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
     return s.over === null;
   }
   /** The city storms at each mark that its lights have reached for the first time. true: the battle is won by it. */
@@ -2536,11 +2588,13 @@ export class Fight implements C {
     this.sent = null;
     this.ending = false;
   }
-  /** Her blood has run out, and nobody could help. */
-  private lost(): boolean {
+  /** Her blood has run out, and nobody could help. `bled`: by her wounds, before any ship has struck. */
+  private lost(bled = false): boolean {
     const { s } = this;
+    if (this.dead) return false;
     if (s.blood <= 0) this.dies();
     if (s.blood > 0) return false;
+    if (this.past) { this.dead = true; this.ev.push({ t: "lost", ...(bled ? { why: "bled" } : {}) }); return false; }
     s.blood = 0;
     s.over = "lost";
     this.ev.push({ t: "lost" });
@@ -3012,12 +3066,18 @@ export function step(k: Known, s: State, key: string, mute = false): Stepped {
   f.press(key);
   return { state: f.s, events: f.ev, showed: f.showed };
 }
-/** The end of the turn, up to where the next one would begin: the same code, on a copy. */
-export function forecast(k: Known, s: State): Stepped {
+/**
+ * The end of the turn, up to where the next one would begin: the same code, on a copy. `past`: where her blood runs out on the way, all that comes after that is told as well, as it would come if she lived, and
+ * the state is lost with 0 blood in the end. For whoever looks at it: with her wounds alone enough to kill her the page showed no blow at all, and one closed wounds with nine orders and died of a 36 and a 16
+ * that had stood nowhere (a player, 2026-12-27).
+ */
+export function forecast(k: Known, s: State, past = false): Stepped {
   const f = new Fight(k, copy(s));
   if (s.over === null) {
     f.peek = true;
+    f.past = past;
     f.night();
+    if (f.dead) { f.s.over = "lost"; f.s.blood = 0; }
   }
   return { state: f.s, events: f.ev, showed: f.showed };
 }
