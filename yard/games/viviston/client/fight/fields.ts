@@ -149,6 +149,17 @@ const thing = (bay: boolean): Rule => (q) => {
   if (it == null) return null;
   const m = doable(q, it.id)[0] ?? overFrom(q, it.id) ?? null; return m === null && it.id !== q.up.own && !bay ? null : { key: it.id, on: it.id, move: m };
 };
+/** A little further round it as well, where no ship is seen: beside a wreck the whole sky was the ship's, and of the pulls that ended up to 60 px beside one every fifth held the ship (counted 2026-12-27). */
+const about: Rule = (q) => {
+  if (q.g.ships.some((s) => s.off(q.at) <= 0)) return null;
+  const it = least(q.g.things.filter((x) => !x.aboard && x.bay === null && x.id !== q.up.id && x.id !== q.up.own), (x) => offBox(x, q.at), 0.55 * q.g.least), m = it === null ? undefined : (doable(q, it.id)[0] ?? overFrom(q, it.id)); return it === null || m === undefined ? null : { key: it.id, on: it.id, move: m };
+};
+/** On her, where nothing is to be had: the nearest wound or container in the next bay, if it is near. A hard edge lay in the middle between two bays, and beside it nothing at all was meant (2026-12-27). */
+const nearby: Rule = (q) => {
+  if (q.at.y > q.g.belly || q.at.y < q.g.roof(q.at.x) - 0.4 * q.g.least || !onHer(q) || /* and just over her roof, but where a ship is seen */ (q.at.y < q.g.roof(q.at.x) && q.g.ships.some((s) => s.off(q.at) <= 0))) return null;
+  const all = [...q.g.bays.flatMap((b, i) => { const id = `w${i}`, m = relief(q, id) ?? to(q, id, TAKES); return m === undefined ? [] : [{ id, m, off: Math.abs(q.at.x - b) - q.g.pitch / 2 }]; }), ...q.g.things.flatMap((x) => { const m = x.aboard ? to(q, x.id, TAKES) : undefined; return m === undefined ? [] : [{ id: x.id, m, off: offBox(x, q.at) }]; })];
+  const it = least(all, (x) => x.off, 0.6 * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: it.m };
+};
 /**
  * What can be taken and is seen here is itself, all of its body and its number and a little round it, before any strip, field or sky is asked; of two that lie on one another the one whose middle is nearer.
  * Seven of eight newcomers wanted to catch a missile over a bay, and none did at the first try: the hand lay right on it, and the sky behind it was meant. And the strip of the front bay ran on over a wreck that drifted beside her nose (reported 2026-12-27).
@@ -186,8 +197,8 @@ const TABLE: Readonly<Record<What, Readonly<Record<Zone, readonly Rule[]>>>> = {
   load: { them: [back, ship], cover: [guards, hangsLow, cover], us: [wound(THROWN), sign, onlyOnHer(stow), home] },
   aboard: { them: [ship], cover: [guards, hangsLow, cover], us: [hanging, home] },
   loose: { them: [back, ship], cover: [guards, hangsLow, cover], us: [hanging, onlyOnHer(stow), home] },
-  hand: { them: [ordered, seen, thing(false), ship], cover: [ordered, seen, stays, guards, thing(true), blow, thing(false), along, itself, ship], us: [ordered, seen, stays, thing(false), hanging, sign, wound(TAKES), onlyOnHer(stowed), container, itself, home] },
-  gift: { them: [seen, anyHand, thing(false), ship], cover: [seen, anyHand, guards, thing(true), blow, thing(false), ship], us: [seen, anyHand, thing(false), sign, wound(TAKES), container, itself, home] },
+  hand: { them: [ordered, seen, thing(false), about, ship], cover: [ordered, seen, stays, guards, thing(true), blow, thing(false), along, itself, nearby, ship], us: [ordered, seen, stays, thing(false), hanging, sign, wound(TAKES), onlyOnHer(stowed), container, itself, nearby, home] },
+  gift: { them: [seen, anyHand, thing(false), about, ship], cover: [seen, anyHand, guards, thing(true), blow, thing(false), ship], us: [seen, anyHand, thing(false), sign, wound(TAKES), container, itself, nearby, home] },
   swarm: { them: [ship], cover: [guards, ship], us: [wound(["swarm"]), herself] },
 };
 
@@ -199,8 +210,10 @@ export function fieldAt(g: Ground, up: Up, at: Spot): Field | null {
   const x = at.x - up.beside.x, bay = bayOf(g, x), q: Q = { g, up, at, bay };
   // A ship that a hand takes along goes by its own middle, so its strip is where that is over the bays.
   const zone = zoneAt(g, at, x), its = zone === "them" && up.what === "hand" && up.brings.x !== 0 ? zoneAt(g, at, at.x - up.brings.x) : zone;
-  for (const rule of TABLE[up.what][its]) { const f = rule(q); if (f !== null) return from(f, q); }
-  return null;
+  const meant = (z: Zone): Field | null => { for (const rule of TABLE[up.what][z]) { const f = rule(q); if (f !== null) return from(f, q); } return null; }, f = meant(its);
+  // Just over the strip, where the sky has no use for it: it is still brought before the bay.
+  if (its === "them" && (f === null || (f.move === null && f.key !== "back")) && at.y > g.top - 0.55 * g.least && !g.ships.some((s) => s.id !== up.id && s.off(at) <= 0.3 * g.least) && up.moves.some((m) => m.verb === "put") && zoneAt({ ...g, top: g.top - 0.55 * g.least }, at, x) === "cover") { const under = meant("cover"); if (under?.move?.verb === "put") return under; }
+  return f;
 }
 
 /** What is seen of a field: its edges, and where in it there is most room for a word. */
