@@ -295,8 +295,8 @@ export const BATTLE = {
   /** Said once each, in the first and in the second turn of the first such battle. */
   /* "one thing each turn" was said, and then they went to several (a player, 2026-12-27) */ first: fill("Every {each:word} lights are one Swarmer for you. Send them to a ship, a wound or you. Those it doesn't need go to the others.", { each: EACH }),
   /** The two ways to win, in sight for the whole battle: one had broken his ship and did not know whether that wins, and the owner had won by the lights without knowing it (asked for so by the lead, 2026-12-27). */
-  wins: (kind: string): string => `Break ${kind === "talok" ? "his ship" : kind === "appeal" ? "all of its ships" : "the wall"} or light all ${WHOLE}: either wins.`,
-  city: "As each turn ends the city lights more by itself, and more of them the more are lit. Each loose ship puts one out.",
+  wins: (kind: string): string => `Break ${kind === "talok" ? "his ship" : kind === "appeal" ? "all of its ships" : "Absolute itself"} or light all ${WHOLE}: either wins.`,
+  city: "As each turn ends more lights come on by themselves, and the more are lit, the more come on. Each loose ship puts one out.",
   /** The city's strike, as it comes in the middle of the battle: two of four took it for their own hands (2026-12-27). `at`: the mark it has reached; undefined: before the first turn. */
   strikes: (at: number | undefined): string => (at === undefined ? "The city strikes first" : `${at} lights: the city strikes`),
   /** On the ship, in the turn before. */

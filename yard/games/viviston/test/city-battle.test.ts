@@ -49,6 +49,13 @@ describe("for every 10 lights the city strikes the flagship once", () => {
       expect(took(calm({ ...s, lights: 9, battle: { aim: "f2", stormed: 10 } }))).toBe(0);
     }
   });
+  // Its hull fell from 431 to 146 in the look ahead, and two players took that for the work of the hand they had just laid on it (2026-12-27).
+  test("the turn before, the ship it will strike says how much of that is the city's, and in every other turn it says nothing", () => {
+    for (const kind of ["talok", "everythingInItsPlace"]) {
+      const says = (lights: number): readonly unknown[] => { const s = board({ hand: ["palm"], foes: [kind, "picket"], battle: "f2", lights, blood: 900 }), f = { ...s, foes: s.foes.map((x) => ({ ...x, kept: 9, still: 9 })) } as unknown as Fight; return rules.signs(f, f.foes[0]!, rules.ends(f)).icons.filter((q) => q.icon === "missile").map((q) => q.n); };
+      expect([says(8), says(9), says(12)]).toEqual([[], [`−${Math.ceil(hull(over(kind, 9)) / 4)}`], []]);
+    }
+  });
   test("what is lit as she lands strikes before her first turn, and in the dark nobody strikes", () => {
     const lands = (kind: string, lights: number): readonly number[] => { const s = start(K, { ...lay0, foes: [kind, ...(kind === "appeal" ? [] : ["picket"])], ...(kind === "appeal" ? { back: ["picket", "cutter", "monitor"].map((k) => ({ kind: k, blood: 0 })) } : {}), lights } as unknown as Parameters<typeof start>[1]); return s.foes.filter((f) => f.kind === kind || f.memo["blood"] !== undefined).filter((f) => f.kind !== "appeal").map((f) => 5 * Math.round((20 * f.hull) / f.max)); };
     expect(["talok", "everythingInItsPlace", "appeal"].map((kind) => [-12, 9, 14, 23, 31].map((lights) => lands(kind, lights)[0]))).toEqual(Array.from({ length: 3 }, () => [100, 100, 75, 50, 25]));
