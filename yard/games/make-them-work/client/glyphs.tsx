@@ -15,7 +15,7 @@ export const glyphs: GlyphSet = {
   discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
   map: { svg: line("M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"), title: "Map" },
   hand: { svg: line("M12 3a9 9 0 1 0 .01 0M12 7v5l3.5 2"), title: "Hours" },
-  hours: { svg: fill("M12 1.5a10.5 10.5 0 1 0 0.01 0ZM10.6 5.500h2.8v6l4.300 2.700-1.500 2.400-5.600-3.500Z"), title: "Hours" },
+  hours: { svg: fill("M2.500 3.500H6V1.500H8.500V3.500H15.500V1.500H18V3.500H21.500V22H2.500ZM5 9V19.500H19V9ZM7 11H17V17.500H7Z"), title: "Hours" },
   email: { svg: fill("M2 4.500h20v15H2ZM4.400 7v10h15.200V7L12 13.200Z") , title: "Emails" },
   call: { svg: fill("M6 2.500l3.600-.6 2 4.800-2.300 1.800c1.200 2.600 3 4.400 5.700 5.700l1.800-2.300 4.800 2-.7 3.700c-.3 1.700-1.500 2.500-3.100 2.400C10 19.400 4.200 13.600 3.700 5.800 3.600 4.100 4.300 2.800 6 2.500Z"), title: "Calls" },
   "work-again": { svg: line("M18.500 7.500A8 8 0 1 0 20 12.500M20.500 3.500v5h-5"), title: "Works again" },

@@ -23,7 +23,7 @@ export type Lay = {
 
 export function layOf(w: number, h: number, bar: number, phone: boolean): Lay {
   if (phone) {
-    const x0 = 44, hand = 114, row = Math.floor((h - bar - hand - 6) / 2), number = 17, foot = 16;
+    const x0 = 44, hand = 114, row = Math.floor((h - bar - hand - 6) / 2), number = 17, foot = 25;
     const theirs = { x: 0, y: bar, w, h: row }, his = { x: 0, y: bar + row + 2, w, h: row }, wide = 236;
     return {
       phone, theirs, his, x0, cell: 118, number, foot, figure: row - number - foot - 4,
@@ -34,7 +34,7 @@ export function layOf(w: number, h: number, bar: number, phone: boolean): Lay {
       buttons: { x: w - 128, y: h - hand - 2, w: 122, h: hand }, side: { x: 6, y: h - hand - 2, w: 116, h: hand },
     };
   }
-  const k = Math.min(w / 1500, h / 811), x0 = 78 * k, hand = 176 * k, row = Math.floor((h - bar - hand - 34 * k) / 2), number = 44 * k, foot = 28 * k, wide = Math.min(w * 0.3, 440 * k);
+  const k = Math.min(w / 1500, h / 811), x0 = 78 * k, hand = 176 * k, row = Math.floor((h - bar - hand - 34 * k) / 2), number = 44 * k, foot = 46 * k, wide = Math.min(w * 0.3, 440 * k);
   const theirs = { x: 0, y: bar, w, h: row }, his = { x: 0, y: bar + row + 2, w, h: row };
   return {
     phone, theirs, his, x0, cell: 232 * k, number, foot, figure: row - number - foot - 8 * k,

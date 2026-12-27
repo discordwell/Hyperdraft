@@ -9,6 +9,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Painted, dotOf, useSharp } from "../client/figure/canvas.tsx";
 import { HERO, POSES_DRAWN, drawPerson } from "../client/figure/drawn/index.js";
 import type { Looks } from "../client/figure/index.tsx";
+import { MOWS, drawMower } from "../client/figure/mow.js";
 
 /** What somebody 1 dot to the point is high, and the sheet they are drawn on: how wide, how high, where their feet are. */
 const MAN = 98, SHEET = { w: 132, h: 158, feet: 148 } as const;
@@ -19,12 +20,14 @@ const BUDGET = 6;
 
 export type Look = {
   readonly who: string;
-  readonly pose: "work" | "wait" | "signed";
+  readonly pose: "work" | "wait" | "signed" | "mows";
   /** How long somebody on a chair has been waiting, from 0 to 1: the knee goes faster. */
   readonly wait: number;
   /** How much of the colour is gone. */
   readonly grey: number;
 };
+/** Whoever works for the others has turned away from him, in degrees. */
+const AWAY = -72;
 /** In quarters, so that a week that fills changes a few pictures and not a hundred. */
 const quarter = (n: number): number => Math.round(Math.max(0, Math.min(1, n)) * 4) / 4;
 
@@ -44,7 +47,8 @@ function drawn({ frames, ask, zoom }: Loop, i: number): HTMLCanvasElement {
   const had = frames[i];
   if (had) return had;
   const sheet = document.createElement("canvas");
-  drawPerson(sheet, ask.who, { pose: ask.pose, wait: ask.wait, grey: ask.grey, zoom, t: i / RATE });
+  if (ask.pose === "mows") drawMower(sheet, ask.who, { seed: 0, t: i / RATE, zoom });
+  else drawPerson(sheet, ask.who, { pose: ask.pose, wait: ask.wait, grey: ask.grey, zoom, t: i / RATE, ...(ask.pose === "work" ? { yaw: AWAY } : {}) });
   return (frames[i] = sheet);
 }
 /** The nearest frame there is already. */
@@ -93,7 +97,7 @@ function join(b: Body): () => void {
 export const useDot = (about: number): number => dotOf(useSharp(), about);
 
 /** One of them, `h` high as a man stands, their feet at the foot of the box and in its middle. `still`: they do not move (a window far up). */
-export function One(props: Look & { readonly h: number; readonly dot: number; readonly seed: number; readonly still?: boolean }) {
+export function One(props: Look & { readonly h: number; readonly dot: number; readonly seed: number; readonly still?: boolean; /** Only their shape is seen, behind glass. */ readonly shape?: boolean }) {
   const { who, pose, wait, grey, h, dot } = props, canvas = useRef<HTMLCanvasElement>(null), body = useRef<Body | null>(null);
   const off = levelOf(useSnap().shell.settings.motion) === "off", still = props.still === true || off, zoom = h / (dot * MAN), loop = loopOf({ who, pose, wait, grey }, zoom);
   useLayoutEffect(() => {
@@ -111,12 +115,13 @@ export function One(props: Look & { readonly h: number; readonly dot: number; re
     show(b, drawn(b.loop, b.still ? 0 : b.shift % LOOP));
     return join(b);
   }, []);
-  return <canvas ref={canvas} aria-hidden="true" style={{ ...sheetAt(zoom, dot), imageRendering: "pixelated", pointerEvents: "none" }} />;
+  // Whoever mows is drawn in colour only, and it is taken off them here.
+  return <canvas ref={canvas} aria-hidden="true" style={{ ...sheetAt(zoom, dot, pose === "mows" ? MOWS.w : SHEET.w), imageRendering: "pixelated", pointerEvents: "none", ...(props.shape === true ? { filter: "brightness(0)", opacity: 0.5 } : pose === "mows" ? { filter: `grayscale(${quarter(grey)})` } : {}) }} />;
 }
 /** Where the sheet lies for the feet to stand at the foot of the box and in its middle. */
-function sheetAt(zoom: number, dot: number): CSSProperties {
+function sheetAt(zoom: number, dot: number, wide: number = SHEET.w): CSSProperties {
   const size = (n: number): number => Math.round(n * zoom) * dot;
-  return { position: "absolute", left: "50%", marginLeft: -size(SHEET.w) / 2, bottom: size(SHEET.feet) - size(SHEET.h), width: size(SHEET.w), height: size(SHEET.h) };
+  return { position: "absolute", left: "50%", marginLeft: -size(wide) / 2, bottom: size(SHEET.feet) - size(SHEET.h), width: size(wide), height: size(SHEET.h) };
 }
 
 const SECONDS: Readonly<Record<string, number>> = Object.fromEntries(POSES_DRAWN.map((x) => [x.id, x.seconds]));

@@ -7,7 +7,7 @@ import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { RARITIES } from "../content/words.ts";
 import kalam from "./fonts/kalam-400.woff2";
 
-export const INK = { dark: "#1c1c1c", kerb: "#3c3c3c", ground: "#6f6f6f", land: "#8a8a8a", house: "#7c7c7c", water: "#5a666e", wall: "#a9a9a9", glass: "#cfcfcf", line: "#c4c4c4", paper: "#f2f2f2", red: "#b3261e", amber: "#f0b429", moss: "#5f8f57", slate: "#5c7484", plum: "#7d4f78", lawn: "#94bf6a", list: "#ead798", listed: "#f3e6b8", pencil: "#3d3846", biro: "#2a4a94", dusk: "#3f3a63" } as const;
+export const INK = { dark: "#1c1c1c", kerb: "#3c3c3c", ground: "#6f6f6f", land: "#8a8a8a", house: "#7c7c7c", water: "#5a666e", wall: "#a9a9a9", glass: "#cfcfcf", line: "#c4c4c4", paper: "#f2f2f2", red: "#b3261e", amber: "#f0b429", moss: "#5f8f57", slate: "#5c7484", plum: "#7d4f78", lawn: "#94bf6a", list: "#ead798", listed: "#f3e6b8", pencil: "#3d3846", biro: "#2a4a94", dusk: "#3f3a63", door: "#5d5750" } as const;
 
 const BODY = '"Helvetica Neue", Arial, sans-serif';
 /** What is written by hand: his list (list.tsx). */
@@ -54,7 +54,7 @@ const grey: Skin = {
   },
   card: { rarity: (face) => <Rung face={face} />, rarityRoom: () => 24 },
   // The game's own, each read as `--game-<name>`: the plan's ground, houses, water and kerbs, the wall of his room, the mirror.
-  game: { land: INK.land, house: INK.house, water: INK.water, kerb: INK.kerb, wall: INK.wall, glass: INK.glass, week: INK.lawn, slate: INK.slate, moss: INK.moss, plum: INK.plum, amber: INK.amber, red: INK.red, dusk: INK.dusk },
+  game: { land: INK.land, house: INK.house, water: INK.water, kerb: INK.kerb, wall: INK.wall, glass: INK.glass, week: INK.lawn, slate: INK.slate, moss: INK.moss, plum: INK.plum, amber: INK.amber, red: INK.red, dusk: INK.dusk, door: INK.door },
 };
 
 export const skins: SkinSet = { skins: [grey], pick: () => grey };

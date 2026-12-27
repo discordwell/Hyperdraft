@@ -78,14 +78,16 @@ export type Building = {
   readonly who: readonly (readonly Who[])[];
   /** How many times as long the weeks of each group are. */
   readonly weeks: readonly number[];
-  /** Whoever sits at the top: full, and the fight is won. The day they come down (0: when nobody else is left upstairs), and their week. */
+  /** Whoever sits at the top: full, and the fight is won. The day they come down (1: there from the first; 0: when nobody else is left upstairs), and their week. */
   readonly top: readonly [who: Who, day: number, week: number];
   /** How many are in the room on the first morning, and how many it fills up to, one more each day. */
   readonly first: number; readonly least: number;
+  /** Whoever sits at the top mows (main, 2026-12-27: the first fight is with somebody loud, "Bryce's accountability partner with the mower, as the story has it"). */
+  readonly mows?: true;
 };
 export const readWho = (who: Who): readonly [id: string, step: number] => ((at) => (at < 0 ? [who, 1] : [who.slice(0, at), Number(who.slice(at + 1))]))(who.indexOf("*"));
 
-type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft">>;
+type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft" | "mows">>;
 const of = (act: number, rank: Group["rank"], usual: Pick<Building, "weeks" | "first" | "least">) => (lay: Lay): Building => ({ act, rank, ...usual, ...lay });
 
 const office1 = of(1, "fight", { weeks: [1.4, 1.8], first: 3, least: 4 }), flat1 = of(1, "hard", { weeks: [1.6, 2.1], first: 3, least: 4 }), last1 = of(1, "boss", { weeks: [1.6, 2.2, 3.2], first: 4, least: 5 });
@@ -95,8 +97,8 @@ const office4 = of(4, "fight", { weeks: [2.2, 4], first: 4, least: 5 }), flat4 =
 
 export const BUILDINGS: Readonly<Record<string, Building>> = {
   // Act 1, Bryce's Saturday.
-  lawn: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["partner", 0, 70], first: 2 }),
-  recoveryroom: office1({ soft: true, who: [["intern"], ["morning", "intern"]], top: ["recovery", 0, 70], first: 2 }),
+  lawn: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["partner", 1, 70], first: 1, mows: true }),
+  recoveryroom: office1({ soft: true, who: [["intern"], ["morning", "intern"]], top: ["recovery", 1, 70], first: 1 }),
   slides: office1({ who: [["consultant", "intern"], ["hustles", "intern"]], top: ["vest", 0, 125] }),
   kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth*2", 0, 125] }),
   study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 125] }),

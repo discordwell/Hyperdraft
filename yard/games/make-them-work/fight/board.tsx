@@ -13,9 +13,10 @@ import { RARITIES } from "../content/words.ts";
 import type { Looks } from "../client/figure/index.tsx";
 import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf } from "./lay.ts";
+import { noiseOf } from "./noise.ts";
 import { ME, PEOPLE, type Rung } from "./people.ts";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DUE, type Fight, type Man, type Side, buildingOf } from "./rules.ts";
+import { type Fight, type Man, type Side, buildingOf } from "./rules.ts";
 import { type Bit, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -32,7 +33,7 @@ export function dropOf(key: string): { readonly uid: string; readonly at: string
 }
 
 /** His numbers stand on a lawn, and are lighter than it. */
-const HOURS = "color-mix(in srgb, var(--game-week) 45%, var(--paper))", THEIRS = "var(--game-red)";
+const HOURS = "color-mix(in srgb, var(--game-week) 45%, var(--paper))", THEIRS = "var(--game-red)", HURTS = "color-mix(in srgb, var(--game-red) 45%, var(--paper))";
 export const Bits = ({ of, size }: { readonly of: readonly Bit[]; readonly size: number }) => of.map((b, i) => ("sign" in b ? <Glyph key={i} name={b.sign} size={size * 1.05} /> : <span key={i} style={{ fontWeight: "n" in b ? 700 : 400 }}>{"n" in b ? b.n : b.mark}</span>));
 
 /** All the board shows of a moment. */
@@ -78,9 +79,9 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
 
 const tag = (l: Lay, background: string, color = "var(--paper)"): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: 2, background, color, fontSize: l.text.tag, fontWeight: 700, lineHeight: 1, padding: l.phone ? "1px 4px" : "3px 7px", borderRadius: 3, whiteSpace: "nowrap" });
 
-/** What somebody will do as the turn ends, in one sign and one number: the hours they hand over, or what else comes of them. */
-function doesNow(m: Man, hours: number): readonly Bit[] {
-  if (hours > 0) return [{ sign: "hours" }, { n: String(hours) }];
+/** What somebody will do as the turn ends, in one sign and one number: the patience they cost him, the hours his own hand over, or what else comes of them. */
+function doesNow(m: Man, hours: number, side: Side): readonly Bit[] {
+  if (hours > 0) return side === 1 ? [{ sign: "health" }, { n: `−${hours}` }] : [{ n: `+${hours} h` }];
   const { does, n } = PEOPLE[m.who]!, all = n * m.step;
   switch (does) {
     case "emails": case "callsToEmails": return [{ sign: "email" }, { n: `+${all}` }];
@@ -108,21 +109,17 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, ghost = false }:
   const row = { display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" } as const, number = small ? t.number * 0.8 : t.number;
   const inner = (
     <>
-      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: number, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? "var(--paper)" : HOURS, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", paddingLeft: small ? 0 : "6%" } : {}) }}>
-        {m.asleep || m.full || signs || (m.who === ME && f.sits) ? null : <Bits of={doesNow(m, hours)} size={number} />}
+      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: number, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", paddingLeft: small ? 0 : "6%" } : {}) }}>
+        {m.asleep || m.full || signs || (m.who === ME && f.sits) ? null : <Bits of={doesNow(m, hours, side)} size={number} />}
         {m.full && <span style={tag(l, HOURS, "var(--ink)")}>full</span>}
       </span>
       <span data-figure="" style={{ position: "relative", width: "100%", height: l.figure, flex: "none", transformOrigin: "50% 100%", ...(m.asleep ? { opacity: 0.6, transform: "rotate(-7deg)" } : {}) }}>
-        {m.who === ME ? me : <One who={m.who} pose={side === 0 ? "wait" : signs ? "signed" : "work"} wait={side === 0 ? m.cans / 6 : 0} grey={side === 0 ? 0 : m.full ? 0 : Math.max(0.25, left / Math.max(1, m.week))} h={l.figure} dot={dot} seed={m.id} still={m.asleep} />}
+        {m.who === ME ? me : <One who={m.who} pose={side === 0 ? "wait" : signs ? "signed" : m.top === true && buildingOf(f).mows === true ? "mows" : "work"} wait={side === 0 ? m.cans / 6 : 0} grey={side === 0 ? 0 : m.full ? 0 : Math.max(0.25, left / Math.max(1, m.week))} h={l.figure} dot={dot} seed={m.id} still={m.asleep} />}
         {(m.asleep || sleeps) && <b className="display" style={{ position: "absolute", right: "12%", top: "12%", fontSize: t.number, color: "var(--paper)", textShadow: "0 0 4px var(--ink)" }}>z z</b>}
         {(pointed || ghost) && <span style={{ position: "absolute", left: "50%", bottom: 0, transform: "translateX(-50%)", ...row, gap: 2, fontSize: t.foot, lineHeight: 1, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: l.phone ? "1px 4px" : "3px 7px" }}><Bits of={signsOf(m.who, m.step, side)} size={t.foot} /></span>}
       </span>
       {side === 1 ? (
-        <span data-week={full} style={{ position: "relative", width: "90%", height: l.foot - (l.phone ? 2 : 4), marginTop: l.phone ? 2 : 4, flex: "none", background: "var(--ink)", border: `${l.phone ? 1 : 2}px solid ${m.top === true ? "var(--focus)" : "var(--ink)"}`, boxSizing: "border-box", borderRadius: 4, overflow: "hidden", color: "var(--paper)", fontSize: t.foot, fontWeight: 700 }}>
-          {turn !== null && left < m.free && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(m.week - left), background: "var(--game-week)", opacity: 0.55 }} />}
-          <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(full), background: "var(--game-moss)", transition: "width .15s" }} />
-          <span style={{ position: "absolute", inset: 0, ...row, gap: 4, textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink)" }}>{full} / {m.week}{m.more > 0 && <span style={{ textShadow: "none", background: "var(--paper)", color: "var(--ink)", borderRadius: 2, padding: "0 4px" }}>+{m.more}</span>}</span>
-        </span>
+        <Week l={l} m={m} left={turn === null ? m.free : left} w={r.w * 0.92} />
       ) : (
         <span style={{ ...row, height: l.foot, gap: l.phone ? 4 : 8, fontSize: t.foot * 1.1, fontWeight: 700, color: "var(--paper)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink)" }}>
           {!ghost && <Cans n={m.cans} size={t.foot * 1.15} room={r.w * (m.step > 1 ? 0.55 : 0.85)} />}
@@ -141,9 +138,31 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, ghost = false }:
       {side === 1 && !s.playing && !m.full && f.room.length > 1 && (order === 0 || pointed) && !signs && <span style={{ ...tag(l, order === 0 ? "var(--ink)" : "var(--game-kerb)"), position: "absolute", left: "5%", bottom: l.foot + (l.phone ? 3 : 8), pointerEvents: "none" }}>{order === 0 ? "goes first" : "press: goes first"}</span>}
       {more !== null && (more.hours > 0 || more.shrug > 0) && <span style={{ ...tag(l, "var(--game-moss)"), position: "absolute", right: 2, top: l.number, pointerEvents: "none" }}>{more.hours > 0 && <><Glyph name="hours" size={t.tag} />+{more.hours}</>}{more.shrug > 0 && <><Glyph name="shrug" size={t.tag} />+{more.shrug}</>}</span>}
       {signs && <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), zIndex: 2, fontSize: l.phone ? 12 : t.tag * 1.35, position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", pointerEvents: "none" }}>{turn!.fails.has(m.id) && !turn!.signs.has(m.id) ? "fails" : m.top === true && turn!.end.over !== "won" ? "full" : "signs"}</span>}
-      {m.top === true && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: 3, top: 3, pointerEvents: "none" }}>BOSS</span>}
+      {m.top === true && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: 3, top: l.number + (l.phone ? 2 : 6), pointerEvents: "none" }}>BOSS</span>}
       {side === 0 && (turn?.poached.has(m.id) === true || turn?.goes.has(m.id) === true) && <span style={{ ...tag(l, turn.poached.has(m.id) ? THEIRS : "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", pointerEvents: "none" }}>{turn.poached.has(m.id) ? "taken back" : "makes room"}</span>}
     </div>
+  );
+}
+const DAYS = ["M", "T", "W", "T", "F", "S", "S"] as const;
+/** Somebody's week as their calendar has it: seven days, which fill with what is handed to them, and over them the hours that are still free. What the turn will put there lies in it paler. */
+function Week({ l, m, left, w }: { readonly l: Lay; readonly m: Man; readonly left: number; readonly w: number }) {
+  const { phone } = l, head = phone ? 12 : l.foot * 0.42, days = l.foot - head - (phone ? 3 : 5), in7 = (free: number): number => (7 * (m.week - free)) / Math.max(1, m.week), full = in7(m.free), then = in7(left), t = l.text.foot;
+  const part = (day: number, to: number): string => `${100 * Math.max(0, Math.min(1, to - day))}%`;
+  return (
+    <span data-week={m.week - m.free} role="img" aria-label={`${m.free} of ${m.week} hours are free`} style={{ position: "relative", width: w, marginTop: phone ? 2 : 4, flex: "none", display: "flex", flexDirection: "column", border: `${phone ? 1 : 2}px solid ${m.top === true ? "var(--focus)" : "var(--ink)"}`, boxSizing: "border-box", borderRadius: 3, overflow: "hidden", background: "var(--ink)" }}>
+      <span style={{ height: head, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: t, fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)" }}>
+        {left < m.free ? `${m.free} › ${left} h free` : `${m.free} h free`}{m.more > 0 && <span style={{ background: "var(--focus)", color: "var(--ink)", borderRadius: 2, padding: "0 4px" }}>+{m.more} {m.more === 1 ? "week" : "weeks"}</span>}
+      </span>
+      <span style={{ height: days, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 1 }}>
+        {DAYS.map((day, i) => (
+          <span key={i} style={{ position: "relative", background: "var(--paper)", color: "var(--ink)", fontSize: phone ? 8 : t * 0.72, lineHeight: 1.1, textAlign: "center", overflow: "hidden" }}>
+            <span style={{ position: "absolute", left: 1, right: 1, top: 0, height: part(i, then), background: "var(--game-week)", opacity: 0.6 }} />
+            <span style={{ position: "absolute", left: 1, right: 1, top: 0, height: part(i, full), background: "var(--game-moss)", transition: "height .12s" }} />
+            <span style={{ position: "relative" }}>{day}</span>
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }
 /** The cans somebody has saved, one beside the other as long as there is room for them. */
@@ -169,48 +188,52 @@ function Lies(props: { readonly k: string; readonly n: number; readonly idle: bo
   return <span {...useTip(props.tip)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: props.size, lineHeight: 1.1, color: "var(--paper)", opacity: props.idle ? 0.5 : 1 }}><Glyph name={props.k} size={props.size * 1.1} />{props.plus === true ? "+" : ""}{props.n}</span>;
 }
 
-/** What is odd about whoever sits at the top, as signs. */
-function oddBits(f: Fight, m: Pick<Man, "who" | "step">): readonly Bit[] {
-  switch (PEOPLE[m.who]!.odd) {
-    case "opens": return [{ sign: "person" }, { sign: "person" }, { mark: "all on one day" }];
-    case "fails": return [{ n: "3" }, { mark: "weeks" }];
-    case "lends": return [{ mark: `from day ${DUE}` }, { sign: "hours" }, { n: String(PEOPLE[m.who]!.n * m.step) }];
-    case "rises": return [...signsOf(m.who, m.step, 1), { mark: "and" }, { sign: "step" }, { mark: "every morning" }];
-    default: return signsOf(m.who, m.step, 1);
-  }
-}
-/** The building: a window for each who is still upstairs, and over them whoever sits at the top. */
+/** Upstairs: the boss's door with his name on it, and a window for each who is still to come. Of all of them one sees only a shape behind the glass. */
 function Building({ s, l, windows }: { readonly s: Scene; readonly l: Lay; readonly windows: number }) {
-  const { f } = s, top = f.lift.find((m) => m.top === true) ?? null, rest = f.lift.filter((m) => m.top !== true), [, day] = buildingOf(f).top, b = l.building, dot = useDot(l.phone ? 1 : 2);
-  const cols = l.phone ? Math.max(4, Math.ceil(windows / 2)) : Math.max(4, Math.ceil(windows / (windows > 5 ? 2 : 1))), rows = Math.max(1, Math.ceil(windows / cols)), gap = l.phone ? 3 : 6, head = top === null ? 0 : (b.h - gap) * (rows > 1 ? 0.42 : 0.5), cell = (b.h - head - gap * (rows + 1)) / rows;
+  const { f } = s, top = f.lift.find((m) => m.top === true) ?? null, rest = f.lift.filter((m) => m.top !== true), [, day] = buildingOf(f).top, b = l.building, { phone } = l, gap = phone ? 4 : 9, sign = phone ? 13 : 24 * (b.h / 260);
+  const door = top === null ? 0 : b.h * 0.72, room = { w: b.w - door - gap * (top === null ? 2 : 3), h: b.h - sign - gap * 2 }, cols = Math.max(2, Math.ceil(Math.sqrt((windows * room.w * 1.35) / room.h))), rows = Math.max(1, Math.ceil(windows / cols)), cell = (room.h - gap * (rows - 1)) / rows;
   return (
-    <div data-region="building" style={at(b, { background: "var(--game-house)", border: "3px solid var(--game-kerb)", boxSizing: "border-box", borderBottomWidth: 6, padding: gap, display: "flex", flexDirection: "column", gap, zIndex: 1 })}>
-      {top !== null && <Window m={top} s={s} l={l} h={head - gap * 2} dot={dot} up>
-        {(
-          <span className="col" style={{ position: "absolute", left: l.phone ? 5 : 12, top: 0, bottom: 0, right: "40%", justifyContent: "center", alignItems: "flex-start", gap: l.phone ? 1 : 5, fontSize: l.phone ? 10 : l.text.tag, lineHeight: 1.1, textAlign: "left", color: "var(--ink)" }}>
-            <span style={{ ...tag(l, "var(--focus)", "var(--ink)") }}>BOSS{day > 0 ? `, ${l.phone ? "" : "comes down on "}day ${day}` : ""}</span>
-            <b className="display" style={{ fontSize: l.phone ? 12 : l.text.tray, whiteSpace: l.phone ? "nowrap" : undefined }}>{PEOPLE[top.who]!.name}</b>
-            {!l.phone && <span style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap" }}><Bits of={oddBits(f, top)} size={l.text.foot} /></span>}
-            {!l.phone && <span>{top.more > 0 ? `${top.more + 1} weeks of ${top.week} hours` : `A week of ${top.week} hours`}</span>}
-          </span>
-        )}
-      </Window>}
-      {Array.from({ length: rows }, (_, r) => (
-        <div key={r} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap, height: cell }}>
-          {Array.from({ length: cols }, (_, c) => ((i) => <Window key={c} m={i < rest.length ? rest[i]! : null} s={s} l={l} h={cell} dot={dot} none={i >= windows} />)(r * cols + c))}
-        </div>
-      ))}
+    <div data-region="building" style={at(b, { background: "var(--game-house)", border: `${phone ? 2 : 3}px solid var(--game-kerb)`, boxSizing: "border-box", zIndex: 1 })}>
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: sign, display: "grid", placeItems: "center", background: "var(--game-kerb)", color: "var(--paper)", fontSize: phone ? 10 : 16, letterSpacing: 1 }}>STILL UPSTAIRS</span>
+      <div style={{ position: "absolute", left: gap, top: sign + gap, width: room.w - 4, height: room.h, display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: `${cell}px`, gap }}>
+        {Array.from({ length: windows }, (_, i) => <Glass key={i} m={rest[i] ?? null} s={s} l={l} h={cell} word={i === 0 && rest.length > 0 ? "next" : null} />)}
+      </div>
+      {top !== null && <div style={{ position: "absolute", right: gap, top: sign + gap, width: door, height: room.h }}><Glass m={top} s={s} l={l} h={room.h} word={day > 0 ? `comes on day ${day}` : "comes last"} door /></div>}
     </div>
   );
 }
-function Window({ m, s, l, h, dot, up = false, none = false, children }: { readonly m: Man | null; readonly s: Scene; readonly l: Lay; readonly h: number; readonly dot: number; readonly up?: boolean; readonly none?: boolean; readonly children?: ReactNode }) {
-  const tip = useTip(m === null ? { title: "Nobody", line: "" } : tipOf(s, m, "up"), m === null ? {} : { page: `e:${m.who}` });
+function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; readonly s: Scene; readonly l: Lay; readonly h: number; readonly word: string | null; readonly door?: boolean }) {
+  const tip = useTip(m === null ? { title: "Nobody", line: "" } : tipOf(s, m, "up"), m === null ? {} : { page: `e:${m.who}` }), dot = useDot(l.phone ? 1 : 2), { phone } = l, plate = door ? (phone ? 26 : 62 * (l.building.h / 260)) : 0, pane = h - plate;
   return (
-    <div {...(m === null ? {} : tip)} {...(m === null ? {} : { "data-upstairs": m.who })} style={{ position: "relative", height: h, minWidth: 0, overflow: "hidden", background: none ? "transparent" : m === null ? "var(--game-kerb)" : up ? "var(--game-glass)" : "var(--game-wall)", flex: "none" }}>
-      {m !== null && <span style={{ position: "absolute", bottom: 0, ...(up ? { right: 0, width: "42%" } : { left: 0, width: "100%" }), height: "100%" }}><One who={m.who} pose="work" wait={0} grey={1} h={h * (up ? 0.94 : 0.92)} dot={l.phone ? dot : dot} seed={m.id} still={!up} /></span>}
-      {m !== null && m.step > 1 && !up && <span style={{ ...tag(l, "var(--ink)"), position: "absolute", right: 2, top: 2 }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
-      {children}
+    <div {...(m === null ? {} : tip)} {...(m === null ? {} : { "data-upstairs": m.who })} style={{ position: "relative", height: h, minWidth: 0, boxSizing: "border-box", border: `${phone ? 1 : 3}px solid var(--game-kerb)`, background: door ? "var(--game-door)" : "var(--game-kerb)", overflow: "hidden" }}>
+      {m !== null && (
+        <span style={{ position: "absolute", left: door ? "10%" : 0, right: door ? "10%" : 0, top: door ? (phone ? 3 : 8) : 0, height: pane - (door ? (phone ? 5 : 14) : 6), overflow: "hidden", background: "linear-gradient(115deg, var(--game-glass) 0 38%, var(--paper) 38% 46%, var(--game-glass) 46% 54%, var(--paper) 54% 57%, var(--game-glass) 57%)" }}>
+          <One who={m.who} pose="work" wait={0} grey={1} h={(pane - (door ? 14 : 6)) * 0.94} dot={dot} seed={m.id} still={!door} shape />
+        </span>
+      )}
+      {m !== null && m.step > 1 && !door && <span style={{ ...tag(l, "var(--ink)"), position: "absolute", right: 1, top: 1 }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
+      {door && m !== null && (
+        <span className="col" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, alignItems: "center", justifyContent: "center", gap: phone ? 0 : 3, textAlign: "center" }}>
+          <b className="display" style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "0 3px" : "2px 8px", fontSize: phone ? 9 : 16, lineHeight: 1.05, maxWidth: "94%" }}>{PEOPLE[m.who]!.name}</b>
+          <span style={{ fontSize: phone ? 9 : 14, lineHeight: 1.1, color: "var(--paper)", whiteSpace: "nowrap" }}><b style={{ color: "var(--focus)" }}>Boss</b>, {word}</span>
+        </span>
+      )}
+      {!door && word !== null && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: 1, bottom: 1 }}>{word}</span>}
     </div>
+  );
+}
+
+/** The noise of this fight, where it comes from: over whoever makes it, or out of his door. */
+function Noise({ s, l, windows }: { readonly s: Scene; readonly l: Lay; readonly windows: number }) {
+  const { f } = s, word = noiseOf(f.group), i = f.room.findIndex((m) => m.top === true && !m.full);
+  const up = i < 0 && f.lift.some((m) => m.top === true) && windows >= 0;
+  if (word === null || f.over !== null || (i < 0 && !up)) return null;
+  const r = up ? null : cellOf(l, 1, i, f.room.length), b = l.building, size = l.phone ? 12 : 27;
+  return (
+    <span aria-hidden="true" data-region="noise" className="display loud" style={{ position: "absolute", ...(r !== null ? { left: r.x + r.w * 0.5, top: r.y + l.number + l.figure * 0.62 } : { left: b.x - (l.phone ? 26 : 70), top: b.y + b.h * 0.42 }), zIndex: 4, pointerEvents: "none", whiteSpace: "nowrap", fontStyle: "italic", fontSize: size, lineHeight: 1, color: "var(--focus)", WebkitTextStroke: `${l.phone ? 3 : 6}px var(--ink)`, paintOrder: "stroke fill" }}>
+      <style>{"@keyframes loud { 0% { transform: rotate(-7deg) translate(0,0) } 25% { transform: rotate(-5deg) translate(2px,-2px) } 50% { transform: rotate(-8deg) translate(-2px,1px) } 75% { transform: rotate(-6deg) translate(1px,2px) } } @media (prefers-reduced-motion: no-preference) { .loud { animation: loud .34s steps(4) infinite } }"}</style>
+      {word}
+    </span>
   );
 }
 
@@ -240,6 +263,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       <Tray f={s.then ?? f} side={1} l={l} />
       <Tray f={s.then ?? f} side={0} l={l} />
       {f.lift.length > 0 && <Building s={s} l={l} windows={props.windows} />}
+      <Noise s={s} l={l} windows={props.windows} />
       <Lines f={s.then ?? f} l={l} />
       {all.map(({ m, i, side, of }) => <Somebody key={m.id} s={s} l={l} m={m} side={side} i={i} of={of} me={me} pointed={pointed === m.id && !s.playing} onPoint={onPoint} />)}
       {s.ghost !== null && <Somebody key="ghost" s={s} l={l} m={{ ...s.ghost, cans: 0 }} side={0} i={f.crew.length} of={desks} me={null} pointed={false} onPoint={() => {}} ghost />}

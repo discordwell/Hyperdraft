@@ -125,7 +125,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   useShown(can, send);
 
   // As many windows as people were upstairs on the first day.
-  const B = buildingOf(f), windows = B.who.flat().length - Math.min(B.first, B.who.flat().length);
+  const B = buildingOf(f), windows = Math.max(f.lift.filter((x) => x.top !== true).length, B.who.flat().length - Math.min(B.first, B.who.flat().length));
   const view = m.view === null ? null : { ...m.view, health: f.patience, moment: null }, bar = { ...props, model: { ...m, view } };
   return (
     <div data-region="fight" data-night={night ? "true" : undefined} style={{ position: "absolute", inset: 0 }}>
@@ -138,7 +138,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Stays l={l} f={f} />
       {m.obs !== null && !night && m.shell.coached === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
-      <Ends l={l} sums={sums} over={over} onLate={setLate} night={night} />
+      <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
       <Cards {...props} f={f} can={can} night={night} over={shown.fight.over !== null} />
@@ -238,9 +238,19 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
   );
 }
 
+/** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
+function Comes({ t, f, phone }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean }) {
+  const size = phone ? 11 : 15.5, line = { display: "inline-flex", alignItems: "center", gap: phone ? 5 : 9, fontSize: size, lineHeight: 1.1, whiteSpace: "nowrap" } as const, bit = { display: "inline-flex", alignItems: "center", gap: 2 } as const;
+  const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
+  if (won) return <span style={{ ...line, color: "var(--game-week)" }}>{t.hours.toLocaleString("en-US")} h, and it is over</span>;
+  const gives = <><span style={bit}>+{t.hours.toLocaleString("en-US")} h</span><span>boss {t.top.toLocaleString("en-US")} h free</span></>;
+  const costs = <><span style={{ ...bit, color: less > 0 ? "color-mix(in srgb, var(--game-red) 45%, var(--paper))" : undefined }}><Glyph name="health" size={size} />{lost ? "you give in" : less > 0 ? `−${less}` : "−0"}</span>{asleep > 0 && <span style={{ color: "var(--focus)" }}>{asleep} {asleep === 1 ? "sleeps" : "sleep"}{phone ? "" : " a day"}</span>}</>;
+  return phone ? <span style={line}><span style={bit}>+{t.hours.toLocaleString("en-US")} h</span>{costs}</span> : <><span style={line}>{gives}</span><span style={line}>{costs}</span></>;
+}
+
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */
-function Ends({ l, sums, over, onLate, night }: { readonly l: Lay; readonly sums: Ahead | null; readonly over: Ahead | null; readonly onLate: (late: boolean) => void; readonly night: boolean }) {
-  const { phone } = l, held = over !== null, gap = phone ? 4 : 9, undo = phone ? 26 : 40, high = (l.buttons.h - undo - gap * 2) / 2;
+function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f: Fight; readonly sums: Ahead | null; readonly over: Ahead | null; readonly onLate: (late: boolean) => void; readonly night: boolean }) {
+  const { phone } = l, held = over !== null, gap = phone ? 4 : 9, undo = phone ? 24 : 32, high = (l.buttons.h - undo - gap * 2) / 2;
   const small = { minHeight: 0, minWidth: 0 } as const;
   const button = (which: "end" | "night", word: string, line: string) => (
     <TurnEnds held={held}>
@@ -248,14 +258,9 @@ function Ends({ l, sums, over, onLate, night }: { readonly l: Lay; readonly sums
         const t = counts ? over?.[which] : sums?.[which], won = t?.end.over === "won", lost = t?.end.over === "lost";
         return (
           <span style={{ display: "contents" }} onPointerEnter={(e) => e.pointerType === "mouse" && onLate(which === "night")} onPointerLeave={() => onLate(false)}>
-            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 3, fontSize: phone ? 14 : 21, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
+            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
               <span>{word}</span>
-              {t !== undefined && (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 6 : 12, fontSize: phone ? 11.5 : 16, whiteSpace: "nowrap" }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name="hours" size={phone ? 12 : 16} />{t.hours.toLocaleString("en-US")}</span>
-                  {won ? <span style={{ color: "var(--game-week)" }}>it is over</span> : <><span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>boss {t.top.toLocaleString("en-US")}</span><span style={{ display: "inline-flex", alignItems: "center", gap: 3, color: lost ? "var(--game-red)" : undefined }}><Glyph name="health" size={phone ? 12 : 16} />{t.end.patience}</span></>}
-                </span>
-              )}
+              {t !== undefined && <Comes t={t} f={f} phone={phone} />}
             </EndButton>
           </span>
         );

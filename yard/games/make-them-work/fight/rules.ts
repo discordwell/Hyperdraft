@@ -491,6 +491,8 @@ function morning(f: Fight, ev: Log): void {
   if (f.day > 1 && f.room.length < places(f) && waits()) arrive(f, ev);
   const least = Math.min(B.least, B.first + f.day - 1);
   while (f.room.length < Math.min(least, places(f)) && waits()) arrive(f, ev);
+  // A boss who is at it himself from the first day stands behind whoever is there.
+  if (f.day === 1 && B.top[1] === 1) arrive(f, ev, true);
   if (f.aim.length === 0) arrive(f, ev);
   f.used.push(...f.hand);
   f.hand = [];

@@ -3,6 +3,7 @@
 // takes its share of everything from then on is an owner's (the owner, 2026-12-27: "Rarity is white collar / executive / owner").
 
 import { type Card, type UseOf, verb } from "../../../packages/run/src/index.ts";
+import { HERO } from "../content/who.ts";
 
 /** What stands on the table until the fight is over, by what it does; the number beside it is how much, all of them together. */
 export type Stands = {
@@ -66,8 +67,8 @@ export const FIGHT_VERBS = {
   shrugEmails: verb<N & { readonly every: number }, Work>({ run: (c, p) => c.shrugEmails(p.n, p.every), words: (p) => `Shrug off ${p.n}, and 1 more for ${p.every === 1 ? "each email" : `every ${p.every} emails`}`, worth: (p) => p.n + 8 / p.every, reads: ["emails"] }),
   draw: verb<N, Work>({ run: (c, p) => c.draw(p.n), words: (p) => `Draw ${one(p.n, "card")}`, worth: (p) => p.n * 3 }),
   energy: verb<N, Work>({ run: (c, p) => c.energy(p.n), words: (p) => `Get ${p.n} energy`, worth: (p) => p.n * 3 }),
-  works: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.works(p.times), words: (p) => `One of yours works now${times(p.times)}`, worth: (p) => p.times * 7 }),
-  step: verb<N, Work>({ ...on("mine"), run: (c, p) => c.step(p.n), words: (p) => (p.n < 0 ? "One of yours goes down a step" : `One of yours goes up ${one(p.n, "step")}`), worth: (p) => p.n * 8, makes: ["steps"] }),
+  works: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.works(p.times), words: (p) => `${HERO} or one of yours works now${times(p.times)}`, worth: (p) => p.times * 7 }),
+  step: verb<N, Work>({ ...on("mine"), run: (c, p) => c.step(p.n), words: (p) => (p.n < 0 ? "One of yours goes down a step" : `${HERO} or one of yours goes up ${one(p.n, "step")}`), worth: (p) => p.n * 8, makes: ["steps"] }),
   same: verb<{}, Work>({ ...on("mine"), run: (c) => c.same(), words: () => "One of yours goes up to the highest step in your row", worth: () => 14, reads: ["steps"] }),
   intern: verb<N, Work>({ run: (c, p) => c.intern(p.n), words: (p) => (p.n === 1 ? "An Intern sits down with you and works at once" : `${p.n} Interns sit down with you and work at once`), worth: (p) => p.n * 9, makes: ["people"] }),
   offer: verb<{ readonly each: number }, Work>({ ...on("foe"), run: (c) => c.sign(), words: (p) => `Somebody signs now who has no more than ${p.each} free hours for each in your row`, worth: (p) => 8 + p.each * 2, reads: ["people"], makes: ["people"] }),
