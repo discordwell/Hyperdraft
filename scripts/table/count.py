@@ -269,7 +269,7 @@ def job(registry: Any, rules: TableGame, n: int, seed: int, every: int) -> dict[
 def play(registry: Any, rules: TableGame, job: dict[str, Any], seed: int, bots: Optional[Sequence[Any]] = None) -> dict[str, Any]:
     """One match, as the line it is written down as. ``bots`` play in place of the ``kind`` it names."""
     (a, b), kind, begun = job["decks"], job["kind"], time.time()
-    matchup, record = f"{registry.GAME}:{a}|{b}", {**job, "winner": None, "cause": None}
+    matchup, record = f"{registry.GAME}:{kind}:{a}|{b}", {**job, "winner": None, "cause": None}  # no two matches on one deal: each counts for itself
     try:
         with raising(), counted(Counter()), contextlib.redirect_stdout(io.StringIO()):  # the same ids again: the same match again
             if bots is None and kind == "dd":

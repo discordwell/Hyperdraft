@@ -75,7 +75,8 @@ def decks(game: str, good: list[Match]) -> Iterator[str]:
     sure = [x for x in listed if x[0] - margin(x[3]) > 0.6]
     yield (f"- Pairings surely beyond 60 to 40 (all four seats together): {len(sure)} of {len(pair) // 2}. " if pair else "") + "; ".join(
         f"{a} over {b} {of100(got)}" for _, a, b, got in sure[:8])
-    yield "- The most uneven: " + "; ".join(f"{a} over {b} {of100(got)}" for _, a, b, got in listed[:4]) + "."
+    if len(sure) < 3:
+        yield "- The most uneven: " + "; ".join(f"{a} over {b} {of100(got)}" for _, a, b, got in listed[:4]) + "."
     yield f"- Who begins wins {of100([points(m, m['first']) for m in good if m['first'] is not None])}."
     causes = Counter(m["cause"] for m in good)
     if len(causes) < 40:
@@ -88,6 +89,7 @@ def cards(game: str, good: list[Match]) -> Iterator[str]:
     won: dict[str, list[float]] = defaultdict(list)
     played: dict[tuple[str, str], list[float]] = defaultdict(list)
     came: dict[tuple[str, str], list[float]] = defaultdict(list)
+    grounds: set[Optional[str]] = set()  # what everybody plays one of a turn tells nothing
     for m in good:
         for seat in (0, 1):
             deck, own = m["decks"][seat], sum(row["seat"] == seat for row in m["rows"])
@@ -98,6 +100,7 @@ def cards(game: str, good: list[Match]) -> Iterator[str]:
                 came[deck, name].append(points(m, seat))
             for name in {h[0] for h in m["held"][seat] if h[3] == "played"}:
                 played[deck, name].append(points(m, seat))
+        grounds.update(e[2] for row in m["rows"] for e in row["moves"] if e[1] in ("land", "energy"))
     yield "## 2. Which cards nobody plays"
     yield ""
     rows = []
@@ -125,7 +128,7 @@ def cards(game: str, good: list[Match]) -> Iterator[str]:
     yield "|---|---|---|"
     for deck in sorted(won):
         base = mean(won[deck])
-        ranked = sorted(((mean(got) - base, name, got) for (d, name), got in played.items() if d == deck and len(got) >= FEW), key=lambda x: x[0])
+        ranked = sorted(((mean(got) - base, name, got) for (d, name), got in played.items() if d == deck and len(got) >= FEW and name not in grounds), key=lambda x: x[0])
         if len(ranked) < 2:
             continue
         cell = [f"{name} {100 * by:+.0f} ±{100 * margin(got):.0f} ({len(got)}); in hand {100 * (mean(came[deck, name]) - base):+.0f} ±{100 * margin(came[deck, name]):.0f}"
