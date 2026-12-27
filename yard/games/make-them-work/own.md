@@ -1,0 +1,63 @@
+# What this game does its own way
+
+This is the run from its title to its end, with a stand-in where the fight goes (`fight/`) and grey shapes where the pictures go
+(`client/him.tsx`, `client/bedroom.tsx`, `client/city.tsx`). The fight is picked from four toys, and the look from the hands it is drawn in;
+neither changes a page of the run.
+
+**His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
+words, with `key.png` beside them, and nothing else of this page:
+
+2026-12-27:
+
+> Also I want another automation style game where you are a revolutionary (formerly permanent underclass). Filled with resentment towards the effortlessly successful, the premise is that you've decided that, since AI means only a few people will have to work, that you should make *them* do it instead. Because they're so good at it. Call it Make Them Work!
+>
+> you have freedom in design but I'm thinking something more pixel art style where you run through various tech cities (four acts this time) You start in a small town, randomly like Madison Wisconsin or Dayton Ohio or something like that, you raid office buildings and luxury apartments. Rarity is "white collar
+>
+> executive
+>
+> owner" instead of common/uncommon/rare.
+>
+> also the premise is that you should start the game looking like a schlubby late 20s early 30s loser guy, and by the end you're fully transformed into a cool revolutionary. Technically I want to test out two things: 1) I like Last Train's automation system, where by the end your decks are basically all about setting up for big train turns. I'd like to do something that hits the same niche without being mechanically the same, without the weakness of "you are best off building for one combo and ignoring the others" 2) aesthetically I've wanted to have a game that plays with perception where the player can see themselves change; other games have done this like shroom & gloom but it's still in discreet steps and therefore noticeable. I want to do something where you start as a schlubby loser and turn into something else but the steps are more continuous. Occasionally you get gear from one of your battles & can equip it (head/torso/pants/feet/gloves, but that's more to distract you that your actual body is changing. [...] over time they make the cool ones more and the loser ones less.
+>
+> anyhow, this is going to be a whole new game with a whole new harness tek so once again it is time to split it into workstreams and ramp that claude.
+
+The same day, when he had heard the story:
+
+> Bryce can be the first boss, but he's not lying in a hammock. He's a good-looking nepo baby but he, like, wakes up early every morning to work out. If I had to describe of enemy-who-becomes-your-cards-and-tools in one word it would be strivers. Maybe you should look up internet discourse around this. In later acts you go to larger cities, eventually ending in either New York or San Francisco.
+>
+> The ending is a reference to the 4chan pic with the guy angry in bed while his boomer neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his lawn.
+
+**Its one tension, in a sentence a player would say:** "They can't say no to more work, and I can't stand them for much longer."
+
+**What only this game does:** Whoever is beaten works for him from then on, and all of them are on his lawn by name on the last page. The map
+is the calendar of whoever waits at the end of the act, laid on the streets of a real city. He himself turns from the one into the other with
+every stop, by unequal steps, and nothing in the game says so.
+
+**What it leaves to others:** a train and what is coupled to it (Last Train), the ground one stands on, health that is somebody's death.
+
+**The fight that was picked,** in two lines, and by whom: none yet. Four toys are being made.
+
+| | Here, and why in this world |
+|---|---|
+| What a strip, a hand, a reward page and a lost page are | a strip with his patience, his petty cash and what he wears; a hand of cards; the reward is an application, one of three taken on or none; a lost run is five in the morning, a smoothie, and "Fine. I'll download the app." |
+| What the ground is, and how much of it is in sight | the fight's, open until it is picked |
+| How you keep from being hit | a shrug, in the stand-in |
+| What you know before the turn ends | what each of them will cost him, and the patience he is left with |
+| What a won fight gives | one of three who apply, petty cash, and after some fights a piece of clothing |
+| What you spend, and where it comes from | petty cash, from the offices that were raided |
+| What is for sale, and how much of it | five cards, at a closing-down sale |
+| How you get rid of a card | sent home for good, paid at the sale, dearer each time |
+| How an artifact comes | as clothing: head, torso, pants, feet, gloves, one in each place, dragged onto him before the mirror. What he takes off goes in his bag and can be put on again before any stop. Three to choose from in his room at the start, then one from every luxury apartment and from three offices in ten, some from an elevator |
+| What a hard fight has that nothing else does | always a piece of clothing (a luxury apartment) |
+| What makes a card better | feedback, given from a couch, in place of lying on it |
+| What you can lose, and what is lost for good | patience, one bar |
+| How you get it back | lying down, 35%; the night bus between two cities |
+| What the opening promises, and what the last page says of it, won and lost | the first: Saturday at seven, he is awake and furious, and one of them mows. Won: Saturday, 11:40, the same room, both in bed, and all of them mow. Lost: the same room at five |
+| What the road lets you choose | where the calendar is double-booked; every appointment is seen ahead with its hour and who is there. Tess and her bus stand outside one fight of each act, and the way there is chosen for it |
+
+**How far he is** (`content/far.ts`) is one number from 0 to 1. It grows with every stop come to, by a stride between 0.4 and 1.6 of an even
+one, and is exactly 1 at the last building. It is in the save (`own.far`). No page, word or tooltip names it: a page gives it to `Him` with what
+he wears and gets a picture. Whoever draws him changes `client/him.tsx` and nothing else.
+
+**Names** are not settled. The people's are in `content/who.ts`, everyone else's in `fight/people.ts`, the words of the game in
+`content/words.ts`, and no other file says one.

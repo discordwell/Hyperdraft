@@ -1,0 +1,124 @@
+// The city plan: one act's map, drawn as the plan of its city (plans.ts) in cells: water, blocks of houses, and the
+// streets. Every street drawn is a way and every way a street, so nothing else on it is a line. The stops are the
+// shell's own (RunMap.tsx), stood where the plan says.
+
+import { useMemo } from "react";
+import type { ActionKey, MapFacts } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
+import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { WAY } from "../content/words.ts";
+import type { Looks } from "./him.tsx";
+import { Him } from "./him.tsx";
+import type { Plan } from "./plans.ts";
+import { PLANS, onPlan } from "./plans.ts";
+
+type Pt = readonly [x: number, y: number];
+const CELL = 10;
+/** Steps a street is drawn in, and where along it it changes lanes. */
+const STEPS = 20, TURNS = [0.3, 0.7] as const;
+
+type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonly from: string; readonly to: string; readonly line: readonly Pt[] }[]; readonly water: string; readonly houses: string };
+
+/** A picture as low as a phone's has no room for a ring gone round: its road runs over the top of the city there. */
+const LOW = 400, OVER_THE_TOP = [0.72, 0.5, 0.4, 0.4, 0.5, 0.72];
+
+function lay(from: Plan, map: MapFacts, w: number, h: number): Laid {
+  const plan = from.way === "ring" && h < LOW ? { ...from, way: OVER_THE_TOP } : from;
+  const last = Math.max(...map.stops.map((s) => s.row ?? 0));
+  const inRow = (row: number): number => map.stops.filter((s) => s.row === row).length;
+  const place = new Map(map.stops.map((s) => [s.id, [(s.row ?? 0) / last, (s.col ?? 0) - (inRow(s.row ?? 0) - 1) / 2] as Pt]));
+  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, y * h] as const)(onPlan(plan, u, v));
+  const ways = map.paths.map(([from, to]) => {
+    const [[u0, v0], [u1, v1]] = [place.get(from)!, place.get(to)!];
+    const line = Array.from({ length: STEPS + 1 }, (_, i): Pt => {
+      const t = i / STEPS, over = Math.max(0, Math.min(1, (t - TURNS[0]) / (TURNS[1] - TURNS[0])));
+      return px([u0 + (u1 - u0) * t, v0 + (v1 - v0) * over]);
+    });
+    return { from, to, line };
+  });
+  const [wide, high] = [Math.ceil(w / CELL), Math.ceil(h / CELL)];
+  // No house stands on a street or under a stop.
+  const kept = new Uint8Array(wide * high);
+  const keep = ([x, y]: Pt, r: number): void => {
+    for (let cy = Math.max(0, Math.floor((y - r) / CELL)); cy <= Math.min(high - 1, Math.floor((y + r) / CELL)); cy++)
+      for (let cx = Math.max(0, Math.floor((x - r) / CELL)); cx <= Math.min(wide - 1, Math.floor((x + r) / CELL)); cx++) kept[cy * wide + cx] = 1;
+  };
+  for (const { line } of ways) for (const p of line) keep(p, 20);
+  for (const s of map.stops) keep(px(place.get(s.id)!), 40);
+  const [bw, bh] = plan.block;
+  const house = (cx: number, cy: number): boolean => {
+    if (kept[cy * wide + cx] === 1 || cx % bw === 0 || cy % bh === 0) return false;
+    const b = Math.imul(Math.floor(cx / bw) * 73856093 ^ Math.floor(cy / bh) * 19349663, 0x5bd1e995) >>> 0;
+    return b % 100 < 72;
+  };
+  /** The cells one after another in a row as one bar. */
+  const bars = (is: (cx: number, cy: number) => boolean): string => {
+    let d = "";
+    for (let cy = 0; cy < high; cy++) for (let cx = 0; cx < wide; cx++) {
+      if (!is(cx, cy)) continue;
+      const from = cx;
+      while (cx + 1 < wide && is(cx + 1, cy)) cx++;
+      d += `M${from * CELL} ${cy * CELL}h${(cx + 1 - from) * CELL}v${CELL}h-${(cx + 1 - from) * CELL}Z`;
+    }
+    return d;
+  };
+  const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h);
+  return { at: (id) => px(place.get(id) ?? [0, 0]), ways, water: bars(wet), houses: bars((cx, cy) => !wet(cx, cy) && house(cx, cy)) };
+}
+
+const d = (line: readonly Pt[]): string => `M${line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
+
+export function CityPlan(props: { readonly map: MapFacts; readonly city: string; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly him: Looks; readonly signs: (id: string) => { readonly hour: string; readonly what: string; readonly bus: boolean } }) {
+  const { map, w } = props, phone = useForm() === "phone";
+  // The key to the signs stands under the plan where there is no room for a word at every stop.
+  const h = props.h - (phone ? 30 : 0);
+  const shape = `${map.stops.map((s) => `${s.id}:${s.kind}`).join()} ${map.paths.join()}`;
+  const laid = useMemo(() => lay(PLANS[props.city]!, map, w, h), [props.city, shape, w, h]);
+  const [pointed, points] = usePointedStop(), by = pointed === null ? null : waysBy(map, pointed);
+  const been = new Map(map.stops.map((s) => [s.id, s.been])), next = new Set(map.next ?? []);
+  const look = (from: string, to: string): { readonly ink: string; readonly w: number; readonly dim: number; readonly dash?: string } => {
+    const goes = by?.road(from, to) ?? null, taken = been.get(from) === "taken" && been.get(to) === "taken";
+    if (goes === "there") return { ink: "var(--hot)", w: 13, dim: 1 };
+    if (taken) return { ink: "var(--ink)", w: 9, dim: 1 };
+    if (by !== null) return { ink: "var(--paper)", w: 9, dim: goes === "on" ? 1 : 0.25 };
+    if (from === map.at && next.has(to)) return { ink: "var(--hot)", w: 11, dim: 1 };
+    if (been.get(from) !== undefined || been.get(to) !== undefined) return { ink: "var(--paper)", w: 5, dim: 0.35 };
+    return { ink: "var(--paper)", w: 9, dim: 1 };
+  };
+  const size = phone ? 40 : 52, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
+  return (
+    <div {...points} style={{ position: "relative", width: w, height: props.h }}>
+      <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} shapeRendering="crispEdges">
+        <defs><clipPath id="wet"><path d={laid.water} /></clipPath></defs>
+        <rect width={w} height={h} fill="var(--game-land)" />
+        <path d={laid.houses} fill="var(--game-house)" />
+        <path d={laid.water} fill="var(--game-water)" />
+        {/* A street over water is a bridge: it has rails. */}
+        <g clipPath="url(#wet)" fill="none" stroke="var(--ink)" strokeWidth={24}>{laid.ways.map((x) => <path key={`${x.from}>${x.to}`} d={d(x.line)} />)}</g>
+      </svg>
+      <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {laid.ways.map((x) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke="var(--game-kerb)" strokeWidth={16} />)}
+        {laid.ways.map((x) => ((l) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke={l.ink} strokeWidth={l.w} opacity={l.dim} />)(look(x.from, x.to)))}
+      </svg>
+      <RunMap
+        map={map} open={props.open} w={w} h={props.h} direction={WAY.runs} legend={phone} here="" style={{ position: "absolute", inset: 0 }}
+        drawn={{
+          at: (id) => (([x, y]) => ({ x, y }))(laid.at(id)), size, glyph: 0.6,
+          look: (s, how) => ({
+            borderRadius: 4, border: `3px solid ${s.id === map.at ? "var(--hot)" : "var(--ink)"}`, background: how.open ? "var(--hot)" : s.been === "taken" ? "var(--ink)" : "var(--paper)", color: how.open ? "var(--on-hot)" : s.been === "taken" ? "var(--paper)" : "var(--on-paper)",
+            opacity: s.been === "passed" || (by !== null && s.id !== pointed && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)) ? 0.35 : 1,
+          }),
+        }}
+      />
+      {map.stops.map((s) => (([x, y], sign) => (
+        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + 4, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" ? 0.35 : 1 }}>
+          <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
+          {sign.bus && <span style={{ position: "absolute", left: wide / 2 + size / 2 + 2, top: -size / 2 - 22, background: "var(--focus)", color: "var(--ink)", borderRadius: 4, padding: 2, display: "grid" }}><Glyph name="bus" size={phone ? 18 : 24} /></span>}
+        </span>
+      ))(laid.at(s.id), props.signs(s.id)))}
+      {here !== null && <Him {...props.him} h={phone ? 52 : 74} style={{ position: "absolute", left: here[0] - (phone ? 42 : 60), top: here[1] - (phone ? 44 : 60), pointerEvents: "none" }} />}
+    </div>
+  );
+}

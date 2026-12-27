@@ -1,0 +1,124 @@
+// What the pages share: a card's and a piece of clothing's face, the run bar, and a page under it with its picture behind.
+
+import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { ActionKey, CardFace, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
+import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
+import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
+import { SLOT_NAMES, WAY, words } from "../content/words.ts";
+import type { Model, Shape } from "./engine.ts";
+import type { Looks } from "./him.tsx";
+
+export type Props = ViewProps<Shape>;
+/** How high the bar over every page of a run is: as high as a finger is wide on a phone. */
+export const barOf = (phone: boolean): number => (phone ? 48 : 36);
+export const key = (k: string): ActionKey => k as ActionKey;
+
+/** The shell's parts tell cards apart by a number; the run's are "c12". */
+export const uidOf = (uid: string): number => Number(uid.slice(1));
+
+/** What a card gives, for a face too narrow for its words. */
+const MARKS: readonly MarkRule[] = [
+  { find: /Hand everybody (\d+) hours/, glyph: "room" }, { find: /Hand over (\d+) hours/, glyph: "hand" }, { find: /Shrug off (\d+)/, glyph: "shrug" }, { find: /Draw (\d+)/, glyph: "draw" },
+];
+
+export function faceOf(id: string, level: number, uid = 0): CardFace {
+  const c = words.card(id, level);
+  const kind = c.aims === "foe" ? "hand" : "room";
+  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
+}
+export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
+/** How he looks now, for his picture (him.tsx): the only place a page reads how far he is. */
+export const looksOf = (m: Model): Looks | null => (m.obs === null ? null : { far: m.obs.own.far, gear: wornOf(m.obs.artifacts) });
+
+export const Gold = (props: { readonly n: number | string; readonly size?: number }) => (
+  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{typeof props.n === "number" ? `$${props.n}` : props.n}</span>
+);
+
+export function Bar(props: Props) {
+  const { obs: o, view: v } = props.model, phone = useForm() === "phone";
+  if (o === null || v === null) return null;
+  return (
+    <RunBar
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: barOf(phone) }}
+      left={
+        <>
+          <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />
+          <BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />
+          {[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
+        </>
+      }
+    />
+  );
+}
+
+/** Deck, map, rules and settings, at the top right of every page of the run (the shell lays them: ui/Corner.tsx). */
+export const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs?.deck.length ?? 0 }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />;
+
+/** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
+function Fitted(props: { readonly room: number; readonly gap: number; readonly children: ReactNode }) {
+  const held = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(1);
+  useLayoutEffect(() => setSize(Math.min(1, props.room / (held.current?.offsetHeight ?? props.room))));
+  return <div ref={held} className="col" style={{ flex: "none", alignItems: "center", gap: props.gap, transform: size < 1 ? `scale(${size})` : undefined }}>{props.children}</div>;
+}
+
+/** A page of the run: its picture, the bar over it, what it holds in the middle and UNDO in its corner. */
+export function Page(props: Props & { readonly region: string; readonly picture: string; readonly title?: string; readonly says?: ReactNode; readonly children: ReactNode; readonly bare?: boolean }) {
+  const { w, h } = props.box.size, phone = useForm() === "phone", top = barOf(phone);
+  return (
+    <>
+      <Behind picture={props.picture} w={w} h={h} />
+      {props.bare !== true && <Bar {...props} />}
+      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+        <Fitted room={h - top - (phone ? 16 : 48)} gap={phone ? 10 : 24}>
+          {props.title !== undefined && (
+            <div style={{ textAlign: "center" }}>
+              <h1 className="display" style={{ fontSize: phone ? 28 : "var(--fs-title)", margin: 0 }}>{props.title}</h1>
+              {props.says !== undefined && <p data-words="story" style={{ margin: phone ? 0 : "8px auto 0", maxWidth: 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
+            </div>
+          )}
+          {props.children}
+        </Fitted>
+      </div>
+      {props.bare !== true && <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />}
+    </>
+  );
+}
+
+export const Behind = (props: { readonly picture: string; readonly w: number; readonly h: number }) => (
+  <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0.55 }}><Art artKey={props.picture} w={props.w} h={props.h} /></div>
+);
+
+/** A button that is only what it holds: a card, a picture. */
+const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };
+
+const CARD = { w: 210, h: 292 } as const;
+export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string }) {
+  return (
+    <ActionButton actionKey={props.at} style={BARE}>
+      <Card face={faceOf(props.id, props.level, props.uid)} {...CARD} zone={props.zone} tips pick />
+    </ActionButton>
+  );
+}
+
+export const GoOn = (props: { readonly at: string; readonly word: string }) => (
+  <ActionButton actionKey={props.at} moveOn="leave" style={{ minWidth: 160, minHeight: 52, fontSize: "var(--fs-lg)" }}>{props.word}</ActionButton>
+);
+
+/** Cards looked at in a drawer, by name: the shell's list, each large beside it as it is pointed at. */
+export const Pile = (props: { readonly cards: readonly { readonly id: string; readonly level: number; readonly uid: string }[]; readonly zone: string }) => (
+  <CardsBeside zone={props.zone} cards={props.cards.map((c) => ({ face: faceOf(c.id, c.level, uidOf(c.uid)) })).sort((a, b) => a.face.title.localeCompare(b.face.title))} />
+);
