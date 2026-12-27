@@ -11,7 +11,7 @@ import { aShip, gang, handOf, leftOf, nameOf, says, spell, theShip, upper, whenO
 import type { Fact, Scene, Told } from "./story.ts";
 
 /** What has to be so for a line to be said. */
-export type Need = "hair" | "close" | "hurt" | "fatal" | "heavy" | "only" | "again" | "many" | "lastOne" | "boxes0" | "boxes1" | "boxes2" | "boxesFew" | "boxesMany" | "down" | "kept" | "dark" | "slow" | "quick" | "alone" | "first" | "act1" | "act2" | "act3" | "scarred" | "low" | "boxWeapon" | "struck";
+export type Need = "hair" | "close" | "hurt" | "fatal" | "heavy" | "only" | "again" | "many" | "lastOne" | "boxes0" | "boxes1" | "boxes2" | "boxesFew" | "boxesMany" | "down" | "kept" | "dark" | "slow" | "quick" | "alone" | "first" | "act1" | "act2" | "act3" | "scarred" | "low" | "boxWeapon" | "struck" | "torn";
 /** One to three captions that belong together. `slot`: where they are said, `key`: of which ship, hand or person; "" fits all. */
 export type Line = { readonly slot: string; readonly key: string; readonly needs?: readonly string[]; readonly say: readonly string[]; /** It winks, or it says plainly what was so. */ readonly dry?: boolean };
 /** The captions of each scene, in the order of the scenes. */
@@ -51,7 +51,7 @@ function holds(need: string, { told, day, fact, is }: Here): boolean {
     case "slow": return day > 50; case "quick": return told.act === 3 && day < 24;
     case "alone": return f !== undefined && !f.people.some(([, d]) => d <= day);
     case "act1": return told.act === 1; case "act2": return told.act === 2; case "act3": return told.act === 3;
-    case "struck": return fact?.struck === true; case "scarred": return f?.scarred === true; case "low": return fact !== undefined && share(fact.blood) < 1 / 3;
+    case "struck": return fact?.struck === true; case "torn": return fact?.torn === true; case "scarred": return f?.scarred === true; case "low": return fact !== undefined && share(fact.blood) < 1 / 3;
     // What only a scene of its own can know is not so unless that says it.
     default: return false;
   }
@@ -212,14 +212,14 @@ export function compose(told: Told, scenes: readonly Scene[], fits: (scene: numb
     const came = scenes.slice(0, i).findLast((q) => q.s === "meets"), h = base(i, { foe: came !== undefined && keysOf(kind).includes(came.kind) ? theShip(kind) : aShip(kind) }), { left } = h.fill, any = nearly([...lines("lost", [""], h), ...lines("kills", [""], h)]);
     // The ship's own last blow, where it was one: what she still had is said before it. As often as a line that fits any ship.
     if (left === undefined || !holds("struck", h)) return any;
-    const had = [`We had ${left}.`, `We were down to ${left}.`, `That left us with ${left}.`], first = dice() < 0.5 ? -3 : 3, own = lines("kills", keysOf(kind).slice(0, -1), h).flatMap((x): Said[] => { const from = Math.floor(dice() * had.length); return had.flatMap((_, k): Said[] => { const says = had[(from + k) % had.length]!, rank = x.rank - 30 + first + k / 10; return [{ ...x, say: [`${says} ${x.say[0]}`, ...x.say.slice(1)], rank, near: true }, ...(before ? [{ ...x, say: [says, ...x.say], rank: rank + 0.05, near: true }] : [])]; }); });
+    const had = [`We had ${left}.`, `We were down to ${left}.`, `That left us with ${left}.`], first = dice() < 0.5 ? -3 : 3, own = lines("kills", keysOf(kind).slice(0, -1), h).flatMap((x): Said[] => { const from = Math.floor(dice() * had.length); const all = x.say[0]!.startsWith("We had") ? had.slice(2) : x.say[0]!.startsWith("We were") ? [had[0]!, had[2]!] : had; return all.flatMap((_, k): Said[] => { const says = all[(from + k) % all.length]!, rank = x.rank - 30 + first + k / 10; return [{ ...x, say: [`${says} ${x.say[0]}`, ...x.say.slice(1)], rank, near: true }, ...(before ? [{ ...x, say: [says, ...x.say], rank: rank + 0.05, near: true }] : [])]; }); });
     return [...own, ...any].toSorted((a, b) => a.rank - b.rank);
   }
   /** Somebody, or a hand, at the thing they are told for; after the ship has come, in the picture before or in the first words of this one. */
   function earns(x: Extract<Scene, { s: "earns" }>, i: number): void {
-    const h = base(i, { ...who(x.who), foe: theShip(x.kind) }), keys = keysOf(x.kind, factOf(day)?.group), kept = lines("kept", [x.who.slice(2), x.who.startsWith("p:") ? "who" : "part"], h);
+    const blow = scenes[i - 1], h = base(i, { ...who(x.who), /* another ship of that gang has just struck, and this one was not named yet */ foe: blow?.s === "worst" && !blow.by.some(([k]) => k === x.kind) ? aShip(x.kind) : theShip(x.kind) }), keys = keysOf(x.kind, factOf(day)?.group), kept = lines("kept", [x.who.slice(2), x.who.startsWith("p:") ? "who" : "part"], h);
     if (x.meets === undefined) { take(kept, here(i)); return; }
-    const own = base(i), comes = [...(own.fact?.again === true ? lines("comesAgain", keys, own) : []), ...lines("comes", keys, own)].toSorted((a, b) => a.rank - b.rank);
+    const own = base(i), hit = x.took === true ? lines("hits", keysOf(x.kind), base(i, { foe: aShip(x.kind) })) : [], comes = hit.length > 0 ? hit : [...(own.fact?.again === true ? lines("comesAgain", keys, own) : []), ...lines("comes", keys, own)].toSorted((a, b) => a.rank - b.rank);
     take(with_(comes, kept, (a, b) => [run(a), run(b)]), here(i), kept.filter((y) => y.say.length === 1), comes);
   }
 }

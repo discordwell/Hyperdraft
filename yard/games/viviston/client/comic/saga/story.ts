@@ -52,7 +52,7 @@ export type Told = { readonly act: number; readonly shape: Shape; /** A number o
   /** The words, by picture, once they are found, and which lines those were: read again it is the same. */
   readonly words?: Readonly<Record<string, readonly string[]>>; readonly lines?: readonly string[] };
 /** A fight, as far as words ask for it. `foes`: who was there as it began; `again`: that kind had been met before; `boxes`: containers aboard. */
-export type Fact = { readonly day: number; readonly group: string; readonly foes: readonly string[]; readonly blood: number; readonly max: number; readonly low: number; readonly left: number; /** What she had before the last blow of a fight that was lost. */ readonly stood?: number; /** That blow fell in the last turn, or the wound that emptied her was torn in the one before: else she bled to death of what was open for longer. */ readonly struck?: boolean; readonly broke: number; readonly again: boolean; readonly boxes: number | null };
+export type Fact = { readonly day: number; readonly group: string; readonly foes: readonly string[]; readonly blood: number; readonly max: number; readonly low: number; readonly left: number; /** What she had before the last blow of a fight that was lost. */ readonly stood?: number; /** That blow fell in the last turn, or the wound that emptied her was torn in the one before: else she bled to death of what was open for longer. */ readonly struck?: boolean; /** She had a wound open before that last blow. */ readonly torn?: boolean; readonly broke: number; readonly again: boolean; readonly boxes: number | null };
 /** `start`: containers as the act began; `lights`: those of Viviston, by day; `people`: who came aboard, and when; `scarred`: the act before nearly killed them. */
 export type Facts = { readonly start: number | null; readonly lights: readonly (readonly [day: number, lit: number])[]; readonly people: readonly (readonly [id: string, day: number])[]; readonly scarred: boolean; readonly fights: readonly Fact[] };
 
@@ -110,7 +110,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const met = [...l.past, ...fights], days = l.steps.flatMap((s) => s.notes ?? []).filter((x): x is Extract<Note, { n: "day" }> => x.n === "day"), facts: Facts = {
     start: l.act === 1 ? (days[0]?.boxes ?? null) : (l.days?.at(-1)?.[1] ?? null), lights: [...days.flatMap((d): (readonly [number, number])[] => (d.lights === undefined ? [] : [[d.day, d.lights]])), [end.day, end.lights]],
     people: joined.filter((j) => j.who.startsWith("p:")).map((j) => [j.id, j.day]), scarred: l.past.some((f) => f.act === l.act - 1 && f.low <= f.max / 6),
-    fights: fights.map((f) => ({ day: f.day, group: f.group, foes: f.turns[0]?.foes.map((q) => q[1]) ?? [], blood: f.blood, max: f.max, low: f.low, left: f.left, ...(f.end === "lost" ? { stood: f.turns.at(-1)?.was ?? 0, struck: (f.turns.at(-1)?.hits.length ?? 0) > 0 || f.turns.at(-2)?.hits.some(([, , , blunt]) => blunt === 0) === true } : {}), broke: f.broke.length, again: met.some((q) => q.day < f.day && q.turns[0]?.foes.some((z) => z[1] === kindOf(f)) === true), boxes: f.boxes })),
+    fights: fights.map((f) => ({ day: f.day, group: f.group, foes: f.turns[0]?.foes.map((q) => q[1]) ?? [], blood: f.blood, max: f.max, low: f.low, left: f.left, ...(f.end === "lost" ? { stood: f.turns.at(-1)?.was ?? 0, struck: (f.turns.at(-1)?.hits.length ?? 0) > 0 || f.turns.at(-2)?.hits.some(([, , , blunt]) => blunt === 0) === true, torn: ((f.turns.at(-1)?.hits.length ?? 0) > 0 ? f.turns.at(-1) : f.turns.at(-2))?.open.some((n) => n > 0) === true } : {}), broke: f.broke.length, again: met.some((q) => q.day < f.day && q.turns[0]?.foes.some((z) => z[1] === kindOf(f)) === true), boxes: f.boxes })),
   };
   if (main === null) return told("fair", end.day, []);
 
@@ -119,9 +119,11 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const worst = worstTurn(fights)!, people = joined.filter((j) => j.act === l.act && j.who.startsWith("p:")), freedFrom = (f: Fought): (typeof people)[number] | undefined => people.findLast((j) => j.day === f.day && (j.from === "hard" || j.from === "boss"));
   const joins = (e: Earned): readonly Block[] => (e.joined.act < l.act ? [] : [{ day: e.joined.day, of: [{ s: "joins", act: e.joined.act, day: e.joined.day, who: e.joined.who, from: e.joined.from, ...(e.joined.of === undefined ? {} : { of: e.joined.of }) }] }]);
   // Where the turn that cost most was in the fight in which somebody earned their keep, that one picture says both.
-  const earns = (e: Earned): Extract<Scene, { s: "earns" }> => ({ s: "earns", day: e.fight.day, who: e.joined.who, kind: kindOf(e.fight), turn: e.fight.turns.findLast((t) => t.foes.length > 0) ?? null, act: e.fight.act, ...(worst !== null && worst.fight === e.fight && (strolls || e.fight !== main) ? { took: true } : {}) });
+  const earns = (e: Earned): Extract<Scene, { s: "earns" }> => ({ s: "earns", day: e.fight.day, who: e.joined.who, kind: kindOf(e.fight), turn: e.fight.turns.findLast((t) => t.foes.length > 0) ?? null, act: e.fight.act, ...(worst !== null && worst.fight === e.fight && !first(e) && (strolls || e.fight !== main) ? { took: true } : {}) });
+  // What cost most, before the picture of who earned their keep in that same fight: where it was another ship's doing than the one they had to do with, it was said nowhere ("the hook came in", of a turn on which a Fuse took 21; found 2026-12-27).
+  const blow = (): Scene => ({ s: "worst", day: worst.fight.day, by: worst.by, n: worst.n, only: worst.all === worst.n, turn: worst.turn }), first = (e: Earned): boolean => worst !== null && worst.fight === e.fight && !worst.by.some(([k]) => k === kindOf(e.fight));
   const quick = (f: Fought): Extract<Scene, { s: "boss" }> => ({ s: "boss", day: f.day, kind: last(f.broke.filter((k) => k === f.group)) ?? worstIn(f) ?? f.group, group: f.group, cost: f.blood - f.left, by: busiest(f), box: f.last?.who === "box", boxes: threwBoxes(f), turn: f.turns.at(-1) ?? null });
-  const hit = (): Block => ({ day: worst.fight.day, of: [{ s: "worst", day: worst.fight.day, by: worst.by, n: worst.n, only: worst.all === worst.n, turn: worst.turn }, ...out(worst.fight)] });
+  const hit = (): Block => ({ day: worst.fight.day, of: [blow(), ...out(worst.fight)] });
   // Who sat in a ship that has its own picture stands in the open door of a cell right after it.
   const out = (f: Fought): readonly Scene[] => { const j = f.rank === "hard" ? freedFrom(f) : undefined; return j === undefined || (who?.joined.who === j.who && who.joined.act === l.act) ? [] : [{ s: "cell", who: j.who, in: f.group }]; };
 
@@ -131,7 +133,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
     const way = l.told.filter((t) => t.shape === "stroll").length, near = sparedTurn(fights.filter((f) => f !== worst?.fight && f !== who?.fight)), came = who !== null && who.joined.act === l.act ? who.joined.day : null, from = came === null ? undefined : fights.find((f) => f.day === came), blocks: Block[] = [];
     if (worst !== null && worst.fight !== who?.fight) blocks.push(hit());
     if (near !== null) blocks.push({ day: near.fight.day, of: [{ s: "spared", day: near.fight.day, group: near.fight.group, foes: near.foes, kind: near.foes[0] ?? kindOf(near.fight), due: near.due, by: near.by, ...(near.by === "broke" ? brokenIn(near.turn, near.down) : {}), turn: near.turn }, ...out(near.fight)] });
-    if (who !== null) blocks.push(...joins(who), { day: who.fight.day, of: [{ ...earns(who), meets: true }, ...(who.fight === from ? [] : out(who.fight))] });
+    if (who !== null) blocks.push(...joins(who), { day: who.fight.day, of: [...(first(who) ? [blow(), earns(who)] : [{ ...earns(who), meets: true as const }]), ...(who.fight === from ? [] : out(who.fight))] });
     if (from !== undefined && ![worst?.fight, near?.fight].includes(from)) blocks.push({ day: from.day, of: out(from) });
     const shown = new Set<Fought | undefined>([worst?.fight, near?.fight, who?.fight, from]);
     if (boss !== null && !shown.has(boss)) { shown.add(boss); blocks.push({ day: boss.day, of: [quick(boss)] }); }
@@ -155,7 +157,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const near = (f: Fought): readonly Scene[] => { const turn = lowestOf(f), kind = worstIn(f); return turn === null || kind === null ? [] : [{ s: "near", day: f.day, kind: f.rank === "fight" ? kind : f.group, foes: turn.foes.length === 0 ? [kind] : f.turns[0]!.foes.map((q) => q[1]), sole: f.rank !== "fight" || f.turns[0]!.foes.length === 1, turn }]; };
   const shown = new Set<Fought>([main]), tell = (f: Fought | null | undefined, of: (f: Fought) => readonly Scene[]): void => { if (f !== null && f !== undefined && !shown.has(f)) { shown.add(f); blocks.push({ day: f.day, of: of(f) }); } };
   // Each other fight has one picture, or the two in which somebody earned their keep: whichever of these says most of it.
-  if (one !== null && mine === null) tell(one.fight, (f) => [{ s: "meets", day: f.day, group: f.group, foes: f.turns[0]?.foes ?? [], kind: kindOf(f), boxes: f.turns[0]?.boxes ?? [] }, { ...earns(one), ...(f.day < main.day ? { small: true } : {}) }]);
+  if (one !== null && mine === null) tell(one.fight, (f) => [first(one) ? blow() : { s: "meets", day: f.day, group: f.group, foes: f.turns[0]?.foes ?? [], kind: kindOf(f), boxes: f.turns[0]?.boxes ?? [] }, { ...earns(one), ...(f.day < main.day ? { small: true } : {}) }]);
   if (worst !== null) tell(worst.fight, () => hit().of);
   tell(fights.filter((f) => f !== one?.fight && f.rank !== "boss" && drama(f) >= 2.2).sort((a, b) => drama(b) - drama(a)).find((f) => f !== main), near);
   if (kind !== null) tell(was, (f) => [{ s: "before", day: f.day, kind, n: f.blood - f.left }]);
