@@ -80,7 +80,7 @@ function Ask({ board }: { board: Hearthstone }) {
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards you do not want</div> : null;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards to swap</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
   if (hold?.picked.length && !sent && asks) return <div className="hs-ask"><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
@@ -117,9 +117,10 @@ function End({ board, l }: { board: Hearthstone; l: Layout }) {
 /** What the large diamond of a side means: what is left of this turn's mana, or what its next turn will bring. */
 export function manaSays(side: Side, who: 'you' | 'foe', now: boolean): string {
   const their = who === 'you' ? 'your' : 'their';
-  if (now) return 'It pays for cards and the hero power. What is left when the turn ends is lost.';
+  const from = `1 for each stone in ${their} hearth, ${side.late_fire ? '' : 'and '}1 for its own fire${side.late_fire ? `, and ${side.late_fire} more in the first turn for going second` : ''}.`;
+  if (now) return `It pays for cards and the hero power. What is left when the turn ends is lost.\n${from}${side.dim_now > 0 ? ' Dimmed stones give none.' : ''}`;
   const but = side.dim_next > 0 ? ' Dimmed stones give none.' : side.next_turn_draw_takes > 0 ? ` The draw takes ${side.next_turn_draw_takes === 1 ? 'one stone' : `${side.next_turn_draw_takes} stones`} back first.` : '';
-  return `1 for each stone in ${their} hearth, and 1 for its own fire.${but}`;
+  return `${from}${but}`;
 }
 
 const isOpen = (v: unknown): boolean => v !== null && typeof v === 'object' && ('unsure' in v || Object.values(v).some(isOpen));
@@ -170,7 +171,8 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
-  const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
+  const turns = (who: 'you' | 'foe') => board.active === who && !mulligan; // while the first hands are chosen it is nobody's turn yet
+  const mana = (who: 'you' | 'foe') => `${who}.${turns(who) ? 'mana' : 'mana_next_turn'}`;
   const row = (who: 'you' | 'foe') => `${board[who].minions.length} of ${board[who].minions_max} minions`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
@@ -188,8 +190,8 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       </Place>
       {(['foe', 'you'] as const).map((who) => <Stones key={who} who={who} side={board[who]} layout={l} />)}
       {(['foe', 'you'] as const).map((who) => (
-        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={board.active === who ? undefined : ''} data-say={manaSays(board[who], who, board.active === who)}
-          aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${board.active === who ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
+        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={turns(who) ? undefined : ''} data-say={manaSays(board[who], who, turns(who))}
+          aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${turns(who) ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
           <Gem kind="mana" of={mana(who)} floats={false} would={who === 'you' ? left : null} />
         </span>
       ))}
