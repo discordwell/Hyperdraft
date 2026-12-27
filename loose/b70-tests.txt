@@ -1,0 +1,4 @@
+FAILED tests/wiki/about/test_about_draft.py::test_when_something_dies - Value...
+4951 tests dealt:
+1 failed, 2475 passed in 161.25s (0:02:41)
+2474 passed, 1 skipped in 292.85s (0:04:52)

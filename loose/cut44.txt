@@ -1,0 +1,12 @@
+build 44 = 044c21fa915e3e158694dd7c8eb572a82b7ac877
+changed on the server: 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats desk mtg phone scp desk clankers phone kindling desk draft phone finance desk minecraft phone hearthstone desk pokemon phone yugioh desk depths phone
+type check: exit 0
+      Tests  1566 passed (1566)
+3145 tests dealt:
+3144 passed, 1 skipped in 150.74s (0:02:30)
+895 passed, 10 skipped in 64.66s (0:01:04)
+matches: 12 of 12, threw: 0, broke: 0
+22:30

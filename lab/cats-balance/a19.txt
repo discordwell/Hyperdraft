@@ -1,0 +1,149 @@
+3600 matches
+
+share won by how it stands before round r: better(>1,~,<-1) score(>3,~,<-3)
+Couch
+  round 3 better 0.61(614) 0.47(464) 0.27(114)  score 0.57(220) 0.53(729) 0.47(243)
+  round 4 better 0.63(678) 0.47(371) 0.17(143)  score 0.63(311) 0.53(604) 0.39(277)
+  round 6 better 0.66(752) 0.39(249) 0.17(191)  score 0.71(425) 0.53(413) 0.30(354)
+  round 8 better 0.67(734) 0.40(192) 0.23(266)  score 0.79(486) 0.51(350) 0.18(356)
+  round 10 better 0.67(751) 0.35(141) 0.26(300)  score 0.88(511) 0.50(277) 0.09(404)
+Naptime
+  round 3 better 0.61(112) 0.53(883) 0.29(225)  score 0.54(450) 0.50(649) 0.30(121)
+  round 4 better 0.61(165) 0.53(784) 0.30(271)  score 0.54(502) 0.49(550) 0.35(168)
+  round 6 better 0.59(253) 0.53(653) 0.34(314)  score 0.62(450) 0.50(444) 0.30(326)
+  round 8 better 0.58(369) 0.53(512) 0.35(339)  score 0.71(446) 0.50(341) 0.26(433)
+  round 10 better 0.57(429) 0.54(438) 0.34(353)  score 0.84(480) 0.50(263) 0.14(477)
+Snack
+  round 3 better 0.71(104) 0.51(780) 0.46(270)  score 0.61(178) 0.52(680) 0.45(296)
+  round 4 better 0.66(138) 0.50(713) 0.47(303)  score 0.62(249) 0.50(582) 0.45(323)
+  round 6 better 0.64(195) 0.49(595) 0.48(364)  score 0.65(350) 0.54(443) 0.35(361)
+  round 8 better 0.64(243) 0.51(469) 0.45(442)  score 0.70(435) 0.51(374) 0.28(345)
+  round 10 better 0.61(316) 0.51(387) 0.45(451)  score 0.84(458) 0.49(309) 0.16(387)
+Shadow
+  round 3 better 0.62(195) 0.47(741) 0.43(224)  score 0.64(215) 0.47(594) 0.42(351)
+  round 4 better 0.57(253) 0.47(637) 0.45(270)  score 0.59(249) 0.49(510) 0.41(401)
+  round 6 better 0.59(329) 0.50(522) 0.36(309)  score 0.68(323) 0.47(435) 0.35(402)
+  round 8 better 0.60(393) 0.49(427) 0.35(340)  score 0.74(293) 0.51(380) 0.32(487)
+  round 10 better 0.58(404) 0.52(374) 0.35(382)  score 0.88(354) 0.47(316) 0.21(490)
+Greg
+  round 3 better 0.58(193) 0.48(820) 0.44(246)  score 0.59(232) 0.49(759) 0.38(268)
+  round 4 better 0.53(226) 0.48(744) 0.45(289)  score 0.62(264) 0.48(635) 0.39(360)
+  round 6 better 0.53(259) 0.49(645) 0.45(355)  score 0.68(362) 0.48(498) 0.32(399)
+  round 8 better 0.53(310) 0.49(507) 0.45(442)  score 0.73(412) 0.48(425) 0.25(422)
+  round 10 better 0.52(358) 0.46(401) 0.47(500)  score 0.85(414) 0.53(351) 0.15(494)
+Denial
+  round 3 better 0.53(182) 0.54(712) 0.39(321)  score 0.61(240) 0.50(719) 0.41(256)
+  round 4 better 0.57(204) 0.52(623) 0.43(388)  score 0.63(277) 0.50(615) 0.40(323)
+  round 6 better 0.57(226) 0.54(508) 0.42(481)  score 0.70(345) 0.49(457) 0.35(413)
+  round 8 better 0.57(288) 0.53(419) 0.44(508)  score 0.71(375) 0.50(436) 0.31(404)
+  round 10 better 0.58(285) 0.52(373) 0.45(557)  score 0.82(445) 0.51(360) 0.14(410)
+
+places led for, couch/sun/bowl: in matches won | lost
+Couch    1-3 79/15/6|67/18/15 4-5 64/26/10|46/23/30 6-8 62/25/13|39/22/38 9-10 55/21/24|35/24/41
+Naptime  1-3 18/70/12|16/66/18 4-5 27/54/18|23/46/31 6-8 24/56/20|20/52/28 9-10 21/46/32|14/51/35
+Snack    1-3 12/10/78|13/11/76 4-5 17/18/65|12/17/71 6-8 28/22/50|18/19/62 9-10 29/22/49|20/23/57
+Shadow   1-3 41/23/36|37/22/41 4-5 31/38/31|28/33/39 6-8 34/32/34|32/24/44 9-10 24/33/43|38/23/39
+Greg     1-3 37/37/27|33/37/31 4-5 27/43/30|23/39/37 6-8 33/37/30|26/34/40 9-10 26/37/37|26/36/38
+Denial   1-3 18/34/49|21/30/50 4-5 22/37/41|17/31/52 6-8 27/30/43|20/31/49 9-10 28/27/45|17/25/58
+
+cat: n, led share, led for c/s/b, trick won led/answering, swing points (better) led | answering, match won if played in the first two rounds of its hand / later
+Couch
+  Duchess      n  885 led 0.59 52/21/27  won 0.76(523)  0.46(362)  swing +1.2 (+0.8) | -2.4 (-0.3)  early 0.53(287) late 0.53(598) chose 0.59
+  Biscuit      n  881 led 0.35 56/28/16  won 0.69(312)  0.25(569)  swing +1.0 (+0.8) | -2.1 (-0.6)  early 0.46(337) late 0.56(544) chose 0.00
+  PrimaDonna   n  864 led 0.80 62/21/17  won 0.81(689)  0.51(175)  swing +0.1 (+0.8) | -2.0 (-0.8)  early 0.55(435) late 0.48(429) chose 0.00
+  Brigadier    n  862 led 0.48 51/33/16  won 0.95(410)  0.45(452)  swing +1.5 (+1.0) | -1.7 (-0.4)  early 0.51(403) late 0.55(459) chose 0.00
+  Inkblot      n  860 led 0.56 47/22/30  won 0.76(481)  0.61(379)  swing +3.2 (+0.0) | +0.2 (-0.8)  early 0.59(246) late 0.52(614) chose 0.68
+  Ottoman      n  859 led 0.40 62/25/13  won 0.67(343)  0.26(516)  swing +0.4 (+2.0) | -2.4 (-0.2)  early 0.47(346) late 0.54(513) chose 0.00
+  Burglar      n  858 led 0.47 46/20/33  won 0.58(401)  0.43(457)  swing +4.4 (+0.6) | -0.7 (+0.1)  early 0.60(213) late 0.51(645) chose 0.46
+  Mittens      n  853 led 0.83 85/6/9    won 0.82(710)  0.46(143)  swing +3.0 (+0.8) | -3.0 (-0.4)  early 0.58(347) late 0.47(506) chose 0.00
+  Crumpet      n  844 led 0.19 55/19/25  won 0.69(157)  0.22(687)  swing -0.3 (+1.0) | -3.1 (+0.8)  early 0.46(388) late 0.57(456) chose 0.00
+  Snuggles     n  837 led 0.25 12/10/78  won 0.57(213)  0.31(624)  swing +1.7 (+0.0) | -0.2 (-0.0)  early 0.56(363) late 0.54(474) chose 0.00
+  Whiskers     n  836 led 0.39 37/25/38  won 0.78(330)  0.61(506)  swing +0.6 (+0.7) | -1.0 (+0.9)  early 0.56(366) late 0.49(470) chose 0.00
+  Bartholomew  n  834 led 0.77 68/21/12  won 0.86(643)  0.50(191)  swing +1.2 (+2.3) | -3.5 (-0.5)  early 0.54(484) late 0.46(350) chose 0.00
+  Toby         n  827 led 0.41 49/38/14  won 0.32(339)  0.21(488)  swing +1.4 (+1.2) | -0.1 (-0.4)  early 0.46(346) late 0.56(481) chose 0.00
+  Pomf         n  820 led 0.52 69/20/11  won 0.78(425)  0.35(395)  swing +3.2 (+1.1) | -1.5 (-0.5)  early 0.53(207) late 0.54(613) chose 0.00
+Naptime
+  Biscuit      n  904 led 0.34 40/36/24  won 0.58(305)  0.20(599)  swing +0.2 (+0.4) | -1.9 (-0.3)  early 0.48(402) late 0.48(502) chose 0.00
+  Marshmallow  n  898 led 0.31 27/45/28  won 0.51(275)  0.25(623)  swing +0.4 (+0.1) | -1.6 (-0.2)  early 0.46(306) late 0.51(592) chose 0.00
+  Cinnamon     n  883 led 0.29 11/17/72  won 0.32(260)  0.23(623)  swing +1.9 (+0.0) | -0.1 (-0.1)  early 0.50(352) late 0.49(531) chose 0.00
+  Toby         n  882 led 0.36 19/46/35  won 0.07(316)  0.38(566)  swing +1.1 (+0.1) | -0.2 (+0.2)  early 0.48(385) late 0.50(497) chose 0.00
+  DrNaptime    n  881 led 0.24 24/26/50  won 0.29(208)  0.25(673)  swing +2.4 (+0.2) | +1.7 (-0.2)  early 0.51(185) late 0.54(696) chose 0.00
+  Delilah      n  877 led 0.60 16/70/14  won 0.59(523)  0.38(354)  swing +0.3 (+0.9) | -4.3 (-0.5)  early 0.49(363) late 0.47(514) chose 0.00
+  Bartholomew  n  872 led 0.73 19/63/18  won 0.82(639)  0.43(233)  swing +1.7 (+0.3) | -3.2 (-0.3)  early 0.50(403) late 0.47(469) chose 0.00
+  LoafingtonII n  871 led 0.51 5/71/24   won 0.21(446)  0.26(425)  swing +1.2 (-0.0) | -1.1 (-0.2)  early 0.51(361) late 0.50(510) chose 0.00
+  Duchess      n  866 led 0.54 39/39/22  won 0.64(469)  0.36(397)  swing +1.6 (-0.1) | -2.3 (-0.7)  early 0.49(326) late 0.47(540) chose 0.47
+  Tabitha      n  860 led 0.78 7/83/10   won 0.61(673)  0.63(187)  swing +4.3 (+0.0) | -1.2 (-0.1)  early 0.51(537) late 0.43(323) chose 0.00
+  Landlord     n  856 led 0.72 21/63/17  won 0.79(617)  0.62(239)  swing +1.5 (+0.1) | -2.2 (-0.1)  early 0.53(406) late 0.45(450) chose 0.00
+  Knives       n  853 led 0.34 17/69/13  won 0.47(292)  0.19(561)  swing +1.2 (+0.1) | -3.9 (-0.6)  early 0.42(313) late 0.53(540) chose 0.00
+  Whiskers     n  849 led 0.37 25/42/33  won 0.78(316)  0.48(533)  swing +0.5 (+0.0) | -0.9 (-0.4)  early 0.45(346) late 0.51(503) chose 0.00
+  Pomf         n  848 led 0.46 27/52/22  won 0.67(386)  0.37(462)  swing +2.1 (+0.2) | -1.2 (-0.2)  early 0.51(195) late 0.48(653) chose 0.00
+Snack
+  Carnage      n  848 led 0.23 38/4/59   won 0.19(198)  0.48(650)  swing -0.4 (-0.1) | -1.2 (+0.1)  early 0.51(355) late 0.53(493) chose 0.00
+  Kevin        n  846 led 0.42 20/61/19  won 0.56(358)  0.24(488)  swing +1.9 (-0.3) | -3.1 (+0.2)  early 0.53(310) late 0.48(536) chose 0.00
+  Toby         n  837 led 0.49 4/11/84   won 0.08(407)  0.23(430)  swing +2.7 (-0.0) | +0.6 (+0.2)  early 0.50(418) late 0.54(419) chose 0.00
+  Pomf         n  833 led 0.47 19/15/67  won 0.70(392)  0.37(441)  swing +3.0 (+0.2) | -0.8 (-0.2)  early 0.48(215) late 0.52(618) chose 0.00
+  Cinnamon     n  832 led 0.50 6/5/89    won 0.30(417)  0.21(415)  swing +2.5 (-0.1) | -0.6 (-0.2)  early 0.51(341) late 0.50(491) chose 0.00
+  MayhemIV     n  828 led 0.77 33/31/36  won 0.72(641)  0.41(187)  swing +3.5 (+1.4) | -2.3 (-0.2)  early 0.55(375) late 0.52(453) chose 0.00
+  Delilah      n  828 led 0.55 15/9/76   won 0.56(459)  0.33(369)  swing -0.2 (+0.1) | -2.3 (-1.2)  early 0.53(381) late 0.50(447) chose 0.00
+  Eduardo      n  826 led 0.44 16/14/71  won 0.89(367)  0.71(459)  swing +1.0 (+0.0) | -1.2 (-0.0)  early 0.49(318) late 0.50(508) chose 0.00
+  Snuggles     n  823 led 0.36 4/11/85   won 0.49(293)  0.23(530)  swing +2.0 (+0.1) | -1.0 (-0.2)  early 0.51(272) late 0.54(551) chose 0.00
+  Eclipse      n  816 led 0.29 14/17/70  won 0.42(234)  0.24(582)  swing +0.1 (-0.2) | -2.0 (-0.6)  early 0.55(323) late 0.47(493) chose 0.00
+  Brigadier    n  814 led 0.56 9/20/71   won 0.95(455)  0.49(359)  swing +2.6 (+0.0) | -1.1 (-0.3)  early 0.51(325) late 0.52(489) chose 0.00
+  Whiskers     n  810 led 0.45 33/22/45  won 0.76(361)  0.48(449)  swing +0.9 (-0.1) | -0.6 (-0.6)  early 0.51(355) late 0.54(455) chose 0.00
+  Dinners      n  800 led 0.58 22/5/73   won 0.71(461)  0.32(339)  swing -0.0 (+0.1) | -2.2 (-0.3)  early 0.50(325) late 0.52(475) chose 0.00
+  Earl         n  799 led 0.48 23/9/68   won 0.65(382)  0.35(417)  swing +0.7 (-0.3) | -3.0 (-0.5)  early 0.50(303) late 0.51(496) chose 0.22
+Shadow
+  Phantom      n 1152 led 0.48 34/31/35  won 0.87(555)  0.21(597)  swing +1.4 (+0.1) | -2.4 (-0.1)  early 0.51(422) late 0.54(730) chose 0.00
+  MayhemIV     n  824 led 0.74 32/47/21  won 0.87(606)  0.43(218)  swing +6.5 (+1.5) | -3.3 (-0.4)  early 0.58(341) late 0.46(483) chose 0.00
+  Kevin        n  823 led 0.46 22/48/30  won 0.45(382)  0.43(441)  swing +4.6 (-0.2) | -2.1 (+0.5)  early 0.50(237) late 0.51(586) chose 0.00
+  Hairball     n  813 led 0.44 24/13/63  won 0.14(359)  0.37(454)  swing +0.2 (-0.3) | -2.7 (-0.2)  early 0.53(312) late 0.44(501) chose 0.00
+  ShadowLoaf   n  808 led 0.26 40/16/44  won 0.49(211)  0.87(597)  swing +0.9 (-0.0) | +0.5 (+0.3)  early 0.46(329) late 0.52(479) chose 0.00
+  Twin         n  806 led 0.49 41/24/35  won 0.60(397)  0.37(409)  swing +0.2 (+0.2) | -3.1 (-0.8)  early 0.46(294) late 0.46(512) chose 0.00
+  Pancake      n  805 led 0.41 34/19/48  won 0.46(332)  0.42(473)  swing +0.4 (-0.2) | -1.9 (-0.6)  early 0.47(364) late 0.51(441) chose 0.35
+  Eduardo      n  801 led 0.44 37/28/34  won 0.91(351)  0.80(450)  swing +1.5 (+0.0) | -0.3 (-0.1)  early 0.44(333) late 0.48(468) chose 0.00
+  Delilah      n  789 led 0.53 42/22/35  won 0.73(415)  0.45(374)  swing +1.2 (+0.6) | -3.1 (-0.7)  early 0.53(370) late 0.40(419) chose 0.00
+  Unobserved   n  788 led 0.45 31/29/40  won 0.81(353)  0.61(435)  swing +1.3 (+0.0) | -1.2 (-0.3)  early 0.50(342) late 0.47(446) chose 0.00
+  Knives       n  788 led 0.32 36/30/34  won 0.59(250)  0.24(538)  swing +0.8 (+0.0) | -1.9 (-0.3)  early 0.41(339) late 0.51(449) chose 0.00
+  Whispertoes  n  786 led 0.59 34/33/33  won 0.93(462)  0.31(324)  swing +1.8 (+0.2) | -2.7 (-0.4)  early 0.47(343) late 0.46(443) chose 0.00
+  Burglar      n  784 led 0.45 30/20/51  won 0.33(349)  0.41(435)  swing +1.8 (-0.1) | -0.4 (-0.3)  early 0.43(277) late 0.49(507) chose 0.34
+  Dinners      n  780 led 0.49 36/8/56   won 0.80(380)  0.32(400)  swing +0.9 (+0.1) | -1.9 (-0.2)  early 0.48(328) late 0.48(452) chose 0.00
+Greg
+  Phantom      n 1120 led 0.72 32/37/31  won 0.74(806)  0.27(314)  swing +0.5 (+0.1) | -2.5 (-0.3)  early 0.48(355) late 0.49(765) chose 0.00
+  Cinnamon     n  904 led 0.55 4/21/75   won 0.46(497)  0.24(407)  swing +2.3 (-0.1) | -0.2 (-0.1)  early 0.44(361) late 0.50(543) chose 0.00
+  Pillow       n  903 led 0.51 25/51/24  won 0.73(457)  0.30(446)  swing +1.2 (+0.2) | -1.3 (-0.0)  early 0.48(342) late 0.49(561) chose 0.00
+  LoafingtonII n  900 led 0.67 12/70/18  won 0.32(602)  0.16(298)  swing +0.7 (-0.0) | -1.8 (-0.3)  early 0.46(375) late 0.48(525) chose 0.00
+  MayhemIV     n  891 led 0.79 48/35/17  won 0.57(707)  0.33(184)  swing +1.6 (+0.7) | -3.5 (-0.4)  early 0.55(374) late 0.44(517) chose 0.00
+  Brigadier    n  888 led 0.64 15/60/25  won 0.98(572)  0.54(316)  swing +2.1 (+0.1) | -1.1 (-0.2)  early 0.50(367) late 0.49(521) chose 0.00
+  Biscuit      n  886 led 0.54 25/50/25  won 0.75(476)  0.25(410)  swing +0.7 (+0.2) | -1.6 (-0.3)  early 0.46(352) late 0.49(534) chose 0.00
+  Knives       n  881 led 0.49 37/37/26  won 0.62(434)  0.19(447)  swing +0.5 (-0.1) | -2.5 (-0.5)  early 0.43(368) late 0.49(513) chose 0.00
+  Tufts        n  878 led 0.38 41/25/34  won 0.58(333)  0.12(545)  swing +0.8 (-0.1) | -1.1 (-0.7)  early 0.52(364) late 0.46(514) chose 0.00
+  Hairball     n  872 led 0.69 22/10/68  won 0.11(602)  0.32(270)  swing -1.3 (-0.4) | -2.6 (-0.3)  early 0.46(385) late 0.48(487) chose 0.00
+  Kevin        n  871 led 0.61 17/49/35  won 0.32(530)  0.44(341)  swing +2.5 (-0.5) | -1.6 (+0.1)  early 0.54(298) late 0.48(573) chose 0.00
+  Crumpet      n  871 led 0.54 47/18/36  won 0.66(472)  0.27(399)  swing -0.8 (+0.5) | -3.0 (+0.2)  early 0.44(333) late 0.47(538) chose 0.00
+  Inkblot      n  865 led 0.81 41/22/38  won 0.66(700)  0.68(165)  swing +2.5 (-0.3) | +0.6 (-0.5)  early 0.48(430) late 0.53(435) chose 0.65
+  GaryJr       n  860 led 0.70 40/34/26  won 0.75(600)  0.33(260)  swing -0.2 (+0.0) | -3.3 (-0.7)  early 0.55(332) late 0.47(528) chose 0.00
+Denial
+  Phantom      n 1105 led 0.57 13/43/44  won 0.88(632)  0.29(473)  swing +1.5 (-0.0) | -1.7 (-0.2)  early 0.49(383) late 0.55(722) chose 0.00
+  Hairball     n  865 led 0.49 11/8/81   won 0.33(426)  0.48(439)  swing -0.6 (-0.3) | -2.4 (-0.5)  early 0.51(363) late 0.50(502) chose 0.00
+  ShadowLoaf   n  865 led 0.23 29/19/52  won 0.46(199)  0.80(666)  swing +0.4 (-0.2) | -0.2 (+0.4)  early 0.51(326) late 0.49(539) chose 0.00
+  Whispertoes  n  860 led 0.58 20/37/43  won 0.84(495)  0.31(365)  swing +1.5 (+0.1) | -2.6 (-1.2)  early 0.48(347) late 0.50(513) chose 0.00
+  Inkblot      n  859 led 0.48 22/19/59  won 0.51(413)  0.51(446)  swing +2.5 (-0.6) | -0.2 (-1.0)  early 0.52(356) late 0.51(503) chose 0.50
+  MayhemIV     n  855 led 0.75 32/35/33  won 0.78(637)  0.33(218)  swing +3.8 (+1.7) | -2.0 (-0.5)  early 0.53(398) late 0.52(457) chose 0.00
+  Stranger     n  854 led 0.35 33/17/50  won 0.35(298)  0.45(556)  swing -0.5 (+0.3) | -1.8 (-0.4)  early 0.51(343) late 0.48(511) chose 0.00
+  DrNaptime    n  851 led 0.26 8/35/57   won 0.24(224)  0.16(627)  swing +2.0 (-0.2) | -0.2 (-0.2)  early 0.48(312) late 0.51(539) chose 0.00
+  Dinners      n  850 led 0.46 20/28/52  won 0.66(387)  0.37(463)  swing +1.5 (-0.1) | -2.1 (-0.5)  early 0.47(274) late 0.51(576) chose 0.00
+  Eclipse      n  847 led 0.38 27/35/38  won 0.42(321)  0.22(526)  swing +0.7 (-0.2) | -1.6 (-1.0)  early 0.50(320) late 0.47(527) chose 0.00
+  Kevin        n  844 led 0.45 28/39/33  won 0.58(381)  0.34(463)  swing +1.1 (-0.2) | -1.0 (+0.0)  early 0.50(297) late 0.47(547) chose 0.00
+  Landlord     n  843 led 0.69 17/40/43  won 0.85(581)  0.73(262)  swing +1.8 (+0.0) | -1.6 (-0.5)  early 0.54(531) late 0.49(312) chose 0.00
+  Earl         n  832 led 0.49 31/22/47  won 0.68(406)  0.37(426)  swing +0.7 (-0.1) | -1.8 (-0.8)  early 0.44(302) late 0.52(530) chose 0.19
+  Snuggles     n  820 led 0.32 3/34/63   won 0.42(260)  0.23(560)  swing +1.4 (-0.1) | -0.8 (-0.2)  early 0.48(308) late 0.49(512) chose 0.00
+
+was sick at the start of some round: share won | never
+Couch    0.33(152) 0.55(1040)  sick against Naptime 0.02 Snack 0.11 Shadow 0.23 Greg 0.13 Denial 0.14
+Naptime  0.54(426) 0.47(794)  sick against Couch 0.08 Snack 0.38 Shadow 0.43 Greg 0.50 Denial 0.36
+Snack    0.12(61) 0.54(1093)  sick against Couch 0.00 Naptime 0.01 Shadow 0.09 Greg 0.10 Denial 0.07
+Shadow   0.30(190) 0.52(970)  sick against Couch 0.06 Naptime 0.05 Snack 0.22 Greg 0.21 Denial 0.28
+Greg     0.34(246) 0.52(1013)  sick against Couch 0.07 Naptime 0.04 Snack 0.22 Shadow 0.35 Denial 0.30
+Denial   0.44(263) 0.52(952)  sick against Couch 0.03 Naptime 0.07 Snack 0.26 Shadow 0.41 Greg 0.31
+
+could take the trick and could lose it, and lost it on purpose: {'all': '0.42 of 10448', 'bowl': '0.48 of 4034', 'x': '0.41 of 9638', 'couch': '0.43 of 3174', 'full bowl': '0.62 of 810', 'sun': '0.34 of 3240'}

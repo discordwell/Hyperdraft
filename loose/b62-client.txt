@@ -1,0 +1,7 @@
+on machine 4 (0 is this one), where the line is shortest
+type check: exit 0
+ Test Files  218 passed (218)
+      Tests  2061 passed (2061)
+   Duration  284.88s (transform 37.48s, setup 52.03s, collect 81.25s, tests 702.57s, environment 114.45s, prepare 34.86s)
+tests: exit 0
+whole output: /tmp/client-tests-MkNtzU

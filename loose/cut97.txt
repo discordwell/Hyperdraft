@@ -1,0 +1,15 @@
+build 97 = be615b65eeaed24c09a2293474f6601c917b32a2
+changed on the server: src/ai/yugioh/bot.py src/engine/yugioh_core.py src/table/games/yugioh.py src/wiki/depths.py src/wiki/looks/depths.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats phone hearthstone desk pokemon phone mtg desk yugioh phone depths desk scp phone clankers desk kindling phone finance desk minecraft phone draft desk
+type check: exit 0
+      Tests  2816 passed (2816)
+FAILED tests/wiki/about/test_about_yugioh.py::test_man_eater_bug - AssertionE...
+5539 tests dealt:
+1 failed, 2768 passed, 1 skipped in 331.56s (0:05:31)
+2769 passed in 337.07s (0:05:37)
+FAILED tests/wiki/about/test_about_yugioh.py::test_man_eater_bug - AssertionE...
+1547 passed, 71 skipped in 384.85s (0:06:24)
+matches: 12 of 12, threw: 0, broke: 0
+01:54

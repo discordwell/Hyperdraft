@@ -1,0 +1,12 @@
+scp desk: "moves": 20, "over": null, "pressed": 58, "previews": 9, "preview_ms": { "median": 95, "worst": 155 }, "wrong": { "off the side: 22 .t-pile 1715..1945": 1, "off the side: 0 .t-pile 1972..2202": 1, "off the side: 2424 .t-pile 2998..3158": 1, "off the side: 00 .t-pile 2998..3173": 1, "off the side: 0 .t-pile 1549..1779": 3, "off the side: 2424 .t-pile 2575..2734": 1, "off the side: 00 .t-pile 2575..2749": 3, "off the side: 21 .t-pile 1696..1923": 1, "off the side: 0 .t-pile 1950..2177": 1, "off the side: 2323 .t-pile 2963..3121": 1, "off the side: 00 .t-pile 2963..3136": 1, "off the side: 2323 .
+mtg phone: "moves": 20, "over": null, "pressed": 34, "previews": 20, "preview_ms": { "median": 139, "worst": 564 }, "wrong": {}}
+hearthstone phone: "moves": 22, "over": null, "pressed": 80, "previews": 35, "preview_ms": { "median": 79, "worst": 102 }, "wrong": {}}
+pokemon phone: "moves": 22, "over": null, "pressed": 36, "previews": 26, "preview_ms": { "median": 90, "worst": 134 }, "wrong": {}}
+finance phone: "moves": 20, "over": null, "pressed": 38, "previews": 22, "preview_ms": { "median": 100, "worst": 186 }, "wrong": {}}
+cats desk: "moves": 11, "over": { "won": false, "cause": "31 points to 10", "turns": 10, "broke": false }, "pressed": 28, "previews": 14, "preview_ms": { "median": 129, "worst": 191 }, "wrong": {}}
+draft phone: "moves": 20, "over": null, "pressed": 27, "previews": 27, "preview_ms": { "median": 76, "worst": 94 }, "wrong": {}}
+clankers desk: "moves": 20, "over": null, "pressed": 60, "previews": 15, "preview_ms": { "median": 88, "worst": 119 }, "wrong": {}}
+yugioh desk: "moves": 22, "over": null, "pressed": 43, "previews": 24, "preview_ms": { "median": 77, "worst": 94 }, "wrong": {}}
+depths desk: "moves": 19, "over": { "won": false, "cause": "The Flagship was sunk by Black Sea Doctrine", "turns": 8, "broke": false }, "pressed": 28, "previews": 27, "preview_ms": { "median": 79, "worst": 269 }, "wrong": {}}
+kindling phone: "moves": 18, "over": null, "pressed": 46, "previews": 30, "preview_ms": { "median": 92, "worst": 148 }, "wrong": {}}
+minecraft desk: "moves": 14, "over": null, "pressed": 32, "previews": 24, "preview_ms": { "median": 81, "worst": 119 }, "wrong": {}}

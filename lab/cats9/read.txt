@@ -1,0 +1,244 @@
+The Magnificent Bartholomew
+    {rosette}When he wins, {friend}the next cat of your deck comes to lie down beside him.
+    {rosette}When he wins, {friend:theirs}the next cat of their deck comes to lie down beside him.
+The Brigadier
+    {hushed}The other cat's power does nothing in this trick.
+    =
+The Landlord
+    {sofa:theirs}For each cat on their couch {plate:+1 each}you get 1 point.
+    {sofa}For each cat on your couch {plate:+1 each}they get 1 point.
+Mister Whiskers
+    {rosette}When he wins, {signpost}you pick the place.
+    {rosette}When he wins, {signpost:theirs}they pick the place.
+The Prima Donna
+    {rosette}When she wins, {arrow}you lead the next round too.
+    {rosette}When she wins, {arrow:theirs}they lead the next round too.
+Duchess Velvet
+    {rosette}When she wins, you may move {head}one of your cats {signpost}to another place.
+    {rosette}When she wins, they may move {head:theirs}one of their cats {signpost:theirs}to another place.
+Mittens McSophisticated
+    {sofa}While she is on the couch, {plate:2 each}every cat on it is worth 2 points.
+    {sofa:theirs}While she is on their couch, {plate:2 each}every cat on it is worth 2 points.
+Crumpet
+    {sofa:to}Win or lose, she sits on your couch.
+    {sofa:to theirs}Win or lose, she sits on their couch.
+Lord Tufts
+    {torn}When he loses, {plate:+4}you get 4 points.
+    {torn}When he loses, {plate:+4}they get 4 points.
+Tabitha
+    {plate:+5}5 points to the house she lies in.
+    =
+Empress Pomf
+    {rosette}When she wins, {plate:+1 each}1 point for each cat already lying there.
+    =
+Sergeant Snuggles
+    {room:+2}The bowl he eats at holds 2 more.
+    =
+Biscuit
+    {nap}When he lies down, {gift:+3}your next cat is 3 better.
+    {nap}When he lies down, {gift:+3}their next cat is 3 better.
+Ottoman
+    {sofa}On the couch {brass:+3}he makes your cats 3 better, not 1.
+    {sofa:theirs}On their couch {brass:+3}he makes their cats 3 better, not 1.
+Pillow Princess
+    {behind}While you are behind, {brass:+4}she is 4 better.
+    {behind:theirs}While they are behind, {brass:+4}she is 4 better.
+Sir Reginald Loafington II
+    {sun}In his sunbeam, {head:4}once 4 cats lie there, {plate:3 each}each is worth 3.
+    =
+Cinnamon Bun
+    {dish}At the bowl {plate:5}he is worth 5, sick or not.
+    =
+Doctor Naptime
+    {nap}When he lies down, everyone at {dish}your bowl goes {sun:to}to the sunbeam.
+    {nap}When he lies down, everyone at {dish:theirs}their bowl goes {sun:to theirs}to the sunbeam.
+Marshmallow
+    {brass:+2 each}2 better for each of your cats already lying there.
+    {brass:+2 each}2 better for each of their cats already lying there.
+Toby the Tubster
+    {head:2}Counts as two cats.
+    =
+Maximum Carnage
+    {nap}When he lands {sofa}on a couch, {off:all}everyone else runs off it.
+    =
+The Yowling Stranger
+    {quilt}The cats of your hand are {brass:-3}3 worse while he is in your house.
+    {quilt:theirs}The cats of their hand are {brass:-3}3 worse while he is in their house.
+Eclipse
+    {sun}The sunbeam she lies in is worth {plate:-1 each}1 less a cat.
+    =
+Loud Kevin
+    {nap}When he lies down, {on}the others there run on to the next place.
+    =
+The Bedraggled Earl
+    {rosette}When he wins, you may send both cats to eat {dish:to theirs}at their bowl.
+    {rosette}When he wins, they may send both cats to eat {dish:to}at your bowl.
+One-Tooth Eduardo
+    {brass:±3}When it is close, 3 apart or less, {rosette}he wins.
+    =
+Princess Mayhem the Fourth
+    {rosette}When she wins, {swap}first trade every cat at that place with theirs.
+    {rosette}When she wins, {swap}they first trade every cat at that place with yours.
+Hairball
+    {room:-2}The bowl it lies at holds 2 fewer.
+    =
+The Alley Phantom
+    {torn}When she loses, {quilt:to}she comes back to your hand.
+    {torn}When she loses, {quilt:to theirs}she comes back to their hand.
+Gary Junior
+    {peek}While he is in your house, you see their hand.
+    {peek:quilt}While he is in their house, they see your hand.
+The Unobserved
+    {arrow}When she leads, {secret}the place is a secret too.
+    =
+Madam Inkblot
+    {rosette}When she wins, {off}you may send one of your cats away {plate:+4}for 4 points.
+    {rosette}When she wins, {off:theirs}they may send one of their cats away {plate:+4}for 4 points.
+The Penumbra Twin
+    {sofa:also}Counts on your couch as well, wherever she lies.
+    {sofa:also theirs}Counts on their couch as well, wherever she lies.
+Knives
+    {torn}When she loses, {off:theirs}the cat that beat her runs off.
+    {torn}When she loses, {off}your cat that beat her runs off.
+Two Dinners
+    {both}Eats at both houses: counts at that place on both sides.
+    =
+Midnight Pancake
+    {rosette}When she wins, you may wake {head}one of your cats: {quilt:to}it goes to your hand.
+    {rosette}When she wins, they may wake {head:theirs}one of their cats: {quilt:to theirs}it goes to their hand.
+Jealous Delilah
+    {sofa:theirs none}While she is in your house, their couch helps nobody.
+    {sofa:none}While she is in their house, your couch helps nobody.
+The Cat Burglar
+    {rosette}When she wins, {steal}take one cat from their house.
+    {rosette}When she wins, {steal:theirs}they take one cat from your house.
+Whispertoes
+    {arrow}When she leads, {brass:11}she is 11.
+    =
+The Shadow Loaf
+    {brass:8+ theirs}Against a cat of 8 or better {rosette}she wins.
+    {brass:8+}Against your cat of 8 or better {rosette}she wins.
+basket | Your basket | These two stay in the basket.
+basket | Your basket | These three stay in the basket.
+basket | Cats still to come: 5 | They come to your hand after round 5. Two stay in the basket.
+basket | Cats still to come: 5 | They come to your hand after round 5. Three stay in the basket.
+basket | Your basket | These three stay in the basket, unless The Magnificent Bartholomew brings one.
+bowl | −4 points | 4 eat here, and it holds 2: all are sick, and each costs 1 point.
+bowl | −5 points | 5 eat here, and it holds 4: all are sick, and each costs 1 point.
+bowl | −7 points | 7 eat here, and it holds 4: all are sick, and each costs 1 point.
+bowl | −9 points | 9 eat here, and it holds 4: all are sick, and each costs 1 point.
+bowl | −6 points | 6 eat here, and it holds 4: all are sick, and each costs 1 point.
+bowl | −7 points | 7 eat here, and it holds 6: all are sick, and each costs 1 point.
+bowl | −8 points | 8 eat here, and it holds 6: all are sick, and each costs 1 point.
+bowl | −3 points | 3 eat here, and it holds 2: all are sick, and each costs 1 point.
+bowl | −5 points | 5 eat here, and it holds 2: all are sick, and each costs 1 point.
+bowl | −6 points | 6 eat here, and it holds 2: all are sick, and each costs 1 point.
+bowl | −8 points | 8 eat here, and it holds 2: all are sick, and each costs 1 point.
+bowl | −8 points | 8 eat here, and it holds 4: all are sick, and each costs 1 point.
+bowl | 0 points | 3 points for each cat. It holds 4: with more, all are sick, and each costs 1 point.
+bowl | 0 points | 3 points for each cat. It holds 7: with more, all are sick, and each costs 1 point.
+bowl | 9 points | 3 points for each cat. It holds 6: with more, all are sick, and each costs 1 point.
+bowl | 6 points | 3 points for each cat. It holds 2: with more, all are sick, and each costs 1 point.
+bowl | 12 points | 3 points for each cat. It holds 9: with more, all are sick, and each costs 1 point.
+bowl | −5 points | 5 eat here, and it holds 4: all are sick, and each costs 1 point. Two Dinners counts here too.
+bowl | −8 points | 8 eat here, and it holds 4: all are sick, and each costs 1 point. Two Dinners counts here too.
+bowl | −4 points | 4 eat here, and it holds 2: all are sick, and each costs 1 point. Two Dinners counts here too.
+bowl | −6 points | 6 eat here, and it holds 4: all are sick, and each costs 1 point. Two Dinners counts here too.
+bowl | −7 points | 7 eat here, and it holds 4: all are sick, and each costs 1 point. Toby the Tubster counts as two.
+bowl | −5 points | 5 eat here, and it holds 4: all are sick, and each costs 1 point. Toby the Tubster counts as two.
+bowl | −6 points | 6 eat here, and it holds 4: all are sick, and each costs 1 point. Toby the Tubster counts as two.
+bowl | −9 points | 9 eat here, and it holds 4: all are sick, and each costs 1 point. Toby the Tubster counts as two.
+bowl | 1 point | 5 eat here, and it holds 4: all are sick, and each costs 1 point. Cinnamon Bun is worth 5, sick or not.
+bowl | 12 points | 3 points for each cat. It holds 7: with more, all are sick, and each costs 1 point. Two Dinners counts here too.
+bowl | 3 points | 3 points for each cat. It holds 4: with more, all are sick, and each costs 1 point. Two Dinners counts here too.
+bowl | 12 points | 3 points for each cat. It holds 7: with more, all are sick, and each costs 1 point. Toby the Tubster counts as two.
+bowl | 12 points | 3 points for each cat. It holds 4: with more, all are sick, and each costs 1 point. Toby the Tubster counts as two.
+bowl | 12 points | 3 points for each cat. It holds 6: with more, all are sick, and each costs 1 point. Toby the Tubster counts as two.
+bowl | 14 points | 3 points for each cat. It holds 4: with more, all are sick, and each costs 1 point. Cinnamon Bun is worth 5, sick or not.
+bowl | 5 points | 3 points for each cat. It holds 7: with more, all are sick, and each costs 1 point. Cinnamon Bun is worth 5, sick or not.
+bowl | 12 points | 3 points for each cat. It holds 4: with more, all are sick, and each costs 1 point. Toby the Tubster counts as two. Two Dinners counts here too.
+bowl | 18 points | 3 points for each cat. It holds 6: with more, all are sick, and each costs 1 point. Toby the Tubster counts as two. Two Dinners counts here too.
+bowl | 11 points | 3 points for each cat. It holds 4: with more, all are sick, and each costs 1 point. Cinnamon Bun is worth 5, sick or not. Two Dinners counts here too.
+clock | Round 10 of 10 | The match is over.
+clock | Round 10 of 10 | This is the last round.
+clock | Round 9 of 10 | One more round after this one.
+clock | Round 4 of 10 | Six more rounds after this one.
+clock | Round 8 of 10 | Two more rounds after this one.
+clock | Round 1 of 10 | Nine more rounds after this one.
+clock | Round 5 of 10 | Five more rounds after this one.
+clock | Round 6 of 10 | Four more rounds after this one.
+clock | Round 2 of 10 | Eight more rounds after this one.
+clock | Round 3 of 10 | Seven more rounds after this one.
+clock | Round 7 of 10 | Three more rounds after this one.
+couch | 0 | Each cat on it makes your cats 1 better in a trick.
+couch | 0 | Each cat on it makes your cats 2 better in a trick.
+couch | 0 | Each cat on it makes their cats 1 better in a trick.
+couch | 0 | Each cat on it makes their cats 2 better in a trick.
+couch | 0 | It helps nobody while Jealous Delilah lies in your house.
+couch | 0 | It helps nobody while Jealous Delilah lies in their house.
+couch | +6 | Each cat on it makes your cats 2 better in a trick, Ottoman 4.
+couch | +6 | Each cat on it makes their cats 2 better in a trick, Ottoman 4.
+couch | +4 | Each cat on it makes your cats 1 better in a trick. Two Dinners counts here too.
+couch | +4 | Each cat on it makes their cats 1 better in a trick. Two Dinners counts here too.
+couch | +4 | Each cat on it makes your cats 1 better in a trick. Toby the Tubster counts as two.
+couch | +18, 18 points | Each cat on it makes your cats 2 better in a trick. Each is worth 2 points as well.
+couch | +4 | Each cat on it makes your cats 2 better in a trick. Toby the Tubster counts as two.
+couch | +4 | Each cat on it makes their cats 1 better in a trick. Toby the Tubster counts as two.
+couch | +18, 18 points | Each cat on it makes their cats 2 better in a trick. Each is worth 2 points as well.
+couch | +4 | Each cat on it makes their cats 2 better in a trick. Toby the Tubster counts as two.
+couch | +8 | Each cat on it makes your cats 2 better in a trick. The Penumbra Twin counts as two.
+couch | +6 | Each cat on it makes your cats 1 better in a trick. The Penumbra Twin counts as two.
+couch | +8 | Each cat on it makes their cats 2 better in a trick. The Penumbra Twin counts as two.
+couch | +6 | Each cat on it makes their cats 1 better in a trick. The Penumbra Twin counts as two.
+couch | +3 | Each cat on it makes your cats 1 better in a trick. The Penumbra Twin counts here too.
+couch | +2 | Each cat on it makes your cats 2 better in a trick. The Penumbra Twin counts here too.
+couch | 0 | It helps nobody while Jealous Delilah lies in your house. Two Dinners counts here too.
+couch | +3 | Each cat on it makes their cats 1 better in a trick. The Penumbra Twin counts here too.
+couch | +2 | Each cat on it makes their cats 2 better in a trick. The Penumbra Twin counts here too.
+couch | 0 | It helps nobody while Jealous Delilah lies in their house. Two Dinners counts here too.
+couch | 0 | It helps nobody while Jealous Delilah lies in your house. Toby the Tubster counts as two.
+couch | 0 | It helps nobody while Jealous Delilah lies in their house. Toby the Tubster counts as two.
+couch | 0 | It helps nobody while Jealous Delilah lies in your house. The Penumbra Twin counts as two.
+couch | 0 | It helps nobody while Jealous Delilah lies in their house. The Penumbra Twin counts as two.
+couch | 0 | It helps nobody while Jealous Delilah lies in your house. The Penumbra Twin counts here too.
+couch | 0 | It helps nobody while Jealous Delilah lies in their house. The Penumbra Twin counts here too.
+couch | +22, 20 points | Each cat on it makes your cats 2 better in a trick, Ottoman 4. Each is worth 2 points as well.
+couch | +22, 20 points | Each cat on it makes their cats 2 better in a trick, Ottoman 4. Each is worth 2 points as well.
+couch | +14 | Each cat on it makes your cats 2 better in a trick, Ottoman 4. The Penumbra Twin counts here too.
+couch | +14 | Each cat on it makes their cats 2 better in a trick, Ottoman 4. The Penumbra Twin counts here too.
+couch | +7 | Each cat on it makes your cats 1 better in a trick. Toby the Tubster counts as two. Two Dinners counts here too.
+couch | +7 | Each cat on it makes their cats 1 better in a trick. Toby the Tubster counts as two. Two Dinners counts here too.
+couch | +8 | Each cat on it makes your cats 1 better in a trick. The Penumbra Twin counts as two. Two Dinners counts here too.
+couch | +8 | Each cat on it makes their cats 1 better in a trick. The Penumbra Twin counts as two. Two Dinners counts here too.
+couch | +2 | Each cat on it makes your cats 1 better in a trick. The Penumbra Twin counts here too. Two Dinners counts here too.
+couch | +18 | Each cat on it makes your cats 2 better in a trick. The Penumbra Twin counts as two. Toby the Tubster counts as two.
+couch | +2 | Each cat on it makes their cats 1 better in a trick. The Penumbra Twin counts here too. Two Dinners counts here too.
+couch | +18 | Each cat on it makes their cats 2 better in a trick. The Penumbra Twin counts as two. Toby the Tubster counts as two.
+couch | 0 | It helps nobody while Jealous Delilah lies in your house. Toby the Tubster counts as two. Two Dinners counts here too.
+couch | +6 | Each cat on it makes your cats 2 better in a trick. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+couch | +5 | Each cat on it makes your cats 1 better in a trick. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+couch | 0 | It helps nobody while Jealous Delilah lies in their house. Toby the Tubster counts as two. Two Dinners counts here too.
+couch | +6 | Each cat on it makes their cats 2 better in a trick. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+couch | +5 | Each cat on it makes their cats 1 better in a trick. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+couch | +5 | Each cat on it makes your cats 1 better in a trick. The Penumbra Twin counts as two. The Penumbra Twin counts here too.
+couch | +5 | Each cat on it makes their cats 1 better in a trick. The Penumbra Twin counts as two. The Penumbra Twin counts here too.
+couch | +20, 18 points | Each cat on it makes your cats 2 better in a trick, Ottoman 4. Each is worth 2 points as well. The Penumbra Twin counts here too.
+couch | +20, 18 points | Each cat on it makes their cats 2 better in a trick, Ottoman 4. Each is worth 2 points as well. The Penumbra Twin counts here too.
+couch | +8 | Each cat on it makes your cats 1 better in a trick. Toby the Tubster counts as two. The Penumbra Twin counts here too. Two Dinners counts here too.
+couch | +8 | Each cat on it makes their cats 1 better in a trick. Toby the Tubster counts as two. The Penumbra Twin counts here too. Two Dinners counts here too.
+couch | +20 | Each cat on it makes your cats 2 better in a trick. The Penumbra Twin counts as two. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+couch | +20 | Each cat on it makes their cats 2 better in a trick. The Penumbra Twin counts as two. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+couch | +24, 24 points | Each cat on it makes your cats 2 better in a trick. Each is worth 2 points as well. The Penumbra Twin counts as two. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+couch | +24, 24 points | Each cat on it makes their cats 2 better in a trick. Each is worth 2 points as well. The Penumbra Twin counts as two. Toby the Tubster counts as two. The Penumbra Twin counts here too.
+sunbeam | 0 points | 1 point for each cat in it.
+sunbeam | 0 points | 2 points for each cat in it.
+sunbeam | 0 points | 0 points for each cat in it.
+sunbeam | 12 points | 3 points for each cat in it.
+sunbeam | 3 points | 1 point for each cat in it. Two Dinners counts here too.
+sunbeam | 6 points | 2 points for each cat in it. Two Dinners counts here too.
+sunbeam | 0 points | 0 points for each cat in it. Two Dinners counts here too.
+sunbeam | 15 points | 3 points for each cat in it. Two Dinners counts here too.
+sunbeam | 3 points | 1 point for each cat in it. Toby the Tubster counts as two.
+sunbeam | 18 points | 3 points for each cat in it. Toby the Tubster counts as two.
+sunbeam | 8 points | 2 points for each cat in it. Toby the Tubster counts as two.
+sunbeam | 8 points | 2 points for each cat in it. Toby the Tubster counts as two. Two Dinners counts here too.

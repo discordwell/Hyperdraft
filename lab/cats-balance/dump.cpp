@@ -1,0 +1,5 @@
+#include "lab.h"
+int main(int c,char**v){int N=atoi(v[1]);O.mayhemSwap=1;const char*ph[]={"lead","answer","place","choose","over"};
+ for(int i=0;i<N;i++){Rng r(900000+i);Game g;memset(&g,0,sizeof g);for(int p=0;p<2;p++){g.head[p]=1+r.below(6);g.n[p]=14;int o[NJ],n=0;for(int j=1;j<NJ;j++)o[n++]=j;for(int k=0;k<14;k++){swap(o[k],o[k+r.below(n-k)]);g.c[p*16+k]=SP[o[k]];}}
+  St s=start(g,r,i&1);printf("G %d %d %d",g.head[0],g.head[1],i&1);for(int p=0;p<2;p++)for(int k=0;k<14;k++)printf(" %d",g.c[p*16+k].job);puts("");for(int p=0;p<2;p++){printf("H");for(int k=0;k<5;k++)printf(" %d",s.hand[p][k]);for(int k=s.nl[p]-1;k>=0;k--)printf(" %d",s.lib[p][k]);puts("");}
+  while(s.phase!=OVER){int m[256];int n=moves(s,m);int x=m[r.below(n)];apply(s,x);printf("M %d %d %s %d %d %d %d %d %d",x==PASS?-1:x,n,ph[s.phase],s.round,s.leader,score(s,0),score(s,1),s.nxt[0],s.nxt[1]);printf(" %u %u",s.seen[0],s.seen[1]);for(int p=0;p<2;p++)for(int q=0;q<3;q++){printf(" |");vector<int>z(s.pl[p][q],s.pl[p][q]+s.np[p][q]);sort(z.begin(),z.end());for(int a:z)printf(" %d",a);}puts("");}}}

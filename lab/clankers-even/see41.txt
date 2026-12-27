@@ -1,0 +1,149 @@
+   bul Put Riot Baton back under the deck
+   bul Put Vault Chassis back under the deck
+   bul Put Sentinel Crane back under the deck
+   bul Put Riot Mortar back under the deck
+   bul Put Vault Bracer back under the deck
+   bul Keep the rest and draw 5
+   mir Put Skitterswarm back under the deck
+   mir Put Crowd Marcher back under the deck
+   mir Put Whirring Initiate back under the deck
+   mir Keep the rest and draw 3
+
+== turn 1 bulwark: bulwark 40 []  | mirth 40 [] 
+   bul Build Embankment for 1
+   bul Weld Riot Baton on Embankment for 1
+   bul End the turn   >> workshop  -1 BULWARK-9
+
+== turn 2 mirth: mirth 39 []  | bulwark 40 [Embankment+Riot Baton 3/8] 
+   mir Set up Mass-Production Line for 2
+   mir Build Sparkbot for 1
+   mir End the turn
+
+== turn 3 bulwark: bulwark 40 [Embankment+Riot Baton 3/8]  | mirth 39 [Tinkerling 1/1, Sparkbot 1/2] ['Mass-Production Line']
+   bul Set up Workshop Sprinkler for 3
+   bul End the turn   >> workshop  -1 BULWARK-9
+
+== turn 4 mirth: mirth 38 [Tinkerling 1/1, Sparkbot 1/2, Tinkerling 1/1] ['Mass-Production Line'] | bulwark 40 [Embankment+Riot Baton 3/8] ['Workshop Sprinkler']
+   mir Build Joybuzzer alone for 2
+   mir Send Joybuzzer to attack
+   mir Attack with Joybuzzer   >> breaks c68
+   mir Set up Mass-Production Line for 2
+   mir Mass-Production Line: the new Tinkerling gets Joybuzzer from the yard
+   mir End the turn
+
+== turn 5 bulwark: bulwark 40 [Embankment+Riot Baton 3/8] ['Workshop Sprinkler 1'] | mirth 38 [Tinkerling 1/1, Sparkbot 1/2, Tinkerling 1/1, Tinkerling 1/1, Tinkerling+Joybuzzer 3/2] ['Mass-Production Line', 'Mass-Production Line']
+   bul Build Mortar Lieutenant for 4
+   bul Mortar Lieutenant: Exhaust it: it hits a robot of theirs with all its power, and nothing hits back: their Sparkbot   >> breaks c42
+   bul End the turn   >> workshop  -1 BULWARK-9
+
+== turn 6 mirth: mirth 37 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling+Joybuzzer 3/2, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment+Riot Baton 3/8, Mortar Lieutenant 3/7 x] ['Workshop Sprinkler 1']
+   mir Build Affection-Bot for 2
+   mir Build Affection-Bot for 2
+   mir Send Tinkerling 1 to attack
+   mir Attack with Tinkerling 1   >> breaks c81
+   mir Joybuzzer climbs down from Tinkerling 3
+   mir End the turn
+
+== turn 7 bulwark: bulwark 40 [Embankment+Riot Baton 3/8, Mortar Lieutenant 3/7] ['Workshop Sprinkler 2'] | mirth 37 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot 1/4, Affection-Bot 1/4, Joybuzzer 2/1] ['Mass-Production Line', 'Mass-Production Line']
+   bul Set up Workshop Sprinkler for 3
+   bul Send Mortar Lieutenant to attack
+   bul Attack with Mortar Lieutenant
+   mir Block nothing   >> workshop  -3 Mortar Lieutenant
+   bul Set up Containment Baffle for 2
+   bul End the turn   >> workshop  -1 BULWARK-9
+
+== turn 8 mirth: mirth 33 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot 1/4, Affection-Bot 1/4, Joybuzzer 2/1, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment+Riot Baton 3/8, Mortar Lieutenant 3/7 x] ['Workshop Sprinkler 2', 'Workshop Sprinkler', 'Containment Baffle']
+   mir Send Joybuzzer to attack
+   mir Attack with Joybuzzer   >> breaks c68
+   mir Build Quickforge Drudge for 3
+   mir Build Sparkbot for 1
+   mir Weld Joybuzzer from the yard on Tinkerling 1 for 1
+   mir End the turn
+
+== turn 9 bulwark: bulwark 40 [Embankment+Riot Baton 3/8, Mortar Lieutenant 3/7] ['Workshop Sprinkler 3', 'Workshop Sprinkler 1', 'Containment Baffle'] | mirth 33 [Tinkerling+Joybuzzer 3/2, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot 1/4, Affection-Bot 1/4, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Quickforge Drudge 2/5, Sparkbot 1/2] ['Mass-Production Line', 'Mass-Production Line']
+   bul Send Mortar Lieutenant to attack
+   bul Attack with Mortar Lieutenant
+   mir Block nothing   >> workshop  -3 Mortar Lieutenant
+   bul Run Containment Recall on their Quickforge Drudge for 3
+   bul Build Bastion Frame for 3
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+
+== turn 10 mirth: mirth 28 [Tinkerling+Joybuzzer 3/2, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot 1/4, Affection-Bot 1/4, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Sparkbot 1/2, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment+Riot Baton 3/8, Mortar Lieutenant 3/7 x, Bastion Frame 1/9] ['Workshop Sprinkler 3', 'Workshop Sprinkler 1', 'Containment Baffle']
+   mir Weld Tickle-Saw on Affection-Bot 1 for 2
+   mir Build Whirring Initiate for 1
+   mir Build Quickforge Drudge for 3
+   mir Joybuzzer climbs down from Tinkerling 1
+   mir Send Joybuzzer to attack
+   mir Attack with Joybuzzer   >> breaks c68; dry c40
+   mir End the turn
+
+== turn 11 bulwark: bulwark 40 [Embankment+Riot Baton 3/8, Mortar Lieutenant 3/7, Bastion Frame 1/9] ['Workshop Sprinkler 2', 'Containment Baffle'] | mirth 28 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot+Tickle-Saw 4/5, Affection-Bot 1/4, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Sparkbot 1/2, Tinkerling 1/1, Tinkerling 1/1, Whirring Initiate 1/1, Quickforge Drudge 2/5, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line']
+   bul Build Containment Sergeant for 3
+   bul Weld Joybuzzer from the yard on Mortar Lieutenant for 1
+   bul Mortar Lieutenant: Exhaust it: it hits a robot of theirs with all its power, and nothing hits back: their Affection-Bot 1   >> breaks c52; workshop  -1 Containment Sergeant
+   bul Weld Tickle-Saw from the yard on Mortar Lieutenant for 1
+   bul Send Bastion Frame to attack
+   bul Attack with Bastion Frame
+   mir Block nothing   >> workshop  -1 Bastion Frame
+   bul Weld Coolant Cradle on Bastion Frame for 2
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+
+== turn 12 mirth: mirth 24 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot 1/4, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Sparkbot 1/2, Tinkerling 1/1, Tinkerling 1/1, Whirring Initiate 1/1, Quickforge Drudge 2/5, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment+Riot Baton 3/8, Mortar Lieutenant+Joybuzzer+Tickle-Saw 8/9 x, Bastion Frame+Coolant Cradle 1/13 x, Containment Sergeant 1/7] ['Workshop Sprinkler 2', 'Containment Baffle']
+   mir Build Hum-Swarm Alpha for 4
+   mir Build Skitterswarm for 3
+   mir Send Skitterswarm to attack
+   mir Attack with Skitterswarm
+   bul Block their Skitterswarm with Embankment
+   bul Fight it out with these blocks   >> breaks c54; workshop  -1 Containment Sergeant
+   mir End the turn
+
+== turn 13 bulwark: bulwark 40 [Embankment 1/6, Mortar Lieutenant+Joybuzzer+Tickle-Saw 8/9, Bastion Frame+Coolant Cradle 1/13, Containment Sergeant 1/7] ['Workshop Sprinkler 3', 'Containment Baffle'] | mirth 23 [Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Affection-Bot 2/4, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Sparkbot 2/2, Tinkerling 2/1, Tinkerling 2/1, Whirring Initiate 2/1, Quickforge Drudge 3/5, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Hum-Swarm Alpha 2/6, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1] ['Mass-Production Line', 'Mass-Production Line']
+   bul Mortar Lieutenant: Exhaust it: it hits a robot of theirs with all its power, and nothing hits back: their Hum-Swarm Alpha   >> breaks c63
+   bul Build Mortar Lieutenant for 4
+   bul Weld Riot Baton from the yard on Mortar Lieutenant 2 for 1
+   bul Mortar Lieutenant 2: Exhaust it: it hits a robot of theirs with all its power, and nothing hits back: their Quickforge Drudge   >> breaks c62
+   bul Weld Riot Baton on Bastion Frame for 1
+   bul Tickle-Saw climbs down from Mortar Lieutenant 1
+   bul Joybuzzer climbs down from Mortar Lieutenant 1
+   bul Send Bastion Frame to attack
+   bul Send Containment Sergeant to attack
+   bul Attack with Bastion Frame and Containment Sergeant
+   mir Block nothing   >> workshop  -3 Bastion Frame; workshop  -1 Containment Sergeant
+   bul Weld Reactive Shielding on Bastion Frame for 2
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+
+== turn 14 mirth: mirth 16 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot 1/4, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Sparkbot 1/2, Tinkerling 1/1, Tinkerling 1/1, Whirring Initiate 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment 1/6, Mortar Lieutenant 3/7 x, Bastion Frame+Coolant Cradle+Riot Baton+Reactive Shielding 3/20 x, Containment Sergeant 1/7 x, Mortar Lieutenant+Riot Baton 5/9 x, Tickle-Saw 3/1, Joybuzzer 2/1] ['Workshop Sprinkler 3', 'Containment Baffle']
+   mir Send Tinkerling 1 to attack
+   mir Attack with Tinkerling 1   >> breaks c82; dry c39
+   mir Build Sparkbot for 1
+   mir Build Quickforge Drudge for 3
+   mir Build Skitterswarm for 3
+   mir Weld Scout Drone on Sparkbot 1 for 1
+   mir End the turn
+
+== turn 15 bulwark: bulwark 40 [Embankment 1/6, Mortar Lieutenant 3/7, Bastion Frame+Coolant Cradle+Riot Baton+Reactive Shielding 3/20, Containment Sergeant 1/7, Mortar Lieutenant+Riot Baton 5/9, Tickle-Saw 3/1, Joybuzzer 2/1] ['Containment Baffle'] | mirth 16 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Affection-Bot 1/4, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Sparkbot+Scout Drone 2/4, Tinkerling 1/1, Tinkerling 1/1, Whirring Initiate 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Sparkbot 1/2, Quickforge Drudge 2/5, Skitterswarm 1/2, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line']
+   bul Send Mortar Lieutenant 2 to attack
+   bul Send Mortar Lieutenant 1 to attack
+   bul Send Bastion Frame to attack
+   bul Attack with Mortar Lieutenant 2 and Mortar Lieutenant 1 and Bastion Frame
+   mir Block their Mortar Lieutenant 2 with Skitterswarm
+   mir Block their Mortar Lieutenant 1 with Quickforge Drudge
+   mir Block their Bastion Frame with Affection-Bot
+   mir Fight it out with these blocks   >> workshop  -3 Mortar Lieutenant; breaks c56
+   bul Run Repair Subroutine on Mortar Lieutenant 1 for 2   >> breaks c83; breaks c84; breaks c85; breaks c86; breaks c87; breaks c53; breaks c88; breaks c89; breaks c90; breaks c91; breaks c92; breaks c45; breaks c93; breaks c94; breaks c95; breaks c96; breaks c97; breaks c98; breaks c99; breaks c100; breaks c101; breaks c102; breaks c103; breaks c104; breaks c105; breaks c106
+   bul Run Repair Subroutine on Mortar Lieutenant 2 for 2   >> breaks c41; breaks c61; breaks c107; breaks c108; workshop  -1 Containment Sergeant
+   bul Build Bastion Frame for 3
+   bul Weld Scout Drone from the yard on Bastion Frame 2 for 1
+   bul Build Embankment for 1
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+
+== turn 16 mirth: mirth 6 [Sparkbot 1/2, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment 1/6, Mortar Lieutenant 3/7 x, Bastion Frame+Coolant Cradle+Riot Baton+Reactive Shielding 3/19 x, Containment Sergeant 1/7, Mortar Lieutenant+Riot Baton 5/9 x, Tickle-Saw 3/1, Joybuzzer 2/1, Bastion Frame+Scout Drone 2/11, Embankment 1/6] ['Containment Baffle']
+   mir Build Hum-Swarm Alpha for 4
+   mir Build Linked Crawler for 2
+   mir Build Joybuzzer alone for 2
+   mir Weld Scout Drone on Linked Crawler for 1
+   mir End the turn
+
+== turn 17 bulwark: bulwark 40 [Embankment 1/6, Mortar Lieutenant 3/7, Bastion Frame+Coolant Cradle+Riot Baton+Reactive Shielding 3/20, Containment Sergeant 1/7, Mortar Lieutenant+Riot Baton 5/9, Tickle-Saw 3/1, Joybuzzer 2/1, Bastion Frame+Scout Drone 2/11, Embankment 1/6] ['Containment Baffle'] | mirth 6 [Sparkbot 2/2, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Hum-Swarm Alpha 2/6, Linked Crawler+Scout Drone 10/4, Joybuzzer 3/1] ['Mass-Production Line', 'Mass-Production Line']
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+winner bulwark turn 17 [40, -3]

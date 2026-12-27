@@ -1,0 +1,12 @@
+build 100 = 2db4cc9d93a461b8f7d8bc49d4b9f6e7af906b60
+changed on the server: src/ai/core/__init__.py src/ai/core/fork.py src/ai/minecraft/port.py src/ai/mtg/registry.py src/engine/finance_core.py src/wiki/about/cats.py src/wiki/about/clankers.py src/wiki/about/depths.py src/wiki/about/finance.py src/wiki/about/minecraft.py src/wiki/about/yugioh.py src/wiki/cats.py src/wiki/clankers.py src/wiki/depths.py src/wiki/finance.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats desk hearthstone phone pokemon desk mtg phone yugioh desk depths phone clankers desk finance phone minecraft desk kindling phone draft desk scp phone
+type check: exit 0
+      Tests  994 passed (994)
+2324 tests dealt:
+2320 passed, 4 skipped in 145.75s (0:02:25)
+1305 passed, 27 skipped in 79.15s (0:01:19)
+matches: 12 of 12, threw: 0, broke: 0
+03:56

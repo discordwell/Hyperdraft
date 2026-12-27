@@ -1,0 +1,7 @@
+115 pictures in 7327 ms: f-c2-r9-play
+answer | Loud Kevin answers | ["meets","fight","points","lies","lies","moves","moves","moves","moves"]
+lead | The Alley Phantom for the sunbeam | ["leads"]
+turn you last 19 over null
+answer | Mister Whiskers answers | p2c06 |  |  | 
+answer | Eclipse answers | p2c13 |  |  | 
+(waited 350072 ms for a place)

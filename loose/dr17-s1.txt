@@ -1,0 +1,76 @@
+far: three heavy things run on machine 1, yours waits for a place
+dist/assets/index-DxSPaKpr.js                    265.98 kB │ gzip: 128.94 kB
+✓ built in 28.38s
+evo-desk .mx-use:not([data-off]) []
+evo-desk .mx-row ["0,153,1728,335 Soul Warden 1 / 1 Blade Splicer 1 / 1","0,382,1728,564 Young Pyromancer 2 / 1 Augur of Bolas 1 / 3 Kiln Fiend 1 / 2"]
+evo-desk .mx-hand ["200,691,1478,931 Electrolyze 1 Instant Electrolyze deals 2 damage divided as "]
+evo-desk .mx-use:not([data-off]) ["961,594,1275,638 2 Evoke: it does its thing and dies"]
+evo-desk .mx-use:not([data-off]) ["961,594,1275,638 2 Evoke: it does its thing and dies"]
+evo-desk main 4 foe trigger Soul Warden's ability goes off [] / 5 foe resolve Soul Warden's ability: they gain 1 life [] / 6 you resolve Mulldrifter's ability: you draw 2 [] | moves: Play Island ; Play Plains ; Play 2nd Plains ; Young Pyromancer attacks ; Augur of Bolas attacks ; Kiln Fiend attacks ; Attack with everybody ; Go to combat without attacking yet ; End turn ; Cast Electrolyze ; Ask you every time you could answer
+evo-desk problems []
+evo-phone .mx-use:not([data-off]) []
+evo-phone .mx-row ["0,127,390,271 Soul Warden 1 / 1 Blade Splicer 1 / 1","0,306,390,450 Young Pyromancer 2 / 1 Augur of Bolas 1 / 3 Kiln Fiend 1 / 2"]
+evo-phone .mx-hand ["6,546,384,697 Electrolyze 1 Instant Electrolyze deals 2 damage divided as "]
+evo-phone .mx-use:not([data-off]) ["22,712,294,755 2 Evoke: it does its thing and dies"]
+evo-phone .mx-use:not([data-off]) ["22,712,294,755 2 Evoke: it does its thing and dies"]
+evo-phone main 4 foe trigger Soul Warden's ability goes off [] / 5 foe resolve Soul Warden's ability: they gain 1 life [] / 6 you resolve Mulldrifter's ability: you draw 2 [] | moves: Play Island ; Play Plains ; Play 2nd Plains ; Young Pyromancer attacks ; Augur of Bolas attacks ; Kiln Fiend attacks ; Attack with everybody ; Go to combat without attacking yet ; End turn ; Cast Electrolyze ; Ask you every time you could answer
+evo-phone problems []
+evouse-phone .mx-row ["0,127,390,271 Soul Warden 1 / 1 Blade Splicer 1 / 1","0,306,390,450 Young Pyromancer 2 / 1 Augur of Bolas 1 / 3 Kiln Fiend 1 / 2"]
+evouse-phone .mx-hand ["6,546,384,697 Electrolyze 1 Instant Electrolyze deals 2 damage divided as "]
+evouse-phone .mx-use:not([data-off]) []
+evouse-phone no css:.mx-use:not([data-off])
+evouse-phone main  | moves: Play Island ; Cast Electrolyze (2 damage) → them ; Cast Electrolyze (2 damage) → your Young Pyromancer ; Cast Electrolyze (2 damage) → your Augur of Bolas ; Cast Electrolyze (2 damage) → your Kiln Fiend ; Cast Electrolyze (2 damage) → their Soul Warden ; Cast Electrolyze (2 damage) → their Blade Splicer ; Cast Electrolyze (1 and 1) → them and you ; Cast Electrolyze (1 and 1) → them and your Young Pyromancer ; Cast Electrolyze (1 and 1) → them and your Augur of Bolas ; Cast Electrolyze (1 and 1) 
+evouse-phone problems []
+evouse-desk .mx-row ["0,153,1728,335 Soul Warden 1 / 1 Blade Splicer 1 / 1","0,382,1728,564 Young Pyromancer 2 / 1 Augur of Bolas 1 / 3 Kiln Fiend 1 / 2"]
+evouse-desk .mx-hand ["200,691,1478,931 Electrolyze 1 Instant Electrolyze deals 2 damage divided as "]
+evouse-desk .mx-use:not([data-off]) []
+evouse-desk no css:.mx-use:not([data-off])
+evouse-desk main  | moves: Play Island ; Cast Electrolyze (2 damage) → them ; Cast Electrolyze (2 damage) → your Young Pyromancer ; Cast Electrolyze (2 damage) → your Augur of Bolas ; Cast Electrolyze (2 damage) → your Kiln Fiend ; Cast Electrolyze (2 damage) → their Soul Warden ; Cast Electrolyze (2 damage) → their Blade Splicer ; Cast Electrolyze (1 and 1) → them and you ; Cast Electrolyze (1 and 1) → them and your Young Pyromancer ; Cast Electrolyze (1 and 1) → them and your Augur of Bolas ; Cast Electrolyze (1 and 1) 
+evouse-desk problems []
+evouse-small .mx-row ["0,106,360,213 Soul Warden 1 / 1 Blade Splicer 1 / 1","0,239,360,347 Young Pyromancer 2 / 1 Augur of Bolas 1 / 3 Kiln Fiend 1 / 2"]
+evouse-small .mx-hand ["6,421,354,572 Electrolyze 1 Instant Electrolyze deals 2 damage divided as "]
+evouse-small .mx-use:not([data-off]) []
+evouse-small no css:.mx-use:not([data-off])
+evouse-small main  | moves: Play Island ; Cast Electrolyze (2 damage) → them ; Cast Electrolyze (2 damage) → your Young Pyromancer ; Cast Electrolyze (2 damage) → your Augur of Bolas ; Cast Electrolyze (2 damage) → your Kiln Fiend ; Cast Electrolyze (2 damage) → their Soul Warden ; Cast Electrolyze (2 damage) → their Blade Splicer ; Cast Electrolyze (1 and 1) → them and you ; Cast Electrolyze (1 and 1) → them and your Young Pyromancer ; Cast Electrolyze (1 and 1) → them and your Augur of Bolas ; Cast Electrolyze (1 and 1) 
+evouse-small problems []
+evouse-side .mx-row ["0,84,844,155 Soul Warden 1 / 1 Blade Splicer 1 / 1","0,174,844,245 Young Pyromancer 2 / 1 Augur of Bolas 1 / 3 Kiln Fiend 1 / 2"]
+evouse-side .mx-hand ["200,303,594,544 Electrolyze 1 Instant Electrolyze deals 2 damage divided as "]
+evouse-side .mx-use:not([data-off]) []
+evouse-side no css:.mx-use:not([data-off])
+evouse-side main  | moves: Play Island ; Cast Electrolyze (2 damage) → them ; Cast Electrolyze (2 damage) → your Young Pyromancer ; Cast Electrolyze (2 damage) → your Augur of Bolas ; Cast Electrolyze (2 damage) → your Kiln Fiend ; Cast Electrolyze (2 damage) → their Soul Warden ; Cast Electrolyze (2 damage) → their Blade Splicer ; Cast Electrolyze (1 and 1) → them and you ; Cast Electrolyze (1 and 1) → them and your Young Pyromancer ; Cast Electrolyze (1 and 1) → them and your Augur of Bolas ; Cast Electrolyze (1 and 1) 
+evouse-side problems []
+evotap-phone .mx-use:not([data-off]) ["22,712,294,755 2 Evoke: it does its thing and dies"]
+evotap-phone problems []
+evotap-desk .mx-use:not([data-off]) ["682,635,996,678 2 Evoke: it does its thing and dies"]
+evotap-desk problems []
+evotap-small .mx-use:not([data-off]) ["6,353,278,396 2 Evoke: it does its thing and dies"]
+evotap-small problems []
+evotap-side .mx-use:not([data-off]) ["519,251,833,295 2 Evoke: it does its thing and dies"]
+evotap-side problems []
+hang-phone .mx-front ["0,271,390,306 "]
+hang-phone .mx-use:not([data-off]) ["248,440,384,483 Becomes 2/2"]
+hang-phone .mx-use:not([data-off]) ["248,440,384,483 Becomes 2/2"]
+hang-phone main 1 you send Figure of Destiny attacks [] | moves: Play Island ; Cast Electrolyze (2 damage) → them ; Cast Electrolyze (2 damage) → your Hangarback Walker ; Cast Electrolyze (2 damage) → your Augur of Bolas ; Cast Electrolyze (2 damage) → your Figure of Destiny ; Cast Electrolyze (2 damage) → their Soul Warden ; Cast Electrolyze (2 damage) → their Blade Splicer ; Cast Electrolyze (1 and 1) → them and you ; Cast Electrolyze (1 and 1) → them and your Hangarback Walker ; Cast Electrolyze (1 and 1) → them and your Augur of Bolas ; Cast Electrolyze (
+hang-phone problems []
+hang-desk .mx-front ["0,335,1728,382 "]
+hang-desk .mx-use:not([data-off]) ["1047,565,1208,609 Becomes 2/2"]
+hang-desk .mx-use:not([data-off]) ["1047,565,1208,609 Becomes 2/2"]
+hang-desk main 1 you send Figure of Destiny attacks [] | moves: Play Island ; Cast Electrolyze (2 damage) → them ; Cast Electrolyze (2 damage) → your Hangarback Walker ; Cast Electrolyze (2 damage) → your Augur of Bolas ; Cast Electrolyze (2 damage) → your Figure of Destiny ; Cast Electrolyze (2 damage) → their Soul Warden ; Cast Electrolyze (2 damage) → their Blade Splicer ; Cast Electrolyze (1 and 1) → them and you ; Cast Electrolyze (1 and 1) → them and your Hangarback Walker ; Cast Electrolyze (1 and 1) → them and your Augur of Bolas ; Cast Electrolyze (
+hang-desk problems []
+hang-side .mx-front ["0,156,844,174 "]
+hang-side .mx-use:not([data-off]) ["441,247,602,290 Becomes 2/2"]
+hang-side .mx-use:not([data-off]) ["441,247,602,290 Becomes 2/2"]
+hang-side main 1 you send Figure of Destiny attacks [] | moves: Play Island ; Cast Electrolyze (2 damage) → them ; Cast Electrolyze (2 damage) → your Hangarback Walker ; Cast Electrolyze (2 damage) → your Augur of Bolas ; Cast Electrolyze (2 damage) → your Figure of Destiny ; Cast Electrolyze (2 damage) → their Soul Warden ; Cast Electrolyze (2 damage) → their Blade Splicer ; Cast Electrolyze (1 and 1) → them and you ; Cast Electrolyze (1 and 1) → them and your Hangarback Walker ; Cast Electrolyze (1 and 1) → them and your Augur of Bolas ; Cast Electrolyze (
+hang-side problems []
+<anonymous_script>:1
+Internal Server Error
+^
+
+SyntaxError: Unexpected token 'I', "Internal S"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at parseJSONFromBytes (node:internal/deps/undici/undici:4479:19)
+    at successSteps (node:internal/deps/undici/undici:7134:27)
+    at readAllBytes (node:internal/deps/undici/undici:6051:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.24.0

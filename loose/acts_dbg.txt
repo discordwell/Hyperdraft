@@ -1,0 +1,39 @@
+this bot has no setting 'tries'; it has 
+this bot has no setting 'tries'; it has 
+Timeout (0:00:12)!
+Thread 0x0000799ca2b9f6c0 (most recent call first):
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 395 in _recv
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 430 in _recv_bytes
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 250 in recv
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 579 in _handle_results
+  File "/usr/lib/python3.12/threading.py", line 1010 in run
+  File "/usr/lib/python3.12/threading.py", line 1073 in _bootstrap_inner
+  File "/usr/lib/python3.12/threading.py", line 1030 in _bootstrap
+
+Thread 0x0000799ca33a06c0 (most recent call first):
+  File "/usr/lib/python3.12/threading.py", line 355 in wait
+  File "/usr/lib/python3.12/threading.py", line 507 in acquire
+  File "~/lab/acts/rec.py", line 106 in feed
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 391 in _guarded_task_generation
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 535 in _handle_tasks
+  File "/usr/lib/python3.12/threading.py", line 1010 in run
+  File "/usr/lib/python3.12/threading.py", line 1073 in _bootstrap_inner
+  File "/usr/lib/python3.12/threading.py", line 1030 in _bootstrap
+
+Thread 0x0000799ca3ba16c0 (most recent call first):
+  File "/usr/lib/python3.12/selectors.py", line 415 in select
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 1136 in wait
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 502 in _wait_for_updates
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 522 in _handle_workers
+  File "/usr/lib/python3.12/threading.py", line 1010 in run
+  File "/usr/lib/python3.12/threading.py", line 1073 in _bootstrap_inner
+  File "/usr/lib/python3.12/threading.py", line 1030 in _bootstrap
+
+Thread 0x0000799ca9aeb080 (most recent call first):
+  File "/usr/lib/python3.12/threading.py", line 355 in wait
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 861 in next
+  File "~/lab/acts/rec.py", line 110 in <module>
+  File "<frozen runpy>", line 88 in _run_code
+  File "<frozen runpy>", line 98 in _run_module_code
+  File "<frozen runpy>", line 286 in run_path
+  File "/tmp/acts_dbg.py", line 3 in <module>

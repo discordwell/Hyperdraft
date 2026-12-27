@@ -1,0 +1,39 @@
+far: three heavy things run on machine 4, yours waits for a place
+mtg desk 
+  0 /draft/mtg | door true | "Regular" free | fore  | table true | turning false
+  231 /draft/mtg | door true | "Regular" pressed | fore ty-fore | table true | turning false
+  1453 /play/ed46ff | door false | - | fore ty-fore | table true | turning false
+  1981 /play/ed46ff | door false | - | fore  | table true | turning false
+[]
+mtg phone 
+  0 /draft/mtg | door true | "Regular" free | fore  | table true | turning false
+  82 /draft/mtg | door true | "Regular" pressed | fore ty-fore | table true | turning false
+  1319 /play/f84e15 | door false | - | fore ty-fore | table true | turning false
+  1798 /play/f84e15 | door false | - | fore  | table true | turning false
+[]
+hearthstone desk 
+  1 /draft/heart | door true | "Regular" free | fore  | table true | turning false
+  85 /draft/heart | door true | "Regular" pressed | fore  | table true | turning false
+  1924 /draft/heart | door true | "Regular" pressed | fore  | table true | turning true
+  2230 /play/6ba0b7 | door false | - | fore  | table true | turning true
+  2469 /play/6ba0b7 | door false | - | fore  | table true | turning false
+[]
+hearthstone phone 
+  0 /draft/heart | door true | "Regular" free | fore  | table true | turning false
+  75 /draft/heart | door true | "Regular" pressed | fore  | table true | turning false
+  175 /draft/heart | door true | "Regular" pressed | fore  | table true | turning true
+  513 /play/de5345 | door false | - | fore  | table true | turning true
+  851 /play/de5345 | door false | - | fore  | table true | turning false
+[]
+cats desk 
+  0 /draft/cats | door true | "Regular" free | fore  | table true | turning false
+  89 /draft/cats | door true | "Regular" pressed | fore  | table true | turning false
+  1122 /play/6b7957 | door true | "Regular" pressed | fore  | table true | turning false
+  1613 /play/6b7957 | door false | - | fore  | table true | turning false
+[]
+cats phone 
+  0 /draft/cats | door true | "Regular" free | fore  | table true | turning false
+  264 /draft/cats | door true | "Regular" pressed | fore  | table true | turning false
+  1263 /play/f3c276 | door true | "Regular" pressed | fore  | table true | turning false
+  1560 /play/f3c276 | door false | - | fore  | table true | turning false
+[]

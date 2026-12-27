@@ -1,0 +1,422 @@
+on machine 1
+far: three heavy things run on machine 1, yours waits for a place
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+mtg compiled
+pokemon compiled
+scp compiled
+yugioh compiled
+64 modules compiled
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 0 moves, at summon:c0000004::
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 394, in _take
+    shown = self._follow(move, seat, skipped) if result.ok else False
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 433, in _follow
+    self._show(who, seat, move, was, quiet)
+  File "/tmp/hosted-JLi2/src/table/match.py", line 502, in _show
+    board = own.board if own and own.board else self._drawn(who)
+                                                ^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 445, in _drawn
+    return (self.rules.at_end if over else self.rules.board)(self._game, who)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 371, in board
+    "asks": self._asks(d, me, face), "clashes": clashes, "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 456, in _asks
+    if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+                                                                        ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 112, in _all_one
+    same = ends(d, one)
+           ^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 104, in ends
+    a, here = now.ask, _seen_from(now, ask.seat)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 82, in _seen_from
+    return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+                                                                                ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in pile
+    return tuple(sorted((what(c) for c in row), key=repr))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in <genexpr>
+    return tuple(sorted((what(c) for c in row), key=repr))
+                         ^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 75, in what
+    state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+                        ^^^^^^^^^^^
+AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 0 moves, at bot at main:
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 373, in foe_step
+    raise RuntimeError(f"the bot chose {chosen}, which is not a move here")
+RuntimeError: the bot chose summon:c0000004:, which is not a move here
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 5 moves, at summon:c0000004::
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 394, in _take
+    shown = self._follow(move, seat, skipped) if result.ok else False
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 433, in _follow
+    self._show(who, seat, move, was, quiet)
+  File "/tmp/hosted-JLi2/src/table/match.py", line 502, in _show
+    board = own.board if own and own.board else self._drawn(who)
+                                                ^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 445, in _drawn
+    return (self.rules.at_end if over else self.rules.board)(self._game, who)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 371, in board
+    "asks": self._asks(d, me, face), "clashes": clashes, "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 456, in _asks
+    if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+                                                                        ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 112, in _all_one
+    same = ends(d, one)
+           ^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 104, in ends
+    a, here = now.ask, _seen_from(now, ask.seat)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 82, in _seen_from
+    return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+                                                                                ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in pile
+    return tuple(sorted((what(c) for c in row), key=repr))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in <genexpr>
+    return tuple(sorted((what(c) for c in row), key=repr))
+                         ^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 75, in what
+    state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+                        ^^^^^^^^^^^
+AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 5 moves, at bot at main:
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 373, in foe_step
+    raise RuntimeError(f"the bot chose {chosen}, which is not a move here")
+RuntimeError: the bot chose summon:c0000004:, which is not a move here
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 9 moves, at summon:c0000004::
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 394, in _take
+    shown = self._follow(move, seat, skipped) if result.ok else False
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 433, in _follow
+    self._show(who, seat, move, was, quiet)
+  File "/tmp/hosted-JLi2/src/table/match.py", line 502, in _show
+    board = own.board if own and own.board else self._drawn(who)
+                                                ^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 445, in _drawn
+    return (self.rules.at_end if over else self.rules.board)(self._game, who)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 371, in board
+    "asks": self._asks(d, me, face), "clashes": clashes, "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 456, in _asks
+    if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+                                                                        ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 112, in _all_one
+    same = ends(d, one)
+           ^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 104, in ends
+    a, here = now.ask, _seen_from(now, ask.seat)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 82, in _seen_from
+    return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+                                                                                ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in pile
+    return tuple(sorted((what(c) for c in row), key=repr))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in <genexpr>
+    return tuple(sorted((what(c) for c in row), key=repr))
+                         ^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 75, in what
+    state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+                        ^^^^^^^^^^^
+AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 9 moves, at bot at main:
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 373, in foe_step
+    raise RuntimeError(f"the bot chose {chosen}, which is not a move here")
+RuntimeError: the bot chose summon:c0000004:, which is not a move here
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 9 moves, at end:::
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 394, in _take
+    shown = self._follow(move, seat, skipped) if result.ok else False
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 433, in _follow
+    self._show(who, seat, move, was, quiet)
+  File "/tmp/hosted-JLi2/src/table/match.py", line 502, in _show
+    board = own.board if own and own.board else self._drawn(who)
+                                                ^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 445, in _drawn
+    return (self.rules.at_end if over else self.rules.board)(self._game, who)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 371, in board
+    "asks": self._asks(d, me, face), "clashes": clashes, "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 456, in _asks
+    if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+                                                                        ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 112, in _all_one
+    same = ends(d, one)
+           ^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 104, in ends
+    a, here = now.ask, _seen_from(now, ask.seat)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 82, in _seen_from
+    return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+                                                                                ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in pile
+    return tuple(sorted((what(c) for c in row), key=repr))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in <genexpr>
+    return tuple(sorted((what(c) for c in row), key=repr))
+                         ^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 75, in what
+    state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+                        ^^^^^^^^^^^
+AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 9 moves, at bot at main:
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 373, in foe_step
+    raise RuntimeError(f"the bot chose {chosen}, which is not a move here")
+RuntimeError: the bot chose summon:c0000004:, which is not a move here
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 10 moves, at summon:c0000004::
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 394, in _take
+    shown = self._follow(move, seat, skipped) if result.ok else False
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 433, in _follow
+    self._show(who, seat, move, was, quiet)
+  File "/tmp/hosted-JLi2/src/table/match.py", line 502, in _show
+    board = own.board if own and own.board else self._drawn(who)
+                                                ^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 445, in _drawn
+    return (self.rules.at_end if over else self.rules.board)(self._game, who)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 371, in board
+    "asks": self._asks(d, me, face), "clashes": clashes, "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 456, in _asks
+    if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+                                                                        ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 112, in _all_one
+    same = ends(d, one)
+           ^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 104, in ends
+    a, here = now.ask, _seen_from(now, ask.seat)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 82, in _seen_from
+    return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+                                                                                ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in pile
+    return tuple(sorted((what(c) for c in row), key=repr))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in <genexpr>
+    return tuple(sorted((what(c) for c in row), key=repr))
+                         ^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 75, in what
+    state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+                        ^^^^^^^^^^^
+AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+
+match 0000000000000000 (Setup(game='yugioh', decks=('warrior', 'warrior'), you=None, level='regular', seed=1, options={}, guest=None)) after 10 moves, at bot at main:
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 373, in foe_step
+    raise RuntimeError(f"the bot chose {chosen}, which is not a move here")
+RuntimeError: the bot chose summon:c0000004:, which is not a move here
+
+yugioh plays: 0, on Hard 0
+kindling plays: 1, on Hard 1
+hearthstone plays: 1, on Hard 1
+depths plays: 1, on Hard 1
+finance plays: 0, on Hard for a while
+clankers plays: 0, on Hard 0
+pokemon plays: 0, on Hard 0
+minecraft plays: 1, on Hard for a while
+draft plays: 1, on Hard for a while
+scp plays: 0, on Hard for a while
+mtg plays: 1, on Hard for a while
+12 of 12 games written
+match 0000000000000003 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=21, options={}, guest=None)) after 20 moves, at play:c000000c::
+Traceback (most recent call last):
+  File "/tmp/hosted-JLi2/src/table/match.py", line 394, in _take
+    shown = self._follow(move, seat, skipped) if result.ok else False
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 433, in _follow
+    self._show(who, seat, move, was, quiet)
+  File "/tmp/hosted-JLi2/src/table/match.py", line 502, in _show
+    board = own.board if own and own.board else self._drawn(who)
+                                                ^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 445, in _drawn
+    return (self.rules.at_end if over else self.rules.board)(self._game, who)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 371, in board
+    "asks": self._asks(d, me, face), "clashes": clashes, "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 456, in _asks
+    if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+                                                                        ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 112, in _all_one
+    same = ends(d, one)
+           ^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 104, in ends
+    a, here = now.ask, _seen_from(now, ask.seat)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 82, in _seen_from
+    return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+                                                                                ^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in pile
+    return tuple(sorted((what(c) for c in row), key=repr))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in <genexpr>
+    return tuple(sorted((what(c) for c in row), key=repr))
+                         ^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 75, in what
+    state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+                        ^^^^^^^^^^^
+AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/hosted-JLi2/tests/table/forms.py", line 26, in <module>
+    if not Match.replay(record["id"], store._setup(record), record["log"]).same(record):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-JLi2/src/table/match.py", line 647, in replay
+    match._again(entry)
+  File "/tmp/hosted-JLi2/src/table/match.py", line 724, in _again
+    raise Stale(f"{move_id} is refused after {len(self.moves)} moves")
+src.table.match.Stale: play:c000000c: is refused after 20 moves
+1 failed: a match is another one in the other form
+E       AssertionError: le "/tmp/hosted-JLi2/tests/table/another_process.py", line 47, in play
+E             walk(match, random.Random(seed), moves)
+E           File "/tmp/hosted-JLi2/tests/table/test_match.py", line 54, in walk
+E             while match.foe_step():
+E                   ^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/match.py", line 380, in foe_step
+E             if self._take(move) is not None and self._ended is None:
+E                ^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/match.py", line 401, in _take
+E             self._fault(f"{self._aloud(was.game, move)} broke, so the move was taken back", move.id)
+E           File "/tmp/hosted-JLi2/src/table/match.py", line 394, in _take
+E             shown = self._follow(move, seat, skipped) if result.ok else False
+E                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/match.py", line 433, in _follow
+E             self._show(who, seat, move, was, quiet)
+E           File "/tmp/hosted-JLi2/src/table/match.py", line 502, in _show
+E             board = own.board if own and own.board else self._drawn(who)
+E                                                         ^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/match.py", line 445, in _drawn
+E             return (self.rules.at_end if over else self.rules.board)(self._game, who)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 371, in board
+E             "asks": self._asks(d, me, face), "clashes": clashes, "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
+E                     ^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 456, in _asks
+E             if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+E                                                                                 ^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 112, in _all_one
+E             same = ends(d, one)
+E                    ^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 104, in ends
+E             a, here = now.ask, _seen_from(now, ask.seat)
+E                                ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 82, in _seen_from
+E             return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+E                                                                                         ^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in pile
+E             return tuple(sorted((what(c) for c in row), key=repr))
+E                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 80, in <genexpr>
+E             return tuple(sorted((what(c) for c in row), key=repr))
+E                                  ^^^^^^^
+E           File "/tmp/hosted-JLi2/src/table/games/yugioh.py", line 75, in what
+E             state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+E                                 ^^^^^^^^^^^
+E         AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['~/venv/bin/python', '-m', 'tests.table.another_process', 'play', '/tmp/pytest-of-user...           ^^^^^^^^^^^\nAttributeError: \'Mon\' object has no attribute \'__slots__\'. Did you me
+E           AttributeError: 'Back' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Back' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AssertionError: risable
+E           assert (not False and not ['Play Graceful Charity: this card broke, so the move was taken back', 'Play Graceful Charity: this card broke, so the...ty: this card broke, so the move was taken back', 'Play Graceful Charity: this ca
+E            +  where False = <src.table.match.Match object at 0x767141a7fbf0>.broke
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 18 moves, at play:c0000018::
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 25 moves, at play:c0000018::
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 26 moves, at play:c0000018::
+ERROR    src.table.match:match.py:271 looking at ['attack:c0000044:c0000002'] broke in match 0000000000000000
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 45 moves, at play:c0000018::
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 45 moves, at bot at main:
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 52 moves, at play:c0000018::
+ERROR    src.table.match:match.py:271 looking at ['attack:c0000044:c000001f'] broke in match 0000000000000000
+ERROR    src.engine.faults:faults.py:92 Call of the Haunted broke on turn 4 (its effect):
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 18 moves, at play:c0000018::
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 25 moves, at play:c0000018::
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 26 moves, at play:c0000018::
+ERROR    src.table.match:match.py:271 looking at ['attack:c0000044:c0000002'] broke in match 0000000000000000
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 45 moves, at play:c0000018::
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 45 moves, at bot at main:
+ERROR    src.table.match:match.py:611 match 0000000000000000 (Setup(game='yugioh', decks=('dragon', 'warrior'), you=1, level='regular', seed=1, options={}, guest=None)) after 52 moves, at play:c0000018::
+ERROR    src.table.match:match.py:271 looking at ['attack:c0000044:c000001f'] broke in match 0000000000000000
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Mon' object has no attribute '__slots__'. Did you mean: '__class__'?
+E           AttributeError: 'Back' object has no attribute '__slots__'. Did you mean: '__class__'?
+FAILED tests/table/test_another_process.py::test_every_game_plays_the_same_match_again_in_another_process
+FAILED tests/table/test_guest.py::test_each_side_reads_the_same_match_from_its_own_chair[yugioh]
+FAILED tests/table/test_guest.py::test_a_restart_gives_every_step_again_the_taken_back_ones_too[yugioh]
+FAILED tests/table/test_guest.py::test_a_guest_is_told_no_card_it_cannot_see[yugioh]
+FAILED tests/table/test_guest.py::test_a_line_looked_at_is_the_line_played[yugioh]
+FAILED tests/table/test_keep.py::test_a_match_goes_on_under_other_rules_from_the_board_that_was_left[yugioh-0]
+FAILED tests/table/test_keep.py::test_a_match_goes_on_under_other_rules_from_the_board_that_was_left[yugioh-1]
+FAILED tests/table/test_keep.py::test_a_match_goes_on_under_other_rules_from_the_board_that_was_left[yugioh-2]
+FAILED tests/table/test_match.py::test_a_preview_is_what_happens[yugioh] - At...
+FAILED tests/table/test_match.py::test_what_somebody_looks_at_does_not_change_while_moves_are_made[yugioh]
+FAILED tests/table/test_guest.py::test_a_step_points_at_no_card_only_its_mover_sees[yugioh]
+FAILED tests/table/test_match.py::test_undo_gives_back_the_board_and_the_same_future[yugioh]
+FAILED tests/table/test_match.py::test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on[yugioh]
+FAILED tests/table/test_match.py::test_a_match_is_its_setup_and_its_moves[yugioh]
+FAILED tests/table/test_match.py::test_every_move_offered_can_be_made[41-yugioh]
+FAILED tests/table/test_keep.py::test_the_same_rules_give_the_match_back_with_what_can_be_taken_back[yugioh]
+FAILED tests/table/test_match.py::test_steps_only_grow_and_each_has_a_board[yugioh]
+FAILED tests/table/test_match.py::test_every_move_offered_can_be_made[43-yugioh]
+FAILED tests/table/test_guest.py::test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn[yugioh]
+FAILED tests/table/test_match.py::test_every_move_says_what_it_is[31-yugioh]
+FAILED tests/table/test_match.py::test_every_move_says_what_it_is[32-yugioh]
+FAILED tests/table/test_yugioh_questions.py::test_nobody_is_asked_where_the_same_comes_of_every_answer
+FAILED tests/table/test_yugioh_questions.py::test_a_question_that_stays_away_tells_nothing_that_is_hidden
+FAILED tests/table/test_yugioh_guest.py::test_messenger_of_peace_is_paid_for_or_let_go
+FAILED tests/table/test_yugioh_guest.py::test_a_guest_reads_the_same_whatever_is_hidden[2-decks1]
+FAILED tests/table/test_yugioh_guest.py::test_a_guest_reads_the_same_whatever_is_hidden[3-decks2]
+26 failed, 1218 passed, 67 skipped in 162.33s (0:02:42)

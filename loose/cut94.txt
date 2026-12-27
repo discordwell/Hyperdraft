@@ -1,0 +1,13 @@
+build 94 = 9de269d6cf789a5047e26d1878b021d63aee4c78
+changed on the server: src/ai/scp/bot.py src/ai/scp/port.py src/ai/scp/quick.py src/table/match.py src/wiki/looks/mtg.json src/wiki/mtg.py src/wiki/signs.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: hearthstone desk mtg phone yugioh desk scp phone clankers desk draft phone kindling desk cats phone pokemon desk depths phone finance desk minecraft phone
+type check: exit 0
+      Tests  2799 passed (2799)
+5538 tests dealt:
+2769 passed in 337.05s (0:05:37)
+2768 passed, 1 skipped in 170.09s (0:02:50)
+1546 passed, 71 skipped in 229.85s (0:03:49)
+matches: 12 of 12, threw: 0, broke: 0
+00:33

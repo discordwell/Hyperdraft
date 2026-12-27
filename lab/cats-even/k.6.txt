@@ -1,0 +1,66 @@
+start 0.2572
+Shadow Cats
+   (np.float64(0.2554), ['loafington'], ['tufts'])
+   (np.float64(0.2562), ['snuggles'], ['tufts'])
+   (np.float64(0.2572), [], [])
+   (np.float64(0.2584), ['loafington'], ['landlord'])
+   (np.float64(0.2591), ['eclipse', 'inkblot'], ['dinners', 'tufts'])
+   (np.float64(0.2626), ['inkblot'], ['tufts'])
+   (np.float64(0.2637), ['eclipse', 'snuggles'], ['kevin', 'tufts'])
+   (np.float64(0.2653), ['snuggles'], ['landlord'])
+0 Shadow Cats + ['loafington'] - ['tufts'] 0.2554
+Greg's Diary
+   (np.float64(0.2434), ['inkblot', 'shadowloaf'], ['hairball', 'tabitha'])
+   (np.float64(0.2435), ['biscuit', 'inkblot'], ['hairball', 'tabitha'])
+   (np.float64(0.2459), ['inkblot'], ['tabitha'])
+   (np.float64(0.246), ['delilah', 'inkblot'], ['hairball', 'tabitha'])
+   (np.float64(0.2493), ['biscuit', 'inkblot'], ['brigadier', 'tabitha'])
+   (np.float64(0.2502), ['inkblot'], ['cinnamon'])
+   (np.float64(0.2504), ['inkblot'], ['brigadier'])
+   (np.float64(0.2513), ['biscuit', 'inkblot', 'snuggles'], ['brigadier', 'hairball', 'tabitha'])
+0 Greg's Diary + ['inkblot', 'shadowloaf'] - ['hairball', 'tabitha'] 0.2434
+Naptime Denial
+   (np.float64(0.2432), ['brigadier'], ['landlord'])
+   (np.float64(0.2434), [], [])
+   (np.float64(0.2447), ['brigadier', 'burglar'], ['dinners', 'landlord'])
+   (np.float64(0.2454), ['pillow'], ['dinners'])
+   (np.float64(0.2455), ['brigadier'], ['inkblot'])
+   (np.float64(0.2464), ['burglar', 'pillow'], ['dinners', 'landlord'])
+   (np.float64(0.2465), ['burglar', 'garyjunior'], ['dinners', 'landlord'])
+   (np.float64(0.2469), ['garyjunior'], ['phantom'])
+0 Naptime Denial + ['brigadier'] - ['landlord'] 0.2432
+Couch Empire
+   (np.float64(0.2432), [], [])
+   (np.float64(0.2475), ['cinnamon'], ['bartholomew'])
+   (np.float64(0.2482), ['doctor'], ['bartholomew'])
+   (np.float64(0.2508), ['biscuit', 'tabitha'], ['pomf', 'twin'])
+   (np.float64(0.2513), ['doctor', 'tabitha'], ['brigadier', 'twin'])
+   (np.float64(0.2521), ['biscuit', 'doctor', 'tabitha'], ['bartholomew', 'brigadier', 'twin'])
+   (np.float64(0.2528), ['doctor'], ['pomf'])
+   (np.float64(0.2531), ['doctor', 'tufts'], ['brigadier', 'twin'])
+Snack Rush
+   (np.float64(0.2432), [], [])
+   (np.float64(0.2482), ['eduardo'], ['eclipse'])
+   (np.float64(0.2484), ['garyjunior'], ['brigadier'])
+   (np.float64(0.249), ['garyjunior'], ['pomf'])
+   (np.float64(0.2498), ['eduardo'], ['brigadier'])
+   (np.float64(0.2503), ['eduardo', 'garyjunior'], ['brigadier', 'eclipse'])
+   (np.float64(0.2506), ['phantom'], ['brigadier'])
+   (np.float64(0.2514), ['eduardo', 'garyjunior'], ['brigadier', 'whiskers'])
+Naptime Tyrants
+   (np.float64(0.2412), ['duchess'], ['cinnamon'])
+   (np.float64(0.2417), ['duchess', 'pillow'], ['cinnamon', 'crumpet'])
+   (np.float64(0.2426), ['duchess'], ['whiskers'])
+   (np.float64(0.2432), [], [])
+   (np.float64(0.244), ['duchess', 'snuggles'], ['cinnamon', 'whiskers'])
+   (np.float64(0.2442), ['duchess', 'pillow'], ['crumpet', 'whiskers'])
+   (np.float64(0.2442), ['pillow'], ['crumpet'])
+   (np.float64(0.2451), ['duchess', 'pillow', 'snuggles'], ['cinnamon', 'crumpet', 'whiskers'])
+0 Naptime Tyrants + ['duchess'] - ['cinnamon'] 0.2412
+1 Shadow Cats + ['eclipse', 'inkblot'] - ['dinners', 'loafington'] 0.2381
+1 Greg's Diary + ['biscuit'] - ['shadowloaf'] 0.2359
+1 Snack Rush + ['eduardo'] - ['brigadier'] 0.2327
+
+### 7 Couch: +twin -biscuit; Naptime: +crumpet -cinnamon; Snack: +landlord -brigadier; Shadow: +inkblot +landlord -delilah -dinners; Greg's: +burglar -hairball; Naptime: +brigadier -landlord
+  Hard    worst 61 (expected 62), mean off 4.4; decks Empire 51 Tyrant 50 Rush 48 Cats 54 Diary 48 Denial 49 | EmTy 54 EmRu 56 EmCa 39 EmDi 54 EmDe 52 TyRu 54 TyCa 45 TyDi 58 TyDe 45 RuCa 51 RuDi 52 RuDe 47 CaDi 51 CaDe 57 DiDe 54
+  Regular worst 60 (expected 60), mean off 5.2; decks Empire 55 Tyrant 49 Rush 46 Cats 43 Diary 54 Denial 52 | EmTy 57 EmRu 57 EmCa 59 EmDi 55 EmDe 46 TyRu 57 TyCa 52 TyDi 45 TyDe 50 RuCa 55 RuDi 42 RuDe 50 CaDi 40 CaDe 44 DiDe 52

@@ -1,0 +1,112 @@
+   bul Put Riot Baton (copy 2) back under the deck
+   bul Put Counterweight Walker back under the deck
+   bul Put Coolant Cradle back under the deck
+   bul Put Reactive Shielding back under the deck
+   bul Put Riot Baton back under the deck
+   bul Keep the rest and draw 5
+   mir Put Whirring Initiate back under the deck
+   mir Put Hum-Swarm Alpha back under the deck
+   mir Keep the rest and draw 2
+
+== turn 1 bulwark: bulwark 40 []  | mirth 40 [] 
+   bul Build Embankment for 1
+   bul Build Embankment for 1
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+
+== turn 2 mirth: mirth 38 []  | bulwark 40 [Embankment 1/6, Embankment 1/6] 
+   mir Set up Mass-Production Line for 2
+   mir Build Sparkbot for 1
+   mir End the turn
+
+== turn 3 bulwark: bulwark 40 [Embankment 1/6, Embankment 1/6]  | mirth 38 [Tinkerling 1/1, Sparkbot 1/2] ['Mass-Production Line']
+   bul Build Containment Sergeant for 3
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+
+== turn 4 mirth: mirth 35 [Tinkerling 1/1, Sparkbot 1/2, Tinkerling 1/1] ['Mass-Production Line'] | bulwark 40 [Embankment 1/6, Embankment 1/6, Containment Sergeant 1/7] 
+   mir Set up Mass-Production Line for 2
+   mir Build Linked Crawler for 2
+   mir Send Sparkbot to attack
+   mir Attack with Sparkbot
+   bul Block their Sparkbot with Containment Sergeant
+   bul Fight it out with these blocks
+   mir End the turn
+
+== turn 5 bulwark: bulwark 40 [Embankment 1/6, Embankment 1/6, Containment Sergeant 1/6]  | mirth 35 [Tinkerling 1/1, Sparkbot 1/1 x, Tinkerling 1/1, Tinkerling 1/1, Linked Crawler 4/2] ['Mass-Production Line', 'Mass-Production Line']
+   bul Build Mortar Lieutenant for 4
+   bul Mortar Lieutenant: Exhaust it: it hits a robot of theirs with all its power, and nothing hits back: their Linked Crawler   >> breaks c47
+   bul Send Containment Sergeant to attack
+   bul Attack with Containment Sergeant
+   mir Block nothing   >> workshop  -1 Containment Sergeant
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9
+
+== turn 6 mirth: mirth 32 [Tinkerling 1/1, Sparkbot 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment 1/6, Embankment 1/6, Containment Sergeant 1/6 x, Mortar Lieutenant 3/7 x] 
+   mir Build Quickforge Drudge for 3
+   mir Weld Scout Drone on Sparkbot for 1
+   mir Send Sparkbot to attack
+   mir Attack with Sparkbot
+   bul Block their Sparkbot with Embankment 1
+   bul Fight it out with these blocks
+   mir End the turn
+
+== turn 7 bulwark: bulwark 40 [Embankment 1/4, Embankment 1/6, Containment Sergeant 1/6, Mortar Lieutenant 3/7]  | mirth 32 [Tinkerling 1/1, Sparkbot+Scout Drone 2/2 x, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Quickforge Drudge 2/5] ['Mass-Production Line', 'Mass-Production Line']
+   bul Weld Riot Mortar on Containment Sergeant for 3
+   bul Mortar Lieutenant: Exhaust it: it hits a robot of theirs with all its power, and nothing hits back: their Sparkbot   >> breaks c42; workshop  -1 Containment Sergeant
+   bul Weld Scout Drone from the yard on Containment Sergeant for 1
+   bul Send Containment Sergeant to attack
+   bul Attack with Containment Sergeant
+   mir Block nothing   >> workshop  -6 Containment Sergeant
+   bul End the turn   >> workshop  -1 BULWARK-9
+
+== turn 8 mirth: mirth 24 [Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1, Quickforge Drudge 2/5, Tinkerling 1/1, Tinkerling 1/1, Tinkerling 1/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 40 [Embankment 1/6, Embankment 1/6, Containment Sergeant+Riot Mortar+Scout Drone 6/11 x, Mortar Lieutenant 3/7 x] 
+   mir Build Hum-Swarm Alpha for 4
+   mir Send Tinkerling 1 to attack
+   mir Send Tinkerling 2 to attack
+   mir Send Tinkerling 3 to attack
+   mir Send Tinkerling 4 to attack
+   mir Send Tinkerling 5 to attack
+   mir Send Tinkerling 6 to attack
+   mir Send Quickforge Drudge to attack
+   mir Send Tinkerling 7 to attack
+   mir Send Tinkerling 8 to attack
+   mir Send Tinkerling 9 to attack
+   mir Attack with Tinkerling 1 and Tinkerling 2 and Tinkerling 3 and Tinkerling 4 and Tinkerling 5 and Tinkerling 6 and Quickforge Drudge and Tinkerling 7 and Tinkerling 8 and Tinkerling 9
+   bul Block their Tinkerling 1 with Embankment 1
+   bul Block their Tinkerling 2 with Embankment 2
+   bul Fight it out with these blocks   >> workshop  -2 Tinkerling; workshop  -2 Tinkerling; workshop  -2 Tinkerling; workshop  -2 Tinkerling; workshop  -3 Quickforge Drudge; workshop  -2 Tinkerling; workshop  -2 Tinkerling; workshop  -2 Tinkerling; breaks c81; breaks c82
+   mir Weld Affection Module on Hum-Swarm Alpha for 1
+   mir End the turn
+
+== turn 9 bulwark: bulwark 23 [Embankment 1/4, Embankment 1/4, Containment Sergeant+Riot Mortar+Scout Drone 6/11, Mortar Lieutenant 3/7]  | mirth 24 [Tinkerling 2/1 x, Tinkerling 2/1 x, Tinkerling 2/1 x, Tinkerling 2/1 x, Quickforge Drudge 3/5 x, Tinkerling 2/1 x, Tinkerling 2/1 x, Tinkerling 2/1 x, Hum-Swarm Alpha+Affection Module 4/8] ['Mass-Production Line', 'Mass-Production Line']
+   bul Build Counterweight Walker for 6
+   bul Send Containment Sergeant to attack
+   bul Attack with Containment Sergeant
+   mir Block nothing   >> workshop  -6 Containment Sergeant
+   bul Mortar Lieutenant: Exhaust it: it hits a robot of theirs with all its power, and nothing hits back: their Hum-Swarm Alpha   >> workshop  -1 Containment Sergeant
+   bul Scout Drone climbs down from Containment Sergeant
+   bul Weld Affection Module from the yard on Containment Sergeant for 1
+   bul End the turn   >> workshop  -1 BULWARK-9; workshop  -1 BULWARK-9; workshop  -2 Riot Mortar
+
+== turn 10 mirth: mirth 13 [Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Quickforge Drudge 3/5, Tinkerling 2/1, Tinkerling 2/1, Tinkerling 2/1, Hum-Swarm Alpha 2/5, Tinkerling 2/1, Tinkerling 2/1] ['Mass-Production Line', 'Mass-Production Line'] | bulwark 23 [Embankment 1/6, Embankment 1/6, Containment Sergeant+Riot Mortar+Affection Module 6/12, Mortar Lieutenant 3/7 x, Counterweight Walker 6/12, Scout Drone 1/2] 
+   mir Build Hum-Swarm Alpha for 4
+   mir Build Joybuzzer alone for 2
+   mir Send Tinkerling 1 to attack
+   mir Send Tinkerling 2 to attack
+   mir Send Tinkerling 3 to attack
+   mir Send Tinkerling 4 to attack
+   mir Send Quickforge Drudge to attack
+   mir Send Tinkerling 5 to attack
+   mir Send Tinkerling 6 to attack
+   mir Send Tinkerling 7 to attack
+   mir Send Hum-Swarm Alpha 1 to attack
+   mir Send Tinkerling 8 to attack
+   mir Send Tinkerling 9 to attack
+   mir Send Hum-Swarm Alpha 2 to attack
+   mir Send Joybuzzer to attack
+   mir Attack with Tinkerling 1 and Tinkerling 2 and Tinkerling 3 and Tinkerling 4 and Quickforge Drudge and Tinkerling 5 and Tinkerling 6 and Tinkerling 7 and Hum-Swarm Alpha 1 and Tinkerling 8 and Tinkerling 9 and Hum-Swarm Alpha 2 and Joybuzzer
+   bul Block their Hum-Swarm Alpha 2 with Containment Sergeant
+   bul Block their Hum-Swarm Alpha 1 with Counterweight Walker
+   bul Block their Tinkerling 1 with Embankment 1
+   bul Block their Tinkerling 2 with Embankment 2
+   bul Block their Tinkerling 3 with Scout Drone
+   bul Fight it out with these blocks   >> workshop  -1 Tinkerling; workshop  -3 Tinkerling; workshop  -4 Quickforge Drudge; workshop  -3 Tinkerling; workshop  -3 Tinkerling; workshop  -3 Tinkerling; workshop  -3 Tinkerling; workshop  -3 Tinkerling; workshop  -4 Joybuzzer; breaks c69; breaks c83; breaks c84; breaks c85; breaks c65; breaks c64; workshop  -1 Containment Sergeant
+winner mirth turn 10 [-4, 12]

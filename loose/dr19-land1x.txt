@@ -1,0 +1,25 @@
+far: three heavy things run on machine 4, yours waits for a place
+desk at once   panes at 1512 all open at 1930 longest 257 long in all 337 [[1540,257]]
+desk in pieces panes at 1603 all open at 2127 longest 77 long in all 247 []
+desk at once   panes at 1270 all open at 1721 longest 284 long in all 374 [[1310,284]]
+desk in pieces panes at 1553 all open at 2139 longest 91 long in all 400 []
+desk at once   panes at 1224 all open at 1764 longest 313 long in all 518 [[1111,103],[1294,313]]
+desk in pieces panes at 836 all open at 1493 longest 100 long in all 506 []
+phone at once   panes at 1396 all open at 1911 longest 329 long in all 679 [[1277,115],[1433,329]]
+phone in pieces panes at 774 all open at 1376 longest 91 long in all 446 []
+phone at once   panes at 779 all open at 1189 longest 275 long in all 390 [[799,275]]
+phone in pieces panes at 1261 all open at 1988 longest 130 long in all 434 [[1122,130]]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.reload: net::ERR_CONNECTION_REFUSED
+Call log:
+  - waiting for navigation until "load"
+
+    at ~/lab/dr19/land.mjs:14:14 {
+  log: [ '  - waiting for navigation until "load"' ],
+  name: 'Error'
+}
+
+Node.js v24.24.0

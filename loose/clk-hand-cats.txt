@@ -1,0 +1,3 @@
+dealt {"last":1,"hand":["Ottoman","Empress Pomf","Crumpet","Mister Whiskers","Madam Inkblot"],"moves":"answer","end":"↶ UndoNothing to undo","marked":0}
+0 cards
+problems []

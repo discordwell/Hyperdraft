@@ -1,0 +1,15 @@
+Error: Test timed out in 20000ms.
+ FAIL  src/table/games/kindling/Wall.test.tsx [ src/table/games/kindling/Wall.test.tsx ]
+ FAIL  src/table/home.test.ts > finance, from their floor: { name: 'Lemming', token: true } dies
+ FAIL  src/table/home.test.ts > finance, from their floor: { name: 'Magpie' } leaves
+ FAIL  src/table/magic/board.test.tsx > draft, while it waits for your answer > the line from their ability to your creature lies in no box of the board, which may be moved or filtered and would carry it off
+ FAIL  src/table/magic/board.test.tsx > mtg, while it waits for your answer > the line from their ability to your creature lies in no box of the board, which may be moved or filtered and would carry it off
+     → Test timed out in 20000ms.
+type check: exit 0
+ Test Files  1 failed | 54 passed (55)
+      Tests  2 failed | 574 passed | 1 skipped (577)
+   Duration  121.42s (transform 66.19s, setup 81.01s, collect 120.57s, tests 308.79s, environment 173.49s, prepare 48.27s)
+ Test Files  2 failed | 52 passed (54)
+      Tests  2 failed | 439 passed | 4 skipped (445)
+   Duration  193.16s (transform 120.86s, setup 136.62s, collect 149.80s, tests 474.85s, environment 292.18s, prepare 84.22s)
+whole output: /tmp/client-tests-PnEab6

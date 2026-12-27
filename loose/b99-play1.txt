@@ -1,0 +1,12 @@
+cats phone: "moves": 11, "over": { "won": false, "cause": "28 points to -5", "turns": 10, "broke": false }, "pressed": 28, "previews": 34, "preview_ms": { "median": 63, "worst": 69 }, "wrong": {}}
+yugioh phone: "moves": 7, "over": { "won": false, "cause": "no life points left", "turns": 3, "broke": false }, "pressed": 32, "previews": 28, "preview_ms": { "median": 76, "worst": 98 }, "wrong": {}}
+depths desk: "moves": 27, "over": { "won": false, "cause": "The Flagship was sunk by Night Hunter", "turns": 9, "broke": false }, "pressed": 79, "previews": 103, "preview_ms": { "median": 64, "worst": 74 }, "wrong": {}}
+mtg desk: "moves": 39, "over": { "won": false, "cause": "life", "turns": 13, "broke": false }, "pressed": 35, "previews": 40, "preview_ms": { "median": 93, "worst": 236 }, "wrong": { "the wiki is an empty page": 1 }}
+hearthstone desk: "moves": 20, "over": { "won": false, "cause": "the hero fell", "turns": 11, "broke": false }, "pressed": 57, "previews": 44, "preview_ms": { "median": 70, "worst": 89 }, "wrong": {}}
+scp phone: "moves": 24, "over": { "won": false, "cause": "burned out", "turns": 4, "broke": false }, "pressed": 50, "previews": 38, "preview_ms": { "median": 73, "worst": 473 }, "wrong": { "off the side: 1 .t-pile 668..764": 1, "off the side: 3 .t-thing 263..491": 1, "off the side: 2121 .t-pile 341..505": 1, "off the side: 66 .t-pile 518..628": 1 }}
+pokemon phone: "moves": 46, "over": { "won": false, "cause": "prizes", "turns": 16, "broke": false }, "pressed": 134, "previews": 156, "preview_ms": { "median": 70, "worst": 98 }, "wrong": {}}
+clankers desk: "moves": 59, "over": { "won": false, "cause": "Magenta Buzzer", "turns": 11, "broke": false }, "pressed": 89, "previews": 80, "preview_ms": { "median": 64, "worst": 83 }, "wrong": {}}
+draft desk: "moves": 29, "over": { "won": false, "cause": "life ran out", "turns": 13, "broke": false }, "pressed": 54, "previews": 40, "preview_ms": { "median": 73, "worst": 88 }, "wrong": {}}
+kindling phone: "moves": 17, "over": { "won": false, "cause": "The last candle went out: Emberchick fell", "turns": 15, "broke": false }, "pressed": 71, "previews": 57, "preview_ms": { "median": 74, "worst": 158 }, "wrong": {}}
+finance phone: "moves": 60, "over": null, "pressed": 88, "previews": 104, "preview_ms": { "median": 74, "worst": 123 }, "wrong": {}}
+minecraft desk: "moves": 17, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 11, "broke": false }, "pressed": 34, "previews": 40, "preview_ms": { "median": 70, "worst": 94 }, "wrong": {}}

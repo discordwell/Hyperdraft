@@ -1,0 +1,9 @@
+on machine 0 (0 is this one), where the line is shortest
+AssertionError: expected [] to deeply equal [ 'mossling' ]
+ FAIL  src/table/games/kindling/Shrink.test.tsx > burns as the small one
+type check: exit 0
+ Test Files  1 failed | 241 passed (242)
+      Tests  1 failed | 2304 passed (2305)
+   Duration  317.01s (transform 45.18s, setup 58.84s, collect 105.96s, tests 755.63s, environment 133.22s, prepare 40.80s)
+tests: exit 1
+whole output: /tmp/client-tests-dYi1p9

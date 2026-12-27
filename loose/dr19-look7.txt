@@ -1,0 +1,5 @@
+far: three heavy things run on machine 4, yours waits for a place
+landd-desk U U U U none shut none shut none shut none shut U U U R none shut none shut none shut none shut
+landd-desk problems []
+landp-phone U U U U none shut none shut none shut none shut U U U G none shut none shut none shut none shut
+landp-phone problems []

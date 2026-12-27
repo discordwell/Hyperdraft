@@ -1,0 +1,3 @@
+cd ~/lab/clankers-even; . ~/venv/bin/activate; P=${P:-5}
+r() { python try.py x7 $1 free $2 7001 $P REGULAR ${@:3} | sed 's/free //;s/ REGULAR//;s/mirth v bulwark, mirth wins:/M-B/;s/forge v bulwark, forge wins:/F-B/;s/ethos v bulwark, ethos wins:/E-B/;s/forge v mirth, forge wins:/F-M/;s/forge v ethos, forge wins:/F-E/;s/ethos v mirth, ethos wins:/E-M/'; }
+for i in Counterweight_Walker-1/Workshop_Sprinkler+1 Reactive_Shielding-1/Workshop_Sprinkler+1 Riot_Mortar-1/Workshop_Sprinkler+1 Riot_Baton-1/Workshop_Sprinkler+1 Counterweight_Walker-1/Stunner_Arm+1 Vault_Chassis-1/Workshop_Sprinkler+1; do r forge-bulwark,mirth-bulwark 800 list.bulwark=$i; done

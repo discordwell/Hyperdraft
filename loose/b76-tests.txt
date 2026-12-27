@@ -1,0 +1,4 @@
+FAILED tests/table/test_wikis.py::test_the_chapter_of_signs_is_a_list_of_signs
+5253 tests dealt:
+1 failed, 2626 passed in 323.79s (0:05:23)
+2625 passed, 1 skipped in 133.56s (0:02:13)

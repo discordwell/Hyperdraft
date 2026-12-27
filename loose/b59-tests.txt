@@ -1,0 +1,4 @@
+FAILED tests/table/test_depths_wiki.py::test_winning_as_the_wiki_tells_it - a...
+3676 tests dealt:
+1838 passed in 208.79s (0:03:28)
+1 failed, 1836 passed, 1 skipped in 130.00s (0:02:10)

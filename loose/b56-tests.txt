@@ -1,0 +1,4 @@
+FAILED tests/table/test_lessons.py::test_magic_tells_only_what_is_so - Assert...
+3550 tests dealt:
+1775 passed in 141.52s (0:02:21)
+1 failed, 1773 passed, 1 skipped in 254.18s (0:04:14)

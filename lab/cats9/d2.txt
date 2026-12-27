@@ -1,0 +1,31 @@
+cats-ticket [~+4|] 46x30 @819,187 -> NOTHING
+cats-more [|] 38x22 @724,136 -> NOTHING
+cats-ticket [they choose +4 to 8|] 86x67 @746,90 -> NOTHING
+cats-mark  [|] 48x48 @880,112 -> NOTHING
+cats-mark  [|] 48x48 @930,112 -> NOTHING
+cats-mark  [|] 48x48 @980,112 -> NOTHING
+cats-next [|] 31x38 @664,163 -> NOTHING
+cats-more [|] 86x42 @1628,249 -> NOTHING
+cats-mark  [|] 67x67 @1524,344 -> NOTHING
+cats-mark  [|] 89x67 @1605,344 -> NOTHING
+cats-stake-place [|] 92x92 @633,386 -> NOTHING
+cats-stake-marks [|] 46x46 @633,443 -> NOTHING
+cats-rivals [|] 196x91 @466,411 -> NOTHING
+B [beaten by 3/3|] 89x36 @413,383 -> NOTHING
+cats-rival [Madam Inkblot|] 52x52 @394,430 -> NOTHING
+cats-patch [Sneaky|] 23x23 @379,447 -> NOTHING
+cats-rival [Knives|] 52x52 @446,430 -> NOTHING
+cats-patch [Sneaky|] 23x23 @431,447 -> NOTHING
+cats-rival [The Cat Burglar|] 52x52 @498,430 -> NOTHING
+cats-patch [Sneaky|] 23x23 @483,447 -> NOTHING
+cats-patch [Sleek|] 15x15 @700,268 -> NOTHING
+cats-patch [Sleek|] 15x15 @363,206 -> NOTHING
+cats-patch [Sleek|] 39x39 @958,819 -> NOTHING
+cats-patch [Sneaky|] 46x46 @1158,795 -> NOTHING
+cats-patch [Fluffy|] 40x40 @743,818 -> NOTHING
+cats-patch [Sneaky|] 14x14 @1052,387 -> NOTHING
+cats-patch [Sleek|] 15x15 @607,268 -> NOTHING
+cats-patch [Fluffy|] 40x40 @533,819 -> NOTHING
+cats-basket-count [|5] 28x27 @162,894 -> NOTHING
+cats-patch [Sneaky|] 41x41 @1149,925 -> NOTHING
+off the side: The Cat Burglar .t-thing -102..106

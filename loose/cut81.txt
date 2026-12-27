@@ -1,0 +1,13 @@
+build 81 = e6e692fc5031b97fe319fcc08ec717b0533fc4d3
+changed on the server: src/server/refusals.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: mtg phone depths desk draft phone minecraft desk kindling phone cats desk hearthstone phone pokemon desk yugioh phone
+type check: exit 0
+      Tests  2330 passed (2330)
+5400 tests dealt:
+2700 passed in 322.78s (0:05:22)
+2699 passed, 1 skipped in 225.32s (0:03:45)
+1335 passed, 68 skipped in 215.99s (0:03:35)
+matches: 9 of 9, threw: 0, broke: 0
+19:35

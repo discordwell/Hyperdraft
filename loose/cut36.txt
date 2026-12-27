@@ -1,0 +1,11 @@
+build 36 = 7da60ff791d6f84d9ea788130dab8c4ec7d06199
+changed on the server: src/table/games/_blows.py src/table/games/_draft_board.py src/table/games/_mtg_board.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, scp, yugioh
+matches: cats desk hearthstone desk mtg desk yugioh desk depths desk scp desk kindling desk draft desk pokemon desk clankers desk finance desk minecraft desk
+type check: exit 0
+      Tests  1306 passed | 1 skipped (1307)
+3129 tests dealt:
+3128 passed, 1 skipped in 145.37s (0:02:25)
+881 passed, 9 skipped in 60.61s (0:01:00)
+matches: 8 of 12, threw: 0, broke: 0
+16:13

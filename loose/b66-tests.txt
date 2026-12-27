@@ -1,0 +1,9 @@
+FAILED tests/table/test_guest.py::test_a_step_points_at_no_card_only_its_mover_sees[pokemon]
+FAILED tests/ai/mtg/test_driver.py::test_the_driver_plays_the_game_run_turn_plays[seed11]
+FAILED tests/ai/mtg/test_driver.py::test_the_driver_plays_the_game_run_turn_plays[seed31]
+FAILED tests/ai/mtg/test_driver.py::test_the_driver_plays_the_game_run_turn_plays[seed7]
+FAILED tests/ai/mtg/test_driver.py::test_the_driver_plays_the_game_run_turn_plays[seed25]
+FAILED tests/ai/mtg/test_driver.py::test_the_driver_plays_the_game_run_turn_plays[seed43]
+3951 tests dealt:
+3 failed, 1973 passed in 163.58s (0:02:43)
+3 failed, 1971 passed, 1 skipped in 175.96s (0:02:55)

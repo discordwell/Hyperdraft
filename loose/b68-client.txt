@@ -1,0 +1,7 @@
+on machine 0 (0 is this one), where the line is shortest
+type check: exit 0
+ Test Files  222 passed (222)
+      Tests  2105 passed (2105)
+   Duration  238.52s (transform 29.95s, setup 37.89s, collect 67.30s, tests 595.90s, environment 94.35s, prepare 30.02s)
+tests: exit 0
+whole output: /tmp/client-tests-jFHmne

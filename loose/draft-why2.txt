@@ -1,0 +1,2 @@
+draft phone: "moves": 29, "over": { "won": false, "cause": "life ran out", "turns": 13, "broke": false }, "pressed": 52, "previews": 35, "preview_ms": { "median": 63, "worst": 73 }, "wrong": {}}
+draft phone: "moves": 29, "over": { "won": false, "cause": "life ran out", "turns": 13, "broke": false }, "pressed": 52, "previews": 35, "preview_ms": { "median": 68, "worst": 79 }, "wrong": {}}

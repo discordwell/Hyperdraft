@@ -1,3 +1,0 @@
-far: three heavy things run on machine 1, yours waits for a place
-.......................................................................  [100%]
-71 passed in 106.25s (0:01:46)

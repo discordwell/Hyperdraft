@@ -1,0 +1,54 @@
+draft compiled
+finance compiled
+hearthstone compiled
+minecraft compiled
+yugioh compiled
+
+real	2m16.139s
+user	3m2.617s
+sys	0m10.913s
+compiled/0b5a69f4fdaa33cdee4e__mypyc.cpython-312-x86_64-linux-gnu.so
+compiled/17e88c7e0ac44d151667__mypyc.cpython-312-x86_64-linux-gnu.so
+compiled/3e0e49801b1180d1ac48__mypyc.cpython-312-x86_64-linux-gnu.so
+compiled/899071db2f9e63a13a65__mypyc.cpython-312-x86_64-linux-gnu.so
+compiled/a9c273b72437262bc6ad__mypyc.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/draft/bot.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/draft/combat.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/draft/judge.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/draft/quick.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/draft/value.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/finance/judge.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/finance/mind.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/finance/search.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/finance/worth.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/hearthstone/bot.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/hearthstone/judge.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/minecraft/bot.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/yugioh/bot.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/yugioh/judge.cpython-312-x86_64-linux-gnu.so
+compiled/src/ai/yugioh/sense.cpython-312-x86_64-linux-gnu.so
+compiled/src/engine/draft_core.cpython-312-x86_64-linux-gnu.so
+compiled/src/engine/finance_core.cpython-312-x86_64-linux-gnu.so
+compiled/src/engine/hearthstone_core.cpython-312-x86_64-linux-gnu.so
+compiled/src/engine/minecraft_core.cpython-312-x86_64-linux-gnu.so
+compiled/src/engine/yugioh_core.cpython-312-x86_64-linux-gnu.so
+hearthstone plays: 0
+yugioh plays: 0
+draft plays: 1
+finance plays: 0
+minecraft plays: 1
+try 0
+/tmp/hosted-0aEO/src/engine/minecraft_core.cpython-312-x86_64-linux-gnu.so /tmp/hosted-0aEO/src/engine/finance_core.cpython-312-x86_64-linux-gnu.so /tmp/hosted-0aEO/src/engine/hearthstone_core.cpython-312-x86_64-linux-gnu.so
+    laid = on(0, tuple(sorted(kind for kind, bs in kinds.items() for _ in bs)))[1]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   for group in sorted(groups):
+E   TypeError: tuple[object] object expected; got tuple[tuple[int, int, int], tuple[int, int, int]]
+
+src/ai/draft/combat.py:328: TypeError
+=========================== short test summary info ============================
+FAILED tests/table/test_match.py::test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on[mtg]
+FAILED tests/table/test_match.py::test_every_move_says_what_it_is[32-draft]
+FAILED tests/table/test_match.py::test_every_move_offered_can_be_made[43-draft]
+3 failed, 475 passed, 6 skipped in 101.65s (0:01:41)
+/tmp/hosted-0aEO /tmp/cores-HUW8

@@ -1,0 +1,5 @@
+47 played then: ["attack",["c36","c3"]] | at p1 | options 4 | s 0.0
+     5 ["attack",["c36","c3"]]  (Attack with Gurmag Angler and Fallen Shinobi)
+66 played then: ["act","c23",0,[]] | at p1 | options 2 | s 0.0
+     4 ["pass"]  (End turn)
+     1 ["act","c23",0,[]]  (Ravenous Baloth: Sacrifice a Beast: gain 4 life)

@@ -1,0 +1,7 @@
+dealt {"last":6,"hand":["Ravager","Ravager","Zombie","Enderman","Creeper","Creeper"],"moves":"mine,hit,craft,end_turn,play","end":"↶ Undo | Next","marked":0}
+5 cards
+first {"last":6,"hand":["Ravager","Ravager","Zombie","Enderman","Creeper","Creeper"],"moves":"mine,hit,craft,end_turn,play","end":"↶ UndoNothing to undo | End turnMonsters come where it is dark and empty","marked":0}
+three {"last":6,"hand":["Ravager","Ravager","Zombie","Enderman","Creeper","Creeper"],"moves":"mine,hit,craft,end_turn,play","end":"↶ UndoNothing to undo | End turnMonsters come where it is dark and empty","marked":0}
+third taken off {"last":6,"hand":["Ravager","Ravager","Zombie","Enderman","Creeper","Creeper"],"moves":"mine,hit,craft,end_turn,play","end":"↶ UndoNothing to undo | End turnMonsters come where it is dark and empty","marked":0}
+pressed {"last":10,"hand":["Ravager","Ravager","Zombie","Enderman","Creeper","Creeper","Wither"],"moves":"mine,hit,craft,end_turn,play","end":"↶ Undo | Thinking","marked":0}
+after {"last":10,"hand":["Ravager","Ravager","Zombie","Enderman","Creeper","Creeper","Wither"],"moves":"mine,hit,craft,end_turn,play","end":"↶ Undo | Next","marked":0}

@@ -1,0 +1,155 @@
+ce8a1a8f05cb4941
+[u00] ## Begin with Candle Eater in front
+PROMISE was: kin-num: 5@545,808 ; kin-num: ★@548,857 ; kin-num: 5@938,799 ; kin-num: ★@935,849 ; kin-asks: Who begins in front?@515,644
+ is: kin-num: 5@461,652 ; kin-num: ?@764,670 ; kin-num: 5@875,815 ; kin-num: ★@871,865 ; t-button: Put back@1581,887 ; kin-num: 5@595,529 ; kin-num: ★@594,555
+AFTER was: t-pile-count: 35@80,887 ; kin-num: 5@545,808 ; kin-num: ★@548,857 ; kin-num: 5@938,799 ; kin-num: ★@935,849 ; kin-asks: Who begins in front?@515,644
+ is: kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; kin-num: 5@461,652 ; kin-num: 1@764,670 ; kin-num: 3@1244,652 ; kin-num: 2@945,670 ; t-pile-count: 34@80,887 ; kin-num: 5@808,799 ; kin-num: ★@806,849 ; kin-num: 4@1068,800 ; kin-num: 2@1065,850 ; t-button: End turn@1579,887
+LOG Begin with Candle Eater in front ; Begin with Cackle in front
+[u01] ## Feed Follow the Lantern to Candle Eater (moon)
+(no place on the page for mouth_a40)
+PROMISE was: kin-num: 5@808,799 ; kin-num: ★@806,849 ; kin-num: 4@1068,800 ; kin-num: 2@1065,850 ; t-button: End turn@1579,887
+ is: kin-num: 6@939,303 ; kin-num: 7@999,290 ; kin-num: 5@744,816 ; kin-num: ★@743,865 ; kin-num: 4@1004,817 ; kin-num: 2@1002,866 ; t-button: Put back@1581,887
+AFTER was: kin-num: 5@808,799 ; kin-num: ★@806,849 ; kin-num: 4@1068,800 ; kin-num: 2@1065,850
+ is: t-pile-count: 1@177,887 ; kin-num: 5@741,801 ; kin-num: ★@741,851 ; kin-num: 4@1004,800 ; kin-num: 2@1002,850
+LOG Feed Follow the Lantern to Candle Eater (moon)
+[u02] ## Lay Candle Eater
+PROMISE was: kin-num: 5@741,801 ; kin-num: ★@741,851 ; kin-num: 4@1004,800 ; kin-num: 2@1002,850 ; t-button: End turn@1579,887
+ is: kin-num: 5@47,704 ; kin-num: ?@90,716 ; kin-num: 4@941,817 ; kin-num: 2@939,866 ; t-button: Put back@1581,887 ; kin-num: 5@206,639 ; kin-num: ★@205,665
+AFTER was: kin-num: 5@741,801 ; kin-num: ★@741,851 ; kin-num: 4@1004,800 ; kin-num: 2@1002,850
+ is: kin-num: 5@47,704 ; kin-num: 1@91,716 ; kin-num: 4@941,800 ; kin-num: 2@939,850
+LOG Lay Candle Eater
+[u03] ## Candle Eater on the bench (1) comes forward, Candle Eater in front steps back
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887 ; kin-num: 5@608,581 ; kin-num: 1@631,587
+AFTER was: 
+ is: 
+LOG Candle Eater on the bench (1) comes forward, Candle Eater in front steps back
+[u04] ## Lay Snitch
+PROMISE was: kin-num: 4@941,800 ; kin-num: 2@939,850 ; t-button: End turn@1579,887
+ is: kin-num: 4@152,704 ; kin-num: 2@195,716 ; t-button: Put back@1581,887 ; kin-num: 4@206,639 ; kin-num: 2@206,665
+AFTER was: kin-num: 4@941,800 ; kin-num: 2@939,850
+ is: kin-wants: Maskling@367,247 ; kin-wants: Dreamthief@691,263 ; kin-num: 4@152,704 ; kin-num: 2@195,716
+LOG Lay Snitch
+[u05] ## End the turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 1@100,10 ; kin-num: 5@461,652 ; t-pile-count: 35@1693,100 ; t-pile-count: 34@80,887
+ is: t-strip-turn: Turn 2@100,10 ; kin-num: 3@460,652 ; kin-num: 4@1668,704 ; kin-num: 1@1629,716 ; kin-num: 4@1562,704 ; kin-num: 0@1521,716 ; kin-num: 4@1456,704 ; kin-num: 1@1417,716 ; t-pile-count: 33@1694,100 ; t-pile-count: 1@1636,100 ; t-pile-count: 32@80,887
+LOG End the turn ; Feed The Red Tent to Cackle (ember) ; Lay Rattle ; Lay Alley Reaper ; Lay Rattle ; Cackle: Shriek, 2 damage (5 → 3) to Candle Eater in front
+[u06] ## Snitch comes forward, Candle Eater in front steps back
+PROMISE was: t-button: End turn@1579,887
+ is: kin-wants: Maskling@367,247 ; kin-wants: Dreamthief@691,263 ; t-button: Put back@1581,887 ; kin-num: 4@608,579 ; kin-num: 2@630,585
+AFTER was: kin-num: 4@152,704 ; kin-num: 2@195,716 ; kin-num: 3@460,652 ; kin-num: 1@764,670
+ is: kin-wants: Maskling@367,247 ; kin-wants: Dreamthief@691,263 ; kin-num: 3@152,704 ; kin-num: 1@197,716 ; kin-num: 4@461,652 ; kin-num: 2@761,670
+LOG Snitch comes forward, Candle Eater in front steps back
+[u07] ## Snitch: Pickpocket, 2 damage (3 → 1) to Cackle
+PROMISE was: t-button: End turn@1579,887
+ is: kin-blow: 2@1093,399 ; kin-will: 1@1283,636 ; t-button: Put back@1581,887
+AFTER was: t-strip-said: Your turn@644,10 ; kin-wants: Maskling@367,247 ; kin-wants: Dreamthief@691,263 ; kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; kin-num: 4@461,652 ; kin-num: 2@761,670 ; kin-num: 3@1244,652 ; kin-num: 2@945,670 ; t-pile-count: 33@1694,100 ; t-pile-count: 1@1636,100 ; t-pile-count: 32@80,887 ; t-button: End turn@1579,887
+ is: t-strip-said: Their turn ends@628,10 ; t-pile-count: 31@1695,100 ; t-pile-count: 2@1635,100 ; t-pile-count: 31@83,887 ; kin-asks: Who comes to the front?@492,644
+LOG Snitch: Pickpocket, 2 damage (3 → 1) to Cackle ; Feed Show Stone to Cackle (ember and moon) ; Cackle grows into Jack of Knives ; Jack of Knives: Punchline, 6 damage (4 → 0, falls) to Snitch
+[u08] ## Candle Eater on the bench (1) comes to the front
+PROMISE was: kin-asks: Who comes to the front?@492,644
+ is: kin-num: 5@461,652 ; kin-num: 1@764,670 ; t-button: Put back@1581,887 ; kin-num: 5@608,581 ; kin-num: 1@631,587
+AFTER was: t-strip-turn: Turn 2@100,10 ; t-strip-said: Their turn ends@628,10 ; kin-num: 5@47,704 ; kin-num: 3@152,704 ; kin-num: 1@197,716 ; kin-num: 1@1629,716 ; kin-num: 0@1521,716 ; kin-num: 4@1456,704 ; kin-num: 1@1417,716 ; t-pile-count: 31@83,887 ; kin-asks: Who comes to the front?@492,644
+ is: t-strip-turn: Turn 3@100,10 ; t-strip-said: Your turn@644,10 ; kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; kin-num: 3@46,704 ; kin-num: 5@461,652 ; kin-num: 1@764,670 ; kin-num: 0@1627,716 ; kin-num: 1@1523,716 ; kin-num: 4@1245,652 ; kin-num: 1@948,670 ; t-pile-count: 29@79,887 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850 ; t-button: End turn@1579,887
+LOG Candle Eater on the bench (1) comes to the front ; Rattle on the bench (1) comes to the front
+[u09] ## Candle Eater on the bench (1) comes forward, Candle Eater in front steps back
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887 ; kin-num: 3@607,581 ; kin-num: 1@631,587
+AFTER was: kin-num: 3@46,704 ; kin-num: 5@461,652
+ is: kin-num: 5@47,704 ; kin-num: 3@460,652
+LOG Candle Eater on the bench (1) comes forward, Candle Eater in front steps back
+[u10] ## Candle Eater in front: Snuff, 1 damage (4 → 3) to Rattle in front
+PROMISE was: t-button: End turn@1579,887
+ is: kin-blow: 1@1097,399 ; kin-will: 3@1281,636 ; t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 3@100,10 ; kin-num: 3@460,652 ; kin-num: 4@1245,652 ; t-pile-count: 31@1695,100 ; t-pile-count: 29@79,887 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850
+ is: t-strip-turn: Turn 4@100,10 ; kin-num: 2@460,652 ; kin-num: 3@1456,704 ; kin-num: 2@1415,716 ; kin-num: 3@1244,652 ; t-pile-count: 29@1691,100 ; t-pile-count: 27@80,887 ; kin-num: 4@988,799 ; kin-num: 2@987,849
+LOG Candle Eater in front: Snuff, 1 damage (4 → 3) to Rattle in front ; Lay Cackle ; Rattle in front: Shake, 1 damage (3 → 2) to Candle Eater in front
+[u11] ## Candle Eater on the bench (1) comes forward, Candle Eater in front steps back
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887 ; kin-num: 5@608,581 ; kin-num: 1@631,587
+AFTER was: kin-num: 5@47,704 ; kin-num: 2@460,652
+ is: kin-num: 2@46,704 ; kin-num: 5@461,652
+LOG Candle Eater on the bench (1) comes forward, Candle Eater in front steps back
+[u12] ## Candle Eater in front: Snuff, 1 damage (3 → 2) to Rattle in front
+PROMISE was: t-button: End turn@1579,887
+ is: kin-blow: 1@1097,399 ; kin-will: 2@1280,636 ; t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 4@100,10 ; kin-num: 2@46,704 ; kin-num: 1@91,716 ; kin-num: 5@461,652 ; kin-num: 1@764,670 ; kin-num: 4@1562,704 ; kin-num: 1@1523,716 ; kin-num: 2@1415,716 ; kin-num: 3@1244,652 ; kin-num: 1@948,670 ; t-pile-count: 29@1691,100 ; t-pile-count: 2@1635,100 ; t-pile-count: 27@80,887 ; t-pile-count: 1@177,887 ; kin-num: 4@988,799 ; kin-num: 2@987,849
+ is: t-strip-turn: Turn 5@100,10 ; kin-bare: −1@638,632 ; kin-num: 5@1563,704 ; kin-num: 4@1522,716 ; kin-num: 4@1416,716 ; kin-num: 3@1350,704 ; kin-num: 4@1310,716 ; kin-num: 4@1245,652 ; kin-num: 3@946,670 ; t-pile-count: 26@1691,100 ; t-pile-count: 6@1635,100 ; t-pile-count: 23@80,887 ; t-pile-count: 2@175,887 ; kin-num: 4@807,799 ; kin-num: 2@808,849 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850
+LOG Candle Eater in front: Snuff, 1 damage (3 → 2) to Rattle in front ; Feed their ghost of Snitch to Rattle in front (moon) ; Play Call the Pack ; Take a card from the top of the deck ; Play Firecracker on their Candle Eater on the bench (1) ; Rattle on the bench (2) comes forward, Rattle in front steps back ; Play Sudden Spring on Rattle on the bench (2): it becomes Ringmistress ; Play Temper ; Lay Cackle ; Rattle: Shake, 6 damage (5 → 0, falls) to Candle Eater
+[u13] ## Play Undertow on their Alley Reaper
+PROMISE was: kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; kin-num: 0@1627,716 ; kin-num: 3@946,670 ; t-pile-count: 2@175,887 ; kin-num: 4@807,799 ; kin-num: 2@808,849
+ is: kin-num: 3@1627,716 ; kin-num: 0@945,670 ; t-pile-count: 3@175,887 ; kin-num: 4@774,800 ; kin-num: 2@776,849
+LOG Play Undertow on their Alley Reaper
+[u14] ## Play Homesick on their Ringmistress
+PROMISE was: kin-num: 4@1522,716 ; t-button: End turn@1579,887
+ is: kin-wants: Old Ruin@1266,299 ; kin-wants: Grand Finale@908,277 ; kin-will: 1@1649,694 ; kin-will: 2@1583,694 ; kin-num: 1@1523,716 ; kin-will: 2@1435,694 ; kin-will: 2@1329,694 ; t-button: Put back@1581,887
+AFTER was: kin-num: 3@1627,716 ; kin-num: 5@1563,704 ; kin-num: 4@1522,716 ; kin-num: 4@1416,716 ; kin-num: 4@1310,716 ; t-pile-count: 3@175,887 ; kin-num: 4@774,800 ; kin-num: 2@776,849
+ is: kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; kin-num: 1@1629,716 ; kin-num: 2@1562,704 ; kin-num: 1@1523,716 ; kin-num: 2@1415,716 ; kin-num: 2@1309,716 ; t-pile-count: 4@175,887 ; kin-num: 4@735,800 ; kin-num: 2@736,850
+LOG Play Homesick on their Ringmistress
+[u15] ## Play Firecracker on their Alley Reaper
+PROMISE was: kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; t-button: End turn@1579,887
+ is: kin-will: 2@1280,636 ; t-button: Put back@1581,887
+AFTER was: kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; kin-num: 4@1245,652 ; t-pile-count: 4@175,887 ; kin-num: 4@735,800 ; kin-num: 2@736,850
+ is: kin-num: 2@1244,652 ; t-pile-count: 5@175,887 ; kin-num: 4@686,801 ; kin-num: 2@688,851
+LOG Play Firecracker on their Alley Reaper
+[u16] ## Lay Flitter
+PROMISE was: kin-bare: −1@638,632 ; kin-num: 4@686,801 ; kin-num: 2@688,851 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850 ; t-button: End turn@1579,887
+ is: kin-num: 4@461,652 ; kin-num: 2@761,670 ; kin-num: 4@726,818 ; kin-num: 2@728,867 ; t-button: Put back@1581,887 ; kin-num: 4@595,529 ; kin-num: 2@595,555
+AFTER was: kin-bare: −1@638,632 ; kin-num: 4@686,801 ; kin-num: 2@688,851 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850
+ is: kin-wants: Moonwing@361,277 ; kin-wants: Coinfang@704,277 ; kin-num: 4@461,652 ; kin-num: 2@761,670 ; kin-num: 4@716,801 ; kin-num: 2@718,850
+LOG Lay Flitter
+[u17] ## Flitter: Nip, 2 damage (2 → 0, falls) to Alley Reaper
+PROMISE was: kin-wants: Ringmistress@1242,228 ; kin-wants: Jack of Knives@902,257 ; t-button: End turn@1579,887
+ is: kin-blow: 2@1093,399 ; kin-will: ×@1286,615 ; t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 5@100,10 ; kin-wants: Moonwing@361,277 ; kin-wants: Coinfang@704,277 ; kin-num: 4@461,652 ; kin-num: 2@761,670 ; kin-num: 2@1562,704 ; kin-num: 1@1523,716 ; kin-num: 3@1350,704 ; kin-num: 2@1309,716 ; kin-num: 2@1244,652 ; kin-num: 0@945,670 ; t-pile-count: 26@1691,100 ; t-pile-count: 6@1635,100 ; t-pile-count: 23@80,887 ; kin-num: 4@716,801 ; kin-num: 2@718,850
+ is: t-strip-turn: Turn 6@100,10 ; kin-bare: −1@638,632 ; kin-num: 3@1562,704 ; kin-num: 2@1521,716 ; kin-num: 3@1244,652 ; kin-num: 2@945,670 ; t-pile-count: 21@1694,100 ; t-pile-count: 7@1635,100 ; t-pile-count: 20@79,887 ; kin-num: 4@642,802 ; kin-num: 2@645,852 ; kin-num: 4@1037,799 ; kin-num: 2@1036,849 ; kin-num: 6@1103,800 ; kin-num: 2@1101,849 ; kin-num: 4@1168,800 ; kin-num: 1@1167,850
+LOG Flitter: Nip, 2 damage (2 → 0, falls) to Alley Reaper ; Rattle on the bench (2) comes to the front ; Feed Show Stone to Rattle in front (ember and moon) ; Rattle in front grows into Jack of Knives ; Lay Cackle ; Jack of Knives: Punchline, 6 damage (4 → 0, falls) to Flitter ; Cackle on the bench (2) comes to the front
+[u18] ## Play Follow the Lantern on their Rattle
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: kin-num: 4@1668,704 ; kin-num: 1@1629,716 ; kin-num: 3@1244,652 ; kin-num: 2@945,670 ; t-pile-count: 5@175,887 ; kin-num: 4@642,802 ; kin-num: 2@645,852
+ is: kin-num: 3@1668,704 ; kin-num: 2@1627,716 ; kin-num: 4@1245,652 ; kin-num: 1@948,670 ; t-pile-count: 6@175,887 ; kin-num: 4@589,803 ; kin-num: 2@593,853
+LOG Play Follow the Lantern on their Rattle
+[u19] ## Lay Capelet
+PROMISE was: kin-bare: −1@638,632 ; kin-num: 4@589,803 ; kin-num: 2@593,853 ; kin-num: 4@1024,799 ; kin-num: 2@1023,849 ; kin-num: 6@1096,800 ; kin-num: 2@1094,849 ; kin-num: 4@1168,800 ; kin-num: 1@1167,850 ; t-button: End turn@1579,887
+ is: kin-num: 6@461,652 ; kin-num: 2@761,670 ; kin-will: 0@1647,695 ; kin-will: 0@1541,695 ; kin-will: 0@1435,695 ; kin-will: 0@980,632 ; kin-num: 4@625,820 ; kin-num: 2@628,870 ; kin-num: 4@1059,815 ; kin-num: 2@1058,865 ; kin-num: 4@1133,817 ; kin-num: 1@1132,866 ; t-button: Put back@1581,887 ; kin-num: 6@595,529 ; kin-num: 2@595,555
+AFTER was: kin-bare: −1@638,632 ; kin-num: 2@1627,716 ; kin-num: 2@1521,716 ; kin-num: 2@1415,716 ; kin-num: 1@948,670 ; kin-num: 4@1024,799 ; kin-num: 2@1023,849 ; kin-num: 6@1096,800
+ is: kin-wants: Maskling@367,247 ; kin-wants: Dreamthief@691,263 ; kin-num: 6@461,652 ; kin-num: 2@761,670 ; kin-num: 0@1627,716 ; kin-num: 0@1521,716 ; kin-num: 0@1415,716 ; kin-num: 0@945,670 ; kin-num: 4@1088,800
+LOG Lay Capelet
+[u20] ## Feed Night Stone to Capelet (rain and moon)
+(no place on the page for mouth_a18)
+PROMISE was: kin-num: 4@606,803 ; kin-num: 2@609,853 ; kin-num: 4@1088,800 ; kin-num: 2@1086,849 ; kin-num: 4@1168,800 ; kin-num: 1@1167,850 ; t-button: End turn@1579,887
+ is: kin-wants: next turn@382,273 ; kin-num: 6@939,303 ; kin-num: 7@999,290 ; kin-num: 4@566,819 ; kin-num: 2@569,869 ; kin-num: 4@1049,816 ; kin-num: 2@1047,866 ; kin-num: 4@1129,817 ; kin-num: 1@1128,866 ; t-button: Put back@1581,887
+AFTER was: t-pile-count: 6@175,887 ; kin-num: 4@606,803 ; kin-num: 2@609,853
+ is: kin-wants: next turn@382,273 ; t-pile-count: 7@175,887 ; kin-num: 4@535,805 ; kin-num: 2@539,855
+LOG Feed Night Stone to Capelet (rain and moon)
+[u21] ## Capelet: Boo, 2 damage (4 → 2) to Rattle
+PROMISE was: kin-wants: next turn@382,273 ; t-button: End turn@1579,887
+ is: kin-blow: 2@1093,399 ; kin-will: 2@1280,636 ; t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 6@100,10 ; kin-wants: next turn@382,273 ; kin-num: 4@1245,652 ; t-pile-count: 21@1694,100 ; t-pile-count: 7@1635,100 ; t-pile-count: 20@79,887 ; kin-num: 4@1078,799 ; kin-num: 2@1076,849 ; kin-num: 4@1168,800 ; kin-num: 1@1167,850
+ is: t-strip-turn: Turn 7@100,10 ; kin-num: 2@1244,652 ; t-pile-count: 19@1693,100 ; t-pile-count: 8@1635,100 ; t-pile-count: 18@83,887 ; kin-num: 4@952,799 ; kin-num: 2@951,849 ; kin-num: 4@1024,799 ; kin-num: 1@1024,849
+LOG Capelet: Boo, 2 damage (4 → 2) to Rattle ; Feed Homesick to Cackle on the bench (1) (moon) ; Rattle: Shake, 0 damage (6 → 6) to Capelet
+[u22] ## Capelet grows into Maskling
+PROMISE was: t-button: End turn@1579,887
+ is: kin-verb: Grow@388,274 ; kin-num: ★@376,323 ; kin-num: 9@439,311 ; kin-will: 9@497,636 ; kin-will: 2@1647,695 ; kin-will: 2@1541,695 ; kin-will: 2@1435,695 ; kin-will: 1@983,632 ; t-button: Put back@1581,887
+AFTER was: kin-wants: Maskling@367,247 ; kin-wants: Dreamthief@691,263 ; kin-num: 6@461,652 ; kin-num: 0@1627,716 ; kin-num: 0@1521,716 ; kin-num: 0@1415,716 ; kin-num: 0@945,670
+ is: kin-wants: Nobody@376,241 ; kin-num: 9@461,652 ; kin-num: 2@1627,716 ; kin-num: 2@1521,716 ; kin-num: 2@1415,716 ; kin-num: 1@948,670
+LOG Capelet grows into Maskling
+[u23] ## Feed Night Stone to Maskling (rain and moon)
+(no place on the page for mouth_a18)
+PROMISE was: kin-num: 4@517,805 ; kin-num: 2@521,855 ; kin-num: 4@952,799 ; kin-num: 2@951,849 ; kin-num: 4@1024,799 ; kin-num: 1@1024,849 ; t-button: End turn@1579,887
+ is: kin-wants: next turn@382,268 ; kin-num: 6@939,303 ; kin-num: 7@999,290 ; kin-num: 4@482,822 ; kin-num: 2@486,871 ; kin-num: 4@916,815 ; kin-num: 2@916,865 ; kin-num: 4@988,815 ; kin-num: 1@989,865 ; t-button: Put back@1581,887
+AFTER was: t-pile-count: 7@175,887 ; kin-num: 4@517,805 ; kin-num: 2@521,855
+ is: kin-wants: next turn@382,268 ; t-pile-count: 8@175,887 ; kin-num: 4@444,808 ; kin-num: 2@449,857
+LOG Feed Night Stone to Maskling (rain and moon)
+[u24] ## Maskling: Borrowed Face, 2 damage (2 → 0, falls) to Rattle
+PROMISE was: t-button: End turn@1579,887
+ is: kin-blow: 2@1093,399 ; kin-will: ×@1286,615 ; t-button: Put back@1581,887
+AFTER was: t-strip-said: Your turn@644,10 ; kin-wants: next turn@382,268 ; kin-num: 3@1562,704 ; kin-num: 2@1521,716 ; kin-num: 3@1456,704 ; kin-num: 2@1415,716 ; kin-num: 2@1244,652 ; kin-num: 1@948,670 ; t-pile-count: 19@1693,100 ; t-button: End turn@1579,887
+ is: t-who: The Red Tent@562,10 ; t-strip-said: brings Cackle to the front@637,10 ; t-pile-count: 16@1693,100 ; t-button: Next@1601,887
+LOG Maskling: Borrowed Face, 2 damage (2 → 0, falls) to Rattle ; Cackle on the bench (2) comes to the front ; Feed Show Stone to Cackle in front (ember and moon) ; Cackle in front grows into Jack of Knives ; Lay Cackle ; Play The Red Tent ; Play Temper ; Jack of Knives: Punchline, 9 damage (9 → 0, falls) to Maskling ; The last candle went out: Maskling fell OVER {"won":false,"cause":"The last candle went out: Maskling fell","turns":14,"broke":false}
+OVER {"won":false,"cause":"The last candle went out: Maskling fell","turns":14,"broke":false}

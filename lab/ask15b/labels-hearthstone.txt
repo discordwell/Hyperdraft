@@ -1,0 +1,13 @@
+m1 -
+m2 -
+m7 = When do my Traps go off? ; How do I get past Snare?
+m10 = Why was Tide Dragon so cheap?
+m11 -
+m18 -
+m26 -
+m30 = What happens when I burn Fox Guard?
+m31 = When should I burn Snare?
+m34 = What does Speaker for the Ashes copy?
+m35 -
+m40 = Why can't I attack their hero? ; Why can't my Retainers attack after I burned The Field Marshal?
+36 = Should I attack the minions or the hero?

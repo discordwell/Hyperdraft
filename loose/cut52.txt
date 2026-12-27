@@ -1,0 +1,5 @@
+build 52 = 7baf372c2d65363ea633cf9f988515d3bfab7a91
+changed on the server: src/ai/hearthstone/judge.py src/ai/hearthstone/port.py src/engine/activated.py src/engine/hearthstone_core.py src/engine/mana.py src/engine/pokemon_core.py src/engine/yugioh_core.py src/table/games/_as_cast.py src/table/games/_draft_board.py src/table/games/_mtg_board.py src/table/games/hearthstone.py src/table/games/pokemon.py src/table/games/yugioh.py src/table/match.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats desk hearthstone phone pokemon desk mtg phone yugioh desk scp phone clankers desk draft phone depths desk finance phone minecraft desk kindling phone

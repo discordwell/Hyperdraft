@@ -1,0 +1,29 @@
+✓ built in 14.09s
+== door depths desk
+{"game":"depths","size":"desk","said":["the shelf","press depths on the shelf","press start","press the big button: End turn","press the big button: End turn","press the big button: Brace"],"frames":720,"sounds":33,"marks":20}
+  0    0.00s the shelf                                                              17 pictures, 6 differ; heard: NOTHING
+  1    4.04s press depths on the shelf                                              85 pictures, 14 differ; heard: press@288, over@936
+  2    7.43s press start                                                            15 pictures, 3 differ; heard: press@14
+  3    8.08s they: Silent Hunter is thinking                                        1 pictures, 1 differ; heard: NOTHING
+  4    8.46s they: Silent Hunter                                                    10 pictures, 3 differ; heard: begin@279
+  5    8.80s they: Silent Hunter launches a boat at Mid for 3 Torpedoes             38 pictures, 11 differ; heard: begin@-64, shadow@320, deal@464
+  6    9.71s they: Silent Hunter looks at Mid and finds your Flagship               80 pictures, 24 differ; heard: ping@210, echo@638, draw@980, under@2508
+  7   12.27s press the big button: End turn                                         10 pictures, 3 differ; heard: under@-50, press@43, end@146
+  8   12.44s they: Silent Hunter is thinking                                        29 pictures, 5 differ; heard: end@-21, draw@201, theirs@602
+  9   13.45s they: Silent Hunter launches a boat at Deep for 2 Torpedoes            83 pictures, 28 differ; heard: shadow@360, draw@1005, turn@1329
+ 10   16.62s press the big button: End turn                                         8 pictures, 3 differ; heard: press@14, end@118
+ 11   16.75s they: Silent Hunter is thinking                                        59 pictures, 8 differ; heard: end@-19, draw@169, theirs@569
+ 12   18.57s they: Silent Hunter launches a boat at Mid for 2 Torpedoes             68 pictures, 18 differ; heard: shadow@321, shadow@1175
+ 13   20.35s they: Silent Hunter launches a boat at Mid for 1 Sonar                 24 pictures, 8 differ; heard: shadow@205
+ 14   21.13s they: Silent Hunter fires Flagship at your Flagship                    81 pictures, 22 differ; heard: tube@250, launch@344
+ 15   23.28s press the big button: Brace                                            11 pictures, 3 differ; heard: press@48, runs@141
+ 16   23.45s they: You let it hit your Flagship: 2 damage (25 → 23)                 38 pictures, 12 differ; heard: runs@-21, hit@418, hurt@468
+ 17   24.46s they: Silent Hunter is thinking                                        28 pictures, 10 differ; heard: NOTHING
+ 18   25.29s they: Silent Hunter dives Flagship to Deep                             22 pictures, 9 differ; heard: dives@131
+ 19   26.01s they: Silent Hunter fires Night Hunter (contact 1) at your Flagship    28 pictures, 9 differ; heard: tube@220, launch@361
+== door cats desk
+{"game":"cats","size":"desk","said":["the shelf","press cats on the shelf","press start"],"frames":475,"sounds":13,"marks":3}
+  0    0.00s the shelf                                                              22 pictures, 6 differ; heard: NOTHING
+  1    4.07s press cats on the shelf                                                59 pictures, 23 differ; heard: press@343, over@1185, garden@3350
+  2    7.68s press start                                                            79 pictures, 26 differ; heard: press@22, begin@781, pad@1228, deal@1243, pad@1346, pad@1471, pad@1543, pad@1722, pad@1805, house@2134
+sheets: ~/lab/film/shelf/23-134354

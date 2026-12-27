@@ -1,0 +1,5 @@
+finance phone: "moves": 3, "over": null, "pressed": 2, "previews": 1, "preview_ms": { "median": 72, "worst": 72 }, "wrong": {}}
+clankers phone: "moves": 3, "over": null, "pressed": 16, "previews": 2, "preview_ms": { "median": 65, "worst": 65 }, "wrong": {}}
+pokemon phone: "moves": 3, "over": null, "pressed": 0, "previews": 1, "preview_ms": { "median": 66, "worst": 66 }, "wrong": {}}
+hearthstone phone: "moves": 3, "over": null, "pressed": 30, "previews": 12, "preview_ms": { "median": 78, "worst": 172 }, "wrong": {}}
+depths phone: "moves": 24, "over": null, "pressed": 47, "previews": 28, "preview_ms": { "median": 69, "worst": 71 }, "wrong": { "could not be made on the board: dive (Your Echo Repeater dives to Deep (1 Sonar))": 1 }}

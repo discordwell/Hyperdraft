@@ -1,0 +1,21 @@
+cats-patch [Sleek|] 26x26 @829,728 -> Tabitha Sleek: 2 better when it leads. 5 points to the house she lies in.
+cats-patch [Scrappy|] 14x14 @725,313 -> The Alley Phantom Scrappy: When it leads, the smaller number wins. When she loses, she comes back to their hand.
+cats-patch [Sleek|] 14x14 @566,222 -> The Brigadier Sleek: 2 better when it leads. The other cat's power does nothing in this trick.
+cats-patch [Fluffy|] 14x14 @617,305 -> Cinnamon Bun Fluffy: Too heavy to take: stays with its owner when it loses. At the bowl he is worth 5, sick or not.
+cats-patch [Sneaky|] 26x26 @630,728 -> Knives Sneaky: Leads under a blanket: nobody sees it until it is answered. When she loses, the cat that beat her runs off.
+cats-patch [Scrappy|] 46x46 @298,441 -> Gary Junior Scrappy: When it leads, the smaller number wins. While he is in their house, they see your hand. Now 5: 2, +1 their couch, +2 the last trick.
+cats-patch [Sneaky|] 14x14 @630,234 -> Madam Inkblot Sneaky: Leads under a blanket: nobody sees it until it is answered. When she wins, they may send one of their cats away for 4 points.
+cats-patch [Fluffy|] 14x14 @700,234 -> Sir Reginald Loafington II Fluffy: Too heavy to take: stays with its owner when it loses. In his sunbeam, once 4 cats lie there, each is worth 3.
+cats-patch [Sleek|] 15x15 @363,206 -> Crumpet Sleek: 2 better when it leads. Win or lose, she sits on their couch.
+cats-patch [Fluffy|] 41x41 @841,814 -> Toby the Tubster Fluffy: Too heavy to take: stays with its owner when it loses. Counts as two cats. Now 3: 1, +2 your couch. It wins 3 to 5: the smaller number wins.
+cats-patch [Sleek|] 29x29 @1449,581 -> Crumpet Sleek: 2 better when it leads. Win or lose, she sits on your couch.
+cats-patch [Sleek|] 26x26 @1057,714 -> The Brigadier Sleek: 2 better when it leads. The other cat's power does nothing in this trick.
+cats-patch [Sneaky|] 41x41 @605,855 -> The Cat Burglar Sneaky: Leads under a blanket: nobody sees it until it is answered. When she wins, take one cat from their house. Now 5: 3, +2 your couch. It loses 5 to 5: on a tie the cat that led wins.
+cats-patch [Fluffy|] 26x26 @702,613 -> Empress Pomf Fluffy: Too heavy to take: stays with its owner when it loses. When she wins, 1 point for each cat already lying there.
+cats-patch [Sneaky|] 14x14 @1052,387 -> Madam Inkblot Sneaky: Leads under a blanket: nobody sees it until it is answered. When she wins, you may send one of your cats away for 4 points.
+cats-patch [Fluffy|] 26x26 @860,597 -> Sergeant Snuggles Fluffy: Too heavy to take: stays with its owner when it loses. The bowl he eats at holds 2 more.
+cats-patch [Sleek|] 14x14 @190,387 -> Gary Junior Scrappy: When it leads, the smaller number wins. While he is in their house, they see your hand. Now 5: 2, +1 their couch, +2 the last trick.
+cats-patch [Fluffy|] 26x26 @511,599 -> Ottoman Fluffy: Too heavy to take: stays with its owner when it loses. On the couch he makes your cats 3 better, not 1.
+cats-patch [Sleek|] 41x41 @1020,855 -> The Magnificent Bartholomew Sleek: 2 better when it leads. When he wins, the next cat of your deck comes to lie down beside him. Now 10: 8, +2 your couch. It loses 10 to 5: the smaller number wins.
+cats-patch [Sneaky|] 14x14 @992,387 -> The Penumbra Twin Sneaky: Leads under a blanket: nobody sees it until it is answered. Counts on your couch as well, wherever she lies.
+cats-basket [Your basket|] 158x111 @118,867 -> Your basket These three stay in the basket, unless The Magnificent Bartholomew brings one.

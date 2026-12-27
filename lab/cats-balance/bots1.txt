@@ -1,0 +1,6 @@
+think its 2600 K 4 plays 120 mix 1.00 v its 2600: 0.477 (n 576) | v greedy 0.864 (n 576)
+think its 2600 K 3 plays 150 mix 0.00 v its 2600: 0.498 (n 576) | v greedy 0.819 (n 576)
+its 2600 roll 0.0 c 0.60 v its 2600 roll 0.0 c 0.35: 0.480 (n 576)
+its 2600 roll 0.0 c 0.60 v its 2600 roll 0.0 c 1.00: 0.531 (n 576)
+its 2600 roll 0.0 c 0.60 v its 1500 roll 0.5 c 0.60: 0.536 (n 576)
+its 2600 roll 0.0 c 0.60 v its 1000 roll 1.0 c 0.60: 0.546 (n 576)

@@ -1,0 +1,4 @@
+FAILED tests/wiki/test_asked.py::test_what_things_look_like_belongs_to_something_the_wiki_has[depths]
+5359 tests dealt:
+2679 passed, 1 skipped in 209.26s (0:03:29)
+1 failed, 2678 passed in 269.20s (0:04:29)

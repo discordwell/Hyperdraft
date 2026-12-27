@@ -1,0 +1,1 @@
+cd ~/wt/wiki-frame; nice ~/venv/bin/python -m pytest -q --no-header tests/wiki/about/test_about_draft.py -p no:cacheprovider "$@" 2>&1 | grep -E "^E  |passed|failed|^tests.*Error|^>|^tests.*: " | cut -c1-600 | head -120

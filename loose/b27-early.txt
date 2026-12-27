@@ -1,0 +1,8 @@
+type check: exit 0
+ Test Files  65 passed (65)
+      Tests  561 passed | 1 skipped (562)
+   Duration  67.16s (transform 9.24s, setup 5.19s, collect 10.52s, tests 85.49s, environment 11.94s, prepare 3.73s)
+ Test Files  65 passed (65)
+      Tests  617 passed (617)
+   Duration  43.47s (transform 36.31s, setup 19.92s, collect 55.89s, tests 109.88s, environment 42.53s, prepare 15.03s)
+whole output: /tmp/client-tests-M14Giu

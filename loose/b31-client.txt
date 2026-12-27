@@ -1,0 +1,8 @@
+type check: exit 0
+ Test Files  70 passed (70)
+      Tests  590 passed | 1 skipped (591)
+   Duration  80.27s (transform 23.76s, setup 11.96s, collect 30.37s, tests 119.44s, environment 23.49s, prepare 7.19s)
+ Test Files  69 passed (69)
+      Tests  653 passed (653)
+   Duration  28.37s (transform 16.31s, setup 9.33s, collect 24.10s, tests 61.78s, environment 18.78s, prepare 6.15s)
+whole output: /tmp/client-tests-q0g8HD

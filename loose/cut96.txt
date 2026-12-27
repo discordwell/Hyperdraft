@@ -1,0 +1,13 @@
+build 96 = 7e812b20bda2de9879f17cb3a678e5c654b0d489
+changed on the server: src/ai/mtg/port.py src/engine/draft_core.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: hearthstone desk mtg phone draft desk cats phone pokemon desk yugioh phone depths desk scp phone clankers desk
+type check: exit 0
+      Tests  2802 passed (2802)
+5539 tests dealt:
+2769 passed, 1 skipped in 373.43s (0:06:13)
+2769 passed in 333.41s (0:05:33)
+1547 passed, 71 skipped in 418.89s (0:06:58)
+matches: 9 of 9, threw: 0, broke: 0
+01:33

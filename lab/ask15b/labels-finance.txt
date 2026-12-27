@@ -1,0 +1,16 @@
+13 = Why did I lose Capital when my Trader died? ; What beats Lone Wolf?
+19 = When should I play Bailout?
+m4 -
+m20 = Which Trader should come first in a Merger?
+m22 -
+m27 = When should I play Bluff?
+m30 = When should I play Bailout?
+m32 = When should I play To the Moon?
+m33 = When should I play Toxic Loan?
+m41 = What if a Trader goes back to a hand, or is destroyed? ; Do I still pay the Debt when a Trader goes back to my hand?
+m44 -
+m47 = What should I play first?
+m48 = When should I attack?
+m50 -
+m52 -
+m54 = Which face-down orders should I lay?

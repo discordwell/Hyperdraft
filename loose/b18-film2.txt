@@ -1,0 +1,81 @@
+far-film: machine 1 is at load 38, filming on 3 (load 11)
+✓ built in 46.48s
+== door clankers desk
+{"game":"clankers","size":"desk","said":["the shelf","press clankers on the shelf","press start","press the big button: End turnWhat you weld on last is hit fir","press the big button: End turnWhat you weld on last is hit fir"],"frames":235,"sounds":28,"marks":12}
+  0    0.00s the shelf                                                              8 pictures, 6 differ; heard: NOTHING
+  1    5.89s press clankers on the shelf                                            4 pictures, 2 differ; heard: press@164, over@3174
+  2   11.87s press start                                                            11 pictures, 7 differ; heard: press@304, turn@2212
+  3   17.20s press the big button: End turnWhat you weld on last is hit fir         5 pictures, 3 differ; heard: press@38, end@177
+  4   17.39s they: Mirth is thinking                                                2 pictures, 1 differ; heard: end@-12
+  5   17.49s they: Mirth                                                            3 pictures, 2 differ; heard: chain@109
+  6   17.61s they: Mirth builds Affection-Bot                                       46 pictures, 17 differ; heard: chain@-9, tick@163, tick@260, theirs@348, tick@453, tick@797, hall@2057, thud@2577, chain@2681
+  7   20.29s they: Mirth builds Sparkbot                                            48 pictures, 17 differ; heard: chain@-3, thud@2400, turn@2508
+  8   24.12s press the big button: End turnWhat you weld on last is hit fir         4 pictures, 2 differ; heard: press@55, end@173
+  9   24.34s they: Mirth is thinking                                                4 pictures, 3 differ; heard: end@-49, draw@131, chain@219
+ 10   24.56s they: Mirth builds Quickforge Drudge                                   33 pictures, 13 differ; heard: chain@-3, theirs@309, thud@1819, chain@1925
+ 11   26.49s they: Mirth welds Affection Module on Affection-Bot                    26 pictures, 12 differ; heard: chain@-2, tick@193, tick@261, tick@362, tick@602
+== door cats desk
+{"game":"cats","size":"desk","said":["the shelf","press cats on the shelf","press start","press the first pages (1)","press the first pages (2)"],"frames":321,"sounds":17,"marks":5}
+  0    0.00s the shelf                                                              14 pictures, 5 differ; heard: NOTHING
+  1    4.03s press cats on the shelf                                                51 pictures, 20 differ; heard: press@306, over@760, garden@2802
+  2    7.72s press start                                                            31 pictures, 12 differ; heard: press@37, house@1801
+  3   12.82s press the first pages (1)                                              46 pictures, 17 differ; heard: press@11
+  4   15.51s press the first pages (2)                                              47 pictures, 21 differ; heard: press@55, begin@68, over@100, deal@519, pad@586, pad@817, pad@998, over@1049, pad@1065, pad@1206, over@1262
+== clankers desk 12 21
+film {"frames":466,"sounds":84,"marks":17}{ "game": "clankers", "size": "desk", "moves": 12, "over": null, "pressed": 0, "previews": 10, "preview_ms": { "median": 94, "worst": 127 }, "wrong": {}}
+  0    0.70s you: Put Foundryman back under the deck                                25 pictures, 11 differ; heard: over@405, press@1859, back@2047
+  1    3.06s they: Mirth is thinking                                                2 pictures, 2 differ; heard: NOTHING
+  2    3.25s they: Mirth sets up Mass-Production Line                               30 pictures, 8 differ; heard: theirs@109, clunk@113, turn@2808
+  3    6.52s you: Build Foundryman for 3                                            28 pictures, 18 differ; heard: over@405, lift@769, aim@1554, tick@1921, tick@2194, tick@2339, tick@2492, drop@4279, thud@4739
+  4   12.47s you: End the turn                                                      7 pictures, 5 differ; heard: press@344, end@575
+  5   13.07s they: Mirth is thinking                                                3 pictures, 2 differ; heard: end@-22, draw@159, chain@376
+  6   13.45s they: Mirth builds Affection-Bot                                       20 pictures, 16 differ; heard: chain@-11, theirs@172, tick@622, tick@804, tick@1123, tick@1695, chain@2816
+  7   16.37s they: Mirth welds Scout Drone on Affection-Bot                         15 pictures, 13 differ; heard: thud@9, tick@267, tick@562, tick@1069, hall@1315, tick@1754, weld@2566, turn@2751, draw@2871
+  8   19.75s you: Weld Modular Railgun on Foundryman for 2                          18 pictures, 15 differ; heard: over@725, lift@1015, tick@1139, tick@1355, tick@1753, tick@1867, tick@2032, aim@2122, tick@2161, tick@2356, tick@2514, tick@2788, drop@3965, weld@4351
+  9   25.18s you: Build Salvager-7 for 2                                            26 pictures, 21 differ; heard: over@412, lift@502, tick@628, tick@1094, aim@1549, tick@1625, tick@2110, tick@2509, drop@2867, thud@3286
+ 10   29.43s you: Modular Railgun on Foundryman: Move it to another robot of yours: 19 pictures, 12 differ; heard: lift@917, aim@1672, drop@4495, spark@4766, graze@4767
+ 11   36.73s you: Send Foundryman to attack                                         17 pictures, 12 differ; heard: lift@504, aim@1201, drop@3512, rev@3745
+ 12   41.60s you: Call Foundryman back                                              23 pictures, 14 differ; heard: lift@528, aim@1010, drop@3597
+ 13   46.40s you: Send Foundryman to attack                                         31 pictures, 18 differ; heard: lift@400, aim@806, drop@1727, rev@1851
+ 14   49.26s you: Call Foundryman back                                              31 pictures, 19 differ; heard: lift@346, aim@653, drop@1632
+ 15   52.20s you: Send Foundryman to attack                                         33 pictures, 21 differ; heard: lift@413, aim@858, drop@1715, rev@1823
+ 16   55.04s you: Call Foundryman back                                              28 pictures, 15 differ; heard: lift@491, aim@702, drop@1434
+== yugioh desk 12 22
+film {"frames":452,"sounds":80,"marks":36}{ "game": "yugioh", "size": "desk", "moves": 12, "over": null, "pressed": 0, "previews": 11, "preview_ms": { "median": 99, "worst": 127 }, "wrong": {}}
+  0    0.65s you: Play Pot of Greed                                                 26 pictures, 19 differ; heard: over@482, lift@721, aim@1306, drop@4288
+  1    5.21s they: You play Pot of Greed                                            10 pictures, 10 differ; heard: spell@23, draw@753
+  2    6.64s you: Summon Don Zaloog                                                 27 pictures, 13 differ; heard: over@441, lift@531, aim@896, drop@2794, land@2884
+  3    9.58s they: You summon Don Zaloog                                            10 pictures, 6 differ; heard: land@-63
+  4   10.70s you: Play Reinforcement of the Army                                    22 pictures, 13 differ; heard: over@337, lift@479, aim@1215, drop@2652, lay@2740, spell@2965
+  5   13.71s they: You play Reinforcement of the Army                               8 pictures, 8 differ; heard: spell@-49
+  6   15.14s you: Take Amazoness Swords Woman                                       23 pictures, 8 differ; heard: court@1877, fall@2359, draw@2519
+  7   18.68s you: Set Bottomless Trap Hole face-down                                18 pictures, 10 differ; heard: over@500, lift@606, aim@1034, drop@4031, lay@4120
+  8   23.08s they: You set Bottomless Trap Hole face-down                           7 pictures, 5 differ; heard: NOTHING
+  9   24.20s you: End turn                                                          5 pictures, 1 differ; heard: press@302, end@451
+ 10   24.72s they: You end the turn                                                 4 pictures, 3 differ; heard: end@-71, draw@332
+ 11   25.06s they: Goat Control                                                     2 pictures, 2 differ; heard: draw@-6, theirs@24
+ 12   25.29s they: Goat Control plays Pot of Greed                                  7 pictures, 7 differ; heard: spell@607, draw@1045
+ 13   26.54s they: Goat Control summons Breaker the Magical Warrior                 14 pictures, 7 differ; heard: land@2595
+ 14   30.23s you: Answer with Bottomless Trap Hole                                  23 pictures, 18 differ; heard: over@497, lift@634, aim@1500, drop@3713, trap@3852
+ 15   34.10s they: You answer with Bottomless Trap Hole                             13 pictures, 12 differ; heard: trap@-13, hole@586, fall@1152, fall@1766
+ 16   35.90s they: Goat Control                                                     2 pictures, 2 differ; heard: fall@-33
+ 17   36.09s they: Goat Control sets a card face-down                               25 pictures, 11 differ; heard: lay@2530, end@2856
+ 18   38.97s they: Goat Control ends the turn                                       8 pictures, 7 differ; heard: end@-23, lay@597, draw@623, turn@624
+ 19   40.13s you: Don Zaloog 1400 attacks directly                                  13 pictures, 6 differ; heard: lift@278, drop@1695
+ 20   41.98s they: You attack with Don Zaloog                                       4 pictures, 4 differ; heard: NOTHING
+ 21   42.54s they: Goat Control                                                     2 pictures, 2 differ; heard: NOTHING
+ 22   42.73s they: Goat Control answers with Book of Moon on Don Zaloog             16 pictures, 13 differ; heard: spell@337, moon@2119, block@2546, fall@3152
+ 23   46.38s you: Set Don Zaloog face-down                                          19 pictures, 15 differ; heard: over@463, lift@564, aim@843, aim@1337, drop@1883, land@1973
+ 24   48.53s they: You set Don Zaloog face-down                                     7 pictures, 5 differ; heard: NOTHING
+ 25   49.64s you: Set Call of the Haunted face-down                                 19 pictures, 9 differ; heard: over@223, lift@302, aim@399, drop@1308, lay@1397
+ 26   51.13s they: You set Call of the Haunted face-down                            13 pictures, 6 differ; heard: NOTHING
+ 27   52.20s you: End turn                                                          5 pictures, 2 differ; heard: press@230, end@378
+ 28   52.60s they: You end the turn                                                 4 pictures, 4 differ; heard: end@-23, draw@353
+ 29   52.96s they: Goat Control                                                     2 pictures, 2 differ; heard: draw@-1, theirs@30
+ 30   53.20s they: Goat Control summons Blade Knight                                13 pictures, 6 differ; heard: land@2130
+ 31   55.71s they: Goat Control attacks Don Zaloog with Blade Knight                14 pictures, 14 differ; heard: turnup@676, slash@1042, hit@1182, fall@1301
+ 32   57.45s they: Goat Control guesses at Call of the Haunted                      10 pictures, 9 differ; heard: fall@712
+ 33   58.77s they: Goat Control ends the turn                                       10 pictures, 9 differ; heard: end@0, draw@620, turn@621
+ 34   59.93s you: Summon Elemental HERO Stratos                                     18 pictures, 11 differ; heard: over@344, lift@481, aim@727, drop@1813, land@1902
+ 35   61.89s they: You summon Elemental HERO Stratos                                4 pictures, 4 differ; heard: land@-64
+sheets: ~/lab/film/server-look-2/23-080200

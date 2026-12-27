@@ -1,0 +1,7 @@
+start 0.2497
+0 Couch Empire + ['pillow'] - ['snuggles'] 0.249
+0 Naptime Denial + ['pillow'] - ['mayhem'] 0.248
+
+### 9 Couch: +pillow +twin -biscuit -snuggles; Naptime: +crumpet -cinnamon; Snack: +landlord -eduardo; Shadow: +landlord +loafington -delilah -knives; Greg's: +burglar +tabitha -biscuit -kevin; Naptime: +pillow -mayhem
+  Hard    worst 58 (expected 61), mean off 3.9; decks Empire 49 Tyrant 49 Rush 51 Cats 53 Diary 48 Denial 49 | EmTy 52 EmRu 48 EmCa 42 EmDi 55 EmDe 51 TyRu 52 TyCa 48 TyDi 56 TyDe 43 RuCa 55 RuDi 51 RuDe 47 CaDi 53 CaDe 56 DiDe 56
+  Regular worst 60 (expected 61), mean off 4.8; decks Empire 55 Tyrant 51 Rush 49 Cats 42 Diary 54 Denial 49 | EmTy 55 EmRu 53 EmCa 60 EmDi 51 EmDe 56 TyRu 53 TyCa 57 TyDi 46 TyDe 53 RuCa 59 RuDi 44 RuDe 50 CaDi 42 CaDe 45 DiDe 52

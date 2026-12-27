@@ -1,0 +1,2 @@
+const out = []; for (const z of ["phone"]) { const p = await S.page(z); await p.goto(B + "/draft/clankers"); await p.waitForSelector(".t-seat"); await wait(1500); await S.shot(p, "door-" + z); 
+if (z === "desk") { const f = await p.$(".t-seat-face"); const b = await f.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await wait(600); await S.shot(p, "door-five"); await p.mouse.move(5, 5) } out.push(p.wrong.splice(0)) } return out

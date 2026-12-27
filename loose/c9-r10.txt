@@ -1,0 +1,6 @@
++4 / +4
+14 pictures in 1078 ms: f-c2-r10-play
+answer | Eclipse answers | ["meets","fight","lies","lies","counts"]
+over | 22 points to 20 | []
+Cats | Round 10 of 10 | Snack Rush v Greg's Diary, Hard | Y | o | u | l | o | s | t | 20 to 22 | last 2 matches: 0 won | Hard | streak 0 | best 0 | Round 10: The Alley Phantom came to their sunbeam, and 4 cats sat up for 5 points. | Again on Hard | Other decks | Look back
+(waited 361053 ms for a place)

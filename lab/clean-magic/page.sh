@@ -1,0 +1,2 @@
+cd frontend && npx vitest run "$@" --minWorkers=1 --maxWorkers=4 --reporter=default --reporter=json --outputFile=/tmp/clean-magic-page.json 2>&1 | tail -40
+node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/clean-magic-page.json"));console.log(r.numTotalTests,r.numPassedTests,r.numFailedTests);let s=0;for(const f of r.testResults){const t=(f.endTime-f.startTime)/1000;s+=t;console.log(t.toFixed(1),f.assertionResults.length,f.name.split("/table/")[1]);}console.log("sum",s)'

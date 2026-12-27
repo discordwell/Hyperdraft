@@ -1,0 +1,13 @@
+build 77 = 6785161a360444036e56aca1bb937d03b5a83fc1
+changed on the server: src/engine/pokemon_core.py src/table/game.py src/table/games/pokemon.py src/wiki/about/__init__.py src/wiki/about/clankers.py src/wiki/about/hearthstone.py src/wiki/about/pokemon.py src/wiki/clankers.py src/wiki/entries.py src/wiki/finance.py src/wiki/looks/hearthstone.json src/wiki/looks/scp.json src/wiki/minecraft.py src/wiki/questions.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+3 names gone from all of src/cards
+matches: cats phone hearthstone desk pokemon phone mtg desk scp phone minecraft desk kindling phone draft desk depths phone clankers desk finance phone yugioh desk
+type check: exit 0
+      Tests  2245 passed (2245)
+5272 tests dealt:
+2636 passed in 241.22s (0:04:01)
+2635 passed, 1 skipped in 187.41s (0:03:07)
+1330 passed, 67 skipped in 200.67s (0:03:20)
+matches: 11 of 12, threw: 0, broke: 0
+17:52

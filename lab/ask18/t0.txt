@@ -1,0 +1,61 @@
+depths 5 of 183
+   ('how do i make my submarine go deeper', 'Why can’t my boat go deeper?', {'How do I dive?'})
+   ('should i use radar on the big one or the little ones', 'How do I get rid of a Rubber Decoy without losing Sonar?', {'How do I sink their Flagship?'})
+   ('why cant i shoot the black submarine', 'Why can’t I fire at it?', {'What are the dark shapes?'})
+   ('what does crush mean', 'Crush-Depth Doctrine', {'What are the depths?'})
+   ('what is crush', 'Crush-Depth Doctrine', {'What are the depths?'})
+cats 2 of 182
+   ('when does the game end', 'Can I stop in the middle of a match?', {'How do I win?'})
+   ('is it better to go for the couch first or the food', 'Bowl or sunbeam?', {'Which place is best?'})
+yugioh 3 of 185
+   ('red ? on their card what does it do', 'What does the red cross on a card being played mean?', {'How do I guess?'})
+   ('how do i kill a face down monster', 'I destroyed Man-Eater Bug. Does it still destroy my monster?', {'Should I attack a face-down monster?'})
+   ('how do i stop burn damage', 'A way to win: stop their attacks and burn them', {'What helps against Burn?'})
+kindling 4 of 190
+   ('blue circle with zz', 'What does the blue circle with a drop mean?', {'Asleep'})
+   ('what is the spider web sign', 'How do I get away from Webmother?', {'Held'})
+   ('what are the little cups above the shadows', 'What does the cup with a flame in it mean?', {'What are the shadows on the wall?'})
+   ('how do i kill the one on the bench', 'How do I beat a big one?', {'Who fights whom?'})
+mtg 0 of 191
+draft 0 of 166
+scp 8 of 328
+   ('carbon copy ghost do i pay again', 'Where and when should I lay The Carbon-Copy Ghost?', {'Can I lay The Carbon-Copy Ghost again?'})
+   ('red flame with a 3 next to the curtain', 'What is behind the curtain?', {'Heat'})
+   ('number next to the flame', 'What does the flame with two numbers mean?', {'Heat'})
+   ('how do i get past a wall', 'What gets past a door that nobody can break?', {'How do I get through a door?'})
+   ('how many points to win, is it the same for guards and thieves', 'What if both sides have enough points?', {'How do I win?'})
+   ('i found the mirror but didnt get any points for it', 'What does The Mirror That Interviews You do?', {'The Mirror That Interviews You'})
+   ('does the safehouse protect all my crew', 'When should I play The Crowded Safehouse?', {'What does The Crowded Safehouse save me from?'})
+   ('mirror goes back every time?', 'Where and when should I lay The Mirror That Interviews You?', {'What does The Mirror That Interviews You do?'})
+minecraft 3 of 320
+   ('what is the bed for it has a heart with 6', 'Why is the heart cracked while the Bed still stands?', {'The Bed, and the end', 'Bed'})
+   ('what is the grey sleeping number', 'What does the grey box with lines and a number mean?', {'Tired'})
+   ('watchtower does it shoot in their turn too', 'Whom does Village Watchtower hit?', {'What does Village Watchtower do, and where can I build it?'})
+clankers 2 of 347
+   ('clock with a number on my cards', 'What is the large dial?', {'Compute'})
+   ('my robot blocked, can it attack in my turn', 'Can I attack and still block with the same robot?', {'Is a robot that blocked exhausted?'})
+finance 5 of 332
+   ('can i block with a trader that has debt', 'Should I block or take the damage?', {'Blocking with a Trader that has a lot of Debt?'})
+   ('does the parachute give cards when i sacrifice him', 'When should I play Golden Parachute?', {'What does Golden Parachute do, and who can wear it?'})
+   ('rocket boots on unicorn', 'When should I play Rocket Boots?', {'What does Rocket Boots do, and who can wear it?'})
+   ('is unicorn any good', 'When should I play Unicorn?', {'What is Unicorn good for?'})
+   ('why cant i play the unicorn', 'What does Unicorn do, and when can it attack?', {'Why can’t I play this card?'})
+hearthstone 8 of 311
+   ('round gold card with +4/+4 wont go on the table', 'What does Golden Oath do?', {"Why can't I play this card?", 'Can I play a card that has nothing to aim at?'})
+   ('why did my retainer not go back to my hand', 'Why did my minion go back to my hand?', {'Does the minion still hit when Snare sends it back?'})
+   ('what is the small flame on a card', 'What does the red flame with a minus mean?', {'Ember'})
+   ('little yellow sun on some cards', 'What does the yellow sun in the row of stones mean?', {'Glow'})
+   ('how do i beat the big green dragon 8/8', 'What beats The Green Star?', {'How do I beat a large minion?'})
+   ('ring of the hammer kills my own guys', 'How do I play against Ring of the Hammer?', {'What does Ring of the Hammer do?'})
+   ('what does the last fire do with nine stones', 'What if the hearth is full?', {'What does The Last Fire do?'})
+   ('why are nearly all my cards grey', "Why can't I play this card?", {'Why is the diamond on a card dark?'})
+pokemon 9 of 336
+   ('can i attack with a benched pokemon', 'Can I attack a Pokémon on their Bench?', {'Can a Pokémon on the Bench attack?'})
+   ('confused what does it do', 'Should I attack while Confused?', {'Confused'})
+   ('confused and retreat', 'Should I attack while Confused?', {'How do I get rid of Confused, Poisoned or Burned?'})
+   ('two kirlias', 'When does the Ability of Kirlia work?', {'Should I evolve every Kirlia into Gardevoir ex?'})
+   ('do special conditions go away when i retreat', 'Does damage go away on the Bench?', {'Special Conditions'})
+   ('bosses orders greyed out after iono', "What does Boss's Orders do, and when can I play it?", {"What brings one of theirs to the front besides Boss's Orders?"})
+   ('they played iono and i only have 2 cards', 'How many cards does Iono give?', {'What does Iono do, and when can I play it?'})
+   ('what is the coin for', 'What does a coin decide?', {'What does the golden coin mean?'})
+   ('secret box worth it?', 'What does Secret Box do, and when can I play it?', {'When should I play Secret Box?'})

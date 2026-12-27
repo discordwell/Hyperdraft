@@ -1,0 +1,7 @@
+on machine 1 (0 is this one), where the line is shortest
+type check: exit 0
+ Test Files  112 passed (112)
+      Tests  1485 passed (1485)
+   Duration  169.04s (transform 29.91s, setup 24.81s, collect 79.27s, tests 350.76s, environment 57.88s, prepare 16.75s)
+tests: exit 0
+whole output: /tmp/client-tests-GDVaXC

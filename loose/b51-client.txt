@@ -1,0 +1,6 @@
+type check: exit 0
+ Test Files  206 passed (206)
+      Tests  1920 passed (1920)
+   Duration  208.39s (transform 31.74s, setup 37.27s, collect 60.16s, tests 507.66s, environment 83.34s, prepare 25.33s)
+tests: exit 0
+whole output: /tmp/client-tests-irdyGK

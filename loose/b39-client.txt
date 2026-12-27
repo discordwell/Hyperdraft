@@ -1,0 +1,6 @@
+type check: exit 0
+ Test Files  159 passed (159)
+      Tests  1383 passed (1383)
+   Duration  166.95s (transform 51.42s, setup 40.37s, collect 86.64s, tests 271.68s, environment 90.43s, prepare 30.44s)
+tests: exit 0
+whole output: /tmp/client-tests-hce2GO

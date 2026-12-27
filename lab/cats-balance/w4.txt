@@ -1,0 +1,95 @@
+=== seed 14: A Snack Rush v B Naptime Tyrants
+
+-- round 1, A leads. Next: A+0 B+0
+   A   0 better +0 holds 7 | c:  | s:  | b: 
+   B   0 better +0 holds 4 | c:  | s:  | b: 
+   A hand: Eclipse 8c, Pomf 8l, Tabitha 5l, Bun 4l, Fourth 4c
+   B hand: Bartholomew 8l, Biscuit 7l, Bun 4l, Marshmallow 3l, Tubster 1l
+   A * Tabitha for the bowl   [ Tabitha for the bowl 531/0.36; Eclipse for the bowl 487/0.36; Princess Mayhem the Fourth for the bowl 245/0.33; Cinnamon Bun for the bowl 239/0.33 ] 
+   B * The Magnificent Bartholomew answers   [ The Magnificent Bartholomew answers 2449/0.73; Toby the Tubster answers 58/0.53; Marshmallow answers 42/0.50; Cinnamon Bun answers 31/0.45 ] 
+      > Tabitha 7 v Bartholomew 8 for bowl (bigger): B wins; lies Tabitha B  ->bowl; lies Bartholomew B  ->bowl; visits Naptime B  ->bowl
+
+-- round 2, B leads. Next: A+0 B+0
+   A   0 better +0 holds 7 | c:  | s:  | b: 
+   B  14 better +0 holds 4 | c:  | s:  | b: Tabitha, Bartholomew, Naptime
+   A hand: Eclipse 8c, Pomf 8l, Bun 4l, Fourth 4c
+   B hand: Biscuit 7l, Bun 4l, Marshmallow 3l, Tubster 1l
+   B * Toby the Tubster for the sunbeam   [ Toby the Tubster for the sunbeam 506/0.57; Toby the Tubster for the couch 464/0.56; Marshmallow for the sunbeam 308/0.55; Biscuit for the couch 285/0.54 ] 
+   A * Empress Pomf answers   [ Empress Pomf answers 2072/0.56; Princess Mayhem the Fourth answers 290/0.43; Eclipse answers 153/0.40; Cinnamon Bun answers 85/0.36 ] 
+      > Tubster 1 v Pomf 8 for sunbeam (bigger): A wins; lies Tubster B  ->sunbeam; lies Pomf A  ->sunbeam
+
+-- round 3, A leads. Next: A+0 B+0
+   A   2 better +0 holds 7 | c:  | s: Pomf | b: 
+   B  18 better +0 holds 4 | c:  | s: Tubster | b: Tabitha, Bartholomew, Naptime
+   A hand: Eclipse 8c, Bun 4l, Fourth 4c
+   B hand: Biscuit 7l, Bun 4l, Marshmallow 3l
+   A * Princess Mayhem the Fourth for the bowl   [ Princess Mayhem the Fourth for the bowl 2307/0.56; Cinnamon Bun for the sunbeam 52/0.36; Eclipse for the sunbeam 49/0.35; Cinnamon Bun for the bowl 48/0.35 ] 
+   B * Cinnamon Bun answers   [ Cinnamon Bun answers 1860/0.40; Biscuit answers 505/0.36; Marshmallow answers 235/0.33 ] 
+      > Fourth 4 v Bun 4 for bowl (tie): A wins; moves Tabitha B  ->bowl; moves Bartholomew B  ->bowl; moves Naptime B  ->bowl; lies Bun B  ->bowl; lies Fourth A  ->bowl
+
+-- round 4, B leads. Next: A+0 B+0
+   A  19 better +0 holds 7 | c:  | s: Pomf | b: Tabitha, Bartholomew, Naptime, Fourth
+   B   9 better +0 holds 4 | c:  | s: Tubster | b: Bun
+   A hand: Eclipse 8c, Bun 4l
+   B hand: Biscuit 7l, Marshmallow 3l
+   B * Marshmallow for the sunbeam   [ Marshmallow for the sunbeam 867/0.45; Biscuit for the couch 798/0.45; Biscuit for the sunbeam 524/0.44; Biscuit for the bowl 194/0.39 ] 
+   A * Cinnamon Bun answers   [ Cinnamon Bun answers 2519/0.57; Eclipse answers 81/0.42 ] 
+      > Marshmallow 7 v Bun 4 for sunbeam (bigger): B wins; lies Bun A  ->sunbeam; lies Marshmallow B  ->sunbeam
+
+-- round 5, A leads. Next: A+0 B+0
+   A  21 better +0 holds 7 | c:  | s: Pomf, Bun | b: Tabitha, Bartholomew, Naptime, Fourth
+   B  11 better +0 holds 4 | c:  | s: Tubster, Marshmallow | b: Bun
+   A hand: Eclipse 8c
+   B hand: Biscuit 7l
+   A * Eclipse for the bowl   [ Eclipse for the bowl 1272/0.58; Eclipse for the couch 695/0.56; Eclipse for the sunbeam 633/0.56 ] 
+   B Biscuit answers
+
+-- round 6, B leads. Next: A+0 B+3
+   A  21 better +0 holds 7 | c:  | s: Pomf, Bun | b: Tabitha, Bartholomew, Naptime, Fourth
+   B  17 better +0 holds 4 | c:  | s: Tubster, Marshmallow | b: Bun, Eclipse, Biscuit
+   A hand: Carnage 10c, Dinners 8n, Delilah 7n, Whiskers 7l, Naptime 4l
+   B hand: Landlord 8l, Delilah 7n, Velvet 6l, Princess 6l, Tabitha 5l
+   B * Tabitha for the sunbeam   [ Tabitha for the sunbeam 859/0.43; The Landlord for the sunbeam 573/0.42; Pillow Princess for the sunbeam 317/0.39; Tabitha for the couch 186/0.36 ] 
+   A * Doctor Naptime answers   [ Doctor Naptime answers 2499/0.65; Two Dinners answers 41/0.42; Mister Whiskers answers 36/0.40; Maximum Carnage answers 12/0.18 ] 
+      > Tabitha 10 v Naptime 4 for sunbeam (bigger): B wins; lies Naptime A  ->sunbeam; lies Tabitha B  ->sunbeam; moves Tabitha A  ->bowl; moves Bartholomew A  ->bowl; moves Naptime A  ->bowl; moves Fourth A  ->bowl
+
+-- round 7, A leads. Next: A+0 B+0
+   A  19 better +0 holds 7 | c:  | s: Pomf, Bun, Naptime, Tabitha, Bartholomew, Naptime, Fourth | b: 
+   B  24 better +0 holds 4 | c:  | s: Tubster, Marshmallow, Tabitha | b: Bun, Eclipse, Biscuit
+   A hand: Carnage 10c, Dinners 8n, Delilah 7n, Whiskers 7l
+   B hand: Landlord 8l, Delilah 7n, Velvet 6l, Princess 6l
+   A * Maximum Carnage for the bowl   [ Maximum Carnage for the bowl 1219/0.65; Two Dinners for the bowl 779/0.64; Mister Whiskers for the bowl 210/0.59; Jealous Delilah for the bowl 120/0.55 ] 
+   B * Duchess Velvet answers   [ Duchess Velvet answers 2509/0.47; The Landlord answers 45/0.24; Pillow Princess answers 25/0.15; Jealous Delilah answers 21/0.12 ] 
+      > Carnage 10 v Velvet 6 for bowl (smaller): B wins; lies Carnage B  ->bowl; lies Velvet B  ->bowl; sick  B 
+   B * Move Duchess Velvet to the sunbeam   [ Move Duchess Velvet to the sunbeam 555/0.51; Move Biscuit to the sunbeam 520/0.51; Move Maximum Carnage to the sunbeam 396/0.49; Move Maximum Carnage to the couch 327/0.49 ] 
+      > moves Velvet B  ->bowl; well  B 
+
+-- round 8, B leads. Next: A+0 B+0
+   A  19 better +0 holds 7 | c:  | s: Pomf, Bun, Naptime, Tabitha, Bartholomew, Naptime, Fourth | b: 
+   B  29 better +0 holds 4 | c:  | s: Tubster, Marshmallow, Tabitha, Velvet | b: Bun, Eclipse, Biscuit, Carnage
+   A hand: Dinners 8n, Delilah 7n, Whiskers 7l
+   B hand: Landlord 8l, Delilah 7n, Princess 6l
+   B * The Landlord for the sunbeam   [ The Landlord for the sunbeam 1397/0.48; Jealous Delilah for the couch 329/0.42; Jealous Delilah for the sunbeam 269/0.41; The Landlord for the couch 232/0.41 ] 
+   A * Jealous Delilah answers   [ Jealous Delilah answers 1679/0.43; Mister Whiskers answers 734/0.41; Two Dinners answers 187/0.34 ] 
+      > Landlord 10 v Delilah 7 for sunbeam (bigger): B wins; lies Delilah B  ->sunbeam; lies Landlord B  ->sunbeam
+
+-- round 9, A leads. Next: A+0 B+0
+   A  19 better +0 holds 7 | c:  | s: Pomf, Bun, Naptime, Tabitha, Bartholomew, Naptime, Fourth | b: 
+   B  33 better +0 holds 4 | c:  | s: Tubster, Marshmallow, Tabitha, Velvet, Delilah, Landlord | b: Bun, Eclipse, Biscuit, Carnage
+   A hand: Dinners 8n, Whiskers 7l
+   B hand: Delilah 7n, Princess 6l
+   A * Two Dinners for the bowl   [ Two Dinners for the bowl 2301/0.44; Mister Whiskers for the bowl 103/0.30; Mister Whiskers for the couch 82/0.28; Mister Whiskers for the sunbeam 79/0.28 ] 
+   B * Pillow Princess answers   [ Pillow Princess answers 2581/0.41; Jealous Delilah answers 19/0.04 ] (blind)
+      > Dinners 8 v Princess 6 for bowl (bigger): A wins; lies Princess B  ->bowl; lies Dinners A  ->bowl; sick  B 
+
+-- round 10, B leads. Next: A+0 B+0
+   A  22 better +0 holds 7 | c:  | s: Pomf, Bun, Naptime, Tabitha, Bartholomew, Naptime, Fourth | b: Dinners
+   B  19 better +0 holds 4 SICK | c:  | s: Tubster, Marshmallow, Tabitha, Velvet, Delilah, Landlord | b: Bun, Eclipse, Biscuit, Carnage, Princess
+   A hand: Whiskers 7l
+   B hand: Delilah 7n
+   B * Jealous Delilah for the sunbeam   [ Jealous Delilah for the sunbeam 2563/0.42; Jealous Delilah for the couch 20/0.06; Jealous Delilah for the bowl 17/0.03 ] 
+   A Mister Whiskers answers
+
+END 22 23
+   A  22 better +0 holds 7 | c:  | s: Pomf, Bun, Naptime, Tabitha, Bartholomew, Naptime, Fourth | b: Dinners
+   B  23 better +0 holds 4 SICK | c:  | s: Tubster, Marshmallow, Tabitha, Velvet, Delilah, Landlord, Whiskers, Delilah | b: Bun, Eclipse, Biscuit, Carnage, Princess

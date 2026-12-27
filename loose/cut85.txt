@@ -1,0 +1,13 @@
+build 85 = be3dcc08b63b9336f051e7cec138f661bcd0c06c
+changed on the server: src/ai/kindling/port.py src/ai/kindling/quick.py src/ai/scp/bot.py src/ai/scp/quick.py src/engine/kindling_core.py src/table/games/_draft_board.py src/table/games/_mtg_board.py src/table/games/_mtg_tell.py src/table/games/kindling.py src/table/games/mtg.py src/table/match.py src/wiki/entries.py src/wiki/kindling.py src/wiki/looks/kindling.json src/wiki/signs.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats phone mtg desk scp phone minecraft desk kindling phone draft desk hearthstone phone pokemon desk yugioh phone depths desk clankers phone finance desk
+type check: exit 0
+      Tests  2671 passed (2671)
+5330 tests dealt:
+2664 passed, 1 skipped in 561.38s (0:09:21)
+2665 passed in 418.00s (0:06:58)
+1342 passed, 70 skipped in 254.50s (0:04:14)
+matches: 12 of 12, threw: 0, broke: 0
+21:11

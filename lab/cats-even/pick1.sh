@@ -1,0 +1,1 @@
+cd ~/lab/cats-even; /tmp/even-sp/bin/python fit.py $LEAD/reports/even/cats.py out/p1.jsonl out/c1.jsonl out/q6.jsonl out/q15.jsonl out/rg1.jsonl out/q0.jsonl --main 10000 --beside 0=0.4 --pick P1.json --most 4 --price 0.004

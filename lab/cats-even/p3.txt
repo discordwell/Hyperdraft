@@ -1,0 +1,4 @@
+
+### 7 Couch: +twin -biscuit; Naptime: +crumpet -duchess; Snack: +landlord -eduardo; Shadow: +landlord +tufts -delilah -eclipse; Greg's: +burglar +tabitha -biscuit -inkblot; Naptime: as it was
+  Hard    worst 58 (expected 60), mean off 3.4; decks Empire 51 Tyrant 51 Rush 50 Cats 52 Diary 48 Denial 49 | EmTy 51 EmRu 51 EmCa 42 EmDi 54 EmDe 55 TyRu 54 TyCa 51 TyDi 57 TyDe 43 RuCa 52 RuDi 51 RuDe 49 CaDi 49 CaDe 57 DiDe 53
+  Regular worst 59 (expected 59), mean off 4.0; decks Empire 54 Tyrant 50 Rush 49 Cats 45 Diary 48 Denial 54 | EmTy 54 EmRu 57 EmCa 57 EmDi 56 EmDe 48 TyRu 54 TyCa 52 TyDi 51 TyDe 46 RuCa 57 RuDi 50 RuDe 47 CaDi 50 CaDe 41 DiDe 46

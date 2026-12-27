@@ -1,0 +1,13 @@
+start 0.2312
+0 Couch Empire + ['biscuit'] - ['snuggles'] 0.2299
+0 Shadow Cats + ['landlord'] - ['knives'] 0.2227
+0 Naptime Denial + ['pancake', 'tufts'] - ['doctor', 'landlord'] 0.2173
+0 Greg's Diary + ['biscuit'] - ['inkblot'] 0.2145
+1 Shadow Cats + ['knives', 'snuggles'] - ['dinners', 'doctor'] 0.2135
+1 Naptime Tyrants + ['duchess'] - ['cinnamon'] 0.213
+2 Greg's Diary + ['hairball'] - ['biscuit'] 0.2126
+2 Naptime Denial + ['garyjunior', 'landlord', 'pillow'] - ['mayhem', 'pancake', 'tufts'] 0.2112
+
+### 9 Couch: +twin -snuggles; Naptime: +crumpet -cinnamon; Snack: +landlord -eduardo; Shadow: +landlord +snuggles -delilah -dinners; Greg's: +burglar +tabitha -biscuit -inkblot; Naptime: +garyjunior +pillow -doctor -mayhem
+  Hard    worst 58 (expected 61), mean off 3.4; decks Empire 50 Tyrant 50 Rush 49 Cats 54 Diary 49 Denial 48 | EmTy 54 EmRu 49 EmCa 42 EmDi 51 EmDe 54 TyRu 52 TyCa 50 TyDi 55 TyDe 44 RuCa 49 RuDi 51 RuDe 49 CaDi 54 CaDe 57 DiDe 56
+  Regular worst 58 (expected 59), mean off 3.7; decks Empire 55 Tyrant 50 Rush 51 Cats 44 Diary 50 Denial 51 | EmTy 55 EmRu 55 EmCa 58 EmDi 54 EmDe 52 TyRu 52 TyCa 54 TyDi 47 TyDe 51 RuCa 58 RuDi 50 RuDe 52 CaDi 47 CaDe 45 DiDe 47

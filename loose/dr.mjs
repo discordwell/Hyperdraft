@@ -1,0 +1,4 @@
+import { createRequire } from 'module'
+const { chromium } = createRequire(process.env.HOME + '/tools/')('playwright')
+const b = await chromium.launch(); for (const [n, o] of [['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }], ['desk', { viewport: { width: 1728, height: 934 } }]]) { const c = await b.newContext(o), p = await c.newPage(); p.on('console', (m) => m.type() === 'error' && console.log(n, m.text().slice(0, 200))); p.on('pageerror', (e) => console.log(n, 'ERR', String(e).slice(0, 300)))
+  const t = Date.now(); await p.goto(`http://127.0.0.1:${process.argv[2]}/draft/draft`); await p.waitForSelector('.t-start', { timeout: 15000 }).then(() => console.log(n, 'start after', Date.now() - t), () => console.log(n, 'no .t-start')); console.log(n, p.url(), (await p.locator('button').allInnerTexts()).join('|').slice(0, 200)); await p.screenshot({ path: `/tmp/doorlook/dr-${n}.png` }) } await b.close()

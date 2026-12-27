@@ -1,0 +1,12 @@
+import { open } from '~/tools/browse.mjs';
+const [, , port, id, size = 'desk'] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const { page, shot, problems, close } = await open({ size, delay: 40 });
+await page.addInitScript(() => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['cats'])); } catch {} });
+await page.goto(`${base}/play/${id}`); await page.waitForSelector('.cats-thing'); await wait(4000);
+const all = await page.evaluate(() => [...document.querySelectorAll('[data-place]')].map((e) => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = document.elementFromPoint(x, y); return { place: e.dataset.place, who: e.dataset.who, x, y, cls: e.className, attrs: [...e.attributes].map((a) => a.name).join(' '), hit: h?.className?.baseVal ?? h?.className, up: h?.closest('[data-place]')?.dataset.place, chain: (() => { const o = []; for (let e = h; e && o.length < 5; e = e.parentElement) o.push(e.tagName + '.' + (e.className.baseVal ?? e.className) + (e.dataset.look ?? '')); return o.join(' < '); })() }; }));
+console.log(JSON.stringify(all, null, 1));
+const t = all.filter((x) => x.place === 'bowl').pop();
+await page.mouse.move(t.x + 60, t.y + 30, { steps: 5 }); await wait(700); await shot('pick-0');
+await page.mouse.down(); await page.mouse.up(); await wait(700); await shot('pick-1');
+console.log((await (await fetch(`${base}/api/table/${id}`)).json()).last);
+console.log((await problems()).join('\n')); await close();

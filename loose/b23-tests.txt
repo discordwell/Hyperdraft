@@ -1,0 +1,4 @@
+3120 tests dealt:
+1040 passed in 125.85s (0:02:05)
+1040 passed in 202.15s (0:03:22)
+1039 passed, 1 skipped in 83.06s (0:01:23)

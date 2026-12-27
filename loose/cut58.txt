@@ -1,0 +1,19 @@
+Auto packing the repository in background for optimum performance.
+See "git help gc" for manual housekeeping.
+Auto packing the repository in background for optimum performance.
+See "git help gc" for manual housekeeping.
+Auto packing the repository in background for optimum performance.
+See "git help gc" for manual housekeeping.
+build 58 = fa10ea676078d1a98f9676957e804bdb5830e996
+changed on the server: src/ai/draft/bot.py src/table/games/_draft_board.py src/wiki/entries.py src/wiki/questions.json src/wiki/signs.json src/wiki/steps.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats desk pokemon phone mtg desk yugioh phone depths desk scp phone clankers desk finance phone minecraft desk draft phone kindling desk hearthstone phone
+type check: exit 0
+      Tests  2022 passed (2022)
+3569 tests dealt:
+1785 passed in 161.43s (0:02:41)
+1783 passed, 1 skipped in 179.20s (0:02:59)
+1141 passed, 44 skipped in 127.52s (0:02:07)
+matches: 12 of 12, threw: 0, broke: 0
+09:38

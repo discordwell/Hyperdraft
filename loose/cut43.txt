@@ -1,0 +1,13 @@
+build 43 = 99808a32009a54a38a6f5938ebc631ac46f0c6c6
+changed on the server: src/engine/cat_house.py src/table/games/cats.py src/table/games/depths.py src/wiki/cats.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+matches: cats phone hearthstone desk pokemon phone mtg desk yugioh phone depths desk scp phone clankers desk finance phone minecraft desk kindling phone draft desk
+type check: exit 0
+      Tests  1528 passed (1528)
+FAILED tests/ai/mtg/test_puzzles.py::test_deterministic[mtg-keeps-a-good-seven]
+3145 tests dealt:
+1 failed, 3143 passed, 1 skipped in 120.04s (0:02:00)
+FAILED tests/ai/mtg/test_puzzles.py::test_deterministic[mtg-keeps-a-good-seven]
+895 passed, 10 skipped in 59.07s
+matches: 12 of 12, threw: 0, broke: 0
+21:51
