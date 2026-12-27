@@ -448,6 +448,16 @@ export function Water(props: Props) {
     send({ kind: "act", key });
   };
 
+  // One whose card was let go on a strike has joined: it guards there.
+  useLayoutEffect(() => {
+    const { sent } = live;
+    const f = sent === null || t === null || !b.planning ? undefined : b.fish.find((x) => x.view.card === sent.card);
+    if (f === undefined) return;
+    live.sent = null;
+    const order: OrderChoice = { kind: "g", guards: sent!.guards };
+    if (may(f.id, order)) give({ fish: f.id, order, does: null, refused: false });
+  });
+
   /** Takes hold of one of hers; or, `shield`, of its shield alone, where it strikes or eats and guards besides (shield.ts). */
   const grab = (f: Fish, shield = false) => (e: ReactPointer<HTMLElement>): void => {
     if (e.button !== 0 || !e.isPrimary || !latest.current.board.planning || latest.current.m.shell.replayKind === "other") return;
