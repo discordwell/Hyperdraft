@@ -101,6 +101,10 @@ class Power:
     chose = None  # chose(h, trick, move)
     offers = ("", "")  # how a choice reads, with {cat}, {place} (where it lies), {to} and {both} (cats of the trick); and how PASS reads
 
+    def told(self, head: "Head", mine: bool) -> str:
+        """What it says while it works for a house with this head: to that house (``mine``) or to the one across."""
+        return self.says if mine else self.theirs or self.says
+
     def __init_subclass__(cls) -> None:
         cls.text = plain(cls.says)
 
@@ -493,6 +497,11 @@ def draw(h: House, side: int, n: int) -> None:
         h.tell("draws", side=side, cats=len(drawn))
 
 
+def next_leader(h: House, winner: int) -> int:
+    """Who leads the round after one that ``winner`` won, unless a cat has a word in it (``again``)."""
+    return 1 - winner if h.heads[1 - winner].hits_back else 1 - h.leader
+
+
 def _round_over(h: House) -> None:
     if h.round == HALF:
         draw(h, 0, MORE)
@@ -503,10 +512,8 @@ def _round_over(h: House) -> None:
     if h.again:
         h.again = False
         h.leader = winner
-    elif h.heads[1 - winner].hits_back:
-        h.leader = 1 - winner
     else:
-        h.leader = 1 - h.leader
+        h.leader = next_leader(h, winner)
     if h.round > ROUNDS:
         h.phase = OVER
         return
