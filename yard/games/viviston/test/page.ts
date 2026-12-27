@@ -44,6 +44,8 @@ let written: Written[] = [], frames: ((t: number) => void)[] = [], clock = 0, Ma
 export const draw = (n = 1, ms = 40): void => { for (let i = 0; i < n; i++) { const now = frames; frames = []; clock += ms; for (const f of now) f(clock); } };
 
 /** Answers to every name and every call with itself. */
+/** A browser draws no circle with less than no radius: it throws, and the picture ends there (found 2026-12-27). */
+const round = (_x: number, _y: number, r: number): void => { if (r < 0) throw new RangeError(`The radius provided (${r}) is negative.`); };
 const nothing: unknown = new Proxy(() => undefined, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "width" ? 10 : nothing), set: () => true, apply: () => nothing });
 type Sheet = { className: string; getContext(kind?: string): object | null };
 function sheet(): Sheet {
@@ -55,7 +57,7 @@ function pen(canvas: Sheet): object {
   let at = { k: 1, x: 0, y: 0 }, own: Record<string, unknown> = { font: "10px", textAlign: "center", globalAlpha: 1 }; const kept: { at: typeof at; own: typeof own }[] = [];
   const px = (): number => parseFloat(/([\d.]+)px/.exec(String(own["font"]))?.[1] ?? "10"), wide = (s: string): number => s.length * px() * 0.52;
   const does: Record<string, unknown> = {
-    save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); }, setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept.length = 0; },
+    arc: round, save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); }, setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept.length = 0; },
     translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; }, clearRect: () => { if (canvas.className === "hff-top") written = []; }, measureText: (s: string) => ({ width: wide(s) }),
     getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }),
     fillText: (s: string, x: number, y: number) => { if (canvas.className !== "hff-top" || Number(own["globalAlpha"]) <= 0.3) return; const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k }); },
@@ -87,7 +89,7 @@ export function browser(): void {
     const none = (): null => null, no = (): undefined => undefined;
     for (const [name, is] of Object.entries({
       document: { hidden: false, images: [], documentElement: { dataset: {} }, head: { append: no, appendChild: no }, body: { append: no, dataset: {}, querySelector: none }, addEventListener: no, querySelector: none, querySelectorAll: () => [], createElement: sheet },
-      Image: class { complete = false; decode(): Promise<void> { return new Promise(no); } }, CanvasRenderingContext2D: Canvas2D, Path2D: function () { return nothing; }, DOMMatrix: function () { return nothing; }, devicePixelRatio: 1, location: { search: "" }, addEventListener: no, getComputedStyle: () => ({ opacity: "1" }),
+      Image: class { complete = false; decode(): Promise<void> { return new Promise(no); } }, CanvasRenderingContext2D: Canvas2D, Path2D: function () { return new Proxy({}, { get: (_, k) => (k === "arc" ? round : nothing), set: () => true }); }, DOMMatrix: function () { return nothing; }, devicePixelRatio: 1, location: { search: "" }, addEventListener: no, getComputedStyle: () => ({ opacity: "1" }),
       requestAnimationFrame: (f: (t: number) => void) => frames.push(f), cancelAnimationFrame: no,
     })) vi.stubGlobal(name, is);
     vi.spyOn(console, "warn").mockImplementation(no);

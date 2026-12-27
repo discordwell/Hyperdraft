@@ -1667,10 +1667,10 @@ export class Stage {
   }
 
   // ---- the pointer ----
-  /** All that can be done by pulling at this. */
-  private legalFor(id: string): readonly Move[] {
+  /** All that can be done by pulling at this. `ships`: with a part whose gift is for a hand on a ship as well, where that has its own place beside the hand. */
+  private legalFor(id: string, ships = false): readonly Move[] {
     const { see } = this.shown as Shown, keyed = this.grab?.by === id && this.grab.keyed, all = taken(see, this.moves, id, keyed, this.goesFree(id, keyed)).moves, moves = this.felled.size === 0 ? all : all.filter((m) => m.to === null || !this.felled.has(m.to)), only = this.grab?.by === id ? this.grab.only : null;
-    return this.toHands(id, only === null ? [...moves, ...(this.backFor(id)?.moves ?? []).filter((m) => itsOwn(see, id, m) && !this.felled.has(m.to ?? "") && !moves.some((q) => q.to === m.to))] : moves.filter((m) => m.verb === only));
+    const its = only === null ? [...moves, ...(this.backFor(id)?.moves ?? []).filter((m) => itsOwn(see, id, m) && !this.felled.has(m.to ?? "") && !moves.some((q) => q.to === m.to))] : moves.filter((m) => m.verb === only); return ships ? its : this.toHands(id, its);
   }
   /** A part whose gift is for a hand has no use for a ship, or for a wound of hers, while a hand there may have it: that hand is the goal, and the ship is none (asked for so, 2026-12-24). */
   private toHands(id: string, all: readonly Move[]): readonly Move[] {
@@ -1963,7 +1963,7 @@ export class Stage {
   private get popPx(): number { return this.phone ? 13 : Math.max(17, 17 * this.z); }
   /** The acts of the hand that is up with what is under the pointer, where there are several: with another hand at work, with a wounded bay that has a container in it, with a ship that it can do more to than hold. */
   private several(q: { readonly g: Ground; readonly up: Up } | null = this.ground): { readonly of: string; readonly at: Spot; readonly choices: readonly Choice[]; readonly now: number } | null {
-    const v = this.asSeen; if (q === null || !(["hand", "gift", "load"] as readonly string[]).includes(q.up.what)) return null; const { up, g } = q, { mouse, z } = this, here = fieldAt(g, up, mouse), /* also what one that has acted can do instead: those are only here, and of three things there was one (found by stage, 2026-12-27) */ own = up.moves.filter((m) => m.who === up.id), takes = (to: string | null): Move | undefined => own.find((m) => m.to === to && TAKES_HOLD.has(m.verb));
+    const v = this.asSeen; if (q === null || !(["hand", "gift", "load"] as readonly string[]).includes(q.up.what)) return null; const { up, g } = q, { mouse, z } = this, here = fieldAt(g, up, mouse), /* also what one that has acted can do instead: those are only here, and of three things there was one (found by stage, 2026-12-27) */ own = (up.what === "gift" ? /* a Perch could help to hold a ship by no pull at all: over it the hand there is meant (found in a whole run by finger, 2026-12-27) */ this.legalFor(up.id, true) : up.moves).filter((m) => m.who === up.id), takes = (to: string | null): Move | undefined => own.find((m) => m.to === to && TAKES_HOLD.has(m.verb));
     const holdIt = (id: string | null): string => (thingOf(v, id) !== undefined ? "Hold it too" : `Hold ${noun(id)}`), noun = (id: string | null): string => (foeOf(v, id) !== undefined ? "the ship" : isWound(id ?? "") ? "the wound" : handOf(v, id) !== undefined ? "the other hand" : `the ${thingOf(v, id) === undefined ? "bay" : this.o.rules.noun(thingOf(v, id)!)}`), out = (of: string, at: Spot, all: readonly (Omit<Choice, "slot"> | null)[], now: string | undefined): ReturnType<Stage["several"]> => { const some = all.flatMap((c) => (c === null ? [] : [c])), choices = seated(some, some.map(({ move: m }) => (m === up.home ? 3 : m.verb === "pass" || !TAKES_HOLD.has(m.verb) ? 1 : handOf(v, m.to) !== undefined ? 2 : 0))); return choices.length === 0 ? null : { of, at, choices, now: choices.findIndex((c) => c.move.key === now) }; };
     /* by name: of the hands of a chain two areas read alike (2026-12-27) */ const named_ = (a: Hand): string => `Hold the ${this.o.rules.name(a).replace(/^The /, "")}`;
     const one = (m: Move | undefined, title: string, of: string): Omit<Choice, "slot"> | null => (m === undefined ? null : { move: m, title, says: this.decides(m), of });
@@ -4447,6 +4447,12 @@ export class Stage {
   }
   /** Where those names stood in the picture before. */
   private readonly held_ = new Map<string, Spot>();
+  /** Where the signs of the page lie over the board, which are drawn over its words: looked up once for each time something is taken up, for it lays out the page. */
+  private signsOver(since: number): readonly Mark[] {
+    if (this.signs_.since !== since) this.signs_ = { since, all: [...document.querySelectorAll(".hfs-tag")].flatMap((el) => { const { left, top, width, height } = el.getBoundingClientRect(); return width === 0 ? [] : [0.15, 0.5, 0.85].map((u) => ({ x: left + u * width, y: top + height / 2, r: Math.max(height / 2, 0.18 * width) + 2 })); }) };
+    return this.signs_.all;
+  }
+  private signs_: { readonly since: number; readonly all: readonly Mark[] } = { since: NaN, all: [] };
   private word(t: CanvasRenderingContext2D, v: Fight): void {
     const o = this.outlook, { grab, z } = this;
     this.pill = null;
@@ -4467,7 +4473,7 @@ export class Stage {
     const px = this.phone ? 13 : Math.max(16, 19 * z), to = m?.to ?? no?.to ?? null, by = to === null ? undefined : this.home.get(to), at = by === undefined || to === null || (this.finger && Math.hypot(by.x - this.mouse.x, by.y - this.mouse.y) > 80) ? { ...this.mouse, r: 60 * z } : { x: by.x, y: by.y, r: this.radius(to) + 26 * z };
     t.save(); t.font = font(px);
     // The place before the rib where a container off her back will stand is what "this rib" points at.
-    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = [...(this.pop?.rings ?? []), ...(this.finger ? hidden(this.mouse) : []), ...(this.phone ? [] : this.readable), ...this.drifting, ...this.armNames(v), ...(front === null ? [] : [{ ...this.frontOf(front), r: 48 * z }])];
+    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = [...(this.pop?.rings ?? []), /* and the words beside them */ ...((out) => out === null ? [] : out.rings.flatMap((q, i) => { const b = this.wordRoom(q, out.side, out.choices[i]!); return [-0.4, 0, 0.4].map((k) => ({ x: b.x + k * b.w, y: b.y, r: Math.max(b.h / 2, b.w / 6) })); }))(this.pop), ...(this.finger ? hidden(this.mouse) : []), ...(this.phone ? /* the lights of the city, and what they gain and lose (found 2026-12-27) */ (v.battle === undefined ? [] : [...[0, 25, 50, 75].map((up) => ({ x: 34, y: this.lightsAt().y - up, r: 24 })), ...this.signsOver(grab.since)]) : this.readable), ...this.drifting, ...this.armNames(v), ...(front === null ? [] : [{ ...this.frontOf(front), r: 48 * z }])];
     // Two halves have a line each: what the hand leaves over what it takes, and the throw over how to hold the ship.
     const lines = [...(text === null ? [] : m === null ? fold(t, text, px * (this.finger ? 12 : 17), px, "serif", 700) : m.verb === "move" || waits ? text.split(/(?<=\.) /) : [text]), ...hull, ...price], w = Math.max(...lines.map((q) => t.measureText(q).width)) + px * 1.5, h = px * (0.6 + 1.2 * lines.length), p = this.beside(at, w, h, m === null ? clear : clear.concat(this.legalFor(grab.by).flatMap((q) => (q.to === m.to && q.key !== m.key ? this.spot(q) ?? [] : []))), null, this.finger);
     t.fillStyle = "rgba(13,23,25,.9)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, [4 * z, 13 * z, 5 * z, 11 * z]); t.fill();
@@ -4601,7 +4607,7 @@ export class Stage {
   /** The fields of what is up: the one under the pointer lit, the others only their edges. */
   private fields(t: CanvasRenderingContext2D, some: readonly Area[], now: Field | null): void {
     const z = this.z, read = [...this.figures(this.view as Fight), ...this.incoming.values(), ...this.readable, ...this.titles((this.view as Fight).foes), ...this.discs, ...[...this.icons, ...this.iconsWere].flatMap((q) => [0.15, 0.5, 0.85].map((k) => ({ x: q.x + k * q.w, y: q.y + q.h / 2, r: q.h / 2 + 3 * z })))].map((q) => ({ r: 18 * z, ...q })); t.save(); t.lineJoin = "round";
-    const free = new Map((this.view as Fight).arms.flatMap((a) => (a.on === null && !this.drags(a.id) ? [a.id, `place${(a as { readonly at?: number }).at}`].map((id) => [id, this.p(a.id)] as const) : []))), round = Math.min((this.phone ? 30 : 52 * z), ...[...free.values()].flatMap((q, i, all) => all.slice(i + 1).flatMap((b) => (b.x === q.x ? [] : [0.5 * Math.hypot(b.x - q.x, b.y - q.y) - 1]))));
+    const free = new Map((this.view as Fight).arms.flatMap((a) => (a.on === null && !this.drags(a.id) ? [a.id, `place${(a as { readonly at?: number }).at}`].map((id) => [id, this.p(a.id)] as const) : []))), round = Math.max(/* they may pass one another as the row closes up */ 20 * z, Math.min((this.phone ? 30 : 52 * z), ...[...free.values()].flatMap((q, i, all) => all.slice(i + 1).flatMap((b) => (b.x === q.x ? [] : [0.5 * Math.hypot(b.x - q.x, b.y - q.y) - 1])))));
     for (const { field, edges, word, room } of some.toSorted((a, b) => Number(a.field.key === now?.key) - Number(b.field.key === now?.key))) {
       const lit = field.key === now?.key, m = field.move, harm = m !== null && this.hurts(m), color = harm ? FIELD.harm : field.key === "drop" ? FIELD.none : FIELD.ours, path = new Path2D(), /* a hand that hangs there has a ring round it, as everything else that one takes hold of (asked for so by the owner, 2026-12-27) */ hangs = m === null ? undefined : (free.get(m.to ?? "") ?? (/^place/.test(m.to ?? "") ? (this.spot(m) ?? undefined) : undefined)); if (hangs !== undefined) path.arc(hangs.x, hangs.y, round, 0, 7); else for (const line of edges) { line.forEach((q, i) => (i === 0 ? path.moveTo(q.x, q.y) : path.lineTo(q.x, q.y))); path.closePath(); }
       if (m === null && !lit) continue;

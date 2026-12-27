@@ -33,7 +33,7 @@ const SHORTS: Readonly<Record<string, Short>> = {
   everybodyPull: { as: "+{each} grip per hand without a place", own: "+{same} grip for each other hand there", metal: "+{stock} grip per {crates:word} containers aboard" },
   falseRib: "Two ships at a bay hit each other",
   fatLip: "Blows make what it holds larger",
-  fingerLadder: { as: "Three Fingers climb on, a grip for each", own: "Its chain grows by a Finger each turn", metal: "Fingers with its grip climb on: a chain", both: "Its chain grows by a Finger each turn" },
+  fingerLadder: { as: "Three Fingers climb on: a chain", own: "Its chain grows by a Finger each turn", metal: "Fingers with its grip climb on: a chain", both: "Its chain grows by a Finger each turn" },
   graspReflex: { as: "Each hand that joins its chain brings another", own: "Each hand that joins brings a stronger hand", metal: "Joining hurts, and brings a new hand", both: "Joining hurts, and brings a stronger hand" },
   tugOfWar: { as: "Its whole chain grips the ship, each hand harder", metal: "Its whole chain grips the ship and eases it" },
   trapeze: { as: "Swings its chain over to another ship", own: "A ship breaks: its chain is on the next", metal: "Throws the ship its chain had at another", both: "A ship breaks: its chain is on the next" },
