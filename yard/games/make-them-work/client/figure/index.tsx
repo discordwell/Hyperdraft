@@ -1,7 +1,7 @@
 // The door to every picture of a person. A page asks with how far he is (`far`, from 0 to 1 with all its decimals,
 // content/far.ts), what he wears (`gear`, by the names of content/gear.ts) and how large, and never asks what is drawn.
-// Behind it stands drawn/, a folder from the owner's own machine (letters 695 to 698, 2026-12-27): it comes whole, is replaced
-// whole and is never edited here.
+// Behind it stands drawn/, a folder from the owner's own machine (letters 695 to 699, 2026-12-27): it comes whole, is replaced
+// whole and is never edited here. What is drawn here beside it (pen.ts, home.ts) is on the same grid.
 
 import type { CSSProperties } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
@@ -10,13 +10,14 @@ import { HERO as NAME, PARTNER } from "../../content/who.ts";
 import { PEOPLE } from "../../fight/people.ts";
 import { Painted, dotOf, useSharp } from "./canvas.tsx";
 import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
+import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { HERO, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
   /** From 0 to 1, with all its decimals. */
   readonly far: number;
   readonly gear: Worn;
-  /** How many he has signed: his rucksack has a ribbon for each. Left out, he has no rucksack on. */
+  /** How many he has signed: over his shoulder he has the old staff card of each, on its red band. */
   readonly signed?: number;
   /** He left the house in slippers, and has them on until the second city. */
   readonly slippers?: boolean;
@@ -55,7 +56,7 @@ function Person(props: Stands & { readonly who: string; readonly name: string; r
 
 /** Him. The town has no colour, and he has more of his own with every stop. */
 export const Him = ({ far, gear, signed, slippers, pose, act, sign, ...at }: Looks & Stands & { readonly pose?: string; readonly act?: string | undefined; /** False: he has put his sign down. */ readonly sign?: false }) => (
-  <Person {...at} who={HERO} name={NAME} act={act} asks={{ day: far, gear, grey: 1, ...(signed === undefined ? {} : { ribbons: signed }), ...(slippers === undefined ? {} : { slippers }), ...(pose === undefined ? {} : { pose }), ...(sign === false ? { sign } : {}) }} />
+  <Person {...at} who={HERO} name={NAME} act={act} asks={{ day: far, gear, grey: 1, ...(signed === undefined ? {} : { lanyards: signed }), ...(slippers === undefined ? {} : { slippers }), ...(pose === undefined ? {} : { pose }), ...(sign === false ? { sign } : {}) }} />
 );
 /** How far his sign stands over his head, for one point of his height. */
 export const SIGN_OVER = 0.24;
@@ -129,7 +130,6 @@ export const Hanging = (props: { readonly id: string; readonly h: number }) => <
 type Part = { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number };
 /** So much bare wall is at each side of a picture. */
 const EDGE = 4;
-const WHOLE: Part = { x0: 0, x1: SCENE_SIZE.w, y0: 0, y1: SCENE_SIZE.h };
 
 /**
  * A room that is painted once in place of drawn: its file, and its size in dots with the same middle as the drawing of
@@ -139,19 +139,23 @@ const WHOLE: Part = { x0: 0, x1: SCENE_SIZE.w, y0: 0, y1: SCENE_SIZE.h };
 const PAINTED: Readonly<Partial<Record<SceneName, { readonly src: string; readonly w: number; readonly h: number }>>> = {};
 
 /** `low`: whoever is in it is cut off at its foot, so it stands on the foot of its box. */
-function Scene(props: { readonly name: SceneName; readonly says: string; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined; readonly low?: true; readonly asks?: SceneAsk }) {
-  const { name, w, h } = props, { x0, x1, y0, y1 } = { ...WHOLE, ...props.part }, sharp = useSharp();
-  const { [name]: painted } = PAINTED;
+function Scene(props: { readonly name: SceneName; readonly asks?: SceneAsk } & Framed) {
+  const { name, asks, ...framed } = props;
+  return <Frame {...framed} name={name} size={SCENE_SIZE} painted={PAINTED[name]} paint={(canvas, t, wide, high) => drawScene(canvas, name, { ...asks, t, w: wide, h: high })} />;
+}
+type Framed = { readonly says: string; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined; readonly low?: true };
+function Frame(props: Framed & { readonly name: string; readonly size: { readonly w: number; readonly h: number }; readonly painted?: { readonly src: string; readonly w: number; readonly h: number } | undefined; readonly paint: (canvas: HTMLCanvasElement, t: number, wide: number, high: number) => unknown }) {
+  const { name, w, h, size, painted } = props, { x0, x1, y0, y1 } = { x0: 0, x1: size.w, y0: 0, y1: size.h, ...props.part }, sharp = useSharp();
   const dot = Math.max(dotOf(sharp, Math.min(w / (x1 - x0), h / (y1 - y0)) + 0.001, Math.floor), painted === undefined ? 0 : dotOf(sharp, Math.max(w / painted.w, h / painted.h) - 0.001, Math.ceil));
   // Where the picture's middle stands in the box, and a sheet about it that is large enough on every side. A picture that is
   // cut off at its right is cut off just there, whatever room is left.
-  const at = { x: x1 < SCENE_SIZE.w - EDGE ? w - (x1 - SCENE_SIZE.w / 2) * dot : w / 2 - ((x0 + x1 - SCENE_SIZE.w) / 2) * dot, y: props.low ? h - (SCENE_SIZE.h / 2) * dot : h / 2 - ((y0 + y1 - SCENE_SIZE.h) / 2) * dot };
+  const at = { x: x1 < size.w - EDGE ? w - (x1 - size.w / 2) * dot : w / 2 - ((x0 + x1 - size.w) / 2) * dot, y: props.low ? h - (size.h / 2) * dot : h / 2 - ((y0 + y1 - size.h) / 2) * dot };
   const odd = (n: number): number => 2 * Math.ceil(n / dot) + 1, wide = painted?.w ?? odd(Math.max(at.x, w - at.x)), high = painted?.h ?? odd(Math.max(at.y, h - at.y));
   const left = (mid: number, n: number): number => Math.round((mid - (n * dot) / 2) * sharp) / sharp;
   const stands = { position: "absolute", left: left(at.x, wide), top: left(at.y, high), width: wide * dot, height: high * dot } as const;
   return (
     <div role="img" aria-label={props.says} data-region={`picture-${name}`} style={{ position: "relative", flex: "none", overflow: "hidden", width: w, height: h }}>
-      {painted === undefined ? <Painted act={name} style={stands} paint={(canvas, t) => drawScene(canvas, name, { ...props.asks, t, w: wide, h: high })} /> : <img alt="" src={painted.src} style={{ ...stands, maxWidth: "none", imageRendering: "pixelated" }} />}
+      {painted === undefined ? <Painted act={name} style={stands} paint={(canvas, t) => props.paint(canvas, t, wide, high)} /> : <img alt="" src={painted.src} style={{ ...stands, maxWidth: "none", imageRendering: "pixelated" }} />}
     </div>
   );
 }
@@ -175,4 +179,10 @@ const ROOMS = {
  */
 export const Room = ({ at, him, mows, ...box }: { readonly at: keyof typeof ROOMS; readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
   <Scene {...box} name={ROOMS[at][0]} says={ROOMS[at][1]} asks={{ ...worn(him), strivers: mows }} />
+);
+/** The kitchen on the first morning: on the fridge hangs his list, and he takes it along as he goes out (letter 699). */
+export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} />;
+/** After a fight: somebody holds a list of their own out of the window, draws the curtain and turns over. `nth`: a new one is somebody else; `tall`: in a city, and not a small town. */
+export const Neighbour = ({ nth, tall, ...box }: { readonly w: number; readonly h: number; readonly nth: number; readonly tall: boolean }) => (
+  <Frame {...box} name="neighbour" size={WINDOW} says="Somebody in bed holds a list out of the window" paint={(canvas, t, wide, high) => paintWindow(canvas, t, wide, high, nth, tall)} />
 );

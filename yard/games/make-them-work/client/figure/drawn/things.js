@@ -69,13 +69,15 @@ export const rucksack = (ribbons) => (f, N, B, ch, person) => {
   f.after.push(() => { const c = f.code('strapD', 2), d = f.code('strapD', 1); for (const s of [-1, 1]) for (const k of r.zoom > 1.4 ? [0, 3, 6, 9] : [0, 7]) r.stroke([[N.shoulderH - 0.6, 56], [N.shoulderH - 3.6, 42], [N.chestH - 1, 40], [N.waistH + 2, 56], [N.waistH - 1, 86]].map(([h, q]) => f.onTop(N, B, G, h, s * (q + k), ch, 0.5)), k === 0 ? d : c, 2.2, G.name) })
 }
 
-// The lanyards of everybody he has signed, slung over his near shoulder: a loop for each, none as long as the next
-export const LANYARDS = { lanyard0: '#c93f31', lanyard1: '#a02d2b', lanyard2: '#e0604a' }
+// The lanyards of everybody he has signed, slung over his near shoulder, their old staff cards at the end
+export const LANYARDS = { lanyard: '#c8402f', lanCard: '#efe8d6' }
 export const lanyards = (n) => (f, N, B, ch, person) => {
   if (ch.lie) return
-  const r = f.r, tops = person.wear.top, G = tops[tops.length - 1], near = r.zoom > 1.4, sw = clamp((ch.sway?.[0] ?? 0) * 0.6, -4, 4)
-  for (let i = Math.min(n, 12) - 1; i >= 0; i--) {
-    const a = -(46 + ((i * 5) % 7) * 5.2), low = N.waistH + 2.6 - ((i * 3) % 5) * 1.5 + (i === 0 ? -1.4 : 0), open = near ? 13 : 15, c = f.code('lanyard' + (i % 3), 2)
-    for (const k of near ? [0, 2.6] : [0]) r.stroke([[N.shoulderH - 0.5, a * 1.12 - k], [N.shoulderH - 4, a - k], [N.chestH - 2, a + 3 - k + sw * 0.4], [low + 1.6, a + 5 - k + sw], [low, a + 5 - open / 2 + sw], [low + 1.6, a + 5 - open + k + sw], [N.chestH - 2, a + 3 - open + k + sw * 0.4], [N.shoulderH - 4, a - open * 0.8 + k]].map(([h, q]) => f.onTop(N, B, G, h, q, ch, 0.7)), c, 2.4, G.name)
+  const r = f.r, tops = person.wear.top, G = tops[tops.length - 1], sw = ch.sway ?? [0, 0, 0], m = B.chest.m, one = (name, mat, o) => r.addPart(name, { mat: f.mat(mat), group: name, line: 0.3, weak: true, tones: [-0.1, 1.1, 2], ...o })
+  for (let i = 0; i < Math.min(n, 10); i++) { // a third row would lie over his own tag
+    const lane = (i * 2) % 5, row = Math.floor(i / 5), a = -(20 + lane * 7), over = 0.7 + row * 0.7, on = (h, d, l = over) => f.onTop(N, B, G, h, d, ch, l)
+    const hs = N.chestH - 2, L = 13.6 - row * 3.6 + ((i * 3) % 4) * 1.1, lay = (h, k, l = over) => add(on(h, a, l), mul(sw, 0.5 * k)), end = lay(hs - L, 1, over + 0.5)
+    f.tube(one('lanyard ' + i, 'lanyard'), [[on(N.shoulderH - 0.4, a * 1.2 - 8), 0.75, 0.4], [on(N.shoulderH - 4, a * 1.08), 0.75, 0.4], [lay(hs, 0), 0.75, 0.4], [lay(hs - L / 2, 0.4, over + 0.3), 0.75, 0.4], [end, 0.7, 0.4]], m[2], { cols: 6, e: 4 })
+    f.tube(one('card ' + i, 'lanCard', { line: 0.2, weak: false }), [[end, 1.5, 0.35], [lay(hs - L - 3.6, 1.2, over + 0.6), 1.5, 0.35]], m[2], { cols: 6, e: 6 })
   }
 }

@@ -11,10 +11,10 @@ import { stopOf } from "./parts/rows.ts";
 import { layShelf } from "./parts/shop.ts";
 import { pickable, rulesOf, seamMends } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
-import type { Ask, Game, Group, Its, OfferAsk, Place, Rank, RunEvent, RunState, Tally, Use } from "./types.ts";
+import type { Ask, CardInDeck, Game, Group, Its, OfferAsk, Place, Rank, RunEvent, RunState, Tally, Use } from "./types.ts";
 
 /** What a place or an ask of a game's own works with. */
-export type Doing<G extends Game = {}> = Pick<Work, "say" | "moment" | "die" | "leave" | "go" | "goOn" | "meet" | "end" | "addCard" | "offerArtifact" | "gain" | "earn" | "spend"> & {
+export type Doing<G extends Game = {}> = Pick<Work, "say" | "moment" | "die" | "leave" | "go" | "goOn" | "meet" | "end" | "addCard" | "part" | "offerArtifact" | "gain" | "earn" | "spend"> & {
   readonly book: Book<G>;
   /** To be changed in place. */
   readonly s: RunState<G>;
@@ -238,8 +238,7 @@ export class Work {
     card: (id, level) => this.addCard(id, level, false),
     lose: (id) => {
       const { s } = this;
-      for (const c of s.deck.filter((x) => x.id === id)) this.tell({ e: "card", what: "removed", uid: c.uid, id, level: c.level });
-      s.deck = s.deck.filter((x) => x.id !== id);
+      for (const c of s.deck.filter((x) => x.id === id)) this.part(c);
     },
     pick: (why, n) => {
       if (pickable(this.book, this.s, why).length > 0) this.ask({ ask: "pick", why, left: n, price: 0, back: false, then: null });
@@ -277,6 +276,14 @@ export class Work {
     this.tell({ e: "artifact", id });
     // What an artifact does as it is taken up is its own: the others do not hear it.
     for (const hook of book.artifacts?.[id]?.when ?? []) if (hook.on === "gained") this.say(hook.does);
+  }
+
+  /** A card leaves the deck for good. */
+  part(card: CardInDeck): void {
+    const { s, book } = this;
+    s.deck = s.deck.filter((c) => c.uid !== card.uid);
+    this.tell({ e: "card", what: "removed", ...card });
+    book.parted?.(this, card);
   }
 
   /** `chosen`: the player took it from an offer or a shelf. */

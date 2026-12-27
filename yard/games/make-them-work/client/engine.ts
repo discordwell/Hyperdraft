@@ -78,7 +78,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
     case "buy":
       return `Buy ${words.name(a.id)}`;
     case "remove":
-      return "Take a card off your roster";
+      return "Cross a line off your list";
     case "rest":
       return RESTS[a.id] ?? a.id;
     case "choose":
@@ -105,7 +105,7 @@ function told(e: PageEvent): string | null {
     case "health":
       return e.n < 0 ? `You lose ${-e.n} patience.` : `You get ${e.n} patience back.`;
     case "card":
-      return `${cardName(e.id, e.level)} is ${{ added: "on your roster", removed: "off your roster", upgraded: "promoted" }[e.what]}.`;
+      return `${cardName(e.id, e.level)} is ${{ added: "on your list", removed: "crossed off your list", upgraded: "underlined" }[e.what]}.`;
     case "artifact":
       return `You wear: ${words.name(e.id)}.`;
     case "fightBegun":

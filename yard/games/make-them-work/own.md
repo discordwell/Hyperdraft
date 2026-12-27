@@ -39,17 +39,17 @@ every stop, by unequal steps, and nothing in the game says so.
 
 | | Here, and why in this world |
 |---|---|
-| What a strip, a hand, a reward page and a lost page are | a strip with his patience, his petty cash and what he wears; a hand of cards; the reward is an application, one of three taken on or none; a lost run is five in the morning, a smoothie, and "Fine. I'll download the app." |
+| What a strip, a hand, a reward page and a lost page are | a strip with his patience, his petty cash and what he wears; a hand of cards; the hand is drawn from a list; the reward is a line of somebody else's list, one of three or none; a lost run is five in the morning, a smoothie, and "Fine. I'll download the app." |
 | What the ground is, and how much of it is in sight | the fight's, open until it is picked |
 | How you keep from being hit | a shrug, in the stand-in |
 | What you know before the turn ends | what each of them will cost him, and the patience he is left with |
-| What a won fight gives | one of three who apply, petty cash, and after some fights a piece of clothing |
+| What a won fight gives | one line of three from the list somebody holds out of a window, petty cash, and after some fights a piece of clothing |
 | What you spend, and where it comes from | petty cash, from the offices that were raided |
 | What is for sale, and how much of it | five cards, at a closing-down sale |
-| How you get rid of a card | sent home for good, paid at the sale, dearer each time |
+| How you get rid of a card | crossed off his list for good, paid at the sale, dearer each time; it stays on the paper, struck through |
 | How an artifact comes | as clothing: head, torso, pants, feet, gloves, one in each place, dragged onto him before the mirror. What he takes off goes in his bag and can be put on again before any stop. Three to choose from in his room at the start, then one from every luxury apartment and from three offices in ten, some from an elevator |
 | What a hard fight has that nothing else does | always a piece of clothing (a luxury apartment) |
-| What makes a card better | feedback, given from a bed, in place of sleeping in it |
+| What makes a card better | underlined on his list, from a bed, in place of sleeping in it |
 | What you can lose, and what is lost for good | patience, one bar |
 | How you get it back | lying down, 35%; the night bus between two cities |
 | What the opening promises, and what the last page says of it, won and lost | the first: Saturday at seven, he is awake and furious, and one of them mows. Won: Saturday, 11:40, the same room, both in bed, and all of them mow. Lost: the same room at five |
@@ -57,7 +57,12 @@ every stop, by unequal steps, and nothing in the game says so.
 
 **How far he is** (`content/far.ts`) is one number from 0 to 1. It grows with every stop come to, by a stride between 0.4 and 1.6 of an even
 one, and is exactly 1 at the last building. It is in the save (`own.far`). No page, word or tooltip names it: a page gives it to `Him` with what
-he wears and gets a picture. Whoever draws him replaces `client/figure/drawn/` and nothing else; `client/figure/index.tsx` names what pages ask for.
+he wears and gets a picture. Whoever draws him replaces `client/figure/drawn/` and nothing else, and what is drawn beside it uses `client/figure/pen.ts`; `client/figure/index.tsx` names what pages ask for.
+
+**The deck is a list** (`client/list.tsx`): THIS WEEKEND, which hung on his fridge (the owner's story, 2026-12-27). A line for each card; a new one is
+written under the others in another pen, a better one is underlined, one he got rid of stays, crossed out (`own.crossed`, written by the run's hook
+`parted`). A card's name is therefore a thing somebody has put off. The two pictures of it, the fridge and the neighbour's window, are drawn in
+`client/figure/home.ts`.
 
 **What he says** (`content/says.ts`) shortens with the same number: "Sorry. Hi. Are you, um. Is that noise you?" on the first day, "Morning." on
 the last, and what lies between them as he drops words. A fight tells the page five numbers (`client/talk.tsx` `Heard`) and he speaks in it,
