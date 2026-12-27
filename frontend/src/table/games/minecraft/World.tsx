@@ -24,7 +24,7 @@ import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
 import { plateOn } from './scene/crowd';
-import { blowOf, figOf, rowOf, upOf, viewOf, wornBy, type View } from './scene/view';
+import { blowOf, figOf, plateFor, rowOf, upOf, viewOf, wornBy, type View } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
 const SIDES = ['you', 'foe'] as const;
@@ -149,9 +149,7 @@ function useSoon(): Play {
 /** The browser draws no world just now: whoever stands in it is there as the picture on their card, so that one can play on. */
 const Away = createContext(false);
 
-/** So wide are a mob's two numbers with their signs (minecraft.css). With less room beside the next mob's they draw closer, and where there is none at all the signs go. */
-const PLATE = { small: { whole: 52, least: 38 }, large: { whole: 78, least: 42 } };
-function Piece({ id, card, at, places, line = null, room = Infinity }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number }) {
+function Piece({ id, card, at, places, line = null, room = Infinity, high: above = false }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number; high?: boolean }) {
   const { table, preview } = usePlay<McBoard>();
   const { met, meant } = useAims();
   const ghost = id.startsWith(GHOST);
@@ -162,8 +160,8 @@ function Piece({ id, card, at, places, line = null, room = Infinity }: { id: str
   const box = places.round([at[0], at[1] + up, at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
   const style = useBox(box);
   const foot = box.top + box.height;
-  const { whole, least } = PLATE[places.phone || places.tight ? 'small' : 'large'];
-  const under = line !== null ? line + 4 - foot : !places.phone ? 0 : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
+  const { whole, least, line: lift } = plateFor(places);
+  const under = line !== null ? line + 4 - foot - (above ? lift : 0) : !places.phone ? 0 : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
   const away = useContext(Away);
   return (
     <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-over={card.side === 'you' && /foe\.mobs/.test(preview?.fate(real)?.to ?? '') ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
@@ -248,7 +246,7 @@ function Folk({ who, n, board, places }: Standing & { who: Who; n: number }) {
   const figure = player ?? (board[who].stands === 'home' && n === 1 ? places.home(who) : null);
   return (
     <>
-      {mobs.map(({ id, at }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} room={room} />)}
+      {mobs.map(({ id, at, high }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} room={room} high={high} />)}
       {figure && <Figure who={who} board={board} places={places} at={figure} />}
     </>
   );
