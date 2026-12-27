@@ -36,12 +36,10 @@ export const MORE_PEOPLE = {
   achille: {
     tier: "plain", looks: "arm",
     fight: rule({
-      n: { less: 1 }, text: "A hand that another hand holds has the grip of both, and so on down the chain.",
+      n: {}, text: "A hand that another hand holds has the grip of both, and so on down the chain.",
       on: { power: (c, a, _n, g) => g + hanging(c, a) },
-      asks: {
-        text: "A hand all alone on a ship has {less} grip less there.",
-        on: { power: (c, a, n, g, on) => (c.foe(on) && !isHeld(c, a) && c.holders(on as string).every((h) => h.id === a.id) ? g - n.less : g) },
-      },
+      // He took 1 grip from every hand that was alone on a ship: that was no price for a chain but one for having him aboard, and cost 4 blood a fight (counted 2026-12-27).
+      asks: { text: "A hand that another hand holds can't throw.", no: "Another hand holds that one, so it can't throw. A hand that nobody holds can.", on: { throws: (c, a) => !isHeld(c, a) } },
     }),
   },
 
@@ -57,7 +55,7 @@ export const MORE_PEOPLE = {
   tariq: {
     tier: "plain", looks: "fan",
     fight: rule({
-      n: { first: 0.5, second: 2, more: 3 }, text: "The second thing you throw in a turn hits {second:times} as hard, every one after it {more:times}.",
+      n: { first: 0.5, second: 3, more: 4 }, text: "The second thing you throw in a turn hits {second:times} as hard, every one after it {more:times}.",
       on: { multiplies: (c, _a, n) => [n.first, n.second][c.s.now.threw] ?? n.more },
       asks: { text: "The first hits half as hard.", on: {} },
     }),
@@ -121,15 +119,16 @@ export const MORE_PEOPLE = {
   ambrose: {
     tier: "plain", looks: "lung",
     fight: rule({
-      n: { x: 2, blood: 1 }, text: "As each turn ends, every container in your bays grows by {x}.",
-      on: { after: (c, _a, n) => { for (const x of c.back()) if (x.kind === "crate") c.grow(x, n.x); } },
+      // By the turn and not by as much each time: "keep hyper-growing them" is what the owner asked for (2026-12-27).
+      n: { one: 1, two: 2, three: 3, blood: 1 }, text: "Every container in your bays grows by {one} as the first turn ends, by {two} as the second ends, by {three} as the third ends, and so on.",
+      on: { after: (c) => { for (const x of c.back()) if (x.kind === "crate") c.grow(x, c.s.turn); } },
       asks: { text: "That takes {blood} blood each time.", on: { after: (c, _a, n) => { if (c.back().some((x) => x.kind === "crate")) c.lose(n.blood); } } },
     }),
   },
   breshka: {
     tier: "plain", looks: "claw",
     fight: rule({
-      n: { x: 1 }, text: "For each ship that breaks, every hand has {x} more grip for this fight.",
+      n: { x: 2 }, text: "For each ship that breaks, every hand has {x} more grip for this fight.",
       on: {
         anyBroke: (c, _a, _n, what) => { if (what.kind === "foe") c.note("breshka", "broke", Number(c.noted("breshka", "broke") ?? 0) + 1); },
         power: (c, _a, n, g) => g + n.x * Number(c.noted("breshka", "broke") ?? 0),

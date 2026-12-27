@@ -22,9 +22,11 @@ test("with Oksana a whole chain takes one place, and comes down whole when its l
   // Taken over from the hand that held it, it is still held.
   expect(press(s, "drop:a4").arms.filter((a) => a.on !== null)).toEqual([]);
 });
-test("with Achille the hand on the ship has the grip of its whole chain, and one alone has 1 less", () => {
+test("with Achille the hand on the ship has the grip of its whole chain, and one that is held throws nothing", () => {
   const power = (s: State): number => ask(s).power(s.arms.find((a) => a.id === "a0")!);
-  expect([power(chain(["achille"])), power(chain(["achille"], 1)), power(chain([], 5))]).toEqual([15, 2, 3]);
+  expect([power(chain(["achille"])), power(chain([], 5))]).toEqual([15, 3]);
+  const s = end(board({ hand: ["palm:5", "palm:5"], foes: [{ hull: 60, pull: 5 }, POST], on: { a0: "f1", a1: "a0" }, people: ["achille"], deck }));
+  expect([allowed(s, "throw:f1:f2"), allowed(press(s, "drop:a1"), "throw:f1:f2")]).toEqual([false, true]);
 });
 test("a ship that Dot throws is as whole as before, and the hands on it have 1 grip less", () => {
   const s = press(board({ hand: ["palm:5", "palm:5"], foes: [{ hull: 30, pull: 5 }, POST], on: { a0: "f1", a1: "f1" }, people: ["dot"], deck }), "end", "throw:f1:f2");
@@ -32,11 +34,11 @@ test("a ship that Dot throws is as whole as before, and the hands on it have 1 g
   // The other hand has its act yet.
   expect(hull(press(s, "throw:f1:f2"), "f2")).toBe(20);
 });
-test("Tariq: the first throw of a turn is worth half, the second twice, the third three times", () => {
+test("Tariq: the first throw of a turn is worth half, the second three times, the third four times", () => {
   const s = board({ hand: ["sling", "sling", "sling"], foes: [{ hull: 200, pull: 99 }], crates: 3, people: ["tariq"], deck }), after: (number | undefined)[] = [];
   let now = s;
   for (const i of [0, 1, 2]) { now = press(now, `grab:a${i}:c${i}`, `throw:c${i}:f1`); after.push(hull(now, "f1")); }
-  expect(after).toEqual([197, 183, 162]);
+  expect(after).toEqual([197, 176, 148]);
 });
 test("Gwen: the dockers hold and squeeze every ship by 1 for every ten lights, and one light is their price", () => {
   const s = end(board({ hand: ["palm"], foes: [POST, POST], lights: 30, people: ["gwen"], deck }));
@@ -61,13 +63,13 @@ test("Verity: a wound that closes hurts the ship that made it by twice its size"
   const s = end(press(board({ hand: ["seam:5"], foes: [{ hull: 60, pull: 99, acts: [{ t: "shot", rib: 0, n: 6 }] }, POST], people: ["verity"], deck: ["seam:9", "seam:9"] }), "end", "grab:a1:w0"));
   expect([hull(s, "f1"), hull(s, "f2")]).toEqual([48, 60]);
 });
-test("Ambrose: every container in the bays grows by 2, for 1 blood", () => {
-  const s = end(board({ hand: ["palm"], foes: [POST], crates: 3, blood: 50, people: ["ambrose"], deck }));
-  expect([s.things.filter((x) => x.kind === "crate").map((x) => x.n), s.blood]).toEqual([[9, 9, 9], 49]);
+test("Ambrose: every container in the bays grows by 1, then by 2, for 1 blood each time", () => {
+  const s = end(board({ hand: ["palm"], foes: [POST], crates: 3, blood: 50, people: ["ambrose"], deck }), 2);
+  expect([s.things.filter((x) => x.kind === "crate").map((x) => x.n), s.blood]).toEqual([[10, 10, 10], 48]);
 });
-test("Breshka: on the first turn hands take nothing but ships, and each ship that breaks is 1 grip for every hand", () => {
+test("Breshka: on the first turn hands take nothing but ships, and each ship that breaks is 2 grip for every hand", () => {
   const s = board({ hand: ["palm:9", "palm:3"], foes: [{ hull: 5 }, POST], crates: 2, people: ["breshka"], deck }), after = end(press(s, "grab:a0:f1", "grab:a1:f2"));
-  expect([allowed(s, "grab:a1:c0"), allowed(s, "grab:a1:f2"), ask(after).power(after.arms.find((a) => a.id === "a1")!)]).toEqual([false, true, 3]);
+  expect([allowed(s, "grab:a1:c0"), allowed(s, "grab:a1:f2"), ask(after).power(after.arms.find((a) => a.id === "a1")!)]).toEqual([false, true, 4]);
 });
 test("Moira: the first ship caught loses a third of its hull, and is not thrown before the next turn is over", () => {
   const s = press(board({ hand: ["palm:9", "palm:9"], foes: [{ hull: 60, pull: 5 }, { hull: 60, pull: 5 }], people: ["moira"], deck }), "grab:a0:f1", "grab:a1:f2"), next = end(s), then = end(next);

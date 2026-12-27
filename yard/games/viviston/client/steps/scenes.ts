@@ -505,8 +505,8 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   ] } },
   qtariq: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "tariq", f: [90, 14], box: 8, s: 8, t: 8 }, steps: [
     { says: "The first: half", acts: ["grab:me:box", "grab:b:s", "grab:c:t", "end", "throw:box:f"], during: true, hits: ["f"], now: { box: "gone" } },
-    { says: "The second: twice", acts: ["throw:s:f"], during: true, hits: ["f"], now: { s: "gone" } },
-    { says: "Then three times", acts: ["throw:t:f"], during: true, hits: ["f"], now: { t: "gone" } },
+    { says: "The second: three times", acts: ["throw:s:f"], during: true, hits: ["f"], now: { s: "gone" } },
+    { says: "And then four times", acts: ["throw:t:f"], during: true, hits: ["f"], now: { t: "gone" } },
   ] } },
   qharoldIris: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "haroldIris", f: [90, 60] }, steps: [
     { says: "Two hands on it", acts: ["grab:b:f", "grab:me:f"] },
