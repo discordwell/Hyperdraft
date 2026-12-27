@@ -147,7 +147,7 @@ describe("the comic of a run", () => {
         texts.forEach((t, i) => { if (t.endsWith("…") && texts[i + 1]?.startsWith("…") !== true) wrong.push(`${at}: “${t}” is not gone on with: “${texts[i + 1]}”`); if (t.startsWith("…") && texts[i - 1]?.endsWith("…") !== true) wrong.push(`${at}: “${t}” goes on with nothing`); if (/[{}]/.test(t)) wrong.push(`${at}: “${t}”`); });
         for (const id of act.lines ?? []) { const it = lineOf(id); if (said.has(id) && it?.plain === false) wrong.push(`${at}: twice “${it.line.say.join(" ")}”`); said.add(id); }
         // How close it was is said once in every fight that hung by a thread, or was lost.
-        if (act.scenes.some((x) => x.s === "lowest" || x.s === "bleeds" || x.s === "blow") && !(act.lines ?? []).some((id) => lineOf(id)?.line.say.some((t) => t.includes("{left}")) === true)) wrong.push(`${at}: nobody says how close it was`);
+        if (act.scenes.some((x) => x.s === "lowest" || x.s === "bleeds" || x.s === "blow") && !texts.some((t) => /\bdrops?\b|\bof our blood\b/.test(t))) wrong.push(`${at}: nobody says how close it was`);
       }
     };
     for (let seed = 401; seed < 480; seed++) tells([act1(seed, seed % 2 === 0 ? "regular" : "hard").told], `run ${seed}`);
