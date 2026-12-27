@@ -17,8 +17,8 @@ export const MORE_TALES = {
     picture: "People on a heap of ship's plates in a street, handing long crates up from one to the next. A small woman at the top takes them.",
     says: ["Nadia, the first of your crew to go home, went to Viviston instead.", "She is fighting the Court there, street by street, and her people have run out of weapons."],
     choices: [
-      { id: "arms", label: "Send her a container of weapons", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 2 }, { v: "promise", id: "nadiaBack" }] },
-      { id: "own", label: "Send her the last weapon you took", price: [{ v: "giveBack" }], gain: [{ v: "lights", n: 6 }, { v: "next", how: "unseen" }] },
+      { id: "arms", label: "Send her a container of weapons", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 2 }, { v: "next", how: "unseen" }, { v: "promise", id: "nadiaBack" }] },
+      { id: "own", label: "Send her the last weapon you took", price: [{ v: "giveBack" }], gain: [{ v: "lights", n: 7 }] },
     ],
   },
   nadiaBack: {
