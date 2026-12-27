@@ -35,8 +35,11 @@ test("whatever is played: what the page says before a press is what happens, no 
       for (; f.over === null; ) {
         const now = legal(f), plays = now.filter((a) => a.kind === "play"), says = `${group}, ${level}, ${keys.length}`;
         expect(new Set(now.map((a) => a.key)).size, says).toBe(now.length);
-        const act = plays.length > 0 && chance(6) > 0 ? plays[chance(plays.length)]! : now[chance(now.length)]!;
-        if (act.kind === "play") played.add(`${f.cards.find((c) => c.uid === act.uid)!.id}+${level}`);
+        const cardOf = (uid: string): string => `${f.cards.find((c) => c.uid === uid)!.id}+${level}`;
+        // A card nobody has played yet goes first: with so many of them chance alone misses one.
+        const fresh = plays.filter((a) => a.kind === "play" && !played.has(cardOf(a.uid))), from = fresh.length > 0 ? fresh : plays;
+        const act = from.length > 0 && chance(6) > 0 ? from[chance(from.length)]! : now[chance(now.length)]!;
+        if (act.kind === "play") played.add(cardOf(act.uid));
         const seen = ahead(door.see(f) as Fight)!, { state } = step(freeze(clone(f)), act.key);
         if (act.kind === "end" || act.kind === "overtime") {
           const said = act.kind === "end" ? seen.end : seen.night;

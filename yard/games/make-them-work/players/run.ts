@@ -44,6 +44,8 @@ function seats(s: S): string {
 const POINTS: Readonly<Record<string, number>> = {
   everybody: 8, copier: 9, archive: 5, conference: 4, readout: 3, ooo: -3, team: 7, carpool: 4, meeting: 4, gossip: 4, openplan: 5, quick: 7, nightshift: 5, everyone: 5, noclocks: 4, alarm: 0,
   agency: 5, firstday: 6, welcome: 3, offer: 3, allhands: 0, titles: 5, fasttrack: 3, month: 4, sametitle: 2, demotion: 1,
+  hedge: 4, recycling: 4, sowhat: 4, sleepin: 4, headcount: 5, wedding: 5, friends: 4, letgo: 3, party: 5, treadmill: 4, sleepwalk: 4, snooze: 3, dayoff: 4, openbar: 5, attic: 3, bookcase: 4, passwords: 5, overqualified: 4, cake: 5, options: 5,
+  groupchat: 4, parking: 4, olympics: 4, seating: 5, trophy: 5, urgent: 4, voicemail: 3, unsubscribe: 4, thread: 5, inboxzero: 4, receipts: 4,
 };
 const LEAST = 4, THIN = 14;
 function points(id: string, level: number, deck: S["deck"]): number {
