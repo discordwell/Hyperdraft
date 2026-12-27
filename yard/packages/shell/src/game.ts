@@ -1469,9 +1469,10 @@ export type StageTable = {
     readonly rigid?: true;
     /**
      * Left behind (`slides`), it goes past whoever stands on its line in its way, on the ground nearer the eye: a beast that
-     * has sat down. Absent: it falls off its line there, out of the picture's foot.
+     * has sat down. Absent: it falls off its line there, out of the picture's foot. `"off"`: it falls off it whoever stands
+     * there, one who sat at the edge of a roof.
      */
-    readonly passes?: true;
+    readonly passes?: true | "off";
     /**
      * Its attack picture is of the blow as it lands, the burst painted in: it stands this many ms from the contact, and the
      * figure goes there, winds up and comes home in its rest picture. Absent: it is held through the wind-up and the blow.
@@ -1903,7 +1904,8 @@ export type ShellTokens = {
   readonly tip: Fill;
   readonly chip: Fill & { readonly frame: string };
   readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield; absent, the shell's (theme/css.ts `deskSize`). */ readonly least?: number; /** The least size, in design px, a desk prints a sign's name at with Names on, a chip's or a card's. Absent: 11. */ readonly named?: number };
-  readonly card: Fill & { readonly frame: string; readonly back: Fill; readonly rarity: Readonly<Record<Rarity, string>> };
+  /** `better`: what an upgraded card is told by, its + and the second line of its frame. Absent: the card's own ink, in which the line looked like a slip of the pen, and one could not tell it from the plain one in a full hand (players by hand, 2026-12-27). */
+  readonly card: Fill & { readonly frame: string; readonly better?: string; readonly back: Fill; readonly rarity: Readonly<Record<Rarity, string>> };
   readonly stage: {
     /** The line round every figure, or null for none. */
     readonly keyline: string | null;

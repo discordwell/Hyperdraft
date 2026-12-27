@@ -1,7 +1,7 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 27 December 2026, 23:15 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 27 December 2026, 23:35 UTC.
 
 ## Where it stands
 
@@ -15,13 +15,15 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 
 ## What is open, in this order
 
-1. The F lines of `hands.md` that are not crossed out. Worst: the two buttons run over their edge (F98, F104); nobody says that the last fight is
-   the last (F95, F111); the hardest blow of a run passes in half a second (F105); whoever signs with ten in the row can't come along (F96).
-2. The third round of players by hand, four new ones: a whole run on Hard by somebody who knows deckbuilders, a whole run on a phone by somebody who
-   does not, acts 3 and 4 on Hard, and the last fight three times. What they find goes into `hands.md`.
-3. One row wins by itself: cans for everybody from the Chief Efficiency Officer, somebody who outdoes somebody, one night on day 2 or 3. Two people and the strong
-   test player all came to it. No number is changed for it until the tool that measures how a great turn is earned has come from main (what is
-   known is at the end of `hands.md`, "Great turns").
+1. The F lines of `hands.md` that are not crossed out: F116 to F134 came from the third round. Worst: a bubble lies over somebody else's face and is
+   read as theirs (F116); the clock of the last night never shows its end (F121); "comes last" was read as after all had signed (F124); what a card
+   will hand over is seen only once it is let go (F128); the lesson's middle (F130).
+2. The third round of players by hand is on its way: a whole run on Hard by somebody who knows deckbuilders, a whole run on a phone by somebody who
+   does not, acts 3 and 4 on Hard. The last fight on Hard is played, three times, and won three times. What they find goes into `hands.md`.
+3. Rows that win by themselves. Two of them, each met by several players: cans for everybody from the Chief Efficiency Officer with somebody who
+   outdoes somebody; and whoever writes calls before the Senior Partner, a step for her, The Seating Plan (or the Vending Machine and The Seating
+   Plan, and a night). On Hard, act 3, four fights in a row fell on day 2 or 3. No number is changed for it until the tool that measures how a great
+   turn is earned has come from main (what is known is at the end of `hands.md`, "Great turns").
 4. Regular is too easy for whoever knows it (99 of 100), and Hard too hard for a first run (2 of 100, the aim is 5 to 10).
 5. The figures (`client/figure/drawn/`) come whole from main and are never edited here: D2, D4, D5 and D6 are for main. The owner has still to choose
    between these figures and painted ones; `client/figure/` is the only place that knows how anybody is drawn.

@@ -156,28 +156,41 @@ it("the chart says of each fight in reach who stands in it and what it opens wit
   for (const act of ACTS) for (const row of [1, 4, 8]) for (const lit of [0, 3]) for (let n = 1; n <= 8; n++) {
     const found = standing(n, act, (s) => s.row === row && s.kind === "fight", { lit });
     if (found === null) continue;
+    // The fight that stood there is over, and its day.
+    found.state.run.day = found.stop.row + 2;
     for (const at of observe(game, found.state).run.map!.stops.filter((s) => found.stop.to.includes(s.id))) {
-      const says = /(\d+) health; (?:(\d+) to )?(\d+|no) damage on turn 1/.exec(at.says), where = `act ${act}, run ${n}, lit ${lit}, ${at.name}: ${at.says}`;
+      const says = /(\d+) health(?:, then (\d+))?; (?:(\d+) to )?(\d+|no) damage on turn 1/.exec(at.says), where = `act ${act}, run ${n}, lit ${lit}, ${at.name}: ${at.says}`;
       if (says === null) { expect(at.name === undefined || !["fight", "hard", "ambush"].includes(at.kind), where).toBe(true); continue; }
       told++;
       const { enemies, incoming, mech } = page(play(found.state, `travel:${at.id}`)), [stand, then] = at.name!.split(", then ");
-      const most = says[3] === "no" ? 0 : Number(says[3]);
+      const most = says[4] === "no" ? 0 : Number(says[4]);
       expect(incoming.total, where).toBeLessThanOrEqual(most);
-      expect(incoming.total, where).toBeGreaterThanOrEqual(Number(says[2] ?? most));
+      expect(incoming.total, where).toBeGreaterThanOrEqual(Number(says[3] ?? most));
       if (at.kind !== LAST_STOP || enemies.length === 1) expect(enemies.filter((e) => !stand!.includes(e.name)).map((e) => e.name), where).toEqual([]);
       const health = enemies.reduce((sum, e) => sum + e.hp, 0);
-      if (then === undefined) { expect(Number(says[1]), where).toBeGreaterThanOrEqual(health); continue; }
+      expect(Number(says[1]), where).toBe(health);
+      if (then === undefined) continue;
       more++;
       const signs = JSON.stringify(mech!["foes"]);
       expect(then.split(/, | and /).filter((name) => !signs.includes(name.replace(/^\d+ /, ""))), where).toEqual([]);
-      expect(Number(says[1]), where).toBeGreaterThan(health);
+      expect(Number(says[2]), where).toBeGreaterThan(0);
     }
   }
   expect([told > 0, more > 0]).toEqual([true, true]);
 });
 
 /** The number the chart tells by these words of the fight at a stop. */
-const toldAt = (s: GameState, id: string): number => Number(/(\d+) health;/.exec(observe(game, s).run.map!.stops.find((x) => x.id === id)!.says)?.[1]);
+const toldAt = (s: GameState, id: string): number => Number(/(\d+) health[;,]/.exec(observe(game, s).run.map!.stops.find((x) => x.id === id)!.says)?.[1]);
+// KEEP 70 (2026-12-27): of a beacon only its pay was told until the day before it, and whether to rest there hangs on who guards it.
+it("the chart tells the health of a beacon's guard from the act's first day", () => {
+  for (const act of ACTS) {
+    const last = (s: GameState) => toldAt(s, observe(game, s).run.map!.stops.find((x) => x.kind === LAST_STOP)!.id);
+    const first = standing(1, act, (s) => s.row === 0)!.state, there = standing(1, act, (s) => s.row === 8)!.state;
+    expect([act, last(first)]).toEqual([act, last(there)]);
+    expect(last(first)).toBeGreaterThan(80);
+  }
+});
+
 // KEEP 70 (2026-12-25): from a cove 99 health was told of the next fight, and 110 stood there: the night turns the day, and foes grow with it.
 it("the chart tells the health of the next fight as it stands after the night at a cove", () => {
   let met = 0;
@@ -270,7 +283,7 @@ it("a chart deals no hard fight made of the act's ordinary foes alone", () => {
 });
 
 // KEEP 17 (2026-12-25): one player's runs, each lost where it began.
-it("the next run meets another keeper and other first fights than the last", () => {
+it("the next run meets another keeper, other first fights and other choices in the dark water than the last", () => {
   for (let n = 1; n <= 12; n++) {
     const start = (k: number, profile: Profile) => play(newRun(game, { seed: seed(k), difficulty: "hard", profile }), "leaveRelic");
     const keeper = (s: GameState) => observe(game, s).run.map!.stops.at(-1)!.name;
@@ -279,5 +292,11 @@ it("the next run meets another keeper and other first fights than the last", () 
     const next = start(n + 100, profileAfterRun(NEW_PROFILE, last, game));
     expect(keeper(next), `run ${n}`).not.toBe(keeper(last));
     expect(next.run.map!.stops.filter((s) => s.row === 0).map((s) => s.case), `run ${n}`).not.toContain(enc(last).caseId);
+    // Four of an act's choices met: a chart asks the others first, and those four only once they are used up.
+    const met = game.content.map!.asks![1]!.filter((_, i) => i % 3 !== n % 3).slice(0, 4), known = structuredClone(last);
+    known.run.asked = met;
+    const { run } = start(n + 100, profileAfterRun(NEW_PROFILE, known, game)), dark = run.map!.stops.filter((s) => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col);
+    const fresh = game.content.map!.asks![1]!.length - met.length;
+    for (const [i, s] of dark.entries()) expect(met.includes(choiceAt(run, s)!.id), `run ${n}, dark stop ${i}`).toBe(i % (fresh + met.length) >= fresh);
   }
 });

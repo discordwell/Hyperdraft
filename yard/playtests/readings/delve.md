@@ -1,4 +1,4 @@
-# Delve!: Hard and Regular (live 7c51eef66b since 04:29 UTC on 27 December; it plays as 4b69919405 did), read by 13:40 UTC on 26 December 2026
+# Delve!: Hard and Regular (live a7cbad6292 since 21:32 UTC on 27 December; it plays as 4b69919405 did), read by 13:40 UTC on 26 December 2026
 
 - **On Hard a first run still ends in Act 2.** Since three plain rooms of Act 2 were made kinder, somebody who knows such games and has never seen this one won 0 of 40: four ended in Act 1, 31 in Act 2, five in Act 3. Before, it was 1 of 40, with 34 in Act 2.
 - **On Hard the Rubble can now be laid, and is gone for the fight.** It changes little: on the same forty starts a first run won 0 with it and 0 without, and Act 2 ended 31 each time. It is worth more than its words say. Laid just right of a Ring Wall, it makes the wall hit, as any card there does.

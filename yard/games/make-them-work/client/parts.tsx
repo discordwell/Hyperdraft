@@ -168,8 +168,8 @@ const BARE: CSSProperties = { padding: 0, border: "none", background: "transpare
 
 /** On a phone they are laid out about as small as they are seen, and so their words are not shrunk with them. `few`: three beside a list. */
 const CARD = { desk: { w: 210, h: 292 }, phone: { w: 156, h: 213 }, few: { w: 180, h: 246 } } as const;
-/** What the marked words of a card mean, a line for each: said as one points at the card, and not at the word alone (a player by hand, 2026-12-27). */
-const meaning = (text: string): string => terms.terms.filter((t) => (t.forms ?? []).some((form) => new RegExp(`\\b(?:${form})\\b`).test(text))).map((t) => `${t.name}: ${t.short}`).join("\n");
+/** What the marked words of a card or of a thing to wear mean, a line for each: said as one points at it, and not at the word alone (a player by hand, 2026-12-27). */
+export const meaning = (text: string): string => terms.terms.filter((t) => (t.forms ?? []).some((form) => new RegExp(`\\b(?:${form})\\b`).test(text))).map((t) => `${t.name}: ${t.short}`).join("\n");
 /** `short`: he can't pay for it, and it says so when it is pressed. */
 export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string; readonly short?: boolean }) {
   const face = faceOf(props.id, props.level, props.uid, useAdds()), tip = useTip({ title: titleOf(face), line: meaning(face.text) || face.text }, { page: `c:${props.id}` }), size = CARD[useForm() !== "phone" ? "desk" : props.zone === "reward" ? "few" : "phone"];

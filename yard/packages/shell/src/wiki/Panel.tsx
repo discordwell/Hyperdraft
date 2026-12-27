@@ -95,10 +95,11 @@ function Name(props: { readonly of: string; readonly at: "row" | "page" | "part"
 
 /**
  * The panel's insides. `tap`: the least a control of it is high. `head`: where the panel's own head keeps a place for the
- * ask box, as a sheet over a phone does, whose height is dear, and a page of the game's own. `more`: it says that it goes
- * on (ui/ScrollMore.tsx).
+ * ask box, as a sheet over a phone does, whose height is dear, and a page of the game's own. It says that it goes on
+ * (ui/ScrollMore.tsx), in the shell's own panel too. Regression (a player by hand, 2026-12-27): the list of words filled it
+ * to its foot, and nothing showed that there were as many below.
  */
-export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null; readonly more?: boolean }) {
+export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null }) {
   installRowCss();
   const { tap } = props;
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get)!;
@@ -169,7 +170,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           <PageView id={place} byId={byId} tap={tap} coming={file === undefined} />
         )}
       </div>
-      {props.more === true && <ScrollMore list={body} name="wiki" whole=".wiki-row" />}
+      <ScrollMore list={body} name="wiki" whole=".wiki-row" />
     </>
   );
 }

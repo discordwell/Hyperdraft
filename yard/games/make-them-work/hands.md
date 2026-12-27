@@ -105,9 +105,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F118. Phone: ONCE A FIGHT runs out of the dashed box beside Tess up to the first card, TESS: HORN touches its right side. (phone3 0072, 0061)
 - F119. Phone: seven cards in the hand, and five of them lose their last lines behind the lower edge. With five the first card lies on the last digit of TO 101, and the five titles are in four sizes. (phone4 0102, phone3 0033)
 - F120. Two signatures quickly one after the other: the 52 of the Lawyer still fades where the 22 of the Intern comes up, and together they read 522. (desk4 0102-film, 1248 ms)
-- F121. The last night: the clock never shows its end. It stood at 5,040 and half a second later it was gone; 8,569, the largest number of the run, came two seconds later in the small print of the green plate. And while it runs the numbers stand on the boss's face. (phone4 0166-film, 0080-film)
+- F121. The last night: the clock never shows its end. It stood at 5,040 and half a second later it was gone; 8,569, the largest number of the run, came two seconds later in the small print of the green plate. And while it runs the numbers stand on the boss's face. (phone4 0166-film, 0080-film, 0187-film: three nights of three)
 - F122. LET'S GOOOO of the boss is painted over the desk of the banker beside her and reads as his. (desk4 0042)
 - F123. Doug says "Could you maybe do mine too? If you're doing yours anyway?" after the first card and again after the second, and again on days 2 and 3. (F42 again; desk3, phone3)
+- F132. Phone, act 1's last building: Bryce's first line lies on the man beside him from the chest down, and at the same time a second talk runs in the bar above, "We'd love to have you on the team." from nobody one can see, and Doug's answer. Two talks at once. (With F116; phone3 0107-film)
 
 ## The fight: not understood
 
@@ -148,9 +149,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F125. The First-Year Lawyer's sign, 3 and two envelopes, is read as 2 for each email or 1 for every two; it is 1 for every three. Beside it one envelope stands for 1 for every one. (desk4 0008, phone3 0083)
 - F126. How many emails of theirs lie there is seen nowhere in the room, nor whether they are gone in the morning; the Lawyer takes hours for them. (F75 again; desk3 0079)
 - F127. "In your row as it is now, no more hours would come of it.": read three times and not understood by one; for the other it was true of tonight only, and from tomorrow that banker was the best person in the room. (phone3 0063, desk3 0142)
-- F128. The Lawyer in the row says +14 H, Mine Too on her makes 10: others write emails before her in the evening, and nothing at her says so. (F73 again; phone3 0077)
+- F128. The Lawyer in the row says +14 H, Mine Too on her makes 10: others write emails before her in the evening, and nothing at her says so. (F73 again; phone3 0077) A second time: +30 H at her, Mine Too, and 12 come of it. How much a card will hand over is seen only once it is let go. (phone3 0133, 0134)
 - F129. Act 1's Morning Person: the sign changes from the shrug +4 to −5 patience as the last one beside them is about to sign. That they turn on Doug once they are alone is said nowhere. (phone3 0035, 0042)
 - F130. The lesson: "The next evening." and no evening was seen, a Lawyer sat there whom nobody had handed anything; Doug says +2 H and END TURN +0 H, and what a shrug is was never told; "Press the Accountability Partner: he goes first." while "goes first" stands at somebody else; "Step 2 does twice as much." and she showed +16 in place of +4, then the room was another one and she stood at +4. (phone3 0007, 0010, 0014, 0017)
+- F133. How many come down in a morning is said nowhere: after one signature the last one upstairs and the boss, who "comes last", both walked in, and the plan had counted on a day without her. (With F124; desk3 0202)
+- F134. Bryce stood at −6 and, as the third Intern signed, at −12, in the middle of the turn and on the same step. Nothing said why. (phone3 0125, 0126)
 - F131. Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -238,6 +241,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P69. ~~The note over The Seating Plan ended "It begins with a card such as Healthy Competition", on the very card that begins it.~~ mended
 - P70. ~~The map said of the last building "Bryce at the top, and 5 more on the way there"; eight stood there.~~ mended: it counts heads, not kinds
 - P71. ~~The night bus home had one driver and one sentence, and the last page one reel, also after Bryce's Father.~~ mended: any of those who signed drives, four sentences, and after his Father it is he whom Bryce films
+- P72. ~~The first choice of all, three things to wear, speaks of shrugging, of steps and of what Doug's work costs, and the note over each said only that he wears nothing there yet.~~ mended: the note says what the marked words mean, as over a card
+- P73. ~~CHILI + ROLL, $4 on the board beside the hammock: pressed, with $6 in hand, and it does nothing.~~ mended: TODAY, and no price where nothing is sold
 
 ## Great turns, and what they had cost
 
@@ -265,6 +270,6 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Hard, desk, act 3's Glass Floor: +1,220 hours on day 3 out of Reply All, Vending Machine, two Cc Everybody and URGENT; two days, 10 patience, nine cards. Earned, because day 2 had shown "52 h left" for the greedy way.
 - Hard, desk, act 3's Sleep Lab: The Seating Plan on top of a Promotion on the Senior Partner, END TURN 120 to 252, OVERTIME 448 to 900, on day 2 and for the rest of the fight. Three energy, no patience, nothing saved. "It fell into my lap."
 - Hard, desk, act 3's Eight Screens and Marina Heights: won on day 2 both, for 6 and 0 patience. 1,385 hours with no can saved; Titles for All under The Seating Plan, END TURN 250 to 962 for two energy, the Senior Partner alone 1,158 hours in one round. **The trick that wins by itself, four fights running: whoever writes calls sits before the Senior Partner, a step for her, The Seating Plan. Calls, emails and hours are each doubled, and they multiply with each other.** "Clever the first time, like cheating by the third."
-- Hard, phone, the last building, twice: +4,334 hours in the night of day 4 after +107 the day before (45 cans saved over four days, two Reply All, URGENT, The Seating Plan; 15 of 18 patience), and still not enough: day 5, home with 1 of 45. "The best surprise of the fight." The second: +8,569 on day 5 after +336 on day 4, ten cans each for ten in the row, 60 emails, 20 patience for a night not taken. Both earned.
+- Hard, phone, the last building, twice: +4,334 hours in the night of day 4 after +107 the day before (45 cans saved over four days, two Reply All, URGENT, The Seating Plan; 15 of 18 patience), and still not enough: day 5, home with 1 of 45. "The best surprise of the fight." The second: +8,569 on day 5 after +336 on day 4, ten cans each for ten in the row, 60 emails, 20 patience for a night not taken. Both earned. The third: +3,795 on day 3 after +118, three cards of one hand (The Seating Plan+, Vending Machine+, Open Bar+), 10 patience, nothing saved, "fell into my lap". **All three went one way: Vending Machine and The Seating Plan as soon as they come, END TURN until OVERTIME says wins, and press it; in two of three the winning turn needed no card.**
 
 **Whole runs counted beside them** (`heads`, 60 each, on f681b3a0a8, before the bosses of acts 3 and 4 got weeks a tenth shorter): Regular: the newcomer wins 23, whoever knows it 100. Hard: 0 and 60. The builder's count after that change is in own.md: 36 and 99, 2 and 63. The aims are 35 to 40 for a first run on Regular, 5 to 10 on Hard, and about half for the strongest on Hard. Both strong test players and both people win by the same row.

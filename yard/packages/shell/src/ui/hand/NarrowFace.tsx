@@ -15,7 +15,7 @@ import { Glyph } from "../Glyph.tsx";
 import { CardAlso, framePath, useFlying } from "../card/Card.tsx";
 import type { Whole } from "../card/faces.ts";
 import { setCardFace, setWhole } from "../card/faces.ts";
-import { titleOf } from "../card/name.ts";
+import { plusesOf } from "../card/name.ts";
 import { RarityCorner, rarityFrame } from "../card/rarity.tsx";
 
 /** The name's sizes, the largest that stands whole first; the last is the smallest word a hand shows. */
@@ -27,8 +27,8 @@ const NAME_ROOM = 56;
 const PAD = 5;
 const DISC = 26;
 
-/** The name at the largest size at which its words stand whole on at most three lines; a longer word is drawn condensed. */
-function Name(props: { readonly title: string; readonly room: number }) {
+/** The name at the largest size at which its words stand whole on at most three lines; a longer word is drawn condensed. `plus`: an upgraded card's, in the ink it has on a whole face. */
+function Name(props: { readonly title: string; readonly plus: string; readonly room: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const fonts = useFontsIn();
   useLayoutEffect(() => {
@@ -40,10 +40,11 @@ function Name(props: { readonly title: string; readonly room: number }) {
       if (el.scrollWidth <= props.room + 0.5 && el.scrollHeight <= Math.ceil(px * NAME_LINE * NAME_LINES) + 1) return;
     }
     if (el.scrollWidth > props.room) el.style.transform = `scaleX(${props.room / el.scrollWidth})`;
-  }, [props.title, props.room, fonts]);
+  }, [props.title, props.plus, props.room, fonts]);
   return (
     <span ref={ref} data-card-name="true" className="display" style={{ width: props.room, fontSize: 14, lineHeight: NAME_LINE, letterSpacing: 0, textAlign: "center", textWrap: "balance", transformOrigin: "left center" }}>
       {props.title}
+      {props.plus !== "" && <span data-plus="true">{`\u2060${props.plus}`}</span>}
     </span>
   );
 }
@@ -106,7 +107,6 @@ export function NarrowFace(props: {
   const marksAt = useRef<HTMLDivElement>(null), costAt = useRef<HTMLSpanElement>(null);
   useOffCost(marksAt, costAt);
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
-  const title = titleOf(f);
   const cost = slots?.cost !== undefined ? slots.cost(f, at) : f.cost === null ? null : (
     <span className="card-cost display" data-playable={props.playable ? "true" : "false"} aria-label={`costs ${f.cost}${props.playable ? "" : ", cannot be played now"}`} style={{ width: DISC, height: DISC, fontSize: 20 }}>
       {f.cost}
@@ -134,7 +134,7 @@ export function NarrowFace(props: {
         <>
           <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
             <path d={framePath(w, h, 3, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: 3 }} />
-            {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
+            {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-better, var(--card-frame))", strokeWidth: 1.5 }} />}
           </svg>
           {slots?.rarity === undefined && <RarityCorner rarity={f.rarity} w={w} radius={radius + 1.5} words={false} />}
           <div style={{ position: "absolute", left: PAD, width: room, top: PAD, bottom: PAD + 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
@@ -142,7 +142,7 @@ export function NarrowFace(props: {
             <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
               {f.art !== null ? <Art artKey={f.art} w={2 * h} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
             </div>
-            {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room - 4} />}
+            {room >= NAME_ROOM - 2 * PAD && <Name title={f.title} plus={plusesOf(f)} room={room - 4} />}
           </div>
           {/* Over the picture, and in what is in sight. Regression (a lead's film, 2026-12-23): the picture lay over a creature's numbers, and in a hand of twelve they lay on its cost. */}
           {slots?.rarity !== undefined && <div ref={marksAt} data-corner-marks="" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: inSight }}>{slots.rarity(f, at)}</div>}

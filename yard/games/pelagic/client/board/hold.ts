@@ -38,24 +38,26 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
   const put = (order: OrderChoice, d: number, hold = 16): void => void list.push({ order, d: d - (cur !== null && sameOrder(cur, order) ? hold : 0) });
   const may = (o: OrderChoice): boolean => sameOrder(f.order, o) || s.may(f.id, o);
+  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: l }) => { const on = onPlace(m, p, openSpot(s.board.fish, l, m, f.id)); return { lane: l.lane, off: on !== null ? on / 100 : nearWay(l.way, p), half: l.wide * 0.5, on }; });
+  /** How far it is from the middle of the nearest shield lit for it that it lies on. */
+  const shield = Math.min(...ways.flatMap((w) => (w.on !== null && may({ kind: "g", guards: w.lane.ref }) ? [w.on] : [])));
   // Of a hunter that is several bodies, over one of them it strikes that one. It goes for that one still where it is only
-  // moved about before them, till it is held over the hunter's own.
+  // moved about before them, till it is held over the hunter's own. Where a shield lies half under a body, the nearer middle decides.
   const over = s.board.kin.filter((k) => k.part && k.dies !== "now").flatMap((k) => {
     const a = s.actor(k.fig);
     const d = a === undefined ? Infinity : rect(a.x - a.w * 0.5, a.y - a.h * 0.5, a.x + a.w * 0.5, a.y + a.h * 0.5);
-    return d < 26 ? [{ at: k.uid, d }] : [];
+    return d < 26 && Math.hypot(a!.x - p.x, a!.y - p.y) < shield ? [{ at: k.uid, d }] : [];
   }).sort((x, y) => x.d - y.d)[0];
   const keeps = over === undefined && told.kind === "s" && told.at !== undefined && p.x < m.zone.r ? { at: told.at } : {};
   put({ kind: "s", ...keeps }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
   if (over !== undefined) put({ kind: "s", at: over.at }, -200);
   put({ kind: "w" }, Math.min(rect(-80, -80, m.wait.x + m.wait.rx - 4, m.H + 80), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
-  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: l }) => { const q = openSpot(s.board.fish, l, m, f.id), from = Math.hypot(q.x - p.x, q.y - p.y), on = from < 20; return { lane: l.lane, off: on ? from / 100 : nearWay(l.way, p), half: l.wide * 0.5, on }; });
   // Where two lie over each other it is in the one whose middle is nearest, and the last one holds it less, least on a phone, where they cross; one that will not
   // come is never before one that will.
   const middle = Math.min(...ways.filter((w) => (w.lane.comes || w.lane.hidden) && w.off <= w.half).map((w) => w.off));
   // Of seven strikes two cross where the shield of one is drawn, and a second rank of guards stands on the strike beside its own (2026-12-25): on the place lit for
   // it, it is that strike it is let go at, whichever it guarded before.
-  const onShield = ways.some((w) => w.on);
+  const onShield = ways.some((w) => w.on !== null);
   for (const { lane, off, half } of ways)
     put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), onShield ? 0 : middle < Infinity ? (m.phone ? 2 : 6) : 16);
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
@@ -65,6 +67,15 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   const best = (out ? list.filter((x) => x.order.kind !== "s") : list).sort((a, b) => a.d - b.d)[0]!;
   if (best.d > REACH) return null;
   return may(best.order) ? { order: best.order, side, does: null } : null;
+}
+
+/**
+ * How far `p` is from the middle of the shield `q` where it lies on it, or null. A phone's fish, held over the finger, lies on it with its numbers
+ * too: they cover it, and it is lit under them. Regression (played by finger, 2026-12-27): brought down out of the attack zone and let go so, it went to strike.
+ */
+function onPlace(m: Scene["m"], p: Pt, q: Pt): number | null {
+  const from = Math.hypot(q.x - p.x, q.y - p.y), under = m.phone ? Math.hypot(q.x - p.x, q.y - p.y - 28) : Infinity;
+  return from < 20 ? Math.min(from, under) : under < 44 ? under : null;
 }
 
 /** Whether the pointer is well over the hand, below the water; a finger is below the fish it carries, so on a phone it must come further. */

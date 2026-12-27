@@ -164,7 +164,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-sign > svg { width: ${u(38)}; height: ${u(38)}; } .m-sign[data-most] > b { border-top: 2.5px solid currentcolor; padding-top: ${u(3)}; }
 .m-sign:has(> i) { padding-bottom: ${u(12)}; } .m-sign > i { position: absolute; left: ${u(2)}; bottom: 0; display: flex; gap: ${u(5)}; } .m-sign s { width: ${u(13)}; height: ${u(7)}; background: currentcolor; }
 .m-sign[data-foes] { background: ${INK.iron}; color: ${INK.flake}; padding: ${u(5)} ${u(12)}; } .m-sign[data-foes]:has(> i) { padding-bottom: ${u(17)}; } .m-sign[data-foes] > i { left: ${u(12)}; bottom: ${u(6)}; }
-.m-entered[data-leaves] b > span { position: relative; } .m-entered[data-leaves] b > span::after { content: ""; position: absolute; left: -4%; right: -4%; top: 30%; height: .5em; background: ${STRUCK} 0 0 / 100% 100% no-repeat; }
+.m-entered[data-leaves] b > span { margin: 0 -.2em; padding: 0 .2em; background: ${STRUCK} 0 55% / 100% .5em no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 [data-shut] .m-term [data-sign="paint"] { display: none; } [data-shut] .m-term [data-sign="ink"] { display: inline; }
 :is([data-shut], [data-gone]) :is(.m-term-thing, .m-entered-mini) [data-art] { filter: url(#m-bare); }
 .m-term[data-of="card"], .m-term[data-of="cards"] { display: block; }

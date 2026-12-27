@@ -778,8 +778,8 @@ export function App() {
       {framed ? <StepBack box={f} motion={motionOn}>{page}</StepBack> : page}
       {/* Deck, map, wiki, sound, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
       {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOver || s.way === true} />}
-      {/* The speaker, on a page whose own there is none of (ui/Sound.tsx). What lies over the page has a way back to it. */}
-      {s.drawer === null && !wikiOpen && <SoundLayer box={f} />}
+      {/* The speaker, on a page whose own there is none of (ui/Sound.tsx). What lies over the page has a way back to it, UNDO's list too. */}
+      {s.drawer === null && !wikiOpen && s.way !== true && <SoundLayer box={f} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer box={f} />
       {/* One tooltip layer over every page. */}

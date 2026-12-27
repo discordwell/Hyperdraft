@@ -126,9 +126,14 @@ export class Boss {
   }
   /** The page has him so: from nothing at once (`fresh`), or on from how he stands. */
   protected shows(_k: BossSeen, _now: number, _playing: boolean, _fresh: boolean) {}
-  seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean): void {
-    if (k === null) return void (playing || this.clear());
-    const fresh = jump || this.who !== k.who;
+  /**
+   * `over`: the fight is, and nobody comes after him. Regression (a fresh reader, 2026-12-27): "He won't come up again." stood over an empty
+   * hall, for the King was gone with the last of the replay, and that was the picture the way up began with.
+   */
+  seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean, over: boolean): void {
+    if (k === null) return void (playing || (over && this.fell !== null) || this.clear());
+    // One who stands there again after his fall: that act was taken back.
+    const fresh = jump || this.who !== k.who || (!playing && !k.felled && this.fell !== null);
     if (fresh) this.clear();
     this.who = k.who;
     const to = brokenAt(k.share);

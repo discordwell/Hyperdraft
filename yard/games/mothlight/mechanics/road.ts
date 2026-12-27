@@ -98,19 +98,24 @@ export function chartDrawn(run: Pick<RunState, "map" | "mech">): { readonly seed
   return { seed: chartSeed(map), ways: map.stops.flatMap(s => (opened.find(d => d.stop === s.id)?.ways ?? s.to).map(to => [s.id, to] as const)) };
 }
 
-/** The choice at a stop of the chart; null at a stop that asks nothing. Row by row through the act's choices, so a way meets none twice while any is left. */
-export function choiceAt(run: Pick<RunState, "map">, stop: Pick<MapStop, "id" | "kind">): Omit<Choice, "act"> | null {
+/**
+ * The choice at a stop of the chart; null at a stop that asks nothing. Row by row through the act's choices, so a way meets none twice while any is left.
+ * For a player who has met some, in the order the run was dealt: what they never met comes first, so a new run asks what no run before it did.
+ */
+export function choiceAt(run: Pick<RunState, "map" | "deal">, stop: Pick<MapStop, "id" | "kind">): Omit<Choice, "act"> | null {
   const map = run.map;
   if (map === undefined) return null;
   if (stop.kind === "wreck") return wreck;
   if (stop.kind !== "dark") return null;
-  const order = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act));
+  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act)), dealt = run.deal?.places[map.act]?.asks;
+  // One the build has and the run was not dealt was never met.
+  const order = dealt === undefined ? all : [...all].sort((a, b) => dealt.indexOf(a.id) - dealt.indexOf(b.id));
   const dark = map.stops.filter(s => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col);
   return order[dark.findIndex(s => s.id === stop.id) % order.length] ?? null;
 }
 
 /** The choice in front of the run, unanswered: null anywhere else. */
-export function choiceHere(run: Pick<RunState, "map" | "act">, r: Json | null): { readonly stop: MapStop; readonly choice: Omit<Choice, "act"> } | null {
+export function choiceHere(run: Pick<RunState, "map" | "act" | "deal">, r: Json | null): { readonly stop: MapStop; readonly choice: Omit<Choice, "act"> } | null {
   const stop = run.map === undefined ? null : stopAt(run.map);
   if (stop === null || roadIn(r).done.some(d => d.act === run.act && d.stop === stop.id)) return null;
   const choice = choiceAt(run, stop);
@@ -339,11 +344,15 @@ const nextTo = (run: RunState, stop: MapStop): boolean => (stopAt(run.map!)?.to 
 function opensWith(game: Game, run: RunState, stop: MapStop): string {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : caseAt(run.map!, stop)!;
   // A day is its row's, and foes grow with the days. Regression (a reader of the text, 2026-12-25): from a cove, before the rest that ends its day, 99 health was told and 110 stood there.
-  const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, day: Math.max(run.day, stop.row + 1), map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
+  // The beacon's is told from the act's first day on, for a rest or an upgrade is chosen by it (a new player, 2026-12-27); what waits for the fights before it is spent by then.
+  const { wick, ...others } = run.mech ?? {}, road = roadIn(wick), waits = nextTo(run, stop) ? road.omens : road.omens.filter((omen) => omen.fights === "beacon");
+  const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, day: Math.max(run.day, stop.row + 1), map: { ...run.map!, at: stop.id }, ...(wick == null ? {} : { mech: { ...others, wick: { ...(wick as object), road: { ...road, omens: waits } } as unknown as Json } }) }, screen: { screen: "board" } });
   const at = { game, state, log: createLog(false) };
   startEncounter(at, { caseId: id, soured: false, street: null });
   const es = encSim(at), { least, most } = firstBlows(es);
-  return `${es.enc.enemies.reduce((n, e) => n + e.hp, 0) + healthToCome(es)} health; ` + (most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`);
+  // Told apart, as "220 health" was 160, and 60 for one who gets up again (a new player, 2026-12-27).
+  const then = healthToCome(es);
+  return `${es.enc.enemies.reduce((n, e) => n + e.hp, 0)} health${then === 0 ? "" : `, then ${then}`}; ` + (most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`);
 }
 
 /** What the card or the relic of a line does: on the chart it has no face to point at. */
@@ -363,7 +372,7 @@ export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, st
   if (choice === null) {
     const foes = waitingAt(game, run, r, stop);
     if (foes === null && stop.kind !== "ambush") return null;
-    return { ...(foes === null ? {} : { name: foes }), says: [stop.kind === "ambush" ? ambushWords(run, r, stop) : "", foes === null || !nextTo(run, stop) ? "" : opensWith(game, run, stop)].filter((x) => x !== "").join("; ") };
+    return { ...(foes === null ? {} : { name: foes }), says: [stop.kind === "ambush" ? ambushWords(run, r, stop) : "", foes === null || (stop.kind !== LAST_STOP && !nextTo(run, stop)) ? "" : opensWith(game, run, stop)].filter((x) => x !== "").join("; ") };
   }
   const answers = answersAt(game, run, r, stop, choice);
   const lines = answers.map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.${answer.not === null ? "" : ` Not now: ${answer.not}.`}`);
@@ -528,6 +537,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   let next: Lantern = { ...(r as Lantern) };
   for (const change of does) next = give(sim, next, litIn(r), stop, choice.name, change, burned);
   const road = roadIn(next);
+  if (stop.kind === "dark") run.asked = [...(run.asked ?? []), choice.id];
   return { ...next, road: { ...road, seen, best: Math.max(road.best, next.lit), done: [...road.done, { act: run.act, stop: stop.id, choice: choice.id, answer: id!, ...(does.some(change => change.do === "sail") ? { ways: stop.to } : {}) }] } };
 }
 

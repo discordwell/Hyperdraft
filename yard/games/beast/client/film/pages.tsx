@@ -12,12 +12,11 @@ import { hasCome } from "../../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
-import { deepOf, paintingOf, tinyOf } from "../art.tsx";
+import { paintingOf, tinyOf } from "../art.tsx";
 import { useMoves } from "../door.tsx";
 import type { Film, Still } from "./film.ts";
 import { filmOn } from "./film.ts";
 import { PAINTED, eyeAt, isRed, saidAt, shakeAt, shotOf, shownBy } from "./shots.ts";
-import { SparksOn } from "./sparks.ts";
 
 /** One page: its painting by its art key, what is said on it, and whether whoever says it stands beside the picture and not in it: the words come from its edge. */
 export type FilmPage = { readonly picture: string; readonly lines: readonly Said[]; readonly beside?: true };
@@ -37,7 +36,7 @@ export const piecesOf = (text: string): readonly string[] => text.split(/(?<=[.!
 /** Has a film ready for a painting, where there is one; false where it could not be had. */
 async function fetched(film: Film, picture: string): Promise<boolean> {
   const painting = paintingOf(picture);
-  return painting === null || film.load(picture, painting, deepOf(picture)).then(() => true, () => false);
+  return painting === null || film.load(picture, painting).then(() => true, () => false);
 }
 
 const SHEET = `
@@ -63,7 +62,7 @@ export function FilmPages(props: {
   const { box, pages, under } = props, { size } = box, phone = box.form === "phone";
   const n = Math.min(pages.length - 1, Math.max(0, props.n)), page = pages[n]!, shot = shotOf(page.picture);
   const moves = useMoves(), store = useStore(), lifts = under != null, held = props.holds != null;
-  const canvas = useRef<HTMLCanvasElement>(null), over = useRef<HTMLCanvasElement>(null), film = useRef<Film | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), film = useRef<Film | null>(null);
   /** This page and no other, for one who shows them one by one, each in a list of its own (intro.tsx). */
   const said = `${n} ${page.picture} ${page.lines.map((l) => l.text).join(" ")}`;
   /** When the shot that stands began, and the one before it with how far that was, on the page's clock. */
@@ -99,7 +98,6 @@ export function FilmPages(props: {
     lifted.current = null;
     if (film.current !== null) void fetched(film.current, page.picture);
     let on = true, told = 0, stood = !moves;
-    const sparks = new SparksOn(shot);
     store.clock.loop(() => {
       if (!on) return false;
       const { size, held, lifts, moments } = now.current;
@@ -110,7 +108,6 @@ export function FilmPages(props: {
             setLate(said);
             // The one before is gone, and what comes comes in over the blurred copy of itself.
             f?.draw([]);
-            if (over.current !== null) over.current.style.visibility = "hidden";
             began.current = { ...began.current, was: null };
           }
           return true;
@@ -137,7 +134,6 @@ export function FilmPages(props: {
           const eye = eyeAt(shot, shotMs), [dx, dy] = shakeAt(page.picture, shotMs), to = lifted.current === null ? 0 : Math.min(1, (at - lifted.current) / LIFTS), up = to * to * (3 - 2 * to);
           stills.push({ shot, ms: shotMs, eye: { ...eye, at: [eye.at[0] + dx, eye.at[1] * (1 - up) + dy] }, red: isRed(page.picture, shotMs), alpha: first && !waited ? 1 : k, dim: first && !waited ? 0.35 + 0.65 * k : 1 });
           f.draw(stills);
-          if (over.current !== null) sparks.draw(over.current, size, shotMs, eye);
         } else f.draw([]);
       }
       return moves || told < now.current.moments.length;
@@ -168,7 +164,6 @@ export function FilmPages(props: {
             </div>
           )}
           {moves && <canvas ref={canvas} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
-          {moves && <canvas ref={over} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", mixBlendMode: "screen" }} />}
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length === 0 ? 0 : page.lines.length > 1 ? "46%" : "36%", background: `linear-gradient(to top, rgba(3,6,9,.92) 0, rgba(3,6,9,${lifts ? 0.8 : 0.62}) 34%, rgba(3,6,9,${lifts ? 0.36 : 0.2}) 70%, rgba(3,6,9,0) 100%)`, transition: moves ? "height .6s" : "none" }} />
         </div>
         <div style={{ position: "absolute", left: phone ? 14 : 40, right: phone ? 14 : 40, bottom: phone ? 10 : 30, display: "flex", flexDirection: "column", gap: phone ? 8 : 20 }}>

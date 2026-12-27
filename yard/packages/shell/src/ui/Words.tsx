@@ -221,7 +221,7 @@ export function InWord(props: { readonly text: ReactNode; readonly words: TipWor
       data-in-page={props.page ?? undefined}
       data-tip-term={props.chip !== undefined ? props.term : undefined}
       tabIndex={0}
-      style={props.chip === undefined ? undefined : { display: "inline-flex", alignItems: "center", minHeight: props.chip.finger ? 44 : 28, minWidth: props.chip.finger ? 44 : 0, padding: "0 10px", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", fontSize: "var(--fs-sm)", textDecorationLine: "none" }}
+      style={props.chip === undefined ? undefined : { display: "inline-flex", alignItems: "center", minHeight: props.chip.finger ? 44 : 28, minWidth: props.chip.finger ? 44 : 0, maxWidth: "100%", boxSizing: "border-box", padding: "0 10px", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", fontSize: "var(--fs-sm)", textDecorationLine: "none" }}
       aria-expanded={deepest ? undefined : open}
       onPointerEnter={(e) => e.pointerType === "mouse" && tips.overWord(props.depth, held(e.currentTarget))}
       onPointerLeave={(e) => e.pointerType === "mouse" && tips.outWord(props.depth, id.current)}
@@ -280,27 +280,32 @@ export function Words(props: { readonly text: string; readonly not?: string | un
  * The terms a held explanation lists under its words (Tip.tsx `TipLayer`), each a word that goes on in (`InWord`): those
  * marked in what it opened for (a hand card held by its control), and the term its title names (a status chip's "Cracks
  * 2"), but not the term whose page it is (`own`), nor, for the mouse, those its words mark already (`said`). A finger
- * gets every one, each a chip a finger wide: its words' own marks are a line's height.
+ * gets every one, each a chip a finger wide: its words' own marks are a line's height. `apart`: what is said of it beside
+ * the explanation and not in it, a card's words drawn large there, whose terms are listed for a mouse too.
  */
-export function PopoutTerms(props: { readonly from: HTMLElement | undefined; readonly title: string; readonly said: string; readonly own: string | null; readonly depth: number; readonly finger: boolean }): ReactNode {
+export function PopoutTerms(props: { readonly from: HTMLElement | undefined; readonly title: string; readonly said: string; readonly apart?: string; readonly own: string | null; readonly depth: number; readonly finger: boolean }): ReactNode {
   const terms = useTerms();
   const slots = useStore().skin.card;
   if (terms === null) return null;
   const from = typeof props.from?.querySelectorAll === "function" ? props.from : null;
-  const marked = new Set(findTerms(terms, props.said).map((h) => h.term.id));
+  const hits = findTerms(terms, props.said);
+  const marked = new Set(hits.map((h) => h.term.id));
   const named = termNamed(terms, props.title);
   const ids = [
     ...[...(from?.querySelectorAll("[data-term]") ?? [])].map((el) => el.getAttribute("data-term") ?? ""),
     ...(named === null ? [] : [named.id]),
+    ...(props.apart === undefined ? [] : findTerms(terms, props.apart).map((h) => h.term.id)),
     ...(props.finger ? [...marked] : []),
   ].filter((id, i, all) => id !== "" && termPage(id) !== props.own && all.indexOf(id) === i && terms.byId.has(id) && (props.finger || !marked.has(id)));
   if (ids.length === 0) return null;
   return (
     <div data-tip-terms="" style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 6 }}>
       {ids.map((id) => {
-        const t = terms.byId.get(id)!;
+        const t = terms.byId.get(id)!, hit = hits.find((h) => h.term.id === id);
+        // By the word that is underlined above it. Regression (played by finger, 2026-12-27): "small ones" was underlined and its chip said "Kin".
+        const word = hit === undefined ? t.name.replace(/ N$/, "") : props.said.slice(hit.start, hit.end);
         return (
-          <InWord key={id} text={t.name.replace(/ N$/, "")} words={termWords(t, slots)} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+          <InWord key={id} text={word.charAt(0).toUpperCase() + word.slice(1)} words={termWords(t, slots)} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
         );
       })}
     </div>

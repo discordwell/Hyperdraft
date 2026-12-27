@@ -7,6 +7,9 @@ it takes longer, it is said beside the link.
 
     python3 yard/tools/lead/cold.py title.png opening-1.png opening-2.png      (from the repository's root; the report goes to stdout; a text goes in as .txt)
 
+For a game that can be played, `pnpm yard film seams X` takes the pictures itself: both sides of every break of a run, a fight's end and the page after it. Its reader
+gets the third question alone. Each side looks right by itself; what is missing or contradicts shows only where both are seen.
+
 - **Never start the reader as an agent of your own session.** It gets your last messages and our pages along with its task, his remark among them, and
   finds what it was told. `cold.py` starts one outside, in an empty folder. What has to be pressed goes to a reader of the players' lead, started
   outside as well, with the text below and the address.

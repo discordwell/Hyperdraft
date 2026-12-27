@@ -49,7 +49,7 @@ export function Sack(props: { readonly n: number; readonly opened: Told["sack"] 
   return (
     <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
       <svg width={w} height={176 * u} viewBox="0 0 200 176" aria-hidden="true" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92Z" fill={c("ink")} stroke={c("ink")} strokeWidth="6" /></svg>
-      <button {...tip} type="button" data-control="present" data-own-touch="" aria-label={`Take up a present, ${n} left`} disabled={!can} onClick={props.onTake} style={{ position: "absolute", left: 0, right: 0, top: 30 * u, bottom: 0, padding: 0, background: "none", border: 0, boxShadow: "none", opacity: 1, minHeight: 0 }}>
+      <button {...tip} type="button" data-control="present" data-own-touch="" aria-label={`Take up a present, ${n} left`} disabled={!can} onClick={props.onTake} style={{ position: "absolute", left: 0, right: 0, top: 30 * u, bottom: 12 * u - Math.max(20, 28 * u), padding: 0, background: "none", border: 0, boxShadow: "none", opacity: 1, minHeight: 0 }}>
         {n === 0 && <span style={{ position: "absolute", left: NAMED_IN.x * u, top: (NAMED_IN.y - 30) * u }}><Parcel w={NAMED_IN.w * u} /></span>}
         {STAND.slice(0, Math.max(0, shown)).map(([x, y], i, all) => (
           <span key={i} data-parcel={i === all.length - 1 ? "next" : ""} className="santa-parcel" style={{ position: "absolute", left: (x - 4) * u, top: (40 - y - 14) * u }}><Parcel w={76 * u} /></span>
@@ -84,7 +84,7 @@ export function TakenUp(props: { /** In the last fight there is nobody left to g
   }, []);
   const line = { display: "flex", alignItems: "center", gap: 10, minHeight: props.phone ? 26 : 34 } as const;
   return (
-    <div ref={me} data-region="present-up" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", alignItems: "start", gap: 14, ...(props.phone ? { gridAutoFlow: "column" } : {}) }}>
+    <div ref={me} data-region="present-up" data-over-page="" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", alignItems: "start", gap: 14, ...(props.phone ? { gridAutoFlow: "column" } : {}) }}>
       <div className="santa-up" style={{ position: "relative", flex: "none", filter: "drop-shadow(5px 6px 0 var(--ink))" }}>
         <Parcel w={w} />
         <ActionButton actionKey={props.open} control="open-present" onPressed={props.onOpen} style={{ position: "absolute", left: w * 0.1, top: w * 0.45, width: w * 0.5, height: Math.max(props.phone ? 40 : 44, w * 0.24), minHeight: 0, padding: 0, transform: "skewY(6.8deg)", background: c("red"), color: c("snow"), fontSize: props.phone ? 19 : 26, lineHeight: 1 }}>OPEN</ActionButton>
