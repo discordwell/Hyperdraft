@@ -100,7 +100,7 @@ export function undoFace(key: string, name: string, /** Where the press leads. *
 
 /** What was chosen at a stop, by its key: a step that is no thing's by a word of its own, any other by the name of the card or the keepsake it was about. */
 const STOP_FACE: readonly (readonly [RegExp, string])[] = [[/^mech:fall:way:/, "Your choice"], [/^skipCard$/, "Pass"], [/^(?:leaveFence|leaveRelic|leavePiece)\b/, "Leave"], [/^offDuty:rest$/, "Rest"], [/^offDuty:study$/, "Practise"], [/^finishStudy$/, "Back"]];
-const CHOSE = /^(?:buyCard|buyRelic|takeCard|takeRelic|setting:fall:(?:home|down)|mech:fall:(?:take|give|out|(practice|practise))|(upgrade)):/;
+const CHOSE = /^(?:chooseCard|scryPlace|buyCard|buyRelic|takeCard|takeRelic|setting:fall:(?:home|down)|mech:fall:(?:take|give|out|(practice|practise))|(upgrade)):/;
 
 /** The mark of a step taken back, here and where a thing bought or taken is put back (stops.tsx `Hung`, stays.tsx). */
 export function Arrow(props: { readonly size: number }) {
