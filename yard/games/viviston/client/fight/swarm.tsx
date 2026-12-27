@@ -13,11 +13,11 @@ import { BATTLE } from "../words.ts";
 import { rules } from "./rules.ts";
 import { known, learnt } from "./teach.ts";
 import { lateAs } from "./late.ts";
-import { type Fight, foeOf, isWound } from "./seam.ts";
+import { type Fight, foeOf, isWound, type Move, moveOf } from "./seam.ts";
 import type { Stage } from "./stage.ts";
 
 export const SWARM_CSS = `
-/* While one of them says what it is, the others step back: they lie over the page, and over its words too. */ body:has(#yard-tip[style*="visibility: visible"]) .hfs-tag:not(:hover) { opacity: 0; }
+/* While one of them says what it is, the others step back, and so does the line of teaching: they lie over the page, and over its words too. */ body:has(#yard-tip[style*="visibility: visible"]) :is(.hfs-tag:not(:hover), .hff-note) { opacity: 0; }
 .hfs { position: fixed; inset: 0; z-index: 3; pointer-events: none; font: 700 17px/1.15 "Averia Serif", serif; color: #fbf1e4; transition: opacity .25s; } .hfs[data-busy="true"] { opacity: .55; } /* Her parts and the chart lie over the fight, and over what is said in it. */ :root:has(.hf-opens) .hfs { visibility: hidden; }
 .hf-forty { --q: 9px; display: grid; grid-template-columns: repeat(10, var(--q)); gap: 2px; margin-right: 7px; } .hf[data-form="phone"] .hf-forty { --q: 6px; gap: 1.5px; margin-right: 3px; } .hf-forty i { width: var(--q); height: var(--q); box-sizing: border-box; background: #574a5e; transition: background .4s; }
 .hf-forty i[data-is="lit"] { background: #ffd98f; } .hf-forty i[data-is="black"] { background: #050308; border: 1px solid #cdb3b4; }
@@ -35,6 +35,7 @@ export const SWARM_CSS = `
 .hfs-tag[data-of="record"] { background: rgb(13 3 16 / .8); color: #efe6e8; font: 400 16px/1.2 "Averia Sans", sans-serif; padding: 1px 8px 2px; }
 .hfs-ring { position: absolute; translate: -50% -50%; box-sizing: border-box; border: 3px solid rgb(255 226 190 / .85); border-radius: 50%; background: rgb(255 226 190 / .1); color: #fbf1e4; font: inherit; padding: 0; pointer-events: auto; cursor: pointer; text-shadow: 0 1px 4px #0d0310; }
 .hfs-ring[data-hot="true"] { border-color: #a9ecc6; background: rgb(169 236 198 / .22); } .hfs-ring[data-is="her"] { border-radius: 14px; }
+.hfs-over { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; touch-action: none; } .hfs[data-by="field"] .hfs-ring:not(:focus-visible) { opacity: 0; } .hfs[data-by="field"] .hfs-ring { pointer-events: none; }
 .hfs-says { margin: 0; max-width: 260px; padding: 7px 11px 8px; border-radius: 9px; background: rgb(13 3 16 / .9); font: 400 16px/1.28 "Averia Sans", sans-serif; text-align: left; }
 .hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 170px; padding: 4px 8px; }
 :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip { font-size: 0; min-width: 52px; min-height: 40px; justify-content: center; padding: 0 5px; } :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip b { font-size: 18px; }
@@ -67,14 +68,16 @@ const besideNumber = ({ x, y, r }: Spot & { readonly r: number }, phone: boolean
 /** `busy`: a turn plays, and nothing can be sent. */
 export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly fight: Fight; readonly legal: ReadonlySet<string>; readonly stage: () => Stage | null; readonly phone: boolean; readonly busy: boolean; readonly act: (key: string) => void }): ReactNode {
   /** They are taken up: by a press, or by a drag that has a place in the window. */
-  const [up, take] = useState(false), [drag, drags] = useState<{ readonly x: number; readonly y: number } | null>(null), [hot, heats] = useState<string | null>(null), from = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const [up, take] = useState(false), [drag, drags] = useState<{ readonly x: number; readonly y: number } | null>(null), [hot, heats] = useState<string | null>(null), from = useRef<{ readonly x: number; readonly y: number } | null>(null), over = useRef(false);
   const ready = useMemo(() => rules.readies(fight), [fight]), battle = rules.battle(fight), to = useMemo(() => [...legal].flatMap((key) => (key.startsWith("swarm:") ? [key.slice(6)] : [])), [legal]), can = to.length > 0 && !busy;
   /** The board as it would be with them sent to what is pointed at. */
   const tried = useMemo(() => (hot === null || !to.includes(hot) ? null : rules.battle(rules.tries(fight, `swarm:${hot}`).state)), [fight, hot, to]), shown = tried ?? battle;
   /** Whoever knows the game of before finds Swarmers and squares here for the first time: who they are is said in the first turn, and what the lights do in the second, once and never again. */
   const [first, tells] = useState<"who" | "city" | null>(null), mineNow = (battle?.n ?? 0) > 0;
   useEffect(() => { const what = !mineNow ? null : !known("swarmers") ? "who" : !known("lights of the city") ? "city" : null; if (what !== null) learnt(what === "who" ? "swarmers" : "lights of the city"); tells(what); }, [fight.turn, mineNow]);
-  const drop = (): void => { take(false); drags(null); heats(null); from.current = null; };
+  /** What they can be sent to, as the board divides the window for it (`fields.ts`). */
+  const moves = useMemo<readonly Move[]>(() => to.flatMap((id) => moveOf(`swarm:${id}`) ?? []), [to]), byField = stage()?.byFields === true;
+  const drop = (): void => { take(false); drags(null); heats(null); from.current = null; stage()?.guest(null, null); };
   useEffect(() => drop(), [fight.turn, busy]);
   useEffect(() => {
     if (!up) return;
@@ -95,15 +98,17 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const slot = useSlip();
   if (battle === null || shown === null) return null;
   /** What of those they can go to is under the pointer. */
-  const under = (x: number, y: number): string | null => [...to, battle.aim].flatMap((id) => { const p = at.get(id); return p === undefined ? [] : [{ id, far: Math.hypot(p.x - x, p.y - y) - Math.max(p.r, 30) }]; }).filter((q) => q.far < 12).sort((a, b) => a.far - b.far)[0]?.id ?? (stage()?.isOnHer({ x, y }) === true && to.includes(HER) ? HER : null);
-  const send = (id: string | null): void => { drop(); if (id !== null && to.includes(id)) act(`swarm:${id}`); };
+  const under = (x: number, y: number): string | null => byField ? (stage()?.guest(moves, { x, y }, battle.aim)?.on ?? null) : [...to, battle.aim].flatMap((id) => { const p = at.get(id); return p === undefined ? [] : [{ id, far: Math.hypot(p.x - x, p.y - y) - Math.max(p.r, 30) }]; }).filter((q) => q.far < 12).sort((a, b) => a.far - b.far)[0]?.id ?? (stage()?.isOnHer({ x, y }) === true && to.includes(HER) ? HER : null);
+  /** Let go of where they can't be sent they stay up, and what is said there says why. */
+  const send = (id: string | null): void => { if (byField && id !== null && !to.includes(id)) { from.current = null; drags(null); return; } drop(); if (id !== null && to.includes(id)) act(`swarm:${id}`); };
   const mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
   const takes = (id: string): number | null => { const foe = foeOf(fight, id); return foe === undefined ? null : rules.pull(fight, foe); };
   const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship(battle.n, takes(id), shown.at.get(id) ?? 0)), theirs = BATTLE.theirs.line(-battle.n);
   const tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
-  const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.first : first === "city" ? BATTLE.city : null;
+  const says = up ? (hot === null ? BATTLE.who.line : to.includes(hot) ? aims(hot) : hot === battle.aim ? `${BATTLE.already} ${aims(hot)}` : hot === HER ? BATTLE.whole : aims(hot)) : asks ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.first : first === "city" ? BATTLE.city : null;
   return createPortal(
-    <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy}>
+    <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy} data-by={byField ? "field" : undefined}>
+      {up && byField && drag === null && <div className="hfs-over" data-control="swarm-over" onPointerMove={(e) => heats(under(e.clientX, e.clientY))} onPointerDown={(e) => { over.current = true; heats(under(e.clientX, e.clientY)); }} onClick={(e) => { /* the click of the tap that took them up falls on this, which has only just come */ if (over.current) send(under(e.clientX, e.clientY)); over.current = false; }} />}
       <div className="hfs-city">{says !== null && <p className="hfs-says">{says}</p>}</div>
       {slot !== null && createPortal(<span className="hfs-in" data-form={phone ? "phone" : "desk"}>
         {mine ? (

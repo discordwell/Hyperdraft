@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { can, cubiclesIn, keys, lay, racksIn, step } from "../fight/engine.ts";
-import { K, board, press, stowKey } from "./board.ts";
+import { K, board, end, press, stowKey } from "./board.ts";
 import { bayAt, cargoIn, cradlesOf, cubiclesOf, nextOf } from "../rules/cubicles.ts";
 
 const count = (racks: number, parts: number, is: string): number => cubiclesOf(racks, parts).filter((c) => c.is === is).length;
@@ -51,7 +51,7 @@ test("a fight that an older build saved stands in the bays it had, one container
 });
 
 test("any container of a bay can be taken; its cubicle stays its own, and back it goes there", () => {
-  const s = board({ hand: ["pouch"], foes: ["picket"], crates: 9 }), at = racksIn(s), bay = s.things.filter((x) => x.home === 0);
+  const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], crates: 9 }), at = racksIn(s), bay = s.things.filter((x) => x.home === 0);
   expect(bay.length).toBe(2);
   // A player who only counts is told of one of them, a hand on the page of both.
   expect(bay.map((x) => keys(K, s).includes(`grab:a0:${x.id}`))).toEqual([false, true]);
@@ -61,7 +61,7 @@ test("any container of a bay can be taken; its cubicle stays its own, and back i
     const taken = step(K, s, `grab:a0:${x.id}`).state, others = racksIn(taken);
     expect(taken.things.find((y) => y.id === x.id)!.home).toBe(null);
     for (const y of s.things) if (y.id !== x.id) expect(others.get(y.id)).toBe(at.get(y.id));
-    const back = press(taken, stowKey(taken, x.id));
+    const later = end(taken), back = press(later, stowKey(later, x.id));
     expect(racksIn(back).get(x.id)).toBe(at.get(x.id));
   }
 });

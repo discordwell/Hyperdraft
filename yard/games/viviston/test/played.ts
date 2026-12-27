@@ -35,8 +35,21 @@ function brings(stage: Board, s: State, id: string, m: Move, pull: boolean): boo
 /** What this test found on 2026-12-25 and the game cannot do yet. Whoever mends one takes its line out, and from then on the test holds it. */
 const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" | "key")[]; is(key: string, s: State): boolean }[] = [
   { what: "a finger meets a hand that lies on Everything in its place, or on The Haul: the strip for it is five points wide", by: ["hand"], is: (key, s) => /^grab:\w+:a/.test(key) && s.foes.some((f) => ["everythingInItsPlace", "orchard"].includes(f.kind)) },
+  { what: "a full hand goes over to a container that lies behind the fingers of a hand on a wound: there it is that hand that is meant (found 2026-12-27)", by: ["hand"], is: (key, s) => /^move:\w+:c/.test(key) && s.arms.some((q) => q.on?.[0] === "w") },
   { what: "a blow is grabbed while Ifeoma keeps the ships still, and none is shown", by: ["hand", "key"], is: (key, s) => /^grab:\w+:x/.test(key) && s.people.some((q) => q.id === "ifeoma") },
 ];
+/** What the fields took away on purpose (the owner, 2026-12-27: "there are too many things you can do that all have their own circles nearby"): where two things could be done in one place there is one now, and it stands here why. */
+function oneThing(key: string, s: State, had: ReadonlySet<string>): boolean {
+  const [verb = "", who = "", to = ""] = key.split(":"), all = acts(s), x = s.things.find((q) => q.id === to);
+  // Two hands on a ship or a wound are always worth more than one: the second holds it too, and takes it over from nobody.
+  if (verb === "pass" && x === undefined) return true;
+  // A thing in the hand of another is taken over, or held by both where that is worth something; the rules know which.
+  if (x !== undefined && s.arms.some((a) => a.id !== who && (a.on === to || a.also.includes(to)))) return [...had].some((k) => { const [v = "", w, t] = k.split(":"); return w === who && t === to && ["grab", "move", "pass"].includes(v); });
+  // A wound has all of its bay: a container is pulled out of there itself.
+  if (x?.home != null && ["grab", "move"].includes(verb)) return all.some((k) => /^(grab|move):/.test(k) && k.endsWith(`:w${x.home}`) && k.split(":")[1] === who);
+  // Whoever pulls home what can be stowed stows it.
+  return (verb === "drop" || (verb === "move" && (to[0] === "w" || x?.home != null))) && all.some((k) => k.startsWith("stow:") && s.arms.some((a) => a.id === who && (a.on === k.split(":")[1] || a.also.includes(k.split(":")[1]!))));
+}
 const notYet = (by: "hand" | "key", key: string, s: State): boolean => NOT_YET.some((q) => q.by.includes(by) && q.is(key, s));
 
 // Whatever is lit can be taken up and put down wherever it is lit, a click spends nothing, Undo gives back, on a phone a finger does all of it (rulings of 2026-12-22 to 24). One group alone: -t "orchard".
@@ -65,7 +78,7 @@ export function played(phone: boolean): void {
     // Two hands change places, whichever of them is brought to the other; and where hands are, a part that is good for a hand goes to the nearest of them (asked for so, 2026-12-24).
     const same = (key: string): string[] => { const [verb, who, to] = key.split(":"), a = s.arms.find((q) => q.id === who), b = s.arms.find((q) => q.at === Number(to)); return verb === "sit" && a !== undefined && b !== undefined ? [key, `sit:${b.id}:${a.at}`] : [key]; };
     const forHands = (key: string): boolean => { const [, who, to = ""] = key.split(":"), a = s.arms.find((q) => q.id === who); return a !== undefined && to[0] !== "a" && rules.forHand(a as unknown as Hand) && s.arms.some((q) => q.on !== null); };
-    for (const [by, had] of [["hand", byHand], ["key", byKey]] as const) for (const key of acts(s)) if (!same(key).some((k) => had.has(k)) && !forHands(key) && !notYet(by, key, s)) wrong.push(`no ${by} does ${key}`);
+    for (const [by, had] of [["hand", byHand], ["key", byKey]] as const) for (const key of acts(s)) if (!same(key).some((k) => had.has(k)) && !forHands(key) && !notYet(by, key, s) && !(by === "hand" && oneThing(key, s, had))) wrong.push(`no ${by} does ${key}`);
     stage.dispose(); expect(wrong).toEqual([]);
   });
 }

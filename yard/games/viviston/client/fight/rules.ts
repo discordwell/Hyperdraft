@@ -37,7 +37,7 @@ function fedIn(f: Fight, hand: Hand): string { const { uid, card, way } = hand a
 const free = (s: State): readonly number[] => { const full = new Set(racksIn(s).values()), out = new Set(s.things.flatMap((x) => (x.home === null && x.rack !== undefined ? [x.rack] : []))), all = cubiclesIn(s).filter((n) => !full.has(n)), nobodys = all.filter((n) => !out.has(n)); return nobodys.length > 0 ? nobodys : all; };
 const asked = new WeakMap<Fight, Asked>();
 /** Many small blows of one ship in a sentence. */
-const rained = (n: number, bays: number, blunt: boolean, /** They come down a turn later, and are the missiles of this kind of ship. */ flies?: string, /** More of them than bays: some bay is struck again. */ blows = bays, soft: string | null = null, /** Said where a grip stops none of them, so that it is known before a hand is spent on that (asked for so, 2026-12-25). */ stays = false): string => (flies !== undefined ? `${KINDS[flies]?.lobs === undefined ? "Lets" : "Throws"} ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} ${KINDS[flies]?.lobs === undefined ? `missiles of ${n} go` : `${KINDS[flies].lobs.toLowerCase()}s of ${n}`}, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each${blows > bays ? `, ${["six", "seven", "eight", "nine", "ten"][blows - 6] ?? ["three", "four", "five"][blows - 3] ?? blows} blows in all` : ""}${stays ? ", caught or not" : ""}.`) + ` ${getsIn(blunt, soft)}`;
+const rained = (n: number, bays: number, blunt: boolean, /** They come down a turn later, and are the missiles of this kind of ship. */ flies?: string, /** More of them than bays: some bay is struck again. */ blows = bays, soft: string | null = null, /** Said where a grip stops none of them, so that it is known before a hand is spent on that (asked for so, 2026-12-25). */ stays = false): string => (flies !== undefined ? `${KINDS[flies]?.lobs === undefined ? "Lets" : "Throws"} ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} ${KINDS[flies]?.lobs === undefined ? `missiles of ${n} go` : `lumps of ${KINDS[flies].lobs.toLowerCase()} of ${n}`}, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each${blows > bays ? `, ${["six", "seven", "eight", "nine", "ten"][blows - 6] ?? ["three", "four", "five"][blows - 3] ?? blows} blows in all` : ""}${stays ? ", caught or not" : ""}.`) + ` ${getsIn(blunt, soft)}`;
 /** Whether it is said of a blow that it lands though a grip catches its ship: on Hard alone, for Regular keeps its words (asked for so, 2026-12-25). */
 const lands = (f: Fight, foe: Foe, a: Act): boolean => f.hard === true && a.always === true && rules.pull(f, foe) !== null;
 const fallen = (all: readonly Act[], blunt: boolean, soft: string | null): string => { const wait = all[0]?.in ?? 0; return `Falls on all five bays${wait <= 0 ? "" : ` ${inTurns(wait)}`}, ${all.reduce((n, q) => n + (q.n ?? 0), 0)} in all. ${getsIn(blunt, soft)}`; };
@@ -152,12 +152,22 @@ const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
 /** Why not, and what to do instead. */
 /** Whoever lets something be done only so often says that it has been done; its own line is about the turn as a whole (asked for so by the lead, 2026-12-22). */
 const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, whether it holds, throws or hits. It has had its one.", cable: "Only hands haul it in.", /* on Hard, the turn after it went by */ wipeYourFeet: "No hand can grab it this turn." };
+/** The parts that take hold of a bare bay, and what else each of them asks of it. */
+const OF_BAYS: Readonly<Record<string, string | null>> = { thickSkin: "No blow comes to this bay.", falseRib: "Fewer than {ships:word} ships strike this bay.", cork: null, nip: null };
+/** Whether this hand could do it, empty as it came, if it had not done it in this fight already (2026-12-27: a Shutter Trap that had had its blow was told that there was nothing to hold). */
+function usedUp(s: State, a: Arm, to: string): boolean {
+  if (Object.keys(a.ever).length === 0) return false;
+  const fresh = (more: Partial<Arm>): State => ({ ...s, arms: s.arms.map((q) => (q.id === a.id ? { ...q, ever: {}, ...more } : q)) });
+  return a.on === to ? !can(door.known, s, `use:${a.id}:${to}`) && can(door.known, fresh({}), `use:${a.id}:${to}`) : can(door.known, fresh({ on: null, also: [] }), `grab:${a.id}:${to}`) && !can(door.known, { ...s, arms: s.arms.map((q) => (q.id === a.id ? { ...q, on: null, also: [] } : q)) }, `grab:${a.id}:${to}`);
+}
 function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = may(f).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
   const said = (x: Pick<Foe, "kind" | "memo">): string => lineIn(f, x).split(/(?<=[.!?])\s+/)[0] ?? "";
   const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (a: Card): string => { const name = partName(a); return /^The /.test(name) ? name : `The ${name}`; };
   const stuck = (id: string, hand: string, by: { readonly out?: number } | undefined): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); if ((by?.out ?? 0) > 0) return no(`${name} has shut ${hand} in: ${outFor(by as Hand)}.`, [id]); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
+  // It is let go of at home, and no cubicle takes it.
+  if (to === "n") { const has = s.arms.find((q) => q.on === who || q.also.includes(who)); return e.thing(who) === undefined ? null : e.stower(who) !== undefined ? no(noRoom(f)) : has === undefined ? null : refusal(f, has.id, has.id); }
   // A thing or a ship that is pulled at itself and does not come (2026-12-26: a wreck that drifted was pulled, and nothing said why it stayed).
   if (who === to && a === undefined) {
     const has = s.arms.find((q) => q.on === who || q.also.includes(who)); if (has !== undefined) return refusal(f, has.id, has.id) ?? no("Its hand has had its act this turn.");
@@ -182,7 +192,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     if ((a.out ?? 0) > 0) return else_(`${it} is ${outFor(a as unknown as Hand)}.`);
     if (a.acted && a.on === null) return else_(`${it} has had its act this turn.`);
     if (a.on !== null) {
-      if (a.on === to || a.also.includes(to)) return null;
+      if (a.on === to || a.also.includes(to)) return usedUp(s, a, to) ? no("Not again in this fight.") : null;
       // What it took this turn it throws from the next on: that is why, and not that it is full (asked for so by the lead, 2026-12-22: a player let the turn end and thought the throw was laid on).
       // Of a ship in its grip it is not the throw that is asked for: the hand is pulled alone, and wants to go over.
       if (foe !== undefined && e.foe(a.on) === undefined && flings(f, a.on)) return no("It can throw this next turn.");
@@ -216,6 +226,9 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   }
   // Another hand can shut a wound that this one cannot: "There is nothing to hold here." sent a player away from it (2026-12-22; the words were asked for so by the lead).
   if (a !== undefined && a.on === null) { const d = e.def(a); if (d.on.canGrab?.(e, a, d.n, "w0") === false) return foe !== undefined && barred(s, foe.id).hit ? no(HAD[foe.kind] ?? said(foe), others) : no("This hand holds nothing. It only hits.", others); }
+  // One that gives orders, to a hand that takes none: it has had one, or it can still act by itself (2026-12-27).
+  const told = a === undefined || makerOf(a.card) !== "court" ? undefined : e.hand(to);
+  if (told !== undefined && told.out <= 0 && told.stuck === null) { if (told.memo["ordered"] === s.turn) return no("Not again this turn: that hand has had its order."); if (!told.acted && !rules.forHand(a as unknown as Hand)) return no("That hand can still act. It takes an order once it has acted."); }
   // "Pull it to a ship, a wound or a container." sent Squeeze Engine, brought to an empty hand, away to a ship, where it gives nothing (asked for so, 2026-12-23).
   if (a !== undefined && rules.forHand(a as unknown as Hand) && e.hand(to)?.on === null) return no("That hand is empty. Let it hold something first, then put this one on it.", s.arms.filter((q) => q.id !== who && q.on !== null).map((q) => q.id));
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
@@ -225,6 +238,9 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   if (a === undefined && foe !== undefined && by !== undefined && e.thing(who) !== undefined && !can.some(([verb, id]) => verb === "throw" && id === who)) return no(flings(f, who) ? "Only just taken. It can be thrown next turn." : by.acted && !rules.ends(f).state.things.some((q) => q.id === who) ? "Only just taken, and it breaks as the turn ends." : by.acted ? "Its hand has had its act this turn." : "It can't be thrown now.");
   // Brought to nothing at all: to a rib ("r2"), or into the empty sky ("").
   if (to === "" || /^([rw]\d$|x)/.test(to)) {
+    if (a !== undefined && usedUp(s, a, to)) return no("Not again in this fight.");
+    const asks = a === undefined || to[0] !== "r" ? undefined : OF_BAYS[a.card], bay = Number(to[1]);
+    if (a !== undefined && asks !== undefined && a.on === null) { if (e.front(bay) !== undefined) return no("Something stands in front of this bay already."); if (asks !== null) return no(fill(asks, e.def(a).n)); }
     if (a !== undefined) return no("There is nothing to hold here.");
     // Brought to a wound, it is the hand that was meant, and not the ship in it (2026-12-22).
     if (flies !== undefined && !e.caught(flies) && by !== undefined && to[0] === "w") return no(empty.length > 0 ? "That hand is busy with the ship. Use an empty one." : "That hand is busy with the ship, and no other is free.", empty);
@@ -286,13 +302,22 @@ function adds(f: Fight, hand: Hand): number {
 /** Why a hand waits, of a ship that puts off what she does: one that had turned grey was pointed at, and gave no reason (asked for so, 2026-12-24). */
 const putsOff = (kind: string): string | null => { const k = KINDS[kind], late = (k?.n as Record<string, number> | undefined)?.["late"]; return k?.on?.putsOff === undefined || late === undefined ? null : fill(`${tongue.name(kind)} puts off your first {late:word} grabs or throws of each turn.`, { late }); };
 const putOffBy = (f: Fight): string => f.foes.flatMap((x) => putsOff(x.kind) ?? []).join(" ");
+/** Whether her hold takes this from the hand that has it: into a free cubicle, for a container that comes out in its stead, or not at all. Null: no hand could bring it in now. */
+const takenIn = (f: Fight, id: string): "free" | "swap" | "full" | null => {
+  const key = may(f).find((k) => k.startsWith(`stow:${id}:`)), s = state(f); if (key !== undefined) return [...racksIn(s).values()].includes(Number(key.split(":")[2])) ? "swap" : "free";
+  return thingOf(f, id)?.home === null && new Engine(door.known, s).stower(id) !== undefined ? "full" : null;
+};
+/** Whether a hand that takes this now can bring it in as well. */
+const bringsHome = (f: Fight, hand: string, id: string): boolean => { const e = new Engine(door.known, state(f)), a = e.hand(hand), x = e.thing(id); return a !== undefined && x !== undefined && x.home === null && (x.kind === "wreck" || x.kind === "crate") && x.card === null && x.bag.length < 2 && e.bringsInto(a, id).length > 0; };
+/** Why nothing goes in: every place has grown shut, or only a wreck changes places with what stands there. */
+const noRoom = (f: Fight): string => ([...racksIn(state(f)).keys()].some((q) => thingOf(f, q)?.kind === "crate") ? "No cubicle is free." : /* asked for so, 2026-12-27 */ "No room: every place is an arm's.");
 /** What can still be done with a container or a wreck, now, by what the fight allows (asked for so, 2026-12-24). */
 const canBe = (f: Fight, id: string): string => {
-  const all = may(f), of = (verb: string): boolean => all.some((key) => key.startsWith(`${verb}:${id}:`)), n = thingOf(f, id)?.n ?? 0, hit = open(f, rules);
+  const all = may(f), of = (verb: string): boolean => all.some((key) => key.startsWith(`${verb}:${id}:`)), n = thingOf(f, id)?.n ?? 0, hit = open(f, rules), into = takenIn(f, id) === "swap" ? "stowed: then its hand comes out with a container" : "stowed in a free cubicle", takes = all.find((key) => key.startsWith("grab:") && key.endsWith(`:${id}`));
   // Of one that a hand has already: where it can stand, and what it takes there (asked for so, 2026-12-24).
   const stands = !of("put") ? "" : hit === null || !all.includes(`put:${id}:${hit.rib}`) ? "It can stand in front of a bay." : `In front of the bay that is hit it takes ${n >= hit.n ? "all" : n} of the ${hit.n}.`;
-  if (stands !== "") return [stands, of("throw") ? `It can be thrown${of("stow") ? ", or stowed in a free cubicle" : ""}.` : of("stow") ? "It can be stowed in a free cubicle." : ""].filter((q) => q !== "").join(" ");
-  return of("throw") ? `It can be thrown${of("stow") ? ", or stowed in a free cubicle" : ""}.` : of("stow") ? "It can be stowed in a free cubicle." : all.some((key) => key.startsWith("grab:") && key.endsWith(`:${id}`)) ? "A hand can take it." : "";
+  if (stands !== "") return [stands, of("throw") ? `It can be thrown${of("stow") ? `, or ${into}` : ""}.` : of("stow") ? `It can be ${into}.` : ""].filter((q) => q !== "").join(" ");
+  return of("throw") ? `It can be thrown${of("stow") ? `, or ${into}` : ""}.` : of("stow") ? `It can be ${into}.` : takes === undefined ? "" : bringsHome(f, takes.split(":")[1]!, id) ? "A hand can take it, and stow it at once." : "A hand can take it.";
 };
 /** What a hand that waits will do with this, or has it for (asked for so, 2026-12-24). */
 function awaited(f: Fight, id: string): string {
@@ -368,6 +393,7 @@ export const rules: Rules = {
   places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
   changes: (f, a) => may(f).some((key) => { const [verb, by, to = ""] = key.split(":"); return verb === "move" && by === a.id && handOf(f, to) === undefined; }),
+  relieves: (f, a) => new Engine(door.known, state(f)).relieves(a as unknown as Arm),
   orders: (f, a, b) => makerOf((a as unknown as Arm).card) === "court" && can(door.known, state(f), `grab:${a.id}:${b.id}`) && orders(new Engine(door.known, state(f)), a, b.id) !== undefined,
   word: (a) => PARTS[(a as unknown as Arm).card]?.trait?.name ?? null,
   forHand: (a) => { const { card, way } = a as unknown as Arm, it = PARTS[card]; return it?.gives === "hand" && !(way === "both" ? [it.own, it.metal] : way === null ? [] : [it[way]]).some((w) => w?.gives === "anywhere"); },
@@ -470,7 +496,7 @@ export const rules: Rules = {
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return once({ title: it.title, words: [/* whom it waits for is said by name under that */ rules.reach(f, foe) === null ? it.words : it.words.replace(/Out of reach until [^.]*\.\s*/, ""), pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : "", awaited(f, foe.id)].filter((q) => q !== "").join(" "), ...((next) => (next === "" ? {} : { next: `Next turn: ${next}` }))(it.next ?? plans(door.known, state(f), foe as never, ahead(f, foe.id) ?? [])) });
       if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", fedIn(f, hand), hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has ${(hand.out ?? 0) > 0 ? `shut it in: ${outFor(hand)}` : "it fast"}.` : hand.limp ? "Done for this turn." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.waits != null ? `${nextTurn(moveOf(hand.waits) as Move)}. ${putOffBy(f)}`.trim() : hand.acted && hand.on === null ? (stowedIn(hand) === null ? "It has had its act." : "It has had its act. It stays, and can act again next turn.") : /* it was taken for one that is done (asked for so, 2026-12-24) */ hand.on === null && typeof (hand as unknown as Arm).memo["stowed"] === "number" ? "It can act again. It stayed after stowing, so no new hand came for it." : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
-      const full = thing !== undefined && thing.home === null && new Engine(door.known, state(f)).stower(id) !== undefined && !may(f).some((key) => key.startsWith(`stow:${id}:`)) ? "No cubicle is free." : "";
+      const full = thing !== undefined && takenIn(f, id) === "full" ? noRoom(f) : "";
       return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", awaited(f, id), will, full, canBe(f, id)].filter((q) => q !== "").join(" ") };
     }
     const names = new Map<string, number>();

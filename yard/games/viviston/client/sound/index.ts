@@ -21,19 +21,23 @@ import { NEW_LOOK } from "../weapons.ts";
 // ---------------------------------------------------------------------------
 // The beds.
 
-export type Place = Exclude<keyof typeof LENGTHS, typeof OPENS>;
-const PLACES = Object.keys(LENGTHS).filter((id) => id !== "chart.1.opens") as Place[];
+export type Place = Exclude<keyof typeof LENGTHS, typeof OPENS | `${string}.first`>;
+const PLACES = Object.keys(LENGTHS).filter((id) => id !== "chart.1.opens" && !id.endsWith(".first")) as Place[];
 
 /** How far she has grown is heard in four steps, each a bed of its own: the same notes, more and darker voices. */
 const STEPS = [0, 1, 2, 3] as const;
 type Step = (typeof STEPS)[number];
-export type Bed = Place | `${Place}+${1 | 2 | 3}` | typeof OPENS;
-const named = (place: Place, step: Step): Bed => (step === 0 ? place : `${place}+${step}`);
+type Whole = Place | `${Place}+${1 | 2 | 3}`;
+/** The first bars of a place, that go round until all of it is drawn: whoever went on with a run stood in a fight without a sound for as long as its three minutes took (measured 2026-12-27). They are the same however far she has grown, so that they are there also when she has just grown. */
+type First = Extract<keyof typeof LENGTHS, `${string}.first`>;
+export type Bed = Whole | First | typeof OPENS;
+const named = (place: Place, step: Step): Whole => (step === 0 ? place : `${place}+${step}`);
+const firstOf = (place: Place): First | undefined => (`${place}.first` in LENGTHS ? (`${place}.first` as First) : undefined);
 
 /**
  * The chart's music as a run is begun: its first part, which goes round by itself and is drawn in a quarter of the time. Its first
  * bars are wanted about a second after a press on Hard (asked for so, 2026-12-23). Once she has been anywhere else in the run
- * it is the whole, which is drawn meanwhile; from the title, where nothing is drawn ahead, she comes back to the first part.
+ * it is the whole, which is drawn meanwhile.
  */
 const OPENS = "chart.1.opens";
 let opened = false;
@@ -46,8 +50,8 @@ const early = new Map<Bed, Promise<AudioBuffer>>();
 const asked = new Set<Bed>();
 
 type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
-const bed = (id: Bed, of: keyof typeof LENGTHS, grown = 0): DrawnBed => ({
-  seconds: LENGTHS[of], tail: TAIL, rate: RATE,
+const bed = (id: Bed, of: keyof typeof LENGTHS, grown = 0, meanwhile?: First): DrawnBed => ({
+  seconds: LENGTHS[of], tail: TAIL, rate: RATE, ...(meanwhile === undefined ? {} : { meanwhile }),
   draw: async (ctx) => {
     asked.add(id);
     const had = early.get(id);
@@ -61,15 +65,20 @@ const bed = (id: Bed, of: keyof typeof LENGTHS, grown = 0): DrawnBed => ({
   },
 });
 const BEDS = {
-  ...Object.fromEntries(PLACES.flatMap((place) => STEPS.map((step) => [named(place, step), bed(named(place, step), place, step / 3)]))),
-  [OPENS]: bed(OPENS, OPENS),
+  ...Object.fromEntries(PLACES.flatMap((place) => {
+    const first = firstOf(place);
+    return [...STEPS.map((step) => [named(place, step), bed(named(place, step), place, step / 3, first)]), ...(first === undefined ? [] : [[first, bed(first, first)]])];
+  })),
+  [OPENS]: bed(OPENS, OPENS, 0, "chart.1.first"),
 } as Record<Bed, DrawnBed>;
 
-export async function begin(ids: readonly Bed[]): Promise<void> {
+/** What is drawn on the title, in this order: the first bars of where Continue goes on and of a new run's chart, all of the chart's first part, and the title's own. `goesOn`: that run, asked for once something can be drawn. */
+export async function begin(goesOn: () => Observation | null): Promise<void> {
+  await late();
   // Everybody sees the title first, and with the press on its button the doors of her back fall shut (asked for so, 2026-12-23).
-  for (const id of ["doors.shut", "closes", "doors.open"] as const) if (NEW_LOOK || id === "closes") await drawn(id);
-  const world = browserWorld();
-  for (const id of ids) {
+  void (async () => { for (const id of ["doors.shut", "closes", "doors.open"] as const) if (NEW_LOOK || id === "closes") await drawn(id); })();
+  const world = browserWorld(), run = goesOn(), on = run === null ? undefined : firstOf(placeOf(run));
+  for (const id of new Set<Bed>([...(on === undefined ? [] : [on]), "chart.1.first", OPENS, "title"])) {
     if (asked.has(id)) continue;
     const bed = world.loop(BEDS[id], RATE);
     early.set(id, bed);
@@ -82,6 +91,7 @@ export function tell(grown: number | null): void {
   told = grown === null ? null : Math.max(0, Math.min(1, grown));
 }
 const grownOf = (o: Observation): number => told ?? Math.min(1, (o.racks.parts / 12) * 0.7 + (o.arms.length - 4) * 0.15);
+const stepOf = (o: Observation): Step => Math.round(grownOf(o) * 3) as Step;
 
 type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[]; /** What of the sounds may be needed there. */ readonly near?: Near; /** A part may join her here or at the next stop. */ readonly joins?: boolean; /** A boss who has not come yet. */ readonly awaits?: boolean; /** Who lies at the end of this act, as far as that is known. */ readonly last?: string };
 const act3 = (act: number): 1 | 2 | 3 => (act >= 3 ? 3 : act === 2 ? 2 : 1);
@@ -105,8 +115,8 @@ function placeOf(o: Observation): Place {
 const HAS: Readonly<Partial<Record<StopKind, (n: 1 | 2 | 3) => Place>>> = { fight: (n) => `fight.${n}`, hard: () => "hard", boss: (n) => `boss.${n}`, port: () => "port", quiet: () => "quiet" };
 /** A phone, or a machine with little memory: a bed is 36 MB. */
 const small = (): boolean => typeof document !== "undefined" && (((navigator as { readonly deviceMemory?: number }).deviceMemory ?? 8) <= 4 || document.querySelector('[data-form="phone"]') !== null);
-/** So many are drawn ahead at the most: every kind of stop there is, and mostly it is two or three. On a small machine two (asked for so, 2026-12-23). */
-const ahead = (): number => (small() ? 2 : 5);
+/** So many are drawn ahead at the most: every kind of stop there is, and mostly it is two or three. On a small machine all of two (asked for so, 2026-12-23), and of the others the first bars. */
+const AHEAD = 5, ahead = (): number => (small() ? 2 : AHEAD);
 function nextOf(o: Observation): readonly Place[] {
   const n = act3(o.act), p = o.page, at = "at" in p ? p.at : null, lies = liesAt(o), boss = lies === "boss";
   if (at === "end") return [];
@@ -121,7 +131,7 @@ function nextOf(o: Observation): readonly Place[] {
     ...(at === "fight" ? (["lost"] as const) : at === "signal" ? [`fight.${n}` as const] : []),
     ...o.chart.stops.flatMap((x) => (x.open ? [HAS[x.kind]?.(n) ?? (`chart.${n}` as const)] : [])),
   ];
-  return [...new Set(all)].filter((x) => x !== placeOf(o)).slice(0, ahead());
+  return [...new Set(all)].filter((x) => x !== placeOf(o)).slice(0, AHEAD);
 }
 
 /** What of the sounds the stop she is at and the next ones may need (sounds.ts). */
@@ -164,7 +174,7 @@ export const SOUND: GameAudio<Shape> = {
   mix: { truePeak: -3.3, busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { master: 3, ui: 0 } },
   at: (shown): Where => {
     const o = bound(shown);
-    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o), joins: mayJoin(o), ...lastOf(o), awaits: "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) };
+    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: stepOf(o), next: nextOf(o), near: nearBy(o), joins: mayJoin(o), ...lastOf(o), awaits: "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) };
   },
   bed(page: PageKind, at: Where): Bed {
     const id = at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0);
@@ -179,6 +189,7 @@ export const SOUND: GameAudio<Shape> = {
     // To a boss she comes in silence. The shell asks here and then begins its music at once, seconds before the page is another where the chart is slow to go: that moment it is over again, until the board says that the boss comes (`fight/voice.ts`, "pushes"; asked for so, 2026-12-23).
     if (at.awaits === true && !awaited) queueMicrotask(() => { if (!stands()) hand?.end(0); });
     awaited = at.awaits === true;
-    return (at.next ?? []).map((x) => named(x, at.step ?? 0));
+    const next = at.next ?? [];
+    return [...next.flatMap((x) => firstOf(x) ?? []), ...next.slice(0, ahead()).map((x) => named(x, at.step ?? 0))];
   },
 };

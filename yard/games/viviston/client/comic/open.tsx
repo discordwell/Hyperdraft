@@ -49,7 +49,7 @@ export const actWaits = (): boolean => over !== null;
 export function tellsAct(then: () => void): void {
   const act = over, mine = ++telling; over = null;
   if (act === null) return then();
-  void Promise.race([teller(), new Promise<boolean>((done) => setTimeout(() => done(false), PATIENCE))]).then((came) => { /* the run has gone on, and something later is told now */ if (!came || mine !== telling) return then(); const it = TELLER.now().it!, run = act.over ? it.runPages(act.log, act.end) : null; void opens(run === null ? it.actEnds(act) : run.pages.slice(run.at), { why: "tells", on: COMIC_WORDS.goes, then }); });
+  void Promise.race([teller(), new Promise<boolean>((done) => setTimeout(() => done(false), PATIENCE))]).then((came) => { /* the run has gone on, and something later is told now */ if (!came || mine !== telling) return then(); const it = TELLER.now().it!, run = act.over ? it.runPages(act.log, act.end) : null; void opens(run === null ? it.actEnds(act) : run.fresh, { why: "tells", on: COMIC_WORDS.goes, then }); });
 }
 /** Opens these as soon as the first of them can be seen whole. */
 async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise<void> {

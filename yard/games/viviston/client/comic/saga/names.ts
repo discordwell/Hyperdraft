@@ -18,13 +18,14 @@ export const nth = (n: number): string => spell(n).replace(/^a /, "").replace(/[
 export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** Bosses and ships with a name of their own go without an article, or bring their own. */
 const OWN: ReadonlySet<string> = new Set(["everythingInItsPlace", "appeal", "talok", "knowYourStation"]), ONE: ReadonlySet<string> = new Set(["turretA", "turretB", "turretC", "turretD", "clerk", "chain", "cable"]);
-export const theShip = (kind: string): string => { const name = tongue.name(kind); return kind === "talok" ? `the ${name}` : OWN.has(kind) ? name : /^The /.test(name) ? `the ${name.slice(4)}` : `the ${name}`; };
-export const aShip = (kind: string): string => { const name = tongue.name(kind); return book.groups[kind]?.rank === "hard" || book.groups[kind]?.rank === "boss" || ONE.has(kind) ? theShip(kind) : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`; };
+export const theShip = (kind: string): string => { const name = tongue.name(kind); /* nobody knows what his ship is called, and all that is told of it is told of him */ return kind === "talok" ? "Talok" : OWN.has(kind) ? name : /^The /.test(name) ? `the ${name.slice(4)}` : `the ${name}`; };
+/** `of`: the fight it is in. A ship with a name of its own that somebody else brings along (Appeal does) is one of its kind, and not the one we broke. */
+export const aShip = (kind: string, of?: string): string => { const name = tongue.name(kind), rank = book.groups[kind]?.rank, own = rank === "hard" || rank === "boss"; return (own && (of === undefined || of === kind || OWN.has(kind) || /^The /.test(name))) || ONE.has(kind) ? theShip(kind) : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`; };
 const many = (name: string): string => (/(s|sh|ch|x)$/.test(name) ? `${name}es` : `${name}s`);
 /** All that were there: "two Raiders and a Snatcher". A ship with a name of its own is one, however many hulls it has. */
-export function gang(kinds: readonly string[]): string {
+export function gang(kinds: readonly string[], of?: string): string {
   const n = new Map<string, number>(); for (const k of kinds) n.set(k, ["hard", "boss"].includes(book.groups[k]?.rank ?? "") ? 1 : (n.get(k) ?? 0) + 1);
-  const all = [...n].map(([k, x]) => (x === 1 ? aShip(k) : `${spell(x)} ${many(tongue.name(k))}`));
+  const all = [...n].map(([k, x]) => (x === 1 ? aShip(k, of) : `${spell(x)} ${many(tongue.name(k))}`));
   return all.length <= 1 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 }
 export const nameOf = (who: Who): string => tongue.name(who.slice(who.indexOf(":") + 1));
@@ -42,6 +43,6 @@ export function whenOf(day: number, since: number | null, n: number): string {
 }
 /** What blood was left, as one says it: drops while one can count them, and then how much of it. Some ships strike in fractions: a drop that was begun is a drop. */
 export function leftOf(exact: number, max: number): string {
-  const blood = Math.max(1, Math.ceil(exact)), share = blood / Math.max(1, max); if (blood <= 12) return blood === 1 ? "one drop of blood" : `${spell(blood)} drops`;
+  const blood = Math.max(1, Math.ceil(exact)), share = blood / Math.max(1, max); if (blood <= 12) return `${blood === 1 ? "one drop" : `${spell(blood)} drops`} of blood`;
   return share < 0.22 ? "less than a quarter of our blood" : share < 0.29 ? "a quarter of our blood" : share < 0.36 ? "barely a third of our blood" : share < 0.45 ? "less than half of our blood" : share < 0.56 ? "half of our blood" : "most of our blood";
 }

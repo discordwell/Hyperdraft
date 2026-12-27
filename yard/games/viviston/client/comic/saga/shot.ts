@@ -23,7 +23,7 @@ export type Thing =
   /** She. `boxes`: the cubicles in which a container stands; `wounds`: how deep each bay is cut, 0 at her bow; `shut`: her roofs and doors; `lid`: how far her eye is open, 0 to 1; `looks`: which way. */
   | { readonly t: "her"; readonly at?: Point; readonly k?: number; readonly turn?: number; readonly boxes?: readonly number[]; readonly wounds?: readonly number[]; readonly shut?: true; readonly lid?: number; readonly looks?: Point; /** Hands whose arms come up out of her: the post of each is behind her, and the rest of it before her. */ readonly arms?: readonly Hand[] }
   /** A ship of theirs: its middle, how long it is. */
-  | { readonly t: "ship"; readonly kind: string; readonly at: Point; readonly long: number; readonly turn?: number; readonly flip?: true; readonly as?: "strikes" | "bow" | "stern"; readonly dark?: true }
+  | { readonly t: "ship"; readonly kind: string; readonly at: Point; readonly long: number; readonly turn?: number; readonly flip?: true; readonly as?: "strikes" | "bow" | "stern" | /** Absolute, its lids up. */ "open"; readonly dark?: true }
   /** One of her hands: where its arm comes from, over which place it is bent, where its wrist is, which way the hand points (0 to the right, 90 down), and how wide it is over its knuckles. */
   | (Hand & { readonly t: "hand" })
   /** Pieces that fly. `of`: whose. */
@@ -73,9 +73,10 @@ export function shapeOf(kind: string): { readonly bow: Point; readonly high: num
   const s = FLEET[kind], it = hullOf(kind, undefined); return it === null ? null : s === undefined ? { bow: [-0.42, 0.1], high: it.h / it.w } : { bow: [(Math.min(s.bow[0], s.w) - s.w / 2) / s.w, (Math.min(s.bow[1], it.h) - it.h / 2) / s.w], high: it.h / it.w };
 }
 /** The picture of a ship that is asked for: its name and its measure, and where its middle is in it. */
-function hullOf(kind: string, as: "strikes" | "bow" | "stern" | undefined): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
+function hullOf(kind: string, as: "strikes" | "bow" | "stern" | "open" | undefined): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
   const one = WHOLE[kind]; if (one !== undefined) { const part = as === "bow" || as === "stern" ? one[3]?.[as] : undefined; return part === undefined ? { name: one[0], w: one[1], h: one[2], mid: [one[1] / 2, one[2] / 2], whole: one[1] } : { name: part[0], w: part[1], h: part[2], mid: [part[1] / 2, part[2] / 2], whole: 1.6 * part[1] }; }
   const s = FLEET[kind]; if (s === undefined) return null;
+  if (as === "open" && kind === "everythingInItsPlace") return { name: "absolute-ink-open", w: 1200, h: 233, mid: [600, 116], whole: 1200 };
   const { made, left } = s, w = s.w, h = s.high;
   if ((as === "bow" || as === "stern") && typeof left === "object") {
     const both = "painted" in left && typeof left.painted === "object" ? left.painted[as] : undefined;
