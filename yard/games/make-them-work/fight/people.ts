@@ -3,7 +3,7 @@
 // by these names (client/figure/drawn).
 
 import type { Group } from "../../../packages/run/src/index.ts";
-import { HERO, RIVAL, SF, NY } from "../content/who.ts";
+import { HERO, RIVAL, NY } from "../content/who.ts";
 
 /** The owner's three words, 2026-12-27: "Rarity is white collar / executive / owner". */
 export type Rung = "white" | "executive" | "owner";
@@ -62,6 +62,9 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   investor: owner("The Investor", 1, "debt", 30, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
   twelve: owner("Twelve Founders", 1, "strike", 5, "Sleeping in turns, so that one is always awake.", "Trim the edges", "opens"),
 };
+/** Those who are called by a name of their own; every other one is "the" somebody in a sentence. */
+const OWN_NAMES: ReadonlySet<string> = new Set([HERO, RIVAL, NY.father, NY.mail]);
+export const inSentence = (id: string): string => ((name) => (OWN_NAMES.has(name) || name.startsWith("The ") ? name : `The ${name}`))(PEOPLE[id]?.name ?? "");
 export const isOwner = (id: string): boolean => PEOPLE[id]?.rung === "owner";
 
 // ---------------------------------------------------------------------------

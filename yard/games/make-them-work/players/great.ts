@@ -25,8 +25,8 @@ for (let seed = 1; seed <= Number(v.runs); seed++) {
       if (state.over === "won" && key === "f:ot") {
         const hours = events.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n : 0), 0), plays = keys.filter((k) => k.startsWith("play:"));
         const ways = new Set([...plays.map((k) => cardOf(f, k.split(":")[1]!).id), ...f.stays.map((uid) => cardOf(f, uid).id)].map((id) => CARDS[id]!.build).filter((b) => b !== "starter"));
-        const worth = Math.min(hours, 9000) * Math.min(3, ways.size) * (plays.length >= 2 && plays.length <= 5 ? 1 : 0.2) * (f.crew.length >= 6 ? 1 : 0.5);
-        if (worth > most) ((most = worth), (best = { fight: morning, keys: [...keys], hours, far: s.own.far, gear: s.artifacts.map((a) => a.id), act: s.act }), console.log(`seed ${seed}, act ${s.act}, ${f.group}, day ${f.day}: ${hours} hours by ${[...ways].join(" and ")}, ${keys.join(" ")}`));
+        const rounds = events.filter((e) => e.t === "round").length, worth = Math.min(hours, 9000) * (rounds >= 4 && rounds <= 9 ? 1 : 0.15) * Math.min(3, ways.size) * (plays.length >= 2 && plays.length <= 5 ? 1 : 0.2) * (f.crew.length >= 6 ? 1 : 0.5);
+        if (worth > most) ((most = worth), (best = { fight: morning, keys: [...keys], hours, far: s.own.far, gear: s.artifacts.map((a) => a.id), act: s.act }), console.log(`seed ${seed}, act ${s.act}, ${f.group}, day ${f.day}: ${hours} hours in ${rounds} rounds by ${[...ways].join(" and ")}, ${keys.join(" ")}`));
       }
     }
     const r = run.step(s, key);

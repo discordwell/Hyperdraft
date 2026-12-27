@@ -116,6 +116,8 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
         else if (e.t === "strike" && e.side === 0) r.total += e.n - e.held;
         tells.current(e, r.v, t === Infinity || r.i - from > 14);
       }
+      // With the last week that fills the lights come on again.
+      if (r.i === ev.length && fight.over === "won") r.night = null;
       if (r.i > from && (now - drew > 45 || r.i === ev.length)) ((drew = now), (r.v = clone(r.v)), again());
       if (r.i < ev.length) frame = requestAnimationFrame(go);
       else if (r.v !== fight) ((r.v = clone(fight)), again());
