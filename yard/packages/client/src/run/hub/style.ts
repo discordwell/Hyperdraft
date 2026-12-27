@@ -378,7 +378,8 @@ export const HUB_CSS = `
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
 /* On a phone two who speak stand side by side, so the picture keeps the height. */
 [data-form="phone"] .prologue .panel-lines { flex-direction: row; gap: 20px; padding: 0 36px; max-width: none; }
-[data-form="phone"] .prologue[data-phase="black"] .panel-lines { flex-direction: column; }
+/* Here his line stands at the height of the sign that the page goes on (.go-on), and ends before it. */
+[data-form="phone"] .prologue[data-phase="black"] .panel-lines { flex-direction: column; padding-right: 72px; }
 [data-form="phone"] .prologue[data-phase="panel"] .panel-face, [data-form="phone"] .cutscene .cutscene-face { width: 44px; height: 44px; }
 [data-form="phone"] .prologue[data-phase="panel"] .panel-line, [data-form="phone"] .cutscene .cutscene-line { font-size: var(--fs-md); line-height: 1.25; }
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
