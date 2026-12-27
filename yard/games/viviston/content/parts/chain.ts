@@ -38,7 +38,7 @@ const joined = (c: C, a: Hand, by: Hand, n: { readonly hands: number; readonly m
   if (f) c.hurt(f, n.hurt * long, a);
 };
 export const graspReflex = part({
-  id: "graspReflex", name: "Grasp Reflex", family: "grown", rarity: "uncommon", looks: "tongue", grip: 2, places: 1, n: { hands: 1, more: 1, hurt: 2 },
+  id: "graspReflex", name: "Grasp Reflex", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { hands: 1, more: 1, hurt: 2 },
   text: "When a hand joins its chain, a new hand comes at once in its place, and can act.",
   job: "a chain that goes on for as long as the deck lasts",
   on: {
@@ -103,18 +103,18 @@ export const trapeze = part({
 });
 
 export const armInArm = part({
-  id: "armInArm", name: "Arm in Arm", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { less: 2 },
+  id: "armInArm", name: "Arm in Arm", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { less: 3 },
   text: "Every blow of every ship is {less} smaller for each hand in its chain.",
   job: "a chain that keeps blows off you",
   on: { softens: (c, a, n, x) => Math.max(0, x - n.less * chainOf(c, a).length) },
   own: { name: "Linked Elbows", grip: 4, text: "What is taken off a blow hurts the ship that struck.", on: { softened: (c, a, _n, less, _rib, by) => { const f = c.foe(by); if (f && chainOf(c, a).length > 0) c.hurt(f, less, a); } } },
-  metal: { name: "Iron Links", grip: 4, n: { less: 3 }, text: "Instead: Every blow of every ship is {less} smaller for each hand in its chain." },
+  metal: { name: "Iron Links", grip: 4, n: { less: 5 }, text: "Instead: Every blow of every ship is {less} smaller for each hand in its chain." },
 });
 
 /** What it strikes with now. */
 const crack = (c: C, a: Hand, n: { readonly x: number; readonly next: number }): number => n.x * gripOf(c, chainOf(c, a), has(a, "crackTheWhip", "own") ? (i) => 1 + (n.next - 1) * i : undefined);
 export const crackTheWhip = part({
-  id: "crackTheWhip", name: "Crack the Whip", family: "grown", rarity: "rare", looks: "spine", grip: 3, places: 1, n: { x: 2, next: 2 },
+  id: "crackTheWhip", name: "Crack the Whip", family: "grown", rarity: "uncommon", looks: "spine", grip: 3, places: 1, n: { x: 2, next: 2 },
   text: "Once a turn, flings the last hand of its chain at a ship: that hurts it by {x:times} the grip of the whole chain, and the hand then holds it.",
   job: "the whole chain as one blow, each turn",
   now: { text: "{sum} now.", n: (c, a, n) => ({ sum: crack(c, a, n) }) },

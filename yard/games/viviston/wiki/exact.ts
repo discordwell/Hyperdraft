@@ -393,7 +393,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each time a hand joins, for all hands there are in the chain then. If the chain holds no ship, nobody is hurt.",
   },
   tugOfWar: {
-    as: "Each with its own grip and its own words, as if it were on it: it squeezes, and it counts for catching. This hand may be anywhere in the chain. It works on a wound as well: then the whole chain closes it.",
+    as: "Each with its own grip and its own words, as if it were on it: it squeezes, and it counts for catching. This hand may be anywhere in the chain. A weapon that holds on takes no place in it, for it holds that ship with the others. It works on a wound as well: then the whole chain closes it.",
     own: "Counted from the hand that holds the ship, which gains nothing: the next has the number once, the one after it twice, and so on.",
     metal: "After the squeeze, for all hands in the chain, this one and the one on the ship too.",
   },
