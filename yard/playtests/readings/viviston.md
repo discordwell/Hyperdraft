@@ -1,9 +1,9 @@
-# HOLD FAST: the comic with its new events and people, on e70c87d4b1 (live since 27 December 2026, 10:59 UTC), read by 11:34 UTC
+# HOLD FAST: the chain's parts come up less often and the Finger Ladder is plainer, 36fd1b868b (live since 19:18 UTC on 27 December 2026; it plays as 7957bc9570), read by 19:33 UTC
 
-- **Whoever lands with more lights wins more often.** On Hard the strongest won 7 of the 19 last battles it began with fewer than ten lights, 29 of 39 with ten to nineteen, and 18 of 21 with twenty or more. One who plays by habit won 1 of 8, 10 of 24 and 10 of 12.
-- **Hard:** the strongest won 54 of 96 runs, one who plays by habit 21 of 96, a first run 17 of 200. **Regular:** a first run won 85 of 200. On 290aae7a84, the last build counted whole, it was 66, 23, 16 and 89.
-- **Act 2 ends more than half of the first runs on Hard,** 110 of 200. On Regular it ends 61 of 200.
-- **Won last battles are short,** 5 or 6 turns in the middle. The five of 160 that took more than 12 turns were all against Appeal.
-- **A run meets one or two of the 24 new events, and one run in four meets none.** 18 of the 24 have a choice that none of our players ever takes. At "House for Sale" both choices were too dear in 18 of 36 meetings, so it brought nothing.
-- **A deck of hands that hold hands doesn't come about by itself, and going for it costs runs.** The strongest won 35 of 96 when it tried, against 54. Oksana and Achille were both aboard in 10 of those runs. At its best a chain of four hands took 808 of the Auditor's hull in one turn.
-- How: whole runs from the same starts as on the builds before. All see only what a player sees. The build live since 14:44 UTC, 49c396f648, has six new parts for hands that hold hands, two old ones back and a third signal stop in each act; it isn't counted here, the next one will be. Every game beside the others: [hard.md](hard.md).
+- **Hard:** the strongest won 242 of 384 runs, one who plays by habit 29 of 96, a first run 13 of 200. **Regular:** a first run won 96 of 200. On 000c4ab9e9, live until 17:36 UTC that day, it was 277, 35, 15 and 97 on the same starts. So the strongest wins less often than there, and for a first run nothing has changed.
+- **The parts for a chain stay away from whoever doesn't look for them:** 173 of the 200 first runs on Hard ended with none of them, 119 on 000c4ab9e9. 270 of the strongest's 384 ended with none.
+- **Who refuses every chain part loses nothing:** 244 of 384 won, and 242 taking them as they come. The game before there were any won 239 on the same starts.
+- **Going for the chain wins as often as the usual way, not more:** 61 of 96, and 65 on the same starts.
+- **First runs end in Acts 2 and 3.** Act 2 ends 97 of the 200 first runs on Hard and Act 3 82; on Regular 60 and 44. Act 1 ends 8, and none on Regular.
+- **The last battle is short:** when the strongest wins it, Talok takes 3 turns in the middle, Absolute 4, Appeal 6. Of 242 battles won, 6 were over in one turn.
+- How: whole runs, all see only what a player sees. The rules, the parts and the players of this build are those of 7957bc9570, and that is what was counted. Every game beside the others: [hard.md](hard.md).
