@@ -18,6 +18,7 @@ import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import type { HardNow } from "../../../packages/shell/src/session/harder.ts";
 import { levelName } from "../../../packages/shell/src/session/past.ts";
 import { SETTINGS_TIP, rulesWord, useRulesTip } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -100,6 +101,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
       {/* What is no part of the picture lies in a strip under it, as the run bar lies over the other pages. */}
       <div className="r-small" style={{ padding: `0 18px 0 ${w * 0.045 - 12}px`, minHeight: foot, gap: 4 }}>
         {starts.ending !== null && <StartButton way={starts.ending} />}
+        <SoundButton row />
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>Settings</TipButton>
         {words.terms !== undefined && <TipButton words={rules} data-control="rules" onClick={() => openWiki()}>{sentence(rulesWord(store.game))}</TipButton>}
         {(words.credits ?? []).length > 0 && <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>Credits</TipButton>}

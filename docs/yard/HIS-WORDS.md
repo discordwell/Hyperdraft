@@ -81,6 +81,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   gameplay hints I think that's actually good." (12-24)
 - "You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map." On every page of a
   run the corner holds deck, map, wiki, menu, in this order; M opens the map over the page, whole, and shuts it, D the deck. (12-24)
+- "If you're adding sound, it needs to have a mute button." On every page, the title, the story and the last one too, stands a speaker, in the corner before
+  the menu: one press and nothing is heard, S does the same. (12-27)
 - "It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the [kept] card to." (12-25)
   Of the map: "a toggle to show which presents do what, help me plan out my route". (12-25) What a choice depends on can be laid out all at once.
 - Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to

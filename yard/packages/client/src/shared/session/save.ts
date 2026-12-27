@@ -210,6 +210,8 @@ export type Settings = {
    */
   readonly motion: "system" | "reduced" | "full" | "lively";
   readonly volumes: Volumes;
+  /** All sound at once: the speaker of the corner (ui/Speaker.tsx). Off, nothing is heard, however loud each is set. */
+  readonly sound: boolean;
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;
   /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
@@ -232,6 +234,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
   motion: "system",
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
+  sound: true,
   playWhenMuted: false,
   labels: false,
   text: "normal",
@@ -246,7 +249,7 @@ export function readSettings(store: KeyValueStore | null): Settings {
     const raw = store.getItem(SETTINGS_KEY);
     if (raw === null) return DEFAULT_SETTINGS;
     const s = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...s, text: textSizeOf(s.text), volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
+    return { ...DEFAULT_SETTINGS, ...s, text: textSizeOf(s.text), sound: s.sound !== false, volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
   } catch {
     return DEFAULT_SETTINGS;
   }
