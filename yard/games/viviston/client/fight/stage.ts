@@ -3291,14 +3291,14 @@ export class Stage {
   }
   /** Where something stands that has no place of its own. */
   /** Where this is now, for what lies over the board (`swarm.tsx`): a ship, a wound, she herself (`her`) or the city. Null: it is not there. */
-  spotOf(id: string): (Spot & { readonly r: number; /** Left of its number and of its blows, and how high the number stands: what is said of it there covers neither (a player had to move ships to read them, 2026-12-27). */ readonly free?: Spot }) | null {
+  spotOf(id: string): (Spot & { readonly r: number; /** Left of its number and of its blows, and how high the number stands: what is said of it there covers neither (a player had to move ships to read them, 2026-12-27). `top`: the foot of the bar. `loses`: what it has just lost stands there. */ readonly free?: Spot & { readonly top: number; readonly loses: boolean } }) | null {
     const v = this.view; if (v === null) return null;
     if (id === "city") return { x: this.w, y: this.bar + (this.phone ? 6 : 12), r: 0 };
     if (id === "her") { const p = this.rib(2); return { x: p.x, y: p.y + (this.phone ? 46 : 104 * this.z), r: 40 * this.z }; }
     if (isWound(id)) return (v.wounds[Number(id[1])]?.n ?? 0) > 0 ? { ...this.rib(Number(id[1])), r: 42 * this.z } : null;
     return (lateSlot(id) === null ? foeOf(v, id) === undefined || this.felled.has(id) : !(v.comes ?? []).some((x) => x.slot === lateSlot(id))) ? null : { ...this.p(id), r: this.radius(id), ...((f) => (f === undefined || !this.o.rules.crown(f.kind) ? {} : { free: this.freeLeft(f) }))(foeOf(v, id)) };
   }
-  private freeLeft(f: Foe): Spot { const m = this.mark(f), x = this.p(f.id).x; return { x: Math.min(m.x - 11 * this.z * String(f.hull).length, ...this.icons.flatMap((q) => (q.id === f.id && q.x < x - 0.5 * this.radius(f.id) ? [q.x] : []))), y: m.y }; }
+  private freeLeft(f: Foe): Spot & { readonly top: number; readonly loses: boolean } { const m = this.mark(f), x = this.p(f.id).x; return { top: this.bar, loses: this.fx.some((e) => e.k === "say" && e.lost?.id === f.id && (e.of?.x ?? 0) < 0 && this.aged(e) < 1), x: Math.min(m.x - 11 * this.z * String(f.hull).length, ...this.icons.flatMap((q) => (q.id === f.id && q.x < x - 0.5 * this.radius(f.id) ? [q.x] : []))), y: m.y }; }
   /** Whether this place is on her. */
   isOnHer(at: Spot): boolean { const ribs = Array.from({ length: RIBS }, (_, r) => this.rib(r)), xs = ribs.map((p) => p.x), top = Math.min(...ribs.map((p) => p.y)); return at.y > top - 50 * this.z && at.x > Math.min(...xs) - 160 * this.z && at.x < Math.max(...xs) + 160 * this.z; }
   get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
@@ -4924,7 +4924,11 @@ export class Stage {
     if (now < 0) { const small = 0.42 * px; write(t, "black", x + 40 * z + wide, y + 2 * z, small, C.chalk, "left"); wide += 6 * z + t.measureText("black").width; }
     if (after !== now) { t.globalAlpha = this.legible; const was = this.rest?.state.lights ?? after; this.then(t, `→${Math.abs(after)}`, was, after, true, x - 22 * z, y - 0.86 * px, (this.phone ? 28 : 38) * z, after > now ? C.good : OURS, "left"); t.globalAlpha = 1; }
     const it = this.busy || end === null ? null : this.o.rules.battle(this.outlook?.then ?? v)?.lights ?? null, out = it?.by.reduce((n, q) => n + q.n, 0) ?? 0;
-    if (it !== null && it.grows > 0) this.puts(t, { id: "lights" }, [{ icon: "light", n: `+${it.grows}`, color: C.good, says: BATTLE.comesOn(it.grows) }, ...(out > 0 ? [{ icon: "light" as const, n: `−${out}`, color: OURS, says: BATTLE.goesOut(out) }] : [])], /* on a phone her blood is right under it, with what this turn leaves of that between them */ { x: x - 0.42 * px, y: this.phone ? y - (after === now ? 0.95 : 1.6) * px : y + 0.86 * px }, "left");
+    if (it !== null && it.grows > 0) {
+      const all = [{ icon: "light" as const, n: `+${it.grows}`, color: C.good, says: BATTLE.comesOn(it.grows) }, ...(out > 0 ? [{ icon: "light" as const, n: `−${out}`, color: OURS, says: BATTLE.goesOut(out) }] : [])], left = x - 0.42 * px;
+      // On a phone her blood is right under it, with what this turn leaves of that between them, and her engines are beside it: there they stand over it, one over the other.
+      if (this.phone) all.toReversed().forEach((q, i) => void this.puts(t, { id: "lights" }, [q], { x: left, y: y - (after === now ? 0.95 : 1.6) * px - 17 * i }, "left")); else this.puts(t, { id: "lights" }, all, { x: left, y: y + 0.86 * px }, "left");
+    }
     if (told !== null) this.icons.push({ x: x - 0.5 * px, y: y - 1.3 * px, w: 34 * z + wide + 0.5 * px, h: 1.8 * px, id: "lights", says: told.line, icon: "light" });
   }
   /** What of it her wounds bleed stands apart from what the ships take: a hand on a wound helps only against the one of them (asked for so, 2026-12-23), and it goes also when the last ship breaks in this turn, which was only seen once that had broken (reported 2026-12-24). */

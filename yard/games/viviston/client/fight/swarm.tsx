@@ -24,7 +24,7 @@ export const SWARM_CSS = `
 .hf-forty i[data-is="lit"] { background: #ffd98f; } .hf-forty i[data-is="black"] { background: #050308; border: 1px solid #cdb3b4; }
 .hf-forty i[data-will="on"] { background: #b98a4c; box-shadow: inset 0 0 0 1.5px #ffe6a3; } .hf-forty i[data-will="out"] { background: #6b5560; box-shadow: inset 0 0 0 1.5px #ff9384; } .hf-forty i[data-will="black"] { background: #2a1720; box-shadow: inset 0 0 0 1.5px #ff9384; }
 .hf-lights small { margin-left: 4px; font-size: .72em; } #hf-slip { display: inline-flex; margin-left: 9px; } .hf-bar:has(.hf-forty) .hf-rack[data-holds="part"] { display: none; }
-.hfs-city { position: absolute; right: 14px; bottom: 132px; } .hfs[data-form="phone"] .hfs-city { right: 6px; bottom: 82px; }
+.hfs-city { position: absolute; z-index: 1; right: 14px; bottom: 132px; } .hfs[data-form="phone"] .hfs-city { right: 6px; bottom: 82px; }
 .hfs-chip { display: flex; align-items: center; gap: 8px; padding: 6px 13px 7px 10px; border: 0; border-radius: 9px; background: #f4dcae; color: #22141c; font: 700 18px/1.1 "Averia Serif", serif; cursor: grab; touch-action: none; text-transform: none; letter-spacing: 0; box-shadow: 0 2px 9px rgb(13 3 16 / .6); }
 .hfs-chip b { font-size: 25px; } .hfs-chip[data-on="true"] { background: #fff6df; box-shadow: 0 0 0 3px #a9ecc6; } .hfs-chip[data-theirs="true"] { background: #1a0b12; color: #ffb3a5; box-shadow: 0 0 0 1.5px #ff9384; cursor: default; } .hfs-chip:disabled { cursor: default; }
 :root:not([data-dress="ink"]) .hf .hfs-in .hfs-chip { display: flex; align-items: center; gap: 6px; padding: 3px 11px 4px 8px; border: 0; border-radius: 9px; background: #f4dcae; color: #22141c; font: 700 17px/1.1 "Averia Serif", serif; cursor: grab; touch-action: none; text-transform: none; letter-spacing: 0; box-shadow: 0 2px 9px rgb(13 3 16 / .6); }
@@ -40,18 +40,18 @@ export const SWARM_CSS = `
 .hfs-over { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; touch-action: none; } .hfs[data-by="field"] .hfs-ring:not(:focus-visible) { opacity: 0; } .hfs[data-by="field"] .hfs-ring { pointer-events: none; }
 .hfs-says { margin: 0; max-width: 260px; padding: 7px 11px 8px; border-radius: 9px; background: rgb(13 3 16 / .9); font: 400 16px/1.28 "Averia Sans", sans-serif; text-align: left; }
 .hfs-says[data-wins] { max-width: none; margin-top: 8px; font-weight: 700; } .hfs[data-form="phone"] .hfs-says[data-wins] { max-width: 170px; margin-top: 4px; }
-.hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs[data-form="phone"] .hfs-tag[data-of="ready"] { font-size: 12px; padding: 3px 6px 4px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 170px; padding: 4px 8px; }
+.hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs-tag[data-of="ready"] strong { font-weight: inherit; } .hfs-tag[data-of="ready"] span { font-size: .84em; font-weight: 400; } .hfs[data-form="phone"] .hfs-tag[data-of="ready"] { font-size: 12px; padding: 2px 5px 3px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 170px; padding: 4px 8px; }
 :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip { font-size: 0; min-width: 52px; min-height: 40px; justify-content: center; padding: 0 5px; } :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip b { font-size: 18px; }
 `;
 
-type Spot = { readonly x: number; readonly y: number; readonly r: number; readonly free?: { readonly x: number; readonly y: number } };
+type Spot = { readonly x: number; readonly y: number; readonly r: number; readonly free?: { readonly x: number; readonly y: number; readonly top: number; readonly loses: boolean } };
 /** Where the things are now: asked anew for every frame, for ships sway and are pulled about. */
 function useSpots(stage: () => Stage | null, ids: readonly string[]): ReadonlyMap<string, Spot> {
   const [at, set] = useState<ReadonlyMap<string, Spot>>(new Map()), key = ids.join();
   useEffect(() => {
     let frame = 0, was = "";
     const look = (): void => {
-      const it = stage(), all = new Map(ids.flatMap((id) => { const p = it?.spotOf(id) ?? null; return p === null ? [] : [[id, p] as const]; })), says = [...all].map(([id, p]) => `${id} ${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(p.r)} ${Math.round(p.free?.x ?? 0)} ${Math.round(p.free?.y ?? 0)}`).join();
+      const it = stage(), all = new Map(ids.flatMap((id) => { const p = it?.spotOf(id) ?? null; return p === null ? [] : [[id, p] as const]; })), says = [...all].map(([id, p]) => `${id} ${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(p.r)} ${Math.round(p.free?.x ?? 0)} ${Math.round(p.free?.y ?? 0)} ${p.free?.loses === true}`).join();
       if (says !== was) { was = says; set(all); }
       frame = requestAnimationFrame(look);
     };
@@ -67,7 +67,11 @@ function Tag({ of, style, title, line, onPress, control, children }: { readonly 
   return onPress === undefined ? <span {...tip} className="hfs-tag" data-of={of} data-asks="" data-control={control} style={style}>{children}</span> : <button {...tip} type="button" className="hfs-tag" data-of={of} data-asks="" data-control={control} style={style} onClick={onPress}>{children}</button>;
 }
 /** To the left of a ship's number and its blows, as wide as there is room: it lay on both (a player, 2026-12-27). */
-const besideNumber = ({ x, y, r, free = { x: x - r, y: y - r } }: Spot, phone: boolean): CSSProperties => { const right = phone ? Math.max(100, x - 2.1 * r) : Math.max(140, free.x - 12); return { right: innerWidth - right, /* on a phone what it has just lost stands before its number */ top: free.y + (phone ? 42 : -16), maxWidth: Math.min(phone ? 96 : 210, right - 6) }; };
+const besideNumber = ({ x, y, r, free = { x: x - r, y: y - r, top: 0, loses: false } }: Spot, phone: boolean): CSSProperties => {
+  // On a phone it stands in the corner over his bow and her engines, and comes when what he has just lost is gone from there.
+  if (phone) { const right = Math.max(84, Math.min(108, free.x - 8)); return { right: innerWidth - right, top: free.top + 5, maxWidth: right - 4, visibility: free.loses ? "hidden" : "visible" }; }
+  const right = Math.max(140, free.x - 12); return { right: innerWidth - right, top: free.y - 16, maxWidth: Math.min(210, right - 6) };
+};
 /** `busy`: a turn plays, and nothing can be sent. */
 export function Swarm({ fight, legal, stage, phone, busy, ends, act }: { readonly fight: Fight; /** The turn that plays is the last: nothing is taught over her death or her victory (2026-12-27). */ readonly ends: boolean; readonly legal: ReadonlySet<string>; readonly stage: () => Stage | null; readonly phone: boolean; readonly busy: boolean; readonly act: (key: string) => void }): ReactNode {
   /** They are taken up: by a press, or by a drag that has a place in the window. */
@@ -78,6 +82,8 @@ export function Swarm({ fight, legal, stage, phone, busy, ends, act }: { readonl
   /** Whoever knows the game of before finds Swarmers and squares here for the first time: who they are is said in the first turn, and what the lights do in the second, once and never again. */
   const [first, tells] = useState<"who" | "city" | null>(null), mineNow = (battle?.n ?? 0) > 0;
   useEffect(() => { const what = !mineNow ? null : !known("swarmers") ? "who" : !known("lights of the city") ? "city" : null; if (what !== null) learnt(what === "who" ? "swarmers" : "lights of the city"); tells(what); }, [fight.turn, mineNow]);
+  // On a phone what is taught lies on her nose, so it goes with the first touch after it could be read; at the Swarmers it can be read again (2026-12-27).
+  useEffect(() => { if (!phone || first === null) return; const from = performance.now(), read = (): void => { if (performance.now() - from > 1200) tells(null); }; addEventListener("pointerdown", read, true); return () => removeEventListener("pointerdown", read, true); }, [phone, first]);
   /** What they can be sent to, as the board divides the window for it (`fields.ts`). */
   const moves = useMemo<readonly Move[]>(() => to.flatMap((id) => moveOf(`swarm:${id}`) ?? []), [to]), byField = stage()?.byFields === true;
   const drop = (): void => { take(false); drags(null); heats(null); from.current = null; stage()?.guest(null, null); };
