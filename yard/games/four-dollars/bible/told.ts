@@ -19,7 +19,7 @@ export const told: Readonly<Record<string, Told>> = {
     lines: [],
   },
   "a1.room": {
-    opening: { by: "narrator", text: "Somebody's Been in Her Room" },
+    opening: { by: "narrator", text: "Somebody's Been in Dot's Room" },
     lines: [],
     close: { by: "landlady", text: "Dot went out by the window, mister. In a hurry." },
   },
@@ -102,19 +102,19 @@ export const told: Readonly<Record<string, Told>> = {
     ],
   },
   "a1.loft.cage": {
-    opening: { by: "narrator", text: "The Ragman's Loft" },
+    opening: { by: "ragman", text: "My boys fetched her back. She's mine by the paper you signed." },
     lines: [],
-    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill." },
+    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes Mr. Ashworth, up on Crown Hill." },
   },
   "a1.loft.vault": {
-    opening: { by: "narrator", text: "The Ragman's Vault" },
+    opening: { by: "ragman", text: "My boys fetched her back. She's mine by the paper you signed." },
     lines: [],
-    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill." },
+    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes Mr. Ashworth, up on Crown Hill." },
   },
   "a1.loft.roofs": {
-    opening: { by: "narrator", text: "The Roofs" },
+    opening: { by: "ragman", text: "My boys fetched her back. She's mine by the paper you signed." },
     lines: [],
-    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill." },
+    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes Mr. Ashworth, up on Crown Hill." },
   },
   "a1.close": {
     lines: [
@@ -171,7 +171,7 @@ export const told: Readonly<Record<string, Told>> = {
       { by: "hale", text: "Mr. Ashworth has been very generous to this city." },
       { by: "hale", text: "Mr. Ashworth has been very generous to this city." },
     ],
-    close: { by: "striker", text: "" },
+    close: { by: "striker", text: "He went under, and he never came up." },
   },
   "a2.molly-b": {
     opening: { by: "feld", text: "Those fish crates off the Molly B. clink." },
@@ -196,7 +196,7 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "rosa", text: "That bookkeeper does the payroll for the city's new special police." },
   },
   "a2.hill-account": {
-    opening: { by: "dot", text: "Every Friday the company banks its silver for somebody up on Crown Hill. I want to know who." },
+    opening: { by: "dot", text: "Every Friday the company banks its silver for the Hill. I want to see who signs for it." },
     lines: [],
     close: { by: "night_man", text: "It all goes out again on Monday, to the mayor's campaign." },
   },
@@ -236,6 +236,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a3.open": {
     lines: [
       { by: "dot", text: "We can sue the Ashworth Trust over Ma's paper. You're the witness." },
+      { by: "dot", text: "You have to take the court papers up to Mr. Ashworth." },
     ],
   },
   "a3.call": {
@@ -245,7 +246,7 @@ export const told: Readonly<Record<string, Told>> = {
     lines: [],
   },
   "a3.ball": {
-    opening: { by: "dot", text: "The League's giving a ball for the late mayor. Come and hand Ashworth his papers." },
+    opening: { by: "dot", text: "Ashworth's League is giving a ball for the late mayor. Bring the court papers." },
     lines: [],
     close: { by: "ashworth", text: "Thank you, Mr. Sloane. I've been served before. I simply outlive the paper." },
   },
@@ -323,9 +324,11 @@ export const told: Readonly<Record<string, Told>> = {
   },
   "a3.ending": {
     lines: [
-      { by: "augie", text: "I swore to what I'd witnessed, and the court threw out every debt in his books." },
+      { by: "augie", text: "I swore to what I'd witnessed, and the court threw out every debt in the Trust's books." },
       { by: "ida", text: "What's it say?" },
       { by: "dot", text: "Nothing now, Ma." },
+      { by: "tuesday", text: "Whistling Joe Mercer." },
+      { by: "tuesday", text: "Whistling Joe Mercer." },
     ],
   },
 };

@@ -89,7 +89,7 @@ export const royce: BossFight = {
   where: { district: "flats", spot: [0.26, 0.6] },
   close: {
     speaker: "bust/captain_royce", head: "bust/captain_royce",
-    cracked: ["It was never the Ragman's money, Augie. Ida Pruitt owes somebody up on Crown Hill."],
+    cracked: ["It was never the Ragman's money, Augie. Ida Pruitt owes Mr. Ashworth, up on Crown Hill."],
     knows: [],
   },
 };

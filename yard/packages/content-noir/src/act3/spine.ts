@@ -177,7 +177,7 @@ const HIS_NAME: EndingSays = [{ who: { by: "person", person: TUESDAY }, says: "W
  */
 export const act3Ending: readonly EndingSlot[] = [
   [{ when: [], panel: "panel.ledger", says: [] }],
-  [{ when: [], panel: "panel.end.court", says: [{ who: { by: "augie" }, says: "I swore to what I'd witnessed, and the court threw out every debt in his books." }] }],
+  [{ when: [], panel: "panel.end.court", says: [{ who: { by: "augie" }, says: "I swore to what I'd witnessed, and the court threw out every debt in the Trust's books." }] }],
   [{ when: [], panel: "panel.doorstep_home", says: [{ who: { by: "person", person: IDA }, says: "What's it say?" }, { who: { by: "person", person: DOT }, says: "Nothing now, Ma." }] }],
   [
     { when: [{ cond: "flag", flag: JOE_PUT_DOWN, set: true }], panel: "panel.last_image_alone", says: [] },
