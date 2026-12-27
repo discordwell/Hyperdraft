@@ -27,6 +27,8 @@ interface Told {
   off?: string[];
   /** It is what a card's hit on a robot left. */
   goes_on?: boolean;
+  /** Of one that is built: the robot that broke, and whose wreck it climbs out of. */
+  out_of?: string;
   /** Somebody took it off the workshop because this one broke, or came off. */
   answers?: string;
 }
@@ -285,6 +287,8 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
 
   /** What stands no longer after this beat: robots, and parts that came off. */
   const gone: string[] = [];
+  /** Who climbs out of them (MIRTHBOT-1): a new one stood there after the fight, and nothing had said where it came from (2026-12-27). */
+  const climbed: string[] = [];
   /** What fell off one of them lies in the yard. */
   const falls = (parts: readonly string[]) => {
     const fell = parts.filter((p) => then.yard.includes(p) && !board.yard.includes(p));
@@ -304,6 +308,12 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     } else {
       gone.push(id, ...((board.cards[id] as Robot).parts ?? []));
       set[`${side}.robots`] = ((set[`${side}.robots`] as string[] | undefined) ?? board[side].robots).filter((r) => r !== id);
+      const out = ((step.beats ?? []) as unknown as Told[]).find((x) => x.what === 'build' && x.out_of === id)?.robot;
+      if (out && then[side].robots.includes(out)) {
+        set[`${side}.robots`] = [...(set[`${side}.robots`] as string[]), out];
+        set[out] = { ...then.cards[out], out_of: id };
+        climbed.push(out);
+      }
     }
     falls([...off, ...(then[side].robots.includes(id) ? [] : (board.cards[id] as Robot).parts)]);
     return !then[side].robots.includes(id);
@@ -332,7 +342,8 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     const lasts = b.lasts ?? 1;
     return { ...b, answers, says, lasts: b.kind === 'clash' ? b.lasts : !answers.length ? lasts * 0.5 : b.wave ? Math.max(lasts, answers.some(({ kills }) => kills) ? 1.6 : 0) : lasts * answered(answers) };
   };
-  const breaks = (ids: readonly string[]): string => `${list(ids.map((id) => name(board, id)))} ${ids.length > 1 ? 'break' : 'breaks'}`;
+  const climb = (): string => (!climbed.length ? '' : `; ${climbed.length > 1 ? `${climbed.length} ${then.cards[climbed[0]].name}s climb` : `a ${then.cards[climbed[0]].name} climbs`} out`);
+  const breaks = (ids: readonly string[]): string => `${list(ids.map((id) => name(board, id)))} ${ids.length > 1 ? 'break' : 'breaks'}${climb()}`;
   /** Who throws what no robot dealt by hand: the one that wears the card, or the AI whose program it is. */
   const throws = (card: string | null, by: Who | null): string | undefined => {
     const worn = card ? [...board.you.robots, ...board.foe.robots].find((id) => id === card || (board.cards[id] as Robot).parts?.includes(card)) : undefined;
@@ -402,7 +413,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const hits = targets.map((id) => sum(all.filter((x) => x.robot === id))), one = targets.length < 2, source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return withAnswers({
         kind: 'shot', source, targets, set, hit: Math.max(...hits), ...(group && { hits, wave, lasts: lastsFor(waveMs(wave!), group.run) }), broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
-        says: `${list(targets.map((id) => name(board, id)))} ${one ? 'takes' : 'take'} ${[...new Set(hits)].join(' or ')}${!broken.length ? '' : one ? ' and breaks' : `; ${breaks(broken)}`}${off.length ? `; ${comeOff(board, off)}` : ''}`,
+        says: `${list(targets.map((id) => name(board, id)))} ${one ? 'takes' : 'take'} ${[...new Set(hits)].join(' or ')}${!broken.length ? '' : one ? ` and breaks${climb()}` : `; ${breaks(broken)}`}${off.length ? `; ${comeOff(board, off)}` : ''}`,
       });
     }
     case 'off': {

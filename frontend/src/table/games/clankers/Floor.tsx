@@ -86,6 +86,13 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     // Once for each beat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flung]);
+  // Out of a wreck: it gets up where that one fell.
+  useLayoutEffect(() => {
+    if (!robot?.out_of || ghost || still()) return;
+    fig.current?.animate?.([{ transform: 'translateY(38%) scale(.3)', opacity: 0 }, { transform: 'translateY(30%) scale(.45)', opacity: 1, offset: 0.2, easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: 'translateY(-20%) scale(1, 1.06)', opacity: 1, offset: 0.68, easing: 'ease-in' }, { transform: 'scale(1.06, .9)', opacity: 1, offset: 0.88 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: 160, fill: 'backwards' });
+    // Once, as it comes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Sent, called back or put in the way, it walks there.
   const at = useRef(spot), gone_ = useRef(!!robot?.sent);
   useLayoutEffect(() => {

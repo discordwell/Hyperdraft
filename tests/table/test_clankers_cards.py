@@ -219,6 +219,7 @@ def test_mirths_crowd():
     spark.dmg = 1
     at.attack(spark, buzzer)
     assert at.lost[1] == 2 and names(at.s.seats[0].floor) == ["Joyful Walker", "Tinkerling", "Tinkerling"], "both broke on the water, and hit nothing"
+    assert [e["out_of"] for e in at.s.log if e["what"] == "build"] == [spark.id, buzzer.id], "whose wreck each climbs out of is told"
     had = at.power(walker)
     at.play("Joybomb", at.s.seats[0].floor[1])
     assert at.lost[1] == 3 and len(at.s.seats[0].floor) == 2 and at.power(walker) > had, "out of a Tinkerling none climbs"

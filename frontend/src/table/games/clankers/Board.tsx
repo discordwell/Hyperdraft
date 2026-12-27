@@ -155,7 +155,14 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     if (!table.lookingBack && ![...you, ...foe].some((c) => c.ghost)) kept.current = homes;
   });
   // While blow falls upon blow everybody stays where the first one found him; the gaps are closed once, when all is told.
-  const found = useRef(laid), stay = happening && [...laid.keys()].every((id) => found.current.has(id)), places = stay ? found.current : laid;
+  // Whoever climbs out of a wreck stands where that one stood.
+  const found = useRef(laid), places = useMemo(() => {
+    const was = found.current, at = (id: string) => was.get(id) ?? was.get((board.cards[id] as Robot | undefined)?.out_of ?? '');
+    if (!happening || ![...laid.keys()].every(at)) return laid;
+    return [...laid.keys()].every((id) => was.has(id)) ? was : new Map([...was, ...[...laid.keys()].map((id) => [id, at(id)!] as const)]);
+    // `laid` says who stands there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [happening, laid]);
   useLayoutEffect(() => {
     if (!happening) found.current = laid;
   }, [happening, laid]);

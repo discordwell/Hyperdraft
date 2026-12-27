@@ -181,6 +181,15 @@ it('a crowd is told in a few seconds, its numbers come to what the rules say, an
   expect(twice.seconds).toBeLessThan(4);
 });
 
+// A Drudge broke, a fresh Tinkerling stood there after the fight, and neither the hall nor "What happened" said where it came from (2026-12-27).
+it('whoever climbs out of a robot that breaks is told with it, and stands where it stood', () => {
+  const was = boardOf({ mine: robot({ power: 5, body: 5 }), drudge: robot({ side: 'foe', called: 'Quickforge Drudge' }) }, ['mine'], ['drudge']);
+  const then = { ...was, foe: { ...was.foe, robots: ['t'] }, cards: { ...was.cards, t: robot({ side: 'foe', name: 'Tinkerling' }) } } as unknown as Clankers;
+  const { blows: [blow] } = telling(was, then, [{ what: 'clash', attacker: 'mine', blocker: 'drudge', hit: 5, back: 1 }, { what: 'breaks', robot: 'drudge', side: 'foe' }, { what: 'build', robot: 't', side: 'foe', out_of: 'drudge' }]);
+  expect(blow.says).toMatch(/Quickforge Drudge breaks; a Tinkerling climbs out$/);
+  expect(blow.set).toMatchObject({ 'foe.robots': ['t'], t: { out_of: 'drudge' } });
+});
+
 // A part unbolted and welded on another robot was heard and seen as a hit on whoever gave it away; a hit that takes a part off as two (23).
 it('a part that goes to another robot is no blow, and a hit that takes one off is told once, with what is left of the robot', () => {
   const gun = { name: 'Gun', power: 3, body: 1 }, bare = robot({ power: 2, body: 3 }), armed = robot({ power: 5, body: 4, parts: ['p'] }), was = boardOf({ p: gun, r: armed, q: bare }, ['r', 'q'], []);
