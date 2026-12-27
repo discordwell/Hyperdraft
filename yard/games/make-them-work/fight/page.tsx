@@ -332,7 +332,7 @@ function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
   const his = new Set(f.crew.map((m) => m.id)), all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
   const by = [...t.by].flatMap(([id, n]) => ((m) => (m === undefined || his.has(id) || n === 0 ? [] : [{ n, says: `the ${PEOPLE[m.who]!.name} ${count(n)}${f.room.includes(m) ? "" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n).slice(0, 4);
-  return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.map((x) => x.says).join("; ")}.`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.` : ""}`;
+  return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.map((x) => x.says).join("; ")}.`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
 
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */
