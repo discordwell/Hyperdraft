@@ -12,7 +12,7 @@ import type { Family } from "./family.ts";
 /** The most `on` holds on any of these blocks. */
 const most = (on: { readonly [block: string]: number } | undefined, at: number, width: number): number => (on === undefined || at < 0 ? 0 : Math.max(0, ...Array.from({ length: width }, (_, i) => on[String(at + i)] ?? 0)));
 
-/** The levels the marks on these blocks give a tool laid there (Keld's Mark), for ops/edges.ts `keptTiers`. */
+/** The levels the marks on these blocks give a tool laid there (Smith's Mark), for ops/edges.ts `keptTiers`. */
 export const marksOn = (c: CourseState, at: number, width: number): number => most(c.marks, at, width);
 
 /** The hits a Look for Flaws standing has flaws left for: its level's number, less those it has given for (`Built.n`). */
@@ -53,7 +53,7 @@ const TOOL_SHARE = 0.5;
 const CRACK_TICKS = 3;
 
 export const BLOCK_OPS: Family<"drill" | "marks" | "shine" | "freeze"> = {
-  // Keld's Mark (2026-12-24; it gave every tool a level for each turn with a tool to its right): once the Work is done every
+  // Smith's Mark (2026-12-24; it gave every tool a level for each turn with a tool to its right): once the Work is done every
   // tool laid in it leaves its mark on each block it lay on, left and right of the card in the Work it is laid too. A tool
   // that counts as two leaves two.
   marks: {

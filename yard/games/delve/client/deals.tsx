@@ -123,4 +123,4 @@ function NoWager(props: { readonly held: boolean; readonly phone: boolean }) {
 
 // Regression (every sign held by a finger, 2026-12-23): a wager's words name cards ("Brace"), which a mouse read by pointing at
 // the name; a finger held there got the wager's own words, and nothing of the card.
-export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, shows: (deal) => namedIn(deal.face).extra, words: { wall: "Wagers", none: { title: "No deal", line: "Defend the house with no wager." }, closed: "Win on Hard and your next run can take a wager." } };
+export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, shows: (deal) => namedIn(deal.face).extra, words: { wall: "Wagers", none: { title: "No deal", line: "Dig down with no wager." }, closed: "Win on Hard and your next run can take a wager." } };

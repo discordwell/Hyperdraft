@@ -5,7 +5,7 @@
 // A4 r2 (2026-12-18; LN445, LN449, LN450, LN451, LN456): no card marks an edge any more. The smith's cards count and lift
 // what stands on the row, each in a way the forecast shows, since the forecast is the Work itself (forecast.ts):
 //   - Temper and Two-Headed Hammer count the edges laid (`countedEdges`: as `temperBar` decides);
-//   - Hone and Keld's Heirloom give tiers kept for the rest of the fight (`tierKeep`); Keld's Mark leaves them on the blocks (ops/blocks.ts).
+//   - Hone and Heirloom give tiers kept for the rest of the fight (`tierKeep`); Smith's Mark leaves them on the blocks (ops/blocks.ts).
 // `edgesOn` is the one answer to "is it an edge, and how many?": the Work asks it once as it starts (`WorkCtx.edges`), and
 // every reader reads that.
 
@@ -80,8 +80,8 @@ export const edgeAt = (x: WorkCtx, s: { readonly data: CourseCardData }, b: numb
 
 /**
  * The tiers the card in block `b` keeps for the fight, which the Work adds to the tier it fires at (work.ts), in every
- * Work it is laid or stands in, or fires from the hand (`FROM_HAND`): its own (`tierKeep`: Hone, Keld's Heirloom;
- * `CourseState.kept`), and for an edge the marks on its blocks (Keld's Mark) and `CourseState.edgeUp`.
+ * Work it is laid or stands in, or fires from the hand (`FROM_HAND`): its own (`tierKeep`: Hone, Heirloom;
+ * `CourseState.kept`), and for an edge the marks on its blocks (Smith's Mark) and `CourseState.edgeUp`.
  */
 export function keptTiers(x: WorkCtx, s: { readonly uid: number; readonly data: CourseCardData; readonly width: number }, b: number): number {
   return (x.c.kept?.[String(s.uid)] ?? 0) + (edgeAt(x, s, b) ? (x.c.edgeUp ?? 0) + marksOn(x.c, b, s.width) : 0);
@@ -96,7 +96,7 @@ export function keep(x: WorkCtx, uid: number, b: number, n: number): void {
 
 /**
  * After every fire of a card, a dig on the face and a fire from the hand among them: the tiers it gains each time it
- * fires, by its own words (Keld's Heirloom) and by what honed it (`CourseState.honed`), so its next fire is already higher.
+ * fires, by its own words (Heirloom) and by what honed it (`CourseState.honed`), so its next fire is already higher.
  */
 export function honeAfter(x: WorkCtx, s: { readonly uid: number; readonly tier: Tier; readonly data: CourseCardData }, b: number): void {
   const own = s.data.ops.reduce((n, op) => n + (op.op === "tierKeep" && op.at === "self" ? stepsAt(op.n, s.tier) : 0), 0);
@@ -137,7 +137,7 @@ export const EDGE_OPS: Family<"rework" | "tierKeep" | "edgesFromHand" | "asHigh"
     worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE,
     scales: () => [],
   },
-  // Hone and Keld's Heirloom (S15, cap 7; 2026-12-22): a tier after each fire, for the rest of the fight, with no top. Hone
+  // Hone and Heirloom (S15, cap 7; 2026-12-22): a tier after each fire, for the rest of the fight, with no top. Hone
   // gives the next card that, so a card that stands, or fires twice, climbs by itself; a second Hone on it adds another.
   // The Heirloom is honed as it comes (`honeAfter`), so it climbs where it digs too: its fire in place of its hit gave it
   // nothing, and its words say "each time it fires" (2026-12-22).

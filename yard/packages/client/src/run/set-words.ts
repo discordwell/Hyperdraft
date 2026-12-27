@@ -228,10 +228,9 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
       {
         box: [840, 380, 640, 220],
         lines: [
-          [{ text: "Ida Pruitt,", ink: "carbon" }, { text: " HER ", ink: "print" }, { text: "X", ink: "carbon" }, { text: " MARK", ink: "print" }],
-          [{ text: "ONE GIRL, ON ACCOUNT", ink: "print" }],
-          [{ text: "PAY TO THE ASHWORTH TRUST", ink: "print" }],
-          [{ text: "WITNESS ", ink: "print" }, { text: "A. Sloane,", ink: "carbon" }, { text: " FOURTH PCT.", ink: "print" }],
+          [{ text: "One girl, on account", ink: "carbon" }],
+          [{ text: "X Ida Pruitt", ink: "carbon" }],
+          [{ text: "Witness: A. Sloane, Fourth Pct.", ink: "carbon" }],
         ],
         hand: 40,
         print: 36,
