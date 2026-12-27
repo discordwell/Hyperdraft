@@ -117,6 +117,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
 - The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
+- However long the lesson's sentence is, SKIP lies clear of the corner's signs and leaves it (somebody new on a phone, 2026-12-27): gfx/lesson-skip.touch
 - A lesson never waits behind a page for good (2026-12-24): lesson
 - An introduction of pictures goes on by mouse, key and finger, and by itself once only (5.24): intro, intro-phone, gfx/intro
 - No key and no press reaches the game under a layer (T7-intro-keys: 70 to 54 health; G2-drawer-inert): keys, escape, inert, intro
