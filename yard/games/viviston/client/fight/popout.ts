@@ -24,7 +24,7 @@ export const PASSES = 20;
 export const RESTED = 0.6;
 /** How large they are, how far off they lie, how far the pointer has to go before it means one, and how far off them they stay, px. */
 export const SIZE = { desk: { r: 38, off: 124, goes: 26, far: 210, first: -24 }, phone: { r: 27, off: 90, goes: 22, far: 136, first: -16 } } as const;
-const EDGE = 6, /** The first of them (`first`) lies a little over the level of the hand and the others under it, for the numbers of a ship stand at its top and its left. So far it is from one to the next: the number of each stands clear of the one over it. */ STEP = 46, /** No direction this far off all of them means one, and this far off their middle it goes away from them. */ WIDE = 62, AWAY = 100;
+const EDGE = 6, /** The first of them (`first`) lies a little over the level of the hand and the others under it, for the numbers of a ship stand at its top and its left. So far it is from one to the next: the number of each stands clear of the one over it. */ STEP = 46, /** No direction this far off all of them means one, and this far off their middle it goes away from them. */ WIDE = 62, AWAY = 125;
 const rad = (deg: number): number => (deg * Math.PI) / 180, dir = (a: Spot, b: Spot): number => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180), far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Each at the place its act always has; where two would have one, the later goes on to the next that is free. */
@@ -45,5 +45,5 @@ export function meant({ from, rings, near, now }: Popped, p: Spot, hand: Spot): 
 /** Whether they stay: until the pointer has gone well past them, or back over the hand and away on the other side. */
 export function stands({ at, from, rings, near, far: most }: Popped, p: Spot): boolean {
   if (far(p, from) < near || rings.some((q) => far(p, q) <= q.r + 14)) return true; const off = far(p, at); if (off > most) return false;
-  const middle = dir(at, { x: rings.reduce((n, q) => n + q.x, 0) / rings.length, y: rings.reduce((n, q) => n + q.y, 0) / rings.length }); return off < 1.6 * near || apart(dir(at, p), middle) <= AWAY;
+  const middle = dir(at, { x: rings.reduce((n, q) => n + q.x, 0) / rings.length, y: rings.reduce((n, q) => n + q.y, 0) / rings.length }); return off < 1.6 * near || far(p, from) < 1.6 * near || apart(dir(at, p), middle) <= AWAY;
 }
