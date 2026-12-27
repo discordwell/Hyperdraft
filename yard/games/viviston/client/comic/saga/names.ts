@@ -30,7 +30,7 @@ export function gang(kinds: readonly string[], of?: string): string {
 }
 export const nameOf = (who: Who): string => tongue.name(who.slice(who.indexOf(":") + 1));
 /** Hands whose names are no word for a thing: "our In Tow" is no English, and "our hand called In Tow" is. */
-const CALLED: ReadonlySet<string> = new Set(["inTow", "deadAhead", "goodRiddance", "pileUp", "badBlood", "oneWithButtons", "ticklishBit"]);
+const CALLED: ReadonlySet<string> = new Set(["inTow", "deadAhead", "goodRiddance", "pileUp", "badBlood", "oneWithButtons", "ticklishBit", "armInArm", "crackTheWhip"]);
 /** A hand as it stands after "our", "the" or "a". */
 export const handOf = (who: Who): string => (CALLED.has(who.slice(who.indexOf(":") + 1)) ? `hand called ${nameOf(who)}` : nameOf(who));
 export const says = (who: Who): Says => (who.startsWith("p:") ? (PRONOUN[who.slice(2) as PersonId] ?? IT) : IT);

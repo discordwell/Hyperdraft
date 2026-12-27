@@ -16,7 +16,7 @@ const climb = (c: C, on: Hand, many: number, grip?: number): void => {
 };
 export const fingerLadder = part({
   id: "fingerLadder", name: "Finger Ladder", family: "grown", rarity: "common", looks: "nerve", grip: 3, places: 1, n: { fingers: 3, more: 1 },
-  text: "When it grabs, {fingers:word} Fingers climb onto it, each holding the one before.",
+  text: "When it grabs, {fingers:word} Fingers climb onto it in a chain, each on the one before.",
   job: "a chain of four hands in the place of one",
   on: { grab: (c, a, n) => climb(c, a, n.fingers) },
   own: {
@@ -26,8 +26,12 @@ export const fingerLadder = part({
   metal: { name: "Iron Rungs", grip: 4, text: "Each Finger has as much grip as this hand.", on: { grab: (c, a, n) => climb(c, a, n.fingers, a.grip) } },
 });
 
-/** A hand has joined the chain that this one is in: another comes. */
-const joined = (c: C, a: Hand, n: { readonly hands: number; readonly more: number; readonly hurt: number }): void => {
+/**
+ * `by` has joined the chain that this one is in: another comes, and `by` takes no place from now on. As long as it kept its place, a chain of five had used up all five of them, nobody came next turn, and decks built on
+ * it won 46 of 100 last battles where the usual ones won 65 (counted 2026-12-27).
+ */
+const joined = (c: C, a: Hand, by: Hand, n: { readonly hands: number; readonly more: number; readonly hurt: number }): void => {
+  c.memo(by, "free", 1);
   const long = chainOf(c, a).length;
   for (const b of c.draw(n.hands)) if (has(a, "graspReflex", "own")) c.plus(b, n.more * long);
   const f = has(a, "graspReflex", "metal") ? c.foe(holdsOf(c, a)) : undefined;
@@ -35,24 +39,24 @@ const joined = (c: C, a: Hand, n: { readonly hands: number; readonly more: numbe
 };
 export const graspReflex = part({
   id: "graspReflex", name: "Grasp Reflex", family: "grown", rarity: "uncommon", looks: "tongue", grip: 2, places: 1, n: { hands: 1, more: 1, hurt: 2 },
-  text: "When a hand joins its chain, a new hand comes at once, and can act.",
+  text: "When a hand joins its chain, a new hand comes at once in its place, and can act.",
   job: "a chain that goes on for as long as the deck lasts",
   on: {
-    grab: (c, a, n, id) => { if (isHand(id) && c.held(a).includes(id)) joined(c, a, n); },
-    otherGrab: (c, a, n, b, id) => { if (isHand(id) && c.held(b).includes(id) && chainOf(c, a).includes(b)) joined(c, a, n); },
+    grab: (c, a, n, id) => { if (isHand(id) && c.held(a).includes(id)) joined(c, a, a, n); },
+    otherGrab: (c, a, n, b, id) => { if (isHand(id) && c.held(b).includes(id) && chainOf(c, a).includes(b)) joined(c, a, b, n); },
   },
   own: { name: "Firm Grasp", grip: 3, text: "That new hand has {more} more grip in this fight for each hand in the chain." },
   metal: { name: "Jerk", grip: 3, text: "The ship that the chain holds is hurt by {hurt} for each hand in it, too." },
 });
 
 export const tugOfWar = part({
-  id: "tugOfWar", name: "Tug of War", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: { more: 2, ease: 1 },
+  id: "tugOfWar", name: "Tug of War", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: { more: 2, then: 4, ease: 1 },
   text: "Every hand in its chain grips what the chain holds, too.",
   job: "a chain that pulls with every hand in it",
   on: { tugs: (c, a, _n, b) => chainOf(c, a).includes(b) },
   own: {
-    name: "Heave", grip: 4, text: "Each of them has {more} more grip there than the hand before it.",
-    on: { lend: (c, a, n, g, b, on) => { const all = chainOf(c, a), at = all.indexOf(b); return at > 0 && on !== null && !isHand(on) && on === holdsOf(c, a) ? g + n.more * at : g; } },
+    name: "Heave", grip: 4, text: "The next hand after the one on the ship has {more} more grip there, the one after it {then}, and so on.",
+    on: { lend: (c, a, n, g, b, on) => { const all = chainOf(c, a), at = all.indexOf(b); return at > 0 && on !== null && !isHand(on) && on === holdsOf(c, a) ? g + n.more + (n.then - n.more) * (at - 1) : g; } },
   },
   metal: {
     name: "Dig In", grip: 4, text: "Each turn, a ship so held is easier to catch by {ease} for each hand in the chain, for good.",
@@ -60,6 +64,8 @@ export const tugOfWar = part({
   },
 });
 
+/** Once a turn, also for a hand that an order has act again: `usesNow` alone let it do so without end (found 2026-12-27). */
+const spentIt = (c: C, a: Hand): boolean => a.memo["swung"] === c.s.turn;
 /** The whole chain goes over to this. */
 const swings = (c: C, a: Hand, to: string): void => {
   const b = foot(c, a), was = holdsOf(c, a);
@@ -70,19 +76,19 @@ const swings = (c: C, a: Hand, to: string): void => {
 };
 export const trapeze = part({
   id: "trapeze", name: "Trapeze", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: {},
-  text: "Once a turn, its whole chain can swing over to another ship or wound, and no hand lets go.",
+  text: "Once a turn, its whole chain can swing over to another ship or wound: no hand lets go.",
   job: "a chain that outlives its ship",
   on: {
     usesNow: () => true,
     uses: (c, a) => {
-      if (chainOf(c, a).length === 0) return [];
+      if (spentIt(c, a) || chainOf(c, a).length === 0) return [];
       const b = foot(c, a), was = holdsOf(c, a);
       return [...c.s.foes.filter((f) => f.id !== was && c.lets(f.id, b)).map((f) => f.id), ...c.openWounds().map((r) => `w${r}`).filter((id) => id !== was)];
     },
-    use: (c, a, _n, to) => swings(c, a, to),
+    use: (c, a, _n, to) => { c.memo(a, "swung", c.s.turn); swings(c, a, to); },
   },
   own: {
-    name: "Follow Through", grip: 4, text: "When a ship breaks in it, the chain holds the next ship to the right at once, and squeezes it.",
+    name: "Follow Through", grip: 4, text: "When its ship breaks, the chain is on the next one at once, and squeezes it.",
     on: {
       anyBroke: (c, a, _n, what) => {
         if (what.kind !== "foe" || what.wreck === null || holdsOf(c, a) !== what.wreck || chainOf(c, a).length === 0) return;
@@ -93,30 +99,31 @@ export const trapeze = part({
       },
     },
   },
-  metal: { name: "Slingshot", grip: 4, text: "What the chain held is thrown at the ship it swings over to, a ship only if it was caught." },
+  metal: { name: "Slingshot", grip: 4, text: "What the chain held is thrown at that ship. If it was a ship, it has to be caught for that." },
 });
 
 export const armInArm = part({
   id: "armInArm", name: "Arm in Arm", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { less: 2 },
-  text: "Every blow is {less} smaller for each hand in its chain.",
+  text: "Every blow of every ship is {less} smaller for each hand in its chain.",
   job: "a chain that keeps blows off you",
   on: { softens: (c, a, n, x) => Math.max(0, x - n.less * chainOf(c, a).length) },
   own: { name: "Linked Elbows", grip: 4, text: "What is taken off a blow hurts the ship that struck.", on: { softened: (c, a, _n, less, _rib, by) => { const f = c.foe(by); if (f && chainOf(c, a).length > 0) c.hurt(f, less, a); } } },
-  metal: { name: "Iron Links", grip: 4, n: { less: 3 }, text: "Instead: Every blow is {less} smaller for each hand in its chain." },
+  metal: { name: "Iron Links", grip: 4, n: { less: 3 }, text: "Instead: Every blow of every ship is {less} smaller for each hand in its chain." },
 });
 
 /** What it strikes with now. */
-const crack = (c: C, a: Hand, x: number): number => x * gripOf(c, chainOf(c, a), has(a, "crackTheWhip", "own") ? (i) => i + 1 : undefined);
+const crack = (c: C, a: Hand, n: { readonly x: number; readonly next: number }): number => n.x * gripOf(c, chainOf(c, a), has(a, "crackTheWhip", "own") ? (i) => 1 + (n.next - 1) * i : undefined);
 export const crackTheWhip = part({
-  id: "crackTheWhip", name: "Crack the Whip", family: "grown", rarity: "rare", looks: "spine", grip: 3, places: 1, n: { x: 2 },
+  id: "crackTheWhip", name: "Crack the Whip", family: "grown", rarity: "rare", looks: "spine", grip: 3, places: 1, n: { x: 2, next: 2 },
   text: "Once a turn, flings the last hand of its chain at a ship: that hurts it by {x:times} the grip of the whole chain, and the hand then holds it.",
   job: "the whole chain as one blow, each turn",
-  now: { text: "{sum} now.", n: (c, a, n) => ({ sum: crack(c, a, n.x) }) },
+  now: { text: "{sum} now.", n: (c, a, n) => ({ sum: crack(c, a, n) }) },
   on: {
     usesNow: () => true,
-    uses: (c, a) => (chainOf(c, a).length === 0 ? [] : c.s.foes.filter((f) => c.inReach(f)).map((f) => f.id)),
+    uses: (c, a) => (spentIt(c, a) || chainOf(c, a).length === 0 ? [] : c.s.foes.filter((f) => c.inReach(f)).map((f) => f.id)),
     use: (c, a, n, to) => {
-      const x = crack(c, a, n.x), last = chainOf(c, a).at(-1), f = c.foe(to);
+      c.memo(a, "swung", c.s.turn);
+      const x = crack(c, a, n), last = chainOf(c, a).at(-1), f = c.foe(to);
       if (last === undefined || f === undefined) return;
       const on = c.held(last).find(isHand);
       if (has(a, "crackTheWhip", "metal")) c.catches(f);
@@ -124,6 +131,6 @@ export const crackTheWhip = part({
       if (on !== undefined && c.foe(to)) c.swap(last, on, to);
     },
   },
-  own: { name: "Long Crack", grip: 4, text: "The grip of each hand counts once more for every hand before it in the chain." },
+  own: { name: "Long Crack", grip: 4, text: "The grip of the hand on the ship counts once, that of the next {next:times}, and so on up the chain." },
   metal: { name: "Stinging End", grip: 4, text: "That ship is caught this turn." },
 });

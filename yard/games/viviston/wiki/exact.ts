@@ -388,7 +388,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The grip this hand has when it grabs, with all it has gained for the fight.",
   },
   graspReflex: {
-    as: "A hand joins when it takes hold of a hand of the chain. This hand itself joining a chain counts too. The new hand comes from your deck, beside all the others, however many there are. Fingers that climb on do not count.",
+    as: "A hand joins when it takes hold of a hand of the chain. This hand itself joining a chain counts too. A hand that has joined takes no place until it lets go. The new hand comes from your deck, beside all the others, however many there are. Fingers that climb on do not count.",
     own: "The chain with the hand that has just joined. It keeps that grip until the fight is over.",
     metal: "Each time a hand joins, for all hands there are in the chain then. If the chain holds no ship, nobody is hurt.",
   },
