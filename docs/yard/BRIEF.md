@@ -6676,3 +6676,34 @@ Of the choices that come out beside a hand in HOLD FAST (5.218):
 
 - One shape for one meaning: in a game where everything one grabs has a ring round it, whatever else is chosen while grabbing has a ring too, drawn by the same hand, its number where a ring's number always stands.
 - Nothing on a page comes and goes, or swings, under a pointer that lies still or trembles as a hand does.
+
+### 5.223 Santa Claude after Christmas (2026-12-27)
+
+> Alright while you are doing that I would like to update the branding? theming? of Santa Claude now that Christmas is over. It should be themed around their holiday promotion [an article on twice the usage and a limit reset over the holidays] "Special Holiday Promotion: available through January 3rd, 4pm PT"
+
+- A holiday game goes on after its holiday when the world gives it a reason: Christmas is over, the promotion isn't. The band stands on the title in his exact words, with the time that is left.
+- Numbers, ids and runs under way stay; what is only true on the one night changes.
+
+### 5.224 Make Them Work! (2026-12-27)
+
+> Also I want another automation style game where you are a revolutionary (formerly permanent underclass). Filled with resentment towards the effortlessly successful, the premise is that you've decided that, since AI means only a few people will have to work, that you should make *them* do it instead. Because they're so good at it. Call it Make Them Work!
+>
+> you have freedom in design but I'm thinking something more pixel art style where you run through various tech cities (four acts this time) You start in a small town, randomly like Madison Wisconsin or Dayton Ohio or something like that, you raid office buildings and luxury apartments. Rarity is "white collar / executive / owner" instead of common/uncommon/rare.
+>
+> also the premise is that you should start the game looking like a schlubby late 20s early 30s loser guy, and by the end you're fully transformed into a cool revolutionary. Technically I want to test out two things:
+> 1) I like Last Train's automation system, where by the end your decks are basically all about setting up for big train turns. I'd like to do something that hits the same niche without being mechanically the same, without the weakness of "you are best off building for one combo and ignoring the others"
+> 2) aesthetically I've wanted to have a game that plays with perception where the player can see themselves change; other games have done this like shroom & gloom but it's still in discreet steps and therefore noticeable. I want to do something where you start as a schlubby loser and turn into something else but the steps are more continuous. Occasionally you get gear from one of your battles & can equip it (head/torso/pants/feet/gloves, but that's more to distract you that your actual body is changing. Maybe something where you see your characters avatar and they idling with a variety of expressions/poses but over time they make the cool ones more and the loser ones less.
+>
+> anyhow, this is going to be a whole new game with a whole new harness tek so once again it is time to split it into workstreams and ramp that claude.
+
+- Of a machine that a deck builds: several different engines have to feed each other. What they make is multiplied, passed on or asked for, never added up, so that no single combination is the answer. A deck of one of them is counted against a deck of two and three.
+- A change that nobody sees while it happens, shown once at the end, first day beside the last.
+- Rarity may say what somebody IS in the game's world.
+
+### 5.225 One cartoon in a serious building (2026-12-27)
+
+Of Everybody Back In:
+
+> I *like* the design of [the Beast] but we don't need the pixarification of everything! It's still the SCP foundation, and I think it's interesting to have the *rest* of the world have a Foundation aesthetic while [the Beast] is off doing his own thing
+
+- One hand for the hero and another for his world can be the joke of a game: the more serious everything round him is, the funnier he is. Then nothing else winks.
