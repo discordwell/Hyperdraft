@@ -31,6 +31,13 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 
 ## The fight: wince
 
+- F52. The won fight has no last picture: the boss stays standing upstairs with FULL over him, nobody sits down, "2 hours of work in the last turn. It is quiet.", and two seconds later the page is another. He is said to work for him now, and one never sees it. It is what the whole fight was for: he comes down and sits, and then the words.
+- F5 and F16 again, desk, the very first day of act 1: with one in the row OVERTIME reads "1 OF YOURS SLEEPS A DA" and runs out of the window at the right, its red −7 hangs out of the button at the left, and Doug's bubble lies on the hair of the first one who signs. (39fa4497e7e)
+- F53. Pointing at the first one upstairs opens the note right on Doug's head, his sign and "+2 H", though it speaks of what Doug's row will do. `data-tip-clear="others"` on him and on whoever sits keeps every note but their own off them.
+- F54. Phone: the note of a person has the kind in its headline, "MORNING PERSON (WHITE COLLAR)": four lines beside WIKI and the cross, 240 px of 390 high, over the number of the list in the bar. The kind belongs in the line under it.
+- F55. Phone: the letters of the days under each person are 8 px high and their upper third is cut off by the plate above. Without them it is still a week.
+- F56. What Doug shrugs off stands alone at the very edge of the picture, "6" with half a pillar through it, far from him and from his heart. It was looked for in the box with the patience.
+- F57. Phone: TESS: HORN is 12 px wider than the black box it sits in, nearly on the first card.
 - F31. Seven cards or more in the hand (Running Shoes, the Angel Investor's gift): no card shows a word of what it does, names are squeezed to different widths, pictures cut to scraps, though 150 to 200 px beside the hand are free. Conference Call+ and 4,000 Unread+ show a strip of 14 px for a picture. Holding one card cuts its neighbours straight off, and the top bar covers the corner of the large one.
 - F33. The Angel Investor is over before his rule comes near: full on day 3 and on day 4, and he wants his hours back from day 7. All three players liked the rule, nobody met it.
 - F32. The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.
@@ -62,6 +69,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 
 ## The fight: not understood
 
+- F58. How many emails there are is seen only while the night runs, at the edge over the shrug, under a letter that flies onto it. By the time one may look it is gone, the note says only "the more there are", and nothing says whether they are still there in the morning.
+- F59. "Whoever has no can left sleeps the next day": the Intern slept, Doug had drunk all of his too and stood there awake. No word says that Doug is another matter.
+- F60. A boss still upstairs ("Boss, last"): his note says "The boss here. Fill this week and you have won", and not when he comes down, and after whom.
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
 - F49. The Twelve Founders' note has three numbers for one thing ("Hands you 5 hours", "28 hours in place of 17"), and "Fill this week and you have won" stands beside "All of them have to be full on the same day".
 - F50. The Twelve Founders were over on their first day: two of 1,100 hours at 5 patience each, 66 of 70 left (Regular, with hints). The first office of act 4 was far harder than the end of the game.
@@ -74,11 +84,16 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 
 - D1. ~~Once many have signed, the staff cards at his neck read as one red rag that ends in a white crumpled lump with a single card on it, "a mop or a wound", large in the mirror. Three or four square cards, fanned, would be read as cards.~~ The module of 21:14. His cards are now the people's own, in the fight too: `looks.signed` holds their ids and no longer a count. (`fight/page.tsx` and `fight/crowd.tsx` were changed for it by the harness, this once; there a mower goes grey by itself now, without a filter.)
 - D2. The Pressed Chinos have the very colour of his hands: in the mirror, and more so in the small pictures, he looks as if he had no trousers on. And they are as creased as his old ones.
-- D3. The last night ("pass"): Tess's face and neck are much darker there than on the bus, on her horn and in the last picture. (The clock on that wall is painted over by us with the hour of the stop.)
+- D3. ~~The last night ("pass"): Tess's face and neck are much darker there than on the bus, on her horn and in the last picture.~~ mended
 
 ## The pages
 
-Nothing open.
+- P9. The Lawn, The Gutters and The Garage, three of the first hand's five, have one picture, a white calendar on grey: they can't be told apart by it and look like placeholders beside people drawn with so much care. Every card gets a small picture of its own, in dots, on the ground of its kind. (In work.)
+- P10. ~~That Doug held signs for a living was said nowhere, and Bryce and Tess came up on the first map without a word of who they are.~~ mended
+- P11. ~~The Dish Gloves were a pink lump.~~ mended, gloves are drawn as gloves
+- P12. ~~The note of a first door covered the other two; the note of a thing to wear said "Take it", and that he has something there where he had nothing.~~ mended
+- P13. ~~UNDO changed its place from page to page: after a card NOBODY lay where it had been, and sent both people away.~~ mended, it is in one corner on every page between two fights
+- P14. ~~The town's own sign stood behind the third card on a phone; the pitch in the elevator was cut in two by the edge of the picture; what was won lay over his clothes in the bar.~~ mended
 
 - P1. ~~The map of act 3 on a desk: the text at the left runs under the mirror and loses its last line when the mirror's button takes two lines.~~ mended
 - P2. ~~Phone, maps of acts 2 and 3: the hour of the middle first door covers the upper half of the lowest one.~~ mended

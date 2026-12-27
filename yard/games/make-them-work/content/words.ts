@@ -75,7 +75,7 @@ export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift. The bed
 /** The map: its name, which way it runs, and the title of the page between two acts. */
 export const WAY = { name: "The calendar", runs: "across", seam: "The night bus" } as const;
 /** What the bus means at a stop. */
-export const BUS = `It is parked outside this fight, and ${PARTNER} fights it beside you.`;
+export const BUS = `${PARTNER} from next door drives it. It is parked outside this fight, and she fights it beside you.`;
 /** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
 /** What somebody posts who has just signed (the first seven are the story's own lines, letter 692). */
 const POSTS = [

@@ -258,7 +258,7 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.box(174, 184, 20, 14, G.near, G.line);
     p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206);
   },
-  pitch: (p, t) => busy(p, "growth", t, 204),
+  pitch: (p, t) => busy(p, "growth", t, 172),
   leaving(p) {
     // The card stands behind the cake, open, with everybody's name in it.
     p.poly([[232, 158], [246, 154], [246, 190], [232, 192]], G.line), p.poly([[233, 159], [245, 155], [245, 189], [233, 191]], G.white);
@@ -310,7 +310,7 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   p.box(155, 0, 42, 15, G.dark, G.line);
   p.text("7-8", 165, 3, G.lit, 2);
   INSIDE[holds]?.(p, t);
-  p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), 138, 197);
+  p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), holds === "pitch" ? 122 : 138, 197);
 }
 /** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
 function closet(p: Pen, at: Scenery): void {

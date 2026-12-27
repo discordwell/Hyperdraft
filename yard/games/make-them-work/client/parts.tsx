@@ -26,6 +26,8 @@ import { Board, Place } from "./figure/index.tsx";
 import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
+/** Where UNDO stands on every page between two fights: whoever goes for it as the page turns under the finger finds nothing else there (a player by hand, 2026-12-27). */
+export const CORNER = { desk: { right: 20, bottom: 20 }, phone: { right: 10, bottom: 8 } } as const;
 /** How high the bar over every page of a run is: as high as a finger is wide on a phone. */
 export const barOf = (phone: boolean): number => (phone ? 48 : 36);
 export const key = (k: string): ActionKey => k as ActionKey;
@@ -93,7 +95,8 @@ export function Bar(props: Props) {
         <>
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && !phone && <Changed n={changed.health} phone={phone} />}</span>
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && (phone ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8, zIndex: 30, display: "flex", gap: 6 }}><Changed n={changed.health} phone /><Changed n={changed.gold} money phone /></span> : <Changed n={changed.gold} money phone={phone} />)}</span>
-          {[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
+          {/* On a phone what has changed takes the place of his clothes for as long as it stands. */}
+          <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}</span>
         </>
       }
     />
@@ -135,7 +138,7 @@ export function Page(props: Props & Before & { readonly region: string; readonly
       <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: under, bottom: foot, alignItems: "center", justifyContent: "center" }}>
         <Fitted room={h - under - foot - (phone ? 12 : 32)} gap={phone ? 10 : 24}>{props.children}</Fitted>
       </div>
-      {props.bare !== true && <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />}
+      {props.bare !== true && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}
     </>
   );
 }

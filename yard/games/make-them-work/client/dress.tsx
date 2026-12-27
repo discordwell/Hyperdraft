@@ -13,7 +13,7 @@ import { SLOT_NAMES, words } from "../content/words.ts";
 import { useCarry } from "./carry.ts";
 import { Hanging, Him, Shown } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
-import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "./parts.tsx";
+import { Bar, Behind, CORNER, GoOn, PLATE, barOf, key, looksOf } from "./parts.tsx";
 
 export function DressPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone";
@@ -67,7 +67,7 @@ export function DressPage(props: Props) {
           </div>
         ))}
       </div>
-      <div className="row" style={{ position: "absolute", right: phone ? 10 : 40, bottom: phone ? 8 : 28, gap: 12, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at="done" word="GO ON" /></div>
+      <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 12, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="GO ON" /><UndoButton /></div>
       {held !== null && <div aria-hidden="true" style={{ position: "absolute", left: held.x - 45, top: held.y - 45, pointerEvents: "none", zIndex: 50, display: held.over ? "none" : undefined }}><Hanging id={held.id} h={90} /></div>}
     </div>
   );

@@ -119,6 +119,8 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
           <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
+      {/* The ways out of here are chosen between, so the note of one stands clear of the others. */}
+      {map.stops.filter((s) => next.has(s.id)).map((s) => (([x, y]) => <span key={s.id} aria-hidden="true" data-tip-clear="others" style={{ position: "absolute", left: x - size * 0.6, top: y - size * 0.6, width: size * 1.2, height: size * 1.2 + (phone ? 20 : 46), pointerEvents: "none" }} />)(laid.at(s.id)))}
       {map.stops.filter((s) => props.signs(s.id).bus).map((s) => (([x, y]) => <Bus key={s.id} x={x + size / 2 + 2} y={y - 19} size={phone ? 20 : 32} dim={s.been === "passed"} />)(laid.at(s.id)))}
       {here !== null && <Him {...props.him} sign={false} h={him} dot={phone ? 1 : 1.5} style={{ position: "absolute", left: Math.max(0, here[0] - size / 2 - him * 0.52), top: here[1] + size / 2 - him, pointerEvents: "none" }} />}
     </div>

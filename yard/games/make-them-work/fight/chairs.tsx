@@ -16,7 +16,7 @@ import { canCome } from "./door.ts";
 import { useQuiet } from "../client/carry.ts";
 import { Face, Him } from "../client/figure/index.tsx";
 import type { Props } from "../client/parts.tsx";
-import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
+import { Bar, Behind, CORNER, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
 import { CHAIRS } from "./along.ts";
 import { Bits } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
@@ -94,7 +94,7 @@ export function ChairsPage(props: Props) {
         </div>
         <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${OWNER_STAYS}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
       </div>
-      <div className="row" style={{ position: "absolute", right: phone ? 8 : 40, bottom: phone ? 6 : 28, gap: 10, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></div>
+      <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /><UndoButton /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
     </div>
   );

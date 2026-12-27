@@ -17,7 +17,7 @@ import type { PlaceName, Scenery, Today } from "./places.ts";
 import { PLACE, paintBed, paintBoard, paintElevator, paintPlace } from "./places.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
-import { wornOn } from "./worn.js";
+import { gloves, wornOn } from "./worn.js";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
@@ -158,7 +158,7 @@ const crisp = `xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"`;
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
   return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {
-    const { w: all, h, data } = piece(id, { zoom: 1 });
+    const { w: all, h, data } = gloves(id) ?? piece(id, { zoom: 1 });
     // Two of a pair are drawn as far apart as his hands are; on the hook they hang side by side.
     const full = (x: number): boolean => Array.from({ length: h }, (_, y) => data[(y * all + x) * 4 + 3]!).some((a) => a >= 128);
     const columns = Array.from({ length: all }, (_, x) => x).filter((x) => [x, x - 1, x - 2].some((c) => c >= 0 && full(c))), w = columns.length, side = Math.max(w, h) + 4;

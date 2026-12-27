@@ -21,7 +21,7 @@ import { words } from "./words.ts";
  * story, 2026-12-27 (letter 699): on his fridge hangs a yellowed list, THIS WEEKEND; he takes it along on the first
  * morning, and that list is the deck.
  */
-export const OPENING = ["Saturday, seven in the morning. The machines do nearly everything now, and only a few people still have to work. One of them is mowing already.", "If only a few people have to work, make it them. They are so good at it."];
+export const OPENING = ["Saturday, seven in the morning. Until yesterday, Doug was paid to hold that sign. The machines do nearly everything now, and only a few people still have to work. One of them, Bryce next door, is mowing already.", "If only a few people have to work, make it them. They are so good at it."];
 export const FRIDGE = ["A list hung on his fridge: THIS WEEKEND. It has gone yellow.", "None of it is done. He takes it along: somebody out there will do it for him."];
 
 /**

@@ -100,7 +100,7 @@ export function paintKitchen(canvas: HTMLCanvasElement, t: number, w: number, h:
   const p = sheet(canvas, w, h, KITCHEN), gone = Math.max(0, t - HANGS), end = (WAY.to - WAY.from) / WAY.pace, walks = gone > 0 && gone < end;
   const x = WAY.from + Math.min(gone, end) * WAY.pace, pose = walks ? { pose: "walk", t: gone } : { pose: "stand", t };
   kitchen(p, gone === 0);
-  p.put(person("doug", { ...pose, day: 0, grey: 1, zoom: 1.2, slippers: true }), x, WAY.floor);
+  p.put(person("doug", { ...pose, day: 0, zoom: 1.2, slippers: true }), x, WAY.floor);
   if (gone > 0) (p.box(x + 15, WAY.floor - 68, 10, 13, LIST.paper, LINE), [0, 1, 2].forEach((i) => p.rect(x + 17, WAY.floor - 65 + i * 3, 6, 1, LIST.ink)));
 }
 
