@@ -636,7 +636,9 @@ export class Stage {
     let comes_: string | null = null; const was = this.shown;
     this.shown = s; for (const m of s.legal) { const who = /^grab:\w+:q(\w+)$/.exec(m)?.[1]; if (who !== undefined) knowsFace(who); }
     if (was?.see !== s.see) this.shifted = this.now;
-    if (was !== null && was.see !== s.see) { this.refusal = null; if (this.first_ !== null) { this.first_ = null; this.playing = null; } }
+    if (was !== null && was.see !== s.see) this.refusal = null;
+    // The first act of hers ends what the city does before it, as a press on the board does. While an act plays the page still has the board before it, and by that alone the opening went on in place of the whole turn (2026-12-27).
+    if (was !== null && this.first_ !== null && (was.see !== s.see || (s.played !== null && s.played.n > this.played))) { if (this.playing !== null) this.settle(was); this.first_ = null; }
     this.outlook = null;
     // The rules name one cubicle for what a hand can stow; here it is brought to whichever is free (asked for so, 2026-12-23).
     this.stowing = new Set([...s.legal].some((k) => k.startsWith("stow:")) ? (this.o.rules.stows?.(s.see) ?? []) : []); this.moves = [...new Set([...s.legal, ...this.stowing])].flatMap((k) => moveOf(k) ?? []);
