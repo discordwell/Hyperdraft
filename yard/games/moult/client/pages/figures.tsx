@@ -13,15 +13,17 @@ import { usePace } from "./goes.tsx";
 import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
 
 /** `tall`: against her height. `wide`: against its own height; a person's is a guess, their picture says it as it comes. */
-export type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number; /** Not painted yet: its bare drawing, which stands on vellum and never on a field. */ readonly drawn: boolean; /** One that is painted, as the pen has it: so it stands beside one that is not. */ readonly pen?: string };
+export type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number; /** Not painted yet: its bare drawing, which stands on vellum and never on a field. */ readonly drawn: boolean; /** What the stage has on pins over it, limbs mostly, each on a sheet as large as its own. */ readonly over?: readonly string[]; /** One that is painted, as the pen has it: so it stands beside one that is not. */ readonly pen?: string };
 
 /** A figure of the fight by its art key, or nothing where it is not painted. */
 export function painted(of: string, key: string): readonly Stands[] {
   // The stage has her great arm apart from her, on its pin; a page has her whole.
   if (key === "hero/idle" && PLATES[HER] !== undefined) return [{ of, url: PLATES[HER]!, tall: 1, wide: SHAPES[HER]!, drawn: false, pen: PLATES[`${HER}-pen`]! }];
   const pic = PICTURES[key];
-  return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h, drawn: !(key in LEAVES) }];
+  return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h, drawn: !(key in LEAVES), ...(pic.arm === undefined ? {} : { over: pic.arm.map((a) => a.url) }) }];
 }
+/** All it is drawn with, the lowest first: without the rest the Trap-jaw has no jaws, and the Victualler is an empty pot. */
+export const sheetsOf = (of: Pick<Stands, "url" | "over">): readonly string[] => [of.url, ...(of.over ?? [])];
 const HER = "page/her";
 /** How far down her picture her belt is, in percent. */
 const BELT = 46;
