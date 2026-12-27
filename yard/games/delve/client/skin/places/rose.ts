@@ -4,7 +4,7 @@
 import { INK as I, tone } from "../../skin.tsx";
 import type { Raster } from "../voxels.ts";
 
-export const ROSE = { wall: tone(I.rose, -2), frame: I.paper, roof: I.wine, door: I.pine, dark: I.coal, beam: I.oak, /** The light behind the round window of the one that walks (walker.ts). It lights nothing else, or his face in it is lost. */ pane: tone(I.lamp, -1) } as const;
+export const ROSE = { wall: tone(I.rose, -2), frame: I.paper, roof: I.wine, door: I.pine, dark: I.coal, beam: I.oak, /** The round window's ring, and its glass with no light behind it. */ ring: I.oak, glass: I.slate, /** The light behind the round window of the one that walks (walker.ts). It lights nothing else, or his face in it is lost. */ pane: tone(I.lamp, -1) } as const;
 
 /** How wide its front is, how high its walls are, how much higher its ridge, and how deep it is, in cells. */
 export const HOUSE = { w: 48, wall: 22, gable: 22, d: 26 } as const;
@@ -24,10 +24,10 @@ export function leaning(r: Raster, [px, py]: readonly [number, number], degrees:
   } };
 }
 
-/** The round window, its lowest left corner at `x`, `y`: a white ring, and what is behind the glass. No bars cross it: in cells
- * this large they made dark hooks on a white disc on red, which a fresh reader took at a glance for a Nazi flag (2026-12-27). */
-export function round(r: Boxes, [x, y, z]: At, light = 0, pane: string = ROSE.dark, glows = 0) {
-  for (const [a, b, w, h] of [[3, 0, 5, 11], [1, 1, 9, 9], [0, 3, 11, 5]] as const) r.box(x+a, y+b, z, w, h, 2, ROSE.frame, "bed", light, 1);
+/** The round window, its lowest left corner at `x`, `y`: a ring of oak, and what is behind the glass. The ring is not white and no bars cross
+ * it: with something dark in a white disc on red, a fresh reader took it at a glance for a Nazi flag (2026-12-27). */
+export function round(r: Boxes, [x, y, z]: At, light = 0, pane: string = ROSE.glass, glows = 0) {
+  for (const [a, b, w, h] of [[3, 0, 5, 11], [1, 1, 9, 9], [0, 3, 11, 5]] as const) r.box(x+a, y+b, z, w, h, 2, ROSE.ring, "bed", light, 1);
   for (const [a, b, w, h] of [[4, 2, 3, 7], [3, 3, 5, 5], [2, 4, 7, 3]] as const) r.box(x+a, y+b, z-.5, w, h, 1, pane, "glass", glows);
 }
 
