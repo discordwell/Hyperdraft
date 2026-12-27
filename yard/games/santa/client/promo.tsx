@@ -44,15 +44,15 @@ export function Strip(props: { readonly style?: CSSProperties }) {
 /** The strip in the run's bar, as wide as what stands there leaves it. */
 export const BarStrip = () => <span className="promo-room"><Strip /></span>;
 
-/** The board he wears on the title's picture (painted `cover`, 1586 by 992), in its pixels: what is free of it under the straps. */
-export const BOARD = { x: 966, y: 394, w: 304, h: 396 } as const;
+/** The board he wears on the title's picture (painted `cover`, 1586 by 992), in its pixels: what is free of it under the straps and his beard. */
+export const BOARD = { x: 966, y: 424, w: 304, h: 370 } as const;
 const px = (n: number): string => `calc(var(--k) * ${n.toFixed(1)})`;
 
 /** What stands on that board. `--k` is as large as one of the picture's pixels is on the page; `h`: as much of the board as the page shows, in them. */
 export function Board({ x = BOARD.x, y = BOARD.y, h = BOARD.h }: { readonly x?: number; readonly y?: number; readonly h?: number }) {
   const left = useOffer(), over = left === 0, high = Math.min(h, BOARD.h), f = Math.min(1.16, high / 286);
   return (
-    <div data-region="promotion" style={{ position: "absolute", left: px(x), top: px(y), width: px(BOARD.w), height: px(high), boxSizing: "border-box", padding: `0 ${px(8)}`, background: "#fcf9f4", display: "flex", flexDirection: "column", justifyContent: "space-evenly", color: "var(--ink)", textAlign: "center", fontFamily: "var(--font-body)", lineHeight: 1.12 }}>
+    <div data-region="promotion" style={{ position: "absolute", left: px(x), top: px(y), width: px(BOARD.w), height: px(high), boxSizing: "border-box", padding: `0 ${px(8)}`, background: "#fffefe", display: "flex", flexDirection: "column", justifyContent: "space-evenly", color: "var(--ink)", textAlign: "center", fontFamily: "var(--font-body)", lineHeight: 1.12 }}>
       <p style={{ margin: 0, textWrap: "balance" }}>
         <span style={{ display: "block", fontFamily: "var(--font-display)", fontWeight: 800, fontSize: px(52 * f), lineHeight: 0.92 }}>{PROMOTION[0]}</span>{" "}
         <span style={{ display: "block", fontSize: px(27 * f), fontWeight: 700, marginTop: px(7 * f), textWrap: "balance" }}>{PROMOTION[1]}</span>
