@@ -17,6 +17,7 @@ import { keeps } from "./pays.ts";
 import { againIn } from "./foes/appeal.ts";
 import { lies, mayShow, sure } from "./parts/found.ts";
 import { PEOPLE } from "./people.ts";
+import { NOT_YET } from "./people-2.ts";
 import { SALVAGE } from "./salvage.ts";
 import { SIGNALS } from "./signals.ts";
 import { TRADERS } from "./traders.ts";
@@ -31,8 +32,11 @@ export const tongue = makeTongue<Hands>(lexicon);
 const inFights = (of: Readonly<Record<string, Person | Arm>>): Record<string, Rule<any>> =>
   Object.fromEntries(Object.entries(of).flatMap(([id, x]) => (x.fight && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
 
+/** Everybody whom a run may meet. */
+const people: Readonly<Record<string, Person>> = Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => !NOT_YET.includes(id)));
+
 export const book: Book = {
-  tongue, mayShow, lies, sure, keeps, cards: CARDS, people: PEOPLE, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, starts: STARTS, numbers: NUMBERS,
+  tongue, mayShow, lies, sure, keeps, cards: CARDS, people, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, starts: STARTS, numbers: NUMBERS,
   door: door({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, again: againIn, name: tongue.name }),
 };
 

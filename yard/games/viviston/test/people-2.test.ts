@@ -6,6 +6,10 @@ import type { State } from "../fight/types.ts";
 import { book } from "../content/index.ts";
 import { prisoner } from "../rules/stock.ts";
 import { quick } from "./quick.ts";
+import { HEADS } from "../client/heads.ts";
+import { FACES, shotOf } from "../look/people.ts";
+import LINES from "../story/comic/lines.json" with { type: "json" };
+import OF_PEOPLE from "../story/comic/people-lines.json" with { type: "json" };
 
 const deck = Array.from({ length: 12 }, () => "palm:3"), POST = { hull: 60, pull: 99 };
 const grips = (s: State): string => s.arms.map((a) => `${a.id}:${a.on ?? "-"}:${a.grip}`).join(" ");
@@ -86,4 +90,9 @@ test("a chain on a ship goes on growing: its hands are not in her row", () => {
   let s = chain(["oksana"], 5);
   for (let turn = 0; turn < 4; turn++) { s = end(s); let top = s.arms.find((a) => a.on !== null && ask(s).holders(a.id).length === 0)!.id; for (const a of s.arms.filter((q) => q.on === null)) { s = press(s, `grab:${a.id}:${top}`); top = a.id; } }
   expect([s.arms.filter((a) => a.on !== null).length, ask(s).taken()]).toEqual([17, 1]);
+});
+// "Nobody ever meets a letter in a ring" (the lead, 2026-12-27).
+test("whoever a run may meet has a painting, a small face, a figure for the comic and words there", () => {
+  const spoken = new Set([...LINES, ...OF_PEOPLE].map((x) => x.key)), lacks = Object.keys(book.people).filter((id) => shotOf(id) === null || FACES[id] === undefined || HEADS[id] === undefined || !spoken.has(id));
+  expect(lacks).toEqual([]);
 });
