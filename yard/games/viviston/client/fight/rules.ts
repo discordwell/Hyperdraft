@@ -66,6 +66,12 @@ const PARTS_OF: Readonly<Record<string, (foe: Foe, says: string, caught: boolean
 };
 /** In the turn one of the row breaks nothing hurts the others on Hard: the sign of a limit, with 0, until the turn ends (asked for so, 2026-12-25). No other ship keeps `gone`. */
 const spared = (f: Fight, foe: Foe): readonly Sign[] => (foe.memo?.["gone"] === f.turn ? [{ icon: "limits", n: 0, says: "Can't be hurt this turn: one of the row broke." }] : []);
+/** At Appeal, by how much it makes each of their blows larger as things lie: nothing at it said that a hand there takes something off, and its text alone was read once and forgotten (asked for so by the lead, 2026-12-27). */
+const hardens = (f: Fight, foe: Foe): readonly Sign[] => {
+  if (foe.kind !== "appeal" || ask(f).caught(foe.id)) return [];
+  const n = Math.max(0, ask(f).pull(foe.id) - ask(f).gripOn(foe.id));
+  return [{ icon: "edge", n: `+${n}`, says: `Each ship it sends hits ${n} harder. A hand on it takes its grip off that at once.` }];
+};
 /** What stands at an icon where the act itself has no number for it, or its own words leave out what then happens. The number is what comes of it as things lie. */
 const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => Partial<Sign>>> = {
   snip: () => ({ says: "Cuts the strongest hand that's holding: it lets go, and is no use next turn." }),
@@ -426,14 +432,14 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...spared(f, foe)], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...spared(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
       if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;
       if (icon === undefined) { words.push(text); continue; }
       const of = (a as { readonly of?: string }).of, twin = icons.findIndex((q) => q.icon === icon && q.of === of), it: Sign = { icon, says: text, ...(a.n === undefined ? {} : { n: a.n }), ...(of === undefined ? {} : { of }), ...TOLD[a.t]?.(f, foe, a, end) }, { says } = it;
       // The same thing done twice is one icon and how often.
-      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: (q.n ?? 1) + (it.n ?? 1) }; continue; }
+      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: Number(q.n ?? 1) + Number(it.n ?? 1) }; continue; }
       icons.push(it);
       if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
     }
