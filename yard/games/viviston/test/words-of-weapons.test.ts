@@ -78,6 +78,12 @@ describe("What six weapons lacked", () => {
     const pulls = (on: Record<string, string>): readonly number[] => { const s = board({ hand: ["convoyLine", "convoyLine"], foes: [{ ...idle, pull: 9 }, { ...idle, pull: 30 }], on }); return s.foes.map((f) => new Fight(K, s).pullOf(f)); };
     expect([pulls({}), pulls({ a0: "f1" }), pulls({ a0: "f2" }), pulls({ a0: "f1", a1: "f2" })]).toEqual([[9, 30], [5, 5], [9, 15], [5, 5]]);
   });
+  test("Standing Limit: what it did stays when it lets go, for the ship it held as well, and no ship is halved twice", () => {
+    let s = board({ hand: ["convoyLine+own"], deck: ["palm", "palm"], foes: [{ ...idle, pull: 9 }, { ...idle, pull: 30 }], on: { a0: "f1" } }); const pulls = (): readonly number[] => s.foes.map((f) => new Fight(K, s).pullOf(f));
+    s = end(end(s)); expect(pulls()).toEqual([5, 5]);
+    s = end(s); expect(pulls()).toEqual([5, 5]);
+    s = press(s, "drop:a0"); expect(pulls()).toEqual([5, 5]);
+  });
   test("Reprisal answers a blow on whatever stands in front of a bay, held or not, and none that goes through to a wound", () => {
     const struck = (rib: number): number => 200 - end(board({ hand: ["dinnerGong", "palm:4", "palm"], things: [{ kind: "crate", n: 7, in: "a2", rib }], foes: [idle, { kind: "post", hull: 200, pull: 99, acts: [{ t: "shot", n: 2, rib: 0 }] }], on: { a1: "f1" } })).foes[0]!.hull;
     expect([struck(1), struck(0)]).toEqual([4, 8]);

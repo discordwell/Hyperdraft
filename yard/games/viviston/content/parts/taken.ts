@@ -701,7 +701,8 @@ export const convoyLine = part({
   text: "The ship it holds takes half the grip to catch, and no other ship takes more than that.",
   job: "keep the small one, and take the large ones with a hand each",
   on: {
-    pull: (_c, a, _n, p, f) => (p < NEVER && f.id === a.on ? Math.ceil(p / 2) : p),
+    // One that has the half for good is not halved again.
+    pull: (_c, a, _n, p, f) => (p < NEVER && f.id === a.on && f.memo["halved"] !== 1 ? Math.ceil(p / 2) : p),
     pullMost: (c, a, _n, f) => {
       if (a.on === null || f.id === a.on || towed.has(a.on)) return NEVER;
       const outer = !towed.has(f.id);
@@ -714,6 +715,8 @@ export const convoyLine = part({
     on: {
       night: (c, a) => {
         const most = a.turns >= 1 ? limit(c, a) : null;
+        const held = c.foe(a.on);
+        if (most !== null && held && held.memo["halved"] !== 1) { const less = Math.floor(held.pull / 2); c.memo(held, "halved", 1); c.memo(held, "towed", Number(held.memo["towed"] ?? 0) + less); c.pull(held, -less); }
         if (most !== null) for (const f of c.s.foes) if (f.id !== a.on && f.pull > most && f.pull < NEVER) { c.memo(f, "towed", Number(f.memo["towed"] ?? 0) + f.pull - most); c.pull(f, most - f.pull); }
       },
     },

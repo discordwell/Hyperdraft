@@ -34,7 +34,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   deadAhead: { as: ["The ram is no squeeze: what makes a squeeze smaller or larger does not touch it."], metal: ["For the turns in a row it goes by this hand alone."] },
   falseRib: { as: ["Only one Swing Gate can lie on a bay."], own: ["Beside another Swing Gate it leaves that one its bay."] },
   pileUp: { own: ["Two such hands do it once for each throw."], metal: ["Two of them still make it one turn more, not two."] },
-  convoyLine: { as: ["With two of them, the ship that is easier to catch counts. Two on the same ship leave it a quarter."], own: ["The ship it holds takes what it always did, once this hand lets go."] },
+  convoyLine: { as: ["With two of them, the ship that is easier to catch counts. Two on the same ship leave it a quarter."], own: ["The ship it held keeps its half, too."] },
   burningGlass: { as: ["It is the city that hurts the ship, and no squeeze of this hand."], metal: ["A second City Mirror calls for itself, and finds three lights fewer."] },
   readingLamp: { as: ["A missile that is on its way already keeps to its bay. A ship that goes off does so where it is held."], own: ["It goes out when any Lure Magnet takes hold of something."], metal: ["For a missile, as it is let go, not as it lands."] },
   dogLead: { as: ["Its own blow has struck nothing as it passes: parts that answer a blow do nothing."], own: ["Its own blows pass at the bays on both sides, too."], metal: ["Anything that takes hull off that ship and is no squeeze: a blow, a missile, a throw, a hit, the words of another part. A hit by a hand that holds it, too."] },
