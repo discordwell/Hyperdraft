@@ -247,3 +247,12 @@ test.each(phones)("over another hand three areas come out: take over, hold the s
   // Elsewhere they are gone, and pulled quickly past a hand none come.
   hovers("a0"); stage.move({ x: phone ? 700 : 1500, y: phone ? 60 : 140 }); draw(2); expect(stage.pop).toBeNull(); stage.cancel(); const a = spot(stage.p("a0")), b = spot(stage.p("a3")); goes(stage, spot(stage.p("a4")), { x: a.x - 60, y: a.y }); for (const u of [0, 0.35, 0.7, 1]) { stage.move({ x: a.x + u * (b.x + 90 - a.x), y: a.y + u * (b.y - a.y) }); draw(1); expect(stage.pop).toBeNull(); } stage.dispose();
 });
+
+// The owner, 2026-12-27: "Maybe some hotkeys + if you hover over something?" Point where, press who.
+test("a number sends that hand where the pointer is, with what it holds, and takes it up where the pointer is on nothing; E brings in what it is on", async () => {
+  const s = board({ hand: ["palm", "sling", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }, "bumboat"], things: [{ kind: "wreck", in: "a3" }, { kind: "wreck", of: "boom" }], on: { a0: "f1" }, wounds: { 2: 6 }, crates: 4, turn: 3 }), { stage, done, shows } = await page(s, {}), [held, loose] = s.things.filter((q) => q.kind === "wreck").map((q) => q.id) as [string, string]; draw(20);
+  const sent = (at: { readonly x: number; readonly y: number }, does: () => void): string => { stage.move(spot(at)); draw(); does(); const did = done.splice(0).join() || (stage.grab === null ? "nothing" : `up ${stage.grab.by}`); stage.cancel(); shows(s); draw(4); return did; }, her = { x: stage.frontOf(4).x, y: stage.p("w2").y + 40 };
+  expect([sent(stage.p("f2"), () => stage.point(2)), sent(stage.p("f2"), () => stage.point(4)), sent(stage.p("f2"), () => stage.point(1)), sent(stage.frontOf(1), () => stage.point(4)), sent(stage.p("w2"), () => stage.point(3)), sent(her, () => stage.point(4)).replace(/\d+$/, "n")]).toEqual(["grab:a1:f2", `throw:${held}:f2`, "move:a0:f2", `put:${held}:1`, "grab:a2:w2", `stow:${held}:n`]);
+  expect([sent({ x: 1640, y: 140 }, () => stage.point(2)), sent({ x: 200, y: 800 }, () => stage.point(3)), sent(stage.p("f1"), () => stage.point(1))]).toEqual(["up a1", "up a2", "up a0"]);
+  expect(sent(stage.p(held), () => stage.bringsIn())).toMatch(new RegExp(`^stow:${held}:`)); expect(sent(stage.p(loose), () => stage.bringsIn())).toMatch(new RegExp(`^grab:a\\d:${loose}$`)); expect(sent(stage.p("f2"), () => stage.bringsIn())).toBe("nothing"); stage.dispose();
+});

@@ -2296,7 +2296,7 @@ export class Stage {
   bringsIn(): boolean {
     const v = this.view as Fight, id = this.busy || this.grab !== null ? null : this.under(this.mouse), q = thingOf(v, id) ?? thingOf(v, handOf(v, id)?.on); if (q === undefined || q.home !== null || !FIELDS || !this.trial) return false;
     learnt(BY_KEYS); if (!this.goesUp(q.id)) { const no = this.refuses(q.id, q.id); if (no !== null && no.text !== "") { this.refusedAt = this.now; this.refusal = { what: "", at: q.id, ...no }; } return true; }
-    const at = this.mouse, into = this.woundAt(2); this.take(q.id, false, true); this.mouse = { x: at.x, y: into.y }; this.release(); this.mouse = this.rested = at; return true;
+    const at = this.mouse, into = this.woundAt(2), bays = [0, 1, 2, 3, 4].map((i) => this.frontOf(i).x); this.take(q.id, false, true); this.mouse = { x: Math.max(Math.min(...bays), Math.min(Math.max(...bays), at.x)), y: into.y }; this.release(); this.mouse = this.rested = at; return true;
   }
   /** What this hand would do with the pointer where it is: with what it holds, and only where that can go nowhere by itself, or is a ship that can't go there, itself. `move` null: it is meant there and can't. Null: the pointer is on nothing it could have to do with. */
   private offer(a: Hand): { readonly by: string; readonly move: Move | null } | null {
@@ -4301,15 +4301,15 @@ export class Stage {
   private get showsKeys(): boolean { return known(BY_KEYS) && !this.phone && !this.finger; }
   /** The numbers of her hands as the keys they are, each at its wrist, across from its grip; and beside the pointer, once it rests on something, what each of them would do there. */
   private keycaps(t: CanvasRenderingContext2D, v: Fight): void {
-    if (!FIELDS || !this.trial || !this.showsKeys || this.busy || leads()) return; const z = this.z, px = Math.max(12, 14 * z), cap = (n: number, x: number, y: number): void => { const h = 0.72 * px; t.fillStyle = "#fbf3e2"; t.strokeStyle = "#231f1a"; t.lineWidth = 1.5; t.beginPath(); t.roundRect(x - h, y - h, 2 * h, 2 * h, 0.25 * px); t.fill(); t.stroke(); t.font = font(px); t.fillStyle = "#231f1a"; t.textAlign = "center"; t.textBaseline = "middle"; t.fillText(String(n), x, y + 0.04 * px); };
+    if (!FIELDS || !this.trial || !this.showsKeys || this.busy || leads()) return; const z = this.z, px = Math.max(12, 14 * z), /* light in this file is dark on the page (client/ink/): they are black keys with white numbers */ cap = (n: number, x: number, y: number): void => { const h = 0.72 * px; t.fillStyle = "#fbf3e2"; t.strokeStyle = "#231f1a"; t.lineWidth = 1.5; t.beginPath(); t.roundRect(x - h, y - h, 2 * h, 2 * h, 0.25 * px); t.fill(); t.stroke(); t.font = font(px); t.fillStyle = "#231f1a"; t.textAlign = "center"; t.textBaseline = "middle"; t.fillText(String(n), x, y + 0.04 * px); };
     t.save(); v.arms.slice(0, 9).forEach((a, i) => { if (this.drags(a.id)) return; const p = this.p(a.id), s = this.palm(a.id), at = a.on === null ? { x: p.x + 1.3 * s, y: p.y - 0.9 * s } : (this.arms.plus?.(a.id, 0) ?? null); if (at !== null) cap(i + 1, at.x, at.y); });
     const key = this.grab !== null || this.mouse.x < 0 ? "" : `${Math.round(this.mouse.x / 6)} ${Math.round(this.mouse.y / 6)}`; if (key !== this.rests_.key) this.rests_ = { key, since: this.now };
     if (key !== "" && this.now - this.rests_.since > 0.18) {
       const { rules } = this.o, all = v.arms.slice(0, 9).flatMap((a, i) => { const q = this.offer(a); return q === null || q.move === null ? [] : [{ n: i + 1, m: q.move }]; }), says = this.guesses.says; let asked = 0;
-      const lines = all.flatMap(({ n, m }) => { let text = says.get(m.key); if (text === undefined && asked++ === 0) { const then = tries(rules, this.shown!.see, this.shown!.since, m.key); says.set(m.key, (text = effect(m, this.asIs, then, then.state.over === null ? rules.ends(then.state) : null, rules, { brief: true }) || (WORDS[m.verb]?.({ key: "", on: m.to, move: m }) ?? ""))); } return text === undefined || text === "" ? [] : [{ n, text }]; }).slice(0, 6);
+      const lines = all.flatMap(({ n, m }) => { let text = says.get(m.key); if (text === undefined && asked++ === 0) { const then = tries(rules, this.shown!.see, this.shown!.since, m.key); says.set(m.key, (text = effect(m, this.asIs, then, then.state.over === null ? rules.ends(then.state) : null, rules, {}) || (WORDS[m.verb]?.({ key: "", on: m.to, move: m }) ?? ""))); } return text === undefined || text === "" ? [] : [{ n, text }]; }).slice(0, 6);
       if (lines.length > 0) {
         const size = Math.max(14, 16 * z), row = 1.5 * size; t.font = font(size); const w = Math.max(...lines.map((q) => t.measureText(q.text).width)) + 3.2 * size, h = row * lines.length + 0.6 * size, p = this.beside({ ...this.mouse, r: 34 * z }, w, h, [], null, true);
-        t.fillStyle = "#fbf3e2"; t.strokeStyle = "#231f1a"; t.lineWidth = 1.5; t.beginPath(); t.roundRect(p.x, p.y, w, h, 5); t.fill(); t.stroke(); lines.forEach((q, i) => { const y = p.y + 0.3 * size + (i + 0.5) * row; cap(q.n, p.x + 1.1 * size, y); t.font = font(size); t.textAlign = "left"; t.textBaseline = "middle"; t.fillStyle = "#231f1a"; t.fillText(q.text, p.x + 2.3 * size, y); });
+        t.fillStyle = "rgba(13,23,25,.96)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, 5); t.fill(); t.lineWidth = 1.5; t.strokeStyle = C.chalk; t.stroke(); lines.forEach((q, i) => { const y = p.y + 0.3 * size + (i + 0.5) * row; cap(q.n, p.x + 1.1 * size, y); write(t, q.text, p.x + 2.3 * size, y, size, "#ffffff", "left"); });
       }
     }
     t.restore();
