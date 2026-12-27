@@ -27,7 +27,7 @@ import { useLargest } from "../../../packages/shell/src/ui/largest.ts";
 import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { story } from "../bible/story.ts";
 import type { Best, Left } from "./counted.ts";
-import { heldWords } from "./counted.ts";
+import { heldWords, whoseBlow } from "./counted.ts";
 import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
@@ -52,10 +52,10 @@ const BRASS = "var(--game-brass, var(--hot))";
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
-/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: over her, where she lies across the place from him. */
+/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: between them, where she lies across the place from him. Regression (2026-12-27): they began at the left edge, over her, and over his face where he had come to her all the same. */
 const WORDS: Readonly<Record<Ending | "beside", { readonly from: number; readonly to: number; readonly title: readonly [desk: number, phone: number] }>> = {
   lost: { from: 0.6, to: 0.975, title: [168, 74] },
-  beside: { from: 0.025, to: 0.5, title: [150, 62] },
+  beside: { from: 0.29, to: 0.665, title: [150, 62] },
   won: { from: 0.54, to: 0.975, title: [190, 84] },
   deals: { from: 0.335, to: 0.978, title: [104, 38] },
 };
@@ -174,7 +174,7 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
   useLargest(props.at);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
+    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: phone && props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : props.as === "won" ? 12 : 8) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
       {props.children}
     </div>
   );
@@ -196,7 +196,7 @@ const KEEP = { keep: "KEEP\nTHIS RUN", open: "OPEN\nTHIS RUN", file: "SAVE AS\nA
  * Where the browser has no room, that is said in its place, with the file beside it.
  */
 export function Keeps(props: { readonly box: DesignBox; readonly on: "kerb" | "top" }) {
-  const { w } = props.box.size, at: CSSProperties | undefined = props.on === "kerb" ? undefined : { position: "absolute", left: Math.round(w * WORDS.beside.from), top: 5 };
+  const { w } = props.box.size, at: CSSProperties | undefined = props.on === "kerb" ? undefined : { position: "absolute", left: Math.round(w * 0.025), top: 5 };
   return <div data-region="keeps" data-on={props.on} style={at}><KeepRun labels={KEEP} className="keep" box={{ gap: 12 }} /></div>;
 }
 
@@ -214,6 +214,7 @@ function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; rea
     <>
       {/* What is large is what she did; a run with no landing in it has only its title. */}
       <Title as={props.as} {...(landed ? { px: phone ? 50 : 104 } : {})}>You lost</Title>
+      <BeatYou />
       {said !== null && (
         <div data-loss-act={props.o.run.act}>
           <Captions lines={[said]} words="story" />
@@ -223,6 +224,17 @@ function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; rea
       {props.hindsight !== null ? <p data-region="hindsight" style={P}>{props.hindsight}</p> : props.left !== null && <Close left={props.left} />}
     </>
   );
+}
+
+/**
+ * Whose blow it was, where it was a foe's. Regression (a reader new to it, 2026-12-27): the one name on the page was whom her
+ * biggest landing was on, and he was taken for the man who stands over her. The step that lost the run is gone after a
+ * reload: the runs this browser remembers still say it.
+ */
+function BeatYou() {
+  const store = useStore(), said = store.ended(), at = said?.end?.at, was = at === undefined ? undefined : store.past.last.find((r) => r.at === at);
+  const name = whoseBlow(said?.by?.name ?? was?.by ?? null, said?.by?.foe ?? was?.foe ?? null);
+  return name === null ? null : <p data-region="beat-you" style={P}>{name} beat you.</p>;
 }
 
 /** How close a boss was, on his bar, and the line she still held where that comes near it. */
