@@ -1,0 +1,279 @@
+// What the page is painted with: the game's own blocks, inks and people (games/delve/client/skin), a block of rock 24 cells wide
+// as the game draws its dig sites. build.mjs bundles this into the one file.
+
+import { INK as I, GROUND, METAL, tone } from "../../../games/delve/client/skin.tsx";
+import { onGrid, tallOf } from "../../../games/delve/client/skin/cast.ts";
+import { held, type Item } from "../../../games/delve/client/skin/held.ts";
+import { furnish } from "../../../games/delve/client/skin/cut.ts";
+import { fir, house as drawHouse } from "../../../games/delve/client/skin/land.ts";
+import { MOTIONS, poseAt } from "../../../games/delve/client/skin/motions.ts";
+import { Model, Raster, noise } from "../../../games/delve/client/skin/voxels.ts";
+import { REST, wren, type Body } from "../../../games/delve/client/skin/wren.ts";
+
+export { I, GROUND, METAL, tone, noise };
+/** A block's side in cells, and how far back open ground goes. */
+export const S = 24, DEEP = 12;
+export type Pic = { readonly img: HTMLCanvasElement; /** Where its foot's middle is, in its own cells from the left and the top. */ readonly x: number; readonly y: number };
+
+export function canvasOf(r: Raster): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = r.w;
+  c.height = r.h;
+  const g = c.getContext("2d")!, d = g.createImageData(r.w, r.h);
+  r.pixels.forEach((ink, i) => {
+    if (!ink) return;
+    const n = parseInt(ink.slice(1), 16);
+    d.data.set([n >> 16, (n >> 8) & 255, n & 255, 255], i * 4);
+  });
+  g.putImageData(d, 0, 0);
+  return c;
+}
+const kept = new Map<string, HTMLCanvasElement>();
+const once = (key: string, make: () => Raster): HTMLCanvasElement => { let c = kept.get(key); if (c === undefined) kept.set(key, (c = canvasOf(make()))); return c; };
+
+export type PlaceName = "fell" | "salt" | "hall";
+export const PLACES: readonly PlaceName[] = ["fell", "salt", "hall"];
+
+/** The ink and the grain of each kind of rock in a place, layer by layer: earth is warm and soft, stone pale and cut, slate dark. */
+const EARTH: Record<PlaceName, readonly string[]> = { fell: ["#7A6A4F", "#75654E", "#6C5E50", "#645852", "#5C5254"], salt: ["#5F6B73", "#57666F", "#50606E", "#4A596C", "#455269"], hall: ["#6F5560", "#69505F", "#624A5E", "#5B455C", "#544059"] };
+const STONE: Record<PlaceName, string> = { fell: GROUND.fell.course, salt: GROUND.salt.course, hall: GROUND.hall.course };
+const SLATE: Record<PlaceName, string> = { fell: "#2F5560", salt: "#2A4A72", hall: "#453A60" };
+export type RockName = "earth" | "stone" | "slate";
+export const inkOf = (place: PlaceName, rock: RockName, band: number): string => (rock === "earth" ? EARTH[place][Math.min(4, band)]! : rock === "stone" ? tone(STONE[place], -Math.min(3, band)) : tone(SLATE[place], -Math.min(2, Math.floor(band / 2))));
+
+function block(r: Raster, x: number, y: number, ink: string, rock: RockName, seed: number, light = 0) {
+  if (rock === "earth") {
+    r.box(x, y, 0, S, S, DEEP, ink, "leaf", 1 + light, seed);
+    for (let i = 0; i < 3; i++) { const n = noise(seed, i, 5); if (n % 3) r.box(x + 2 + (n % 17), y + 2 + ((n >> 5) % 17), -1, 3 + (n % 2), 2 + ((n >> 3) % 2), 2, tone(ink, n % 2 ? 3 : -3), "rock", light, n); }
+  } else if (rock === "stone") {
+    // Cut by nobody, but it splits in courses: two lumps over one, or one over two.
+    const flip = seed % 2, cut = 9 + (seed % 5), half = 11 + ((seed >> 3) % 4) - 1;
+    r.box(x, y, 0, S, S, DEEP, ink, "rock", -2 + light, seed);
+    for (const [a, b, w, h] of flip ? [[0, 0, 23, half], [0, half + 1, cut, 22 - half], [cut + 1, half + 1, 22 - cut, 22 - half]] as const : [[0, 0, cut, half], [cut + 1, 0, 22 - cut, half], [0, half + 1, 23, 22 - half]] as const)
+      r.box(x + a, y + b, -1, w, h, 2, ink, "rock", light, seed + a + b);
+    r.fill(x, y + half, S, 1, tone(ink, -6));
+  } else {
+    r.box(x, y, 0, S, S, DEEP, ink, "bed", light, seed);
+    // It lies in thin leaves.
+    for (const h of [5, 11, 18]) r.fill(x, y + h + (seed % 2), S, 1, tone(ink, -4 + light));
+    if (seed % 3 === 0) r.box(x + (seed % 9), y + 6, -1, 12, 5, 2, ink, "bed", 1 + light, seed);
+  }
+}
+
+/** A block of rock from the front. */
+export const rock = (place: PlaceName, kind: RockName, band: number, seed: number): HTMLCanvasElement =>
+  once(`r:${place}:${kind}:${band}:${seed % 6}`, () => {
+    const r = new Raster(S, S), ink = inkOf(place, kind, band), n = seed % 6;
+    block(r, 0, 0, ink, kind, n * 7 + 3);
+    r.fill(0, 0, S, 1, tone(ink, -7));
+    r.fill(S - 1, 0, 1, S, tone(ink, -7));
+    r.fill(0, S - 1, S - 1, 1, tone(ink, 3));
+    return r;
+  });
+
+/** Open ground: the rock behind it, and of the blocks to its left and under it the sides that can be seen. */
+export const open = (place: PlaceName, band: number, left: RockName | null, below: RockName | null, corner: RockName | null, seed: number): HTMLCanvasElement =>
+  once(`o:${place}:${band}:${left}:${below}:${corner}:${seed % 4}`, () => {
+    const r = new Raster(S, S), back = inkOf(place, "slate", band);
+    r.box(-S, -S, DEEP, 3 * S, 3 * S, 3, back, "rock", -5, (seed % 4) + 20);
+    for (const [kind, x, y] of [[corner, -S, -S], [left, -S, 0], [below, 0, -S]] as const) if (kind !== null) r.box(x, y, 0, S, S, DEEP, inkOf(place, kind, band), kind === "earth" ? "leaf" : kind === "stone" ? "rock" : "bed", y < 0 && kind === "earth" ? 2 : 1, seed + x);
+    return r;
+  });
+
+// ---- what lies in the rock ---------------------------------------------------------------------------------------------
+
+type Draws = (r: Raster, place: PlaceName, seed: number) => void;
+const oreInk = (place: PlaceName): string => (place === "fell" ? METAL.bluesilver : place === "salt" ? METAL["lake-iron"] : METAL["roots-metal"]);
+const shard = (r: Raster, x: number, y: number, w: number, h: number, ink: string, seed: number, out = 3) => { r.box(x, y, -out, w, h, out + 1, ink, "glass", 0, seed); r.fill(x + 1, y + h - 1, Math.max(1, w - 2), 1, I.rime); };
+
+function cartBody(r: Raster, place: PlaceName) {
+  for (const x of [4, 15]) r.box(x, 1, -6, 5, 5, 4, I.basalt, "steel", 2, x);
+  r.box(2, 6, -7, 19, 10, 10, I.oak, "grain", 3, 2);
+  for (const y of [6, 14]) r.box(1, y, -8, 21, 2, 11, I.iron, "steel", 0, y);
+  for (const x of [4, 10, 15]) shard(r, x, 15, 5, 4, oreInk(place), x, 5);
+}
+const THINGS: Record<string, Draws> = {
+  ore: (r, place, seed) => {
+    const ink = oreInk(place), sets = [[[4, 5, 6, 7], [12, 11, 7, 6], [14, 3, 5, 5], [5, 15, 5, 4]], [[3, 11, 7, 6], [12, 4, 6, 8], [13, 15, 5, 4], [6, 4, 4, 4]], [[8, 7, 8, 8], [3, 15, 5, 5], [17, 4, 4, 5], [16, 16, 4, 4]]] as const;
+    sets[seed % 3]!.forEach(([x, y, w, h], i) => shard(r, x, y, w, h, ink, seed + i, 2 + (i % 2)));
+  },
+  gold: (r, _p, seed) => {
+    for (const [x, y, w, h] of [[4, 5, 7, 5], [13, 12, 6, 5], [5, 15, 5, 4], [14, 4, 5, 4]] as const) { r.box(x + (seed % 2), y, -2, w, h, 3, I.crown, "steel", 2, seed + x); r.fill(x + (seed % 2) + 1, y + h - 2, 1, 1, I.flame); }
+  },
+  geode: (r, place) => {
+    const ink = oreInk(place);
+    for (const [x, y, w, h] of [[6, 2, 12, 20], [3, 5, 18, 14], [4, 3, 16, 18]] as const) r.box(x, y, -2, w, h, 6, I.granite, "rock", -1, x);
+    // It is cracked already, and one sees what it is full of.
+    for (const [x, y, w, h] of [[7, 9, 10, 6], [9, 7, 7, 10], [6, 11, 12, 3]] as const) r.box(x, y, -3, w, h, 2, I.coal, "rock", -2, y);
+    for (const [x, y, w, h] of [[8, 9, 3, 4], [12, 8, 3, 6], [10, 13, 3, 3], [15, 11, 2, 3]] as const) shard(r, x, y, w, h, ink, x, 4);
+  },
+  moss: (r, _p, seed) => {
+    for (const [x, y, w, h] of [[2, 3, 20, 7], [4, 9, 17, 6], [7, 14, 12, 5]] as const) r.box(x, y, -3, w, h, 5, I.turf, "leaf", 3, seed + x);
+    for (const [x, y] of [[5, 7], [12, 11], [17, 5], [9, 16], [15, 13]] as const) r.box(x, y, -4, 3, 3, 2, I.moss, "leaf", 1, x);
+  },
+  chest: (r) => {
+    r.box(1, 1, -1, 22, 20, 3, I.coal, "rock", 0, 5);
+    r.box(3, 2, -6, 17, 10, 8, I.oak, "grain", 3, 1);
+    r.box(2, 12, -7, 19, 6, 9, I.wood, "grain", 1, 2);
+    for (const a of [4, 16]) r.box(a, 2, -8, 3, 16, 2, I.brass, "steel", 2, a);
+    r.box(9, 9, -9, 5, 6, 3, I.crown, "steel", 3, 4);
+    r.fill(11, 11, 2, 2, I.key);
+  },
+  lamp: (r) => {
+    r.box(2, 1, -1, 20, 21, 3, I.coal, "rock", 0, 3);
+    r.box(6, 2, -5, 11, 2, 7, I.brass, "steel", 1, 1);
+    r.box(7, 4, -4, 9, 10, 6, I.lamp, "glass", -1, 2);
+    for (const x of [6, 15]) r.box(x, 4, -5, 2, 10, 2, I.oak, "grain", 1, x);
+    r.box(6, 14, -5, 11, 2, 7, I.brass, "steel", 1, 3);
+    r.box(9, 16, -3, 5, 3, 3, I.peat, "steel", 1, 4);
+  },
+  anvil: (r) => {
+    r.box(1, 1, -1, 22, 20, 3, I.coal, "rock", 0, 6);
+    r.box(7, 1, -4, 10, 5, 6, I.oak, "grain", 2, 1);
+    r.box(9, 6, -4, 6, 4, 5, I.basalt, "steel", 2, 2);
+    r.box(5, 10, -6, 15, 6, 8, I.iron, "steel", 0, 3);
+    r.box(1, 12, -5, 5, 3, 5, I.iron, "steel", 1, 4);
+  },
+  heap: (r, place, seed) => { for (const [x, y, w, h] of [[2, 1, 7, 6], [10, 1, 8, 7], [16, 2, 6, 5], [6, 6, 7, 6], [12, 8, 6, 5]] as const) shard(r, x, y, w, h, oreInk(place), seed + x, 4); },
+  loose: (r, place, seed) => {
+    const ink = tone(STONE[place], 1);
+    r.box(-S, -S, DEEP, 3 * S, 3 * S, 2, SLATE[place], "rock", -8, 3);
+    r.box(1, 0, -1, 21, 10, DEEP - 2, ink, "rock", -1, seed);
+    r.box(2 + (seed % 3), 11, -2, 12, 9, DEEP - 3, ink, "rock", 1, seed + 1);
+    r.box(15, 11, -1, 7, 8, DEEP - 3, ink, "rock", -2, seed + 2);
+    r.box(7, 20, 0, 9, 3, DEEP - 4, ink, "rock", 0, seed + 3);
+  },
+  spring: (r) => {
+    for (const [x, y, w, h] of [[2, 4, 19, 14], [5, 1, 13, 21]] as const) r.box(x, y, -1, w, h, 3, I.water, "glass", -1, x);
+    for (const [x, y, h] of [[4, 2, 6], [9, 0, 5], [14, 1, 8], [18, 3, 5]] as const) r.box(x, y, -2, 2, h, 2, I.ice, "glass", 1, x);
+  },
+  keg: (r) => {
+    r.box(0, 0, -1, S, S, 3, I.coal, "rock", -1, 6);
+    for (const [x, w] of [[3, 17], [5, 13]] as const) r.box(x, 1, x === 3 ? -5 : -7, w, 17, 9, I.scarf, "grain", x === 3 ? -1 : 1, x);
+    for (const y of [3, 13]) r.box(2, y, -8, 19, 3, 3, I.key, "steel", 0, y);
+    // Its fuse.
+    r.box(11, 18, -4, 2, 3, 2, I.ash, "weave", 2, 1);
+    r.box(13, 20, -4, 4, 2, 2, I.ash, "weave", 2, 2);
+    for (const [x, y] of [[9, 8], [11, 10], [13, 8], [11, 6]] as const) r.box(x, y, -8, 2, 2, 2, I.flame, "steel", 1, x);
+  },
+  cart: (r, place) => { r.box(0, 0, -1, S, S, 3, I.coal, "rock", -1, 6); cartBody(r, place); },
+  rail: (r) => {
+    for (const x of [2, 10, 18]) r.box(x, 1, -2, 4, 2, 4, I.oak, "grain", 2, x);
+    r.box(0, 3, -3, S, 2, 3, I.iron, "steel", 0, 1);
+  },
+};
+/** A thing by itself, to lay over the block it is in. */
+export const thing = (name: string, place: PlaceName, seed: number): HTMLCanvasElement => once(`t:${name}:${place}:${seed % 3}`, () => { const r = new Raster(S, S); THINGS[name]!(r, place, seed % 3); return r; });
+
+/** One lump of ore, as it goes to the cart. */
+export const bit = (place: PlaceName): HTMLCanvasElement => once(`b:${place}`, () => { const r = new Raster(12, 12); r.box(1, 1, 0, 8, 7, 5, oreInk(place), "glass", 0, 1); r.fill(2, 7, 6, 1, I.rime); return r; });
+/** Cracks in a block that has had one blow of two. */
+const line = (x0: number, y0: number, x1: number, y1: number) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); return Array.from({ length: n + 1 }, (_, i) => [Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)] as const); };
+export const cracks = (n: number, seed: number): HTMLCanvasElement => once(`c:${n}:${seed % 2}`, () => {
+  const r = new Raster(S, S), ways = [[[12, 12, 8, 17], [8, 17, 9, 23], [12, 12, 17, 15], [17, 15, 23, 14], [12, 12, 11, 6], [11, 6, 5, 3], [11, 6, 15, 0], [8, 17, 1, 15]], [[11, 13, 15, 18], [15, 18, 14, 23], [11, 13, 5, 14], [5, 14, 0, 18], [11, 13, 14, 7], [14, 7, 21, 5], [14, 7, 11, 0], [15, 18, 23, 20]]][seed % 2]!;
+  ways.slice(0, n === 1 ? 5 : 8).forEach(([a, b, c, d], i) => { for (const [x, y] of line(a!, b!, c!, d!)) { r.fill(x, y, i < 4 ? 2 : 1, 1, I.coal); r.fill(x + (i < 4 ? 2 : 1), y, 1, 1, "#FFFFFF"); } });
+  return r;
+});
+
+// ---- people ------------------------------------------------------------------------------------------------------------
+
+const stood = (m: Model, right: boolean, scale: number): Pic => { const s = m.stand(right, scale); return { img: canvasOf(s.raster), x: s.x, y: s.raster.h - s.y }; };
+const figures = new Map<string, Pic>();
+const figureOf = (key: string, make: () => Pic): Pic => { let p = figures.get(key); if (p === undefined) figures.set(key, (p = make())); return p; };
+
+export { MOTIONS, REST };
+const PICK: Item = { kind: "pick" };
+/** Wren in a pose, facing left or right, and with what in her hand. */
+export const her = (key: string, body: Body, right: boolean, scale: number, lead: Item | null = PICK): Pic => figureOf(`w:${key}:${right}:${scale}`, () => { const m = new Model(); wren(m, body, { lead, off: null }); return stood(m, right, scale); });
+export const digPose = (at: number): Body => poseAt(MOTIONS.dig as never, at);
+/** Anything she can hold, by itself. */
+export const item = (kind: Item["kind"], scale = 1, ink?: string): Pic => figureOf(`i:${kind}:${scale}:${ink}`, () => { const m = new Model(); held(m, ink === undefined ? { kind } : { kind, ink }); return stood(m, true, scale); });
+/** One of the game's own foes, so many cells high. */
+export const foe = (key: string, pose: string, cells: number): Pic => figureOf(`f:${key}:${pose}:${cells}`, () => { const r = onGrid(key, pose, cells); return { img: canvasOf(r), x: r.w / 2, y: r.h }; });
+
+// ---- rooms, the hall, and who sleeps ---------------------------------------------------------------------------------------
+
+export const pickOf = <T>(all: readonly T[], n: number): T => all[noise(n, 17) % all.length]!;
+/** What stands in a room that is no fight. */
+export const furnished = (kind: string, w: number, h: number): HTMLCanvasElement => once(`g:${kind}:${w}:${h}`, () => {
+  const r = new Raster(w, h), seat = { x: 0, y: 5, w, h: h - 4 };
+  if (kind === "ask") { r.box(w / 2 - 8, 5, 2, 16, 9, 6, I.oak, "grain", 1, 2); r.box(w / 2 - 6, 14, 2, 12, 7, 6, I.wood, "grain", 1, 3); r.box(w / 2 - 2, 21, 3, 4, 8, 3, I.lamp, "glass", 0, 4); }
+  else furnish(r, seat, kind === "bunk" ? "sleep" : "trader");
+  return r;
+});
+/** The timbers of a room, and while it is shut the boards nailed over it. */
+export const frame = (w: number, h: number, shut: boolean): HTMLCanvasElement => once(`h:${w}:${h}:${shut}`, () => {
+  const r = new Raster(w, h);
+  r.box(0, h - 6, -3, w, 4, 5, I.oak, "grain", 1, 2);
+  for (const x of [1, w - 6]) r.box(x, 0, -2, 4, h - 6, 4, I.oak, "grain", 0, x);
+  if (!shut) return r;
+  for (const [y, tilt, ink] of [[4, 0, I.wood], [27, 1, I.oak]] as const) { r.box(3, y + tilt, -4, w - 8, 6, 2, ink, "grain", -1, y); for (const x of [6, w - 10]) r.box(x, y + tilt + 2, -5, 2, 2, 1, I.iron, "steel", 3, x); }
+  return r;
+});
+/** The act's hall, empty: a wall of cut stone with niches, a floor, and lamps. */
+export const hall = (place: PlaceName, w: number, h: number): HTMLCanvasElement => once(`H:${place}:${w}:${h}`, () => {
+  const r = new Raster(w, h), g = GROUND[place], wall = tone(SLATE[place], -1);
+  for (const x of [40, w - 60, w / 2 - 8]) r.lamp(x, 58, -2, 44, 5);
+  for (let x = -S; x < w; x += S) for (let y = 0; y < h; y += S) r.box(x + ((y / S) % 2) * 12, y, DEEP, S, S, 2, wall, "rock", -3, noise(x, y) % 9);
+  for (const x of [18, 108, 228, 330]) { r.box(x, 6, 4, 13, h - 18, 8, STONE[place], "rock", -5, x); r.box(x - 3, h - 20, 2, 19, 8, 10, STONE[place], "rock", -3, x + 1); r.box(x - 3, 6, 2, 19, 6, 10, STONE[place], "rock", -4, x + 2); }
+  for (let x = -S; x < w; x += S) r.box(x, -4, -2, S, 10, DEEP + 4, g.course, "rock", -2, noise(x, 5) % 9);
+  for (const x of [40, w - 60, w / 2 - 8]) { r.box(x, 50, 6, 6, 9, 5, I.lamp, "glass", 0, 1); r.box(x - 1, 59, 5, 8, 2, 7, I.brass, "steel", 1, 2); r.box(x - 1, 48, 5, 8, 2, 7, I.brass, "steel", 0, 3); }
+  // Its roof, a row of cut stone that one swing goes through.
+  for (let x = 0; x < w; x += S) { r.box(x, h - 10, -3, S - 1, 10, DEEP, g.course, "rock", 0, noise(x, 8) % 9); r.fill(x, h - 11, S, 1, I.coal); }
+  return r;
+});
+export const house = (place: PlaceName): Pic => figureOf(`house:${place}`, () => { const r = new Raster(150, 110); drawHouse(r, 30, 8, 6, 1); return { img: canvasOf(r), x: 60, y: 102 }; });
+export const tree = (place: PlaceName): Pic => figureOf(`tree:${place}`, () => { const r = new Raster(70, 90); fir(r, 26, 4, 4, 1, 3); return { img: canvasOf(r), x: 30, y: 86 }; });
+
+/** Wren on her way, `n` of four steps. */
+export const stride = (n: number, right: boolean, scale: number): Pic => her(`s${n}`, { ...REST, yaw: 70, lean: 8, fx: [6, 1, -5, 0][n]!, bx: [-5, 0, 6, 1][n]!, fy: n === 3 ? 2.5 : 0, by: n === 1 ? 2.5 : 0, y: n % 2 ? 0.8 : -0.4, s1: -40 + n * 3, hx: 7, hy: 13, ta: -34 }, right, scale);
+
+const DOZES = { hide: I.furDeep, pale: I.furPale, dark: I.mane };
+/** The one asleep beside the boss: a great beast on its side, its snout on its paws. `breath` 0 or 1, `ear` up, `eye` 0 shut to 2 open, `uneasy` once it has little sleep left. */
+export const sleeper = (breath: number, ear: number, eye: number, uneasy: number): Pic => figureOf(`z:${breath}:${ear}:${eye}:${uneasy}`, () => {
+  const m = new Model(), b = m.add.bind(m), { hide, pale, dark } = DOZES;
+  b(hide, 24, 0, 1, 34, 13 + breath, 16, "hide");
+  b(hide, 28, 12 + breath, 2, 27, 6, 14, "hide", 1);
+  b(hide, 34, 17 + breath, 4, 16, 3, 10, "hide", 2);
+  b(dark, 20, 2, 2, 10, 15 + breath, 14, "hide");
+  b(hide, 50, 0, -2, 11, 9, 8, "hide", -1);
+  b(pale, 47, 0, -3, 6, 3, 6, "hide");
+  // Its head, a little up when it is uneasy.
+  m.joint(0, uneasy * 2, 0, () => {
+    b(hide, 9, 3, -2, 14, 12, 13, "hide", 1);
+    b(pale, 2, 3, 0, 8, 6, 8, "hide");
+    b(I.key, 1, 7, 1, 2, 3, 5, "hide");
+    for (const z of [-3, 7]) { if (ear && z < 0) b(dark, 16, 14, z, 4, 8, 4, "hide", 1); else b(dark, 17, 13, z, 6, 3, 4, "hide"); }
+    if (eye === 0) b(I.key, 10, 9, -2.6, 5, 1, 1);
+    else { b(I.litEye, 10, eye === 2 ? 8 : 9, -2.8, 5, eye === 2 ? 4 : 2, 1, "glass"); b(I.key, 10, eye === 2 ? 9 : 9, -3.2, 2, 2, 1); }
+  });
+  b(hide, 2, 0, -5, 20, 4, 6, "hide", -1);
+  for (let i = 0; i < 3; i++) b(pale, -1, 0, -5 + i * 2, 4, 2, 1.4, "steel");
+  return standing(m, 30);
+});
+/** A heart, for what a room takes or gives. */
+export const heart = (): HTMLCanvasElement => once("heart", () => {
+  const r = new Raster(11, 10), rows = [".xxx.xxx..", "xxxxxxxxx.", "xxxxxxxxx.", "xxxxxxxxx.", ".xxxxxxx..", "..xxxxx...", "...xxx....", "....x....."];
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "x") r.fill(x + 1, 8 - y, 1, 1, "#E2503F"); }));
+  r.fill(2, 7, 1, 1, I.rime);
+  return r;
+});
+/** The cart with nothing round it. */
+export const cartAlone = (place: PlaceName): Pic => figureOf(`cart:${place}`, () => { const r = new Raster(S, S); cartBody(r, place); return { img: canvasOf(r), x: 12, y: S }; });
+/** One asleep in a hollow of the rock: a lump of slate with turf on it, that has eyes. `stirs` 0 to 2: how much of his sleep is gone. */
+export const dozer = (stirs: number, breath: number): Pic => figureOf(`y:${stirs}:${breath}`, () => {
+  const r = new Raster(S, S);
+  r.box(2, 1, 0, 18, 13 + breath, 7, I.slate, "bed", 0, 3);
+  r.box(0, 1, -2, 6, 5, 6, I.slateDeep, "rock", 1, 1);
+  r.box(16, 1, -2, 6, 5, 6, I.slateDeep, "rock", 1, 4);
+  r.box(2, 14 + breath, -1, 18, 4, 8, I.turf, "leaf", 1, 2);
+  for (const side of [0, 1]) {
+    const x = 5 + side * 8, y = 7, wide = stirs > side;
+    if (!wide) { r.fill(x, y + 1, 5, 1, I.coal); continue; }
+    r.fill(x - 1, y - 1, 7, 6, I.coal); r.fill(x, y, 5, 4, I.lamp); r.fill(x + 1, y + 1, 2, 2, I.coal);
+  }
+  return { img: canvasOf(r), x: 11, y: S - 1 };
+});
+/** A model with its feet's middle at `x`. */
+const standing = (m: Model, x: number): Pic => { const s = m.stand(false, 1); return { img: canvasOf(s.raster), x: s.x + x, y: s.raster.h - s.y + x / 4 }; };
+export { tallOf, Model, Raster, stood, figureOf };

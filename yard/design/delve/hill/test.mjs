@@ -1,0 +1,122 @@
+// node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
+import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, W, dig, forecast, known, legal, reach, sides, sign, start, step, way } from "./rules.mjs";
+import { dice } from "./ground.mjs";
+import { PLAYERS, play } from "./players.mjs";
+
+let broken = 0;
+const holds = (what, bad) => { console.log(`${bad.length === 0 ? "ok    " : "BROKEN"} ${what}${bad.length > 0 ? `: ${bad.length}, first ${JSON.stringify(bad[0])}` : ""}`); if (bad.length > 0) broken++; };
+const hills = Array.from({ length: 150 }, (_, n) => ({ seed: n * 37 + 1, hard: n % 2 === 0, met: n % 3 === 0 ? Object.fromEntries(FINDS.map((f, i) => [f, (i * n) % 5])) : {} }));
+/** A hill dug at random, with what `each` makes of every swing. */
+function wander(how, each) {
+  let s = start(how); const d = dice(how.seed * 7 + 3);
+  for (let n = 0; n < 700 && !s.end; n++) {
+    const all = legal(s), low = all.filter((o) => o.kind === "room" || o.kind === "end"), o = low.length > 0 && d.next() < 0.3 ? d.pick(low) : d.pick(all);
+    each(s, o.key);
+    s = step(s, o.key).state;
+  }
+  return s;
+}
+
+{
+  const bad = [];
+  for (const how of hills) { const a = JSON.stringify(start(how)), b = JSON.stringify(start(how)); if (a !== b) bad.push(how.seed); if (a !== JSON.stringify(JSON.parse(a))) bad.push(how.seed); }
+  holds("the same seed gives the same hill, as plain JSON", bad);
+}
+{
+  const bad = [];
+  for (const how of hills.slice(0, 60)) wander(how, (s, key) => { const was = JSON.stringify(s), a = step(s, key), b = step(s, key); if (JSON.stringify(s) !== was) bad.push([how.seed, key, "changed its input"]); if (JSON.stringify(a) !== JSON.stringify(b)) bad.push([how.seed, key, "came out otherwise"]); });
+  holds("a swing never changes the state it is given, and always comes out the same", bad);
+}
+{
+  const bad = [];
+  for (const how of hills) {
+    const s = start(how), { cost } = reach(s);
+    // From open ground to every room of the first shelf, and from every room to every one of the next, and to the hall.
+    for (const r of s.rooms.filter((x) => x.band === 0)) if (Math.min(...r.cells.map((i) => cost[i])) === Infinity) bad.push([how.seed, "first shelf"]);
+    for (const from of s.rooms) {
+      const t = { ...s, rock: s.rock.map((k, i) => (from.cells.includes(i) ? R.OPEN : k === R.OPEN ? R.EARTH : k)) }, c = reach(t).cost;
+      if (from.band === BANDS - 1) { if (Math.min(...Array.from({ length: W }, (_, x) => c[HALL_Y * W + x])) === Infinity) bad.push([how.seed, "hall"]); }
+      else for (const r of s.rooms.filter((x) => x.band === from.band + 1)) if (Math.min(...r.cells.map((i) => c[i])) === Infinity) bad.push([how.seed, from.band, "next shelf"]);
+    }
+  }
+  holds("every room can be reached from every room above it", bad);
+}
+{
+  const bad = [];
+  for (const how of hills) { const s = start(how); if (sides(6 + W).every((i) => i >= 0) && !legal(s).some((o) => o.kind === "dig")) bad.push(how.seed); for (let i = 0; i < W * H; i++) { if (s.rock[i] === R.LOOSE && (s.rock[i + W] === R.OPEN || s.rock[i + W] === R.HOLLOW)) bad.push([how.seed, i, "hangs"]); if (s.rock[i] === R.SPRING && sides(i).some((j) => s.rock[j] === R.HOLLOW || s.rock[j] === R.OPEN)) bad.push([how.seed, i, "leaks"]); } }
+  holds("nothing falls or runs before she has made a swing", bad);
+}
+{
+  // What the page says of a way is what the way does, as long as nothing comes to light on it.
+  const bad = []; let same = 0;
+  const FACTS = ["health", "ore", "gold", "level", "breath", "over", "ahead", "moss", "end", "short"];
+  for (const how of hills.slice(0, 90)) {
+    let s = start(how); const d = dice(how.seed + 11);
+    for (let n = 0; n < 60 && !s.end; n++) {
+      const k = known(s), map = reach(k), goals = map.cost.map((c, i) => (c > 0 && c < 9 ? i : -1)).filter((i) => i >= 0), to = d.pick(goals), blocks = way(k, to, map), said = dig(k, blocks, false), done = dig(s, blocks, true);
+      const dark = done.events.some((e) => e.e === "shows" || (e.at !== undefined && s.seen[e.at] < 2 && e.e !== "noise" && e.e !== "swing" && e.e !== "breaks") || e.e === "asked" || e.e === "keepsake");
+      if (!dark && !done.stopped) { same++; for (const f of FACTS) if (said.state[f] !== done.state[f]) bad.push([how.seed, n, f, said.state[f], done.state[f]]); }
+      s = done.state;
+    }
+  }
+  holds(`what is said of a way before is what it does (${same} ways)`, bad);
+}
+{
+  const bad = [];
+  for (const how of hills) wander(how, (s, key) => {
+    const a = step(s, key), hall = a.events.find((e) => e.e === "hall");
+    if (hall === undefined) return;
+    // The number at the foot of the page, one swing before.
+    const f = forecast(s);
+    if (f.health !== a.state.health || f.short !== a.state.short) bad.push([how.seed, f, a.state.health]);
+  });
+  holds("the hall ends as the page said it would", bad);
+}
+{
+  const bad = [];
+  for (const how of hills) wander(how, (s, key) => {
+    const i = Number(key.slice(1));
+    if (s.rock[i] !== R.ROOM) return;
+    const r = s.rooms.find((x) => x.cells.includes(i)), a = step(s, key), fight = a.events.find((e) => e.e === "fight" && a.events.find((x) => x.e === "room")?.room === s.rooms.indexOf(r));
+    if (fight !== undefined && !fight.gone && a.events.every((e) => e.e !== "wakes" && e.e !== "flees" && e.e !== "takes") && fight.cost !== sign(s, r).cost) bad.push([how.seed, key, fight.cost, sign(s, r).cost]);
+  });
+  holds("a room takes what its sign says", bad);
+}
+{
+  const bad = [];
+  for (const how of hills) wander(how, (s, key) => {
+    const a = step(s, key).state;
+    if (a.health < 0 || a.health > a.most || a.breath < 0 || a.ore < 0 || a.gold < 0 || a.moss < 0) bad.push([how.seed, key, "a number out of its range"]);
+    if (!a.end && legal(a).length === 0) bad.push([how.seed, key, "no swing left"]);
+    if (!a.end) { const c = reach(a).cost, b = a.rooms.reduce((m, r) => (r.open ? Math.max(m, r.band + 1) : m), 0), goals = b === BANDS ? Array.from({ length: W }, (_, x) => HALL_Y * W + x) : a.rooms.filter((r) => r.band === b).flatMap((r) => r.cells); if (Math.min(...goals.map((g) => c[g])) === Infinity) bad.push([how.seed, key, "no way on"]); }
+  });
+  holds("there is always a way on, whatever has been dug", bad);
+}
+{
+  const bad = []; let ended = 0;
+  for (const how of hills.slice(0, 40)) for (const name of ["down", "all", "near"]) { const e = play(PLAYERS[name], start(how)); if (e.state.end) ended++; else bad.push([how.seed, name]); }
+  holds(`every hill comes to its end (${ended})`, bad);
+}
+{
+  // The keg's own promise: unheard beside water. Laid by hand, so that it does not wait for a hill that has it.
+  const s = start({ seed: 5, hard: true }), t = { ...s, rock: s.rock.slice(), left: s.left.slice(), has: s.has.slice() }, at = (x, y) => y * W + x, bad = [];
+  for (let y = 1; y <= 5; y++) for (let x = 0; x < W; x++) if (t.rock[at(x, y)] !== R.OPEN) { t.rock[at(x, y)] = R.EARTH; t.left[at(x, y)] = 1; t.has[at(x, y)] = 0; }
+  t.rock[at(10, 2)] = R.SPRING; t.rock[at(11, 4)] = R.KEG;
+  for (const i of [at(12, 4), at(12, 3), at(11, 5), at(12, 5)]) t.has[i] = HAS.ORE;
+  let u = t;
+  for (const key of [at(9, 1), at(9, 2)]) u = step(u, `d${key}`).state;
+  if (u.wet[at(10, 5)] !== 1) bad.push("the water does not run past the keg");
+  const breath = u.breath, r = step(u, `d${at(11, 4)}`);
+  if (!r.events.some((e) => e.e === "bang")) bad.push("no bang");
+  if (r.state.breath !== breath) bad.push(["he heard it", breath, r.state.breath]);
+  const got = r.events.reduce((n, e) => n + (e.e === "takes" ? e.ore : 0), 0);
+  if (got !== 4) bad.push(["ore", got]);
+  holds("a keg lit beside running water is not heard, and all the ore round it is hers", bad);
+}
+{
+  const s = start({ seed: 9, hard: true }), keys = legal(s), t0 = performance.now(); let n = 0;
+  while (performance.now() - t0 < 600) { for (const k of keys) { step(s, k.key); n++; } legal(s); }
+  console.log(`       ${Math.round(n / ((performance.now() - t0) / 1000))} swings a second`);
+}
+void NUM;
+process.exitCode = broken > 0 ? 1 : 0;

@@ -1,0 +1,492 @@
+// The hill on the canvas. What is shown is a copy of the rules' state (`v.s`) that the events of a swing change one after the
+// other, so a stone is seen to fall before the light is seen to run in. page.js says when; here is only what it looks like.
+//
+// The rock is painted once, a cell of the picture for each of the 24 cells of a block, and again where something changes.
+// Light, people, bits and water are drawn over it on every frame.
+
+import * as Q from "./rules.mjs";
+import * as A from "./art.ts";
+
+const { W, H, R, HAS, S = A.S } = { ...Q, S: A.S };
+const NAME = { [HAS.ORE]: "ore", [HAS.GOLD]: "gold", [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "heap" };
+const ROCK = { [R.EARTH]: "earth", [R.STONE]: "stone", [R.SLATE]: "slate", [R.LOOSE]: "stone", [R.SPRING]: "earth", [R.KEG]: "earth", [R.CART]: "earth", [R.ROOM]: "slate", [R.HALL]: "slate" };
+export const GLINT = { blue: A.I.bluesilver, gold: A.I.crown, eyes: A.I.litEye, odd: A.I.paper };
+const lerp = (a, b, u) => a + (b - a) * u, clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
+const hash = (i) => A.noise(i, 3);
+
+/** Who stands in the rooms and in the hall of each place, as the game has them there. */
+const FOES = {
+  fell: { fight: ["wolf", "stone", "delver", "hound", "ringstone"], hard: ["bear", "foreman"], boss: ["tor", "badger", "geode", "toad", "adder"] },
+  salt: { fight: ["shell", "crawler", "eel", "noonman", "gnawer"], hard: ["climber", "thaw"], boss: ["maren", "toad", "geode"] },
+  hall: { fight: ["hallminer", "watch", "bearer", "hornblower", "toll"], hard: ["hungry", "foreman"], boss: ["stowe", "kinggold"] },
+};
+export const bandOf = (y) => clamp(Math.floor((y - 1) / (Q.ROWS + Q.SHELF)), 0, Q.BANDS - 1);
+
+export function makeView(canvas) {
+  const g = canvas.getContext("2d", { alpha: false });
+  const ground = document.createElement("canvas"), gg = ground.getContext("2d");
+  ground.width = W * S; ground.height = H * S;
+  const dark = document.createElement("canvas"), dg = dark.getContext("2d");
+  dark.width = W + 2; dark.height = H + 2;
+  const v = {
+    s: null, place: "fell", canvas, g, dpr: 1, w: 0, h: 0, k: 3, left: 0, cam: 0, camGoal: 0, whole: 0, wholeGoal: 0,
+    lum: new Float32Array(W * H), goal: new Float32Array(W * H),
+    her: { x: 7, y: 1, right: true, pose: "rest", t: 0, from: null }, bits: [], rings: [], flies: [], says: [], glows: [], shake: 0,
+    way: null, hover: null, wet: new Set(), den: { ear: 0, eye: 0, turn: 0, size: 0, jolt: 0 }, room: null, time: 0, still: false,
+  };
+
+  // ---- the rock ---------------------------------------------------------------------------------------------------------
+
+  const isOpen = (i) => v.s.rock[i] === R.OPEN || v.s.rock[i] === R.HOLLOW;
+  /** What a block looks like to her: what no lamp has shown is plain rock. */
+  const face = (i) => {
+    const k = v.s.rock[i];
+    if (v.s.seen[i] < 2 && k !== R.ROOM && k !== R.HALL && k !== R.SLATE && k !== R.STONE && k !== R.OPEN) return "earth";
+    return ROCK[k] ?? null;
+  };
+  const wall = (i) => (i < 0 || i >= W * H ? "slate" : isOpen(i) && v.s.seen[i] === 2 ? null : face(i) ?? "earth");
+  const at = (x, y) => (x < 0 || x >= W ? "slate" : wall(y * W + x));
+
+  function paint(i) {
+    const x = i % W, y = Math.floor(i / W), px = x * S, py = y * S, s = v.s, k = s.rock[i], band = bandOf(y), lit = s.seen[i] === 2;
+    if (y >= Q.HALL_Y || k === R.ROOM || v.rooms.has(i)) return;
+    if (y === 0) { gg.drawImage(A.rock(v.place, "earth", 0, hash(i)), px, py); grass(px, py, i); return; }
+    if (isOpen(i) && lit) gg.drawImage(A.open(v.place, band, at(x - 1, y), at(x, y + 1), at(x - 1, y + 1), hash(i)), px, py);
+    else gg.drawImage(A.rock(v.place, face(i) ?? "earth", band, hash(i)), px, py);
+    if (!lit) return;
+    if (k === R.LOOSE) gg.drawImage(A.thing("loose", v.place, hash(i)), px, py);
+    if (k === R.SPRING) gg.drawImage(A.thing("spring", v.place, 0), px, py);
+    if (k === R.KEG) gg.drawImage(A.thing("keg", v.place, 0), px, py);
+    if (!isOpen(i) && s.rails.some((r) => i >= Math.min(r.from, r.to) && i <= Math.max(r.from, r.to))) gg.drawImage(A.thing("rail", v.place, 0), px, py);
+    if (k === R.CART) gg.drawImage(A.thing("cart", v.place, 0), px, py);
+    const name = NAME[s.has[i]];
+    if (name !== undefined && k !== R.LOOSE) gg.drawImage(A.thing(name, v.place, hash(i)), px, py);
+    if (k === R.STONE && s.left[i] === 1 && s.has[i] !== HAS.GEODE) gg.drawImage(A.cracks(1, hash(i)), px, py);
+  }
+  const grass = (px, py, i) => { gg.fillStyle = A.I.turf; gg.fillRect(px, py, S, 7); gg.fillStyle = A.I.turfLit; for (let a = 0; a < S; a += 2) gg.fillRect(px + a, py + 5, 2, 2 + (A.noise(i, a) % 4)); gg.fillRect(px, py, S, 2); };
+  v.repaint = (i) => { for (const j of [i, i - W, i + 1, i - 1, i - W + 1, i + W]) if (j >= 0 && j < W * H) paint(j); };
+
+  function paintRoom(r) {
+    const n = v.s.rooms.indexOf(r), x = r.x * S, y = r.y * S, w = 3 * S, h = 2 * S, open = r.open;
+    const c = new A.Raster(w, h), ink = A.inkOf(v.place, "slate", r.band);
+    c.box(-S, -S, A.DEEP, w + 2 * S, h + 2 * S, 3, ink, "rock", open ? -3 : -8, n);
+    c.box(-S, 0, 0, S, h, A.DEEP, ink, "bed", 0, n);
+    c.box(-S, -S, 0, w + 2 * S, S + 1, A.DEEP, A.inkOf(v.place, "stone", r.band), "rock", open ? 0 : -6, n);
+    gg.drawImage(A.canvasOf(c), x, y);
+    // Who or what is in it, a dark shape until she is.
+    const who = r.kind === "fight" || r.kind === "hard" ? who_(r) : null;
+    if (who !== null && !r.done) shape(A.foe(who, "idle", r.kind === "hard" ? 40 : 32), x + w / 2 + 4, y + h - 3, open);
+    if (who !== null && r.done) shape(A.foe(who, "defeat", r.kind === "hard" ? 40 : 32), x + w / 2 + 14, y + h - 2, true);
+    if (who === null) { const f = A.furnished(r.kind, w, h); if (open) gg.drawImage(f, x, y); else shape({ img: f, x: w / 2, y: h }, x + w / 2, y + h, false); }
+    // Its timbers; and boards over it until it is broken into.
+    gg.drawImage(A.frame(w, h, !open), x, y);
+  }
+  const who_ = (r) => `enemy/delve_${A.pickOf(FOES[v.place][r.kind], v.s.seed + v.s.rooms.indexOf(r) * 7)}`;
+  v.foeOf = who_;
+  v.bossKey = () => `enemy/delve_${A.pickOf(FOES[v.place].boss, v.s.seed)}`;
+  function shape(p, x, y, lit) {
+    gg.save();
+    if (!lit) gg.filter = "brightness(.28) saturate(.5)";
+    gg.drawImage(p.img, Math.round(x - p.x), Math.round(y - p.y));
+    gg.restore();
+  }
+  v.paintRoom = paintRoom;
+
+  /** A whole hill anew. */
+  v.lay = (s) => {
+    v.s = structuredClone(s);
+    v.place = A.PLACES[(s.act ?? 0) % 3];
+    v.rooms = new Set(s.rooms.flatMap((r) => r.cells));
+    for (let i = 0; i < W * H; i++) paint(i);
+    for (const r of v.s.rooms) paintRoom(r);
+    gg.drawImage(A.hall(v.place, W * S, Q.HALL_H * S), 0, Q.HALL_Y * S);
+    relight(true);
+  };
+
+  // ---- light -------------------------------------------------------------------------------------------------------------
+
+  /** How dark each cell is to be: near open ground it is lit, further in only its shape is seen. */
+  function relight(now = false) {
+    const far = new Int16Array(W * H).fill(99), todo = [];
+    for (let i = 0; i < W * H; i++) if (v.s.rock[i] === R.OPEN) { far[i] = 0; todo.push(i); }
+    for (let a = 0; a < todo.length; a++) for (const j of Q.sides(todo[a])) if (far[j] === 99) { far[j] = far[todo[a]] + 1; todo.push(j); }
+    for (let i = 0; i < W * H; i++) {
+      const d = far[i], seen = v.s.seen[i];
+      v.goal[i] = i < W ? 1 : v.rooms.has(i) || i >= Q.HALL_Y * W ? 0.62 : seen === 2 ? 1 - Math.min(3, d) * 0.11 : seen === 1 ? 0.42 : 0.24;
+      if (d === 0) v.goal[i] = 0.96;
+    }
+    for (const r of v.s.rooms) if (r.open) for (const i of r.cells) v.goal[i] = 1;
+    if (now) v.lum.set(v.goal);
+  }
+  v.relight = relight;
+
+  // ---- one frame ---------------------------------------------------------------------------------------------------------
+
+  v.size = (w, h, dpr, side) => {
+    v.dpr = dpr; v.w = Math.round(w * dpr); v.h = Math.round(h * dpr);
+    canvas.width = v.w; canvas.height = v.h;
+    canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+    const wide = (w - side.left - side.right) * dpr;
+    v.k = Math.max(1, Math.floor(wide / W / 12) * 12 / S);
+    v.left = Math.round(side.left * dpr + (wide - W * S * v.k) / 2);
+    v.wholeK = Math.min(v.k, v.h / ((H + 0.6) * S));
+  };
+  const k = () => lerp(v.k, v.wholeK, v.whole);
+  const top = () => lerp(-v.cam * S * v.k + v.h * 0.42, v.h * 0.01, v.whole);
+  const left = () => v.left + ((W * S) / 2) * (v.k - k());
+  /** Where a place of the hill, in blocks, is on the canvas. */
+  v.on = (x, y) => [left() + x * S * k(), top() + y * S * k()];
+  v.cellAt = (px, py) => { const x = Math.floor((px * v.dpr - left()) / (S * k())), y = Math.floor((py * v.dpr - top()) / (S * k())); return x < 0 || x >= W || y < 0 || y >= H ? null : y * W + x; };
+  v.follow = (y, now = false) => { const rows = v.h / (S * v.k); v.camGoal = clamp(y + 0.5, rows * 0.42 - 0.9, H + 0.15 - rows * 0.58); if (now) v.cam = v.camGoal; };
+
+  function put(p, x, y, scale = k(), flip = false) {
+    const [a, b] = v.on(x, y);
+    if (flip) { g.save(); g.translate(a, 0); g.scale(-1, 1); g.drawImage(p.img, -p.x * scale, b - p.y * scale, p.img.width * scale, p.img.height * scale); g.restore(); }
+    else g.drawImage(p.img, Math.round(a - p.x * scale), Math.round(b - p.y * scale), p.img.width * scale, p.img.height * scale);
+  }
+
+  v.frame = (now, dt) => {
+    v.time = now;
+    const u = v.still ? 1 : 1 - Math.exp(-dt / 130), quick = v.still ? 1 : 1 - Math.exp(-dt / 90);
+    v.cam = lerp(v.cam, v.camGoal, u);
+    v.whole = Math.abs(v.whole - v.wholeGoal) < 0.002 ? v.wholeGoal : lerp(v.whole, v.wholeGoal, u);
+    v.shake *= Math.exp(-dt / 90);
+    for (let i = 0; i < v.lum.length; i++) v.lum[i] = lerp(v.lum[i], v.goal[i], quick);
+    g.imageSmoothingEnabled = v.whole > 0.02;
+    const K = k();
+    g.save();
+    if (v.shake > 0.3) g.translate(Math.round((Math.random() - 0.5) * v.shake * v.dpr), Math.round((Math.random() - 0.5) * v.shake * v.dpr));
+    outside(K);
+    const [x0, y0] = v.on(0, 0);
+    g.drawImage(ground, x0, y0, W * S * K, H * S * K);
+    water(now);
+    hollows(now);
+    moving(now);
+    den(now, dt);
+    drawBits(dt);
+    her(now);
+    shade(K);
+    signs();
+    way(now);
+    marks(now);
+    glints(now);
+    rings(now);
+    says(now);
+    flies(now);
+    g.restore();
+  };
+
+  /** What lies beyond the hill's two sides: slate, and over it the evening. */
+  let beyond = null;
+  function outside(K) {
+    const [, y0] = v.on(0, 0), sky = A.GROUND[v.place];
+    if (beyond === null || beyond.place !== v.place) {
+      const c = document.createElement("canvas"), q = c.getContext("2d");
+      c.width = c.height = 8 * S;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) q.drawImage(A.rock(v.place, "slate", 1 + (y >> 2), hash(x * 9 + y * 31)), x * S, y * S);
+      q.fillStyle = "rgba(14,32,46,.66)"; q.fillRect(0, 0, c.width, c.height);
+      beyond = { place: v.place, pattern: g.createPattern(c, "repeat") };
+    }
+    g.fillStyle = sky.sky;
+    g.fillRect(-20, -20, v.w + 40, v.h + 40);
+    g.save();
+    g.beginPath(); g.rect(-20, Math.max(-20, y0), v.w + 40, v.h + 60); g.clip();
+    g.translate(...v.on(0, 0)); g.scale(K, K);
+    g.fillStyle = beyond.pattern;
+    g.fillRect(-v.w, 0, 3 * v.w, H * S + v.h);
+    g.restore();
+    if (y0 > 0) {
+      // Her house stands on the grass, its window lit.
+      g.fillStyle = A.I.turf; g.fillRect(-20, y0, v.w + 40, 7 * K);
+      g.fillStyle = A.I.turfLit; g.fillRect(-20, y0, v.w + 40, 2 * K);
+      put(A.house(v.place), 3.2, 0.05);
+      put(A.tree(v.place), 11.6, 0.05);
+      put(A.tree(v.place), 13.4, 0.05, K * 0.8);
+    }
+  }
+
+  function water(now) {
+    const s = v.s;
+    for (let i = 0; i < s.wet.length; i++) if (s.wet[i]) {
+      const x = i % W, y = Math.floor(i / W), [a, b] = v.on(x, y), c = S * k(), step = Math.floor(now / 70), foot = !s.wet[i + W];
+      if (b > v.h || b + c < 0) continue;
+      g.fillStyle = A.I.water; g.fillRect(a + c * 0.18, b, c * 0.64, c + 1);
+      for (let n = 0; n < 7; n++) {
+        const fx = (A.noise(n, 9) % 12) / 12, fy = ((A.noise(n, 4) % 24) + step * 2) % 24;
+        g.fillStyle = n % 3 ? A.I.ice : A.I.rime;
+        g.fillRect(a + c * (0.2 + 0.55 * fx), b + (fy * c) / 24, c / 24 * 2, (c / 24) * (4 + (n % 3) * 2));
+      }
+      if (foot) for (let n = 0; n < 6; n++) { const h = (A.noise(n, step) % 5) + 1; g.fillStyle = n % 2 ? A.I.rime : A.I.ice; g.fillRect(a + ((n * 4 + (step % 3)) * c) / 24, b + c - (h * c) / 24, (3 * c) / 24, (h * c) / 24); }
+    }
+  }
+
+  /** Who lies or walks in a hollow of the rock. */
+  function hollows(now) {
+    const s = v.s;
+    for (let i = 0; i < s.has.length; i++) if (s.seen[i] === 2 && s.rock[i] !== R.ROOM && (s.has[i] === HAS.SLEEPER || s.has[i] === HAS.MINER)) {
+      const x = i % W, y = Math.floor(i / W);
+      if (s.has[i] === HAS.SLEEPER) put(A.dozer(3 - s.left[i], Math.floor(now / 700) % 2), x + 0.5, y + 0.96);
+      else put(A.foe("enemy/delve_hallminer", Math.floor(now / 420) % 2 ? "idle" : "attack", 21), x + 0.5, y + 0.98);
+    }
+  }
+
+  function her(now) {
+    const h = v.her, t = now - h.t, right = h.right;
+    let p;
+    if (h.pose === "swing") {
+      const at = t < 95 ? lerp(0.2, 0.36, t / 95) : t < 130 ? lerp(0.36, 0.5, (t - 95) / 35) : lerp(0.5, 0.9, clamp((t - 130) / 210));
+      p = A.her(`d${Math.round(at * 24)}`, A.digPose(Math.round(at * 24) / 24), right, 0.68);
+    } else if (h.pose === "walk") p = A.stride(Math.floor(now / 75) % 4, right, 0.68);
+    else p = A.her(`r${Math.floor(now / 900) % 2}`, { ...A.REST, y: Math.floor(now / 900) % 2 ? -0.7 : 0 }, right, 0.68);
+    const cx = h.x + 0.5, cy = h.y + 0.97;
+    // A peg in the wall where she stands over nothing.
+    const below = Math.round(h.y + 1) * W + Math.round(h.x);
+    if (h.pose !== "walk" && below < W * H && v.s.rock[below] === R.OPEN && !v.s.wet[below]) { const [a, b] = v.on(Math.round(h.x), Math.round(h.y) + 0.97), c = k(); g.fillStyle = A.I.oak; g.fillRect(a + 2 * c, b, 20 * c, 3 * c); g.fillStyle = A.I.wood; g.fillRect(a + 2 * c, b, 20 * c, c); }
+    put(p, cx, cy);
+  }
+
+  function shade(K) {
+    const d = dg.createImageData(W + 2, H + 2), [hx, hy] = [v.her.x + 0.5, v.her.y + 0.5];
+    for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) {
+      const i = clamp(y, 0, H - 1) * W + clamp(x, 0, W - 1), a = ((y + 1) * (W + 2) + x + 1) * 4;
+      const near = clamp(1.25 - Math.hypot(x + 0.5 - hx, y + 0.5 - hy) / 7), l = x < 0 || x >= W ? 0.5 : v.lum[i];
+      const lum = clamp(l * (0.76 + 0.26 * near));
+      d.data[a] = 10; d.data[a + 1] = 26; d.data[a + 2] = 42; d.data[a + 3] = Math.round(255 * (1 - lum) * 0.98);
+    }
+    dg.putImageData(d, 0, 0);
+    const was = g.imageSmoothingEnabled, [a, b] = v.on(-1, -1);
+    g.imageSmoothingEnabled = true;
+    g.save(); g.beginPath(); const [x0, y0] = v.on(0, 0.3); g.rect(x0, y0, W * S * K, H * S * K); g.clip();
+    g.drawImage(dark, a, b, (W + 2) * S * K, (H + 2) * S * K);
+    g.restore();
+    g.imageSmoothingEnabled = was;
+  }
+
+  /** What only glints: two or four cells of light that come and go. */
+  function glints(now) {
+    const s = v.s, K = k();
+    for (let i = 0; i < s.seen.length; i++) if (s.seen[i] === 1) {
+      const what = Q.glint(s, i);
+      if (what === null) continue;
+      const [a, b] = v.on(i % W, Math.floor(i / W)), t = (now / 1000 + (hash(i) % 100) / 37) % 2.6, on = t < 0.9 ? Math.sin((t / 0.9) * Math.PI) : 0;
+      g.fillStyle = GLINT[what];
+      if (what === "eyes") { if (t > 0.25) for (const x of [7, 14]) g.fillRect(a + x * K, b + 11 * K, 3 * K, 2 * K); continue; }
+      const arm = Math.round(1 + on * 4), cx = a + (9 + (hash(i) % 6)) * K, cy = b + (9 + (hash(i * 3) % 6)) * K;
+      g.globalAlpha = 0.55 + 0.45 * on;
+      g.fillRect(cx - arm * K, cy, (2 * arm + 1) * K, K);
+      g.fillRect(cx, cy - arm * K, K, (2 * arm + 1) * K);
+      if (what === "odd") { g.fillRect(cx - K, cy - K, 3 * K, 3 * K); }
+      g.globalAlpha = 1;
+    }
+  }
+
+  /** The way she would dig: a pick mark on each block, one for each swing. */
+  function way(now) {
+    const w = v.way;
+    if (w === null) return;
+    const K = k(), c = S * K, beat = Math.floor(now / 160);
+    w.blocks.forEach((i, n) => {
+      const [a, b] = v.on(i % W, Math.floor(i / W));
+      g.strokeStyle = w.live ? A.I.flame : A.I.moss;
+      g.lineWidth = Math.max(2, 1.4 * K);
+      g.globalAlpha = (n - beat) % 6 === 0 ? 1 : 0.75;
+      const e = 2.5 * K, l = 6 * K;
+      g.beginPath();
+      for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = a + (sx ? c - e : e), Y = b + (sy ? c - e : e), dx = sx ? -l : l, dy = sy ? -l : l; g.moveTo(X + dx, Y); g.lineTo(X, Y); g.lineTo(X, Y + dy); }
+      g.stroke();
+      const swings = w.swings[n];
+      g.fillStyle = A.I.paper;
+      for (let q = 0; q < swings; q++) g.fillRect(a + c / 2 - (swings * 5 * K) / 2 + q * 5 * K + K, b + c / 2 - 1.5 * K, 3 * K, 3 * K);
+      g.globalAlpha = 1;
+    });
+    for (const i of w.sets) {
+      // What the way sets off: whom it wakes, what falls, where the water goes.
+      const [a, b] = v.on(i % W, Math.floor(i / W));
+      g.globalAlpha = 0.35 + 0.25 * Math.sin(now / 160);
+      g.fillStyle = A.I.hit; g.fillRect(a + K, b + K, c - 2 * K, c - 2 * K);
+      g.globalAlpha = 1;
+    }
+  }
+
+  /** What the lesson speaks of: corners round it that go in and out. */
+  function marks(now) {
+    if (!v.mark || v.mark.length === 0) return;
+    const xs = v.mark.map((i) => i % W), ys = v.mark.map((i) => Math.floor(i / W)), K = k(), e = (2 + 2 * Math.sin(now / 180)) * K, l = 9 * K;
+    const [a, b] = v.on(Math.min(...xs), Math.min(...ys)), [c, d] = v.on(Math.max(...xs) + 1, Math.max(...ys) + 1);
+    g.lineWidth = 2.4 * K;
+    g.strokeStyle = A.I.flame;
+    g.beginPath();
+    for (const [x, y, sx, sy] of [[a - e, b - e, 1, 1], [c + e, b - e, -1, 1], [a - e, d + e, 1, -1], [c + e, d + e, -1, -1]]) { g.moveTo(x + sx * l, y); g.lineTo(x, y); g.lineTo(x, y + sy * l); }
+    g.stroke();
+  }
+
+  function drawBits(dt) {
+    const K = k(), s = v.s;
+    v.bits = v.bits.filter((b) => {
+      b.age += dt;
+      if (!b.rests) {
+        b.vy += dt * 0.00006;
+        const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, cell = Math.floor(ny) * W + Math.floor(nx);
+        if (ny >= H || s.rock[cell] === undefined) return false;
+        if (isOpen(cell)) { b.x = nx; b.y = ny; }
+        else if (b.vy > 0 && isOpen(Math.floor(b.y) * W + Math.floor(b.x)) && Math.floor(ny) > Math.floor(b.y)) { b.y = Math.floor(ny) - 0.04 - (b.h / S) * 0.5; if (Math.abs(b.vy) < 0.0035) b.rests = true; b.vy *= -0.32; b.vx *= 0.55; }
+        else b.vx *= -0.4;
+      } else {
+        // It lies there until the ground goes from under it.
+        const under = Math.floor(b.y + 0.12) * W + Math.floor(b.x);
+        if (isOpen(under) && Math.floor(b.y + 0.12) !== Math.floor(b.y)) b.rests = false;
+        if (!isOpen(Math.floor(b.y) * W + Math.floor(b.x))) return false;
+      }
+      const [a, c] = v.on(b.x, b.y);
+      if (c > -9 && c < v.h + 9) { g.fillStyle = b.ink; g.fillRect(Math.round(a), Math.round(c), Math.ceil(b.w * K), Math.ceil(b.h * K)); }
+      return b.age < b.life;
+    });
+    if (v.bits.length > 420) v.bits.splice(0, v.bits.length - 420);
+  }
+  /** Bits of a broken block. */
+  v.crumbs = (i, inks, many, push = 1) => {
+    const x = i % W, y = Math.floor(i / W);
+    for (let n = 0; n < many; n++) v.bits.push({ x: x + 0.2 + Math.random() * 0.6, y: y + 0.2 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 0.006 * push, vy: (-0.002 - Math.random() * 0.004) * push, ink: A.tone(inks[n % inks.length], [2, 0, -2, -3][n % 4]), w: 2 + Math.floor(Math.random() * 3), h: 2 + Math.floor(Math.random() * 3), rests: false, age: 0, life: 9000 + Math.random() * 30000 });
+  };
+
+  // ---- noise -------------------------------------------------------------------------------------------------------------
+
+  /** Where the one who hears it lies on the canvas. */
+  const ears = () => (v.denAt === undefined ? [v.w, v.h] : [v.denAt.x, v.denAt.y]);
+  v.ring = (i, n, quiet) => { v.rings.push({ x: (i % W) + 0.5, y: Math.floor(i / W) + 0.5, t: v.time, n, quiet }); };
+  /** How long a noise takes to get to him. */
+  v.RING = 430;
+  function rings(now) {
+    v.rings = v.rings.filter((r) => now - r.t < (r.quiet ? 320 : v.RING + 160));
+    for (const r of v.rings) {
+      const u = (now - r.t) / v.RING, [a, b] = v.on(r.x, r.y);
+      if (r.quiet) { g.strokeStyle = r.quiet === "water" ? A.I.ice : A.I.moss; g.globalAlpha = clamp(1 - u * 1.3) * 0.9; g.lineWidth = 2 * k(); arc(a, b, (8 + 16 * u) * k(), 20, 0.5); g.globalAlpha = 1; continue; }
+      const [ex, ey] = ears(), far = Math.hypot(ex - a, ey - b), to = Math.atan2(ey - b, ex - a);
+      for (let q = 0; q < Math.min(5, r.n); q++) {
+        const w = u - q * 0.09;
+        if (w <= 0 || w > 1.05) continue;
+        g.strokeStyle = r.n > 1 ? A.I.flame : A.I.paper;
+        g.lineWidth = Math.max(2, (r.n > 1 ? 3 : 2) * k() * (1 - w * 0.5));
+        // All round near the block, and a bow of it on down to him.
+        g.globalAlpha = clamp(1 - w * 2.6) * 0.8;
+        arc(a, b, far * w, 40, 1);
+        g.globalAlpha = 0.85 * clamp(1.4 - w);
+        const half = 0.42 * (1 - w * 0.6);
+        g.beginPath(); g.arc(a, b, Math.max(1, far * w), to - half, to + half); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+  }
+  function arc(x, y, r, parts, share) { g.beginPath(); if (share === 1) g.arc(x, y, Math.max(1, r), 0, Math.PI * 2); else for (let i = 0; i < parts; i += 2) { const p = (i / parts) * Math.PI * 2; g.moveTo(x + Math.cos(p) * r, y + Math.sin(p) * r); g.arc(x, y, Math.max(1, r), p, p + (Math.PI * 2) / parts); } g.stroke(); }
+
+  // ---- the one asleep, and the boss behind him ------------------------------------------------------------------------------
+
+  function den(now, dt) {
+    const s = v.s, d = v.den, awake = s.breath <= 0;
+    d.ear = Math.max(0, d.ear - dt / 420); d.eye = Math.max(0, d.eye - dt / 900); d.jolt = Math.max(0, d.jolt - dt / 260);
+    const size = awake ? 38 + Math.min(44, s.over * 1.5) : 0;
+    d.size = d.size === 0 || size === 0 ? size : lerp(d.size, size, 1 - Math.exp(-dt / 160));
+    const share = s.breath / (v.breathAll || 1), eye = awake ? 2 : d.eye > 0 || share < 0.12 ? 1 : 0;
+    const p = awake ? A.foe("enemy/delve_bear", d.jolt > 0.4 ? "attack" : "idle", Math.round(d.size / 2) * 2) : A.sleeper(Math.floor(now / 850) % 2, d.ear > 0 ? 1 : 0, eye, share < 0.35 ? 1 : 0);
+    // In the hall, at the foot of the hill.
+    const hx = 4.2, hy = H - 0.35;
+    const boss = A.foe(v.bossKey(), v.bossPose ?? "idle", 70);
+    put(boss, 10.6, H - 0.35, k(), false);
+    if (!s.asleepGone) put(p, hx, hy);
+    // And in the window beside the hill, for as long as the hall is out of sight.
+    const box = v.window;
+    if (box) {
+      const [, hallY] = v.on(0, Q.HALL_Y + 1), shows = v.whole > 0.5 || hallY < v.h;
+      v.denAt = shows ? { x: v.on(hx, 0)[0], y: v.on(0, hy - 1)[1] } : { x: (box.x + box.w * 0.45) * v.dpr, y: (box.y + box.h * 0.6) * v.dpr };
+      const [x, y, w, h] = [box.x, box.y, box.w, box.h].map((n) => Math.round(n * v.dpr)), kk = Math.max(1, Math.floor(((box.h * v.dpr) / 64) * 2) / 2);
+      g.save();
+      g.beginPath(); const e = 4 * kk; g.moveTo(x + e, y); g.lineTo(x + w - e, y); g.lineTo(x + w - e, y + e); g.lineTo(x + w, y + e); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.lineTo(x, y + e); g.lineTo(x + e, y + e); g.closePath(); g.clip();
+      g.imageSmoothingEnabled = false;
+      const back = A.hall(v.place, W * S, Q.HALL_H * S);
+      g.drawImage(back, 0, back.height - h / kk, w / kk, h / kk, x, y, w, h);
+      g.fillStyle = "rgba(10,26,42,.34)"; g.fillRect(x, y, w, h);
+      const foot = y + h - 9 * kk, bossH = boss.img.height * kk;
+      g.globalAlpha = 0.9; g.filter = "brightness(.5)";
+      g.drawImage(boss.img, x + w - boss.img.width * kk * 0.82, foot - bossH + 4 * kk, boss.img.width * kk, bossH);
+      g.filter = "none"; g.globalAlpha = 1;
+      const jump = d.jolt > 0 ? Math.round(Math.sin(d.jolt * Math.PI) * 3) * kk : 0;
+      if (!s.asleepGone) g.drawImage(p.img, x + w * 0.42 - p.x * kk, foot - p.y * kk - jump, p.img.width * kk, p.img.height * kk);
+      if (!awake && !s.asleepGone) for (let n = 0; n < 3; n++) { const q = ((now / 2600 + n / 3) % 1), zx = x + w * 0.2 + n * 3 * kk + q * 8 * kk, zy = foot - 26 * kk - q * 26 * kk, z = Math.round(3 + q * 3) * kk; g.globalAlpha = Math.sin(q * Math.PI) * 0.9; g.fillStyle = A.I.paper; g.fillRect(zx, zy, z, kk); g.fillRect(zx, zy + z, z, kk); for (let m = 0; m < z / kk; m++) g.fillRect(zx + z - kk - m * kk, zy + m * kk, kk, kk); }
+      g.globalAlpha = 1;
+      g.restore();
+    }
+  }
+
+
+  /** A stone on its way down, a cart on its rail, and the flash where something blew up or showed itself. */
+  function moving(now) {
+    const K = k();
+    if (v.stone) { const [a, b] = v.on(v.stone.x, v.stone.y); g.drawImage(v.stone.pic, 0, 0, S, S, Math.round(a), Math.round(b), S * K, S * K); }
+    if (v.cart) {
+      const u = (now - v.cart.t) / v.cart.ms, x = v.cart.x + (v.cart.to - v.cart.x) * clamp(u);
+      if (u > 1.15) v.cart = null;
+      else { const [a, b] = v.on(x, v.cart.y + (Math.floor(now / 45) % 2) * 0.03); g.drawImage(A.cartAlone(v.place).img, Math.round(a), Math.round(b), S * K, S * K); }
+    }
+    v.glows = v.glows.filter((o) => now - o.t < (o.new ? 620 : 420));
+    for (const o of v.glows) {
+      const [a, b] = v.on((o.at % W) + 0.5, Math.floor(o.at / W) + 0.5);
+      if (o.new) {
+        // Four corners close on what has just come to light.
+        const u = (now - o.t) / 620, r = (o.lit ? 12 : 8) * K * (1 + 1.6 * (1 - u) ** 3), l = 5 * K;
+        g.strokeStyle = o.lit ? A.I.lamp : A.I.dim ?? A.I.paper; g.lineWidth = Math.max(2, 1.6 * K); g.globalAlpha = u < 0.7 ? 1 : (1 - u) / 0.3;
+        g.beginPath(); for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.moveTo(a + x * r - x * l, b + y * r); g.lineTo(a + x * r, b + y * r); g.lineTo(a + x * r, b + y * r - y * l); } g.stroke(); g.globalAlpha = 1;
+      } else {
+        const u = (now - o.t) / 420, r = (18 + 60 * Math.sqrt(u)) * K;
+        g.globalAlpha = (1 - u) ** 1.4; g.fillStyle = u < 0.25 ? A.I.rime : A.I.flame; g.beginPath(); for (let q = 0; q < 16; q++) { const p = (q / 16) * Math.PI * 2, e = r * (q % 2 ? 0.66 : 1); g.lineTo(a + Math.cos(p) * e, b + Math.sin(p) * e); } g.fill(); g.globalAlpha = 1;
+      }
+    }
+  }
+
+  /** The board on a room that is still shut: what it takes from her and what it gives, as things stand. */
+  function signs() {
+    const K = k(), small = v.whole > 0.4;
+    for (const r of v.s.rooms) if (!r.open) {
+      const o = Q.sign(v.state ?? v.s, r), [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
+      if (b < -60 || b > v.h + 60) continue;
+      const parts = r.kind === "fight" || r.kind === "hard" ? [["heart", `−${o.cost}`], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${o.heals}`]] : r.kind === "stall" ? [["pick", o.levels > 0 ? `+${o.levels}` : ""], ["coin", `${Q.NUM.price}`]] : [["", "?"]];
+      const px = Math.round((r.kind === "ask" ? 26 : 19) * u);
+      g.font = `900 ${px}px "Delve Names", sans-serif`; g.textBaseline = "middle"; g.textAlign = "left";
+      const wide = parts.map(([pic, text]) => (pic ? 17 * u : 0) + g.measureText(text).width + (pic && text ? 3 * u : 0)), all = wide.reduce((n, w) => n + w, 0) + (parts.length - 1) * 9 * u, x0 = Math.round(a - all / 2 - 7 * u), y0 = Math.round(b - 14 * u);
+      g.fillStyle = A.I.key; g.fillRect(x0 - 2 * u, y0 - 2 * u, all + 18 * u, 32 * u);
+      g.fillStyle = r.kind === "hard" ? "#FFDCC8" : A.I.paper; g.fillRect(x0, y0, all + 14 * u, 28 * u);
+      let x = x0 + 7 * u;
+      parts.forEach(([pic, text], n) => {
+        if (pic) { const p = SIGN[pic](v.place), z = Math.min((17 * u) / p.width, (20 * u) / p.height); g.drawImage(p, Math.round(x), Math.round(y0 + 14 * u - (p.height * z) / 2), p.width * z, p.height * z); }
+        g.fillStyle = A.I.text; g.fillText(text, x + (pic ? 20 * u : 0), y0 + 15 * u);
+        x += wide[n] + 9 * u;
+      });
+    }
+  }
+  const SIGN = { heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
+  // ---- numbers that fly ------------------------------------------------------------------------------------------------------
+
+  v.say = (x, y, text, ink, big = 1) => v.says.push({ x, y, text, ink, t: v.time, big });
+  function says(now) {
+    v.says = v.says.filter((o) => now - o.t < 1250);
+    for (const o of v.says) {
+      const u = (now - o.t) / 1250, [a, b] = v.on(o.x, o.y - 0.9 * (1 - (1 - u) ** 3)), px = Math.round(15 * v.dpr * o.big * (u < 0.1 ? 0.7 + u * 5 : 1.2 - Math.min(0.2, (u - 0.1))));
+      g.font = `900 ${px}px "Delve Names", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.globalAlpha = clamp((1 - u) * 3); g.lineWidth = px / 4; g.lineJoin = "round"; g.strokeStyle = A.I.key; g.strokeText(o.text, a, b); g.fillStyle = o.ink; g.fillText(o.text, a, b); g.globalAlpha = 1;
+    }
+  }
+  /** Something she has got goes from its place in the hill to where it is kept on the page, and `lands` when it is there. */
+  v.fly = (i, pic, to, lands, wait = 0) => v.flies.push({ x: (i % W) + 0.5, y: Math.floor(i / W) + 0.5, pic, to, lands, t: v.time + wait, long: 420 });
+  function flies(now) {
+    v.flies = v.flies.filter((f) => {
+      const u = (now - f.t) / f.long;
+      if (u < 0) return true;
+      if (u >= 1) { f.lands(); return false; }
+      const [a, b] = v.on(f.x, f.y), at_ = f.to(), e = u * u * (3 - 2 * u), x = lerp(a, at_.x * v.dpr, e), y = lerp(b, at_.y * v.dpr, e) - Math.sin(u * Math.PI) * 70 * v.dpr, z = k() * lerp(1, 0.75, e);
+      g.drawImage(f.pic, Math.round(x - (f.pic.width * z) / 2), Math.round(y - (f.pic.height * z) / 2), f.pic.width * z, f.pic.height * z);
+      return true;
+    });
+  }
+  /** Whether anything on the page still moves by itself but for breath, water and glints. */
+  v.busy = () => v.flies.length > 0 || v.rings.length > 0;
+  return v;
+}
