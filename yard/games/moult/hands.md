@@ -10,23 +10,13 @@ How a round is played: `yard/tools/hands/README.md`.
 
 ## WRONG
 
-### D5 WRONG: the shopkeeper's hand lies over the Settings tab
+### D5 WRONG: the shopkeeper's hand lies over the Settings tab  (also H3, D8)
 where: act 1, stop 5 (shop)
 did: came into the shop
 expected: the tabs at the right edge to be readable as everywhere else
 saw: his fist and the end of his beam cover the first letter, so the tab reads "ettings"
-
-### D8 WRONG: a piece of the shopkeeper's hand hangs at the page edge while I choose a card to take out
-where: act 1, stop 10 (shop), "Which one goes?"
-did: pressed "Take a card out"
-expected: the shop to be gone from behind the page
-saw: a strip of his fist and cuff, cut off straight on the left, still lies over the Settings tab ("ettings"); nothing else of him is there
-
-### H3 WRONG: in the shop the merchant's hand lies over the word on the Settings ribbon
-where: act 1, stop 12, shop
-did: looked at the page
-expected: "Settings", as on every other page
-saw: "ettings", the fist and the end of the scale beam cover the S
+**looked up:** H3: same hand
+**looked up:** D8: same hand
 
 ### P11 WRONG: with four foes, two have no name under them
 where: act 1, stop 5, turn 1
@@ -69,12 +59,6 @@ did: held Cut over the Trap-jaw
 expected: to read the card I hold
 saw: "15" in the foe's red box over the top of the word "Cut", a second "15" half off the card's right end
 
-### P24 WRONG: the dart box says my fence halves the darts "as long as you stay Soft", though I am not Soft and the fence was already used the turn before; and it counts one miss where I have two
-where: act 1, stop 15 (The Wallfish), turn 3
-did: ended turn 2 Soft (fence stood, 16 became 8). In turn 3 used Snail Slime ("The next two hits on you miss"), put on 14 Shell, tapped the red sign "2x3"
-expected: three darts of 6, two of them missing, one hitting for 6
-saw: "3 damage, 2 times. One more will miss. It would be 6: the Bit of Fence halves it this once, as long as you stay Soft." My sign shows 2 misses, my Shell 14, no fence in the picture
-
 ## CANNOT TELL
 
 ### D9 CANNOT TELL: a small loudspeaker sign stands on top of the Deck tab
@@ -88,12 +72,6 @@ where: act 1, stop 8, turn 1
 did: looked at the top left, where fence and spare shell hung in the fights before; then tapped it
 expected: three things side by side, since there is room for them; the 3 looked like a counter on the splint
 saw: only the Arm Splint with "3"; a tap opens the page Relics with all of them. The fence no longer shows by itself whether it has been used up this fight
-
-### P25 CANNOT TELL: "2x3" on the foe's sign has a small first number and a large second one
-where: act 1, stop 15, turn 3
-did: read the sign
-expected: to see at once which is the damage and which how often; on my cards both numbers are the same size
-saw: small "2x", large "3"; cleared up by tapping
 
 ## UNFINISHED
 
@@ -134,8 +112,7 @@ where: act 1, stop 6 (hard fight, Annis Thrupp), turn 3
 did: rested the pointer on Moult to see what the cards would do
 expected: to read the whole card Come Out Swinging, fifth in the hand
 saw: the Undo button stands on the end of "do it again", and the last line "(2 hits)." is cut by the lower edge of the page
-**looked up:** mended in 98cf1957fe: with Moult pointed at the whole card stands on the page (its new words were counted a line short), and Undo stands clear of the last card
-**looked up:** mended in db21b6400a: the words are counted as they are drawn, and Undo stands clear of the last card
+**looked up:** mended in db21b6400a: with Moult pointed at the whole card stands on the page (its new words were counted a line short), and Undo stands clear of the last card
 
 ### ~~D10 WRONG: the page said I would leave the shop, and I did not~~
 where: act 1, stop 10 (shop)
@@ -242,7 +219,6 @@ did: looked under Snail-hunter and Trap-jaw; tapped the foes themselves
 expected: signs as under the foes before (nest, grave, feelers), so I thought they had none
 saw: nothing under the names; tapped, they have "Smells a moult", "Narrow head" and "Trigger hairs"
 **looked up:** meant so: a sign stands there in the turns its rule can matter, and a tap tells all of them (the player saw both come in turn 3)
-**looked up:** meant so: a foe's sign comes in the turns its rule can matter (the player found that too)
 
 ### ~~P15 CANNOT TELL: whether the extra limb of the Arm Splint should have given me energy~~
 where: act 1, stop 8, turn 2
@@ -272,6 +248,42 @@ did: tapped the black sign, as signs in the fights explain themselves when tappe
 expected: a box that says what I would get for 6 pearls
 saw: 6 pearls gone, "Go on", the sign now stands at my left. Undo is lit
 **looked up:** mended in 14511dc00e: a tap on the sign says what it is; the rest of the line takes the choice
+
+### ~~P24 WRONG: the dart box says my fence halves the darts "as long as you stay Soft", though I am not Soft and the fence was already used the turn before; and it counts one miss where I have two~~
+where: act 1, stop 15 (The Wallfish), turn 3
+did: ended turn 2 Soft (fence stood, 16 became 8). In turn 3 used Snail Slime ("The next two hits on you miss"), put on 14 Shell, tapped the red sign "2x3"
+expected: three darts of 6, two of them missing, one hitting for 6
+saw: "3 damage, 2 times. One more will miss. It would be 6: the Bit of Fence halves it this once, as long as you stay Soft." My sign shows 2 misses, my Shell 14, no fence in the picture
+**looked up:** mended in 3e3b1730dc: the hits that miss go, the others stay as they are; two blows in one move are told so too, and a check holds every foe to it
+
+### ~~P25 CANNOT TELL: "2x3" on the foe's sign has a small first number and a large second one~~
+where: act 1, stop 15, turn 3
+did: read the sign
+expected: to see at once which is the damage and which how often; on my cards both numbers are the same size
+saw: small "2x", large "3"; cleared up by tapping
+**looked up:** cleared up by the player: a tap says it
+
+### ~~P26 WRONG: the last word of one card lies under the name of the next~~
+where: act 1, stop 15, card choice after The Wallfish
+did: read "On Second Thoughts"
+expected: the text to end above the next card
+saw: "played." is overprinted by "Get It Over With"
+**looked up:** mended in 3e3b1730dc: the lines of a text are counted word by word
+
+### ~~P27 WRONG: after The Wallfish I have 66 of 68 health, though all of it was to come back~~
+where: act 1, stop 15, after the fight (promise:)
+did: won with 60 of 68
+expected: 68, after "Win, and all the health you have lost comes back"
+saw: "+6" and 66/68
+later: the missing 2 came with the page after the card choice ("+2", 68/68). While I chose, it stood at 66.
+**looked up:** mended in 3e3b1730dc: the note says when: before the next act
+
+### ~~P28 CANNOT TELL: "+2" beside the heart stays on through three story pages and the new map~~
+where: act 2, before stop 1
+did: went on page by page
+expected: the "+2" to go away once it is told; on the map I read it as something still to come
+saw: "+2" green beside the heart, 68/68
+**looked up:** meant so: it is what the boss's death gave back, and it goes with the first step
 
 ## After each fight
 
@@ -316,6 +328,7 @@ saw: 6 pearls gone, "Go on", the sign now stands at my left. Undo is lit
 - act 1, stop 15: The Stag (boss, 270), won, 4 turns; asked for having no Shell on when it throws, or making the throw miss (Snail Slime); 41 Shell moulted, On Second Thoughts+ made 152 Shell of the Might, Rivet It Shut+ 50 Might, Crusher+ 264; health 66, lowest 66, end 66; unwanted: Plate once I was over the brim ("Gain 0 Shell").
   after The Stag: offered Horn of the Stag, Camp Bed, Pot of Axle Grease; took Horn of the Stag. Got a jar and 17 pearls.
   cards: offered Rivet It Shut, Out Through the Hole, The Lot; took a second Rivet It Shut.
+- act 2, stop 16: three Victualler's Men, won, 4 turns; asked for Shell on while they wait, and enough of it for when one dies and the others cut (16 each); health 67, lowest 67, end 67; unwanted: Another One Under It once Rivet It Shut was down. Offered Put My Back Out, Don't Let It Set, You Should See the New One+; took none.
 
 ### P
 
@@ -334,6 +347,8 @@ act 1 stop 11: Snail-hunter and two Deer Keds, won, 2 turns; asked to let no ked
 act 1 stop 12: Trap-jaw and Bombardier, won, 4 turns; asked not to moult while the Bombardier waits, to kill it in the turn before its spray and to have Shell against the jaws; health 68 / 68 / 68; Plates not wanted at the end. Offered Nothing in the Way, Is That It?, Borrowed Door: took Is That It?. 5 pearls.
 act 1 stop 13: Squires, by the Year: foes Cracked 2 for four fights (6 pearls), or the card Room to Swing (5), or nobody: got the first.
 act 1 stop 14: campfire: Straight Off the Stool to Straight Off the Stool+.
+act 1 stop 15: The Wallfish, won, 4 turns; asked for a lot of damage, to break its lid of 55 Shell at half health, to have Shell or misses against the darts; health 68 / 60 / 68 (all back after); Plates and Cuts not wanted in turns 3 and 4. Offered The Wallfish's Tongue, Gin Trap, The Key to Your Room: took Gin Trap. 14 pearls, Snail Slime.
+(card after The Wallfish: On Second Thoughts, Get It Over With, Shut Him In It: took Shut Him In It)
 
 ## Their fights
 
@@ -378,6 +393,7 @@ act 1 stop 14: campfire: Straight Off the Stool to Straight Off the Stool+.
 - act 1, stop 15: The Stag (boss, 270), won, 4 turns; asked for having no Shell on when it throws, or making the throw miss (Snail Slime); 41 Shell moulted, On Second Thoughts+ made 152 Shell of the Might, Rivet It Shut+ 50 Might, Crusher+ 264; health 66, lowest 66, end 66; unwanted: Plate once I was over the brim ("Gain 0 Shell").
   after The Stag: offered Horn of the Stag, Camp Bed, Pot of Axle Grease; took Horn of the Stag. Got a jar and 17 pearls.
   cards: offered Rivet It Shut, Out Through the Hole, The Lot; took a second Rivet It Shut.
+- act 2, stop 16: three Victualler's Men, won, 4 turns; asked for Shell on while they wait, and enough of it for when one dies and the others cut (16 each); health 67, lowest 67, end 67; unwanted: Another One Under It once Rivet It Shut was down. Offered Put My Back Out, Don't Let It Set, You Should See the New One+; took none.
 
 ### P: on a phone held sideways, on Regular
 
@@ -396,3 +412,5 @@ act 1 stop 11: Snail-hunter and two Deer Keds, won, 2 turns; asked to let no ked
 act 1 stop 12: Trap-jaw and Bombardier, won, 4 turns; asked not to moult while the Bombardier waits, to kill it in the turn before its spray and to have Shell against the jaws; health 68 / 68 / 68; Plates not wanted at the end. Offered Nothing in the Way, Is That It?, Borrowed Door: took Is That It?. 5 pearls.
 act 1 stop 13: Squires, by the Year: foes Cracked 2 for four fights (6 pearls), or the card Room to Swing (5), or nobody: got the first.
 act 1 stop 14: campfire: Straight Off the Stool to Straight Off the Stool+.
+act 1 stop 15: The Wallfish, won, 4 turns; asked for a lot of damage, to break its lid of 55 Shell at half health, to have Shell or misses against the darts; health 68 / 60 / 68 (all back after); Plates and Cuts not wanted in turns 3 and 4. Offered The Wallfish's Tongue, Gin Trap, The Key to Your Room: took Gin Trap. 14 pearls, Snail Slime.
+(card after The Wallfish: On Second Thoughts, Get It Over With, Shut Him In It: took Shut Him In It)
