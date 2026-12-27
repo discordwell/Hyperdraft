@@ -19,6 +19,8 @@ const TIRED = 1;
 /** The day a gift is wanted back, and what it is made of. */
 export const DUE = 7;
 const GIFT = { energy: 3, cards: 2 } as const;
+/** From this day on everybody in the room goes up a step each morning. */
+export const LATE = 10;
 /** How many weeks whoever fails has in all, how much longer each is every morning, and whom he starts again with. */
 const WEEKS = 3, GROWS = 1.3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;
 /** Every so many days another one opens. */
@@ -692,7 +694,8 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       for (const m of outdoing(f)) if (f.over === null) strike(f, 0, n, m.id, ev);
     },
     olympics() {
-      for (const m of f.crew.slice()) for (const id of m.rivals) ((q) => q !== undefined && q.step < m.step && up(f, q, m.step - q.step, ev))(f.crew.find((x) => x.id === id));
+      const over = new Set(f.crew.flatMap((m) => m.rivals));
+      for (const q of f.crew.slice()) if (over.has(q.id)) up(f, q, 1, ev);
     },
     seating() {
       for (let i = 1; i < f.crew.length; i++) pair(f, f.crew[i - 1], f.crew[i], ev);

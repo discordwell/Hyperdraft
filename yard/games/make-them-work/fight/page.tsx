@@ -34,8 +34,8 @@ import type { Shown } from "./door.ts";
 import { Flying } from "./fx.ts";
 import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
-import { PEOPLE, inSentence, readWho } from "./people.ts";
-import { usePlay } from "./play.tsx";
+import { ME, PEOPLE, inSentence, readWho } from "./people.ts";
+import { find, usePlay } from "./play.tsx";
 import { type Ahead, type Turn, ahead, moved, tried } from "./read.ts";
 import { DESKS, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, idle } from "./rules.ts";
 import type { Sign } from "./says.ts";
@@ -69,16 +69,16 @@ function withSigned(t: Turn, f: Fight, w: Fight): Turn {
   return gone.length === 0 ? t : { ...t, signs: new Set([...t.signs, ...gone]) };
 }
 const GHOST = -7;
-/** The turn with one of theirs at his next desk, told of the board as it stands: they hand him nothing any more, and stand there twice. */
-function withGhost(now: Turn, then: Turn, id: number): Turn {
+/** The turn with one of theirs at his next desk: what his row would hand over then, and all of theirs as the day stands, which is what the buttons say. */
+function withGhost(now: Turn, then: Turn, f: Fight, id: number): Turn {
   const by = new Map(then.by), his = then.by.get(id);
-  by.delete(id);
+  for (const m of f.room) ((n) => (n === undefined ? by.delete(m.id) : by.set(m.id, n)))(now.by.get(m.id));
   if (his !== undefined) by.set(GHOST, his);
   return { ...then, by, free: now.free, signs: now.signs, fails: now.fails };
 }
 
 export function FightPage(props: Props) {
-  const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone", l = layOf(w, h, barOf(phone), phone);
+  const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone", l = layOf(w, h, m.shell.coached !== null ? (phone ? 54 : 80) : barOf(phone), phone);
   const last = useRef<Shown | null>(m.view?.moment ?? null), moment = m.view?.moment ?? last.current, looks = looksOf(m);
   last.current = moment;
   if (moment === null || looks === null) return null;
@@ -105,6 +105,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     const spot = (id: number): readonly [number, number] => spotOf(v, l, id), hand = [l.hand.x + l.hand.w / 2, l.hand.y] as const, ms = night ? 120 : 260;
     const tray = (side: 0 | 1): readonly [number, number] => ((r) => [l.x0 * 0.4, r.y + r.h / 2] as const)(side === 1 ? l.theirs : l.his);
     if (e.t === "horn") {
+      setHorn((n) => n + 1);
       fly.shake(24);
       fly.word("HOOOONK", [l.theirs.x + l.x0 + l.cell * 0.9, l.his.y - 6], phone ? 34 : 92);
       for (const x of v.room) fly.move(x.id, "anew");
@@ -116,9 +117,14 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       else fly.move(e.at, "hit");
     } else if (e.t === "make" && e.n > 0) fly.fly(FLIES[e.what]!, e.by === 0 ? hand : spot(e.by), tray(e.side), ms);
     else if (e.t === "step") fly.move(e.id, "step");
-    else if (e.t === "anew") fly.move(e.id, "anew");
+    else if (e.t === "anew") {
+      // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
+      fly.move(e.id, "fails");
+      fly.word(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : "NEXT WEEK", [Math.max(l.x0, spot(e.id)[0] - (phone ? 50 : 130)), l.theirs.y + l.number * (phone ? 1 : 0.8)], phone ? 24 : 54);
+    }
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };
+  const [horn, setHorn] = useState(0);
   const now = usePlay(shown, each), night = now.night !== null, f = now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
 
   // What would happen: with the card that is held, or with whoever is pointed at next to the others in his row.
@@ -128,7 +134,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const over = with_ !== null && with_.over === null ? ahead(with_) : null, of = (a: Ahead | null): Turn | null => (a === null ? null : late ? a.night : a.end);
   const at_ = can && !up && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && f.crew.length < DESKS && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
-  const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, at_!.id) : plain;
+  const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
   const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can, first: can ? m.local.first : null };
 
   useShown(can, send);
@@ -146,6 +152,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {m.obs !== null && m.shell.coached === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night} />}
+      {horn > 0 && <Honks key={horn} l={l} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
@@ -153,6 +160,17 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Cards {...props} f={f} can={can} ends={now.playing && shown.ev.some((e) => e.t === "night" || e.t === "theirs")} over={shown.fight.over !== null} />
       {f.over !== null && !now.playing && <Over l={l} f={f} w={w} hours={now.total} />}
     </div>
+  );
+}
+
+/** Tess, for as long as she leans on it: her face comes in at the edge of the street. */
+function Honks({ l }: { readonly l: Lay }) {
+  const h = l.phone ? 120 : 300;
+  return (
+    <span aria-hidden="true" data-region="honks" style={{ position: "absolute", left: 0, top: l.his.y + l.his.h - h, zIndex: 9, pointerEvents: "none", animation: "honks 1.7s both" }}>
+      <style>{"@keyframes honks { 0% { transform: translateX(-100%) } 14% { transform: translateX(0) } 86% { transform: translateX(0) } 100% { transform: translateX(-100%) } }"}</style>
+      <Face who="tess" mood="glad" h={h} dot={l.phone ? 1 : 2} />
+    </span>
   );
 }
 
@@ -188,7 +206,7 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
         <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, padding: phone ? "0 6px" : "0 10px", display: "inline-flex", alignItems: "center", gap: 6, fontSize: phone ? 12 : 16, whiteSpace: "nowrap" }}>
-          <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 28 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : `${PARTNER}: HORN`}
+          <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 28 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : f.horn.left ? `${PARTNER}: HORN` : "once a fight"}
         </ActionButton>
       )}
       <span style={{ display: "inline-flex", gap: phone ? 4 : 8 }}>{pile("draw", f.draw.length, "Cards still to draw.")}{pile("gone", f.used.length, "Played and spent. They come back when the pile is empty.")}</span>
@@ -252,11 +270,11 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
 function Comes({ t, f, phone }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean }) {
   // Written shorter once it is long: 12.5k.
-  const few = (n: number): string => (n >= 10_000 ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n)), size = phone ? 11 : 15, line = { display: "inline-flex", alignItems: "center", gap: phone ? 5 : 9, fontSize: size, lineHeight: 1.1, whiteSpace: "nowrap" } as const, bit = { display: "inline-flex", alignItems: "center", gap: 2 } as const;
+  const few = (n: number): string => (n >= 10_000 ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n)), size = phone ? 10.5 : 15, line = { display: "inline-flex", alignItems: "center", gap: phone ? 5 : 9, fontSize: size, lineHeight: 1.1, whiteSpace: "nowrap" } as const, bit = { display: "inline-flex", alignItems: "center", gap: 2 } as const;
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
   const gives = <><span style={bit}>+{few(t.hours)} h</span><span style={won ? { color: "var(--game-week)" } : undefined}>{won ? "wins" : `boss ${few(t.top)} h`}</span></>;
-  const costs = <>{(less > 0 || lost) && <span style={{ ...bit, background: "var(--game-red)", color: "var(--paper)", borderRadius: 3, padding: "0 5px", fontWeight: 700 }}><Glyph name="health" size={size} />{lost ? "you give in" : `−${count(less)}`}</span>}{asleep > 0 && !won && <span style={{ color: "var(--focus)" }}>{phone ? `z${asleep}` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"} a day`}</span>}</>;
-  return phone ? <span style={line}>{won ? <><span style={{ color: "var(--game-week)" }}>wins</span></> : <span style={bit}>+{few(t.hours)} h</span>}{costs}</span> : <><span style={line}>{gives}</span><span style={line}>{costs}</span></>;
+  const costs = <>{(less > 0 || lost) && <span style={{ ...bit, background: "var(--game-red)", color: "var(--paper)", borderRadius: 3, padding: "0 5px", fontWeight: 700 }}><Glyph name="health" size={size} />{lost ? "you give in" : `−${count(less)}`}</span>}{asleep > 0 && !won && <span style={{ color: "var(--focus)" }}>{phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`}</span>}</>;
+  return <><span style={line}>{gives}</span><span style={line}>{costs}</span></>;
 }
 
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */
@@ -287,7 +305,8 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
   );
 }
 function EndButton(props: { readonly act: "end" | "ot"; readonly word: string; readonly line: string; readonly style: React.CSSProperties; readonly children: React.ReactNode }) {
-  const tip = useTip({ title: props.word, line: props.line });
+  // Its note stands clear of the other button.
+  const tip = useTip({ title: props.word, line: props.line }, { anchor: () => document.querySelector<HTMLElement>('[data-region="ends"]') });
   return <ActionButton actionKey={`${FIGHT}${props.act}`} moveOn={props.act === "end" ? "end-turn" : "overtime"} control={props.act === "end" ? "end-turn" : "overtime"} tip={tip} style={props.style}>{props.children}</ActionButton>;
 }
 
@@ -311,7 +330,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
     };
   });
   const uid = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid)), held = uid === null ? null : (f.cards.find((c) => uidOf(c.uid) === uid)?.id ?? null);
-  const table = { x: 0, y: l.theirs.y, w: l.his.w, h: l.his.y + l.his.h - l.theirs.y };
+  const table = { x: 2, y: l.theirs.y, w: l.his.w - 4, h: l.his.y + l.his.h - l.theirs.y };
   return (
     <Hand
       cards={cards}

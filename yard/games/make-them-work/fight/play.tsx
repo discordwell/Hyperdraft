@@ -11,7 +11,8 @@ import { clone } from "./rules.ts";
 /** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over in this turn so far. */
 export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number };
 
-const find = (f: Fight, id: number): Man | undefined => f.crew.find((m) => m.id === id) ?? f.room.find((m) => m.id === id) ?? f.lift.find((m) => m.id === id);
+/** Somebody of the fight, wherever they are in it. */
+export const find = (f: Fight, id: number): Man | undefined => f.crew.find((m) => m.id === id) ?? f.room.find((m) => m.id === id) ?? f.lift.find((m) => m.id === id);
 const gone = (f: Fight, id: number): void => {
   f.room = f.room.filter((m) => m.id !== id);
   f.crew = f.crew.filter((m) => m.id !== id);

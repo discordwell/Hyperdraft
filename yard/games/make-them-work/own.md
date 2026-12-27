@@ -1,8 +1,8 @@
 # What this game does its own way
 
-This is the run from its title to its end, with a stand-in where the fight goes (`fight/`). Everybody in it is
+This is the run from its title to its end, and its fight (`fight/`). Everybody in it is
 drawn (`client/figure/drawn/`, a folder that comes whole and is never edited here); the town is grey on purpose, and whoever works for him has
-their colours back. The fight is picked from four toys and changes no page of the run.
+their colours back.
 
 **His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
 words, with `key.png` beside them, and nothing else of this page:
@@ -35,13 +35,24 @@ every stop, by unequal steps, and nothing in the game says so.
 
 **What it leaves to others:** a train and what is coupled to it (Last Train), the ground one stands on, health that is somebody's death.
 
-**The fight that was picked,** in two lines, and by whom: none yet. Four toys are being made.
+**The fight that was picked,** in two lines, and by whom: "the row", of four toys (main, 2026-12-27). Whoever is handed so much work that their
+week is full sits down in his row and does for him, at once, what they did to him; END TURN lets each work once, OVERTIME again for every can.
+
+**What of it is decided** (`fight/`). `rules.ts` is the whole fight as plain JSON and one `step`; `people.ts` holds everybody and every building,
+`cards.ts` the cards as verbs with numbers. What the page promises is `step` played ahead (`read.ts`), never a second reckoning.
+- A fight is won when the week of the boss is full, in an office as in the last building. Hours that are too much for one go on to the next.
+- A boss whose own job only sets others off hands over 5 hours a step once nobody else is left in the room.
+- From day 10 on everybody in the room goes up a step each morning, so that no fight stands still for ever.
+- What stays on the table is an owner's card; what makes somebody else work, an executive's.
+- Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
+- One of those who signed comes along after a fight, on step 1, three at the most. Of the owners only Bryce does.
+- Regular and Hard differ in his patience, 105 and 45, and in nothing else.
 
 | | Here, and why in this world |
 |---|---|
 | What a strip, a hand, a reward page and a lost page are | a strip with his patience, his petty cash and what he wears; a hand of cards; the hand is drawn from a list; the reward is a line of somebody else's list, one of three or none; a lost run is five in the morning, a smoothie, and "Fine. I'll download the app." |
-| What the ground is, and how much of it is in sight | the fight's, open until it is picked |
-| How you keep from being hit | a shrug, in the stand-in |
+| What the ground is, and how much of it is in sight | the room of that building above and his own row below, all of both |
+| How you keep from being hit | a shrug, whoever shrugs in his row, or a room in which fewer are left |
 | What you know before the turn ends | what each of them will cost him, and the patience he is left with |
 | What a won fight gives | one line of three from the list somebody holds out of a window, petty cash, and after some fights a piece of clothing |
 | What you spend, and where it comes from | petty cash, from the offices that were raided |

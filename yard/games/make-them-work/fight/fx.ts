@@ -64,7 +64,7 @@ export class Flying {
   }
 
   /** Somebody of the board, by their id, does something. */
-  move(id: number, how: "works" | "hit" | "step" | "anew"): void {
+  move(id: number, how: "works" | "hit" | "step" | "anew" | "fails"): void {
     const el = this.layer.parentElement?.querySelector<HTMLElement>(`[data-man="${id}"] [data-figure]`);
     const lean = id % 2 === 0 ? 1 : -1;
     el?.animate({
@@ -72,7 +72,9 @@ export class Flying {
       hit: [{ transform: "none" }, { transform: `translateX(${5 * lean}px) rotate(${4 * lean}deg)` }, { transform: "none" }],
       step: [{ transform: "none" }, { transform: "scale(1.16)" }, { transform: "none" }],
       anew: [{ transform: "none" }, { transform: "scale(.75,1.15) rotate(8deg)" }, { transform: "none" }],
-    }[how], { duration: how === "hit" ? 130 : 240, easing: "ease-out" });
+      // Down behind the desk, and up again as if nothing had been.
+      fails: [{ transform: "none" }, { transform: "translateY(18%) scale(1.1,.55) rotate(-6deg)", offset: 0.2 }, { transform: "translateY(18%) scale(1.1,.55) rotate(-6deg)", offset: 0.6 }, { transform: "scale(.9,1.12)", offset: 0.8 }, { transform: "none" }],
+    }[how], { duration: how === "hit" ? 130 : how === "fails" ? 900 : 240, easing: "ease-out" });
   }
 
   shake(n: number): void {
