@@ -12,7 +12,7 @@ import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { blowSaid, perCrack } from "../../mechanics/words.ts";
 import { nameOf } from "../pages/entry.tsx";
-import { Entry, EntrySlip } from "./Entry.tsx";
+import { Entry, EntrySlip, wordedOf } from "./Entry.tsx";
 import type { EntrySpot, Form, Measure } from "./lay.ts";
 import { PHONE_SLIP, WORDS_PX, slipIn, slipOf } from "./lay.ts";
 
@@ -26,7 +26,7 @@ const JAR = { desk: 76, phone: 58 } as const;
 
 /** A slip in the air: as large as it was raised in the row. */
 const slipFor = (card: HandCard, spot: EntrySpot, measure: Measure) => {
-  const says = { title: nameOf(card.face), text: card.face.text };
+  const says = wordedOf(card.face);
   return spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, measure);
 };
 

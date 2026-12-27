@@ -562,7 +562,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const whole = inner.cardText!(game, card, tier, relics, now);
       if (whole === null || card.type === "junk") return whole;
       // A card that comes back does not with Everything Must Go: it is gone.
-      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*comes back to your hand[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
+      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*(?:comes back to your hand|take this back)[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);

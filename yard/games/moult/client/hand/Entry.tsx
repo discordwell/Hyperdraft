@@ -31,6 +31,8 @@ export function useMeasure(): Measure {
   return useMemo(() => { forget(); return (...of) => measure(...of); }, [fonts]);
 }
 
+/** What it says, for the rule that lays it out. */
+export const wordedOf = (face: CardFace) => ({ title: nameOf(face), text: face.text, was: face.was?.text });
 /** What a card with no room for its words does first, and how much of it. A sign with no number tells her nothing, and beside a cost it can be taken for a gain. */
 export function sumOf(face: CardFace): CardMark | undefined {
   const first = face.marks?.[0]?.[0];
@@ -116,7 +118,7 @@ type Inside = {
 };
 
 function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Extract<Form, { form: "long" }>, m: Measure): Inside {
-  const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m) * LINE;
+  const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m, face.was?.text) * LINE;
   return {
     initial: HEAD * LINE - 2, figure: null, foot,
     name: { left: NAME_X, width: w - NAME_X, top: 0, height: HEAD * LINE - 2, fontSize: px(longName(name, w, m).px) },
@@ -128,7 +130,7 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
 
 function closeIn(name: string, face: CardFace, w: number, h: number, { px: size, head, whole }: Extract<Form, { form: "close" }>, m: Measure): Inside {
   const initial = head.beside ? CLOSE_INITIAL : UNDER_INITIAL, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14;
-  const under = from + (whole ? linesOf(face.text, size, wide, "book", m) : 0) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
+  const under = from + (whole ? linesOf(face.text, size, wide, "book", m, face.was?.text) : 0) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
   return {
     initial, foot: end + 6,
     name: { left, width: w - left, fontSize: px(closeName(name, w, head, m).px), ...(head.beside ? { top: 0, height: CLOSE_INITIAL } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
