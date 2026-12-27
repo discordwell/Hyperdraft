@@ -16,7 +16,7 @@ import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
 import { ME, PEOPLE, type Rung } from "./people.ts";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, type Fight, type Man, type Side, buildingOf } from "./rules.ts";
+import { DESKS, DUE, type Fight, type Man, type Side, buildingOf, isLate } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -62,6 +62,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   const who = PEOPLE[m.who]!, lines = [jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0)], works = turn?.works.get(m.id);
   const alone = side !== 0 && m.top === true ? aloneOf(m.who, m.step) : null;
   if (alone !== null) lines.push(alone);
+  if (side === 1 && isLate(f) && aloneOf(m.who, 1) !== null) lines.push("It is late: hands you an hour a step besides.");
   if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : "The boss here. Fill this week and you have won.");
   if (works !== undefined && [...works.keys()].some((id) => id > 0)) {

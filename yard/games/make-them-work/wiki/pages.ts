@@ -8,7 +8,7 @@ import { HERO, PARTNER, RIVAL } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { CHAIRS } from "../fight/along.ts";
 import { ME, PEOPLE } from "../fight/people.ts";
-import { DESKS, LATE, NIGHT } from "../fight/rules.ts";
+import { DESKS, LATE, NIGHT, TOP } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
 import { terms } from "./terms.ts";
 
@@ -27,7 +27,7 @@ const pages: readonly AskPage[] = [
   page("rule", "u:night", "When to press OVERTIME", [`Everybody works once, and then again for every can they have, ${NIGHT} rounds at most. Whoever signs in the night works along.`, "Whoever has no can left sleeps the next day, so your row stands still while the room goes on.", "A night in which the boss's week gets full costs you nothing: the fight is over."]),
   page("rule", "u:desks", "Ten desks", [`Your row has ${DESKS} desks, and ${HERO} has the first. When all are taken, an Intern goes home for whoever signs. When there is no Intern either, whoever signs goes home.`]),
   page("rule", "u:doug", `${HERO} himself`, [`${HERO} works too, and loses patience by it every time. Press him and he sits down, and does nothing more until you press him again.`]),
-  page("rule", "u:late", "If it takes long", [`From day ${LATE} on every evening costs you patience besides: 1, then 2, then 3. No shrug helps against it.`]),
+  page("rule", "u:late", "If it takes long", [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour a step besides.`]),
   page("rule", "u:chairs", "Who comes along", [`After a fight one of those who signed in it may come along, on step 1. There are ${CHAIRS} chairs, and whoever sits there works for you from the first day of every fight.`, `Before any stop on the map you can change their order. Of the owners only ${RIVAL} comes along.`]),
   page("rule", "u:gear", "What you wear", ["You can wear one thing in each of five places: head, torso, pants, feet and gloves. Each does one small thing while you wear it.", "Drag it onto yourself to put it on. What you wore there goes into the bag.", "Press yourself on the map to change."]),
   page("rule", "u:rarity", "White collar, executive, owner", [`Most cards you are offered are ${RARITIES["common"]!.toLowerCase()}, fewer are ${RARITIES["uncommon"]!.toLowerCase()}, and ${RARITIES["rare"]!.toLowerCase()} is the fewest.`, "In a luxury apartment you are offered more of the last two."]),

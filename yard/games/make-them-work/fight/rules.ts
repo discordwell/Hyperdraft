@@ -19,10 +19,13 @@ const TIRED = 1;
 /** The day a gift is wanted back, and what it is made of. */
 export const DUE = 3;
 const GIFT = { energy: 3, cards: 2 } as const;
-/** From this day on it takes too long, and every evening costs him patience, one more each time, whatever he shrugs off. */
+/**
+ * From this day on everybody in the room goes up a step each morning, past the highest too, and whoever has only helped the others
+ * hands him an hour a step besides. Taking one's time is never charged for (the owner); they grow. Without it a player's row and
+ * a room that could only shrug stood there for good (day 2,910; 2026-12-27).
+ */
 export const LATE = 10;
-/** What this evening costs him for how long it takes. A player's row and room that could only shrug stood there for good (day 2,910; 2026-12-27). */
-export const lateBy = (f: Pick<Fight, "day" | "rules">): number => Math.max(0, f.day - (f.rules["late"] ?? Infinity) + 1);
+export const isLate = (f: Pick<Fight, "day" | "rules">): boolean => f.day >= (f.rules["late"] ?? Infinity);
 /** How many weeks whoever fails has in all, how much longer each is every morning, and whom he starts again with. */
 const WEEKS = 3, GROWS = 1.3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;
 /** Every so many days another one opens. */
@@ -208,6 +211,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
     leave(f, weak);
     ev?.push({ t: "home", id: weak.id });
   }
+  m.step = Math.min(TOP, m.step);
   m.free = m.week;
   m.asleep = false;
   m.cans = f.stands.firstday + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
@@ -444,6 +448,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
   }
   // A boss whose job is to set others off, or to put something there for them, does something himself once nobody else is left.
   if (side === 1 && m.top === true && f.rules["on"] !== undefined && !HANDS.has(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
+  else if (side === 1 && isLate(f) && !HANDS.has(does)) hand(k);
   if (!by.rival && m.rivals.length > 0 && f.over === null)
     for (const id of m.rivals.slice()) {
       const q = row.find((x) => x.id === id);
@@ -514,6 +519,11 @@ function morning(f: Fight, ev: Log): void {
     if (m !== null) up(f, m, 1, ev);
   }
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") up(f, m, 1, ev);
+  if (isLate(f))
+    for (const m of f.room) {
+      m.step++;
+      ev?.push({ t: "step", id: m.id, step: m.step });
+    }
   for (const m of f.room.slice()) {
     if (m.top === true && oddOf(m) === "fails" && f.day > f.came) {
       const week = Math.round(m.week * GROWS);
@@ -564,11 +574,6 @@ function finish(f: Fight, night: boolean, ev: Log): void {
   f.desk[1] = table();
   ev?.push({ t: "theirs" });
   if (f.horn?.now !== true) for (const m of f.room.slice()) if (f.over === null && f.room.includes(m)) work(f, 1, m, ev);
-  if (f.over === null && lateBy(f) > 0) {
-    f.patience = Math.max(0, f.patience - lateBy(f));
-    ev?.push({ t: "tired", n: lateBy(f), left: f.patience });
-    if (f.patience <= 0) f.over = "lost";
-  }
   if (f.over !== null) return;
   for (const m of f.room) m.asleep = false;
   const [, theirs] = f.desk;
