@@ -102,7 +102,8 @@ const KEEP = { steel: () => A.item("pick", 1, "#FFFFFF").img, boots: () => A.ite
 const SAYS = { steel: "Steel pick: stone breaks at the first swing", boots: "Felt boots: nobody who sleeps in the rock hears her", wool: "Wool: he has ten breaths more", bread: "Bread: twelve health back" };
 /** How the hall would end: now, or, with a way in sight, after it. */
 function ends(after) {
-  const f = Q.forecast(s), g = after === null ? f : Q.forecast(after), e = el("ends"), say = (x) => (x.health > 0 ? `${x.health}` : `−${x.short}`), [, was, now] = e.children;
+  // Once it is over there is nothing more to foretell: the plate keeps how it went.
+  const tells = (x) => (x.end ? { health: x.health, short: x.short } : Q.forecast(x)), f = tells(s), g = after === null ? f : tells(after), e = el("ends"), say = (x) => (x.health > 0 ? `${x.health}` : `−${x.short}`), [, was, now] = e.children;
   was.textContent = after !== null && say(f) !== say(g) ? `${say(f)} →` : "";
   now.textContent = after !== null && after.end === "lost" ? "×" : say(g);
   e.classList.toggle("bad", g.health <= 0);
