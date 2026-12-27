@@ -2515,13 +2515,14 @@ export class Scene {
     const to = bedded(goes, its, a, this.m);
     const weight = weightOf(this.board.hunter?.foe.enemy as string), part = partsOf(weight), secs = told / toldOf(weight);
     const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
-    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}) };
     // The number of the blow is the one there is to read: what came before it here makes way.
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
+    const limp = last !== undefined && this.board.hunter?.body?.plate.toughness === 0 ? { x: last.x, y: last.y + 40 } : undefined;
+    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}), ...(limp === undefined ? {} : { limp }) };
     if (last !== undefined) {
       last.last = true;
       // One that is felled away from its place, by a bite it swam into, has it by its body all the same.
-      if (Math.hypot(last.x - a.x, last.y - a.y) > a.w) Object.assign(last, { x: a.x, y: a.y - a.h * 0.5 });
+      if (limp === undefined && Math.hypot(last.x - a.x, last.y - a.y) > a.w) Object.assign(last, { x: a.x, y: a.y - a.h * 0.5 });
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
     if (this.board.hunter?.fate?.word === "clasp") {
@@ -2532,8 +2533,8 @@ export class Scene {
     const own = !this.calm && bloodOf(this.board) !== null;
     this.after(hold, () => {
       this.mood.quake = Math.max(this.mood.quake, 1);
-      this.burst(a.x, a.y, WATER.theirs, 26, 460);
-      this.fizz(a.x, a.y, 12);
+      this.burst(limp?.x ?? a.x, limp?.y ?? a.y, WATER.theirs, 26, 460);
+      this.fizz(limp?.x ?? a.x, limp?.y ?? a.y, 12);
       if (own) this.eaten(a, to, lands - hold);
       // The water it shoves goes over everyone.
       for (const c of this.actors.values()) if (c !== a && !c.gone && c.on === null) {
@@ -2992,7 +2993,7 @@ export class Scene {
       const turned = turnedBy(this, H);
       H.goal = { ...still(lair.x + (loses && !this.calm ? 12 + 5 * Math.sin(this.clock * 7) : 0), lair.y), f: -1, rot: loses ? 0.02 : 0.1, w: 6, z: 2, tense: (h.does === "strike" || h.does === "hidden") && !felled ? 1 : 0, dead: felled ? 1 : 0, leave: h.leaves && !b.playing && h.own?.count?.what === "toughness" ? 0.2 : 0 };
       // Her sail is down, and what hangs from it goes on.
-      if (h.body !== null && h.body.plate.toughness === 0 && !felled) Object.assign(H.goal, { y: H.goal.y + 10, tense: 0, doze: 1 });
+      if (h.body !== null && h.body.plate.toughness === 0) Object.assign(H.goal, { y: H.goal.y + 10, tense: 0, doze: 1 });
       if (rests(h) && !this.calm && !b.playing) H.goal.s = 1.015 + 0.035 * Math.sin(this.clock * 2.6);
       // What its rule has put on it is seen on it.
       if (h.own !== null && h.own.grown > 0) H.goal.s = 1 + Math.min(0.24, h.own.grown / 300);
@@ -3125,7 +3126,7 @@ export class Scene {
   /** A beaten hunter where its own way down has it by now. */
   private lay(a: Actor, end: End, dt: number): void {
     const l = laidAt(end, this.calm ? Infinity : this.clock);
-    Object.assign(a, { x: l.x, y: l.y, rot: l.rot, roll: l.roll, hit: l.recoil, leave: l.leave, strike: l.strike, coil: 0, tense: 0, reach: 0, dead: 0, wan: 0, tired: 0, doze: 0, shake: 0, v: {} });
+    Object.assign(a, { x: l.x, y: l.y, rot: l.rot, roll: l.roll, hit: l.recoil, leave: l.leave, strike: l.strike, coil: 0, tense: 0, reach: 0, dead: 0, wan: 0, tired: 0, doze: end.limp === undefined ? 0 : 1, shake: 0, v: {} });
     follow(a, "f", end.hers === true ? 1 : -1, 17, dt);
     follow(a, "s", 1, 13, dt, 0.7);
     if (a.count !== null) {
@@ -3197,7 +3198,7 @@ export class Scene {
       follow(a, "dead", g.dead, 12, dt);
       follow(a, "wan", this.fear(a), 10, dt);
       follow(a, "tired", g.tired, 5, dt);
-      follow(a, "doze", a.gone || g.dead > 0 ? 0 : g.doze, g.doze > 0 ? 5 : 16, dt);
+      follow(a, "doze", a.gone || (g.dead > 0 && a.side === "hers") ? 0 : g.doze, g.doze > 0 ? 5 : 16, dt);
       follow(a, "roll", g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, 11, dt, 0.75);
       if (a.out) a.fade = 0;
       else follow(a, "fade", g.fade, a.gone ? 7 : 14, dt);
