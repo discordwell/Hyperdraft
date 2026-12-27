@@ -1667,10 +1667,10 @@ export class Stage {
   }
 
   // ---- the pointer ----
-  /** All that can be done by pulling at this. */
-  private legalFor(id: string): readonly Move[] {
+  /** All that can be done by pulling at this. `ships`: with a part whose gift is for a hand on a ship as well, where that has its own place beside the hand. */
+  private legalFor(id: string, ships = false): readonly Move[] {
     const { see } = this.shown as Shown, keyed = this.grab?.by === id && this.grab.keyed, all = taken(see, this.moves, id, keyed, this.goesFree(id, keyed)).moves, moves = this.felled.size === 0 ? all : all.filter((m) => m.to === null || !this.felled.has(m.to)), only = this.grab?.by === id ? this.grab.only : null;
-    return this.toHands(id, only === null ? [...moves, ...(this.backFor(id)?.moves ?? []).filter((m) => itsOwn(see, id, m) && !this.felled.has(m.to ?? "") && !moves.some((q) => q.to === m.to))] : moves.filter((m) => m.verb === only));
+    const its = only === null ? [...moves, ...(this.backFor(id)?.moves ?? []).filter((m) => itsOwn(see, id, m) && !this.felled.has(m.to ?? "") && !moves.some((q) => q.to === m.to))] : moves.filter((m) => m.verb === only); return ships ? its : this.toHands(id, its);
   }
   /** A part whose gift is for a hand has no use for a ship, or for a wound of hers, while a hand there may have it: that hand is the goal, and the ship is none (asked for so, 2026-12-24). */
   private toHands(id: string, all: readonly Move[]): readonly Move[] {
@@ -1963,7 +1963,7 @@ export class Stage {
   private get popPx(): number { return this.phone ? 13 : Math.max(17, 17 * this.z); }
   /** The acts of the hand that is up with what is under the pointer, where there are several: with another hand at work, with a wounded bay that has a container in it, with a ship that it can do more to than hold. */
   private several(q: { readonly g: Ground; readonly up: Up } | null = this.ground): { readonly of: string; readonly at: Spot; readonly choices: readonly Choice[]; readonly now: number } | null {
-    const v = this.asSeen; if (q === null || !(["hand", "gift", "load"] as readonly string[]).includes(q.up.what)) return null; const { up, g } = q, { mouse, z } = this, here = fieldAt(g, up, mouse), /* also what one that has acted can do instead: those are only here, and of three things there was one (found by stage, 2026-12-27) */ own = up.moves.filter((m) => m.who === up.id), takes = (to: string | null): Move | undefined => own.find((m) => m.to === to && TAKES_HOLD.has(m.verb));
+    const v = this.asSeen; if (q === null || !(["hand", "gift", "load"] as readonly string[]).includes(q.up.what)) return null; const { up, g } = q, { mouse, z } = this, here = fieldAt(g, up, mouse), /* also what one that has acted can do instead: those are only here, and of three things there was one (found by stage, 2026-12-27) */ own = (up.what === "gift" ? /* a Perch could help to hold a ship by no pull at all: over it the hand there is meant (found in a whole run by finger, 2026-12-27) */ this.legalFor(up.id, true) : up.moves).filter((m) => m.who === up.id), takes = (to: string | null): Move | undefined => own.find((m) => m.to === to && TAKES_HOLD.has(m.verb));
     const holdIt = (id: string | null): string => (thingOf(v, id) !== undefined ? "Hold it too" : `Hold ${noun(id)}`), noun = (id: string | null): string => (foeOf(v, id) !== undefined ? "the ship" : isWound(id ?? "") ? "the wound" : handOf(v, id) !== undefined ? "the other hand" : `the ${thingOf(v, id) === undefined ? "bay" : this.o.rules.noun(thingOf(v, id)!)}`), out = (of: string, at: Spot, all: readonly (Omit<Choice, "slot"> | null)[], now: string | undefined): ReturnType<Stage["several"]> => { const some = all.flatMap((c) => (c === null ? [] : [c])), choices = seated(some, some.map(({ move: m }) => (m === up.home ? 3 : m.verb === "pass" || !TAKES_HOLD.has(m.verb) ? 1 : handOf(v, m.to) !== undefined ? 2 : 0))); return choices.length === 0 ? null : { of, at, choices, now: choices.findIndex((c) => c.move.key === now) }; };
     /* by name: of the hands of a chain two areas read alike (2026-12-27) */ const named_ = (a: Hand): string => `Hold the ${this.o.rules.name(a).replace(/^The /, "")}`;
     const one = (m: Move | undefined, title: string, of: string): Omit<Choice, "slot"> | null => (m === undefined ? null : { move: m, title, says: this.decides(m), of });

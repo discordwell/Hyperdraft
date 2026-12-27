@@ -12,13 +12,15 @@ import { begin, find, must, otherDice, quick } from "./quick.ts";
 const meets = (s: RunState) => quick.observe(s).chart.stops.flatMap((x) => (x.meets === null ? [] : [{ id: x.id, meeting: x.meets }]));
 /** What stands on the card; behind the stroke what is red. */
 const line = (cost: Cost): string => { const [says, warns] = CHART.costs(cost); return warns === "" ? says : `${says} / ${warns}`.trim(); };
-const trials = (s: RunState, kind: string, blood: number): readonly number[] | null => {
-  const m = meets(s).find((x) => x.meeting.rank === kind)?.meeting; return m === undefined ? null : Array.from({ length: DICE }, (_, i) => leftOf(book.door as Door, { ...m, blood }, i + 1));
+/** What is left of her in each trial; null: there is no such fight, or one of them ends otherwise than wanted, and the others are not tried. */
+const trials = (s: RunState, kind: string, blood: number, want = (_left: number): boolean => true): readonly number[] | null => {
+  const m = meets(s).find((x) => x.meeting.rank === kind)?.meeting, all: number[] = []; if (m === undefined) return null;
+  for (let i = 1; i <= DICE; i++) { const left = leftOf(book.door as Door, { ...m, blood }, i); if (!want(left)) return null; all.push(left); } return all;
 };
 
 test("the same fight costs a whole her some blood, and is said to be her death with nearly none", () => {
   // A prison ship that lets a whole her go, but never for less than the little she has then: wherever the maps have one.
-  const some = /^(?:About \d+|Hardly any|Up to \d+|\d+ to \d+) blood\./, s = find((x, page) => { const left = "at" in page && page.at === "chart" ? trials(x, "hard", 70) : null; return left !== null && left.every((n) => n > 0 && n <= 68) && some.test(line(costOf(70, left))); });
+  const some = /^(?:About \d+|Hardly any|Up to \d+|\d+ to \d+) blood\./, s = find((x, page) => { const left = "at" in page && page.at === "chart" ? trials(x, "hard", 70, (n) => n > 0 && n <= 68) : null; return left !== null && some.test(line(costOf(70, left))); }, /* looked for from here on: from the first run on it takes a minute */ 45);
   expect(line(costOf(2, trials(s, "hard", 2)!))).toBe("/ Every second time, this fight kills you.");
 });
 
