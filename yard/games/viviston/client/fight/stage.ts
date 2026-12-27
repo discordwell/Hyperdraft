@@ -4447,6 +4447,12 @@ export class Stage {
   }
   /** Where those names stood in the picture before. */
   private readonly held_ = new Map<string, Spot>();
+  /** Where the signs of the page lie over the board, which are drawn over its words: looked up once for each time something is taken up, for it lays out the page. */
+  private signsOver(since: number): readonly Mark[] {
+    if (this.signs_.since !== since) this.signs_ = { since, all: [...document.querySelectorAll(".hfs-tag")].flatMap((el) => { const { left, top, width, height } = el.getBoundingClientRect(); return width === 0 ? [] : [0.15, 0.5, 0.85].map((u) => ({ x: left + u * width, y: top + height / 2, r: Math.max(height / 2, 0.18 * width) + 2 })); }) };
+    return this.signs_.all;
+  }
+  private signs_: { readonly since: number; readonly all: readonly Mark[] } = { since: NaN, all: [] };
   private word(t: CanvasRenderingContext2D, v: Fight): void {
     const o = this.outlook, { grab, z } = this;
     this.pill = null;
@@ -4467,7 +4473,7 @@ export class Stage {
     const px = this.phone ? 13 : Math.max(16, 19 * z), to = m?.to ?? no?.to ?? null, by = to === null ? undefined : this.home.get(to), at = by === undefined || to === null || (this.finger && Math.hypot(by.x - this.mouse.x, by.y - this.mouse.y) > 80) ? { ...this.mouse, r: 60 * z } : { x: by.x, y: by.y, r: this.radius(to) + 26 * z };
     t.save(); t.font = font(px);
     // The place before the rib where a container off her back will stand is what "this rib" points at.
-    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = [...(this.pop?.rings ?? []), ...(this.finger ? hidden(this.mouse) : []), ...(this.phone ? /* the lights of the city, and what they gain and lose (found 2026-12-27) */ (v.battle === undefined ? [] : [0, 25, 50, 75].map((up) => ({ x: 34, y: this.lightsAt().y - up, r: 24 }))) : this.readable), ...this.drifting, ...this.armNames(v), ...(front === null ? [] : [{ ...this.frontOf(front), r: 48 * z }])];
+    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = [...(this.pop?.rings ?? []), /* and the words beside them */ ...((out) => out === null ? [] : out.rings.flatMap((q, i) => { const b = this.wordRoom(q, out.side, out.choices[i]!); return [-0.4, 0, 0.4].map((k) => ({ x: b.x + k * b.w, y: b.y, r: Math.max(b.h / 2, b.w / 6) })); }))(this.pop), ...(this.finger ? hidden(this.mouse) : []), ...(this.phone ? /* the lights of the city, and what they gain and lose (found 2026-12-27) */ (v.battle === undefined ? [] : [...[0, 25, 50, 75].map((up) => ({ x: 34, y: this.lightsAt().y - up, r: 24 })), ...this.signsOver(grab.since)]) : this.readable), ...this.drifting, ...this.armNames(v), ...(front === null ? [] : [{ ...this.frontOf(front), r: 48 * z }])];
     // Two halves have a line each: what the hand leaves over what it takes, and the throw over how to hold the ship.
     const lines = [...(text === null ? [] : m === null ? fold(t, text, px * (this.finger ? 12 : 17), px, "serif", 700) : m.verb === "move" || waits ? text.split(/(?<=\.) /) : [text]), ...hull, ...price], w = Math.max(...lines.map((q) => t.measureText(q).width)) + px * 1.5, h = px * (0.6 + 1.2 * lines.length), p = this.beside(at, w, h, m === null ? clear : clear.concat(this.legalFor(grab.by).flatMap((q) => (q.to === m.to && q.key !== m.key ? this.spot(q) ?? [] : []))), null, this.finger);
     t.fillStyle = "rgba(13,23,25,.9)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, [4 * z, 13 * z, 5 * z, 11 * z]); t.fill();
