@@ -7,7 +7,7 @@
 import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
 import { fill } from "../rules/fill.ts";
-import { EACH, WHOLE, swarmersAt } from "../rules/siege.ts";
+import { EACH, STORMS, WHOLE, swarmersAt } from "../rules/siege.ts";
 import { FEEDS } from "../rules/plus.ts";
 import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
 
@@ -292,8 +292,11 @@ export const BATTLE = {
   first: fill(`With all ${WHOLE} lights lit you win, whatever still stands. Every {each:word} of them are one Swarmer. Send them to one thing each turn: a ship, a wound, or you.`, { each: EACH }),
   city: "Each turn more lights come on, and each loose ship puts some out.",
   none: "No Swarmers. With so few lights nothing grows.",
-  lights: `With all ${WHOLE} lit you win, whatever still stands. With all ${WHOLE} black the city has fallen.`,
-  grows: (by: number, out: number): string => `As this turn ends ${by} ${by === 1 ? "comes" : "come"} on${out > 0 ? `, and loose ships put out ${out}` : ""}.`,
+  lights: `At ${STORMS.slice(0, -1).join(", ")} and ${STORMS.at(-1)} the city strikes the flagship, at ${WHOLE} you have won. With all ${WHOLE} black it has fallen.`,
+  /** Whoever puts lights out by name, for that is whom one catches: he had not seen how quickly they went (the owner, 2026-12-27). */
+  grows: (by: number, out: readonly { readonly name: string; readonly n: number }[]): string => `As this turn ends ${lights(by)} ${by === 1 ? "comes" : "come"} on${out.length === 0 ? "." : `, and ${lights(out.reduce((n, x) => n + x.n, 0))} ${out.length === 1 && out[0]!.n === 1 ? "goes" : "go"} out: ${out.map((x) => `${x.name} ${x.n}`).join(", ")}. A ship you catch puts out none.`}`,
+  /** Above her blood in the battle over the city. */
+  count: "The lights of Viviston",
   blackens: (by: number): string => `As this turn ends ${by} more ${by === 1 ? "turns" : "turn"} black.`,
   still: "Nothing changes as this turn ends.",
   /** What he is ready for, on his ship; behind the arrow what he will be ready for next turn; and that he is hurt more now. */

@@ -15,6 +15,8 @@ export const CITYS: readonly string[] = ["burningGlass", "coatHooks"];
 
 /** Every turn it is there it has one grip less, and it takes no place from the hands that come: more hands for a while, and none that stays on a ship. */
 export function comesBack(c: C, a: Hand, before?: (id: string) => void): void {
+  // What the Absolute shuts in stays there, as it says: these hands lay free the next turn, and as many new ones beside them (found 2026-12-27).
+  if (a.stuck !== null) return;
   const ships = c.held(a).filter((id) => c.foe(id) !== undefined);
   for (const id of ships) { before?.(id); if (c.held(a).includes(id)) c.letGo(a, "made", id); }
   // What it holds besides it keeps, and is a hand like any other then.
@@ -52,7 +54,7 @@ export const TRAITS: Readonly<Record<Maker, Trait>> = {
   }),
   court: trait({
     // Without the 3 an order was worth nothing: it only spends one hand's act on another (counted 2026-12-26). A fixed number, since two that gave each other their grip would double it.
-    name: "Gives orders", text: "Put it on a hand that has acted: that hand gets 3 stronger and can act again, once a turn. A new hand comes in this one's place.",
+    name: "Gives orders", text: "Put it on a hand that has acted: that hand gets 3 stronger and can act again, once a turn. Next turn a new hand comes in its place.",
     on: {
       places: (c, a, _n, p) => (c.hand(a.on) !== undefined ? 0 : p),
       canGrab: (c, a, _n, id) => (orders(c, a, id) === undefined ? undefined : true),

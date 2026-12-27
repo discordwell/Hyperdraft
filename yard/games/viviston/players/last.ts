@@ -72,7 +72,8 @@ function work({ step, of }: Job): readonly unknown[] {
   const kept = (JSON.parse(readFileSync(flag("with", ""), "utf8")) as Kept[]).map((k) => ({ ...k, state: broughtUp(book, k.state) }));
   const lights = flag("lights", "") === "" ? [null] : flag("lights", "").split(",").map(Number), times = Number(flag("times", "1"));
   const all = kept.flatMap((k) => flag("boss", "everythingInItsPlace,appeal").split(",").flatMap((boss) => lights.flatMap((l) => Array.from({ length: times }, (_, t) => [k, boss, l, t] as const))));
-  for (let i = step; i < all.length && Date.now() < until; i += of) { const [k, boss, l, t] = all[i]!; out.push(battle(k, boss, flag("who", "TWO") as Fighter, l, t)); }
+  // Each round one worker further: with three workers and three bosses each had one boss, and the slow one was counted least (2026-12-27).
+  for (let i = 0; i < all.length && Date.now() < until; i++) { if ((i + Math.floor(i / of)) % of !== step) continue; const [k, boss, l, t] = all[i]!; out.push(battle(k, boss, flag("who", "TWO") as Fighter, l, t)); }
   return out;
 }
 

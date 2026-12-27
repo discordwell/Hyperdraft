@@ -4,6 +4,7 @@
 
 import { boxOf, lay } from "../../../client/comic/draw.ts";
 import type { Balloon, Page, Panel } from "../../../client/comic/page.ts";
+import { landsSay } from "../../../client/comic/saga/about.ts";
 import { ARRIVED, WHO_ARRIVES as WHO, bandOf, cargoOf } from "../arrival-words.ts";
 
 export type Arrival = {
@@ -15,6 +16,8 @@ export type Arrival = {
   readonly flagship: string;
   /** For the ship of those she has met: who comes back, by kind. */
   readonly back?: readonly string[];
+  /** What had been promised for this day by what was chosen on the way (`rules/observe.ts`). */
+  readonly comes?: Parameters<typeof landsSay>[0];
 };
 /** The hour of it: lemon and rose where the city is lit, lilac where nothing is won or lost, bottle green where it is black. */
 const hour = (lights: number): "lit" | "dim" | "black" => (lights >= 10 ? "lit" : lights >= -9 ? "dim" : "black");
@@ -23,7 +26,7 @@ const CITY = { at: [0.5, 0.42], w: 0.62 } as const;
 /** The narrator, in the upper left corner of the first picture. */
 function atTop(text: string): Balloon { const it: Balloon = { who: "", kind: "tell", text, at: [0, 0], wide: 640 }, [, , w, h] = boxOf(lay(it)); return { ...it, at: [61 + w / 2, 61 + h / 2] }; }
 
-export function arrival({ cargo, lights, flagship, back = [] }: Arrival): readonly Page[] {
+export function arrival({ cargo, lights, flagship, back = [], comes: had = [] }: Arrival): readonly Page[] {
   const brings = cargoOf(cargo), band = bandOf(lights.after), was = hour(lights.before), now = hour(lights.after);
   const lit = lights.after > 0 ? `${lights.after} of its quarters lit` : lights.after < 0 ? `${-lights.after} of its quarters in enemy hands` : "all of it dark";
   const unloads: Record<typeof brings, Panel> = {
@@ -31,9 +34,11 @@ export function arrival({ cargo, lights, flagship, back = [] }: Arrival): readon
     little: { id: "A1.3", box: [486, 666, 666, 420], picture: { of: `arrive-dented-${was}` }, sees: "One of her hands sets down a single dented container, between old outlines on the ground where others would have stood.", says: [{ who: WHO.she, text: ARRIVED.brings.little, at: [630, 722], to: [[776, 700]], wide: 260, bend: 0 }, { who: WHO.she, text: ARRIVED.bargain, at: [1010, 730], to: [[870, 700]], wide: 260, bend: 0 }] },
     none: { id: "A1.3", box: [486, 666, 666, 420], picture: { of: `arrive-empty-${was}` }, sees: "All her hands lie open on the ground in front of him, palms up, empty. He is as large as one joint of a finger.", says: [{ who: WHO.she, text: ARRIVED.brings.none, at: [600, 712], to: [[600, 838]] }, { who: WHO.she, text: ARRIVED.bargain, at: [1000, 1034], to: [[1066, 838]], wide: 270 }] },
   };
+  // Why the city has more lights than she has put on stands where everybody looks at them.
+  const lands = landsSay(had, cargo + lights.after).map((text, i): Balloon => { const it: Balloon = { who: "", kind: "tell", text, at: [0, 0], wide: 470 }, [, , w, h] = boxOf(lay(it)); return { ...it, at: [i === 0 ? 61 + w / 2 : 1139 - w / 2, brings === "none" ? 1539 - h / 2 : 1117 + h / 2] }; });
   const then: Panel = brings === "none"
-    ? { id: "A1.4", box: [48, 1104, 1104, 448], picture: { of: `arrive-lunch-${now}` }, sees: "Her palm, flat on the ground, as large as a yard. In the middle of it he has put down his lunch, unwrapped, half of it for her. He sits on the ball of her thumb with the other half.", says: [{ who: WHO.brock, text: ARRIVED.lunch, at: [700, 1172], to: [[356, 1208]], wide: 340 }] }
-    : { id: "A1.4", box: [48, 1104, 1104, 448], picture: { of: `arrive-look-${now}`, lays: [{ put: `quarters:${lights.after}`, ...CITY }] }, sees: `The city from the field, ${lit}: those she has just armed have changed. Everybody has stopped, a rifle over the shoulder, and looks there.` };
+    ? { id: "A1.4", box: [48, 1104, 1104, 448], picture: { of: `arrive-lunch-${now}` }, sees: "Her palm, flat on the ground, as large as a yard. In the middle of it he has put down his lunch, unwrapped, half of it for her. He sits on the ball of her thumb with the other half.", says: [{ who: WHO.brock, text: ARRIVED.lunch, at: [700, 1172], to: [[356, 1208]], wide: 340 }, ...lands] }
+    : { id: "A1.4", box: [48, 1104, 1104, 448], picture: { of: `arrive-look-${now}`, lays: [{ put: `quarters:${lights.after}`, ...CITY }] }, sees: `The city from the field, ${lit}: those she has just armed have changed. Everybody has stopped, a rifle over the shoulder, and looks there.`, says: lands };
   const comes: Record<"absolute" | "appeal" | "talok", Panel> = {
     absolute: { id: "A2.5", box: [48, 914, 1104, 638], picture: { of: "arrive-absolute" }, sees: "A wall across the whole sky, all its shutters dark but one. She gets up from the field under it, and people run.", says: [{ who: WHO.court, kind: "court", text: ARRIVED.absolute, at: [600, 1006], wide: 470 }] },
     appeal: { id: "A2.5", box: [48, 914, 1104, 638], picture: { of: "arrive-appeal", lays: back.slice(0, 3).map((kind, i) => ({ put: `ship:${kind}`, at: [0.66 + i * 0.135, 0.35], w: 0.1, tall: 0.18, dark: true })) }, sees: "A long white house in the sky, its door shut, and beside it open niches with ships in them that she knows. She gets up from the field under it, and people run.", says: [{ who: WHO.court, kind: "court", text: ARRIVED.appeal, at: [336, 1138], wide: 500 }] },

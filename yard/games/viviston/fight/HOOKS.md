@@ -121,7 +121,7 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 **A ship is put before another bay**: `hauls` of every hand on it, in order: the first that answers a number drags it there, bay by bay (an event `haul {id,rib,n}` for each, `n` from 1), and no answer sets it down. At each bay all hands on it squeeze as at a turn's
 end (`work`, with `ends` true), then `hauled` of each, then each loses so much grip. One with none left stays on the ship, does nothing more, and slips at the end of the way: only there can the ship come loose. The way ends early only where the ship breaks. What stands at the last bay changes places with it only if it stays there (Keelhaul).
 **A hit at a rib**: `blanks` (true: nothing happens), then what stands there, or `covers` it from beside: `stop`, `stopOther` (change `h.loss`, `h.through`; a loss under 0 grows it), it loses, `hitOnHeld`, `hitOnOther`; the rest: `wounds`, a wound, `wounded`.
-**A foe's act**: `foeActs` of every hand and person, for any foe (false: it does not); a shot, or a lob as it leaves: `aimed`, then `foeFires`; if the foe is gone by then the shot does not come. A caught foe's turn: `idles`. After the last foe, and the hands that squeeze late: `foesDone`.
+**A foe's act**: `foeActs` of every hand and person, for any foe (false: it does not); a shot, or a lob as it leaves: `aimed` (not of a ship whose record says `aims`), then `foeFires`; if the foe is gone by then the shot does not come. A caught foe's turn: `idles`. After the last foe, and the hands that squeeze late: `foesDone`.
 
 **The end of a turn**
 1. Who is caught is noted. `ends`. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
@@ -150,6 +150,7 @@ holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding
 - A foe bleeds by her own rule: what is on `bleeds` is lost at each end of a turn on which **nobody holds it**.
 - What a card calls a squeeze is `c.squeezes(a, f, x)`, one by one, and what it will come to `c.squeezeOn(a, f, x)`: the ship's line has its say in it. `c.hurt` is a hit. Whoever hears of a hurt asks `c.squeezing`.
 - `c.hurt` inside `hurtHeld` comes back to you: check `by` so that an echo ends. After 600 hooks in one act the engine stops calling them and the test fails.
+- What a ship takes to be caught: every `pull` first, then the least of every `pullMost`. `c.catches(f)` catches a ship also while the turn is ending; `c.keep` then counts from the next turn only, and `c.still` stops what it does though it is caught as well. Nothing of this catches a ship that another one `guards`.
 - An act of its own (give a thing to a foe, eat a wreck, point at a target): `uses` answers the ids it can be done to, `use` does it; it takes the hand's act, or a person's once a turn. With `usesNow` it can do it in the turn it has grabbed, too.
 - For a choice that waits (whom a puppet shoots), `use` can `c.memo(a, "aim", id)` and `c.again(a)`.
 

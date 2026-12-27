@@ -20,7 +20,7 @@ import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
 import { HAULS } from "../../look/hauled.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, lights: 620, boards: 420, tends: 160, act: 260, loft: 200, change: 140, /* the saw comes, and goes through (asked for so, 2026-12-24) */ saw: 640 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, /* the city's own missiles come up from below (asked for so for the marks at 10, 20 and 30 lights, 2026-12-27) */ storm: 950, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, lights: 620, boards: 420, tends: 160, act: 260, loft: 200, change: 140, /* the saw comes, and goes through (asked for so, 2026-12-24) */ saw: 640 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -363,6 +363,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
         if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
         if (e.by === "ram") { s.runDown(id, n); break; }
+        if (e.by === "storm") s.jolt(1);
         s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(s.body(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
       }
       break;
@@ -440,6 +441,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "ram": s.runsDown(e.to ?? "", takes / 1000, n); break;
     case "city": if (called(events, e)) s.revolts(e.to ?? "", events.find((q) => q.t === "use")?.who ?? "", takes / 1000); else s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;
     case "blast": { s.goesOff(id); s.jolt(1); const hit = later.find((q) => HITS.has(q.e.t) && q.e.by === id); if (hit !== undefined) seen.add(hit.e); /* its blow needs no mark */ break; }
+    case "storm": s.storms((e.to ?? []) as unknown as readonly string[], takes / 1000); break;
     case "block": case "blank": case "wound": case "batter": {
       if (ribAt !== null) s.fallen(e.by ?? "", ribAt);
       if (rib === null || ribAt === null) break;
