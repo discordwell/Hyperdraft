@@ -83,6 +83,8 @@ export const ASKS_ALONG = ["I could come along tomorrow. I'm up anyway.", "Where
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back."] as const;
 /** What she says as he gets on for the first time, unless he has found something for his feet. */
 export const FIRST_RIDE = `${PARTNER}, who drives: "You're in slippers."`;
+/** What she says on the later rides, by the act that is over: the same sentence comes from every boss, and she has noticed. */
+export const RIDES: Readonly<Record<number, string>> = { 2: `${PARTNER}, who drives: "That one had a mentor too?"`, 3: `${PARTNER}, who drives: "Good. After this there is only the ocean."` };
 export const MENTOR = "\"You have to meet my mentor. I'll make an intro.\"";
 /**
  * The last page. The owner, 2026-12-27: "he's happy, watching reels in bed with his girlfriend, and the strivers are

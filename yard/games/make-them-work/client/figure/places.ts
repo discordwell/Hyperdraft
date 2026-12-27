@@ -11,7 +11,7 @@ import { type Pen, lot, sheet, wide } from "./pen.ts";
 export const PLACE = { w: 375, h: 203 } as const;
 export type PlaceName = "street" | "shop" | "office" | "apartment" | "terrace" | "roof" | "closet";
 /** `mown`: how many have signed here, for the lawns. `tight`: the page has nothing free at its two sides. */
-export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean; /** What a clock says here. */ readonly hour?: string; /** Which building it is, by its name in fight/people.ts. */ readonly building?: string };
+export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean; /** What a clock says here. */ readonly hour?: string; /** Which building it is, by its name in fight/people.ts. */ readonly building?: string; /** Nothing of the city's stands about on its street. */ readonly clear?: true };
 /** Where a building's own thing stands (rooms.ts): its middle, and what is left out for it from where on. */
 const OWN = { x: 350, y: 158, from: 262 } as const;
 /** He, for a picture he is in. */
@@ -107,7 +107,7 @@ function street(p: Pen, at: Scenery): void {
   p.rect(ALL.x0, FOOT + 43, W, 3, G.white2);
   p.rect(ALL.x0, FOOT + 46, W, 300, G.road);
   for (let x: number = ALL.x0; x < ALL.x1; x += 40) p.rect(x, FOOT + 60, 22, 2, G.road2);
-  THING[at.city]?.(p, THERE, FOOT + 30);
+  if (at.clear !== true) THING[at.city]?.(p, THERE, FOOT + 30);
 }
 
 function shop(p: Pen, at: Scenery): void {
@@ -219,6 +219,22 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   ROOM[at.building ?? ""]?.(p, OWN.x, OWN.y);
 }
 
+/** She is nine and runs the elevator: turned to him, her pen ready. */
+function girl(p: Pen, x: number, y: number, t: number): void {
+  const skin = "#c6b9ae", hair = "#4c4446", dress = "#7b8696", writes = t % 5 < 1.4 ? Math.floor(t * 6) % 2 : 0;
+  for (const a of [-7, 3]) (p.box(x + a, y - 17, 4, 12, skin, G.line), p.box(x + a, y - 7, 4, 4, G.white, G.line), p.box(x + a - 2, y - 3, 7, 3, G.dark, G.line));
+  p.disc(x + 12, y - 52, 5, G.line), p.disc(x + 12, y - 52, 4, hair), p.poly([[x + 9, y - 50], [x + 17, y - 50], [x + 18, y - 38], [x + 13, y - 36]], hair);
+  p.poly([[x - 8, y - 38], [x + 9, y - 38], [x + 15, y - 14], [x - 14, y - 14]], G.line), p.poly([[x - 7, y - 37], [x + 8, y - 37], [x + 13, y - 15], [x - 12, y - 15]], dress);
+  p.poly([[x - 5, y - 37], [x, y - 32], [x + 5, y - 37]], G.white);
+  p.disc(x, y - 50, 12, G.line), p.disc(x, y - 50, 11, skin);
+  p.poly([[x - 11, y - 52], [x - 9, y - 58], [x - 3, y - 62], [x + 5, y - 62], [x + 11, y - 56], [x + 11, y - 42], [x + 6, y - 42], [x + 5, y - 54], [x - 4, y - 56]], hair);
+  for (const a of [-7, 0]) t % 4.3 < 0.15 ? p.rect(x + a, y - 48, 3, 1, G.line) : (p.rect(x + a, y - 50, 3, 4, G.white), p.rect(x + a, y - 50, 2, 4, G.line)), p.rect(x + a, y - 53, 4, 1, hair);
+  p.rect(x - 5, y - 42, 5, 1, G.line);
+  // The clipboard on her arm, and what she writes on it.
+  p.line(x - 8, y - 34, x - 17, y - 25, G.line), p.box(x - 26, y - 40, 14, 19, G.wood, G.line), p.rect(x - 24, y - 37, 10, 14, G.white), p.rect(x - 22, y - 41, 6, 2, G.steel);
+  for (let i = 0; i < 4; i++) p.rect(x - 22, y - 35 + i * 3, 6 - (i % 2) * 2, 1, G.wall2);
+  p.poly([[x + 7, y - 36], [x + 11, y - 32], [x - 9, y - 24], [x - 11, y - 28]], G.line), p.poly([[x + 7, y - 35], [x + 9, y - 32], [x - 9, y - 25], [x - 10, y - 27]], dress), p.box(x - 13, y - 29, 4, 4, skin, G.line), p.line(x - 13, y - 29, x - 17 + writes, y - 34, G.lit);
+}
 /** Whoever is in the elevator, by the event's name in content/events.ts, beside him and turned to him, with their things. */
 const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   accounts: (p, t) => (other(p, "stand-2", t), p.box(196, 128, 22, 28, G.white, G.line), Array.from({ length: 12 }, (_, i) => p.rect(198 + (i % 3) * 7, 131 + Math.floor(i / 3) * 6, 5, 2, (i * 5) % 7 < 3 ? G.dark : G.near))),
@@ -229,7 +245,7 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.box(192, 126, 32, 26, G.stone, G.line);
     p.rect(192, 137, 32, 3, G.stone2);
   },
-  clipboard: (p, t) => (other(p, "rest", t, 0.62), p.box(200, 154, 13, 18, G.wood, G.line), p.rect(202, 157, 9, 13, G.white), p.rect(204, 153, 5, 2, G.steel)),
+  clipboard: (p, t) => girl(p, 222, 197, t),
   voice(p, t) {
     p.box(222, 62, 28, 38, G.white2, G.line);
     for (const y of [68, 73, 78, 83]) p.rect(227, y, 18, 1, G.dark);

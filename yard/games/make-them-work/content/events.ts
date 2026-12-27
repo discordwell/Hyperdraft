@@ -39,7 +39,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   clipboard: {
     says: "It is Bring Your Daughter to Work Day. She is nine, she has a clipboard, and she runs the elevator.",
     named: { form: "Fill in her form", rules: "Ask her how she would do it" },
-    then: { form: "She reads it twice, and underlines something.", rules: "\"Everybody does one thing,\" she says. \"At the same time. I say when.\"" },
+    then: { form: "She reads it twice. Then she gives you her pen.", rules: "\"Everybody does one thing,\" she says. \"At the same time. I say when.\"" },
     choices: [
       { id: "form", price: [{ v: "pay", n: 20 }], gain: [{ v: "upgrade", n: 1 }] },
       { id: "rules", price: [{ v: "hurt", n: 6 }], gain: [{ v: "card", id: "allhands" }] },

@@ -27,7 +27,7 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf, wonOf } from "../content/cities.ts";
 import { slotOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARE, RARITIES, RESTS, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
@@ -354,14 +354,22 @@ export function RestPage(props: Props) {
 }
 
 type Uses = At<"event">["choices"][number]["pays"];
+/** What is counted, large over its words. */
+const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonly sign: "+" | "−" }>> = { pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" } };
+/** His list, small: a line of it is underlined, or crossed off. */
+const Listed = ({ by, h }: { readonly by: "upgrade" | "remove"; readonly h: number }) => (
+  <svg aria-hidden="true" width={h * 0.8} height={h} viewBox="0 0 16 20" shapeRendering="crispEdges"><path d="M0 0H16V20H0Z" fill="var(--ink)" /><path d="M1 1H15V19H1Z" fill="var(--game-list)" /><path d="M3 4H12M3 7H10M3 16H11" stroke="var(--game-kerb)" /><path d="M3 11H12" stroke="var(--game-kerb)" strokeWidth="2" />{by === "upgrade" ? <path d="M2 13.500H14" stroke="var(--game-red)" /> : <path d="M2 11H14" stroke="var(--game-red)" />}</svg>
+);
 /** One side of a trade in its words, with the card or the artifact it is about under them. */
 const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of.map((u, i) => {
   const id = String(u["id"]);
   return (
     <span key={i} className="col" style={{ alignItems: "center", gap: 8, flex: 1 }}>
+      {SUMS[u.v] !== undefined && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.small ? 24 : 40, lineHeight: 1.1, ...(SUMS[u.v]!.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={SUMS[u.v]!.glyph} size={props.small ? 20 : 32} />{SUMS[u.v]!.sign}{SUMS[u.v]!.glyph === "gold" ? "$" : ""}{String(u["n"])}</span>}
+      {(u.v === "upgrade" || u.v === "remove") && <Listed by={u.v} h={props.small ? 52 : 84} />}
       <span style={{ fontSize: props.small ? 15 : "var(--fs-lg)" }}>{words.words([u])}</span>
       {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={props.small ? 86 : 122} h={props.small ? 120 : 170} zone="event" tips kindWord={false} />}
-      {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 52 : 96} h={props.small ? 52 : 96} style={{ width: props.small ? 52 : 96, height: props.small ? 52 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
+      {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 64 : 96} h={props.small ? 64 : 96} style={{ width: props.small ? 64 : 96, height: props.small ? 64 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
     </span>
   );
 });
@@ -386,10 +394,10 @@ export function EventPage(props: Props) {
           <div data-region="choices" className="row" style={{ width: w - wide - 2 * pad, gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
             {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut} faint={chosen !== null && chosen !== c.id} onTake={() => choose(c.id)}><span className={phone ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: phone ? "flex-start" : "center", gap: phone ? 16 : 8, flexWrap: "nowrap" }}><Side of={c.pays} small={phone} /><Side of={c.gives} small={phone} /></span></Choice>)}
           </div>
-          <GoOn at="leave" word="WAIT IT OUT" />
+          <span style={{ visibility: chosen === null ? undefined : "hidden" }}><GoOn at="leave" word="WAIT IT OUT" /></span>
         </Fitted>
       </div>
-      <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />
+      {chosen === null && <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />}
     </div>
   );
 }
@@ -400,9 +408,9 @@ export function SeamPage(props: Props) {
   if (page === null || him === null) return null;
   return (
     <div data-region="seam">
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} part={phone ? LOW_BUS : undefined} />}>
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs?.own.along ?? []} part={phone ? LOW_BUS : undefined} />}>
         {!phone && <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>{WAY.seam}</h1>}
-        <p style={{ margin: 0 }}>{PEOPLE[GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? ""]?.name}: {MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}</p>
+        <p style={{ margin: 0 }}>{PEOPLE[GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? ""]?.name}: {MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
         {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
       </Told>
       <Bar {...props} />

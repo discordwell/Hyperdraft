@@ -42,12 +42,13 @@ const bare: CSSProperties = { border: "none", minHeight: 0, minWidth: 0, textTra
 /** Its name as the card itself has it. */
 const titled = (id: string, level: number): string => `${faceOf(id, level).title}${level > 0 ? "+" : ""}`;
 /** A line's name in its pen: `struck`, `under` for what has been done to it, or is about to be. */
-function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean }) {
+function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean | "one" }) {
   const { line: { id, level, n, pen }, size } = props, title = titled(id, level);
+  const lined = { textDecoration: "underline 2px", textUnderlineOffset: 4 }, one = n > 1 && (props.struck === "one" || props.under === "one");
   return (
-    <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? { textDecoration: "underline 2px", textUnderlineOffset: 4 } : {}) }}>
-      {props.struck === "one" && n > 1 && <span>{title}{n > 2 && ` ×${n - 1}`}&nbsp; </span>}
-      <span style={props.struck !== undefined ? { textDecoration: "line-through 2px", opacity: 0.6 } : {}}>{title}{props.struck !== "one" && n > 1 && <span data-many={n}> ×{n}</span>}</span>
+    <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? lined : {}) }}>
+      {one && <span>{title}{n > 2 && ` ×${n - 1}`}&nbsp; </span>}
+      <span style={props.struck !== undefined ? { textDecoration: "line-through 2px", opacity: 0.6 } : props.under === "one" ? lined : {}}>{title}{!one && n > 1 && <span data-many={n}> ×{n}</span>}</span>
     </span>
   );
 }
@@ -129,7 +130,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, o
         style={{ ...bare, ...laid, outlineOffset: -4, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
-        <Name line={line} size={px(z.name)} under={line.level > 0 || (picked && act === "upgrade")} struck={picked && act === "remove" ? "one" : undefined} />
+        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} />
         <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}><RulesText text={face.text} size={px(z.words)} tips={false} /></span>
       </UiButton>
     </span>

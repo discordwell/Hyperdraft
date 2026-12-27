@@ -55,7 +55,7 @@ export function ChairsPage(props: Props) {
   }, [send, legal]);
   const page = obs?.page;
   if (obs === null || looks === null || page === undefined || !("ask" in page) || page.ask !== "chairs") return null;
-  const { along, signed } = obs.own, busy = drag ?? held, came = page.came, first = signed.at(-1);
+  const { along } = obs.own, busy = drag ?? held, came = page.came, first = page.from.at(-1);
   const takes = (a: Held) => ({
     onPointerDownCapture: (e: Press) => void (e.button === 0 && ((from.current = { ...a, x: e.clientX, y: e.clientY }), (dragged.current = false))),
     onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => void (dragged.current && (e.stopPropagation(), e.preventDefault(), (dragged.current = false))),
@@ -64,7 +64,7 @@ export function ChairsPage(props: Props) {
   const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${inSentence(came)} comes along.` : "Your row";
   return (
     <div data-region="chairs" style={{ position: "absolute", inset: 0 }}>
-      <Behind {...props} at="street" />
+      <Behind {...props} at="street" clear />
       <Bar {...props} />
       <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
         <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: phone ? 30 : 66, flex: "none", ...PLATE }}>

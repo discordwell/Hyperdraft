@@ -55,7 +55,7 @@ const grey: Skin = {
   // Where a card is let go, its words say.
   card: { kind: "none", rarity: (face) => <Rung face={face} />, rarityRoom: () => 24 },
   // The game's own, each read as `--game-<name>`: the plan's ground, houses, water and kerbs, the wall of his room, the mirror.
-  game: { land: INK.land, house: INK.house, water: INK.water, kerb: INK.kerb, wall: INK.wall, glass: INK.glass, week: INK.lawn, slate: INK.slate, moss: INK.moss, plum: INK.plum, amber: INK.amber, red: INK.red, dusk: INK.dusk, door: INK.door },
+  game: { land: INK.land, list: INK.list, house: INK.house, water: INK.water, kerb: INK.kerb, wall: INK.wall, glass: INK.glass, week: INK.lawn, slate: INK.slate, moss: INK.moss, plum: INK.plum, amber: INK.amber, red: INK.red, dusk: INK.dusk, door: INK.door },
 };
 
 export const skins: SkinSet = { skins: [grey], pick: () => grey };
