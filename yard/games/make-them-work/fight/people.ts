@@ -24,6 +24,8 @@ export type Person = {
   readonly week: number;
   readonly does: Does; readonly n: number; readonly odd?: Odd;
 };
+/** So many emails make one hour more, for whoever works with them. */
+export const EMAILS = { every: 2 };
 
 const is = (rung: Rung) => (name: string, week: number, does: Does, n: number, at: string, job: string, odd?: Odd): Person => ({ name, rung, at, job, week, does, n, ...(odd === undefined ? {} : { odd }) });
 const white = is("white"), exec = is("executive"), owner = is("owner");

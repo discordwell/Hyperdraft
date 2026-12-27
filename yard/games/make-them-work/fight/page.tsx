@@ -136,12 +136,12 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: (props.looks.signed ?? 0) + f.crew.length - 1 - f.along }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={turn} send={send} />
       <Stays l={l} f={f} />
-      {m.obs !== null && !night && m.shell.coached === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} />}
+      {m.obs !== null && m.shell.coached === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
-      <Cards {...props} f={f} can={can} night={night} over={shown.fight.over !== null} />
+      <Cards {...props} f={f} can={can} ends={now.playing && shown.ev.some((e) => e.t === "night" || e.t === "theirs")} over={shown.fight.over !== null} />
       {f.over !== null && !now.playing && <Over l={l} f={f} w={w} hours={now.total} />}
     </div>
   );
@@ -202,7 +202,7 @@ function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; read
 
 /** What he says, over his own head: as it begins, and then only when something has happened to him. */
 const SPEAKS = 6400;
-function Says({ l, w, model: { obs }, f, far }: { readonly l: Lay; readonly w: number; readonly model: Model; readonly f: Fight; readonly far: number }) {
+function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; readonly w: number; readonly model: Model; readonly f: Fight; readonly far: number; readonly hidden: boolean }) {
   const now = heard(f), [quiet, setQuiet] = useState(false), said = `${now.turn === 1 ? "first" : "later"} ${now.signed > 0} ${now.handed > 0}`;
   useEffect(() => {
     setQuiet(false);
@@ -212,7 +212,7 @@ function Says({ l, w, model: { obs }, f, far }: { readonly l: Lay; readonly w: n
   if (obs === null || (l.phone && w < 760)) return null;
   const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + Math.min(l.cell, (w - l.x0) / f.crew.length) * 0.94, top: l.his.y + l.number, maxWidth: 300 };
   return (
-    <div style={{ position: "absolute", ...where, opacity: quiet ? 0 : 1, transition: "opacity .6s", pointerEvents: "none", zIndex: 7 }}>
+    <div style={{ position: "absolute", ...where, opacity: quiet || hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
       <Talk key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} now={now} phone={l.phone} />
     </div>
   );
@@ -281,11 +281,11 @@ function EndButton(props: { readonly act: "end" | "ot"; readonly word: string; r
 }
 
 /** The hand. A card for one of them, or one of his, goes onto that one; every other is let go on his row or anywhere over it. */
-function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can: boolean; readonly night: boolean; readonly over: boolean }) {
+function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can: boolean; /** The turn is over, and plays. */ readonly ends: boolean; readonly over: boolean }) {
   const { model: m, send, l, f, can } = props, { up, first } = m.local, keys = can ? [...m.legal].filter((k) => k.startsWith(`${FIGHT}play:`)).map((k) => k.slice(FIGHT.length)) : [];
   // A turn that ends clears the hand at once; what a card draws comes as it is drawn. With the last who signs there is no hand any more:
   // whoever dragged one card more was told that it can't be played now, and read it over what the next page offered.
-  const hand = props.night || props.over ? [] : f.hand;
+  const hand = props.ends || props.over ? [] : f.hand;
   const cards = hand.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid)), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);

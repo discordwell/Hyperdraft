@@ -9,7 +9,7 @@ import { words } from "../content/words.ts";
 import type { Stands, Work } from "./cards.ts";
 import { NOTHING, dropOn, stays } from "./cards.ts";
 import type { Building, Person } from "./people.ts";
-import { BUILDINGS, ME, PEOPLE, isOwner, readWho } from "./people.ts";
+import { BUILDINGS, EMAILS, ME, PEOPLE, isOwner, readWho } from "./people.ts";
 
 /** Desks in his row, places in the room, rounds in a night, the highest step, and the most jobs a turn does before it is over. */
 export const DESKS = 10, PLACES = 6, NIGHT = 12, TOP = 5;
@@ -340,7 +340,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
     case "calls": make("calls", n * k); break;
     case "shrug": make("shrug", n * k); break;
     case "push": make("push", n * k); break;
-    case "perEmail": hand((n + Math.floor(T.emails / 2)) * k); break;
+    case "perEmail": hand((n + Math.floor(T.emails / EMAILS.every)) * k); break;
     case "perCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand(n * k); break;
     case "perShrug": hand((n + T.shrug) * k); break;
     case "perHead": hand(n * k * row.length); break;

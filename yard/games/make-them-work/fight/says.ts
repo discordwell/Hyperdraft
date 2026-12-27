@@ -2,7 +2,7 @@
 // (people.ts). A sign is a glyph's name, a number or a small mark between two of them.
 
 import { DUE, OPENS, type Side } from "./rules.ts";
-import { ME, PEOPLE } from "./people.ts";
+import { EMAILS, ME, PEOPLE } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 const hours = (n: number): string => many(n, "hour");
@@ -19,7 +19,7 @@ export function jobOf(who: string, k: number, side: Side): string {
       case "calls": return `Makes ${many(n, "call")}.`;
       case "shrug": return `Shrugs off ${n}.`;
       case "push": return `Everybody who hands over hours after this one hands over ${n} more.`;
-      case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every 2 emails.`;
+      case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
       case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
       case "perShrug": return `${hand} ${hours(n)}, and ${k} more for each shrug.`;
       case "perHead": return `${hand} ${hours(n)} for everybody in ${row}.`;
