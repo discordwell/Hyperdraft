@@ -126,6 +126,8 @@ const HERS = "#ffe6a3";
 /** What she will be sorry for if she does nothing about it. */
 const WARN = "#ff9384";
 /** How far the mark before a blow's number reaches, in heights of the number: the mark and the gap after it. */
+/** So far the pointer may move while something is carried before what that would do is asked anew, px: a hand on a mouse trembles by one or two, and at the border of two places what was carried swung to and fro by up to 130 px (the owner, 2026-12-27: "When you hover the mouse over, it jitters"). */
+const TREMBLES = 5;
 const MARKED = 1.26;
 /** So much larger is a number in the frame over its bay than on her armour. */
 const LARGER = 1.25;
@@ -385,7 +387,7 @@ export class Stage {
   /** Where things are drawn, easing to where they belong. */
   readonly pos = new Map<string, { x: number; y: number; vx: number; vy: number; shake: number; seen: number }>();
   private home = new Map<string, Spot>();
-  private mouse: Spot = { x: -999, y: -999 }; /** Where the pointer was in the picture before. */ private moused: Spot = { x: -999, y: -999 };
+  private mouse: Spot = { x: -999, y: -999 }; /** Where the pointer truly is while something is carried: what is carried is drawn there, and what it would do goes by `mouse`, which stays where it is as long as the pointer only trembles. */ private raw: Spot = { x: -999, y: -999 }; private get pointer(): Spot { return this.grab === null || this.raw.x < -900 || Math.hypot(this.raw.x - this.mouse.x, this.raw.y - this.mouse.y) > TREMBLES ? this.mouse : this.raw; } /** Where the pointer was in the picture before. */ private moused: Spot = { x: -999, y: -999 };
   /** What is held at the pointer: `by` what was pressed, the rest as in drag.ts. `only`: it was taken up to do this and nothing else. */
   private grab: { readonly by: string; /** What moves with the pointer. */ id: string; /** It is a hand that was pulled off a container or a wreck: what it held comes along only where that is taken in, to a bay or a cubicle. */ readonly alone: boolean; readonly hand: string | null; readonly load: string | null; readonly only: string | null; /** Its key picked it. */ readonly keyed: boolean; readonly from: Spot; stuck: boolean; moved: boolean; /** It has been off what it was pulled from. */ away?: true; /** Where it was taken up with the pointer, and how near to it means never mind. */ start?: Mark; /** How far from the middle of what it carries it was taken hold of. */ beside?: Spot; /** Where the middle of the hand was then, from the pointer, when it was a hand at work that was taken. */ palm?: Spot; /** It had been picked up by a press already, and was pressed again. */ again?: true; readonly since: number } | null = null;
   private aimed: string | null = null;
@@ -1323,7 +1325,7 @@ export class Stage {
         if (p === undefined || m === null) return void at.set(a.id, meets === null ? this.atPull : bring(meets, meets === null ? 0 : this.reachOf(a.id, meets) - this.radius(meets)));
         const ship = a.on === m.to ? undefined : this.grasped(m.to);
         if (ship !== undefined) { const those = handsOn(seen, ship.id), n = those.length, g = this.holds(this.trial && n >= PLACED ? those.filter((q) => this.p(q.id).x < this.mouse.x).length : n, ship, sized(this.palm(a.id), this.keel(ship)), n + 1), to = { x: p.x + g.at.x + g.number * Math.cos(g.turn), y: p.y + g.at.y + g.number * Math.sin(g.turn) };
-          /* only near it, it goes with the pointer and leans that way */ const w = 1 - 0.7 * Math.max(0, Math.min(1, (this.offPlates(ship, this.mouse) - 60 * this.k) / (REACHES * this.k - 60 * this.k))); return void at.set(a.id, { x: this.mouse.x + (to.x - this.mouse.x) * w, y: this.mouse.y + (to.y - this.mouse.y) * w }); }
+          /* only near it, it goes with the pointer and leans that way */ const w = 1 - 0.7 * Math.max(0, Math.min(1, (this.offPlates(ship, this.mouse) - 60 * this.k) / (REACHES * this.k - 60 * this.k))); return void at.set(a.id, { x: this.pointer.x + (to.x - this.pointer.x) * w, y: this.pointer.y + (to.y - this.pointer.y) * w }); }
         const r = this.reachOf(a.id, m.to as string), dx = this.mouse.x - p.x, dy = Math.max(r * 0.5, this.mouse.y - p.y + r * 0.7), far = Math.hypot(dx, dy) || 1;
         // Between the hands that hold there already, not on one of them.
         const n = handsOn(seen, m.to as string).filter((q) => q !== a).length, held = Array.from({ length: n }, (_, i) => around(i, n)), to = Math.atan2(dy, dx), open = v.wounds.flatMap((w, i) => (w.n > 0 && m.to !== `w${i}` ? [this.woundAt(i)] : []));
@@ -1865,9 +1867,10 @@ export class Stage {
   /** A hand of hers is thrown from beside a ship only, also where it cannot take hold of it: the middle then says why. Taken up to be thrown, it is thrown wherever it is let go. */
   private flung(m: Move): boolean { const v = this.view as Fight; return m.verb === "throw" && this.grab?.only !== "throw" && handOf(v, m.who) !== undefined && foeOf(v, m.to) !== undefined; }
   /** Where the middle of what is carried is: under the pointer, wherever it was taken hold of; it comes there as it is lifted. It hung as far beside as it was taken, and whoever took a long ship by its tail, or pointed at a bay with it, was a whole bay off (asked for so, 2026-12-24, and by two readers, 2026-12-27). */
-  private get carried(): Spot { const { mouse: m, grab } = this, by = grab?.beside; if (by === undefined) return m; const w = FIELDS ? 1 - Math.min(1, Math.hypot(m.x - grab!.from.x, m.y - grab!.from.y) / (this.finger ? 46 : 80 * this.k)) : 1; return { x: m.x - by.x * w, y: m.y - by.y * w }; }
+  private get carried(): Spot { return this.carriedFrom(this.mouse); }
+  private carriedFrom(m: Spot): Spot { const { grab } = this, by = grab?.beside; if (by === undefined) return m; const w = FIELDS ? 1 - Math.min(1, Math.hypot(m.x - grab!.from.x, m.y - grab!.from.y) / (this.finger ? 46 : 80 * this.k)) : 1; return { x: m.x - by.x * w, y: m.y - by.y * w }; }
   /** Where what is seen to be carried is: a hand that is pulled alone is at the pointer, while the ship it has stays where it is until it is brought to a bay. */
-  private get carriedAt(): Spot { const { grab, mouse } = this; return grab?.alone === true && grab.id === grab.hand ? mouse : this.carried; }
+  private get carriedAt(): Spot { const { grab, pointer: mouse } = this; return grab?.alone === true && grab.id === grab.hand ? mouse : this.carriedFrom(mouse); }
   /** Where what is held is brought to: the pointer. A finger that carries something into her has it over itself, so that it hides neither that nor the cubicle: it stays at the line of her back until the finger is far enough below (asked for so, 2026-12-23). */
   private get tip(): Spot {
     const { grab, mouse: m } = this, top = herBack.at(m.x); if (!this.finger || !this.trial || top === null || grab === null || !this.legalFor(grab.by).some((q) => q.verb === "stow")) return this.carried;
@@ -1937,7 +1940,7 @@ export class Stage {
     const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { this.pop = this.popsAt = null; this.leftOwn = false; return; }
     /* on its way off its own ship nothing comes out there, only when it comes back or rests: over the next ship the areas of the first still stood in the way */ const own_ = this.ground.up.own, off_ = this.ground.g.ships.find((s) => s.id === own_)?.off(mouse) ?? 1; if (off_ > 0) this.leftOwn = true; const early = own_ !== null && foeOf(this.asSeen, own_) !== undefined && !this.leftOwn;
     const near = this.pop === null ? 0 : Math.min(...this.pop.boxes.map((b) => Math.hypot(Math.max(0, Math.abs(mouse.x - b.x) - b.w / 2), Math.max(0, Math.abs(mouse.y - b.y) - b.h / 2)))); if (this.towards.at.x !== mouse.x || this.towards.at.y !== mouse.y) this.towards = { at: mouse, far: near, comes: near < this.towards.far };
-    const stays = this.pop !== null && this.outStays(this.pop); if (this.pop !== null && !stays) this.pop = null;
+    /* where they would come out again at once they stay: they come out all along an arm, and stayed only close to the hand, so that between the two they came and went fifteen times a second under a pointer that lay still (the owner, 2026-12-27: "When you hover the mouse over, it jitters") */ const stays = this.pop !== null && (this.outStays(this.pop) || this.several()?.of === this.pop.of); if (this.pop !== null && !stays) this.pop = null;
     if (this.pop !== null && this.pop.boxes.some((b) => inside(b, mouse, 10))) { this.popsAt = null; return; }
     const it = this.several(); if (it === null || it.choices.length < 2 || it.of === this.pop?.of) { this.popsAt = null; return; }
     if (this.popsAt?.of !== it.of || Math.hypot(mouse.x - this.popsAt.at.x, mouse.y - this.popsAt.at.y) > (stays ? RESTS : PASSES)) this.popsAt = { of: it.of, since: this.now, at: mouse };
@@ -2315,7 +2318,7 @@ export class Stage {
   private beneath(): string | null { const g = this.grab; return g === null ? null : this.under(this.mouse, g.id, g.by, g.hand, g.load, ...(g.load === null || this.lift !== g.load ? [] : handsOn(this.view as Fight, g.load).map((a) => a.id))); }
   /** A finger is on the board, and not a mouse. */
   finger = false;
-  move(at: Spot): void { const { onIcon } = this; if (onIcon !== null && Math.hypot(at.x - onIcon.x, at.y - onIcon.y) > 9) { this.onIcon = null; this.mouse = onIcon; const its = this.touched?.id; this.touched = null; if (!this.busy) this.takesUp(onIcon, its); } this.mouse = at; this.pulledAt(at); this.stir(); if (this.rested !== null && Math.hypot(at.x - this.rested.x, at.y - this.rested.y) > 7) this.rested = null; if (this.grab !== null && Math.hypot(at.x - this.grab.from.x, at.y - this.grab.from.y) > 9) this.grab.moved = true; if (this.grab !== null && this.offWhat() !== null) this.grab.away = true; }
+  move(at: Spot): void { const { onIcon } = this; if (onIcon !== null && Math.hypot(at.x - onIcon.x, at.y - onIcon.y) > 9) { this.onIcon = null; this.mouse = onIcon; const its = this.touched?.id; this.touched = null; if (!this.busy) this.takesUp(onIcon, its); } this.raw = at; if (this.grab === null || Math.hypot(at.x - this.mouse.x, at.y - this.mouse.y) > TREMBLES) this.mouse = at; this.pulledAt(at); this.stir(); if (this.rested !== null && Math.hypot(at.x - this.rested.x, at.y - this.rested.y) > 7) this.rested = null; if (this.grab !== null && Math.hypot(at.x - this.grab.from.x, at.y - this.grab.from.y) > 9) this.grab.moved = true; if (this.grab !== null && this.offWhat() !== null) this.grab.away = true; }
   down(at: Spot): void {
     this.move(at); if (this.first_ !== null) return this.hastens();
     if (this.busy || this.shown === null || this.shown.see.over !== null) return;
