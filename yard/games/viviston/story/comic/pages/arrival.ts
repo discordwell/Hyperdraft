@@ -3,7 +3,7 @@
 // after it, and which flagship this run has (the owner, 2026-12-26).
 
 import { boxOf, lay } from "../../../client/comic/draw.ts";
-import type { Balloon, Page, Panel } from "../../../client/comic/page.ts";
+import type { Balloon, Box, Page, Panel } from "../../../client/comic/page.ts";
 import { landsSay } from "../../../client/comic/saga/about.ts";
 import { ARRIVED, WHO_ARRIVES as WHO, bandOf, cargoOf } from "../arrival-words.ts";
 
@@ -16,6 +16,8 @@ export type Arrival = {
   readonly flagship: string;
   /** For the ship of those she has met: who comes back, by kind. */
   readonly back?: readonly string[];
+  /** This player has read these pages in one of the last few runs: then they are one page, and nobody says again what was funny then. `ship`: this flagship had come then, too, and needs no introduction. */
+  readonly again?: "city" | "ship";
   /** What had been promised for this day by what was chosen on the way (`rules/observe.ts`). */
   readonly comes?: Parameters<typeof landsSay>[0];
 };
@@ -23,10 +25,12 @@ export type Arrival = {
 const hour = (lights: number): "lit" | "dim" | "black" => (lights >= 10 ? "lit" : lights >= -9 ? "dim" : "black");
 const CITY = { at: [0.5, 0.42], w: 0.62 } as const;
 
+/** The same picture elsewhere, and so much further down what is said in it. */
+const moved = (panel: Panel, box: Box, by: number): Panel => ({ ...panel, box, ...(panel.says === undefined ? {} : { says: panel.says.map((b) => ({ ...b, at: [b.at[0], b.at[1] + by] as const, ...(b.to === undefined ? {} : { to: b.to.map(([x, y]) => [x, y + by] as const) }) })) }) });
 /** The narrator, in the upper left corner of the first picture. */
 function atTop(text: string): Balloon { const it: Balloon = { who: "", kind: "tell", text, at: [0, 0], wide: 640 }, [, , w, h] = boxOf(lay(it)); return { ...it, at: [61 + w / 2, 61 + h / 2] }; }
 
-export function arrival({ cargo, lights, flagship, back = [], comes: had = [] }: Arrival): readonly Page[] {
+export function arrival({ cargo, lights, flagship, back = [], comes: had = [], again }: Arrival): readonly Page[] {
   const brings = cargoOf(cargo), band = bandOf(lights.after), was = hour(lights.before), now = hour(lights.after);
   const lit = lights.after > 0 ? `${lights.after} of its quarters lit` : lights.after < 0 ? `${-lights.after} of its quarters in enemy hands` : "all of it dark";
   const unloads: Record<typeof brings, Panel> = {
@@ -45,11 +49,14 @@ export function arrival({ cargo, lights, flagship, back = [], comes: had = [] }:
     talok: { id: "A2.5", box: [48, 914, 1104, 638], picture: { of: "arrive-talok" }, sees: "Low over the field, out of its own dust, comes a long, bent, dark red ship with a row of teeth along its belly, and a clan to its left and right. In front, at an open hatch, his legs crossed, sits Talok with a radio.", says: [{ who: WHO.talok, text: brings === "none" ? ARRIVED.talok.without : ARRIVED.talok.with, at: [286, 982], to: [[494, 1098]], wide: 400 }] },
   };
   const which = flagship === "everythingInItsPlace" ? "absolute" : flagship === "appeal" ? "appeal" : flagship === "talok" ? "talok" : null;
+  const lands_: Panel = { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.4], w: 1.02 }, { put: "arrive-her" }] }, sees: "From the ground, very low: she comes down onto a bare field outside the city, all her arms reaching for the ground like the legs of a spider, dust going away from her in a ring. Seven people with carts, seen from behind, hold on to their hats." };
+  // She lands, the city has changed, the enemy comes: read in a row the two pages were the same nine pictures in eight of ten runs (main, 2026-12-27).
+  if (again !== undefined) return [{ id: "A1", comes: "settles", panels: [{ ...lands_, box: [48, 48, 1104, 520] }, moved(then, [48, 586, 1104, 420], -518), ...(which === null ? [] : [moved({ ...comes[which], ...(again === "ship" ? { says: [] } : {}) }, [48, 1024, 1104, 528], 86)])] }];
   return [
     {
       id: "A1", comes: "settles",
       panels: [
-        { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.4], w: 1.02 }, { put: "arrive-her" }] }, sees: "From the ground, very low: she comes down onto a bare field outside the city, all her arms reaching for the ground like the legs of a spider, dust going away from her in a ring. Seven people with carts, seen from behind, hold on to their hats.", says: [atTop(lights.before > 0 ? ARRIVED.city.lit : ARRIVED.city.none)] },
+        { ...lands_, says: [atTop(lights.before > 0 ? ARRIVED.city.lit : ARRIVED.city.none)] },
         { id: "A1.2", box: [48, 666, 420, 420], picture: { of: "arrive-brock" }, sees: "From above, over the edge of her hand: Brock Johnson, a terrato almost as round as a ball, in dress blues cut like a tent, alone on the bare ground, all six eyes turned up at us.", says: [{ who: WHO.brock, text: ARRIVED.asks, at: [338, 730], to: [[300, 862]], wide: 220 }] },
         unloads[brings], then,
       ],

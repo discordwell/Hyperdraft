@@ -45,6 +45,7 @@ import { wantsOff } from './wants-off.ts';
 import { wilfBack } from './wilf-back.ts';
 import { wilfWrites } from './wilf-writes.ts';
 import { painted } from './painted.ts';
+import { inked } from '../dress.ts';
 
 /** The events that are one painting each, and the place of it that each answer is about. */
 const PAINTED = {
@@ -64,35 +65,49 @@ const PAINTED = {
   loveLetters: painted('loveLetters', { meet: [900, 400], read: [560, 800] }),
   radioOne: painted('radioOne', { play: [760, 300], noise: [1290, 600] }),
   bribe: painted('bribe', { offer: [800, 910], forms: [640, 760] }),
-  window: painted('window', { pay: [600, 500], stay: [600, 500], again: [600, 500] }),
-  boaster: painted('boaster', { fame: [600, 500], truth: [600, 500], show: [600, 500] }),
+  window: painted('window', { pay: [800, 920], stay: [590, 660], again: [960, 470] }),
+  boaster: painted('boaster', { fame: [360, 150], truth: [1390, 650], show: [1120, 130] }),
   strawberries: painted('strawberries', { eat: [500, 640], grow: [880, 250] }),
   leftBehind: painted('leftBehind', { send: [780, 330], room: [800, 700], one: [800, 700] }),
-  motherVisits: painted('motherVisits', { clean: [600, 500], cabin: [600, 500], home: [600, 500] }),
+  motherVisits: painted('motherVisits', { clean: [800, 150], cabin: [1250, 900], home: [620, 600] }),
   shipsBand: painted('shipsBand', { dance: [760, 660], city: [1070, 760], talk: [830, 520] }),
   shoulder: painted('shoulder', { buy: [500, 790], blood: [700, 520], sell: [1210, 340] }),
-  oldestHuman: painted('oldestHuman', { learn: [600, 500], swap: [600, 500], play: [600, 500] }),
-  models: painted('models', { decoy: [600, 500], along: [600, 500] }),
-  khanCourt: painted('khanCourt', { pay: [600, 500], spears: [600, 500], talk: [600, 500] }),
+  oldestHuman: painted('oldestHuman', { learn: [690, 835], swap: [1270, 715], play: [240, 825] }),
+  models: painted('models', { decoy: [1290, 130], along: [330, 840] }),
+  khanCourt: painted('khanCourt', { pay: [330, 360], spears: [1245, 140], talk: [140, 900] }),
   bets: painted('bets', { bet: [510, 150], tip: [250, 90] }),
-  theBill: painted('theBill', { pay: [600, 500], own: [600, 500], read: [600, 500] }),
-  cleaner: painted('cleaner', { stuck: [600, 500], soap: [600, 500], ladder: [600, 500] }),
-  drawing: painted('drawing', { give: [600, 500], lend: [600, 500], send: [600, 500] }),
-  ballGame: painted('ballGame', { city: [600, 500], melk: [600, 500], whistle: [600, 500] }),
-  twoDistricts: painted('twoDistricts', { harbor: [600, 500], hill: [600, 500] }),
-  judge: painted('judge', { radio: [600, 500], paper: [600, 500], hide: [600, 500] }),
+  theBill: painted('theBill', { pay: [440, 1715], own: [780, 760], read: [170, 1590] }),
+  cleaner: painted('cleaner', { stuck: [210, 640], soap: [375, 880], ladder: [410, 1420] }),
+  drawing: painted('drawing', { give: [600, 600], lend: [850, 250], send: [500, 1050] }),
+  ballGame: painted('ballGame', { city: [1130, 420], melk: [690, 430], whistle: [1230, 60] }),
+  twoDistricts: painted('twoDistricts', { harbor: [330, 380], hill: [1350, 300] }),
+  judge: painted('judge', { radio: [120, 340], paper: [975, 760], hide: [980, 420] }),
   plumberRises: painted('plumberRises', { valve: [1010, 180], lost: [730, 800] }),
   plumberKhan: painted('plumberKhan', { lead: [560, 1000], resign: [400, 640] }),
-  sonsLetPass: painted('sonsLetPass', { talk: [600, 500], pay: [600, 500] }),
-  unionHelps: painted('unionHelps', { city: [600, 500], siege: [600, 500] }),
-  pilotStays: painted('pilotStays', { go: [600, 500], stay: [600, 500] }),
+  sonsLetPass: painted('sonsLetPass', { talk: [760, 650], pay: [1250, 390] }),
+  unionHelps: painted('unionHelps', { city: [95, 600], siege: [760, 590] }),
+  pilotStays: painted('pilotStays', { go: [640, 575], stay: [860, 800] }),
   radioTwo: painted('radioTwo', { brave: [660, 250], funny: [870, 420] }),
   radioThree: painted('radioThree', { land: [800, 560], now: [370, 860] }),
   bribePaid: painted('bribePaid', { share: [290, 480], papers: [770, 420] }),
   harvest: painted('harvest', { city: [1290, 680], sell: [560, 760] }),
-  motherLeads: painted('motherLeads', { list: [600, 500], food: [600, 500] }),
-  jennifer: painted('jennifer', { weapon: [600, 500], people: [600, 500] }),
+  motherLeads: painted('motherLeads', { list: [595, 360], food: [400, 70] }),
+  jennifer: painted('jennifer', { weapon: [370, 960], people: [560, 1100] }),
   mirelaOut: painted('mirelaOut', { ask: [560, 500], city: [980, 330] }),
 } as const satisfies Readonly<Record<string, Call>>;
 
-export const CALLS: Readonly<Record<string, Call>> = { asleep, onYourBack, claireAsked, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, calf, beforeCrew, beforeCargo, dummy, nest, thief, twoIntoOne, wantsOff, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide, ...PAINTED };
+/** Those that had a scene of small things over her, and are about somebody: in ink a painting shows them (2026-12-27). */
+const ABOUT_SOMEBODY = {
+  dinner: painted('dinner', { pudding: [900, 560], silver: [690, 860], maps: [1130, 790] }),
+  bet: painted('bet', { hold: [280, 560], lose: [862, 610] }),
+  directions: painted('directions', { tow: [770, 520], swap: [300, 660], one: [1290, 280] }),
+  pilot: painted('pilot', { fold: [890, 380], shout: [1130, 860] }),
+  trial: painted('trial', { serve: [990, 640], appeal: [520, 330] }),
+  knocking: painted('knocking', { open: [510, 960], supper: [860, 690] }),
+  wilfBack: painted('wilfBack', { place: [420, 1010], coat: [820, 230] }),
+  wages: painted('wages', { all: [330, 1000], table: [215, 800] }),
+  school: painted('school', { wave: [1053, 583], all: [502, 819] }),
+  asleep: painted('asleep', { blanket: [760, 350], gun: [330, 180] }),
+} as const satisfies Readonly<Record<string, Call>>;
+
+export const CALLS: Readonly<Record<string, Call>> = { asleep, onYourBack, claireAsked, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, calf, beforeCrew, beforeCargo, dummy, nest, thief, twoIntoOne, wantsOff, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide, ...PAINTED, ...(inked ? ABOUT_SOMEBODY : {}) };

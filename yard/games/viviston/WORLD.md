@@ -131,8 +131,10 @@ fortress, that has come to where you live. Heavy, square, windowless, much too l
 exactly, straight down, and then the same again. ("lishanist court no", the owner, 2026-12-23, of the slender staves that stood here
 first: no needles, no chrome, no elegance. Its form waits for the one he picks.) What forbids, judges, counts and measures is theirs. One of them sits in the Cordon and counts what the Bitaxi do. The last ship is theirs, or a Melk khan's in their pay.
 
-**Its people** (the lead's, 2026-12-23) are no humans: tall upright ribbons of silver-grey translucent tissue, exactly pleated, without a face or limbs, and all alike. Whoever wants another body has to leave. Low Fever
-had a human one made for himself. A **Melk** is only ever seen in closed armour, very broad, with a blank faceplate. A **Bitaxi** looks like The Sixtieth (`story/people-looks.ts`).
+**Its people** (the lead's, 2026-12-23) are no humans: very tall and narrow, silver-grey, a long smooth bare head with a calm face and large, half-shut eyes, long thin hands, and a mantle in a thousand exact pleats down to the ground, so that nobody can say where cloth ends and skin begins; and all alike (as Claire and the Provost are painted; first they had no face and no limbs). Whoever wants another body has to leave. Low Fever
+had a human one made for himself. A **Melk** is known at first sight, in every hand he is drawn in (2026-12-27): half as broad again as a human and bent forward, the head in front of the shoulders and not above them;
+dark bare hide, grey to grey-green; a thick mane like a cape, silver, white, sandy or rust, from the brow over the neck and both shoulders, and no fur on face, chest or forearms; a straight heavy brow, two small tusks standing up from the lower jaw;
+bare forearms with a row of black saw teeth along the edge, two arms, two legs, bare feet. Whatever armour he wears leaves the forearms and the feet bare. Only Talok stands upright like a human. A **Bitaxi** looks like The Sixtieth (`story/people-looks.ts`).
 
 **The last word of it: Absolute.** A wall over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks before it. Ninety shutters, a square ram behind each, built for nine hundred.
 All but one of them have gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:

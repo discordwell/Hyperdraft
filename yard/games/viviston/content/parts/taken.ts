@@ -34,7 +34,7 @@ const loose = (c: C, id: string | null): id is string => { const f = c.foe(id); 
 const standsAt = (c: C, id: string | null, deep = 0): number | null => {
   if (isWound(id)) return ribOf(id);
   const b = c.hand(id);
-  if (b) return deep > 12 ? null : standsAt(c, b.on, deep + 1);
+  if (b) return deep > 40 ? null : standsAt(c, b.on, deep + 1);
   return c.foe(id)?.rib ?? c.thing(id)?.rib ?? null;
 };
 /** Where a Lamp's light falls. Of two Lamps, the one that grabbed first has the light. */
@@ -524,7 +524,7 @@ export const hatStand = part({
     on: {
       placesOther: (c, a, n, p, b) => {
         let row = c.held(a);
-        for (let deep = 0; row.length > 0 && deep < 12; deep++) {
+        for (let deep = 0; row.length > 0 && deep < 40; deep++) {
           if (row.includes(b.id)) return n.free;
           row = row.flatMap((id) => { const h = c.hand(id); return h ? c.held(h) : []; });
         }

@@ -9,12 +9,6 @@
 
 import type { Signal } from "./signals.ts";
 
-/** These wait for their paintings, and no run meets them yet. */
-export const WAIT: readonly string[] = [
-  "khanMother", "strike", "loveLetters", "window", "boaster", "motherVisits", "oldestHuman", "models", "khanCourt", "theBill",
-  "cleaner", "drawing", "ballGame", "twoDistricts", "judge", "sonsLetPass", "unionHelps", "pilotStays", "motherLeads", "jennifer",
-];
-
 export const MORE_TALES = {
   nadiaWrites: {
     after: "sister",
@@ -62,7 +56,7 @@ export const MORE_TALES = {
     after: "sister",
     orHome: true,
     back: { when: "act", at: ["quiet", "port", "graveyard"], who: "An invitation from Ines", line: "An invitation from Ines, the first of your crew to go home." },
-    picture: "A wedding photograph: a bride with a wide smile beside a very broad Melk in closed armor with a flower on it, and his whole clan behind them, also in armor.",
+    picture: "A wedding photograph: a bride with a wide smile beside a very broad Melk in a yellow vest, and his whole clan behind them, all trying to look friendly.",
     says: ["Ines, the first of your crew to go home, is getting married.", "The groom is a Melk, and all four hundred of you are invited."],
     choices: [
       { id: "dance", label: "Go, and dance with his clan all day", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 12 }, { v: "promise", id: "inesKin" }] },
@@ -127,7 +121,7 @@ export const MORE_TALES = {
   // The Approach.
   theHead: {
     acts: [1],
-    picture: "Through the peephole of a door: a thin green Melk with a round parcel tied up with string. Out of a tear in the paper looks half a big black moustache.",
+    picture: "Through the peephole of a door: a thin Melk with a round parcel tied up with string. Out of a tear in the paper looks half a big black moustache.",
     says: ["A Melk has brought back the head your captain lost at the station.", "He has read the chip in it: if found, please return. He would like a reward."],
     choices: [
       { id: "two", label: "Pay him; two heads see more than one", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "rested" }, { v: "next", how: "rested" }] },
@@ -217,7 +211,7 @@ export const MORE_TALES = {
   boaster: {
     acts: [1],
     about: ["foe"],
-    picture: "A huge young Melk with four arms on a tavern table, acting out a battle with a jug and a roast chicken.",
+    picture: "A huge young Melk on a tavern table, acting out a battle with a jug and a roast chicken.",
     says: ["A Melk named Petras tells the whole dock that it was he who broke {foe}.", "He has been drinking for nothing all night, and winks at you."],
     plain: ["A Melk named Petras tells the whole dock that it was he who broke you.", "He has been drinking for nothing all night, and winks at you."],
     choices: [
@@ -347,6 +341,8 @@ export const MORE_TALES = {
   },
   cleaner: {
     acts: [3],
+    // A white fortress of the Court, high as a mountain: Shipkhan Talok's ship is long, low and dark red.
+    last: ["everythingInItsPlace", "appeal"],
     about: ["flagship"],
     picture: "A stout woman on a rope ladder, high up on a white wall of shutters, with a bucket and a cloth. Far below her lies the city.",
     says: ["Odile has cleaned the outside of {flagship} for thirty years.", "Nobody aboard has ever asked her name, and you just did."],

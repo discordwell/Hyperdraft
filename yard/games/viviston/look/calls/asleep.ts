@@ -2,22 +2,19 @@
 import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import { sound } from '../../client/sound/mouth.ts';
 import type { P } from '../ships.ts';
-import { inked } from '../dress.ts';
 import { lies } from '../stand.ts';
 import { bowed, type Call, hairline, hung, placed } from './call.ts';
 
 /** In dots of the ship: its size, how large a dot is, where a hand of hers lies on it, half as thick as it is there; where his deck is free, and the seam that is lit. */
-const SHIP = { w: 1204, h: 136, k: 0.72, hold: [640, 68], thick: 62, deck: [inked ? 530 : 850, 10] } as const, SEAM: readonly P[] = [[142, 110.8], [180, 119.4], [232, 130.2]];
-/** He lies on his ship, in ink: how large his picture is, how high in it the deck is that he lies on, and where the middle of his back is on the ship. Without him nobody saw who slept there (2026-12-27). */
-const HE = { w: 720, back: 180, wide: 410, at: [842, 10] } as const;
+const SHIP = { w: 1204, h: 136, k: 0.72, hold: [640, 68], thick: 62, deck: [850, 10] } as const, SEAM: readonly P[] = [[142, 110.8], [180, 119.4], [232, 130.2]];
 /** The lance by itself, that goes on behind the hull: where it lies in the ship, and where a hand has it, in its own dots. */
 const LANCE = { at: [-231, 109], hand: [178, 3] } as const;
 export const asleep: Call = {
-  pictures: () => ['sentry', 'lance', ...(inked ? ['sentry-sleeps'] : [])],
+  pictures: () => ['sentry', 'lance'],
   // He breathes, once her hand has lain on him for a while.
   hears: [{ at: 2280, say: () => sound.sleeper() }],
-  desk: { mid: [1204, inked ? 206 : 176], unit: 1, her: lies, answers: { blanket: { at: [1296, inked ? 286 : 256, 352], thing: [790, inked ? 96 : 96, 850, inked ? 160 : 130, -3.2] }, gun: { at: [96, 226, 462], thing: [590, inked ? 236 : 206, 250, 50, -3.2] } } },
-  phone: { mid: [620, inked ? 98 : 86], unit: 0.44, answers: { blanket: { at: [662, inked ? 130 : 116, 176], thing: [440, 52, 380, inked ? 74 : 62, -3.2] }, gun: { at: inked ? [16, 132, 236] : [288, 122, 212], thing: [340, inked ? 104 : 92, 120, 32, -3.2] } } },
+  desk: { mid: [1204, 176], unit: 1, her: lies, answers: { blanket: { at: [1296, 256, 352], thing: [790, 96, 850, 130, -3.2] }, gun: { at: [96, 226, 462], thing: [590, 206, 250, 50, -3.2] } } },
+  phone: { mid: [620, 86], unit: 0.44, answers: { blanket: { at: [662, 116, 176], thing: [440, 52, 380, 62, -3.2] }, gun: { at: [288, 122, 212], thing: [340, 92, 120, 32, -3.2] } } },
   at({ mid, unit, now }, t, moved) {
     // What is done to him rocks him a little, and he lies still again.
     const pulled = moved?.id === 'gun' ? moved : null, rocks = moved === null ? 0 : moved.done > 0 ? rings(1, 900, moved.done, 1.4) : pulled !== null ? 0.35 * Math.sin(now * 3.1) * pulled.go : 0;
@@ -34,7 +31,7 @@ export const asleep: Call = {
         const dark = mix(0.14, 0.94, soft(0, 760, t)), shines = (more: number): string => `brightness(${(dark * (1 + more)).toFixed(3)})`;
         const weapon = (): void => { g.filter = shines(0.4 * near('gun')); hung(g, pulled?.at ?? lance, turn - 0.05 * (pulled?.go ?? 0), k, LANCE.hand, () => g.drawImage(art('lance'), 0, 0)); };
         if (pulled === null) weapon();
-        hung(g, at, turn, k, middle, () => { g.filter = shines(0.12 * near('blanket')); g.drawImage(art('sentry'), 0, 0); if (inked) { const him = art('sentry-sleeps'), s = HE.wide / HE.w; g.translate(HE.at[0], HE.at[1]); g.scale(s, s * (1 + 0.014 * Math.sin(now * 1.15))); g.drawImage(him, -HE.w / 2, -HE.back); } });
+        hung(g, at, turn, k, middle, () => { g.filter = shines(0.12 * near('blanket')); g.drawImage(art('sentry'), 0, 0); });
         if (pulled !== null) weapon();
         // One hair-thin line of light along a seam: it comes and goes as he breathes, and goes out as his lance comes away.
         g.filter = 'none'; hung(g, at, turn, k, middle, () => hairline(g, SEAM, '255,220,176', soft(1000, 1700, t) * (0.55 + 0.45 * Math.sin(now * 1.15)) * (1 - (pulled?.go ?? 0))));

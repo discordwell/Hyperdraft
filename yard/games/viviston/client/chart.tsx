@@ -470,6 +470,7 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   // What waits at the city for the day she lands, and the lights that her containers alone put on there.
   const lands = stop.kind === "boss" && obs.act === obs.acts ? obs.landing : undefined, carried = Math.max(0, stop.after.relit - (lands?.lights ?? 0));
+  const called = obs.people.some((p) => p.id === "gwen") ? (book.people["gwen"]?.fight?.n["out"] ?? 0) : 0;
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : begins.filter((b) => b.is !== "weak" || stop.kind === "boss");
   const full = !phone && Number(stop.after.fallen) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length + Number(stop.returns !== null) > 1;
@@ -486,7 +487,7 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
         {/* Who ends the act comes first and large, and what stop that is small under it (asked for so, 2026-12-24). */}
         <h2>{own ?? stopName(stop.kind, obs.act)}</h2>
         {own !== null && <p className="pl-own">{stopName(stop.kind, obs.act)}</p>}
-        <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(stop.after.lights - stop.after.relit)}</span>{carried > 0 && <span className="hf-good">, {CHART.relit(carried)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
+        <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(stop.after.lights - stop.after.relit)}</span>{carried > 0 && <span className="hf-good">, {CHART.relit(carried)}</span>}{stop.group !== null && called > 0 && stop.after.lights > 0 && <em className="hf-bad"> {CHART.called(called)}</em>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {stop.after.fallen && <p className="hf-bad">{CHART.falls}</p>}
         {stop.kind === "boss" && obs.act === obs.acts && !stop.after.fallen && <p className={volleysAt(stop.after.lights) > 0 ? "hf-good" : "hf-bad"}>{ARRIVAL.first(volleysAt(stop.after.lights))}</p>}
         {lands !== undefined && <p className="hf-good">{CHART.lands(lands.words)}</p>}

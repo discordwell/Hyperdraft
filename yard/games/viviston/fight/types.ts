@@ -269,7 +269,7 @@ export type Hit = { readonly id: string; readonly by: string; readonly rib: numb
 /** A throw that is done. `act`: she threw it, and not another part's words. `n`: what it weighed. `did`: what it did in all. `left`: what was left of it. */
 export type Throw = { readonly act: boolean; readonly id: string; readonly to: string; readonly n: number; readonly did: number; readonly left: number; readonly kind: ThingKind | "foe" | "hand" | "wound"; readonly hit: readonly string[]; /** A thing, as it was before. */ readonly was: SeenThing | null };
 /** Something that broke. A foe leaves `wreck`. `pull`, `most`: a foe's pull at the end, and its largest shot. `hands`: how many were on it. */
-export type Broken = { readonly id: string; readonly kind: ThingKind | "foe"; readonly of: string | null; readonly n: number; readonly rib: number | null; readonly by: string; readonly wreck: string | null; readonly pull: number; readonly most: number; readonly hands: number };
+export type Broken = { readonly id: string; readonly kind: ThingKind | "foe"; readonly of: string | null; readonly n: number; readonly rib: number | null; readonly by: string; readonly wreck: string | null; readonly pull: number; readonly most: number; readonly hands: number; /** Where a foe stood in their row. */ readonly slot?: number };
 /** A moment that a hand lying in the deck or among the spent may answer. */
 export type Stir = { readonly t: "slip"; readonly hand: Hand; readonly id: string } | { readonly t: "letGo"; readonly hand: Hand; readonly l: Let } | { readonly t: "broke"; readonly what: Broken };
 
@@ -311,10 +311,10 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   throws?(c: C, a: Hand, n: N, id: string): boolean;
   /** The hand whose act it is to throw the hand `b`, which nobody holds; undefined: it cannot be thrown so. */
   tosses?(c: C, a: Hand, n: N, b: Hand): Hand | undefined;
-  /** How many times its own number a thing hurts when it is thrown: asked of every hand on it, whichever of them throws. All of these first, and then what `adds` answers, once: so it is the same whichever hand came first (asked for so, 2026-12-24). */
-  multiplies?(c: C, a: Hand, n: N, id: string): number;
+  /** How many times its own number a thing hurts when it is thrown: asked of every hand on it, whichever of them throws, and of whoever is aboard (`a` null) for any throw. All of these first, and then what `adds` answers, once: so it is the same whichever hand came first (asked for so, 2026-12-24). */
+  multiplies?(c: C, a: W, n: N, id: string): number;
   /** So much more it hurts than that. */
-  adds?(c: C, a: Hand, n: N, id: string): number;
+  adds?(c: C, a: W, n: N, id: string): number;
   /** The same two, for a throw this hand has no part in. */
   multipliesOther?(c: C, a: Hand, n: N, id: string): number;
   addsOther?(c: C, a: Hand, n: N, id: string): number;
@@ -331,6 +331,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   comesBack?(c: C, a: Hand, n: N, id: string, left: number): "hand" | "whole" | "there" | undefined;
   /** Asked of every hand of hers when a ship is thrown: true, and no hand on that ship lets go of it. It flies out and comes back with all of them on it. */
   keepsHold?(c: C, a: Hand, n: N, id: string): boolean;
+  /** For a person, asked of the first hand on a ship that is thrown: true, and the ship loses nothing by it. */
+  spares?(c: C, a: Hand, n: N, id: string): boolean;
   /** A foe it holds stands in front of this rib though it is not caught. */
   stands?(c: C, a: Hand, n: N, id: string, rib: number): boolean;
   /** The ship it holds is dragged along her as it is put from one bay before another: at every bay on the way all hands on it squeeze, and then lose so much grip. null: it is just put there. Of several hands that would, the first one does. */
@@ -353,6 +355,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   closes?(c: C, a: W, n: N, x: number, rib: number, by: "hands" | "part"): number;
   /** A blunt blow of `x` has got through to her: so much of a wound opens there in its place, and it takes no blood. The first hand that answers more than 0 does it, so two of them do it once. Asked for the page as well: it changes nothing (`bruised` acts). */
   bruises?(c: C, a: Hand, n: N, x: number, rib: number, by: string): number;
+  /** A blow of `x` is about to land at this rib, whatever stands there: how large it is. Asked for the page as well: it changes nothing (`softened` acts). */
+  softens?(c: C, a: W, n: N, x: number, rib: number, by: string): number;
   /** What a hit that reaches her opens. */
   wounds?(c: C, a: W, n: N, x: number, rib: number, by: string): number;
   /** Grip it loses at the end of the turn: 1, or 0 while a hand holds it. Less than 0: it gains. */
@@ -366,6 +370,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   /** Empty at the end of a turn, it is not changed for another. */
   stays?(c: C, a: Hand, n: N): boolean;
   staysOther?(c: C, a: Hand, n: N, b: Hand): boolean;
+  /** true: hand `b`, which holds a hand, grips what its chain holds in the end, as if it were on it: it squeezes it, and helps to catch it. */
+  tugs?(c: C, a: Hand, n: N, b: Hand): boolean;
   /** When it squeezes: at the end of the turn, after the foes have acted, or as her turn begins. */
   worksAt?(c: C, a: Hand, n: N): "end" | "late" | "dawn";
   /** What drifts does not go. */
@@ -425,6 +431,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   stop?(c: C, a: W, n: N, h: Hit): void;
   /** The same, for a hand that does not hold it. */
   stopOther?(c: C, a: Hand, n: N, h: Hit): void;
+  /** So much was taken off a blow (`softens`), and the rest has not landed yet. */
+  softened?(c: C, a: W, n: N, less: number, rib: number, by: string): void;
   /** Something comes down on a rib. true: it does nothing. */
   blanks?(c: C, a: W, n: N, rib: number, x: number, by: string): boolean | void;
   /** A foe is about to fire this, `act.rib` being where it will go. If the foe is gone after, so is the shot. */
@@ -618,7 +626,7 @@ export type Rule<N> = {
   readonly text: string;
   readonly on: Hooks<N, null, null>;
   /** What they ask for it: words and hooks, told right after `on`, once however many hands hold them, and not at all while a hand that `excuses` them holds them. */
-  readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null> };
+  readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null>; /** What a hand is told that may not do something because of it, where its own words are not enough. */ readonly no?: string };
 };
 export const rule = <N extends Record<string, number>>(r: Rule<N>): Rule<any> => r;
 

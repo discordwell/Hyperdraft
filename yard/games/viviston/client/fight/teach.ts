@@ -110,7 +110,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("ship", calls, "Break the three ships it sends, and it breaks with them. Every hand on Appeal makes their blows smaller.");
   say("talok", f.turn === 1 ? f.foes.find((x) => x.kind === "talok") : undefined, "Break every ship and it's over. He is ready for what you did most last turn: do something else most, and it hurts him twice as much.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
-  say("light", rules.dims(f) ? END : undefined, "Every turn from now on puts out a light of Viviston.");
+  say("light", rules.dims(f) && f.turn >= rules.dark ? END : undefined, "Every turn from now on puts out a light of Viviston.");
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
   const free = f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null);
   // The largest that nobody holds, while a hand is free for it. "Bleeds 6 a turn, less the grip of a hand on it" told nobody to do anything (2026-12-26).

@@ -381,6 +381,37 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     own: "The ship it came from is the one whose blows it goes on striking.",
     metal: "It does what any New Hand does. The name says that the Graft Bed it came from grew the metal's way.",
   },
+  // Hands that hold hands. A chain is all hands that hang together, two at least: said here once, and at each of them in the rulings.
+  fingerLadder: {
+    as: "Each time it grabs. A Finger has a grip of 1 and takes no place. Only the last hand of a chain loses grip, so the ladder loses one Finger a turn, from its end, and this hand loses none until the last is gone. Put a hand on the last Finger, and the Fingers stay.",
+    own: "As your turn begins, if this hand holds something. It climbs onto whatever hand is the last of the chain then, a Finger or not.",
+    metal: "The grip this hand has when it grabs, with all it has gained for the fight.",
+  },
+  graspReflex: {
+    as: "A hand joins when it takes hold of a hand of the chain. This hand itself joining a chain counts too. A hand that has joined takes no place until it lets go. The new hand comes from your deck, beside all the others, however many there are. Fingers that climb on do not count.",
+    own: "The chain with the hand that has just joined. It keeps that grip until the fight is over.",
+    metal: "Each time a hand joins, for all hands there are in the chain then. If the chain holds no ship, nobody is hurt.",
+  },
+  tugOfWar: {
+    as: "Each with its own grip and its own words, as if it were on it: it squeezes, and it counts for catching. This hand may be anywhere in the chain. It works on a wound as well: then the whole chain closes it.",
+    own: "Counted from the hand that holds the ship, which gains nothing: the next has the number once, the one after it twice, and so on.",
+    metal: "After the squeeze, for all hands in the chain, this one and the one on the ship too.",
+  },
+  trapeze: {
+    as: "It is this hand's act, and it can do it in the turn it has grabbed, too. The hand that holds the ship lets go of it and has the other in the same moment, and all the others stay on it. What the chain held is free again, and a wreck drifts.",
+    own: "However it broke. Where no other ship is left, the chain keeps the wreck. The wreck drifts, and pays only if a hand has it when the fight is won.",
+    metal: "A ship is thrown with all its hull, and both lose the smaller number. A wreck goes too. A ship that was not caught just stays behind.",
+  },
+  armInArm: {
+    as: "Every blow, at any bay, a missile's too, whatever stands there. With no hand on it, and on no hand, it does nothing. Two of them in one chain both count.",
+    own: "As the blow comes, before it lands. What a missile loses goes back to the ship it came from.",
+    metal: "This number in place of the other.",
+  },
+  crackTheWhip: {
+    as: "The hand furthest from the ship the chain holds. If two are as far, the one that joined later. That can be this very hand. The rest of the chain stays as it is. If the ship breaks, the last hand stays where it was.",
+    own: "The hand on the ship counts once, the next twice, the one after it three times. All of it doubled, as always.",
+    metal: "Before it is hurt. It does nothing as this turn ends, however hard it is to catch.",
+  },
   milkTeeth: {
     as: "Only then. They are there for the next turn, empty, and stay until each has let go once.",
     own: "Four of them on one ship have four each. Every Finger there is one of them, whatever made it.",
@@ -474,6 +505,18 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   wilf: "Half of the number it had before the throw, rounded down. The hand has let go, and holds it again.",
   maud: "Every hand that is empty as the turn ends, also one that threw, hit or let go. One hurt for each, before anything bleeds, and half of an odd grip is rounded up. After that they go among the spent like any empty hand.",
   ifeoma: "They need not follow each other. An act is a grab, a throw, a hit, a hand that takes over from another, or a use. Letting go is none, and neither is standing something in front of another bay. The ships do nothing at all: they do not burn you either.",
+  oksana: "It does so from the moment another hand is on it, and takes its place again once none is. The hand that holds the other one takes a place as always. A hand that is taken over from another is still held, so nothing comes down. If the lowest hand opens, the hands on it open too, as they always do.",
+  achille: "Each hand gives the grip it has itself, without what others lend it. It counts for squeezing and for catching. A hand further up the chain that nobody holds can still throw, and so can another hand on the same ship.",
+  dot: "It comes back to where it was, with all hands on it, and only the hand that threw it has had its act: another one can throw it again in the same turn. The other ship is hurt as always. A hand whose grip runs out by it lets go.",
+  tariq: "Containers, wrecks, missiles, ships and hands, whichever hand throws them, and also what a hand throws by its own words. The half is rounded down. Where something is thrown harder anyway, that is multiplied, too.",
+  gwen: "By the lights there are at that moment, rounded down. The dockers squeeze as the turn ends, as hands do, and count for catching, so a small ship can be caught with no hand on it. It takes a hand to throw it. With fewer than 10 lights nobody comes. In the last battle they come beside the Swarmers.",
+  kostas: "One that drifts at that moment. When the last ship leaves its wreck adrift you have one more turn to take it, or to leave it. One that is held, stands before a bay or is in a bay is yours as always. A wreck that pays nothing gives no light.",
+  buzz: "Half of the lights there are at that moment, rounded down, on top of whatever else makes the throw harder. If the city has no light, it adds nothing.",
+  haroldIris: "It counts for squeezing and for catching. Each gets the grip the other hand has itself, without what others lend it. Hands on those hands do not count as a third.",
+  verity: "Its size at its largest, not what was left of it. It does not matter who or what closed the wound. If the ship is caught or out of reach, it is hurt all the same.",
+  ambrose: "By 1 on the first turn, by 2 on the second, and so on, after the squeeze and before the ships strike. Only containers in your bays: not one in a hand, not one before a bay, and no wreck. It is for this fight only: a larger container pays no more. With no container in your bays it takes no blood.",
+  breshka: "Hands that come later have it, too. It counts for squeezing and for catching, on wounds and containers as well. It does not make a hand hold for longer. On the first turn a hand cannot take another hand either.",
+  moira: "Rounded down, from the hull it has at that moment. It is the first ship that is caught in the fight, by whatever catches it. A ship whose number is no hull does not count.",
 };
 
 export const EXACT_ARMS: Readonly<Record<string, string>> = {

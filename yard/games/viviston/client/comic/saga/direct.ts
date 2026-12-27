@@ -88,7 +88,7 @@ function inDoor(of: "cell" | "hatch", id: string, how: How): Picture {
   const [mid, sill, tall] = of === "cell" ? [0.56, 0.81, 0.52] : [0.5, 0.8, 0.46], shape = 1.25, seen = Math.min(1, 1.12 * tall + 0.12), rw = Math.min(1, (seen * (w / h)) / shape), rh = (rw * shape) / (w / h), y = Math.max(0, Math.min(1 - rh, sill + 0.07 * Math.min(1, rh / 0.6) - rh)), x = Math.max(0, Math.min(1 - rw, mid - (cut === true ? 0.46 : slimDoor(how) ? 0.52 : 0.68) * rw));
   return { of, shows: [x, y, rw, rh], lays: [stands(id, [mid, sill], Math.min(tall, rh * 0.78)).lay] };
 }
-type How = { /** How many captions stand in it. */ readonly n: number; readonly w: number; readonly h: number; readonly act: number; readonly seed: number; /** What waits will be cut into its lower right corner. */ readonly cut?: true; };
+type How = { /** How many captions stand in it. */ readonly n: number; /** How high the first of them is, where it has all of the width. */ readonly top?: number; readonly w: number; readonly h: number; readonly act: number; readonly seed: number; /** What waits will be cut into its lower right corner. */ readonly cut?: true; };
 const shot = ({ w, h }: How, s: Omit<Shot, "w" | "h">): string => nameOfShot({ w: Math.round(w), h: Math.round(h), ...s });
 const skyOf = (act: number): Sky => (`act${Math.max(1, Math.min(3, act))}` as Sky);
 const her = (o: Omit<Extract<Thing, { t: "her" }>, "t"> = {}): Thing => ({ t: "her", ...o });
@@ -119,14 +119,14 @@ function lastly(how: How, kind: string): { readonly k: number; readonly over: nu
 }
 /** Rooms of hers in which people meet, each painted without anybody: how far to the right the middle of its free floor is. */
 const ROOMS: Readonly<Record<RoomId, number>> = { mess: 0.76, "arm-root": 0.77, "window-seats": 0.7, roof: 0.68, tanks: 0.66 };
-const PAINTED = 1672 / 941;
+const PAINTED = 1672 / 941, /** Of a caption: nearly all of the width, also in a wide picture. */ ALL_WIDE = 1.95;
 /** One of these rooms, with as many people in it as it has room for, three at the most; `whole`: all of them, closer together. Their faces are under the words, or beside them where the picture is broad. */
-function roomOf(room: RoomId, people: readonly string[], { w, h, n: says }: How, whole = false): { readonly of: Picture; readonly says: Places } {
-  const shape = w / h, broad = shape > 2.1, wide = Math.min(1, shape / PAINTED), high = Math.min(1, PAINTED / shape), mid = Math.min(ROOMS[room], 1 - 0.02 - (broad ? 0.2 : 0)), /* no taller than there is room under the words: up to four lines in a narrow picture, two in a wide one (the third reached down to Lucian's eyes; found 2026-12-27) */ under = (w < 470 ? 156 : w < 620 ? 128 : 100) / h, tall = broad ? Math.min(0.56, 0.86 * high) : Math.max(0.36, Math.min(says > 1 ? 0.54 : 0.57, 0.95 - (1 - high) - under * high));
+function roomOf(room: RoomId, people: readonly string[], { w, h, n: says, top = 100 }: How, whole = false): { readonly of: Picture; readonly says: Places } {
+  const shape = w / h, broad = shape > 2.1, wide = Math.min(1, shape / PAINTED), high = Math.min(1, PAINTED / shape), mid = Math.min(ROOMS[room], 1 - 0.02 - (broad ? 0.2 : 0)), /* no taller than there is room under the words (their third line reached down to Lucian's eyes; found 2026-12-27) */ under = (30 + top) / h, tall = broad ? Math.min(0.56, 0.86 * high) : Math.max(0.36, Math.min(says > 1 ? 0.54 : 0.57, 0.95 - (1 - high) - under * high));
   // Each has as much room as they are broad, and as many are there as fit beside each other.
   const broadly = (id: string): number => (tall * broadOf(id)) / PAINTED + 0.045, room_ = broad ? 0.52 : 0.97 * wide, sumOf = (ids: readonly string[]): number => ids.reduce((n, id) => n + broadly(id), 0), all = people.slice(0, 3); while (!whole && all.length > 1 && sumOf(all) > room_) all.pop();
   const close = Math.min(1, room_ / sumOf(all)), need = (id: string): number => broadly(id) * close, sum = sumOf(all) * close, x = Math.max(0, Math.min(1 - wide, mid - wide / 2)), y = Math.max(0, 1 - high), from = Math.max(x, Math.min(x + wide - sum, mid - sum / 2)), at = (i: number): number => from + all.slice(0, i).reduce((n, id) => n + need(id), 0) + need(all[i]!) / 2;
-  return { of: { of: `room-${room}`, ...(wide > 0.98 && high > 0.98 ? {} : { shows: [x, y, wide, high] as const }), lays: all.map((id, i) => ({ id, i, /* between the words above and those below */ back: isLow(id) && says > 1 && !broad })).toSorted((a, b) => Number(b.back) - Number(a.back)).map(({ id, i, back }) => stands(id, [at(i), back ? 0.8 : i % 2 === 0 ? 0.95 : 0.975], tall, PAINTED).lay) }, says: broad ? { at: ["tl", "bl"], wide: 0.42, high: 0.62, all: 0.92 } : { at: ["tl", "bl"], one: "tl", wide: 1.95, high: 0.36, all: 0.66 } };
+  return { of: { of: `room-${room}`, ...(wide > 0.98 && high > 0.98 ? {} : { shows: [x, y, wide, high] as const }), lays: all.map((id, i) => ({ id, i, /* between the words above and those below */ back: isLow(id) && says > 1 && !broad })).toSorted((a, b) => Number(b.back) - Number(a.back)).map(({ id, i, back }) => stands(id, [at(i), back ? 0.8 : i % 2 === 0 ? 0.95 : 0.975], tall, PAINTED).lay) }, says: broad ? { at: ["tl", "bl"], wide: 0.42, high: 0.62, all: 0.92 } : { at: ["tl", "bl"], one: "tl", wide: ALL_WIDE, high: 0.36, all: 0.66 } };
 }
 /** Hardly broader than high: what stands beside the words in others is under them there. */
 const slimOf = ({ w, h }: How): boolean => w < 1.25 * h;
@@ -271,7 +271,7 @@ export function make(x: Scene, how: How): Make {
       return { of: shot(how, { sky, /* whoever stands on her back has a face there: the words go under her, and she stands so much higher */ at: [broad ? 1210 : 1370, stood ? Math.max(14, -400 + h / k / 2) : broad && x.with !== undefined ? -50 : 14], k, things: [{ t: "ship", kind, at: [1190, -96 - 12 * x.nth - up], long, turn: -30 + 46 * x.nth, as: "bow" }, { t: "ship", kind, at: [1548, -128 + 18 * x.nth - up], long, turn: 26 + 32 * x.nth, as: "stern" }, { t: "bits", at: [1370, -90 - up], n: 9, far: 300, of: whose(kind), size: 38, seed: seed + x.nth }, her({ boxes: x.boxes, lid, looks: lid > 0.4 ? [0, -1] : [0, 0.4] }), ...rider([1480, 92], 260)] }), says: { at: [stood ? "bl" : "tl"], high: x.with === undefined ? 0.5 : 0.4, ...(broad ? { wide: 0.44 } : {}) }, sees: SEES.easy.replace("{Foe}", upper(theShip(kind))) };
     }
     case "sum": {
-      if (x.room !== undefined) { const it = roomOf(x.room, [...(x.guests ?? []).map((g) => g.slice(2)), ...(x.guests === undefined && x.seen !== undefined ? [x.seen.slice(2)] : [])], how, true); return { ...it, sees: ROOM_SEEN[x.room] }; }
+      if (x.room !== undefined) { const it = roomOf(x.room, /* those whom the words are about; else whoever is aboard, the last to come first */ x.guests !== undefined ? x.guests.map((g) => g.slice(2)) : [...new Set([...(x.seen === undefined ? [] : [x.seen.slice(2)]), ...x.people.toReversed()])].slice(0, 2), how, true); return { ...it, sees: ROOM_SEEN[x.room] }; }
       // The second time it is those who are aboard: each in a door of the long passage.
       if (x.way % 2 === 1 && x.people.length > 0) { const doors: readonly (readonly [Point, number])[] = [[[0.115, 0.95], 0.6], [[0.885, 0.95], 0.6], [[0.25, 0.82], 0.42], [[0.75, 0.82], 0.42], /* the broadest of all behind the slimmer of the two before them: Ulla held her cards over Norm's eyes */ [[0.665, 0.73], 0.29], [[0.335, 0.73], 0.29]]; return { of: { of: "passage-lit", lays: slimFirst([...new Set([...(x.guests ?? []).map((g) => g.slice(2)), ...x.people.filter(isUpright)])].slice(0, 6)).map((id, i) => stands(id, doors[i]![0], doors[i]![1]).lay).toReversed() }, /* whoever stands in the near doors reaches up to the top, and every face is in the upper half: the words are below */ says: { at: ["bl", "br"], wide: how.n === 1 ? 1.94 : 0.47, high: how.n === 1 ? 0.32 : 0.42 }, sees: "The long passage in her, doors on both sides, and somebody in every door." }; }
       // In a low picture the faces of those who stand there are in its lower third, on the right: the words keep to the left of them.
@@ -288,13 +288,13 @@ export function make(x: Scene, how: How): Make {
 
 /** A scene in its place on a page, and the picture of it. */
 export type Placed = { readonly scene: Scene; readonly id: string; readonly box: Box; readonly corners?: readonly Point[]; readonly cut?: true; readonly inset?: number; readonly nth: number };
-const madeOf = ({ scene, box, cut, nth }: Placed, told: Told, n: number): Make => make(scene, { n, w: box[2], h: box[3], act: told.act, seed: told.seed + nth * 7, ...(cut === true ? { cut } : {}) });
+const madeOf = ({ scene, box, cut, nth }: Placed, told: Told, say: readonly string[]): Make => make(scene, { n: say.length, ...(say[0] === undefined ? {} : { top: boxOf(lay(caption(say[0], box, "tl", [0, 0], ALL_WIDE)))[3] }), w: box[2], h: box[3], act: told.act, seed: told.seed + nth * 7, ...(cut === true ? { cut } : {}) });
 const leanOf = ({ box, corners }: Placed): readonly [number, number] => (corners === undefined ? [0, 0] : [Math.max(0, corners.at(-1)![0] - box[0], corners[0]![0] - box[0]), Math.max(0, box[0] + box[2] - corners[1]![0], box[0] + box[2] - corners[2]![0])]);
 const placesOf = ({ cut }: Placed, { says = { at: ["tl"] } }: Make): Places => (cut === true ? beside(says) : says);
 /** Whether these words have room in it: 0, or by how much they are too large. */
-export const tooMuch = (q: Placed, told: Told, say: readonly string[]): number => tooLarge(say, q.box, placesOf(q, madeOf(q, told, say.length)), leanOf(q));
+export const tooMuch = (q: Placed, told: Told, say: readonly string[]): number => tooLarge(say, q.box, placesOf(q, madeOf(q, told, say)), leanOf(q));
 /** The scene as a panel, with its words. */
 export function panelOf(q: Placed, told: Told, say: readonly string[]): Panel {
-  const it = madeOf(q, told, say.length); return { id: q.id, box: q.box, ...(q.corners === undefined ? {} : { corners: q.corners }), ...(q.inset === undefined ? {} : { inset: q.inset }), picture: typeof it.of === "string" ? { of: it.of } : it.of, sees: it.sees, says: placed(say, q.box, placesOf(q, it), leanOf(q)) };
+  const it = madeOf(q, told, say); return { id: q.id, box: q.box, ...(q.corners === undefined ? {} : { corners: q.corners }), ...(q.inset === undefined ? {} : { inset: q.inset }), picture: typeof it.of === "string" ? { of: it.of } : it.of, sees: it.sees, says: placed(say, q.box, placesOf(q, it), leanOf(q)) };
 }
 export { shaken };

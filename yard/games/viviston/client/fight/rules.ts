@@ -19,6 +19,7 @@ import { comesWith, getsIn, inTurns, inWords, plans, softBy } from "../../fight/
 import type { Habit, Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { plusOf } from "../../rules/plus.ts";
+import { PER, stormOf } from "../../rules/siege.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
 import { OWED } from "./ink.ts";
@@ -158,6 +159,10 @@ const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
 /** Why not, and what to do instead. */
 /** Whoever lets something be done only so often says that it has been done; its own line is about the turn as a whole (asked for so by the lead, 2026-12-22). */
 const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, whether it holds, throws or hits. It has had its one.", cable: "Only hands haul it in.", /* on Hard, the turn after it went by */ wipeYourFeet: "No hand can grab it this turn." };
+/** What somebody aboard says to a hand that may not. */
+const whyNot = (id: string): string | undefined => (PEOPLE as Readonly<Record<string, { readonly fight?: { readonly asks?: { readonly no?: string } } }>>)[id]?.fight?.asks?.no;
+/** Somebody of ours is in this ship, and until she is out it is not thrown (Moira Finch, 2026-12-27). It is said as soon as she is in, and not when the throw is refused. */
+const boarded = (f: Fight, foe: Foe): readonly Sign[] => { const since = foe.memo?.["moira"]; return typeof since !== "number" || f.turn > since + 1 ? [] : [{ icon: "noThrow", says: whyNot("moira") ?? "" }]; };
 /** The parts that take hold of a bare bay, and what else each of them asks of it. */
 const OF_BAYS: Readonly<Record<string, string | null>> = { thickSkin: "No blow comes to this bay.", falseRib: "Fewer than {ships:word} ships strike this bay.", cork: null, nip: null };
 /** Whether this hand could do it, empty as it came, if it had not done it in this fight already (2026-12-27: a Shutter Trap that had had its blow was told that there was nothing to hold). */
@@ -189,7 +194,9 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const empty = able("grab"), others = [...new Set([...empty, ...able("move")])];
   // Two turns were planned on a throw of Cold Hands (2026-12-22).
   const load = a === undefined ? who : a.on, never = foe === undefined || load === null || isWound(load) || (foe.id === load) ? null : e.neverThrown(load);
-  if (never !== null) return no(never.who === null ? `${called(never.hand)} can't throw what it holds.` : `${tongue.name(never.who)} never lets that hand let go.`);
+  if (never !== null) return no(never.who === null ? `${called(never.hand)} can't throw what it holds.` : (whyNot(never.who) ?? `${tongue.name(never.who)} never lets that hand let go.`));
+  // Somebody aboard who lets no hand near this (2026-12-27).
+  if (a !== undefined && who !== to) { const by = e.keepsFrom(a, to), why = by === null ? undefined : whyNot(by); if (why !== undefined) return no(why); }
   if (a !== undefined) {
     const else_ = (why: string): Refusal => no(others.length > 0 ? `${why} Use another hand.` : can.some(([verb]) => verb !== "end" && verb !== "drop") ? why : `${why} End the turn.`, others);
     if (a.waits !== null) return else_("It does that next turn.");
@@ -412,6 +419,16 @@ export const rules: Rules = {
     if (rules.pull(f, foe) !== null || foe.kind === "cable") return null;
     return a.card === "coatHooks" ? "hook" : a.card === "hug" && !has(a.way, "metal") ? "choke" : ["gullet", "keelhaul", "convoyLine"].includes(a.card) || (a.card === "holdStill" && !has(a.way, "metal")) || (a.card === "captainsChair" && !has(a.way, "own") && /* the Absolute: its open shutters strike it */ foe.kind !== "everythingInItsPlace") ? "caught" : null;
   },
+  flails(f, id, to) {
+    const a = handOf(f, id); if (a?.card !== "somebodysAnchor" || handOf(f, a.on) === undefined || foeOf(f, to) === undefined) return null;
+    let on = a.on; for (let i = 0; i < 60 && handOf(f, on) !== undefined; i++) on = handOf(f, on)!.on; if (on === to) return "held";
+    return (new Engine(door.known, state(f)).hand(id)?.turns ?? 1) < 1 ? "next" : null;
+  },
+  strikesFirst(f) {
+    const many = Math.floor((f.battle?.stormed ?? 0) / PER), ship = f.foes.find((x) => KINDS[x.kind]?.storms !== undefined); if (many === 0 || f.turn !== 1 || ship === undefined) return [];
+    const all = (KINDS[ship.kind]!.storms === "itself" ? [ship] : f.foes.filter((x) => x.memo?.["blood"] !== undefined)).map((x) => ({ id: x.id, n: stormOf(x.max), left: x.hull, max: x.max })).filter((x) => x.left + many * x.n <= x.max);
+    return all.length === 0 ? [] : Array.from({ length: many }, (_, i): Ev[] => [{ t: "storm", id: ship.id, to: all.map((x) => x.id) as unknown as string, n: all.reduce((n, x) => n + x.n, 0) }, ...all.map((x) => ({ t: "hurt", id: x.id, n: x.n, by: "storm", left: x.left + (many - 1 - i) * x.n }))]).flat();
+  },
   // "Adds nothing" stood at a hand that would not have tired any more, and sent whoever had Oksana aboard away from what she is for (2026-12-27).
   lends(before, then, id) {
     const [a, b] = [before, then].map((f) => new Engine(door.known, state(f))) as [Engine, Engine], held = handOf(then, id), was = handOf(before, id); if (held === undefined || was === undefined || then.over !== null) return "";
@@ -450,7 +467,7 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...spared(f, foe)], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...spared(f, foe), ...boarded(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
       if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;

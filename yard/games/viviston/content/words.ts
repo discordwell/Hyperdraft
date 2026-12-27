@@ -29,6 +29,8 @@ export function told(lines: readonly string[]): string {
   for (const line of lines) {
     const [, which = "", says = ""] = /^(\w+) fight(?: from now)?: (.+)$/.exec(line) ?? [], at = (FIGHTS as readonly string[]).indexOf(which), last = all.at(-1);
     if (at < 0) all.push(line);
+    // The same thing again, of a choice that cannot be paid now: it is for the fight after that one.
+    else if (typeof last === "object" && last.from === at && last.says === says) last.to += 1;
     else if (typeof last === "object" && last.from === at && last.to === at) last.says += `, and ${says}`;
     else if (typeof last === "object" && last.says === says && last.to + 1 === at) last.to = at;
     else all.push({ from: at, to: at, says });
@@ -124,7 +126,7 @@ export const RUN_WORDS: RunWords = {
   brings: (gives) => `When it is back: ${gives.length === 1 ? small(gives[0] ?? "") : `${either(gives.map(small))}. Nobody knows which`}`,
   wins: (per, came) => { const got = now(came)?.containers; return got === undefined ? `Take on 1 container for every ${per} of its grip` : got === 0 ? `${now(came)?.free === 0 ? "No cubicle is free: no" : "Its grip is too small: no"} container` : `Take on ${many(got, "container")}`; },
   arm: () => "One arm more, for the rest of the run",
-  landing: (gives) => `As you land at Viviston: ${small(gives)}`,
+  landing: (gives) => `As you land at Viviston: ${small(gives.replace(/Next fight: /g, "In the last fight "))}`,
   giveBack: (name) => `${name ?? "The part you took off a wreck last"} leaves you`,
   wreck: (names) => `The whole wreck${names.length === 1 ? "" : "s"} of ${names.map(aShip).join(" and ")}, with every part ${names.length === 1 ? "it" : "they"} can have`,
   leads: (to) => (to.length === 1 ? `Else ${outcome(to[0] as string)}` : `${sentence(either(to.map(outcome)))}. Nobody knows which`),
