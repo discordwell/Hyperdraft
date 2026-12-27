@@ -8,7 +8,7 @@ import { acts, FIGHTS } from "./boards.ts";
 import { type Board, draw, page } from "./page.ts";
 
 /** Where this is taken hold of: at its middle, and a hand at work also by its wrist or its arm. */
-const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id)].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
+const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id), /* where no hand lies on it, or in its ring */ ...(s.foes.some((f) => f.id === id) ? [0.8, 0.5].flatMap((k) => round(stage.p(id), k * stage.radius(id))) : [])].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
 const by = (stage: Board, s: State, id: string | null): Spot[] => { const a = s.arms.find((q) => q.id === id); return a === undefined || a.on === null ? [] : [stage.onWrist(a), stage.belowRing(a)].filter((q) => q != null); };
 const round = (at: Spot, r: number): Spot[] => Array.from({ length: 8 }, (_, i) => ({ x: at.x + r * Math.cos((i * Math.PI) / 4), y: at.y + r * Math.sin((i * Math.PI) / 4) }));
 /** A place where the board says that letting go of what is up does `m`, once it is looked for there. */

@@ -52,7 +52,7 @@ export const TRAITS: Readonly<Record<Maker, Trait>> = {
   }),
   court: trait({
     // Without the 3 an order was worth nothing: it only spends one hand's act on another (counted 2026-12-26). A fixed number, since two that gave each other their grip would double it.
-    name: "Gives orders", text: "Put it on a hand that has acted: that hand gets 3 stronger and can act again, once a turn. A new hand comes in this one's place.",
+    name: "Gives orders", text: "Put it on a hand that has acted: that hand gets 3 stronger and can act again, once a turn. Next turn a new hand comes in its place.",
     on: {
       places: (c, a, _n, p) => (c.hand(a.on) !== undefined ? 0 : p),
       canGrab: (c, a, _n, id) => (orders(c, a, id) === undefined ? undefined : true),
