@@ -295,8 +295,10 @@ function chains(k: Known, s: State, /** Every length of them, on every ship. */ 
   const on = new Set(s.arms.flatMap(heldBy)), out: string[][] = [], begun = s.arms.filter((a) => a.on !== null && able(a) && !on.has(a.id) && (a.on.charCodeAt(0) === 102 || a.on.charCodeAt(0) === 97 || a.on.charCodeAt(0) === 119));
   const orders = [[...free.filter(worded), ...free.filter((a) => !worded(a))], [...free.filter((a) => !worded(a)), ...free.filter(worded)]];
   const climb = (keys: readonly string[], onto: string, row: readonly Arm[]): void => { let last = onto, move = [...keys]; for (const a of row.slice(0, 8)) { move = [...move, `grab:${a.id}:${last}`]; last = a.id; if (move.length > 1 && (all || move.length === 2 || a === row[Math.min(8, row.length) - 1])) out.push(move); } };
+  /** Whether this hand hangs on that one: one that has thrown what it held is free again, with the hand still on it, and the two would hold each other. */
+  const under = (a: Arm, b: Arm): boolean => heldBy(a).some((id) => id === b.id || s.arms.some((c) => c.id === id && under(c as Arm, b)));
   for (const row of free.some(worded) && free.some((a) => !worded(a)) ? orders : orders.slice(0, 1)) {
-    for (const a of begun) climb([], a.id, row);
+    for (const a of begun) climb([], a.id, row.filter((b) => !under(a, b)));
     const [plain] = free.filter((a) => !worded(a)), first = plain ?? free[0]!; for (const x of all ? s.foes : [...s.foes].sort((a, b) => a.hull - b.hull).slice(0, 2)) if (f.can(`grab:${first.id}:${x.id}`)) climb([`grab:${first.id}:${x.id}`], first.id, row.filter((a) => a !== first));
   }
   return out;
