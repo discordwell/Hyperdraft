@@ -2685,7 +2685,7 @@ export class Stage {
     }
     const eye = this.o.her.place("eye"); if (eye !== null) read.push(eye);
     // A caption lies on no wall, and on no other caption.
-    if (inked && !over && (this.wall !== null || this.gates !== null)) boxes.push({ x: 0, y: 0, w, h: footOf(this.page) }); const other = inked ? document.querySelector(".hfs-says")?.getBoundingClientRect() : undefined; if (other !== undefined) boxes.push({ x: other.left, y: other.top, w: other.width, h: other.height });
+    if (inked && !over && (this.wall !== null || this.gates !== null)) boxes.push({ x: 0, y: 0, w, h: footOf(this.page) }); /* nor on a sign of the battle over the city: it lay on "Ready for holding ships", the one thing to know of that ship (2026-12-27) */ if (inked) for (const el of document.querySelectorAll(".hfs-says, .hfs-tag")) { const { left, top, width, height } = el.getBoundingClientRect(); boxes.push({ x: left, y: top, w: width, h: height }); }
     /* the first line of all may lie on her head: it belongs beside her hands, and on a phone there is no other place there (2026-12-26) */ const head = this.said?.what === TAKES_A_SHIP ? this.frontOf(0).x + 0.6 * (this.o.her.place("front:0")?.wide ?? 0) : Infinity;
     for (let x = 0; x < w && x < head; x += 8) { const back = herBack.at(x), belly = over ? herBack.belly(x) : null; if (back !== null) boxes.push(belly === null ? { x, y: 0, w: 8, h } : { x, y: back, w: 8, h: belly - back }); }
     return { read, rounds, boxes };
