@@ -43,6 +43,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 23 | Taken up while a blow was told, a card counted from before that blow | hand |
 | 23 | "+1 ..." and "2 ...": an entry of the hand said a part of its words | hand |
 | 24 | The page stopped: a word wider than its place, and on a small phone a note with no place | hand, rooms |
+| 27 | With Moult pointed at, a card had a line more than was counted, and the page's edge cut it | hand |
 | 24 | The page went blank as the Dor fell | falls |
 | 23 | Two casts stood there and the page had one, with one number | rooms |
 | 23 | A mark said 999 where the thing has no end | foretold |

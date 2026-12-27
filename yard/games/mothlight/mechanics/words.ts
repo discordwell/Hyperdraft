@@ -197,7 +197,9 @@ function lands(now: Now, n: number, on: Now["ctx"]["target"], whole = false): nu
   const foe = on !== null && now.later === true && outOfReach(es, on) ? null : on;
   const marks = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
-  const hit = computeHit(n + more, es.enc.player.statuses, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  // A blow set for later has the Flame of its own turn, which nobody knows yet (a new player, 2026-12-27: Ripples said 17 and struck for 19).
+  const own = now.later === true ? { ...es.enc.player.statuses, grit: 0 } : es.enc.player.statuses;
+  const hit = computeHit(n + more, own, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return foe === null || whole ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
 }
 
@@ -212,7 +214,9 @@ function halved(now: Now, a: Amount, foe: Now["ctx"]["target"]): string {
   return whole > 1 && lands(now, n, foe) === Math.ceil(whole / 2) ? " (halved)" : "";
 }
 
-function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
+const FLAME_THEN = " plus your Flame then";
+const damage = (op: Extract<Op, { op: "damage" }>, now: Now | null): string => `${dealt(op, now)}${now?.later === true ? FLAME_THEN : ""}`;
+function dealt(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const whom = op.target.sel === "allEnemies" ? " to every foe" : op.target.sel === "subject" && aimless(op.amount) && typeof op.amount === "number" ? " to it" : "";
   const word = plain("damage");
   if (now === null) return amount(op.amount, word, whom) + times(op.times, null);

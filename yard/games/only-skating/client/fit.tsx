@@ -4,6 +4,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, CardId } from "../../../packages/core/src/index.ts";
+import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -38,7 +39,7 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
   return (
     <span data-fit={`${fit.lit}/${fit.each.length}`} role="img" aria-label={fitSaid(fit)} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: side, columnGap: 10, rowGap: 4, maxWidth: "100%" }}>
       {fit.each.length > 0 && (
-        <InDeck lit={fit.lit} of={fit.each.length} phone={props.phone === true} side={side}>
+        <InDeck lit={fit.each.flatMap((c) => (c.lit ? [c.name] : []))} of={fit.each.length} phone={props.phone === true} side={side}>
           <span style={{ display: "flex", flexWrap: "wrap", justifyContent: side, gap: pip.gap, minWidth: 0 }}>
             {fit.each.map((c, i) => (
               <span key={i} style={{ width: pip.w, height: pip.h, boxSizing: "border-box", borderRadius: 2, ...(c.lit ? { background: c.kind === null ? "var(--paper)" : KIND_INK[c.kind] } : { border: "1px solid currentColor", opacity: 0.35 }) }} />
@@ -55,16 +56,19 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
 export function CardFit(props: { readonly face: CardFaceView; readonly deck: readonly Owned[]; readonly phone?: boolean; readonly style?: CSSProperties }): ReactNode {
   const is = NEEDS[props.face.card as string as CardKey], row = (c: { readonly card: CardId }): PoolCard | undefined => (POOL as Readonly<Record<string, PoolCard>>)[c.card];
   if (is === undefined) return null;
-  const lit = props.deck.filter((c) => ((p) => p !== undefined && is(p))(row(c))).length;
-  return <span data-card-fit={`${lit}/${props.deck.length}`} style={{ display: "inline-flex", padding: "2px 8px", borderRadius: 4, background: "var(--ink)", color: "var(--paper)", ...props.style }}><InDeck lit={lit} of={props.deck.length} phone={props.phone === true} /></span>;
+  const lit = props.deck.filter((c) => ((p) => p !== undefined && is(p))(row(c))).map(cardLabel);
+  return <span data-card-fit={`${lit.length}/${props.deck.length}`} style={{ display: "inline-flex", padding: "2px 8px", borderRadius: 4, background: "var(--ink)", color: "var(--paper)", ...props.style }}><InDeck lit={lit} of={props.deck.length} phone={props.phone === true} /></span>;
 }
 
-/** How many cards of her deck it goes by, after the strip that shows which (`children`): one thing under the pointer. */
-function InDeck(props: { readonly lit: number; readonly of: number; readonly phone: boolean; readonly side?: "flex-start" | "center"; readonly children?: ReactNode }) {
-  const tip = useTip({ title: "Your deck", line: `It works with ${props.lit} of your ${props.of} cards.` }, { focusable: false });
+/** Those cards by name, each once: "Ollie ×3 and Boneless". */
+const byName = (names: readonly string[]): string => andList([...new Set(names)].map((x) => ((n) => (n > 1 ? `${x} ×${n}` : x))(names.filter((y) => y === x).length)));
+
+/** How many cards of her deck it goes by, and which, after the strip that shows which (`children`): one thing under the pointer. */
+function InDeck(props: { readonly lit: readonly string[]; readonly of: number; readonly phone: boolean; readonly side?: "flex-start" | "center"; readonly children?: ReactNode }) {
+  const n = props.lit.length, tip = useTip({ title: "Your deck", line: `It works with ${n} of your ${props.of} cards${n === 0 || n === props.of ? "" : `: ${byName(props.lit)}`}.` }, { focusable: false });
   const count = (
     <span {...(props.children === undefined ? tip : {})} className="display" style={{ ...MARK, fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
-      <Glyph name="deck" size={props.phone ? 15 : 20} /> {props.lit}/{props.of}
+      <Glyph name="deck" size={props.phone ? 15 : 20} /> {n}/{props.of}
     </span>
   );
   return props.children === undefined ? count : <span {...tip} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: props.side, columnGap: 10, rowGap: 4, minWidth: 0 }}>{props.children}{count}</span>;

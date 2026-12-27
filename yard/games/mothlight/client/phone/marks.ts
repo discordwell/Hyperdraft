@@ -21,7 +21,9 @@ const SIGNS: readonly (readonly [RegExp, string])[] = [
   [/\bdraw (\d+) cards?/i, "draw"],
 ];
 
-export function marksOf(text: string): readonly Mark[] {
+/** `one`: played now, it leaves 1 energy. "Gain 4 Flame, or 6 with 1 energy left" showed 4 then, and gave 6 (a new player, 2026-12-27). */
+export function marksOf(words: string, one = false): readonly Mark[] {
+  const text = one ? words.replace(/\d+ (\w+), or (\d+) with 1 energy left/g, "$2 $1") : words;
   const marks: { at: number; mark: Mark }[] = [];
   let from = 0;
   for (const said of text.split(/(?<=\.)\s+/)) {

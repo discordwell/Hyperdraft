@@ -245,6 +245,8 @@ export class Scene {
   hand: Hand | null = null;
   /** The shield in the hand, of one that strikes or eats and guards besides (shield.ts); never with a fish in it. */
   shield: ShieldHeld | null = null;
+  /** The strikes that the follower of a card held over the water may guard, and the one it is over (live.ts `guards`). */
+  guards: { readonly may: readonly StrikeRef[]; readonly over: StrikeRef | null } | null = null;
   readonly shields = new Map<number, ShieldNow>();
   /** Where each shield belongs now: before its strike, or by the one whose it is. */
   shieldSpots(): ReadonlyMap<number, ShieldSpot> {
@@ -665,6 +667,8 @@ export class Scene {
   private tidy(): void {
     this.told = false;
     const { board: b } = this;
+    // Who struck, was met or ate for a card has its turn still before it: a Rockfish that Moray had sent lost the current of the strike it was ordered to (a player, 2026-12-27).
+    if (b.planning) for (const s of [this.past.met, this.past.struck, this.past.fed]) s.clear();
     keepBoss(this.boss, b);
     const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...hersOn(b), ...b.kin.map((k) => k.fig)]);
     for (const [id, a] of [...this.actors]) {
@@ -2793,8 +2797,9 @@ export class Scene {
           const { k } = this.nudge;
           const to = f.fresh ? { x: 520, y: m.maren.y + 150 } : { x: m.zone.l + 82, y: m.zone.b - 34 };
           g.s += 0.1 * k;
-          // On a phone it only leans that way: a finger gives no sign that it comes, and must find it where it was seen.
-          const far = m.phone ? 0.34 : 0.88;
+          // On a phone it only leans that way: a finger gives no sign that it comes, and must find it where it was seen. So does a new
+          // one, whose way to the strikes leads over her health (a player, 2026-12-27, took it for one that guards already).
+          const far = m.phone || f.fresh ? 0.34 : 0.88;
           g.x = lerp(g.x, to.x, far * k);
           g.y = lerp(g.y, to.y, far * k);
           g.rot = (f.fresh ? 0 : -0.24) * k;
@@ -3678,12 +3683,13 @@ export class Scene {
   private light(dt: number): void {
     const { board: b, m, hand, past, shield } = this;
     const holds = hand !== null || shield !== null;
-    const who = hand?.id ?? shield?.id ?? this.hover ?? this.nudge.id;
-    const faint = holds ? 1 : this.hover !== null ? 0.46 : 0.72 * this.nudge.k;
+    const card = holds ? null : this.guards;
+    const who = card !== null ? null : (hand?.id ?? shield?.id ?? this.hover ?? this.nudge.id);
+    const faint = holds || card !== null ? 1 : this.hover !== null ? 0.46 : 0.72 * this.nudge.k;
     const f = who === null || !b.planning ? undefined : this.fish(who);
     const may = (o: OrderChoice): boolean => f !== undefined && (sameKind(f.order, o.kind) && f.order.guards === o.guards ? true : this.may(f.id, o));
     // A shield goes before a strike and nowhere else.
-    const on: OrderChoice | null = shield !== null ? (shield.order.guards === undefined ? null : { kind: "g", guards: shield.order.guards }) : hand === null || hand.does !== null ? null : hand.order;
+    const on: OrderChoice | null = card !== null ? (card.over === null ? null : { kind: "g", guards: card.over }) : shield !== null ? (shield.order.guards === undefined ? null : { kind: "g", guards: shield.order.guards }) : hand === null || hand.does !== null ? null : hand.order;
     type P = Pick<Place, "key" | "order" | "cx" | "cy" | "rx" | "ry" | "square" | "ok" | "over">;
     const list: P[] = [
       { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: shield === null && may({ kind: "s" }), over: on?.kind === "s" && on.at === undefined },
@@ -3692,7 +3698,7 @@ export class Scene {
     ];
     for (const [ref, l] of this.lanes) {
       const q = openSpot(b.fish, l.way, m, who);
-      list.push({ key: `g>${ref}`, order: "g", cx: q.x, cy: q.y, rx: 74, ry: l.way.rows > 4 ? 30 : 38, square: 2.2, ok: may({ kind: "g", guards: ref }) && (l.live || (on?.kind === "g" && on.guards === ref)), over: on?.kind === "g" && on.guards === ref });
+      list.push({ key: `g>${ref}`, order: "g", cx: q.x, cy: q.y, rx: 74, ry: l.way.rows > 4 ? 30 : 38, square: 2.2, ok: (card !== null ? card.may.includes(ref) : may({ kind: "g", guards: ref })) && (l.live || (on?.kind === "g" && on.guards === ref)), over: on?.kind === "g" && on.guards === ref });
     }
     // Each part of a hunter that is several bodies, while a fish is held that may strike it.
     for (const k of b.kin) {
