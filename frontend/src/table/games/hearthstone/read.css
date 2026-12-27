@@ -1,5 +1,5 @@
 /* The card under the pointer (kit/Inspect.tsx): the pane itself in the light, and its words on dark glass between bars of lead that hangs from it. */
-.t-table[data-game=hearthstone] { --t-read-w: calc(258 * var(--u)); --t-read-words: 330px; --t-read-small: calc(190 * var(--u)); }
+.t-table[data-game=hearthstone] { --t-read-w: max(230px, calc(258 * var(--u))); --t-read-words: 330px; --t-read-small: max(170px, calc(190 * var(--u))); }
 .t-table[data-game=hearthstone] .t-read-face { padding: calc(8 * var(--u)) calc(6 * var(--u)) 0; box-sizing: border-box; }
 .t-table[data-game=hearthstone] .t-read .hs-up-words { display: none; }
 .t-table[data-game=hearthstone] .t-read .hs-tabs { top: 38cqw; } .t-table[data-game=hearthstone] .t-read .hs-tab { font-size: 9cqw; } .t-table[data-game=hearthstone] .t-read .hs-tab .hs-effect { font-size: 9cqw; }
