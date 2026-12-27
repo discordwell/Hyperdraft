@@ -24,12 +24,13 @@
 // 4 three times and landed 4, 4 and 3).
 //
 // A card that targets is played on a copy for each enemy you could choose; a
-// sentence every target agrees on is shown as it lands. Where they differ, it
-// is read with no target: a hit before the target's own statuses, and the
-// counts after a part on the target as their rule. What it reads aimed at each
-// of them goes beside it (`against`), for the card while it is aimed. A Habit's
-// passive text and a Spent: text happen later, so their counts print as their
-// rule too.
+// sentence every target agrees on is shown as it lands. Where only its numbers
+// differ it says them from the least to the most (`leastToMost`); where they
+// read other words, it is read with no target: a hit before the target's own
+// statuses, and the counts after a part on the target as their rule. What it
+// reads aimed at each of them goes beside it (`against`), for the card while it
+// is aimed. A Habit's passive text and a Spent: text happen later, so their
+// counts print as their rule too.
 
 import type { Action } from "../actions.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
@@ -65,6 +66,22 @@ export type HandText = {
   readonly rule: string | null;
 };
 
+/**
+ * One sentence for what is said of several foes: each number that is another for one of them from the least to the most, "Deal 8 to 12
+ * damage." Null where they say other words. Regression (a newcomer to a game, 2026-12-27): with two foes there a card said 8, the number
+ * of neither's marks, and dealt 12.
+ */
+export function leastToMost(texts: readonly string[]): string | null {
+  if (new Set(texts.map((t) => t.replace(/\d+/g, "#"))).size !== 1) return null;
+  const numbers = texts.map((t) => (t.match(/\d+/g) ?? []).map(Number));
+  let k = 0;
+  return texts[0]!.replace(/\d+/g, () => {
+    const each = numbers.map((ns) => ns[k]!), least = Math.min(...each), most = Math.max(...each);
+    k++;
+    return least === most ? `${least}` : `${least} to ${most}`;
+  });
+}
+
 export function handCardText(es: EncSim, uid: CardUid): HandText {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
@@ -80,7 +97,7 @@ export function handCardText(es: EncSim, uid: CardUid): HandText {
   const blind = effectSentences(parts, face.effect);
   const targets = aimed ? targetsOf(es, uid, face) : [];
   const each = aimed ? targets.map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
-  const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
+  const body = blind.map((s, k) => (each.every((t) => t[k] !== undefined) ? (leastToMost(each.map((t) => t[k]!)) ?? s) : s));
   const text = cardText(later, def, upgraded, body);
   const against = targets.map((target, i) => ({ target, text: cardText(later, def, upgraded, each[i]!) })).filter((a) => a.text !== text);
   // One that already reads as printed says it itself; an attack that misses says other sentences, and none of this.
@@ -115,14 +132,6 @@ export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect, at?: Enem
   const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
   return playParts(es, uid, only !== undefined && others.length === 0 ? only : null, effect);
-}
-
-/** A card's own words aimed at each enemy it can be aimed at, for a module that says all of them in one sentence; none for a card that takes no target. */
-export function textAtEach(es: EncSim, uid: CardUid): readonly TextAgainst[] {
-  const def = defOf(es.game, es.run, uid), upgraded = (es.run.deck[uid]?.tier ?? 0) > 0, face = faceNow(es, uid);
-  if (face === null || !needsTarget(face)) return [];
-  const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
-  return targetsOf(es, uid, face).map((target) => ({ target, text: cardText(later, def, upgraded, effectSentences(playParts(es, uid, target), face.effect)) }));
 }
 
 /**
