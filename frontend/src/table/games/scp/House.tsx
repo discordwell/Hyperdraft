@@ -81,11 +81,11 @@ const refusedAt = (moves: readonly Move[], kind: string, placement: string) => m
 
 /** What a break-in stakes, over the curtain before the match is spent. What it could meet is in the corridor (`Suspects`). */
 function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
-  const { board } = usePlay<Scp>();
+  const { board, hold, by } = usePlay<Scp>(), drag = hold && by === 'drag' ? '' : undefined; // a card carried there lies over the curtain
   const sure = known(card) && card.kind === 'monster', takes = takesOf(cell, sure), costs = <Taken {...takes} hand={board.you.hand_size} />, free = takes.burns[1] + takes.money[1] === 0;
-  if (cell === board.office) return <span className="scp-stake" data-of="office"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b>{!free && costs}</span>;
-  if (sure) return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b>{!free && costs}</span>;
-  return <span className="scp-stake">{costs}</span>;
+  if (cell === board.office) return <span className="scp-stake" data-drag={drag} data-of="office"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b>{!free && costs}</span>;
+  if (sure) return <span className="scp-stake" data-drag={drag} data-sure=""><b><Sign is="open" />+{card.worth}</b>{!free && costs}</span>;
+  return <span className="scp-stake" data-drag={drag}>{costs}</span>;
 }
 
 function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number; i: number; s: Site; mine: boolean; aimed: boolean }) {
@@ -147,6 +147,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
   const aimedAt = aimed?.placement?.replace('heat/', 'cell/'), meant = !hold && (aim === `place:${cell.place}` || aimedAt === cell.place) && !(aimed && aimedAt !== cell.place);
   const breaks = (m: Move) => cellOf(board, m) === cell.place && (m.kind === 'run' || /\bbreak in\b/i.test(play.card(m.source ?? '')?.text ?? ''));
   const breaking = !guards && (aimed ? breaks(aimed) : meant && table.moves.some((m) => m.kind === 'run' && breaks(m) && m.why_not === null));
+  const run = breaking && !hold ? table.moves.find((m) => m.kind === 'run' && m.source === null && m.placement === cell.place && m.why_not === null) : undefined;
   const lock = table.moves.find((m) => m.kind === 'lock' && m.placement === cell.place && m.why_not === null), more = table.moves.find((m) => m.kind === 'heat' && m.placement === `heat/${place}` && m.why_not === null); // `moves` in leads.ts
   const trade = hold?.source && aimed?.kind === 'use' && aimed.source === hold.source && aimed.placement === cell.place ? board.cards[table.moves.find((m) => m.id === aimed.id && m.source !== aimed.source)?.source ?? ''] : undefined;
   const why = !hold ? refusedAt(table.moves, 'run', cell.place) : undefined;
@@ -171,7 +172,9 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         )}
         {hotter > 0 && <i key={hotter} className="scp-heats" aria-hidden />}
         {breaking && <Stake cell={cell} card={card} />}
-        {breaking && !hold && <span className="scp-meant scp-tape" data-ready={play.marked?.placement === cell.place ? '' : undefined}>Break in</span>}
+        {/* A mouse that presses the very words means them: the first press only pointed the cell out, and they stood there again. A finger that has a card
+            taken up is told by them that the cell wants a second touch (2026-12-27). */}
+        {breaking && (!hold || play.by === 'tap') && <span className={`scp-meant${run ? '' : ' scp-tape'}`} data-move={run?.id} data-ready={hold || play.marked?.placement === cell.place ? '' : undefined}>{run ? <MoveButton move={run} className="scp-tape">Break in</MoveButton> : 'Break in'}</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
         {trade && <Trade by={trade} beside={!s.phone} />}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
@@ -186,7 +189,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {office ? <span className="scp-cut scp-count" data-say={SAYS.office(board[who].hand_size)}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} late={lateFor(flight, 'draw')} label="The guards' hand" /></span> : id !== null && (
           <>
             <span className={cell.heat || play.preview?.change(`cells.${place - 1}.heat`) ? 'scp-red scp-heat' : 'scp-cut scp-heat'} data-say={SAYS.heat(cell.heat, card)}>
-              {((n: ReactNode) => (more ? <MoveButton move={more} twice className="scp-bare">{n}</MoveButton> : n))(<><Sign is="heat" /><Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label="Heat" />{monster && <i>/{card.need}</i>}</>)}
+              {((n: ReactNode) => (more ? <MoveButton move={more} twice className="scp-bare">{n}</MoveButton> : n))(<><Sign is="heat" />{breaking ? <span className="t-stat"><span className="t-now">{cell.heat}</span></span> /* the card is gone then, and a 0 stood beside nothing (2026-12-27) */ : <Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label="Heat" />}{monster && <i>/{card.need}</i>}</>)}
             </span>
             {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="This lie burns" /></span>}
             {guards && monster && !card.nights && <span className="scp-nights" data-none="" data-say={SAYS.noNight}><Sign is="moon" /></span>}

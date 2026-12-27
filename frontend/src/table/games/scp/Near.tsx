@@ -94,7 +94,8 @@ function PlayIt({ id }: { id: string }) {
 
 /** On a card of the hand that the move you mean takes out of it: what for. It is sold, burnt or thrown away (2026-12-24: an arrow that says "back" stood on it). */
 function Fated({ id }: { id: string }) {
-  const { preview, board } = usePlay<Scp>(), move = preview?.move;
+  const { preview, board, gathered } = usePlay<Scp>(), move = preview?.move;
+  if (gathered.has(id)) return <span className="scp-fated" data-is="gone"><Sign is="gone" /></span>;
   if (!preview || !move || move.source === id || !preview.fate(id)?.to?.endsWith('.graveyard')) return null;
   const is = move.kind === 'use' ? 'coin' : move.kind === 'drop' ? 'gone' : 'burn', to = preview.change('you.money')?.to;
   return <span className="scp-fated" data-is={is}><Sign is={is} />{is === 'coin' && typeof to === 'number' && `+${to - board.you.money}`}</span>;
