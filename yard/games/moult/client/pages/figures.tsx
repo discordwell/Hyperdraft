@@ -58,9 +58,9 @@ const restOf = (foe: string): string => `foe/${foe.replaceAll("_", "-")}/rest`;
 /** The bosses of an act that are painted, one of whom a run meets. */
 export const bossesOf = (act: number): readonly Stands[] => Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "boss").flatMap((c) => painted("foe", restOf(c.enemies[0]!.enemy)));
 
-/** A beast, painted or in outline. */
-export function beast(foe: string): Stands {
-  const key = restOf(foe), [pic] = painted("foe", key);
+/** A beast, painted or in outline; the second or third of its kind with its own face, where it has one. */
+export function beast(foe: string, kin = 0): Stands {
+  const own = restOf(`${foe}-${kin + 1}`), key = kin > 0 && PICTURES[own] !== undefined ? own : restOf(foe), [pic] = painted("foe", key);
   if (pic !== undefined) return { ...pic, tall: pic.tall * tallOf(foe) };
   const { canvas, w, h } = standIn(key);
   return { of: "foe", url: penned(key, canvas), tall: tallOf(foe), wide: w / h, drawn: true };
