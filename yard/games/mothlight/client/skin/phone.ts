@@ -129,7 +129,9 @@ const CSS = `
 .ph-becomes { flex: none; width: 58px; display: grid; justify-items: center; gap: 4px; color: rgb(${LAMP}); font-size: 13px; }
 .ph-becomes svg { width: 30px; height: 30px; }
 .ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.ph-becomes small { font-size: 13px; }
+.ph-becomes small { font-size: 13px; line-height: 1.15; text-align: center; }
+.ph-sheet [data-taken] .card { box-shadow: 0 0 0 2px rgba(${LAMP}, 0.85), 0 0 26px 4px rgba(${LAMP}, 0.45); }
+.ph-sheet [data-told] { opacity: 0.72; }
 .ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
 .ph-deeds button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
 .ph-deeds button.go { min-height: 58px; }

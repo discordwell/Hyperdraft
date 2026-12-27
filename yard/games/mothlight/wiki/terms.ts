@@ -368,7 +368,7 @@ export const terms: GameTerms = {
       id: T.light,
       name: "light",
       kind: "keyword",
-      forms: ["(?<=\\b(?:[Aa]|[Ee]ach|[Ee]very|[Nn]o|one|two|three|\\d+|more) )lights?(?= (?:in|out|after|and|or|as)\\b|[.,:])", "(?<=your )lights"],
+      forms: ["(?<=\\b(?:[Aa]|[Ee]ach|[Ee]very|[Nn]o|one|two|three|\\d+|more) )lights?(?= (?:in|out|after|and|or|as)\\b|[.,:])", "(?<=your )lights", "(?<=one of its )lights"],
       short: `One for each fight in a row won with exactly 1 energy left. The first gives ${carry} Flame as the next fight starts, and each after it ${more} more.`,
       page: [
         `Win with any other energy and every light goes out, however many there were. Each one heals you ${WICK_TUNING.warm}, up to your most health.`,
@@ -805,7 +805,7 @@ export const terms: GameTerms = {
         "Your whole deck is shuffled into it as a fight starts.",
         "If you still have cards to draw when it runs out, you go on drawing after the shuffle.",
         "Burned cards and Powers in play are not shuffled in.",
-        "A card you put on top is the next one you draw.",
+        "A card you put on top is the next one you draw, in this turn or the next.",
       ],
       rules: [],
       glyph: "draw",
