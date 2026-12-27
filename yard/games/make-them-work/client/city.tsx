@@ -125,7 +125,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
       {map.stops.map((s) => (([x, y], sign) => (
         <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" ? 0.35 : 1 }}>
           <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
-          {sign.bus && <span style={{ position: "absolute", left: wide / 2 + size / 2 + 2, top: -size / 2 - 22, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: 2, display: "grid" }}><Glyph name="bus" size={phone ? 18 : 24} /></span>}
+          {sign.bus && <span style={{ position: "absolute", left: wide / 2 + size / 2 + 2, top: -size / 2 - 26, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: 2, display: "grid" }}><Glyph name="bus" size={phone ? 20 : 32} /></span>}
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
       {here !== null && <Him {...props.him} h={phone ? 52 : 74} style={{ position: "absolute", left: here[0] - (phone ? 42 : 60), top: here[1] - (phone ? 44 : 60), pointerEvents: "none" }} />}

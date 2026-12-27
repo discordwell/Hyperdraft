@@ -1,6 +1,6 @@
 // How far he is: one number from 0, the first minute, to 1, the last building. It grows with every stop, by steps no two
 // of which are alike, so that nobody can say at which of them he changed. The pages ask for his picture with it
-// (client/him.tsx) and never say it: no page, no tooltip and no word of the wiki names it (the owner, 2026-12-27: "the
+// (client/figure/) and never say it: no page, no tooltip and no word of the wiki names it (the owner, 2026-12-27: "the
 // steps are more continuous").
 
 import type { Doing } from "../../../packages/run/src/index.ts";

@@ -1,7 +1,7 @@
 # What this game does its own way
 
 This is the run from its title to its end, with a stand-in where the fight goes (`fight/`) and grey shapes where the pictures go
-(`client/him.tsx`, `client/bedroom.tsx`, `client/city.tsx`). The fight is picked from four toys, and the look from the hands it is drawn in;
+(`client/figure/`, `client/city.tsx`). The fight is picked from four toys, and the look from the hands it is drawn in;
 neither changes a page of the run.
 
 **His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
@@ -57,7 +57,14 @@ every stop, by unequal steps, and nothing in the game says so.
 
 **How far he is** (`content/far.ts`) is one number from 0 to 1. It grows with every stop come to, by a stride between 0.4 and 1.6 of an even
 one, and is exactly 1 at the last building. It is in the save (`own.far`). No page, word or tooltip names it: a page gives it to `Him` with what
-he wears and gets a picture. Whoever draws him changes `client/him.tsx` and nothing else.
+he wears and gets a picture. Whoever draws him changes `client/figure/` and nothing else; `client/figure/index.tsx` names what pages ask for.
+
+**What he says** (`content/says.ts`) shortens with the same number: "Sorry. Hi. Are you, um. Is that noise you?" on the first day, "Morning." on
+the last, and what lies between them as he drops words. A fight tells the page five numbers (`client/talk.tsx` `Heard`) and he speaks in it,
+whichever fight it is.
+
+**A stop on the map** is known by its shape before its word: a square ground where somebody is raided, a round one where nobody is, and a sign
+and a colour of its own for each of the six kinds (`client/city.tsx` `GROUNDS`).
 
 **Names** are not settled. The people's are in `content/who.ts`, everyone else's in `fight/people.ts`, the words of the game in
 `content/words.ts`, and no other file says one.
