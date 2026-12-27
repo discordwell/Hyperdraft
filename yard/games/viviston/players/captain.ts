@@ -4,8 +4,7 @@
 import { book, tongue } from "../content/index.ts";
 import { type Maker, makerOf } from "../content/parts/peoples.ts";
 import { looks, saves } from "../content/worths.ts";
-import { choicesOf } from "../rules/about.ts";
-import { asked, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, pickable, rulesOf } from "../rules/reckon.ts";
+import { asked, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, offersOf, pickable, rulesOf } from "../rules/reckon.ts";
 import { strongest } from "../rules/run-verbs.ts";
 import { shownAt } from "../rules/stock.ts";
 import type { Act, Card, CardInDeck, CardOffer, RunState, Shown, Way } from "../rules/types.ts";
@@ -17,7 +16,7 @@ import type { Act, Card, CardInDeck, CardOffer, RunState, Shown, Way } from "../
  * when she means to bring them to the last stop, where each is a light. `taste`: she knows what every part has been
  * measured to save, as somebody does after many runs, or goes by its grip and how rare it is, as somebody new does.
  */
-export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number; readonly taste: "known" | "looks"; /** She takes the weapons of this people only, and what is her own or the city's: each of the three has to be a way to win (asked for so, 2026-12-26). */ readonly only?: Maker; /** Somebody else's mind, in the place of both tastes (genre.ts): blood a fight that a part saves, what a person is worth, and what a part is missed when one has to go. */ readonly judge?: { readonly part: (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }) => number; readonly person: (s: RunState, id: string) => number; readonly missed: (s: Pick<RunState, "deck">, c: CardInDeck) => number } };
+export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number; readonly taste: "known" | "looks"; /** She goes for a deck of these parts and people: the first of each part is worth so much more to her, a second of it half of that, and one of these people as much as two others (asked for so by the lead, 2026-12-27: a chain of hands). */ readonly wants?: readonly string[]; /** She takes the weapons of this people only, and what is her own or the city's: each of the three has to be a way to win (asked for so, 2026-12-26). */ readonly only?: Maker; /** Somebody else's mind, in the place of both tastes (genre.ts): blood a fight that a part saves, what a person is worth, and what a part is missed when one has to go. */ readonly judge?: { readonly part: (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }) => number; readonly person: (s: RunState, id: string) => number; readonly missed: (s: Pick<RunState, "deck">, c: CardInDeck) => number } };
 export const HABITS: Habits = { day: 14, container: 16, part: 1.5, crate: 8, taste: "known" };
 
 const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
@@ -56,7 +55,10 @@ function again(s: Pick<RunState, "deck">, c: Pick<CardInDeck, "id"> & { readonly
   return second ? (has > 0 ? second.less : 0) : AGAIN * has;
 }
 /** What having a part is worth to her for the rest of the run. */
-const having = (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }, h: Habits): number => (h.judge !== undefined ? h.judge.part(s, c) * h.part : h.taste === "known" ? (saves(c.id, c.way) + roomFor(s) - again(s, c)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
+/** Blood in a fight that a part she goes for saves her beyond what it was measured to save. */
+const WANTED = 4;
+const wanted = (s: RunState, c: { readonly id: string; readonly uid?: string }, h: Habits): number => (h.wants?.includes(c.id) !== true ? 0 : s.deck.some((x) => x.uid !== c.uid && x.id === c.id) ? WANTED / 2 : WANTED) * h.part * fightsLeft(s);
+const having = (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }, h: Habits): number => wanted(s, c, h) + (h.judge !== undefined ? h.judge.part(s, c) * h.part : h.taste === "known" ? (saves(c.id, c.way) + roomFor(s) - again(s, c)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
 /**
  * What one container more is worth to her when she has so many. The first few are what she throws, and a light each at the
  * end; those beyond them wait for a port, and while one may come they are worth what they buy there.
@@ -113,7 +115,7 @@ export function worst(s: Pick<RunState, "deck">, h: Habits): CardInDeck {
   const missed = (c: CardInDeck): number => of(c.id, c.way) + (c.way !== null ? 0 : c.id === "seam" ? MISSED.seam : c.id === "palm" && paired ? MISSED.palm : 0);
   return [...s.deck].sort((a, b) => missed(a) - missed(b))[0] as CardInDeck;
 }
-const personWorth = (s: RunState, id: string, h: Habits): number => (h.judge === undefined ? tongue.personWorth(id) : h.judge.person(s, id)) * ahead(s);
+const personWorth = (s: RunState, id: string, h: Habits): number => (h.judge === undefined ? tongue.personWorth(id) * (h.wants?.includes(id) === true ? 2 : 1) : h.judge.person(s, id)) * ahead(s);
 
 /** Who of those that ask does most for her; null when each would do more harm than good. */
 const bestPerson = (s: RunState, who: readonly string[], h: Habits, least = 0): string | null => who.map((id) => ({ id, worth: personWorth(s, id, h) })).filter((x) => x.worth >= least).sort((a, b) => b.worth - a.worth)[0]?.id ?? null;
@@ -197,7 +199,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
     }
     case "signal": {
       const at = lookOf(book, s);
-      const best = choicesOf(book.signals[place.id], place.about).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
+      const best = offersOf(book, s, place).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
       return best && (best.worth > 0 || !has(legal, "leave")) ? best.key : "leave";
     }
     case "seam":

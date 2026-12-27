@@ -21,6 +21,6 @@ export function BackFace({ id, size }: { readonly id: string; readonly size: num
 function Sign({ of, size }: { readonly of: Coming; readonly size: number }) {
   const el = useRef<HTMLSpanElement>(null), when = COMES_BACK.when(of);
   const tip = useTip({ title: when, line: COMES_BACK.where(of) }, { focusable: false, /* a tap on it is the choice's, and a finger that is held explains */ acts: true, /* it lies over no word of that choice */ anchor: () => el.current?.closest<HTMLElement>(".hf-choice") ?? el.current });
-  return <span ref={el} {...tip} className="hf-back" data-back={of.id} style={{ "--face": `${size}px` } as CSSProperties}><BackFace id={of.id} size={size} /><b>{when}</b></span>;
+  return <span ref={el} {...tip} className="hf-back" data-back={of.id} style={{ "--face": `${size}px` } as CSSProperties}><BackFace id={of.id} size={size} /><b>{COMES_BACK.says(of)}</b></span>;
 }
 export const Backs = ({ of, phone }: { readonly of: readonly Coming[]; readonly phone: boolean }) => (of.length === 0 ? null : <span className="hf-backs">{of.map((x) => <Sign key={x.id} of={x} size={phone ? 24 : 38} />)}</span>);

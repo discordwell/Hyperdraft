@@ -1415,6 +1415,7 @@ export class Fight implements C {
   grips(a: Hand, id: string): boolean { return holds(a, id) || (a.on?.charCodeAt(0) === 97 && this.tugged(a).includes(id)); }
   /** What it grips though it holds a hand: whatever its chain holds in the end, where somebody's words have it so (`tugs`). */
   private tugged(a: Hand): readonly string[] {
+    if (a.on === null || (a.on.charCodeAt(0) !== 97 && a.also.length === 0)) return NONE;
     const on = heldBy(a).flatMap((id) => (id.charCodeAt(0) === 97 ? (this.hand(id) ?? []) : []));
     if (on.length === 0 || !this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true))) return NONE;
     for (let i = 0; i < on.length && i < 60; i++) for (const id of heldBy(on[i] as Arm)) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); }

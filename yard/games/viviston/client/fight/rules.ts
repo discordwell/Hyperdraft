@@ -22,7 +22,8 @@ import { plusOf } from "../../rules/plus.ts";
 import { PER, stormOf } from "../../rules/siege.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
-import { OWED } from "./ink.ts";
+import { BATTLE } from "../words.ts";
+import { C, OWED } from "./ink.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
 import { fewerIn, foeOf, handOf, isWound, moveOf, once, open, outFor, stowedIn, thingOf } from "./seam.ts";
 import { nextTurn } from "./laid.ts";
@@ -67,6 +68,11 @@ const PARTS_OF: Readonly<Record<string, (foe: Foe, says: string, caught: boolean
 };
 /** In the turn one of the row breaks nothing hurts the others on Hard: the sign of a limit, with 0, until the turn ends (asked for so, 2026-12-25). No other ship keeps `gone`. */
 const spared = (f: Fight, foe: Foe): readonly Sign[] => (foe.memo?.["gone"] === f.turn ? [{ icon: "limits", n: 0, says: "Can't be hurt this turn: one of the row broke." }] : []);
+/** What the city takes off it as this turn ends, seen before it comes: its hull fell from 431 to 146 in the look ahead, and that was taken for the work of a hand just laid on (two players, 2026-12-27). */
+const struck = (foe: Foe, end: Tried | null): readonly Sign[] => {
+  const at = end?.events.find((e) => e.t === "storm" && (e.to as unknown as readonly string[]).includes(foe.id)), n = end?.events.reduce((k, e) => k + (e.t === "hurt" && e.id === foe.id && e.by === "storm" ? (e.n ?? 0) : 0), 0) ?? 0;
+  return at === undefined || n === 0 ? [] : [{ icon: "missile", n: `−${n}`, color: C.good, says: BATTLE.willStrike(n, Number(at.at)) }];
+};
 /** At Appeal, by how much it makes each of their blows larger as things lie: nothing at it said that a hand there takes something off, and its text alone was read once and forgotten (asked for so by the lead, 2026-12-27). */
 const hardens = (f: Fight, foe: Foe): readonly Sign[] => {
   if (foe.kind !== "appeal" || ask(f).caught(foe.id)) return [];
@@ -85,6 +91,7 @@ const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => 
     return { n, says: `${n === 0 ? "Each further act of yours this turn is one more blow." : `${fill(n === 1 ? "One more act of yours is" : "{n:word} more acts of yours are", { n })} free this turn. Each one after that is one more blow.`} Letting go is free.` };
   },
   noHolding: () => ({ dots: 1 }),
+  /* The outline of a ship with a plus was taken for a white hand, and never understood (two players, 2026-12-27). */ call: (_f, _foe, a) => { const of = (a as { readonly of?: string }).of; return of === undefined ? {} : { n: rules.who(of).replace(/^The /, "") }; },
   past: (_f, foe) => ({ n: KINDS[foe.kind]?.n["twice"] as number }),
 };
 /** What a ship of the Court will do next turn, if this one ends as things lie; null: nobody knows, or it breaks before that. */
@@ -468,14 +475,15 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...spared(f, foe), ...boarded(f, foe)], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...struck(foe, end), ...spared(f, foe), ...boarded(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
-      if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
+      // What Talok is ready for is written out beside him (`swarm.tsx`), and no sign on his ship says it again: nobody read the crossed-out one (2026-12-27).
+      if (SHOWN.has(a.t) || (foe.kind === "talok" && a.t in BATTLE.means) || (foe.kind === "talok" && a.t === "past") || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;
       if (icon === undefined) { words.push(text); continue; }
       const of = (a as { readonly of?: string }).of, twin = icons.findIndex((q) => q.icon === icon && q.of === of), it: Sign = { icon, says: text, ...(a.n === undefined ? {} : { n: a.n }), ...(of === undefined ? {} : { of }), ...TOLD[a.t]?.(f, foe, a, end) }, { says } = it;
       // The same thing done twice is one icon and how often.
-      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: Number(q.n ?? 1) + Number(it.n ?? 1) }; continue; }
+      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: typeof it.n === "string" ? `${it.n} ×${1 + (Number(/×(\d+)$/.exec(String(q.n))?.[1] ?? 1))}` : Number(q.n ?? 1) + Number(it.n ?? 1) }; continue; }
       icons.push(it);
       if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
     }

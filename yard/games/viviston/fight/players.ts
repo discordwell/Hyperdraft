@@ -282,16 +282,16 @@ function sent(k: Known, s: State, key: string, id: string): readonly string[] {
  * Hands on hands, in one move: each by itself is worth little to who looks at the board, for a chain pays by its length, and so nobody built one longer than two (the test player put a Perch on a ship as a
  * plain hand; seen 2026-12-27). Only with a hand that has words for it, or somebody aboard: from the last hand of each chain, or from a new one on each ship, one more after the other, those with such words first, or last.
  */
-function chains(k: Known, s: State): readonly (readonly string[])[] {
+function chains(k: Known, s: State, /** Every length of them, on every ship. */ all: boolean): readonly (readonly string[])[] {
   const f = new Fight(k, s), worded = (a: Arm): boolean => wordsOf(f, a, "lend", "tugs", "softens", "placesOther"), able = (a: Arm): boolean => a.stuck === null && a.out <= 0 && !a.limp;
   if (!s.arms.some((a) => able(a) && worded(a)) && !crewHas(k, s, "places") && !crewHas(k, s, "power")) return [];
   const free = s.arms.filter((a) => a.on === null && !a.acted && able(a)).sort((a, b) => f.power(b) - f.power(a)); if (free.length === 0) return [];
   const on = new Set(s.arms.flatMap(heldBy)), out: string[][] = [], begun = s.arms.filter((a) => a.on !== null && able(a) && !on.has(a.id) && (a.on.charCodeAt(0) === 102 || a.on.charCodeAt(0) === 97 || a.on.charCodeAt(0) === 119));
   const orders = [[...free.filter(worded), ...free.filter((a) => !worded(a))], [...free.filter((a) => !worded(a)), ...free.filter(worded)]];
-  const climb = (keys: readonly string[], onto: string, row: readonly Arm[]): void => { let last = onto, move = [...keys]; for (const a of row.slice(0, 8)) { move = [...move, `grab:${a.id}:${last}`]; last = a.id; if (move.length > 1) out.push(move); } };
+  const climb = (keys: readonly string[], onto: string, row: readonly Arm[]): void => { let last = onto, move = [...keys]; for (const a of row.slice(0, 8)) { move = [...move, `grab:${a.id}:${last}`]; last = a.id; if (move.length > 1 && (all || move.length === 2 || a === row[Math.min(8, row.length) - 1])) out.push(move); } };
   for (const row of free.some(worded) && free.some((a) => !worded(a)) ? orders : orders.slice(0, 1)) {
     for (const a of begun) climb([], a.id, row);
-    const [plain] = free.filter((a) => !worded(a)), first = plain ?? free[0]!; for (const x of s.foes) if (f.can(`grab:${first.id}:${x.id}`)) climb([`grab:${first.id}:${x.id}`], first.id, row.filter((a) => a !== first));
+    const [plain] = free.filter((a) => !worded(a)), first = plain ?? free[0]!; for (const x of all ? s.foes : [...s.foes].sort((a, b) => a.hull - b.hull).slice(0, 2)) if (f.can(`grab:${first.id}:${x.id}`)) climb([`grab:${first.id}:${x.id}`], first.id, row.filter((a) => a !== first));
   }
   return out;
 }
@@ -353,7 +353,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
     if (handsOn) for (const g of s.foes) out.push([key, drop, `throw:${to}:${g.id}`]);
   }
-  out.push(...seatings(k, s).map((move) => [...move]), ...chains(k, s).map((move) => [...move]));
+  out.push(...seatings(k, s).map((move) => [...move]), ...chains(k, s, false).map((move) => [...move]));
   const free = s.arms.filter((a) => a.on === null && !a.acted && !a.limp);
   /** As many hands on a foe as catch it, the strongest first, or this one before all others; and how much grip is wanting still. */
   const lay = (x: Foe, first?: Arm, on = f): { readonly gang: string[]; readonly need: number } => {
@@ -579,7 +579,7 @@ const ahead = (o: Look): Player => (k, s, d) => {
   for (const t of first.slice(0, o.first)) add(greedy(k, t));
   for (const t of openings(k, at)) add(greedy(k, t));
   for (const t of seatings(k, seen).map((move) => replay(k, seen, move)).sort((a, b) => b.v - a.v).slice(0, o.first)) add(greedy(k, t));
-  for (const t of chains(k, seen).map((move) => replay(k, seen, move)).sort((a, b) => b.v - a.v).slice(0, o.first)) add(greedy(k, t));
+  for (const t of chains(k, seen, true).map((move) => replay(k, seen, move)).sort((a, b) => b.v - a.v).slice(0, o.first)) add(greedy(k, t));
   for (let i = 0; i < o.random; i++) add(greedy(k, wander(k, at, 2, d)));
   for (const t of best(o.trim)) for (let i = 0; i < t.keys.length; i++) add(greedy(k, replay(k, seen, t.keys.filter((_, j) => j !== i))));
   const few = best(o.few);

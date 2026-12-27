@@ -126,6 +126,7 @@ export interface FightDoor<F = unknown> {
  */
 export const pocket = (earned: Use[], blood: Pick<Hands, "blood" | "bloodMax">): Hands => ({
   ...blood,
+  cargo: (n) => void earned.push({ v: "cargo", n }),
   containers: (n) => void earned.push(n < 0 ? { v: "pay", n: -n } : { v: "containers", n }),
   racks: (n) => void earned.push({ v: "racks", n }),
   days: (n) => void earned.push({ v: "days", n }),

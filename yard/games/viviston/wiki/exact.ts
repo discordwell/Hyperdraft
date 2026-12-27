@@ -393,12 +393,12 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each time a hand joins, for all hands there are in the chain then. If the chain holds no ship, nobody is hurt.",
   },
   tugOfWar: {
-    as: "Each with its own grip and its own words, as if it were on it: it squeezes, and it counts for catching. This hand may be anywhere in the chain. It works on a wound as well: then the whole chain closes it.",
-    own: "Counted from the hand that holds the ship, which gains nothing: the next has the number once, the one after it twice, and so on.",
+    as: "Each with its own grip and its own words, as if it were on it: it squeezes, and it counts for catching. The first is the hand that holds the ship, and gains nothing. This hand may be anywhere in the chain. A weapon that holds on takes no place in it, for it holds that ship with the others. It works on a wound as well: then the whole chain closes it.",
+    own: "These numbers in place of the others.",
     metal: "After the squeeze, for all hands in the chain, this one and the one on the ship too.",
   },
   trapeze: {
-    as: "It is this hand's act, and it can do it in the turn it has grabbed, too. The hand that holds the ship lets go of it and has the other in the same moment, and all the others stay on it. What the chain held is free again, and a wreck drifts.",
+    as: "It is this hand's act, and it can do it in the turn it has grabbed, too. The hand that holds the ship lets go of it and has the other in the same moment, and all the others stay on it. What the chain held is free again, and a wreck drifts. The squeeze is one more: all of them squeeze again as the turn ends.",
     own: "However it broke. Where no other ship is left, the chain keeps the wreck. The wreck drifts, and pays only if a hand has it when the fight is won.",
     metal: "A ship is thrown with all its hull, and both lose the smaller number. A wreck goes too. A ship that was not caught just stays behind.",
   },
