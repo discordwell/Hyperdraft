@@ -80,6 +80,8 @@ export type Fight = {
   came: number;
   /** Who signed today. */
   today: number[];
+  /** Who signed and found no desk: they may come along all the same. */
+  noDesk: string[];
   /** The night bus is outside: whether she can still lean on the horn, and whether she did today. Null where she is not here. */
   horn: { left: boolean; now: boolean } | null;
 };
@@ -149,7 +151,7 @@ const copy = (m: Man): Man => ({ ...m, rivals: m.rivals.length > 0 ? m.rivals.sl
 /** What is changed in a step is copied, and what never is (the cards, the numbers) is shared. */
 export const clone = (f: Fight): Fight => ({
   ...f, crew: f.crew.map(copy), room: f.room.map(copy), lift: f.lift.map(copy), aim: f.aim.slice(), desk: [{ ...f.desk[0] }, { ...f.desk[1] }],
-  hand: f.hand.slice(), draw: f.draw.slice(), used: f.used.slice(), stays: f.stays.slice(), stands: { ...f.stands }, today: f.today.slice(), horn: f.horn === null ? null : { ...f.horn },
+  hand: f.hand.slice(), draw: f.draw.slice(), used: f.used.slice(), stays: f.stays.slice(), stands: { ...f.stands }, today: f.today.slice(), noDesk: [...(f.noDesk ?? [])], horn: f.horn === null ? null : { ...f.horn },
 });
 
 // ---------------------------------------------------------------------------
@@ -205,6 +207,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
     let weak: Man | null = null;
     if (m.who !== "intern") for (const q of f.crew) if (q.who === "intern" && (weak === null || q.step < weak.step || (q.step === weak.step && q.cans < weak.cans))) weak = q;
     if (weak === null) {
+      if (from === "room") f.noDesk.push(m.who);
       ev?.push({ t: "home", id: m.id });
       return false;
     }
@@ -754,7 +757,7 @@ export function start({ seed, group, deck, rules, patience, most, along = [], ho
   const B = BUILDINGS[group]!;
   const f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
-    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits: false, came: 0, today: [], horn: horn ? { left: true, now: false } : null,
+    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits: false, came: 0, today: [], noDesk: [], horn: horn ? { left: true, now: false } : null,
   };
   f.crew.push(man(f, ME, 1, 0));
   for (const who of along) f.crew.push(man(f, who, 1, 1));

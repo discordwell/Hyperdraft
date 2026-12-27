@@ -6,6 +6,8 @@ import { DESKS, PLACES, clone, step } from "./rules.ts";
 
 export type Turn = {
   readonly end: Fight;
+  /** Who hands him how much, a shrug taken off none of it, and what is shrugged off of all of it. */
+  readonly costs: ReadonlyMap<number, number>; readonly held: number;
   /** What Doug's own work costs him. */
   readonly tired: number;
   /** Hours that reach them, and hours that go to him, a shrug taken off neither. */
@@ -28,13 +30,14 @@ const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + 
 function turn(f: Fight, key: "end" | "ot"): Turn {
   const { state: end, events } = step(f, key), by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
-  let hours = 0, theirs = 0, tired = 0, top = topOf(f);
+  const costs = new Map<number, number>();
+  let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
   // What the next morning does to a week (longer, half free again) is not yet said at the end of this one.
   let night = false;
   for (const e of events as readonly Ev[]) {
     if (e.t === "strike") {
       add(by, e.by, e.n);
-      if (e.side === 1) theirs += e.n;
+      if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.by, e.n));
       else ((hours += e.n - e.held), free.set(e.at, e.left));
     } else if (e.t === "work") {
       const of = works.get(e.id) ?? new Map<number, number>();
@@ -50,7 +53,7 @@ function turn(f: Fight, key: "end" | "ot"): Turn {
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
-  return { end, hours, theirs, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
+  return { end, hours, theirs, costs, held, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
 }
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {

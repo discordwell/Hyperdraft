@@ -53,6 +53,12 @@ export class Flying {
     };
   }
 
+  /** Whoever leaves takes their number along. */
+  gone(id: number): void {
+    this.sums.get(id)?.el.remove();
+    this.sums.delete(id);
+  }
+
   /** One loud word, for a moment. */
   word(says: string, [x, y]: At, size: number): void {
     const el = document.createElement("b"), way = (by: number, lean: number): string => `translate(${x}px,${y}px) translate(0,-50%) rotate(${lean}deg) scale(${by})`;

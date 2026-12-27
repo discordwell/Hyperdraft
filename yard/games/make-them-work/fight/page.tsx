@@ -17,6 +17,7 @@ import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { DEPTHS } from "../content/cities.ts";
 import { ENDINGS, GROUP_NAMES } from "../content/words.ts";
 import { wornOf } from "../content/gear.ts";
 import { PARTNER } from "../content/who.ts";
@@ -102,6 +103,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     if (e.t === "strike" && e.side === 1) does(e.n > e.held ? "fed" : "shrug");
     else if (e.t === "card") does(dropOn(cardOf(v, e.uid).id) === "none" ? "shrug" : "give");
     const fly = flying.current;
+    if (e.t === "signs" || e.t === "join" || e.t === "home") fly?.gone(e.t === "join" ? e.man.id : e.id);
     if (fly === null || quiet || late) return;
     const spot = (id: number): readonly [number, number] => spotOf(v, l, id), hand = [l.hand.x + l.hand.w / 2, l.hand.y] as const, ms = night ? 120 : 260;
     const tray = (side: 0 | 1): readonly [number, number] => ((r) => [l.x0 * 0.4, r.y + r.h / 2] as const)(side === 1 ? l.theirs : l.his);
@@ -165,6 +167,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {f.day < DUE && !night && <Gift l={l} f={f} />}
+      {m.obs !== null && m.shell.coached === null && m.obs.page !== undefined && "at" in m.obs.page && m.obs.page.at === "fight" && m.obs.page.rank === "boss" && f.day === 1 && <Opens l={l} w={w} f={f} last={m.obs.act === DEPTHS.length} />}
       <BossSays l={l} f={f} won={seated} hidden={night || up} />
       {m.obs !== null && m.shell.coached === null && f.over === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || up} />}
       {horn > 0 && <Honks key={horn} l={l} />}
@@ -190,6 +193,22 @@ function useWon(won: boolean): readonly [seated: boolean, said: boolean] {
   return [at > 0, at > 1];
 }
 const withBoss = (f: Fight): Fight => ({ ...f, crew: [...f.crew, ...f.room.filter((m) => m.top === true).map((m) => ({ ...m, full: false, asleep: false, cans: 0 }))], room: f.room.filter((m) => m.top !== true) });
+
+/** The last building of a city is said to be so, for a moment as one walks in; and the last one of all to be the last. */
+const OPENS_MS = 2900;
+function Opens({ l, w, f, last }: { readonly l: Lay; readonly w: number; readonly f: Fight; readonly last: boolean }) {
+  const [gone, go] = useState(false), [boss] = readWho(buildingOf(f).top[0]), { phone } = l;
+  useEffect(() => {
+    const wait = setTimeout(() => go(true), OPENS_MS);
+    return () => clearTimeout(wait);
+  }, []);
+  return (
+    <div data-region="opens" style={{ position: "absolute", left: 0, width: w, top: l.his.y - (phone ? 40 : 84), height: phone ? 80 : 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 1 : 4, background: "var(--ink)", color: "var(--paper)", zIndex: 25, pointerEvents: "none", opacity: gone ? 0 : 1, transition: "opacity .5s", textAlign: "center" }}>
+      <b className="display" style={{ fontSize: phone ? 30 : 60, lineHeight: 1, color: "var(--focus)", whiteSpace: "nowrap" }}>{PEOPLE[boss]!.name}</b>
+      <span style={{ fontSize: phone ? 14 : 24 }}>{last ? "The last boss there is. After this one everybody goes home." : "Everybody you have met in this town works for this one."}</span>
+    </div>
+  );
+}
 
 /** What a boss says as he comes down, for a while, and as he sits down in the row. */
 const HEARD = 5200;
@@ -269,7 +288,7 @@ function Gift({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   const i = f.room.findIndex((m) => PEOPLE[m.who]!.does === "debt" && m.top === true);
   if (i < 0) return null;
   const r = cellOf(l, 1, i, f.room.length);
-  return <span data-region="gift" style={{ position: "absolute", left: r.x, width: r.w, top: r.y + l.number + l.figure * 0.62, display: "grid", placeItems: "center", zIndex: 5, pointerEvents: "none" }}><span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 8, padding: l.phone ? "1px 6px" : "4px 9px", fontSize: l.phone ? 10 : 15, lineHeight: 1.15, textAlign: "center" }}>{l.phone ? `My gift. Back on day ${DUE}.` : `${f.day === 1 ? "3 energy, 2 cards. My gift. " : ""}Day ${DUE}, I want it back.`}</span></span>;
+  return <span data-region="gift" style={{ position: "absolute", left: r.x, width: r.w, top: r.y + l.number + l.figure * 0.62, display: "grid", placeItems: "center", zIndex: 5, pointerEvents: "none" }}><span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 8, padding: l.phone ? "1px 6px" : "4px 9px", fontSize: l.phone ? 10 : 15, lineHeight: 1.15, textAlign: "center" }}>{l.phone ? `Back on day ${DUE}, please.` : `${f.day === 1 ? "3 energy, 2 cards. My gift. " : ""}Day ${DUE}, I want it back.`}</span></span>;
 }
 
 /** Of which kind a card is, in a sign. */
@@ -318,21 +337,30 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
 }
 
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
-function Comes({ t, f, phone }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean }) {
+function Comes({ t, f, phone, w }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number }) {
   // Written shorter once it is long: 12.5k.
-  const few = (n: number): string => (n >= 10_000 ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n)), size = phone ? 10.5 : 15, line = { display: "inline-flex", alignItems: "center", gap: phone ? 5 : 9, fontSize: size, lineHeight: 1.1, whiteSpace: "nowrap" } as const, bit = { display: "inline-flex", alignItems: "center", gap: 2 } as const;
+  const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = <><span style={bit}>+{few(t.hours)} h</span><span style={won ? { color: "var(--game-week)" } : undefined}>{won ? "wins" : `boss ${few(t.top)} h`}</span></>;
-  const costs = <>{(less > 0 || lost) && <span style={{ ...bit, background: "var(--game-red)", color: "var(--paper)", borderRadius: 3, padding: "0 5px", fontWeight: 700 }}><Glyph name="health" size={size} />{lost ? "you give in" : `−${count(less)}`}</span>}{asleep > 0 && !won && !lost && <span style={{ color: "var(--focus)" }}>{phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`}</span>}</>;
-  return <><span style={line}>{gives}</span><span style={line}>{costs}</span></>;
+  const gives = `+${few(t.hours)} h`, left = won ? "wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = asleep === 0 || won || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
+  // Each line is as large as its button lets it be.
+  const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
+  return (
+    <>
+      <span style={line(gives.length + left.length + 1)}><span>{gives}</span><span style={won ? { color: "var(--game-week)" } : undefined}>{left}</span></span>
+      <span style={line(costs.length + sleep.length + 4)}>
+        {costs !== "" && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--game-red)", color: "var(--paper)", borderRadius: 3, padding: "0 5px", fontWeight: 700 }}><Glyph name="health" size={phone ? 10.5 : 15} />{costs}</span>}
+        {sleep !== "" && <span style={{ color: "var(--focus)" }}>{sleep}</span>}
+      </span>
+    </>
+  );
 }
 
 /** What a turn costs him, by whom, for the note on its button. */
 function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
-  const his = new Set(f.crew.map((m) => m.id)), all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
-  const by = [...t.by].flatMap(([id, n]) => ((m) => (m === undefined || his.has(id) || n === 0 ? [] : [{ n, says: `the ${PEOPLE[m.who]!.name} ${count(n)}${f.room.includes(m) ? "" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n).slice(0, 4);
-  return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.map((x) => x.says).join("; ")}.`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
+  const all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
+  const by = [...t.costs].flatMap(([id, n]) => ((m) => (m === undefined || n === 0 ? [] : [{ n, says: `the ${PEOPLE[m.who]!.name} ${count(n)}${f.room.includes(m) ? "" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n);
+  return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.slice(0, 4).map((x) => x.says).join("; ")}${by.length > 4 ? `; the others ${count(by.slice(4).reduce((n, x) => n + x.n, 0))}` : ""}.${t.held > 0 ? ` You shrug off ${count(t.held)} of it.` : ""}`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
 
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */
@@ -347,7 +375,7 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
           <span style={{ display: "contents" }} onPointerEnter={(e) => e.pointerType === "mouse" && onLate(which === "night")} onPointerLeave={() => onLate(false)}>
             <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + costOf(t, f)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
               <span>{word}</span>
-              {t !== undefined && <Comes t={t} f={f} phone={phone} />}
+              {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} />}
             </EndButton>
           </span>
         );

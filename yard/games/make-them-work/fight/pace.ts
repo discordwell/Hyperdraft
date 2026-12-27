@@ -18,13 +18,15 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
   const works = ev.reduce((n, e) => n + (e.t === "work" ? 1 : 0), 0), at: number[] = [];
   // `hold`: the moments that are as long in the longest night as in the shortest.
   let t = 0, i = 0, night = false, hold = 0;
+  // What theirs hand him is seen one after the other, however long his own night was.
+  const hits = ev.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? 1 : 0), 0), hit = Math.min(230, 1700 / Math.max(1, hits));
   const beat = (): number => (night ? Math.max(9, 210 * 0.93 ** i) : Math.max(45, Math.min(230, 2300 / Math.max(6, works))));
   for (const e of ev) {
     at.push(squeezed(t) + hold);
     const b = beat();
     switch (e.t) {
       case "work": i++; t += b * 0.45; break;
-      case "strike": t += b * 0.4; break;
+      case "strike": if (e.side === 1) hold += hit; t += b * 0.4; break;
       case "make": t += b * 0.35; break;
       case "step": t += b * 0.5; break;
       case "card": t += 60; break;
@@ -43,7 +45,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "night": night = true; t += 420; break;
       case "round": t += Math.max(60, 200 - 14 * e.r); break;
       case "theirs": t += night ? 880 : 380; night = false; i = Math.min(i, 3); break;
-      case "morning": t += 120; break;
+      case "morning": hold += hits > 0 ? 350 : 0; t += 120; break;
     }
   }
   const last = squeezed(t) + hold + (night ? AFTER_NIGHT : 0) + (over === "won" ? AFTER_WON : over === "lost" ? AFTER_LOST : 120);

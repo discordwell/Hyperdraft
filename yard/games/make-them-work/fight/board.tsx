@@ -93,7 +93,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     const over = f.crew.filter((q) => q.rivals.includes(m.id)).map((q) => PEOPLE[q.who]!.name), by = m.rivals.map((id) => PEOPLE[f.crew.find((q) => q.id === id)?.who ?? ME]!.name);
     if (over.length > 0) lines.push(`Outdoes the ${over.join(" and the ")}: works whenever they do, but not when they only work along themselves.`);
     if (by.length > 0) lines.push(`Is outdone by the ${by.join(" and the ")}.`);
-    const takes = turn?.poached.has(m.id) === true ? f.room.find((q) => PEOPLE[q.who]!.does === "poach") : undefined;
+    const takes = turn?.poached.has(m.id) === true ? [...f.room, ...f.lift].find((q) => PEOPLE[q.who]!.does === "poach") : undefined;
     if (takes !== undefined) lines.push(`The ${PEOPLE[takes.who]!.name} takes this one back today: whoever is on the highest step in your row, and of those the last.`);
     if (turn?.goes.has(m.id) === true) lines.push("Goes home this turn: every desk is taken, and somebody who signs needs this one.");
     if (m.asleep) lines.push("Sleeps today: no can was left after the night.");
@@ -253,7 +253,7 @@ function Building({ s, l, windows }: { readonly s: Scene; readonly l: Lay; reado
   );
 }
 function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; readonly s: Scene; readonly l: Lay; readonly h: number; readonly word: string | null; readonly door?: boolean }) {
-  const tip = useTip(m === null ? { title: "Nobody", line: "" } : tipOf(s, m, "up"), m === null ? {} : { page: `e:${m.who}` }), dot = useDot(l.phone ? 1 : 2), { phone } = l, plate = door ? (phone ? 26 : 62 * (l.building.h / 260)) : phone ? 13 : 20, pane = h - plate;
+  const tip = useTip(m === null ? { title: "Nobody", line: "" } : tipOf(s, m, "up"), m === null ? {} : { page: `e:${m.who}` }), dot = useDot(l.phone ? 1 : 2), { phone } = l, plate = door ? (phone ? 30 : 62 * (l.building.h / 260)) : phone ? 13 : 20, pane = h - plate;
   return (
     <div {...(m === null ? {} : tip)} {...(m === null ? {} : { "data-upstairs": m.who })} style={{ position: "relative", height: h, minWidth: 0, boxSizing: "border-box", border: `${phone ? 1 : 3}px solid var(--game-kerb)`, background: door ? "var(--game-door)" : "var(--game-kerb)", overflow: "hidden" }}>
       {m !== null && (
@@ -263,13 +263,13 @@ function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; rea
       )}
       {m !== null && !door && (word !== null || m.step > 1) && (
         <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 7, fontSize: l.text.tag * 0.95, fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", ...(word !== null ? { background: "var(--focus)", color: "var(--ink)" } : { background: "var(--ink)", color: "var(--focus)" }) }}>
-          {word}{m.step > 1 && <span style={{ display: "inline-flex", alignItems: "center" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
+          {(l.phone && m.step > 1 && s.f.lift.length > 4) ? null : word}{m.step > 1 && <span style={{ display: "inline-flex", alignItems: "center" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
         </span>
       )}
       {door && m !== null && (
         <span className="col" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, alignItems: "center", justifyContent: "center", gap: phone ? 0 : 3, textAlign: "center" }}>
-          <b className="display" style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "0 1px" : "2px 8px", fontSize: phone ? (PEOPLE[m.who]!.name.length > 16 ? 7 : 9) : 16, lineHeight: 1.05, letterSpacing: 0, maxWidth: phone ? "100%" : "94%" }}>{PEOPLE[m.who]!.name}</b>
-          <span style={{ fontSize: phone ? 9 : 14, lineHeight: 1.1, color: "var(--paper)", whiteSpace: "nowrap" }}><b style={{ color: "var(--focus)" }}>Boss</b>{phone ? `, ${word!.replace("comes ", "")}` : `, ${word}`}</span>
+          <b className="display" style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "0 1px" : "2px 8px", fontSize: phone ? (PEOPLE[m.who]!.name.length > 16 ? 7 : Math.min(9, 105 / PEOPLE[m.who]!.name.length)) : 16, lineHeight: 1.05, letterSpacing: 0, maxWidth: phone ? "100%" : "94%" }}>{PEOPLE[m.who]!.name}</b>
+          <span style={{ fontSize: phone ? 8.5 : 14, lineHeight: 1.1, color: "var(--paper)", whiteSpace: "nowrap" }}><b style={{ color: "var(--focus)" }}>Boss</b>{phone ? `, ${word!.replace("comes ", "")}` : `, ${word}`}</span>
         </span>
       )}
     </div>
