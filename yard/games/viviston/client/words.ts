@@ -35,6 +35,8 @@ export const TITLE_WORDS = {
   go: { title: "Continue", line: "Go on with the run you left." },
   /** A run on Regular that is over: he stands there one step before its end (asked for so, 2026-12-24). */
   lost: { title: "Go back into the run you lost", line: "You stand one step before the end of it.", where: (act: number, day: number): string => `act ${act}, day ${day}` },
+  /** Under the ship that lies far off there, and behind the word of a difficulty. */
+  last: (won: boolean, day: number): string => (won ? `Your last run: there on day ${day}` : `Your last run: lost on day ${day}`), row: (n: number): string => (n === 1 ? "won" : `won ${n} in a row`),
   /** `start`: the way it set out, unless it is the usual one. */
   waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
@@ -117,8 +119,10 @@ export const CHART = {
   act: ["The Approach", "The Cordon", "The Siege"],
   // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are; a lit window and its number stand there, and these words where it is pointed at (asked for so, 2026-12-23).
   city: (n: number): string => `Viviston, ${litOr(n)}`,
-  /** Under the city on the chart. */
-  lit: (n: number): string => (n < 0 ? `${-n} black` : `${n} ${n === 1 ? "light" : "lights"}`),
+  /** Under the city on the chart; `then`: what the way that is pointed at would leave. */
+  lit: (n: number, then = n): string => (n < 0 ? `${-n} black` : `${n}${then < 0 || then === n ? "" : ` → ${then}`} ${(then < 0 ? n : then) === 1 ? "light" : "lights"}`),
+  /** And under that what a light is, for as long as the first act lasts, what a day does to them and what she brings: three of four learned the one on the last day, and two the other on the tenth, one with five containers thrown by then (four new readers, 2026-12-27). */
+  sum: { is: "each a district that still fights", day: "−1 a day", brings: (n: number): string => `+${n} for what you carry` },
   /** What a ship on the chart asks for, that the first hands do not have. */
   sought: (icon: string, n: number): string => (icon === "catch" ? `needs grip ${n}` : `needs hits of ${n}`),
   // For somebody who has not heard of the last ship yet (the lead, 2026-12-23).
@@ -140,11 +144,12 @@ export const CHART = {
   /** Of a prison ship that she can't go to yet. It said that it can take half her blood, and one of five lost none there (2026-12-26). */
   hits: "Harder than a plain fight. What it costs you is said once you can go there.",
   // Asked for by the lead, 2026-12-23: what a fight will about cost, and in red that it kills her if it goes badly.
+  // The red one is said only where it comes true every second time (fight/cost.ts, 2026-12-27).
   costs: (cost: Cost): readonly [string, string] => {
-    if (cost === "dies") return ["", "This fight may kill you."];
+    if (cost === "dies") return ["", "Every second time, this fight kills you."];
     // A range where it is wide, and no word for it (asked for so by the lead, 2026-12-26).
     const { least, usual, most } = cost, about = (n: number): string => (n === 0 ? "Hardly any blood." : `About ${n} blood.`);
-    if (most === "dies") return [about(usual), "If it goes badly, it kills you."];
+    if (most === "dies") return [usual === 0 ? "Hardly any blood, or a lot." : `${usual} blood or more.`, ""];
     return [most - least >= 10 ? (least === 0 ? `Up to ${most} blood.` : `${least} to ${most} blood.`) : about(most <= 5 ? 0 : usual), ""];
   },
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
@@ -167,7 +172,7 @@ export const CHART = {
   sheet: (hard: boolean, act: number): string => `${hard ? "Hard" : "Regular"}, act ${act}`,
   feed: { title: "Eat a container", line: (n: number, d: number): string => `+${n} blood, ${days(d)}` },
   point: "Each stroke across a way is a day. Point at a stop to see the way there.",
-  /** Under the row of containers in the bar, on the first map anybody sees. */ cargo: (n: number): string => `${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] ?? n} ${n === 1 ? "container" : "containers"} for Viviston.`,
+  /** Under the row of containers in the bar, on the first map anybody sees. */ cargo: (n: number): string => `${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] ?? n} ${n === 1 ? "container, a light" : "containers, each a light"} for Viviston.`,
   fresh: "New run",
 } as const;
 
@@ -178,7 +183,8 @@ export const WRECKS = {
   strip: "Strip",
   gives: { eat: (n: number): string => `+${n} blood`, strip: (n: number): string => `+${boxes(n)}` },
   /** What the drop and the container at a wreck mean, said when one points at them (asked for so, 2026-12-23). `strip`: null: no rack is free. */
-  worth: (eat: number, strip: number | null, feasts: boolean): string => (strip === null ? `You eat it for ${eat} blood. No cubicle is free for a container.` : `You eat it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strip it for ${boxes(strip)}`}.`),
+  leave: "leave it", none: "no free cubicle",
+  worth: (eat: number, strip: number | null, feasts: boolean): string => (eat <= 0 && strip === null ? "Your blood is full, and no cubicle is free for a container." : strip === null ? `You eat it for ${eat} blood. No cubicle is free for a container.` : `You eat it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strip it for ${boxes(strip)}`}.`),
   /** Somebody aboard keeps the smallest wreck of a fight. */
   kept: (name: string): string => `${name} keeps it.`,
   fate: { graft: "grafted", eat: "eaten", strip: "stripped" },
@@ -222,6 +228,9 @@ const ON = `From then on it gets 1 stronger every ${FEEDS} days.`;
 export const GROWN_TO = (from: number, more: number, d: number): string => `${from}, +${more} for ${days(d)}`;
 export const FURTHER = {
   title: "Which part gets better?", ways: "Which way?", /* "Your own way" and "The metal's way" were understood by none of three (2026-12-26): each has its name and its words */ own: "One way", metal: "Or the other",
+  /** Of one that has been made better already, with somebody aboard who can do the rest: at the drift on the map, on its page, and under the part itself (2026-12-27). */
+  other: { stop: (many: number, d: number): string => `${many === 1 ? "One part of yours" : `${many} parts of yours`} can be made better the other way, too: ${days(1 + d)}.`, page: (d: number): string => `The other way, too: ${days(1 + d)}.`, part: (d: number): string => `The other way, too: ${days(1 + d)}.` },
+  /** With somebody aboard who has her keep the old one: that costs room, and was found out by its price (2026-12-27). */ twin: "You keep the old one, too. It takes a cubicle.",
   /** Where one is used up for another. */
   both: "Both ways", fuses: "It gets better in both ways. Then you use up another part.",
   /** Before the names of the two ways, under a part that is pointed at. */
@@ -327,7 +336,7 @@ export const END = {
   /** How far she got, as the mark of the run says it. */
   where: (act: number, day: number): string => `on day ${day}, in ${amid(CHART.act[act - 1] ?? "")}`,
   /** The button that keeps the run in this browser; once it is kept, the way to its page; and where the browser has no room (asked for so, 2026-12-24). */
-  keep: { keep: "Keep this run", open: "Open this run", file: "Save as a file" },
+  keep: { /* "Keep this run" said nothing to three of four (2026-12-27) */ keep: "Keep it to look at later", open: "Open this run", file: "Save as a file" },
   /** Under her small picture. */
   before: "As you set out",
   /** 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number; readonly ships?: true } | null): string => `Against ${amid(who)}.${near === null ? "" : near.ships ? ` It had ${near.left} of ${near.of} ships left.` : ` It had ${near.left} of ${near.of} left.`}`,
