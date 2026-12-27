@@ -48,6 +48,17 @@ export const EVENTS = {
   harvest: { file: 'event-harvest', size: [1536, 1024], round: [0.495, 0.16, 0.15] },
   motherLeads: { file: 'event-mother-leads', size: [1024, 1536], round: [0.5, 0.3, 0.3] },
   jennifer: { file: 'event-jennifer', size: [1024, 1536], round: [0.5, 0.3, 0.3] },
+  // Whoever an event is about is seen large: as small as they stood over her nobody saw a person (the lead, 2026-12-27).
+  dinner: { file: 'event-dinner', size: [1536, 1024], round: [0.755, 0.125, 0.2] },
+  bet: { file: 'event-bet', size: [1536, 1024], round: [0.435, 0.105, 0.15] },
+  directions: { file: 'event-directions', size: [1536, 1024], round: [0.475, 0.44, 0.27] },
+  pilot: { file: 'event-pilot', size: [1536, 1024], round: [0.17, 0.27, 0.26] },
+  trial: { file: 'event-trial', size: [1536, 1024], round: [0.35, 0.09, 0.14] },
+  knocking: { file: 'event-knocking', size: [1024, 1536], round: [0.555, 0.62, 0.24] },
+  wilfBack: { file: 'event-wilf-back', size: [1254, 1254], round: [0.46, 0.31, 0.36] },
+  wages: { file: 'event-wages', size: [1024, 1536], round: [0.285, 0.23, 0.26] },
+  school: { file: 'event-school', size: [1672, 941], round: [0.63, 0.31, 0.1] },
+  asleep: { file: 'event-asleep', size: [1536, 1024], round: [0.33, 0.09, 0.2] },
 } as const satisfies Readonly<Record<string, EventShot>>;
 export type EventId = keyof typeof EVENTS;
 /** Each is whole to its very edges, and nothing is laid on it. */

@@ -30,7 +30,7 @@ function made(rules: Rules, see: Fight, since: Since<Fight>, hand: string): Back
   const moves = r.did.startsWith("stow:") ? [] : taken(r.state, r.keys.flatMap((key) => moveOf(key) ?? []), hand).moves.flatMap((m): Move[] => {
     const to = m.to === null ? null : here(m.to), /* where several hold it, it is this hand that throws it */ key = m.verb === "throw" || m.verb === "stow" ? `${m.key}:${hand}` : m.key;
     // It holds something else now: what it would bring in, set down or throw is that, and not what it had before (found 2026-12-27).
-    if (own.on !== null && ["stow", "put", "throw"].includes(m.verb) && ![own.on, ...(own.also ?? [])].includes(here(m.who))) return [];
+    if (own.on !== null && ["stow", "put", "throw"].includes(m.verb) && ![own.on, ...(own.also ?? [])].some((q) => q === here(m.who))) return [];
     if (to === null || key === r.did || !seen(to) || (key !== m.key && !rules.can(r.state, key))) return [];
     return [{ key: `${TAKE_BACK}${hand}:${key}`, verb: m.verb === "grab" || m.verb === "move" ? (own.on === null ? "grab" : "move") : m.verb, who: here(m.who) ?? m.who, to }];
   });

@@ -45,6 +45,7 @@ import { wantsOff } from './wants-off.ts';
 import { wilfBack } from './wilf-back.ts';
 import { wilfWrites } from './wilf-writes.ts';
 import { painted } from './painted.ts';
+import { inked } from '../dress.ts';
 
 /** The events that are one painting each, and the place of it that each answer is about. */
 const PAINTED = {
@@ -95,4 +96,18 @@ const PAINTED = {
   mirelaOut: painted('mirelaOut', { ask: [560, 500], city: [980, 330] }),
 } as const satisfies Readonly<Record<string, Call>>;
 
-export const CALLS: Readonly<Record<string, Call>> = { asleep, onYourBack, claireAsked, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, calf, beforeCrew, beforeCargo, dummy, nest, thief, twoIntoOne, wantsOff, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide, ...PAINTED };
+/** Those that had a scene of small things over her, and are about somebody: in ink a painting shows them (2026-12-27). */
+const ABOUT_SOMEBODY = {
+  dinner: painted('dinner', { pudding: [900, 560], silver: [690, 860], maps: [1130, 790] }),
+  bet: painted('bet', { hold: [280, 560], lose: [862, 610] }),
+  directions: painted('directions', { tow: [770, 520], swap: [300, 660], one: [1290, 280] }),
+  pilot: painted('pilot', { fold: [890, 380], shout: [1130, 860] }),
+  trial: painted('trial', { serve: [990, 640], appeal: [520, 330] }),
+  knocking: painted('knocking', { open: [510, 960], supper: [860, 690] }),
+  wilfBack: painted('wilfBack', { place: [420, 1010], coat: [820, 230] }),
+  wages: painted('wages', { all: [330, 1000], table: [215, 800] }),
+  school: painted('school', { wave: [1053, 583], all: [502, 819] }),
+  asleep: painted('asleep', { blanket: [760, 350], gun: [330, 180] }),
+} as const satisfies Readonly<Record<string, Call>>;
+
+export const CALLS: Readonly<Record<string, Call>> = { asleep, onYourBack, claireAsked, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, calf, beforeCrew, beforeCargo, dummy, nest, thief, twoIntoOne, wantsOff, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide, ...PAINTED, ...(inked ? ABOUT_SOMEBODY : {}) };
