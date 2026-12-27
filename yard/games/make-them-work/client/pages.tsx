@@ -27,7 +27,7 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, HOME_RIDE, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, listSays, postOf, wonBy, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, HOME_RIDE, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, listSays, listShort, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
@@ -202,8 +202,8 @@ function Evening({ still }: { readonly still: boolean }) {
   return <div ref={box} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(#2b2f4a99, #6b4f5c55 45%, #c98a5533 68%, transparent 80%)" }} />;
 }
 
-/** The patience that a won fight gives back. */
-const Back = ({ n }: { readonly n: number }) => <span className="display" aria-label={`${n} patience back`} style={{ marginLeft: 14, display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: "var(--fs-lg)" }}><span style={{ alignSelf: "center", display: "inline-flex" }}><Glyph name="health" size={20} /></span>+{n}</span>;
+/** The patience that a won fight gives back; `all`: he has all of it again, whatever it came to. */
+const Back = ({ n, all }: { readonly n: number; readonly all: boolean }) => <span className="display" aria-label={all ? "All your patience is back" : `${n} patience back`} style={{ marginLeft: 14, display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: "var(--fs-lg)" }}><span style={{ alignSelf: "center", display: "inline-flex" }}><Glyph name="health" size={20} /></span>{all ? "all of it back" : `+${n}`}</span>;
 
 /** What a piece he wears does for a page, said where it does it: `n` for each piece that does it. */
 type Does = { readonly v: string; readonly n?: number; readonly by?: number };
@@ -224,7 +224,8 @@ export function OfferPage(props: Props) {
   const beside = phone ? (w < 780 ? 0 : z.window) : Math.min(z.window, w - CARDS_TAKE - z.list - GAPS), foot = phone || cards === null ? 0 : Math.min(ON_LAWN.high, h - barOf(false) - ON_LAWN.cards);
   const none = <GoOn at="pass" word="NONE OF THEM" />;
   // What his clothes have paid is in the sum, and they hang beside it.
-  const pays = wearing(obs.artifacts, "gold"), heals = wearing(obs.artifacts, "heal");
+  // What the clothes give comes after the fight's own, and what is too much is lost: with all of it back nobody knows how much that was.
+  const pays = wearing(obs.artifacts, "gold"), heals = wearing(obs.artifacts, "heal"), brim = heals.length > 0 && obs.health >= obs.healthMax;
   if (cards === null)
     return (
       <Page {...props} region="reward" at="closet" title="Before you go out" says="Take one thing to wear.">
@@ -238,11 +239,11 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? QUIET.short : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{mended > 0 && <Back n={mended} />}{mended > 0 && heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={brim} />}{!brim && heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
-        {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} taken={taken !== null} />}
+        {beside >= 150 && <Neighbour w={beside} h={z.h} nth={((x) => x.run + x.act * 5 + x.nth)(turnOf(obs))} tall={obs.act > 1} taken={taken !== null} />}
         <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center", flexWrap: "nowrap" }}>
           {cards.map((c, i) => (
             <span key={c.id} className="col" {...takes(c.id)} onClick={() => props.model.legal.has(`card:${c.id}`) && setTaken(c.id)} onPointerEnter={() => setNear(c)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(c)} onBlur={() => setNear(null)} style={{ alignItems: "center", gap: 8, touchAction: "none", cursor: "grab", opacity: held?.id === c.id || (taken !== null && taken !== c.id) ? 0.3 : 1 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
@@ -457,7 +458,9 @@ export function EndPage(props: Props) {
   const end = ENDINGS[page.won ? "won" : "lost"];
   // The run's rules tell of every fight won but the last, so whoever was in the last building is told here.
   const mows = page.won ? [...m.obs.own.signed, ...(GROUPS[m.obs.chart.boss]?.foes ?? [])].reverse() : [];
-  const named = [...new Set(mows)].slice(0, NAMED[form]), more = mows.length - named.length;
+  // Whoever one remembers is told first: the last one at the top, the first one, and those who came along to the end.
+  const top = GROUPS[m.obs.chart.boss]?.foes[0], first = m.obs.own.signed.find((who) => PEOPLE[who]?.rung === "owner");
+  const named = [...new Set([...[top, first].filter((x) => x !== undefined), ...m.obs.own.along, ...mows])].filter((x) => mows.includes(x)).slice(0, NAMED[form]), more = mows.length - named.length;
   const wide = w - TOLD[form], under = !page.won ? 0 : phone ? 54 : 96;
   // From the last city to his own bed there is one more ride (letter 714, 2026-12-27). Who drives has signed, and is no owner.
   const drives = m.obs.own.signed.find((who) => PEOPLE[who]?.rung !== "owner");
@@ -474,7 +477,7 @@ export function EndPage(props: Props) {
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
       <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : lostTo !== undefined ? <GivenIn town={townOf(m.obs)} beaten={lostTo} w={wide} h={h} him={him} part={GIVEN_IN} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
-      {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
+      {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", textWrap: "balance", fontSize: phone ? 15 : 20, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
       <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: TOLD[form], boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, overflowY: "auto" }}>
         <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{end.says}</p>
         <EndingParts title={end.title} />

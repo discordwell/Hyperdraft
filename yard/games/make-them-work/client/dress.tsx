@@ -3,7 +3,7 @@
 // where it belongs by itself, and before it is let go the mirror says where that is and what comes off (the owner's rule
 // for every drag, BRIEF 5.218). Let go anywhere else it hangs as before. A press on it does the same as the drag.
 
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
@@ -27,6 +27,9 @@ export function DressPage(props: Props) {
   if (obs === null || page === undefined || !("ask" in page) || page.ask !== "gear") return null;
   const worn = wornOf(obs.artifacts), bag = [...obs.own.bag].sort((a, b) => Number(b === page.found) - Number(a === page.found));
   const under = barOf(phone), glass = phone ? { x: w * 0.36, y: under + 8, w: w * 0.28, h: h - under - 16 } : { x: w / 2 - 210, y: under + 24, w: 420, h: h - under - 48 };
+  // Only what was found just now stands under YOU FOUND: it is the first of them.
+  const found = page.found !== null && bag.includes(page.found) ? page.found : null;
+  const head = (says: string) => <h2 className="display" style={{ flex: "none", margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}><span style={PLATE}>{says}</span></h2>;
   const says = held === null ? null : slotOf(held.id), off = says === null ? undefined : worn[says];
   const small = phone ? 13 : 16, pic = phone ? 42 : 64, col = { position: "absolute", top: glass.y, height: glass.h, overflowY: "auto" } as const;
   return (
@@ -58,17 +61,20 @@ export function DressPage(props: Props) {
         )}
       </div>
       <div className="col" data-region="bag" style={{ position: "absolute", top: glass.y, left: glass.x + glass.w + (phone ? 10 : 40), right: phone ? 10 : 40, bottom: phone ? 62 : 110, gap: phone ? 4 : 10, alignItems: "stretch" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}><span style={PLATE}>{page.found === null || !bag.includes(page.found) ? "In your bag" : "You found"}</span></h2>
+        {head(found === null ? "In your bag" : "You found")}
         {bag.length === 0 && <span style={{ ...PLATE, fontSize: small, alignSelf: "flex-start" }}>Nothing else to wear.</span>}
         <div className="col" style={{ minHeight: 0, flex: "0 1 auto" }}>
         <div ref={hung} data-region="bag-list" className="col" style={{ minHeight: 0, overflowY: "auto", gap: phone ? 4 : 10, alignItems: "stretch", touchAction: "pan-y" }}>
-        {bag.map((id) => (
-          <div key={id} data-gear={id} {...takes(id)} style={{ flex: "none", touchAction: bag.length > (phone ? 4 : 6) ? "pan-y" : "none", opacity: held?.id === id ? 0.3 : 1 }}>
+        {bag.map((id, i) => (
+          <Fragment key={id}>
+          {found !== null && i === 1 && head("In your bag")}
+          <div data-gear={id} {...takes(id)} style={{ flex: "none", touchAction: bag.length > (phone ? 4 : 6) ? "pan-y" : "none", opacity: held?.id === id ? 0.3 : 1 }}>
             <ActionButton actionKey={`wear:${id}`} style={{ width: "100%", display: "flex", gap: 10, alignItems: "center", textAlign: "left", textTransform: "none", whiteSpace: "normal", padding: phone ? "3px 8px" : "8px 14px", minHeight: phone ? 48 : 80, fontSize: small, cursor: "grab" }}>
               <Shown id={id} h={pic} />
               <span className="col" style={{ gap: 1, alignItems: "flex-start" }}><b>{words.name(id)} · {SLOT_NAMES[slotOf(id)]}</b><span>{words.artifactWords(id)}</span></span>
             </ActionButton>
           </div>
+          </Fragment>
         ))}
         </div>
         <ScrollMore list={hung} name="bag-list" bare pieces="[data-gear]" />

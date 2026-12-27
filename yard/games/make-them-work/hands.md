@@ -90,6 +90,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F99. Phone, STILL UPSTAIRS with five or more: "next ↑2" is cut at both ends ("ext ↑"), and "Boss, by day 2" at its foot. (844x390)
 - F100. Phone, five cards in the hand: the last line of the longer ones is cut in half (Conference Call+ "again for each.", Cc Everybody+). (844x390)
 - F101. In the night whoever has signed is gone from upstairs, and their number goes on hanging white in the empty air for half a second, over nobody. (desk2 0623)
+- F103. STILL UPSTAIRS: the boss's plate reads PHILANTHROP, the rest is cut off. (844x390)
+- F104. With thousands both buttons run over: "+2,271 H BOSS 9,613 H", the plus and the last H cut by the edge of the screen. (F98; phone2, 4.9)
+- F105. The end of a day: patience falls from 38 to 14, the largest loss of an act, between two pictures. The new day and its cards stand there at once, and nobody is seen handing him anything. (phone2, 4.5)
+- F106. A phone's hand: Shrug has a picture and the four beside it have only words, as if four had not loaded. All of a hand or none. (phone2, 4.7; also 1-fight on the build 043771d6c3)
 
 ## The fight: not understood
 
@@ -121,6 +125,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F96. Ten in the row, and who signs in the night goes home (F35 says so now). But they are not among those who may come along afterwards either: Biohacker, Networker and Senior Partner had signed, the page offered four others, and the Senior Partner was the one wanted. Whoever has signed should be asked, desk or no desk (door.ts, signedOf). (desk2 0549)
 - F97. OVERTIME says −8, "70 TO 62", and the note on the same button "What they do to you: the First-Year Lawyer 136, who comes down in the night; the First-Year Lawyer 34; the Senior Partner 8". Two of the three sign before they do anything: 178 in one place and 8 in the other. (desk2, 4.1)
 - F102. UNDO pressed once too often goes back over a whole night into the day before, without a word, and there is no way forward but to play it again. It is good that it can; "back to day 1" on the button would say it before. (desk2 0644)
+- F107. "BOSS 1,800 H" on both buttons: only when it fell to 1,513 and 1,355 was it seen that it is what will be left of the boss's week. With Vivian it says 9,398 while her plate says 5,049 > 3,998: the week still to come is in the one and not in the other. (phone2, 4.7 and 4.9)
+- F108. END TURN's note names who does it, "the Thought Leader 26", and the button says −11: that 16 is shrugged off and 1 is Doug's own work is left out. (F44; phone2, 4.7)
+- F109. "taken back" stands in red over the Run Club Captain, and held they say only "Brings 2 Interns along. Only one desk is free." (F30; phone2, 4.7)
 
 ## The figure (main's drawing, client/figure/drawn/)
 
@@ -190,6 +197,12 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P54. ~~"+$21 (Pressed Chinos $6) (Bathrobe 4)" with nothing for the 4 to belong to: he had all his patience already.~~ mended: then the bathrobe is not named
 - P55. ~~The last night: GET UP LATE, and he stood there dressed, and it was Tess who fell into the bed.~~ mended: SAY GOOD NIGHT
 - P56. ~~"It takes the place of the Dish Gloves, which goes into your bag."~~ mended: "You take off the Dish Gloves for it."
+- P57. ~~"+8 (Bathrobe 4)" and it was 12, beside "+$33 (Boat Shoes $5)" with the 5 in it.~~ mended: both sums hold what stands in brackets, and with all his patience back it says so
+- P58. ~~YOU FOUND over five things, four of which had been in the bag for two acts.~~ mended: what was found, and under it the bag
+- P59. ~~Four times in one act the same sentence on another list, and the same grey head in the window.~~ mended
+- P60. ~~The last page named four who mow, and not Bryce, nor Vivian, nor who came along to the end; in the smallest print of the page.~~ mended: they come first, in 20 px
+- P61. ~~Forty Boxes: CARRY SOME, and nobody carried.~~ mended: he holds one, one stands by the door, and the pile is smaller
+- P62. ~~Every elevator of every city stopped between 7 and 8.~~ mended: higher from city to city
 
 ## Great turns, and what they had cost
 
@@ -208,3 +221,5 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Regular, desk, act 4's Summit: Somebody's Wedding (1) draws five, among them Healthy Competition+ and Sleep In for nothing; Same Title (2) puts the second Thought Leader on the third step beside an Intern who stood there. +107 hours become +284 a day, the night's +427 become +1,152, and +1,538 on the next day win. Three energy, no patience lost, and found by themselves: "an Intern on step 3 is good for something". Earned, though the core is the trick below.
 - Hard, phone: the whole run is won, 107 signed in 50 days. The five fights of act 4 took 3, 3, 2, 2 and 2 days, and patience was lost in one of them.
 - Tricks that win by themselves, seen by both: cans for everybody from the Chief Efficiency Officer (Conference Call+ or One More Thing on them), the Thought Leader on step 2 or 3 outdoing the Run Club Captain, Doug sits, and one night on day 2 or 3. With Reply All and Cc Everybody nothing in act 3 or 4 is large enough. Six fights of one run.
+- Hard, phone, act 4: the Team Lead makes the two before them work again; outdoing the Thought Leader, one Promotion on them: END TURN 76, 122, 855, a night of 2,210 on day 2 of an apartment, for two energy and one day of saved cans. The same row carried the last building: +1,435 on day 1, all eight signed, and 10,449 hours in the night of day 2, 45 of 45 patience left (Reply All+, Block Party, Titles for All, two Senior Partners, 99 emails). **The last fight was the easiest of the act: Vivian's own act had nobody left to make work.** Part of the ease may be the hint's, which this player read in every fight.
+- Hard, phone, act 4's Apartment with the Pool, the one fight of the act with a price: Stock Options+, Titles for All and Everybody, Now+ took END TURN from +26 to +419 and cost 26 patience; on day 2 he hands over 4 hours for each of ten, END TURN reads YOU GIVE IN, OVERTIME beside it WINS, 14 of 45 left. Earned.
