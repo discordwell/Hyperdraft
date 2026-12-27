@@ -3,6 +3,8 @@ import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, W, dig, forecast, isGreat, know
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
+/** The first hill, as one number. */
+const FIRST = 1631068193;
 let broken = 0;
 const holds = (what, bad) => { console.log(`${bad.length === 0 ? "ok    " : "BROKEN"} ${what}${bad.length > 0 ? `: ${bad.length}, first ${JSON.stringify(bad[0])}` : ""}`); if (bad.length > 0) broken++; };
 const hills = Array.from({ length: 150 }, (_, n) => ({ seed: n * 37 + 1, hard: n % 2 === 0, met: n % 3 === 0 ? Object.fromEntries(FINDS.map((f, i) => [f, (i * n) % 5])) : {} }));
@@ -21,6 +23,11 @@ function wander(how, each) {
   const bad = [];
   for (const how of hills) { const a = JSON.stringify(start(how)), b = JSON.stringify(start(how)); if (a !== b) bad.push(how.seed); if (a !== JSON.stringify(JSON.parse(a))) bad.push(how.seed); }
   holds("the same seed gives the same hill, as plain JSON", bad);
+}
+{
+  // 2026-12-27: this very hill is asked for as the first one anybody opens (seed 1, nothing met). A change to how hills are laid may not change it.
+  const s = start({ seed: 1 }), all = [...s.rock, ...s.has, ...s.left, ...s.rooms.map((r) => r.x * 100 + r.kind.length), ...s.chests.map((c) => c.length)].reduce((n, x) => (Math.imul(n, 31) + x) >>> 0, 7);
+  holds("the first hill is the one that was chosen", all === FIRST ? [] : [`${all} for ${FIRST}`]);
 }
 {
   const bad = [];

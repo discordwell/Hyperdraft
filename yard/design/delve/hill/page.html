@@ -12,7 +12,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #205278; col
 canvas#hill { position: fixed; inset: 0; image-rendering: pixelated; cursor: crosshair; }
 button { font: inherit; color: var(--text); background: var(--work); border: 0; border-bottom: 4px solid var(--deep); border-radius: 3px; padding: 6px 16px; font-weight: 900; letter-spacing: .02em; cursor: pointer; }
 button:active { transform: translateY(2px); border-bottom-width: 2px; margin-bottom: 2px; }
-button[disabled] { filter: grayscale(.9) brightness(.62); cursor: default; }
+button.off { filter: grayscale(.9) brightness(.62); cursor: default; }
 button.flat { background: var(--panel); color: var(--paper); border-bottom-color: #1b303f; }
 .n { font-weight: 900; font-variant-numeric: tabular-nums; }
 /* What she has: down the left side. */
@@ -34,17 +34,19 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #corner button { width: 44px; height: 44px; padding: 0; font-size: 22px; background: var(--panel); color: var(--paper); border-bottom-color: #1b303f; display: grid; place-items: center; }
 #corner svg, .row svg, .sign svg { display: block; }
 #undo { position: fixed; right: 14px; font-size: 22px; height: 46px; }
-#den { position: fixed; right: 13px; bottom: 100px; width: 266px; height: 196px; pointer-events: none; border-radius: 4px; box-shadow: 0 0 0 3px #13293B; }
+#den { position: fixed; right: 13px; bottom: 124px; width: 266px; height: 196px; border-radius: 4px; box-shadow: 0 0 0 3px #13293B; }
 #den.mark { box-shadow: 0 0 0 3px #13293B, 0 0 0 8px var(--work); }
 #breath { position: absolute; left: 8px; top: 6px; display: flex; gap: 8px; align-items: center; font-size: 38px; -webkit-text-stroke: 7px #13293B; paint-order: stroke fill; }
 #breath.up { color: var(--rose); }
 #ahead { position: absolute; right: 8px; top: 8px; display: flex; gap: 3px; }
-#ends { position: fixed; right: 13px; bottom: 14px; width: 266px; height: 78px; background: rgba(23, 49, 66, .92); border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 52px; line-height: 1; }
-#ends .was { font-size: 26px; opacity: .55; }
-#ends.good { color: var(--health); }
-#ends.bad { color: var(--rose); }
-#ends .pic { width: 58px; height: 62px; display: grid; place-items: center; }
-#ends .pic img { image-rendering: pixelated; height: 60px; }
+#ends { position: fixed; right: 13px; bottom: 14px; width: 266px; height: 102px; background: rgba(23, 49, 66, .92); border-radius: 4px; display: grid; grid-template-columns: 66px 1fr; align-items: center; gap: 0 8px; padding: 0 10px; color: var(--health); }
+#ends .pic { width: 66px; height: 66px; display: grid; place-items: center; }
+#ends .pic img { image-rendering: pixelated; height: 64px; }
+#ends .says { display: block; font: 500 17px/1 "Delve Words", sans-serif; color: var(--paper); white-space: nowrap; margin-bottom: 7px; }
+#ends .nums { display: flex; align-items: center; gap: 8px; font-size: 50px; line-height: 1; }
+#ends .was { font-size: 26px; opacity: .7; color: var(--health); }
+#ends .heart { width: 32px; height: 29px; } #ends .heart svg { display: block; }
+#ends.bad, #ends .was.bad { color: var(--rose); }
 /* At the pointer: what the way costs. */
 #tip { position: fixed; left: 0; top: 0; pointer-events: none; display: none; gap: 10px; align-items: center; background: var(--paper); color: var(--text); border-radius: 4px; padding: 5px 11px; font-size: 25px; line-height: 1; white-space: nowrap; box-shadow: 0 3px 0 rgba(10, 26, 42, .5); z-index: 5; }
 #tip .hush { color: #1D7F93; }
@@ -74,8 +76,8 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
   #cart { left: max(8px, env(safe-area-inset-left)); bottom: 6px; width: 84px; height: 70px; } #cart img { width: 84px; } #cart .n { font-size: 28px; bottom: 20px; -webkit-text-stroke-width: 6px; }
   #corner { right: 8px; top: 6px; gap: 5px; } #corner button { width: 40px; height: 40px; }
   #undo { right: 8px; height: 40px; font-size: 18px; padding: 4px 12px; }
-  #den { right: 8px; bottom: 54px; width: 130px; height: 104px; } #breath { font-size: 24px; left: 5px; top: 3px; -webkit-text-stroke-width: 5px; } #ahead { top: 4px; right: 4px; }
-  #ends { right: 8px; bottom: 6px; width: 130px; height: 44px; font-size: 30px; gap: 6px; } #ends .pic { width: 30px; height: 34px; } #ends .pic img { height: 34px; } #ends .was { font-size: 16px; }
+  #den { right: 8px; bottom: 70px; width: 130px; height: 104px; } #breath { font-size: 24px; left: 5px; top: 3px; -webkit-text-stroke-width: 5px; } #ahead { top: 4px; right: 4px; }
+  #ends { right: 8px; bottom: 6px; width: 130px; height: 58px; grid-template-columns: 1fr; padding: 0 8px; } #ends .pic { display: none; } #ends .says { font-size: 13px; margin-bottom: 4px; } #ends .nums { font-size: 29px; gap: 5px; } #ends .was { font-size: 17px; } #ends .heart { width: 21px; height: 19px; }
   #tip { font-size: 21px; } #tip small { font-size: 14px; }
   #menu { top: 50px; right: 8px; padding: 8px; gap: 5px; } #menu button { font-size: 17px; min-height: 40px; }
   #end { top: 5%; padding: 10px 20px 12px; gap: 7px; min-width: 380px; } #end h1 { font-size: 31px; } #end p { font-size: 15px; } #end .next { font-size: 24px; padding: 7px 26px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; }
@@ -96,8 +98,8 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 <div id="cart"><img alt=""><span class="n">0</span></div>
 <div id="corner"></div>
 <button id="undo">UNDO</button>
-<div id="den"><div id="breath"><span class="pic"></span><span class="n"></span></div><div id="ahead"></div></div>
-<div id="ends" data-says="Her health if she went to the hall now"><span class="pic"></span><span class="was n"></span><span class="n now"></span></div>
+<div id="den" data-says="So many noises more, and he gets up"><div id="breath"><span class="pic"></span><span class="n"></span></div><div id="ahead"></div></div>
+<div id="ends" data-says="How the hall would go if she stood in it now"><span class="pic"></span><div><span class="says"></span><div class="nums"><span class="was n"></span><span class="heart"></span><span class="n now"></span></div></div></div>
 <div id="tip"></div>
 <div id="menu" class="panel"></div>
 <div id="teach" class="panel"><span></span><button class="flat">Skip</button></div>

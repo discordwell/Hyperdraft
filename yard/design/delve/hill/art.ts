@@ -34,10 +34,13 @@ const once = (key: string, make: () => Raster): HTMLCanvasElement => { let c = k
 export type PlaceName = "fell" | "salt" | "hall";
 export const PLACES: readonly PlaceName[] = ["fell", "salt", "hall"];
 
-/** The ink and the grain of each kind of rock in a place, layer by layer: earth is warm and soft, stone pale and cut, slate dark. */
+/** The ink and the grain of each kind of rock in a place, layer by layer: earth is warm and soft, stone pale and cut, slate a violet that nothing else has. */
 const EARTH: Record<PlaceName, readonly string[]> = { fell: ["#7A6A4F", "#75654E", "#6C5E50", "#645852", "#5C5254"], salt: ["#5F6B73", "#57666F", "#50606E", "#4A596C", "#455269"], hall: ["#6F5560", "#69505F", "#624A5E", "#5B455C", "#544059"] };
 const STONE: Record<PlaceName, string> = { fell: GROUND.fell.course, salt: GROUND.salt.course, hall: GROUND.hall.course };
-const SLATE: Record<PlaceName, string> = { fell: "#2F5560", salt: "#2A4A72", hall: "#453A60" };
+const SLATE: Record<PlaceName, string> = { fell: "#565873", salt: "#61587A", hall: "#4E6078" };
+/** The wall behind open ground. Only what is open is dark and flat. */
+const BACK: Record<PlaceName, string> = { fell: "#2F5560", salt: "#2A4A72", hall: "#453A60" };
+export const backOf = (place: PlaceName, band: number): string => tone(BACK[place], -Math.min(2, Math.floor(band / 2)));
 export type RockName = "earth" | "stone" | "slate";
 export const inkOf = (place: PlaceName, rock: RockName, band: number): string => (rock === "earth" ? EARTH[place][Math.min(4, band)]! : rock === "stone" ? tone(STONE[place], -Math.min(3, band)) : tone(SLATE[place], -Math.min(2, Math.floor(band / 2))));
 
@@ -53,10 +56,13 @@ function block(r: Raster, x: number, y: number, ink: string, rock: RockName, see
       r.box(x + a, y + b, -1, w, h, 2, ink, "rock", light, seed + a + b);
     r.fill(x, y + half, S, 1, tone(ink, -6));
   } else {
-    r.box(x, y, 0, S, S, DEEP, ink, "bed", light, seed);
-    // It lies in thin leaves.
-    for (const h of [5, 11, 18]) r.fill(x, y + h + (seed % 2), S, 1, tone(ink, -4 + light));
-    if (seed % 3 === 0) r.box(x + (seed % 9), y + 6, -1, 12, 5, 2, ink, "bed", 1 + light, seed);
+    // One hard plate that stands out of the wall: light along its top, dark under it, and not a crack in it.
+    r.box(x, y, 0, S, S, DEEP, ink, "rock", -5 + light, seed);
+    r.box(x + 1, y + 2, -2, S - 2, S - 3, 3, ink, "leaf", light, seed);
+    r.fill(x + 1, y + S - 4, S - 2, 3, tone(ink, 4 + light));
+    r.fill(x + 1, y + 4, 2, S - 8, tone(ink, 2 + light));
+    r.fill(x + S - 3, y + 3, 2, S - 7, tone(ink, -4 + light));
+    r.fill(x + 1, y + 2, S - 2, 2, tone(ink, -6 + light));
   }
 }
 
@@ -74,7 +80,7 @@ export const rock = (place: PlaceName, kind: RockName, band: number, seed: numbe
 /** Open ground: the rock behind it, and of the blocks to its left and under it the sides that can be seen. */
 export const open = (place: PlaceName, band: number, left: RockName | null, below: RockName | null, corner: RockName | null, seed: number): HTMLCanvasElement =>
   once(`o:${place}:${band}:${left}:${below}:${corner}:${seed % 4}`, () => {
-    const r = new Raster(S, S), back = inkOf(place, "slate", band);
+    const r = new Raster(S, S), back = backOf(place, band);
     r.box(-S, -S, DEEP, 3 * S, 3 * S, 3, back, "rock", -5, (seed % 4) + 20);
     for (const [kind, x, y] of [[corner, -S, -S], [left, -S, 0], [below, 0, -S]] as const) if (kind !== null) r.box(x, y, 0, S, S, DEEP, inkOf(place, kind, band), kind === "earth" ? "leaf" : kind === "stone" ? "rock" : "bed", y < 0 && kind === "earth" ? 2 : 1, seed + x);
     return r;

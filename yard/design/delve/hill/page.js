@@ -39,6 +39,7 @@ function begin(seed, how = {}) {
   lay();
   Object.assign(v.her, { x: 7, y: 1, right: false, pose: "rest" });
   v.follow(1, true);
+  undoes();
   el("end").style.display = "none";
   teach.start();
 }
@@ -62,6 +63,7 @@ function dress() {
   el("moss").firstElementChild.innerHTML = img(A.thing("moss", "fell", 0));
   el("cart").firstElementChild.src = url(pics.cart);
   el("breath").firstElementChild.innerHTML = `<div style="width:.8em;height:.8em">${ZED}</div>`;
+  el("ends").querySelector(".heart").innerHTML = HEART;
   el("ends").firstElementChild.innerHTML = img(A.her("face", A.REST, true, 1).img);
 }
 
@@ -92,6 +94,7 @@ function draw() {
   el("moss").style.display = n.moss > 0 ? "" : "none";
   el("cart").children[1].textContent = n.ore;
   const b = el("breath");
+  el("den").dataset.says = n.breath > 0 ? "So many noises more, and he gets up" : "He is up. Each noise makes him bigger";
   b.children[1].textContent = n.breath > 0 ? n.breath : `+${n.over}`;
   b.classList.toggle("up", n.breath <= 0);
   b.firstElementChild.style.display = n.breath > 0 ? "" : "none";
@@ -105,11 +108,20 @@ const SAYS = { steel: "Steel pick: stone breaks at the first swing", boots: "Fel
 function ends() {
   const after = preview?.after ?? null;
   // Once it is over there is nothing more to foretell: the plate keeps how it went.
-  const tells = (x) => (x.end ? { health: x.health, short: x.short } : Q.forecast(x)), f = tells(s), g = after === null ? f : tells(after), e = el("ends"), say = (x) => (x.health > 0 || x.short === 0 ? `${x.health}` : `−${x.short}`), [, was, now] = e.children;
-  was.textContent = after !== null && say(f) !== say(g) ? `${say(f)} →` : "";
-  now.textContent = after !== null && after.end === "lost" ? "×" : say(g);
-  e.classList.toggle("bad", g.health <= 0);
-  e.classList.toggle("good", g.health > 0);
+  const tells = (x) => (x.end ? { health: x.health, short: x.short } : Q.forecast(x)), f = tells(s), g = after === null ? f : tells(after), e = el("ends");
+  const good = (x) => x.health > 0, much = (x) => (good(x) ? x.health : x.short), [, says, was, , now] = e.querySelectorAll("span");
+  says.textContent = s.end ? (good(g) ? "Left the hall with" : "Was short by") : good(g) ? "Leaves the hall with" : after?.end === "lost" && !after.rooms.some((r) => r.band === Q.BANDS - 1 && r.done) ? "Short in that room by" : "Short in the hall by";
+  was.textContent = after !== null && (much(f) !== much(g) || good(f) !== good(g)) ? `${much(f)} →` : "";
+  was.classList.toggle("bad", !good(f));
+  now.textContent = much(g);
+  e.classList.toggle("bad", !good(g));
+}
+/** Whether UNDO has something to go back to; and if not, why. */
+const undoable = () => past.length > 0 && !digging && watching === null && s.end === null;
+function undoes() {
+  const e = el("undo");
+  e.classList.toggle("off", !undoable());
+  e.dataset.says = undoable() ? "Takes back her last way" : s.end ? "It is over" : s.swings === 0 ? "Nothing to take back yet" : "She has seen something new. That stays";
 }
 
 // ---- a swing, as it is seen and heard ------------------------------------------------------------------------------------
@@ -401,7 +413,7 @@ async function go(blocks) {
   digging = true;
   hint(null);
   past.push(s);
-  el("undo").disabled = true;
+  undoes();
   while (todo.length > 0 && !s.end) {
     const i = todo[0];
     if (!Q.targets(s).includes(i)) { todo.shift(); continue; }
@@ -418,7 +430,7 @@ async function go(blocks) {
   }
   digging = false;
   if (v.her.pose !== "rest" && !s.end) setTimeout(() => { if (!digging) v.her.pose = "rest"; }, 200);
-  el("undo").disabled = past.length === 0 || s.end !== null;
+  undoes();
   look();
 }
 /** Another state on the page: nothing that was on its way in the one before lands in it. */
@@ -430,14 +442,14 @@ function lay() {
   el("great").style.display = "none";
 }
 function undo() {
-  if (digging || past.length === 0 || watching !== null) return;
+  if (!undoable()) return;
   s = past.pop();
   lay();
   // She stands where the last open ground nearest to her is.
   const h = v.her, open = s.rock.map((k, i) => (k === R.OPEN ? i : -1)).filter((i) => i >= 0), near = open.reduce((a, i) => (Math.hypot((i % W) - h.x, Math.floor(i / W) - h.y) < Math.hypot((a % W) - h.x, Math.floor(a / W) - h.y) ? i : a));
   h.x = near % W; h.y = Math.floor(near / W); h.pose = "rest";
   v.follow(h.y);
-  el("undo").disabled = past.length === 0;
+  undoes();
   look();
 }
 
@@ -449,7 +461,7 @@ async function watch() {
   const mine = { s, past, best, over, all: v.breathAll, her: { ...v.her }, den: { ...v.den }, boss: v.bossPose, end: el("end").style.display, teach: el("teach").style.display, mark: v.mark, bits: v.bits };
   watching = mine; digging = true; over = false;
   for (const id of ["end", "teach"]) el(id).style.display = "none";
-  el("undo").disabled = true; v.mark = null; v.bossPose = undefined; v.den.fell = false; v.bits = [];
+  undoes(); v.mark = null; v.bossPose = undefined; v.den.fell = false; v.bits = [];
   s = Q.start({ seed: Q.SHOWN.seed });
   v.breathAll = s.breath;
   for (const o of Q.SHOWN.before) s = Q.dig(s, o, false).state;
@@ -482,13 +494,14 @@ async function watch() {
   Object.assign(v.her, mine.her); Object.assign(v.den, mine.den); v.mark = mine.mark; v.bits = mine.bits;
   v.follow(v.her.y, true);
   el("end").style.display = mine.end; el("teach").style.display = mine.teach;
-  el("undo").disabled = past.length === 0 || s.end !== null;
+  undoes();
 }
 el("watch").onclick = () => { if (watching === null) return; watching.stop = true; watching.stops?.(); };
 
 // ---- pointing ----------------------------------------------------------------------------------------------------------------
 
 /** The way to a block and what it does, as far as she can know: played on a copy of the hill as she knows it. */
+const slate = (i) => i !== null && i >= W && i < s.rock.length && s.rock[i] === R.SLATE;
 function wayTo(i) {
   if (i === null || s.end || i < W) return null;
   const k = Q.known(s), rock = k.rock[i];
@@ -507,6 +520,7 @@ function look() {
   if (digging || watching !== null) return;
   const i = pointer === null || pointer.off ? null : v.cellAt(pointer.x, pointer.y);
   hint(i === null || over ? null : wayTo(i));
+  if (preview === null && !over && slate(i)) { const tip = el("tip"); tip.innerHTML = "<small>No way through</small>"; tip.style.display = "flex"; place(tip, { at: i, blocks: [] }); }
 }
 function hint(w) {
   const tip = el("tip");
@@ -536,9 +550,9 @@ function hint(w) {
 const named = (k, i) => (k.seen[i] < 2 ? null : { [R.KEG]: "keg", [R.SPRING]: "water", [R.LOOSE]: "loose", [R.CART]: "rail" }[k.rock[i]] ?? { [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "sleeper", [HAS.SLEEPER]: "sleeper", [HAS.MINER]: "gallery" }[k.has[i]] ?? null);
 /** Each find's one rule, in one breath. */
 const TELLS = {
-  geode: "Three ore in one swing. It rings", loose: "Falls once nothing is under it", water: "Runs straight down, through earth. Beside it nobody hears a swing",
-  keg: "Blows open all that lies two blocks round it", sleeper: "Three noises near him, and he goes ahead into her next fight", gallery: "One of the King's. Break in, and he runs ahead with his ore",
-  rail: "The cart runs to the end of its rail, through the rock", anvil: "A level for nothing", chest: "Something she keeps", lamp: "Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Nobody hears her next ${Q.NUM.muffled} swings`,
+  geode: "Three ore at once, and it rings", loose: "Falls once nothing is under it", water: "Runs down through earth. Beside it nobody hears a swing",
+  keg: "Blows open two blocks round it", sleeper: "Three noises near him, and he is in her next fight", gallery: "The King's man. Break in, and he is in her next fight, with his ore",
+  rail: "Runs to its rail's end, through rock", anvil: "A level for nothing", chest: "Something she keeps", lamp: "Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Nobody hears her next ${Q.NUM.muffled} swings`,
 };
 const ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", bunk: "A bed, and an anvil", stall: `${Q.NUM.price} coins buy a level`, ask: "Could be anything but a fight" };
 /** Beside the block she points at, where it hides neither her nor the way. */
@@ -546,8 +560,8 @@ function place(tip, w) {
   const b = tip.getBoundingClientRect(), on = (x, y) => v.on(x, y).map((n) => n / v.dpr), box = (i) => { const [x, y] = on(i % W, Math.floor(i / W)), [x1, y1] = on((i % W) + 1, Math.floor(i / W) + 1); return [x, y, x1, y1]; };
   const [x, y, x1, y1] = box(w.at), mx = (x + x1) / 2 - b.width / 2, my = (y + y1) / 2 - b.height / 2, off = pointer.touch ? 40 : 9;
   const c = x1 - x, spots = [[mx, y - b.height - off], [x1 + off, my], [x - b.width - off, my], [mx, y1 + 9], ...[1, 2, 3].flatMap((n) => [[x1 + off + n * c, my], [x - b.width - off - n * c, my], [mx, y - b.height - off - n * c]])], her = Math.round(v.her.y) * W + Math.round(v.her.x);
-  const hides = ([a, c], i) => { const [p, q, r, t] = box(i); return a < r && a + b.width > p && c < t && c + b.height > q; }, moves = v.way.changes.map((o) => o.at);
-  const cost = (o, n) => (o[0] < 6 || o[0] + b.width > innerWidth - 6 || o[1] < 6 || o[1] + b.height > innerHeight - 6 ? 20 : 0) + (hides(o, her) ? 9 : 0) + w.blocks.filter((i) => hides(o, i)).length * 2 + moves.filter((i) => hides(o, i)).length + (pointer.touch && n > 0 ? 3 : 0) + n * 0.1;
+  const hides = ([a, c], i) => { const [p, q, r, t] = box(i); return a < r && a + b.width > p && c < t && c + b.height > q; }, moves = v.way?.changes.map((o) => o.at) ?? [];
+  const cost = (o, n) => (o[0] < 6 || o[0] + b.width > innerWidth - 6 || o[1] < 6 || o[1] + b.height > innerHeight - 6 ? 20 : 0) + (hides(o, her) ? 9 : 0) + w.blocks.filter((i) => hides(o, i)).length * 2 + [...moves, ...(s.rooms.find((r) => r.cells.includes(w.at))?.cells ?? [])].filter((i) => hides(o, i)).length + (pointer.touch && n > 0 ? 3 : 0) + n * 0.1;
   const [a, d] = spots.map((o, n) => [o, cost(o, n)]).sort((p, q) => p[1] - q[1])[0][0];
   tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, a)))}px, ${Math.round(Math.max(6, Math.min(innerHeight - b.height - 6, d)))}px)`;
 }
@@ -557,6 +571,7 @@ hill.addEventListener("pointermove", (e) => {
   const was = pointer && v.cellAt(pointer.x, pointer.y);
   pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
   const now = v.cellAt(pointer.x, pointer.y);
+  if (watching !== null) return;
   if (digging) { if (held && now !== was && todo.length === 0) { const w = wayTo(now); if (w !== null) todo = w.blocks; } return; }
   if (now !== was || preview === null) {
     look();
@@ -579,8 +594,9 @@ hill.addEventListener("pointerdown", (e) => {
 });
 const refuse = () => { sound("no"); const i = v.cellAt(pointer.x, pointer.y); v.crumbs(i, [A.I.slate], 2, 0.5); };
 hill.addEventListener("pointerup", (e) => {
+  const began = held;
   held = false;
-  if (e.pointerType !== "touch" || digging || over || watching !== null) return;
+  if (!began || e.pointerType !== "touch" || digging || over || watching !== null) return;
   // A finger digs as it lets go; off the rock it does nothing.
   const w = preview;
   pointer.off = true;
@@ -595,10 +611,10 @@ document.addEventListener("contextmenu", (e) => e.preventDefault());
 let told = null;
 document.addEventListener("pointerover", (ev) => {
   const e = ev.target.closest?.("[data-says]") ?? null, tip = el("tip");
-  if (e === told) return;
+  if (e === told && tip.style.display !== "none") return;
   if (told !== null) tip.style.display = "none";
   told = e;
-  if (e === null) return;
+  if (e === null || e.dataset.says === "") return;
   const r = e.getBoundingClientRect();
   tip.innerHTML = `<small>${e.dataset.says}</small>`;
   tip.style.display = "flex";
@@ -672,11 +688,13 @@ const teach = {
     { says: "He hears each swing. When his sleep is gone, he gets up", mark: () => ["den"], done: (ev) => ev.some((e) => e.e === "hears") },
     { says: "Dig down to a room and break in", mark: () => { const { cost } = Q.reach(Q.known(s)), far = (r) => Math.min(...r.cells.map((i) => cost[i])); return s.rooms.filter((x) => x.band === 0 && !x.open).sort((a, b) => far(a) - far(b))[0]?.cells ?? []; }, done: (ev) => ev.some((e) => e.e === "room") },
   ],
+  since: 0,
   start() { this.at = kept.taught || params.has("taught") ? this.steps.length : 0; this.show(); },
   show() {
     const o = this.steps[this.at], e = el("teach");
     if (o === undefined) { e.style.display = "none"; v.mark = null; el("den").classList.remove("mark"); if (!kept.taught) { kept.taught = true; keep(); } return; }
     const mark = o.mark();
+    if (e.style.display !== "flex" || e.firstElementChild.textContent !== o.says) this.since = performance.now();
     e.style.display = "flex";
     e.firstElementChild.textContent = o.says;
     v.mark = mark.filter((i) => i !== "den");
@@ -685,8 +703,8 @@ const teach = {
   did(ev) {
     const o = this.steps[this.at];
     if (o === undefined) return;
-    // More than one of them may be done by the same swing, but each is read before the next one stands there.
-    if (o.done(ev)) this.at++;
+    // Two are only there to be read or seen, and a pull through the rock would do them in passing: they stand for a while.
+    if (o.done(ev) && (this.at === 0 || performance.now() - this.since > 2400)) this.at++;
     this.show();
   },
 };
@@ -719,7 +737,6 @@ corner();
 mute(kept.muted);
 fit();
 begin(Number(params.get("seed")) || (kept.hills === 0 ? 1 : 1 + Math.floor(Math.random() * 1e6)), params.has("act") ? { act: Number(params.get("act")) } : {});
-el("undo").disabled = true;
 document.fonts?.ready.then(() => fit());
 requestAnimationFrame(frame);
 // For whoever looks at it from outside: the state, and a way to press by block.

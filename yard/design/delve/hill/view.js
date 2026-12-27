@@ -68,7 +68,7 @@ export function makeView(canvas) {
 
   function paintRoom(r) {
     const n = v.s.rooms.indexOf(r), x = r.x * S, y = r.y * S, w = 3 * S, h = 2 * S, open = r.open;
-    const c = new A.Raster(w, h), ink = A.inkOf(v.place, "slate", r.band);
+    const c = new A.Raster(w, h), ink = A.backOf(v.place, r.band);
     c.box(-S, -S, A.DEEP, w + 2 * S, h + 2 * S, 3, ink, "rock", open ? -3 : -8, n);
     c.box(-S, 0, 0, S, h, A.DEEP, ink, "bed", 0, n);
     c.box(-S, -S, 0, w + 2 * S, S + 1, A.DEEP, A.inkOf(v.place, "stone", r.band), "rock", open ? 0 : -6, n);
@@ -127,7 +127,9 @@ export function makeView(canvas) {
     canvas.width = v.w; canvas.height = v.h;
     canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
     const wide = (w - side.left - side.right) * dpr;
+    // Whole cells of the picture on whole points of the screen, unless that would make a block too small for a finger.
     v.k = Math.max(1, Math.floor(wide / W / 12) * 12 / S);
+    if (v.k * S < 40 * dpr) v.k = Math.floor(wide / W) / S;
     v.left = Math.round(side.left * dpr + (wide - W * S * v.k) / 2);
     v.wholeK = Math.min(v.k, v.h / ((H + 0.6) * S));
   };
@@ -137,7 +139,20 @@ export function makeView(canvas) {
   /** Where a place of the hill, in blocks, is on the canvas. */
   v.on = (x, y) => [left() + x * S * k(), top() + y * S * k()];
   v.cellAt = (px, py) => { const x = Math.floor((px * v.dpr - left()) / (S * k())), y = Math.floor((py * v.dpr - top()) / (S * k())); return x < 0 || x >= W || y < 0 || y >= H ? null : y * W + x; };
-  v.follow = (y, now = false) => { const rows = v.h / (S * v.k); v.camGoal = clamp(y + 0.5, rows * 0.42 - 0.9, H + 0.15 - rows * 0.58); if (now) v.cam = v.camGoal; };
+  /**
+   * The hill stands still while she digs in a layer, so what is about to be pressed stays where it is. It moves when she is
+   * through a room, to the layer under it: the room at the top of the page, the next shelf at its foot.
+   */
+  v.follow = (y, now = false) => {
+    const layer = y < Q.shelfAt(0) ? 0 : 1 + Math.floor((y - Q.shelfAt(0)) / (Q.ROWS + Q.SHELF));
+    const rows = v.h / (S * v.k), first = v.camGoal - rows * 0.42;
+    // Unless somebody has turned the hill until she is out of sight.
+    if (layer === v.layer && !now && y >= first - 0.5 && y < first + rows - 0.5) return;
+    v.layer = layer;
+    const above = layer === 0 ? -0.9 : Q.shelfAt(layer - 1) - Math.max(0.1, Math.min(0.6, (rows - 9) / 2));
+    v.camGoal = Math.min(above, H + 0.15 - rows) + rows * 0.42;
+    if (now) v.cam = v.camGoal;
+  };
 
   function put(p, x, y, scale = k(), flip = false) {
     const [a, b] = v.on(x, y);
@@ -173,11 +188,11 @@ export function makeView(canvas) {
   v.frame = (now, dt) => {
     v.time = now;
     const u = v.still ? 1 : 1 - Math.exp(-dt / 130), quick = v.still ? 1 : 1 - Math.exp(-dt / 90);
-    v.cam = lerp(v.cam, v.camGoal, u);
+    v.cam = lerp(v.cam, v.camGoal, v.still ? 1 : 1 - Math.exp(-dt / 240));
     v.whole = Math.abs(v.whole - v.wholeGoal) < 0.002 ? v.wholeGoal : lerp(v.whole, v.wholeGoal, u);
     v.shake *= Math.exp(-dt / 90);
     for (let i = 0; i < v.lum.length; i++) v.lum[i] = lerp(v.lum[i], v.goal[i], quick);
-    g.imageSmoothingEnabled = v.whole > 0.02;
+    g.imageSmoothingEnabled = v.whole > 0.02 || v.k % 0.5 !== 0;
     const K = k();
     g.save();
     if (v.shake > 0.3) g.translate(Math.round((Math.random() - 0.5) * v.shake * v.dpr), Math.round((Math.random() - 0.5) * v.shake * v.dpr));
@@ -493,6 +508,8 @@ export function makeView(canvas) {
       const o = v.way?.fight?.room === v.s.rooms.indexOf(r) ? v.way.fight : Q.sign(v.state ?? v.s, r), [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
       if (b < -60 || b > v.h + 60) continue;
       const parts = r.kind === "fight" || r.kind === "hard" ? [["heart", `−${o.cost}`], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${o.heals}`]] : r.kind === "stall" ? [["pick", o.levels > 0 ? `+${o.levels}` : ""], ["coin", `${Q.NUM.price}`]] : [["", "?"]];
+      // In the whole hill on a phone there is only room for what it takes.
+      if (small && 3 * S * K < 90 * u) parts.length = 1;
       const px = Math.round((r.kind === "ask" ? 26 : 19) * u);
       g.font = `900 ${px}px "Delve Names", sans-serif`; g.textBaseline = "middle"; g.textAlign = "left";
       const wide = parts.map(([pic, text]) => (pic ? 17 * u : 0) + g.measureText(text).width + (pic && text ? 3 * u : 0)), all = wide.reduce((n, w) => n + w, 0) + (parts.length - 1) * 9 * u, x0 = Math.round(a - all / 2 - 7 * u), y0 = Math.round(b - 14 * u);
