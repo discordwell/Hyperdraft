@@ -7,6 +7,7 @@ import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Rules } from "../../../packages/run/src/index.ts";
@@ -16,10 +17,12 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { GOES, SHUT, SLOT_NAMES, WAY, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
+import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
 import { Board, Place } from "./figure/index.tsx";
@@ -129,7 +132,7 @@ export function Page(props: Props & Before & { readonly region: string; readonly
       {props.title !== undefined && (
         <div style={{ position: "absolute", left: (w - wide) / 2, top: under - high }}>
           <Board words={props.title} w={wide} h={high} posts={out} over={out ? (h - under) * 0.7 : b.over}>
-            {props.says !== undefined && <p data-words="story" style={{ margin: 0, fontSize: phone ? 17 : 20, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.says}</p>}
+            {props.says !== undefined && <p data-words="story" style={{ margin: 0, display: "flex", alignItems: "center", justifyContent: "center", height: phone ? 22 : 26, fontSize: phone ? 17 : 20, lineHeight: 1, whiteSpace: "nowrap" }}>{props.says}</p>}
           </Board>
         </div>
       )}
@@ -154,12 +157,16 @@ export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over
 /** A button that is only what it holds: a card, a picture. */
 const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };
 
-const CARD = { w: 210, h: 292 } as const;
+/** On a phone they are laid out about as small as they are seen, and so their words are not shrunk with them. `few`: three beside a list. */
+const CARD = { desk: { w: 210, h: 292 }, phone: { w: 156, h: 213 }, few: { w: 180, h: 246 } } as const;
+/** What the marked words of a card mean, a line for each: said as one points at the card, and not at the word alone (a player by hand, 2026-12-27). */
+const meaning = (text: string): string => terms.terms.filter((t) => (t.forms ?? []).some((form) => new RegExp(`\\b(?:${form})\\b`).test(text))).map((t) => `${t.name}: ${t.short}`).join("\n");
 /** `short`: he can't pay for it, and it says so when it is pressed. */
 export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string; readonly short?: boolean }) {
+  const face = faceOf(props.id, props.level, props.uid, useAdds()), tip = useTip({ title: titleOf(face), line: meaning(face.text) || face.text }, { page: `c:${props.id}` }), size = CARD[useForm() !== "phone" ? "desk" : props.zone === "reward" ? "few" : "phone"];
   return (
-    <ActionButton actionKey={props.at} {...(props.short === true ? { reason: SHUT["pay"], short: "Too dear" } : {})} style={{ ...BARE, ...(props.short === true ? { filter: "brightness(.55) saturate(.6)" } : {}) }}>
-      <Card face={faceOf(props.id, props.level, props.uid, useAdds())} {...CARD} zone={props.zone} tips pick kindWord={false} />
+    <ActionButton actionKey={props.at} tip={tip} {...(props.short === true ? { reason: SHUT["pay"], short: "Too dear" } : {})} style={{ ...BARE, ...(props.short === true ? { filter: "brightness(.55) saturate(.6)" } : {}) }}>
+      <Card face={face} {...size} zone={props.zone} tips pick kindWord={false} />
     </ActionButton>
   );
 }

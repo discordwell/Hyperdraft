@@ -266,9 +266,10 @@ export function Ground({ ground, cell, w, h }: { readonly ground: GroundFacts; r
   return <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}><Painted paint={draw} style={{ width: ground.wide * cell, height: ground.high * cell }} /></div>;
 }
 /** The window of the night bus and he behind it, and she at the wheel. */
-const BUS = { windows: [14, -88, -190], w: 92, h: 74, y: 36 } as const;
+/** `on`: so far on is the bus that the third window behind his is in the picture too (a player by hand, 2026-12-27: three came along, and two were in it). */
+const BUS = { windows: [14, -88, -190], w: 92, h: 74, y: 36, on: 90 } as const;
 export const BusWindow = ({ him, along, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; /** Whoever comes along: they sit behind him, asleep. */ readonly along: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says="The night bus" paint={(canvas, t, w, h) => {
+  <Frame {...box} part={{ ...box.part, x0: -2 * BUS.on }} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says="The night bus" paint={(canvas, t, w, h) => {
     drawScene(canvas, "bus", { ...worn(him), t, w, h });
     const to = canvas.getContext("2d")!, x = Math.round((w - SCENE_SIZE.w) / 2), y = Math.round((h - SCENE_SIZE.h) / 2) + BUS.y + (t % 5.3 < 0.17 ? 1 : 0);
     along.slice(0, BUS.windows.length).forEach((who, i) => {

@@ -336,11 +336,12 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
   const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
   const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
   if (at.act === 1) {
-    street(p, at);
-    // A hammock in a yard where nobody minds.
+    street(p, { ...at, clear: true });
+    // A hammock in a yard where nobody minds. What the town has on its lawn stands beside the trees, not behind one.
+    THING[at.city]?.(p, 352, FOOT + 24);
     p.rect(ALL.x0, 158, W, 300, G.grass);
     for (let x: number = ALL.x0; x < ALL.x1; x += 2) p.rect(x, 158 - lot(x, 1) * 6, 1, 8, G.long);
-    for (const x of [92, 292]) (p.box(x, 40, 9, 134, G.wood2, G.line), p.rect(x + 1, 40, 3, 134, G.wood), crown(p, x + 4, 32));
+    for (const x of [92, 292]) (p.box(x, 74, 9, 100, G.wood2, G.line), p.rect(x + 1, 75, 3, 98, G.wood), crown(p, x + 4, 72));
     lies(194, 160);
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));

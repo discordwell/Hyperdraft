@@ -24,6 +24,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F39. Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).
 - F17. Chairs page: the tag says CHANGES PLACES when chair 1 goes to chair 3 and all three move up.
 
+- F61. Ten in the row: whenever an Intern goes home for somebody who signs during the turn, another one further right is skipped. No number over them, and END TURN counts 3 h less for each (29 in place of 32; two gone home, two skipped). Seen three times on day 2 and 3 of act 1's last fight; the hours that then come are the lower number.
+- F62. Ten in the row: Job Offer is struck through, "There is nobody it would do anything for now", though four upstairs have 9 to 29 h free and it hands over 40. A card of hours that fills somebody sends an Intern home; Job Offer does not, and does not say that the row is full. (With F2, F35.)
+- F63. Doug, told to sit in the last days of one fight, begins the next one sitting, without a number over him and without a word. Each fight begins with him on his feet.
+- F64. Three sums for one turn: the numbers over the row make 33, END TURN says +38, and the note of the Note Taker upstairs says "your turn hands over 37 hours in place of 33". So taking them in looks like a loss against the button. (With F19.)
 - F48. Interns who sat down in the night are gone in the morning without a word.
 - F35. Ten in the row, OVERTIME: two more sign and are simply gone. They don't walk over, nobody makes room, and no word says that the row is full, though the green "signs" looked the same as always.
 - F30. The Philanthropist takes somebody back in the same half second in which they signed: no flight and no word. The tag "taken back" says nothing when pointed at (by whom, when, how to hinder it), and two others on the same step have none.
@@ -32,6 +36,14 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 ## The fight: wince
 
 - F52. The won fight has no last picture: the boss stays standing upstairs with FULL over him, nobody sits down, "2 hours of work in the last turn. It is quiet.", and two seconds later the page is another. He is said to work for him now, and one never sees it. It is what the whole fight was for: he comes down and sits, and then the words.
+- F65. The boss comes down without a word: half a second after END TURN they stand there among the numbers of the day, TAKATAKATAK across them and their sign. And Bryce, to whom the whole first act leads, says nothing, neither as he comes down nor as he signs; "You're welcome? I think?" hung there from the first card of day 1 to the end of day 6. (With F42.)
+- F66. Whoever signs glides down already sitting, a man seated in the air before the upper floor, in a third of a second, while the hours of the next one fly.
+- F67. From seven in the row on Doug has no sign: from one card to the next it is out of his hands, though it is his whole trade.
+- F68. STILL UPSTAIRS: the tag with the 2 lies over the head of whoever comes next and "next" over their feet. They are the one worth seeing.
+- F69. Nine in the row: the ghost of whoever signs next sits in the lap of the last one, "+3 H" over their "+3" letter.
+- F70. Phone: a finger held on a card shows its words three times, the card grown, over it a note with the same lines that covers half of it, and in the note the better card. Together they cover the room.
+- F71. Phone: the slip "Tap where it goes." lies on the feet and cans of the two in the middle.
+- F72. The Thought Leader has his cans as a "5" beside one can, the two beside him five little ones.
 - F5 and F16 again, desk, the very first day of act 1: with one in the row OVERTIME reads "1 OF YOURS SLEEPS A DA" and runs out of the window at the right, its red −7 hangs out of the button at the left, and Doug's bubble lies on the hair of the first one who signs. (39fa4497e7e)
 - F53. Pointing at the first one upstairs opens the note right on Doug's head, his sign and "+2 H", though it speaks of what Doug's row will do. `data-tip-clear="others"` on him and on whoever sits keeps every note but their own off them.
 - F54. Phone: the note of a person has the kind in its headline, "MORNING PERSON (WHITE COLLAR)": four lines beside WIKI and the cross, 240 px of 390 high, over the number of the list in the bar. The kind belongs in the line under it.
@@ -72,6 +84,12 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F58. How many emails there are is seen only while the night runs, at the edge over the shrug, under a letter that flies onto it. By the time one may look it is gone, the note says only "the more there are", and nothing says whether they are still there in the morning.
 - F59. "Whoever has no can left sleeps the next day": the Intern slept, Doug had drunk all of his too and stood there awake. No word says that Doug is another matter.
 - F60. A boss still upstairs ("Boss, last"): his note says "The boss here. Fill this week and you have won", and not when he comes down, and after whom.
+- F73. "+14 H" over the Thought Leader, and Mine Too on him hands over 12, twice: the 14 counts whoever will have signed when his turn comes. True for END TURN and not for a card that says "works now"; while the card is held over him his number should be the card's.
+- F74. Healthy Competition, Doug > Intern > Lawyer: when Doug works the Intern works, and that second work does not set the Lawyer off, though "works whenever that one works" had promised it.
+- F75. Two piles of emails, his and theirs, and one is shown: the Senior Partner hands out 1 more for each, the only count on the page says 3, his heart says −6. (With F58.)
+- F76. The Intern whom the Run Club Captain brings along has 8 h free, every other one 14, and neither note says so.
+- F77. "goes home" stands over an Intern, and holding a finger on them tells of 3 hours and 5 cans, not why they go nor for whom.
+- F78. The Brand Coach lifts whoever is on the lowest step every day: the "+1" over her and the change on another man are tied together by nothing that moves.
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
 - F49. The Twelve Founders' note has three numbers for one thing ("Hands you 5 hours", "28 hours in place of 17"), and "Fill this week and you have won" stands beside "All of them have to be full on the same day".
 - F50. The Twelve Founders were over on their first day: two of 1,100 hours at 5 patience each, 66 of 70 left (Regular, with hints). The first office of act 4 was far harder than the end of the game.
@@ -95,6 +113,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P13. ~~UNDO changed its place from page to page: after a card NOBODY lay where it had been, and sent both people away.~~ mended, it is in one corner on every page between two fights
 - P14. ~~The town's own sign stood behind the third card on a phone; the pitch in the elevator was cut in two by the edge of the picture; what was won lay over his clothes in the bar.~~ mended
 
+- P17. ~~The bus showed two of the three who come along, and nothing said that the next morning is another day.~~ mended, all three have a window; THE NIGHT BUS TO TUESDAY, and the day stands under the city on a phone too
+- P18. ~~The town's sign stood behind a tree and the rope of the hammock, and on a phone the trees were two posts.~~ mended
+- P19. ~~Phone: the words of the cards on sale were 9.6 px.~~ mended, 11.4 and more there and on the page after a fight
+- P20. ~~Pointing at a card on sale said its name again.~~ mended, it says what its marked words mean
+- P21. ~~Chairs: Bryce's tag said only "2"; the names under the chairs had the kerb running through them; on a phone THE ... GOES HOME covered what the row above does.~~ mended
 - P15. ~~The big board of the CLOSING-DOWN SALE had an empty lower half.~~ mended, it has a line of its own in each act
 - P16. ~~The two trees that hold the hammock were grey ovals on posts.~~ mended
 
@@ -106,3 +129,12 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P6. ~~The last page did not say that the run is won, nor what it came to, and its "54 more" left out people of the ten kinds it names.~~ mended
 - P7. ~~THE TWELVE FOUNDERS WORKS FOR YOU NOW.~~ mended
 - P8. ~~Phone: what was won or lost lay over the name of the city; the words of a card one may choose in an elevator were cut off.~~ mended
+
+## Great turns, and what they had cost
+
+No number of the balance is changed from these: how a great turn is earned will be measured the same way for every game. What was seen is written down here, and every trick that wins by itself.
+
+- Regular, desk, act 1's boss: OVERTIME +515 on day 6, where END TURN gave 109. It cost four days of cans saved, Conference Call+ on the Run Club Captain (four Interns walk in) and 19 of 64 patience. Earned.
+- Hard, phone, act 1's boss: a night of 734 hours on day 4, 45 of 45 patience left. Healthy Competition (the Thought Leader outdoes Doug), one Promotion on him, Doug's free work in the Track Pants: 48, 68, 80 hours a turn from day 2 on. Two cards and a piece of clothing, and the fight was over before it began.
+- Hard, phone, act 2's first fight, the same three things: 387 hours on day 3, nothing lost. **Perhaps a trick that wins by itself: one who outdoes Doug, a step for them, and saved cans.**
+- Regular, act 3 (F21): the Biohacker, the Chief Efficiency Officer and the Team Lead in the row, 1,276 hours on day 1.
