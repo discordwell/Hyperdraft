@@ -10,6 +10,7 @@ import { inked, newBody } from './dress.ts';
 import { shows } from './drift.tsx';
 import { piecesOf } from './field.tsx';
 import { EMPTY, holds, PLAIN } from './holds.ts';
+import { EVENT_SHOTS } from './event-shots.ts';
 import { homeAt } from './home.ts';
 import { at, FIRST_CHART, herself, type Need, needsFirst, ofKind, one, some } from './needs.ts';
 import { partIn } from './parts.ts';
@@ -55,6 +56,8 @@ export function needsAt(obs: Observation): readonly Need[] {
 
 /** What waits at a stop of the chart, as far as the page tells of it. */
 function waits(obs: Observation, stop: Observation['chart']['stops'][number]): readonly string[] {
+  // Whoever came back is met there before all else, and the chart says who it is.
+  if (stop.returns !== null && stop.returns in EVENT_SHOTS) return person(stop.returns);
   switch (stop.kind) {
     case 'fight': case 'hard': case 'boss': return at(one(stop.foes.flatMap((f) => ofKind(f.id))));
     case 'port': return station(obs.act, stop.id, stop.told?.of === 'port' ? (stop.told.deals as readonly Goods[]) : [{ goods: { kind: 'blood' } }]).map((q) => q.src);
