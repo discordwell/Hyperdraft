@@ -3,6 +3,7 @@
 
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
+import { freshest } from "./fresh.ts";
 import { comesTo, foesIn, rulesOf, standsIn } from "./reckon.ts";
 import { isOpen } from "./returns.ts";
 import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
@@ -100,7 +101,7 @@ const next = (book: Book, s: RunState): string[] => mayCome(book, strangers(book
 /** So many this run has not met; fewer, or nobody, once it has met the others. */
 export const somebodies = (book: Book, s: RunState, n: number): string[] => Array.from({ length: n }, () => somebody(book, s)).filter((id) => id !== null);
 /** Somebody this run has not met, or null when there is nobody left who may come. */
-export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), next(book, s));
+export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), freshest(next(book, s), s.before?.people));
 /**
  * Who asks to come aboard once such a group is beaten; null: nobody. Whoever is locked up in one of its ships, unless this run has met
  * them already, aboard or left behind. A prison ship always holds something: without such a name it is a stranger, whom the dice choose
@@ -117,7 +118,7 @@ export function prisoner(book: Book, s: RunState, rank: Rank, group: string): Pr
  * always, so that one can be taken every time. (Asked for so, 2026-12-23.)
  */
 export function layLifeboat(book: Book, s: RunState): string[] {
-  const d = die(s.dice, "people"), one = meet(s, d, strangers(book, s).filter((id) => costless(book, id)));
+  const d = die(s.dice, "people"), one = meet(s, d, freshest(strangers(book, s).filter((id) => costless(book, id)), s.before?.people));
   const others = Array.from({ length: book.numbers.lifeboat - (one === null ? 0 : 1) }, () => somebody(book, s));
   return some(d, [one, ...others].filter((id) => id !== null), book.numbers.lifeboat);
 }
@@ -128,6 +129,7 @@ const bringsBack = (book: Book, id: string): boolean => book.signals[id]?.choice
 /**
  * A signal this run has not shown, of those for the act she is in; null when none is left. As long as somebody is to come back for a
  * choice of this act, none is drawn that brings another back: sooner one of another act that is whole in itself (asked for so, 2026-12-24).
+ * Of those that may come, one that no run before this had, or the one that was the longest ago (`fresh.ts`).
  */
 export function anySignal(book: Book, s: RunState): string | null {
   const fresh = Object.entries(book.signals).filter(([, x]) => x.after === undefined && x.inside === undefined && comesTo(book, s, x)).map(([id]) => id).filter((id) => !s.shown.signals.includes(id));
@@ -135,7 +137,7 @@ export function anySignal(book: Book, s: RunState): string | null {
   const whole = (ids: readonly string[]): string[] => ids.filter((id) => !bringsBack(book, id));
   const pools = isOpen(s) ? [whole(here), whole(fresh), here] : [here];
   const pool = pools.find((ids) => ids.length > 0);
-  return pool === undefined ? null : pick(die(s.dice, "signals"), pool);
+  return pool === undefined ? null : pick(die(s.dice, "signals"), freshest(pool, s.before?.events));
 }
 
 /** A wreck that nothing was broken of: it shows every part that such a ship may carry. */

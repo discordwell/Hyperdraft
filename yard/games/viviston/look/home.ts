@@ -4,31 +4,30 @@ import type { Observation } from '../rules/observe.ts';
 import { type Shot, atHome } from './people.ts';
 import type { Sized } from './row.ts';
 import { CARDS } from './scenes.ts';
+import { freshest } from '../rules/fresh.ts';
 import { ownKey } from '../client/keys.ts';
 
-/** The cards, as if they were somebody. */
-export const TABLE = 'cards';
-export type Seen = { readonly people: readonly string[]; /** It is late in the run. */ readonly late: boolean; /** What the run has dealt for this stop. */ readonly deals: string; /** Who it was at the stop before. */ readonly before: string | null };
 const cast = (of: string): number => { let n = 0x811c9dc5; for (let i = 0; i < of.length; i++) n = Math.imul(n ^ of.charCodeAt(i), 0x01000193); n ^= n >>> 15; return (Math.imul(n, 0x2c1b3c6d) >>> 0) / 2 ** 32; };
-/** Who is seen: the cards when it is late and one of those who play is aboard, else one of them all as the run has it. Never the same twice running while there is another. */
-function whoIsHome({ people, late, deals, before }: Seen): string | null {
-  const table = late && people.some((id) => (CARDS.who as readonly string[]).includes(id)), all = people.filter((id) => atHome(id) !== null), others = all.filter((id) => id !== before);
-  if (table && (before !== TABLE || others.length === 0)) return TABLE; const from = others.length > 0 ? others : all; return from[Math.floor(cast(deals) * from.length)] ?? null;
+/** Every picture that may be seen now: those of whoever is aboard, and the cards, when it is late and one of those who play is there. */
+function mayBe(people: readonly string[], late: boolean): readonly Shot[] {
+  const own = people.flatMap((id) => atHome(id));
+  return late && people.some((id) => (CARDS.who as readonly string[]).includes(id)) ? [...own, CARDS.shot] : own;
 }
-export const shotAtHome = (who: string | null): Shot | null => (who === null ? null : who === TABLE ? CARDS.shot : atHome(who));
 
 /** The third act, and the second half of the one before it: of its way, not of its stops. */
 const isLate = ({ act, chart }: Observation): boolean => act >= 3 || (act === 2 && (chart.stops.find((s) => s.id === chart.at)?.x ?? 0) >= 0.5);
 const KEY = ownKey('home');
-type Kept = { readonly at: string; readonly who: string | null; readonly before: string | null };
-const kept = (): Kept | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Kept | null; } catch { return null; } };
-/** At this stop, whenever its page is opened. What the stop before had is kept in this browser; where it is not, only the same one may come twice. */
+/** The stop where the last one was seen, and every picture that this browser has shown, in all runs, the newest last (the owner, 2026-12-27: "I've seen the poker scene and the shower scene a lot"). A build before that day kept only the last one, by who it was of. */
+type Kept = { readonly at: string; readonly seen: readonly string[] };
+const kept = (): Kept => { try { const was = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Kept> | null; return { at: was?.seen === undefined ? '' : (was.at ?? ''), seen: was?.seen ?? [] }; } catch { return { at: '', seen: [] }; } };
+/** At this stop, whenever its page is opened: one that was never seen, or the one that was the longest ago. Where the browser keeps nothing the dice alone choose. */
 export function homeAt(obs: Observation): Shot | null {
   // The chart is dealt by the run's own dice, and no other run has a stop there.
-  const { act, chart } = obs, stop = chart.stops.find((s) => s.id === chart.at), at = `${act} ${chart.at} ${stop?.x} ${stop?.y}`, was = kept(), before = was === null ? null : was.at === at ? was.before : was.who;
-  const who = whoIsHome({ people: obs.people.map((p) => p.id), late: isLate(obs), deals: at, before });
-  if (was?.at !== at || was.who !== who) try { localStorage.setItem(KEY, JSON.stringify({ at, who, before } satisfies Kept)); } catch { /* It may be the same one again. */ }
-  return shotAtHome(who);
+  const { act, chart } = obs, stop = chart.stops.find((s) => s.id === chart.at), at = `${act} ${chart.at} ${stop?.x} ${stop?.y}`, was = kept(), all = mayBe(obs.people.map((p) => p.id), isLate(obs));
+  const here = was.at === at ? all.find((x) => x.file === was.seen.at(-1)) : undefined; if (here !== undefined) return here;
+  const from = freshest(all, was.seen, (x) => x.file), one = from[Math.floor(cast(at) * from.length)] ?? null;
+  if (one !== null) try { localStorage.setItem(KEY, JSON.stringify({ at, seen: [...was.seen.filter((file) => file !== one.file), one.file] } satisfies Kept)); } catch { /* It may be the same one again. */ }
+  return one;
 }
 
 /** So wide is what is left for her and her hands, at the least, and so wide it has to be for them to be as large as on a page of their own. */

@@ -106,7 +106,7 @@ function Comes({ who, box, scene: { x, y, k }, rest, foot, phone, first }: { rea
     if ('aboard' in who) { const s = Math.min((k * who.to) / sw, foot / sh); return [0, (foot - s * sh) * (shot.over.includes('below') ? 1 : 0.5), s * sw, s * sh]; }
     // At the right all of it is seen, however narrow the page is.
     if ('from' in who) { const w = k * (LAID[phone ? 'phone' : 'desk'].w - who.from), h = (w * sh) / sw; return [x + k * who.from, foot - h, w, h]; }
-    if (who.over === true) return [0, 0, k * who.to, (k * who.to * sh) / sw];
+    if (who.over === true || who.whole === true) return [0, 0, k * who.to, (k * who.to * sh) / sw];
     // At the left it is as high as the page: in a narrow one it goes out over the edge, and never ends below the bar or before the foot.
     const w = Math.max(k * who.to, (foot * sw) / sh); return [k * who.to - w, 0, w, foot];
   };

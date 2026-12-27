@@ -44,6 +44,9 @@ export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   wantsOff: lies("passenger"), before: lies("start", { does: "drifts", calls: false }), beforeCrew: { happens: { is: "container", does: "falls open" }, calls: false }, beforeCargo: { happens: { is: "container", does: "falls open" }, calls: false },
   trial: lies("court1"), trialWon: lies("court1"), trialLost: lies("court1"), shadow: { happens: { is: "mirrors", on: "craft" }, calls: false }, sunk: lies("court2", { calls: false }), stuck: lies("picket"),
   bait: { happens: { is: "container", does: "knocks" }, calls: false }, baitOne: { happens: { is: "container", does: "falls open" }, calls: false }, baitTwo: { happens: { is: "container", does: "falls open" }, calls: false }, baitAll: { happens: { is: "container", does: "falls open" }, calls: false }, baitBlast: { happens: { is: "hands", does: "stops short", with: "missile" }, calls: false },
+  // One painting each: what comes is heard, and nothing is drawn of it.
+  ...Object.fromEntries((["nadiaWrites", "ferdieOwes", "inesWeds", "casperStuck", "mirelaHeld"] as const).map((id) => [id, { happens: { is: "hands", does: "takes", with: "letter" }, calls: false }])) as Record<"nadiaWrites" | "ferdieOwes" | "inesWeds" | "casperStuck" | "mirelaHeld", Told>,
+  nadiaBack: lies("court2"), ferdieSold: lies("passenger"), inesKin: lies("picket"), casperHelps: lies("passenger"), mirelaOut: lies("passenger"),
   onYourBack: { happens: { is: "hands", does: "disagree" }, calls: false }, claireAsked: lies("court1"),
   sister: comes("maud"), maudBack: comes("maud"), wilfBack: comes("wilf"), usherAgain: comes("usher"), usherLast: comes("usher"),
 };

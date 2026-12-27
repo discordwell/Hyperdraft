@@ -2,6 +2,7 @@
 
 import type { Dice } from "./dice.ts";
 import type { Habit, Since } from "./fight-door.ts";
+import type { Had } from "./fresh.ts";
 
 // ---------------------------------------------------------------------------
 // Verbs in use: the one language of cards, people, arms, things and signals.
@@ -177,7 +178,7 @@ export type Signal<U extends Use = Use> = {
   readonly needs?: Needs;
   /** Not before this day of the run. */
   readonly day?: number;
-  /** Or because somebody went home, the first time anybody does. */
+  /** Or because somebody went home, the first time anybody does: one of those that have this (`leaver`, rules/returns.ts). */
   readonly orHome?: true;
   readonly choices: readonly Choice<U>[];
 } & ({ readonly after?: undefined; readonly back?: undefined } | {
@@ -383,6 +384,10 @@ export type RunState = {
   /** The other way of setting out that it was begun with (content/starts.ts); none: the usual one. */
   readonly start?: string;
   readonly dice: Dice;
+  /** What the runs before it had, as its profile said when it began. None: an older build began it, and its dice choose alone. */
+  readonly before?: Had;
+  /** Who writes once the first of them has gone home, by the signal they are met with. None: an older build began it, and it is Wilf. */
+  readonly leaver?: string;
   /** The group at the end of each act, the first act's first, known from the first day (asked for so, 2026-12-24 for the last of them and 2026-12-26 for all). */
   readonly bosses: readonly string[];
   /** From 1. */
@@ -434,7 +439,7 @@ export type RunState = {
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
-  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[]; /** Parts she left lying on wrecks in this act, and how often. A run saved before 2026-12-23 has none. */ left?: Record<string, number> };
+  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Every prison ship that a chart of this run had. A run saved before 2026-12-27 has none until its next act. */ ships?: string[]; /** Not again before all of it has been seen. */ salvage: string[]; /** Parts she left lying on wrecks in this act, and how often. A run saved before 2026-12-23 has none. */ left?: Record<string, number> };
   story: Line[];
   /** The number of the next part to join. */
   nextUid: number;

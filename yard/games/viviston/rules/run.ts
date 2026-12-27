@@ -10,17 +10,18 @@ import { bossesOf, drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
+import { type Had, NOTHING as NOTHING_BEFORE } from "./fresh.ts";
 import { grewBy } from "./plus.ts";
 import { asked, choiceNo, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, isCity, joinedParts, lightsIn, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
-import { comeBack, noLonger, promised } from "./returns.ts";
+import { comeBack, leaver, leaverOf, noLonger, promised } from "./returns.ts";
 import { WHOLE, fallen } from "./siege.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layGrown, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Stop, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
-  /** `start`: another way of setting out, by its name in the book. */
-  newRun(setup: { readonly seed: number; readonly difficulty: Difficulty; readonly start?: string | null }): RunState;
+  /** `start`: another way of setting out, by its name in the book. `before`: what the runs of this player before it had (`fresh.ts`). */
+  newRun(setup: { readonly seed: number; readonly difficulty: Difficulty; readonly start?: string | null; readonly before?: Had }): RunState;
   legal(s: RunState): readonly Act[];
   /** One act by its key. The state given is never changed. */
   step(s: RunState, key: string): Stepped | Refused;
@@ -155,11 +156,11 @@ export function runOf(book: Book): Run {
   }
 
   return {
-    newRun({ seed, difficulty, start: other = null }) {
+    newRun({ seed, difficulty, start: other = null, before = NOTHING_BEFORE }) {
       const { start } = numbers;
       const deck = [...book.starter, ...(other === null ? [] : (book.starts[other]?.parts ?? []))].map((id, i): CardInDeck => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" }));
       const w = new Work(book, {
-        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), bosses: bossesOf(seed, book), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
+        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), before, leaver: leaverOf(book, seed, before), bosses: bossesOf(seed, book), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck, people: [], arms: Array.from({ length: start.arms }, () => "plain"),
         begins: [], carry: {}, cost: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], returns: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
@@ -351,11 +352,12 @@ class Work {
   beginAct(act: number): void {
     const { s, book } = this;
     s.act = act;
-    s.chart = drawChart(die(s.dice, "chart"), book, act, s.bosses[act - 1]);
+    s.chart = drawChart(die(s.dice, "chart"), book, act, s.bosses[act - 1], s.before?.ships);
     s.at = (s.chart.stops[0] as { id: string }).id;
     s.been = [s.at];
     s.shown.groups = s.chart.stops.flatMap((x) => (x.group === null ? [] : [x.group]));
     s.shown.left = {};
+    s.shown.ships = [...new Set([...(s.shown.ships ?? []), ...s.chart.stops.flatMap((x) => (x.kind === "hard" && x.group !== null ? [x.group] : []))])];
     s.place = { at: "chart" };
     // Ids of stops begin again with every chart.
     s.told = { ports: {}, graveyards: {}, lifeboats: {} };
@@ -581,7 +583,7 @@ class Work {
       this.containers(-homeFor(book, s), "paid");
     }
     this.away(s.deck.find((c) => c.uid === uid) as CardInDeck, "home");
-    if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.promise(id);
+    if (s.tally.home++ === 0) this.promise(leaver(book, s));
     this.moment("wentHome");
     this.say(ask.then);
   }
