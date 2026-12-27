@@ -18,13 +18,13 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F13. ~~A boss who only repeats what others do is harmless once alone; behind a Team Lead the Chief Efficiency Officer hands out more cans than a round drinks (582 hours from 6 in one tap, day 1 of act 2's fourth fight, Regular). (Decided above.)~~ a3d28401754
 - F19. ~~Pointing at somebody upstairs changes the hearts of the others (-4 and -8 become -3 and -6; the Thought Leader's -2 becomes -7) while END TURN and the black box stay: the hearts show a day on which that one has signed, the buttons the day as it is.~~ 0d956936ae
 - F20. ~~The boss's plate is too narrow with six upstairs: "0 > 272 h free +2 week" for "290 > 272 h free +2 weeks", and "> 24 h free +2 wee" at the end. On the phone it cuts "Boss, comes on day 5" on both sides too.~~ 0d956936ae
-- F21. Act 3 on Regular: the Biohacker, the Chief Efficiency Officer and the Team Lead in the row end the first fight on day 1 with 1,276 hours, not a patience lost.
-- F46. OVERTIME says "84 H, AND IT IS OVER" and no more, and the night takes 33 of 39 patience: also where it wins, the button gives the price.
+- F21. ~~Act 3 on Regular: the Biohacker, the Chief Efficiency Officer and the Team Lead in the row end the first fight on day 1 with 1,276 hours, not a patience lost.~~ 3e3166bfec (weeks half as long again; a great first day stays possible)
+- F46. ~~OVERTIME says "84 H, AND IT IS OVER" and no more, and the night takes 33 of 39 patience: also where it wins, the button gives the price.~~ 3e3166bfec (the price stands beside "wins")
 - F40. ~~Stand-Up can be played when nobody in the row outdoes anybody: the energy and the card go, not an hour is handed over, and no word says that it was for nothing. As with F2, it should go back to the hand and say why. The same for every card that counts what is not there. Met by hand since: Everybody, Now+ when all of his sleep, Titles for All+ when nobody is on step 1; the Vending Machine gives sleepers no can and does not say so.~~ 0d956936ae (one for whoever counts what is there)
 - F39. ~~Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).~~ 0d956936ae (Regular has 105 patience now; the counts are in own.md)
 - F17. ~~Chairs page: the tag says CHANGES PLACES when chair 1 goes to chair 3 and all three move up.~~ 0d956936ae
 
-- F48. Interns who sat down in the night are gone in the morning without a word.
+- F48. ~~Interns who sat down in the night are gone in the morning without a word.~~ 3e3166bfec (an Intern makes room for whoever signs, and is now seen to go home)
 - F35. ~~Ten in the row, OVERTIME: two more sign and are simply gone. They don't walk over, nobody makes room, and no word says that the row is full, though the green "signs" looked the same as always.~~ 0d956936ae
 - F30. ~~The Philanthropist takes somebody back in the same half second in which they signed: no flight and no word. The tag "taken back" says nothing when pointed at (by whom, when, how to hinder it), and two others on the same step have none.~~ 0d956936ae
 - F37. ~~With the Track Pants on Doug works for nothing, and his note still says that he loses 1 patience, his label shows the minus and the heart.~~ 0d956936ae
@@ -36,7 +36,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F32. ~~The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.~~ 0d956936ae
 - F34. ~~Phone, Healthy Competition: after the first drop the card stands three times as large over two of the four one may choose now.~~ 0d956936ae
 - F38. ~~Phone, a hand of five: the words run out of the card (Healthy Competition ends "outdoes the", Unpaid Internship+ "and work at", Cc Everybody "more for", Employee of the Month "the highest step"). The picture is gone already.~~ 0d956936ae
-- F47. Two cards of one name lie side by side, Reply All and Reply All+: in a full hand nothing tells the better one from the other.
+- F47. ~~Two cards of one name lie side by side, Reply All and Reply All+: in a full hand nothing tells the better one from the other.~~ 3e3166bfec (up to eight cards keep their names and words, and the better one has its +)
 - F41. ~~Once Reply All is played its name hangs as a small white label at the upper edge of the hand, right on the card below: "Reply All" over The Gutters reads as if that card were called so.~~ 0d956936ae
 - F42. ~~Doug says "Do mine too." on days 1, 2 and 3 of the same fight, and the bubble does not change with anything one does.~~ 0d956936ae
 - F43. ~~Desk, act 4: "−52 3 OF YOURS SLEEP A DAY" runs to the very edge of the window. Phone: "+913 H ♥ YOU GIVE IN" loses half its plus and its last N, so it reads as −913. (With F5.)~~ 0d956936ae
@@ -63,9 +63,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 ## The fight: not understood
 
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
-- F49. The Twelve Founders' note has three numbers for one thing ("Hands you 5 hours", "28 hours in place of 17"), and "Fill this week and you have won" stands beside "All of them have to be full on the same day".
-- F50. The Twelve Founders were over on their first day: two of 1,100 hours at 5 patience each, 66 of 70 left (Regular, with hints). The first office of act 4 was far harder than the end of the game.
-- F51. "1 can: as many more rounds in Overtime" and "No can: as many more rounds": better "One can: one more round", and nothing where there is none.
+- F49. ~~The Twelve Founders' note has three numbers for one thing ("Hands you 5 hours", "28 hours in place of 17"), and "Fill this week and you have won" stands beside "All of them have to be full on the same day".~~ 3e3166bfec
+- F50. ~~The Twelve Founders were over on their first day: two of 1,100 hours at 5 patience each, 66 of 70 left (Regular, with hints). The first office of act 4 was far harder than the end of the game.~~ 3e3166bfec (they are on step 2, with longer weeks)
+- F51. ~~"1 can: as many more rounds in Overtime" and "No can: as many more rounds": better "One can: one more round", and nothing where there is none.~~ 3e3166bfec
 - F27. ~~Doug sits: his note says "Hands over 2 hours, and loses 1 patience every time. Press him and he gets up again." It should say that he does nothing as long as he sits.~~ 0d956936ae
 - F28. ~~"Brings 2 Interns along" where there is room for one: one comes, and nothing says why.~~ 0d956936ae
 - F29. ~~"Revolution. Is now good?" stands in the top bar on the phone without a name and without a tail.~~ mended
