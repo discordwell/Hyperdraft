@@ -274,13 +274,19 @@ function sent(k: Known, s: State, key: string, id: string): readonly string[] {
   return own.filter((q) => { const x = t.things.find((y) => y.id === q.split(":")[2]); if (x?.home == null) return true; if (box) return false; box = true; return true; });
 }
 
+/** Whether somebody aboard has words for a hand that another hand holds: it takes no place then, or grips for more. Whoever speaks of the first hand on a ship, of two on one, or of what broke, says nothing of that. */
+function linked(k: Known, s: State): boolean {
+  const [a, b] = s.arms, x = s.foes[0]?.id; if (crewHas(k, s, "places")) return true;
+  if (a === undefined || b === undefined || x === undefined || !crewHas(k, s, "power")) return false;
+  const [alone, held] = [null, a.id].map((on) => new Fight(k, { ...s, arms: [{ ...a, on: x, also: [] }, { ...b, on, also: [] }] }).power({ ...a, on: x, also: [] }, x)); return alone !== held;
+}
 /**
  * Hands on hands, in one move: each by itself is worth little to who looks at the board, for a chain pays by its length, and so nobody built one longer than two (the test player put a Perch on a ship as a
  * plain hand; seen 2026-12-27). Only with a hand that has words for it, or somebody aboard: from the last hand of each chain, or from a new one on each ship, one more after the other, those with such words first, or last.
  */
 function chains(k: Known, s: State, /** Every length of them, on every ship. */ all: boolean): readonly (readonly string[])[] {
   const f = new Fight(k, s), worded = (a: Arm): boolean => wordsOf(f, a, "lend", "tugs", "softens", "placesOther"), able = (a: Arm): boolean => a.stuck === null && a.out <= 0 && !a.limp;
-  if (!s.arms.some((a) => able(a) && worded(a)) && !crewHas(k, s, "places") && !crewHas(k, s, "power")) return [];
+  if (!s.arms.some((a) => able(a) && worded(a)) && !linked(k, s)) return [];
   const free = s.arms.filter((a) => a.on === null && !a.acted && able(a)).sort((a, b) => f.power(b) - f.power(a)); if (free.length === 0) return [];
   const on = new Set(s.arms.flatMap(heldBy)), out: string[][] = [], begun = s.arms.filter((a) => a.on !== null && able(a) && !on.has(a.id) && (a.on.charCodeAt(0) === 102 || a.on.charCodeAt(0) === 97 || a.on.charCodeAt(0) === 119));
   const orders = [[...free.filter(worded), ...free.filter((a) => !worded(a))], [...free.filter((a) => !worded(a)), ...free.filter(worded)]];
@@ -296,9 +302,9 @@ function chains(k: Known, s: State, /** Every length of them, on every ship. */ 
 const alike = (a: Arm): string => `${a.card} ${a.way} ${a.grip} ${a.on} ${a.also.length} ${a.acted} ${a.limp} ${a.learned.length} ${a.at < 0} ${JSON.stringify(a.memo)}`;
 /**
  * What is worth a look now: each act, one for hands that are alike; and as one move, taking a thing and standing it before a shot or
- * throwing it at once, by itself or through somebody who gives it to another hand, taking hold and letting go where that has an answer, and laying as many hands on a foe as it takes to catch it.
+ * throwing it at once, by itself or through somebody who gives it to another hand, taking hold and letting go where that has an answer, and laying as many hands on a foe as it takes to catch it; `links`: chains of hands, too.
  */
-function moves(k: Known, s: State): readonly (readonly string[])[] {
+function moves(k: Known, s: State, links = false): readonly (readonly string[])[] {
   const f = new Fight(k, s);
   const twins = new Set<string>();
   const same = new Set<string>();
@@ -349,7 +355,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
     if (handsOn) for (const g of s.foes) out.push([key, drop, `throw:${to}:${g.id}`]);
   }
-  out.push(...seatings(k, s).map((move) => [...move]), ...chains(k, s, false).map((move) => [...move]));
+  out.push(...seatings(k, s).map((move) => [...move]), ...(links ? chains(k, s, false).map((move) => [...move]) : []));
   const free = s.arms.filter((a) => a.on === null && !a.acted && !a.limp);
   /** As many hands on a foe as catch it, the strongest first, or this one before all others; and how much grip is wanting still. */
   const lay = (x: Foe, first?: Arm, on = f): { readonly gang: string[]; readonly need: number } => {
@@ -395,8 +401,8 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
 /** Hands that have come and can act this turn. */
 const came = (was: State, is: State): number => is.arms.filter((a) => a.on === null && !a.acted && !a.limp && !was.arms.some((b) => b.id === a.id)).length;
 const waits = (s: State): number => s.arms.reduce((n, a) => n + (a.waits === null ? 0 : 1), 0);
-/** From here on, move after move, whichever betters the end of the turn most. */
-function greedy(k: Known, from: Turn, most = 16): Turn {
+/** From here on, move after move, whichever betters the end of the turn most. `links`: chains of hands are among them. */
+function greedy(k: Known, from: Turn, links = false, most = 16): Turn {
   let at = from;
   let best = from;
   // With somebody aboard who answers a turn on which nothing was done, the first act costs that, and all the others are free.
@@ -404,7 +410,7 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
   // What each move brought when it was last tried. It is tried again only when it may still be the best.
   let had = new Map<string, number>();
   while (at.keys.length < most && !at.shows && at.s.over === null) {
-    const list = moves(k, at.s).map((move) => ({ move, hope: had.get(move.join(" ")) ?? Number.POSITIVE_INFINITY })).sort((a, b) => b.hope - a.hope);
+    const list = moves(k, at.s, links).map((move) => ({ move, hope: had.get(move.join(" ")) ?? Number.POSITIVE_INFINITY })).sort((a, b) => b.hope - a.hope);
     let top: Turn | null = null;
     // An act that a foe puts off does little by itself, and opens the way for the next.
     let off: Turn | null = null;
@@ -487,7 +493,12 @@ function replay(k: Known, s0: State, pressed: readonly string[]): Turn {
 export type Player = (k: Known, s: State, d: Roll) => readonly string[];
 const deal = (k: Known, s: State, d: Roll): State => guess(k, s, Math.floor(d() * 1e9));
 
-export const quick: Player = (k, s, d) => greedy(k, begin(k, deal(k, s, d))).keys;
+/**
+ * Whole turns, one without chains of hands and one with them. A chain is one move of six or seven hands, so among the others it bettered the turn more than any single hand: every hand went into it on turn 1, on a ship
+ * that they did not catch, and nothing stood before the blow. So each is thought out to its end, and the better one is played: of 718 fights QUICK lost 50 so, and 64 before (counted 2026-12-27).
+ */
+const bothWays = (k: Known, from: Turn): readonly Turn[] => [greedy(k, from), greedy(k, from, true)];
+export const quick: Player = (k, s, d) => { const [plainly, linking] = bothWays(k, begin(k, deal(k, s, d))) as [Turn, Turn]; return (linking.v > plainly.v ? linking : plainly).keys; };
 
 /** A careful beginner: a dozen ideas, and what the board says at once. */
 export const plain: Player = (k, s, d) => {
@@ -570,7 +581,7 @@ const ahead = (o: Look): Player => (k, s, d) => {
   const add = (t: Turn): void => { const id = [...t.keys].sort().join(" "); if (!turns.has(id)) turns.set(id, hitsLast(k, seen, t)); };
   const best = (n: number): Turn[] => [...turns.values()].sort((a, b) => b.v - a.v).slice(0, n);
   add(at);
-  add(greedy(k, at));
+  for (const t of bothWays(k, at)) add(t);
   const first = moves(k, seen).filter((move) => move.length === 1).map(([key = "end"]) => { const r = step(k, seen, key, true); return { keys: [key], s: r.state, v: dusk(k, r.state), shows: r.showed }; }).sort((a, b) => b.v - a.v);
   for (const t of first.slice(0, o.first)) add(greedy(k, t));
   for (const t of openings(k, at)) add(greedy(k, t));
