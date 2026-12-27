@@ -57,7 +57,7 @@ export const book: Book<Mine> = {
   },
   artifacts: GEAR, prizes: { opening: 3 },
   rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
-  events: EVENTS, unknown: { event: 5, fight: 1 },
+  events: EVENTS, unknown: { event: 1 },
   own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], sits: false }),
   begin: (w) => void (w.s.difficulty === "regular" && w.hands.healthMax(MORE_ON_REGULAR)),
   came(w) {

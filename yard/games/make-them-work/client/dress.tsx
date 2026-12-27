@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { SLOT_NAMES, words } from "../content/words.ts";
@@ -25,6 +26,7 @@ export function DressPage(props: Props) {
   const [held, setHeld] = useState<Held | null>(null);
   const from = useRef<{ readonly id: string; readonly x: number; readonly y: number } | null>(null), dragged = useRef(false);
   const { obs } = m;
+  useEscape(() => send({ kind: "act", key: key("done") }));
   const legal = m.legal;
   useEffect(() => {
     const inMirror = (e: PointerEvent): boolean => ((r) => r !== undefined && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)(mirror.current?.getBoundingClientRect());

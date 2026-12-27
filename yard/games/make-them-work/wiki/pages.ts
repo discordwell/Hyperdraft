@@ -6,7 +6,7 @@ import { GEAR } from "../content/gear.ts";
 import { NAMES, RARITIES, SLOT_NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
-import { PEOPLE } from "../fight/people.ts";
+import { ME, PEOPLE } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { terms } from "./terms.ts";
 
@@ -20,7 +20,8 @@ const costs = (cost: number | null): string => (cost === null ? "" : `Costs ${co
 const RUNGS = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! } as const;
 
 const pages: readonly AskPage[] = [
-  page("rule", "u:fight", "A fight", ["Each of them shows how much patience they will cost you when you end your turn.", "Hand them work until they have no hour left free, and they work for you. The fight is won when all of them do.", "Your cards go back into the pile at the end of the turn, and you draw five new ones."]),
+  page("rule", "u:win", "How you win a fight", ["Fill the week of the boss: hand over hours until no hour of it is free. The others in the room need not be full.", "Whoever else gets a full week signs and works for you, so each one makes the next one easier.", "The fight is lost, and the run with it, when your patience is at 0."]),
+  page("rule", "u:fight", "A turn", ["You play cards for energy. Then you press END TURN: everybody in your row works once, and then everybody in the room does.", "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you.", "In the morning your hand is put away and you draw five new cards. When the pile is empty, all the cards you have used are shuffled into a new one."]),
   page("rule", "u:gear", "What you wear", ["You can wear one thing in each of five places: head, torso, pants, feet and gloves. Each does one small thing while you wear it.", "Drag it onto yourself to put it on. What you wore there goes into the bag.", "Press yourself on the map to change."]),
   page("rule", "u:rarity", "White collar, executive, owner", [`Most cards you are offered are ${RARITIES["common"]!.toLowerCase()}, fewer are ${RARITIES["uncommon"]!.toLowerCase()}, and ${RARITIES["rare"]!.toLowerCase()} is the fewest.`, "In a luxury apartment you are offered more of the last two."]),
   page("rule", "u:bus", "The night bus", [`Once in each city the night bus is parked outside a fight. ${PARTNER} fights that one beside you.`, "Once in that fight she can lean on the horn: nobody costs you any patience that turn."]),
@@ -32,7 +33,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Underlined: ${costs(up.cost)}${up.text}`])]);
   }),
   ...Object.entries(GEAR).map(([id, piece]) => page("trophy", `r:${id}`, NAMES[id] ?? id, [`${SLOT_NAMES[piece.slot]}. ${words.artifactWords(id)}`])),
-  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
+  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Make Them Work!", relic: ["thing to wear", "things to wear"], build: "1", pages };
