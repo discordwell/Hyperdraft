@@ -1,0 +1,63 @@
+# Everybody Back In: for whoever carries it on
+
+One page, kept as the work goes. What the game is and what was asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits for a
+better day in [LATER.md](LATER.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
+
+Last changed: 27 December 2026, 23:20 UTC.
+
+## Where it stands
+
+- **Live:** a31fca0b15 since 27 December; it plays as 7591fa50d7 did, whose `yard playable` ended with 0. The trunk is `yard-trunk`.
+- **In work, on branches:**
+  - `seams/beast`: what new players could not tell, mended while they play. Three points so far: who waits in the dark behind the last one, the question mark on the map
+    that turns into a fight, the card SCP-738 hands back. Four cards say what they do in plainer words.
+  - `beast/videos`: WHAT'S THE VIDEO? Before each act he picks one of three videos to shoot in it, each a rule for that act's cage and a goal that pays as the act ends. It is
+    built behind `?video` in the address; without it nothing is different. It becomes the game only when the owner has played it and says so.
+  - `beast/foundation`: his look, his rooms, the story's pages and every picture. That is somebody else's work. Keep off `client/skin/`, the rooms and the story pages.
+- **The numbers rest.** No number of the balance is turned until the measure for "it has to be earned" is there for this game.
+
+## What is open, in this order
+
+1. The points in [hands.md](hands.md) that are not struck out. First what is wrong, then what nobody can tell.
+2. New players: one who reads the wiki and plays Hard, one on a phone held sideways with a finger. Few have seen Act 3 and the last fight on Hard.
+3. What gives something for nothing: [free-cards-2026-12-27.md](../../runs/beast/notes/free-cards-2026-12-27.md). Just a Rehearsal first (one card back for each thing in the
+   cage, and only on a boss's page), then Nowhere to Hide and The Eye Pods. Count each by itself before it is changed.
+4. WHAT'S THE VIDEO?, from the first video to six or so.
+5. Hard is too easy for a very strong player (12 of 20 won, the aim is 4 to 6) and a little kind to a first run (5 of 40, the aim 1 to 3). Regular is kind (22 of 40, the aim 12).
+
+## Tried, and it did not work
+
+- **A price on drawing cards.** Six were played. Small ones change nothing, one that goes away by itself is dodged, the one that works is a tax on one plan in every room
+  ([drawing-2026-12-22.md](../../runs/beast/notes/drawing-2026-12-22.md)). A foe that counts cards asks it in its own room.
+- **As many cards to choose from as the fullest cell held:** 2.2 a fight, for the rooms are small. It is one more than it held now.
+- **Harder by more health.** A rule for each thing is remembered; a thicker foe is only longer.
+- **A reward for staying in a won fight.** Donation Box paid without end and people sat there. Whatever is kept past a fight is worth the same on every turn.
+- **A deal that wants exactly two heads:** the third always follows the second in.
+
+## How it is played and counted by program
+
+From `yard/`, with Node 25.8.1 and after `pnpm install`:
+
+| What | Command |
+|---|---|
+| Can it be played through at all | `node harness/bin/yard.ts playable --game beast --out FILE`: 0 yes, 1 no, 75 the machine did not let it answer. Half an hour. A build is named only after 0 on that very commit |
+| Whole runs, somebody who knows such games and not this one | `node packages/sim/bin/play-build.ts --game beast --tree --player genre --seeds dev --from 0 --runs 20 --regular --out FILE.jsonl` (without `--regular` it is Hard) |
+| Whole runs, the strongest | the same with `--player strongest`; quick: `--player "strongest --ahead 4,4,600"` |
+| A page of ten plain lines on a build | `node packages/sim/bin/reading.ts --game beast --tree --rows DIR --to DIR`; the newest: [`playtests/readings/beast.md`](../../playtests/readings/beast.md) |
+| What each card saves, what a new number does | `pnpm yard count learn`, `cards`, `levers` with `--game beast` ([BALANCE.md](../../../docs/yard/BALANCE.md), page two) |
+| Played by hand by somebody new | [`tools/hands/README.md`](../../tools/hands/README.md): a real browser, every press made and looked at by whoever plays |
+| Read by somebody new | [`tools/lead/cold.md`](../../tools/lead/cold.md): pictures of pages, and they say back what they take from them |
+
+The players by program lay the hand as it came. A person puts it in an order of their own, so Butler's Hand Bell is worth more to a person.
+
+## What surprised us
+
+- **Loud is a gain before it is a price.** While nobody is in the cage a noise only frightens. Whoever plays the loud cards first pays nothing for them, and a deck of noise wants every Loud +2 that
+  was meant to hurt.
+- **"Rare" hardly limits a card.** About 85 cards are laid before him in a run; any one rare card is among them in 44 of 100 runs, any one common in 60.
+- **Three small free things beat one great card.** Complete Multitool, The Eye Pods and Matchbox of Winter are common and come in the first rooms: seven cards, 8 bars and 4 Chills before the first press. A new
+  player on Regular shut ordinary rooms on turn one from then on.
+- **Which cards one takes hardly matters** (counted 25 December), which is why a rule for a whole act is being tried.
+- **Act 2 is where a run is lost,** not the last fight: 25 of the 35 first runs lost on Hard ended there, on In Every Picture, O-5 and One to One before others.
+- A browser that draws his room without a graphics card needs about two and a half cores for itself, and a press then takes seconds. A slow page there is the machine, not the game.
+- Old tests of pages fail when they run beside many others and pass alone. Read a red test alone before you believe it.

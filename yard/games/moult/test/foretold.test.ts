@@ -3,7 +3,7 @@
 //
 //   a foe shows a move it has, and the page can look at it (23: it died at the next look)
 //   what a foe says it does at a moult is what it does (24: a Blackbeetle came though its words said "while it is not attacking")
-//   the button's Might is what a moult gives (23: it said 2 and gave 4, said 7 and gave 6)
+//   the button's Might is what a moult gives (23: it said 2 and gave 4, said 7 and gave 6), and its Shell too (27: 12, and 20 came)
 //   what End turn says it costs, and the Shell she wakes with, is so (23: said 14, lost 19 with a grub drawn; one claw of two is empty)
 //   what stands over the foes' heads is what hits her (23: the Tongue said 42 and 82 came)
 //   what a foe is said to do if she ends the turn the other way is what it shows once she stands so (26: Annis Thrupp's Wedge said 9 and 11 came)
@@ -23,7 +23,7 @@ import { beastsIn } from "../mechanics/beasts.ts";
 import type { MoultView } from "../mechanics/moult.ts";
 import { endCost } from "../mechanics/ends.ts";
 import { tallyOf } from "../mechanics/tally.ts";
-import { inFight, might, moult } from "./helpers/fight.ts";
+import { inFight, might, moult, shell } from "./helpers/fight.ts";
 
 const { cards, relics, cases } = game.content, CARDS = Object.values(cards).filter((c) => ["attack", "skill", "habit"].includes(c.type)).map((c) => c.id), RELICS = Object.keys(relics);
 /** With these there she cannot know all: which of two claws is empty, and where in her cards a grub lies. Nor whom a beetle kicks that loses its head as her turn ends. */
@@ -49,6 +49,7 @@ function walk(room: string, nth: number, plain: boolean, steps: number): string[
     if (now.legal.some((l) => l.key === "mech:moult:moult")) {
       const out = moult(state);
       if (inFight(out)) off("the button", her.moult.might, might(out) - might(state));
+      if (inFight(out)) off("the Shell after it", her.moult.after, shell(out));
       if (plain && i % 4 === 0) for (const e of foes) {
         const after = foesOn(observe(game, out)).find((f) => f.uid === e.uid);
         if (after !== undefined) off(`${e.enemy} smells a moult`, e.traits?.find((t) => t.id === "smells_moult")?.says.includes("If you moult this turn") === true, after.intent?.action === "lunge" && e.intent?.action !== "lunge");
