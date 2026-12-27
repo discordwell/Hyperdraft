@@ -76,7 +76,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []; least = 0
-    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; unrest(0); trails = null; tried = false; cardsOf.anew(); line = {}; root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelector('.tb-holds')?.remove()
+    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; unrest(0); trails = null; tried = false; cardsOf.anew(); line = {}; root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelectorAll('.tb-holds,.tb-over').forEach((q) => q.remove())
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     rowOf = null /* another fight has its own places in the hand: the one card of the first lesson stood in the second of five */; lane = null; S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
@@ -230,7 +230,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const stills = (dead) => sc.voice.plays(dead.includes('me') ? 'lost' : rules.over(S) === 'won' ? 'won' : null, 0, '', dead.length ? 1.6 : 0)
   let closing = null; async function ending() {
     const dead = sunk(); stills(dead); if (guide) { for (const id of dead) void sc.dies(id); return } if (!V.him && !dead.length) return result()
-    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); void Promise.all([...dead.map((id) => sc.dies(id)), least ? sc.arrived() : new Promise((go) => setTimeout(go, dead.length ? 2000 : 900))]).then(() => (least && closing === on ? together() : null)).then(() => on()); await seen; if (closing !== on) return; closing = null; if (least) void together(true); result()
+    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); const came = road?.ended() ? cameTo() : null; let on = null; const seen = new Promise((go) => { on = closing = go }); void Promise.all([...dead.map((id) => sc.dies(id)), least ? sc.arrived() : new Promise((go) => setTimeout(go, dead.length ? 2000 : 900)), came?.stands(2400)]).then(() => (least && closing === on ? together() : null)).then(() => on()); await seen; if (closing === on) await came?.stands(900, true); if (closing !== on) return; closing = null; if (least) void together(true); result()
   }
   /** Both fell in one turn, and she stands: the best end a match can have. His end first; then her bar comes down to her, what she has lost goes out of it, and her last room is lit alone. It flickers for as long as she creaks (../her/voice.js, stays) and stands when she has settled, and then it is said. now: a press went on, so all of it is there at once.
    *  (The lead, 2026-12-23: "his end first, then her last mark of hull stays lit alone and three words, 'She holds together'". The three words are the lead's.) */
@@ -247,6 +247,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
       last.animate([{ scale: '1' }, { scale: '1.9', filter: 'brightness(1.5)', offset: 0.2 }, { scale: '1.45' }], opt(420, 3000)); e.querySelector('b').animate([{ opacity: 0, scale: '1.25' }, { opacity: 1, scale: '1' }], opt(240, 3000))
     }
     const all = e.getAnimations({ subtree: true }); if (now) { all.forEach((a) => a.finish()); root.classList.remove('alone'); return null } return Promise.all(all.map((a) => a.finished)).then(() => new Promise((go) => setTimeout(go, 1300)), () => {})
+  }
+  /** What the last match of a run came to, large beside the two ships and before any other page opens: his wreck alone did not say it (2026-12-27). A match in the middle of a run says it on its own page (matched).
+   *  stands(ms, now): it has stood for so long. now: somebody pressed, and it is there at once. */
+  function cameTo() {
+    const e = el('div', 'tb-over', `<b>${rules.over(S) === 'won' ? `${esc(V.him?.name || 'He')} is beaten.` : 'She is beaten.'}</b>`, root), comes = e.animate([{ opacity: 0, scale: '1.25' }, { opacity: 1, scale: '1' }], { duration: 240, delay: 300, easing: 'ease-out', fill: 'backwards' }); let there = 0; const is = comes.finished.then(() => (there = performance.now()))
+    return { stands: async (ms, now = false) => { if (now) comes.finish(); await is; await wait1(ms - (performance.now() - there)) } }
   }
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
@@ -359,7 +365,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   const rows = () => six.rows(D, { chosen: chosen(), gaze, helm: V.me.orders.find((o) => o.in === 1)?.text, card: V.me.ordered && cards[V.me.ordered]?.name })
   function draw() {
-    root.classList.toggle('fell', fell()); beat.stir(); hold(); grounded(); if (!busy) sc.falls(V.falls)
+    root.classList.toggle('fell', fell()); root.classList.toggle('his', fell() && !!V.him && his <= 0); beat.stir(); hold(); grounded(); if (!busy) sc.falls(V.falls)
     { const uid = drag?.uid ?? lifted; if (uid !== handles.uid) handles = { uid, all: uid ? signed(uid) : [] } }
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted)); root.classList.toggle('sending', !!ship(drag?.uid ?? lifted))
     if (!drag && !lifted) sc.lift(null); const lay = !busy && peek && !ship(drag?.uid ?? lifted) && legal.some((k) => k.key === peek.key && k.card && !k.key.endsWith(':me') /* that goes on her and lies in no place: a Barrel Roll starts from what her bays hold now */) ? peek.F.seen : null; if (lay || tried) tries(lay)
