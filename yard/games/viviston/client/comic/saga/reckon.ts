@@ -22,7 +22,7 @@ export function drama(f: Fought): number {
 /** Under this a fight was no trouble; from `THREAD` on it hung by a thread. */
 export const CALM = 1.1, THREAD = 2.6;
 
-const sum = (f: Fought, deed: Deed, who?: Who): number => f.did.reduce((n, [w, d, x]) => n + (d === deed && (who === undefined ? w !== "box" && w !== "ship" : w === who) ? x : 0), 0);
+const sum = (f: Fought, deed: Deed, who?: Who): number => f.did.reduce((n, [w, d, x]) => n + (d === deed && (who === undefined ? w !== "box" && w !== "ship" && w !== "storm" : w === who) ? x : 0), 0);
 /** What one did in a fight, as shares of all that was done in it. */
 export type Worth = {
   readonly who: Who;
@@ -77,6 +77,11 @@ export function earned(fights: readonly Fought[], joined: readonly Joined[], sta
   const came = joined.filter((j) => j.who.startsWith("p:") || (!starter.has(j.id) && joined.filter((x) => x.id === j.id).length === 1)), all = fights.filter((f) => f.end !== "on").flatMap((fight) => [...new Map([...own, ...came].filter((j) => j.day < fight.day).map((j) => [j.who, j] as const)).values()].map((j): Earned => { const did = worth(fight, j.who, j.better); return { joined: j, fight, did, how: did.all * (j.who.startsWith("p:") ? 1.3 * (did.once >= 3 ? 1.5 : 1) * (1 + 0.15 * (often(j.who) - 1)) : j.from === "start" ? 0.85 : 1) * (told.has(j.who) ? 0.6 : 1) * ({ boss: 1, hard: 0.8, fight: 0.6 }[fight.rank] + drama(fight) / 2) }; }));
   const least = (person: boolean): number => (person ? 0.2 : 0.4) * (easy ? 0.5 : 1), fits = all.filter(({ joined: j, did }) => { const person = j.who.startsWith("p:"); return did.all >= least(person) && counts(did, person); });
   return fits.reduce<Earned | null>((best, x) => (best === null || x.how > best.how ? x : best), null);
+}
+/** Whoever did most in one fight, a person or a hand, and whoever did it with what she set out with; of a part she has several of only as much as makes it one of them. In the last battle it is this one that is told, and nobody is passed over because they were told of before. */
+export function mostIn(f: Fought, deck: readonly { readonly id: string }[], not: readonly (Who | undefined)[] = []): { readonly who: Who; readonly how: number } | null {
+  const all = [...new Set(f.did.map(([who]) => who))].filter((who) => (who.startsWith("p:") || who.startsWith("c:")) && !not.includes(who)).map((who) => ({ who, did: worth(f, who), many: Math.max(1, deck.filter((c) => `c:${c.id}` === who).length) })).filter(({ who, did }) => counts(did, who.startsWith("p:"))).map((x) => ({ ...x, how: (x.did.all * (x.who.startsWith("p:") ? 1.3 : 1)) / Math.sqrt(x.many) }));
+  return all.reduce<(typeof all)[number] | null>((a, x) => (a === null || x.how > a.how ? x : a), null);
 }
 /** Whichever of her hands did most in a fight: that is the one a picture of it shows. Null: none did anything. */
 export function busiest(f: Fought): Who | null {

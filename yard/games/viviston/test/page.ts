@@ -18,6 +18,7 @@ import { fights } from "../look/stand.ts";
 import { board, K } from "./board.ts";
 import { keysOf } from "./boards.ts";
 import type { Ground } from "../client/fight/fields.ts";
+import type { Popped } from "../client/fight/popout.ts";
 
 /** The state as the page takes it. */
 export const seen = (s: State): Fight => s as unknown as Fight;
@@ -26,7 +27,7 @@ export const seen = (s: State): Fight => s as unknown as Fight;
 export type Written = Spot & { readonly s: string; readonly w: number; readonly h: number };
 /** The board, and what of it a player has under the pointer or reads. */
 export type Board = Pick<Stage, keyof Stage> & {
-  p(id: string): Spot; radius(id: string): number; under(at: Spot): string | null; legalFor(id: string): readonly Move[]; over(): Move | null; readonly ground: { readonly g: Ground } | null; onWrist(a: Arm): Spot | null; belowRing(a: Arm): Spot | undefined; frontOf(rib: number): Spot; bayAt(rib: number): Spot & { readonly wide: number; readonly high: number }; keel(f: Foe): Spot;
+  p(id: string): Spot; radius(id: string): number; under(at: Spot): string | null; legalFor(id: string): readonly Move[]; over(): Move | null; readonly ground: { readonly g: Ground } | null; /** What has come out beside a thing. */ readonly pop: Popped | null; onWrist(a: Arm): Spot | null; belowRing(a: Arm): Spot | undefined; frontOf(rib: number): Spot; bayAt(rib: number): Spot & { readonly wide: number; readonly high: number }; keel(f: Foe): Spot;
   offPlates(f: Foe, at: Spot, places: readonly Spot[]): number; readonly home: ReadonlyMap<string, Spot>; readonly drawn: ReadonlyMap<string, { readonly palm: Spot }>; readonly own: Spot | null; readonly aimed: string | null;
   /** Where each blow comes down on her. */ landings(v: Fight): ReadonlyMap<string, Spot>;
   readonly grab: { readonly by: string; readonly id: string; readonly stuck: boolean } | null; readonly icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string; readonly icon?: string })[];

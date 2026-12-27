@@ -139,7 +139,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     if (document.querySelector("[role=dialog]") !== null) return;
     // While a turn plays the keys are the page's: they hurry it on.
     if (stage.busy) return;
-    if (/^[1-9]$/.test(e.key)) stage.pick(+e.key);
+    if (/^[1-9]$/.test(e.key)) stage.point(+e.key);
+    else if (e.key.toLowerCase() === "e" && !e.repeat && stage.bringsIn()) { /* it is on its way in */ }
     else if (e.key === "ArrowRight" || e.key === "ArrowLeft") stage.step(e.key === "ArrowRight" ? 1 : -1);
     else if (e.key === "Enter" && stage.holding) stage.confirm();
     else if (e.key === "Escape" && stage.holding) stage.cancel();
