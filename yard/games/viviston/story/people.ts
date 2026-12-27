@@ -55,6 +55,14 @@ export const PEOPLE = {
   achille: { name: "Achille Fontenot", was: "taught ballroom dancing for sixty years", from: "anywhere" },
   dot: { name: "Dot Kowalski", was: "knocked ships down with other ships", from: "anywhere" },
   tariq: { name: "Tariq Benali", was: "juggler, nine things in the air", from: "anywhere" },
+  gwen: { name: "Gwen Pritchard", was: "union steward, called out whole harbors", from: "anywhere" },
+  kostas: { name: "Kostas Vellis", was: "smuggled guns into the dark city", from: "anywhere" },
+  buzz: { name: "Buzz Halloran", was: "sports announcer, now on Rebel Radio", from: "anywhere" },
+  haroldIris: { name: "Harold and Iris", was: "married forty years, share one body", from: "anywhere" },
+  verity: { name: "Verity Cole", was: "lawyer, sued whole fleets for damages", from: "anywhere" },
+  ambrose: { name: "Ambrose Toller", was: "mushroom farmer, grew them on himself", from: "anywhere" },
+  breshka: { name: "Breshka", was: "boarded ships for Talok, never paid", from: "anywhere" },
+  moira: { name: "Moira Finch", was: "inspected pipes from the inside", from: "anywhere" },
 } as const satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE

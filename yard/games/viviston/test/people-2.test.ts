@@ -1,7 +1,7 @@
 // The people of content/people-2.ts: what each gives and what each asks, each once on a board.
 
 import { expect, test } from "vitest";
-import { ask, board, end, press } from "./board.ts";
+import { allowed, ask, board, end, press } from "./board.ts";
 import type { State } from "../fight/types.ts";
 
 const deck = Array.from({ length: 12 }, () => "palm:3"), POST = { hull: 60, pull: 99 };
@@ -34,4 +34,39 @@ test("Tariq: the first throw of a turn is worth half, the second twice, the thir
   let now = s;
   for (const i of [0, 1, 2]) { now = press(now, `grab:a${i}:c${i}`, `throw:c${i}:f1`); after.push(hull(now, "f1")); }
   expect(after).toEqual([197, 183, 162]);
+});
+test("Gwen: the dockers hold and squeeze every ship by 1 for every ten lights, and one light is their price", () => {
+  const s = end(board({ hand: ["palm"], foes: [POST, POST], lights: 30, people: ["gwen"], deck }));
+  expect([hull(s, "f1"), hull(s, "f2")]).toEqual([57, 57]);
+});
+test("Kostas: a wreck that drifts as the fight is won is a light, and one in a hand is not", () => {
+  const won = (held: boolean): readonly unknown[] => {
+    const s = board({ hand: ["palm:9", "palm"], foes: [{ hull: 5 }], on: { a0: "f1" }, things: [{ kind: "wreck", of: "picket", n: 6, ...(held ? { in: "a1" } : {}) }], people: ["kostas"], deck });
+    return end(s, end(s).over === null ? 2 : 1).earned.filter((u) => u.v === "lights");
+  };
+  expect([won(false), won(true)]).toEqual([[{ v: "lights", n: 1 }], []]);
+});
+test("Buzz: the first throw of a turn is harder by half the lights", () => {
+  const s = press(board({ hand: ["sling", "sling"], foes: [{ hull: 200, pull: 99 }], crates: 2, lights: 30, people: ["buzz"], deck }), "grab:a0:c0", "throw:c0:f1"), again = press(s, "grab:a1:c1", "throw:c1:f1");
+  expect([hull(s, "f1"), hull(again, "f1")]).toEqual([178, 171]);
+});
+test("Harold and Iris: two hands on a ship each have the grip of both, and a third one spoils it", () => {
+  const s = (n: number): number => ask(board({ hand: ["palm:3", "palm:4", "palm:2"], foes: [POST], on: Object.fromEntries(["a0", "a1", "a2"].slice(0, n).map((a) => [a, "f1"])), people: ["haroldIris"], deck })).gripOn("f1");
+  expect([s(1), s(2), s(3)]).toEqual([3, 14, 9]);
+});
+test("Verity: a wound that closes hurts the ship that made it by twice its size", () => {
+  const s = end(press(board({ hand: ["seam:5"], foes: [{ hull: 60, pull: 99, acts: [{ t: "shot", rib: 0, n: 6 }] }, POST], people: ["verity"], deck: ["seam:9", "seam:9"] }), "end", "grab:a1:w0"));
+  expect([hull(s, "f1"), hull(s, "f2")]).toEqual([48, 60]);
+});
+test("Ambrose: every container in the bays grows by 2, for 1 blood", () => {
+  const s = end(board({ hand: ["palm"], foes: [POST], crates: 3, blood: 50, people: ["ambrose"], deck }));
+  expect([s.things.filter((x) => x.kind === "crate").map((x) => x.n), s.blood]).toEqual([[9, 9, 9], 49]);
+});
+test("Breshka: on the first turn hands take nothing but ships, and each ship that breaks is 1 grip for every hand", () => {
+  const s = board({ hand: ["palm:9", "palm:3"], foes: [{ hull: 5 }, POST], crates: 2, people: ["breshka"], deck }), after = end(press(s, "grab:a0:f1", "grab:a1:f2"));
+  expect([allowed(s, "grab:a1:c0"), allowed(s, "grab:a1:f2"), ask(after).power(after.arms.find((a) => a.id === "a1")!)]).toEqual([false, true, 3]);
+});
+test("Moira: the first ship caught loses a third of its hull, and is not thrown before the next turn is over", () => {
+  const s = press(board({ hand: ["palm:9", "palm:9"], foes: [{ hull: 60, pull: 5 }, { hull: 60, pull: 5 }], people: ["moira"], deck }), "grab:a0:f1", "grab:a1:f2"), next = end(s), then = end(next);
+  expect([hull(s, "f1"), hull(s, "f2"), allowed(next, "throw:f1:f2"), allowed(next, "throw:f2:f1"), allowed(then, "throw:f1:f2")]).toEqual([40, 60, false, true, true]);
 });
