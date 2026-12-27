@@ -101,8 +101,8 @@ export const SIGNALS = {
     says: ["Low Fever, an officer of the Court, has a fever, and his own ship threw him out for it.", "He is adrift beside a broken Bitaxi ship and wants to go back."],
     choices: [
       { id: "tow", label: "Tow him back to his ship", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "promise", id: "usherAgain" }] },
-      { id: "tea", label: "Nurse him a day; ask what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }, { v: "heal", n: 16 }] },
-      { id: "gun", label: "Leave him; cut the blade off the wreck", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }] },
+      { id: "tea", label: "Nurse him a day; ask what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "ports" }, { v: "know", what: "weak" }, { v: "heal", n: 16 }] },
+      { id: "gun", label: "Leave him; cut the blade off the wreck", price: [{ v: "hurt", n: 5 }], gain: [{ v: "card", id: "sorryGun" }] },
     ],
   },
   knocking: {

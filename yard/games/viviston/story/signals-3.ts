@@ -91,7 +91,7 @@ export const MORE_TALES = {
     says: ["Bruno, whose kitchen you moved to Viviston, now cooks for the people who fight there.", "He has come out to see whether you are eating enough."],
     choices: [
       { id: "stock", label: "Fill his pot; whole streets fight on it", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 8 }] },
-      { id: "stay", label: "Let him cook for you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 26 }, { v: "next", how: "rested" }] },
+      { id: "stay", label: "Let him cook for you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }, { v: "further" }] },
     ],
   },
   mirelaHeld: {
@@ -182,7 +182,7 @@ export const MORE_TALES = {
     plain: ["In Viviston people sit in their cellars and listen to a radio play about you.", "Tonight it is how you set out, and some of them get up afterwards and fight."],
     choices: [
       { id: "play", label: "Play yourself for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "lights", n: 3 }, { v: "promise", id: "radioTwo" }] },
-      { id: "noise", label: "Send them the noise of a real fight", price: [{ v: "next", how: "seen" }], gain: [{ v: "lights", n: 6 }] },
+      { id: "noise", label: "Send them the noise of a real fight", price: [{ v: "next", how: "seen" }], gain: [{ v: "lights", n: 7 }] },
     ],
   },
   bribe: {
@@ -204,7 +204,7 @@ export const MORE_TALES = {
     plain: ["One of your crew once threw a bull through the window of this bar.", "Rahul, who owns it, serves everybody, but he has kept the bill."],
     choices: [
       { id: "pay", label: "Pay for the window, and hear the gossip", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "ports" }, { v: "know", what: "lifeboat" }, { v: "know", what: "graveyard" }] },
-      { id: "stay", label: "Stay for a day, all of you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }, { v: "next", how: "rested" }] },
+      { id: "stay", label: "Stay for a day, all of you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }, { v: "bloodMax", n: 8 }] },
       { id: "again", label: "Have the same fight again, outside", price: [{ v: "fight", rank: "fight" }], gain: [{ v: "cargo", n: 3 }] },
     ],
   },
@@ -227,7 +227,7 @@ export const MORE_TALES = {
     says: ["One of your {boxes} containers is a strawberry farm, and nobody had told you.", "It has grown through the wall and is halfway into the next one."],
     plain: ["A strawberry farm has grown out of its container and into one of your cubicles.", "Nobody had told you that it was aboard."],
     choices: [
-      { id: "eat", label: "Eat it, leaves and all", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 18 }, { v: "bloodMax", n: 4 }] },
+      { id: "eat", label: "Eat it, leaves and all", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 18 }, { v: "bloodMax", n: 8 }] },
       { id: "grow", label: "Give it a cubicle until it is ripe", price: [{ v: "racks", n: -1 }], gain: [{ v: "heal", n: 8 }, { v: "promise", id: "harvest" }] },
     ],
   },
@@ -360,7 +360,7 @@ export const MORE_TALES = {
     choices: [
       { id: "give", label: "Give it to them for good", price: [{ v: "lose", id: "{best}", uid: "{uid}" }], gain: [{ v: "lights", n: 12 }] },
       { id: "lend", label: "Lend it to them", price: [{ v: "away", days: 4, whose: "strongest" }], gain: [{ v: "brings", gives: [[{ v: "lights", n: 6 }, { v: "further" }]] }] },
-      { id: "send", label: "Send a container, and more crayons", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }, { v: "next", how: "rested" }] },
+      { id: "send", label: "Send a container, and more crayons", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }, { v: "next", how: "rested" }] },
     ],
   },
   ballGame: {
@@ -455,7 +455,7 @@ export const MORE_TALES = {
     says: ["The radio play about you has got as far as {boss}, and all of Viviston listens.", "Its people want to know how it should go on."],
     choices: [
       { id: "brave", label: "Make it brave, and send weapons to match", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }, { v: "promise", id: "radioThree" }] },
-      { id: "funny", label: "Make it funny; act in it for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 14 }, { v: "next", how: "rested" }, { v: "promise", id: "radioThree" }] },
+      { id: "funny", label: "Make it funny; act in it for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "lights", n: 2 }, { v: "next", how: "rested" }, { v: "promise", id: "radioThree" }] },
     ],
   },
   radioThree: {
@@ -498,7 +498,7 @@ export const MORE_TALES = {
     plain: ["The mother to whom you gave a cabin went ashore in Viviston to buy bread, and now she commands a district.", "It is the tidiest one in the city."],
     choices: [
       { id: "list", label: "Send her everything on her list", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 7 }] },
-      { id: "food", label: "Wait a day for what she has cooked", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 26 }, { v: "bloodMax", n: 8 }] },
+      { id: "food", label: "Wait a day for what she has cooked", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 26 }, { v: "bloodMax", n: 12 }] },
     ],
   },
   jennifer: {

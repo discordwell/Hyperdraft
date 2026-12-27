@@ -115,15 +115,16 @@ export type RunWords = {
 
 /**
  * What things are worth, in points of blood. The lead's guesses of 22 December, mended by what was counted on the 27th: 785 pages of events out of runs on Hard, each played on to its end as it was and with one thing given for nothing (QUICK).
- * In a hundred runs more were won by 0.8 for each light (it had 4 here, and a cubicle and a part that gets better, which came to 0.9 and 3.4, stay), 0.2 for a point more blood that she can hold, next to nothing for blood itself; somebody aboard and
- * knowing where the ship at the way out is thin did not come to what they had (40 and 12). An arm came to about 11 before its price (60). Chance has 2 in each of these numbers, so they were moved half of the way.
+ * Of a hundred runs so many more were won: 0.8 for each light, 1.1 for a cubicle, 0.3 for a point more blood that she can hold, 4.7 for a part that gets better, 1.1 for a first turn on which they do nothing, 0.1 for a point of blood; and about
+ * nothing, give or take 2, for a rare part to choose, for somebody aboard, for a hand more on a first turn and for knowing where the ship at the way out is thin. An arm came to about 11 before its price. By that a light had too little here (4), a
+ * part that gets better (18) and an arm (60) too, and a rare part (32), somebody aboard (40) and the thin place (12) too much. They are moved half of the way, for chance has 1.2 to 1.9 in each of these numbers.
  */
 const CONTAINER = 5;
 const DAY = 6;
 const RACK = 8;
-const PERSON = 32;
-const PARTS: Readonly<Record<Shown, number>> = { common: 8, uncommon: 16, rare: 32 };
-const FURTHER = 18;
+const PERSON = 28;
+const PARTS: Readonly<Record<Shown, number>> = { common: 8, uncommon: 14, rare: 26 };
+const FURTHER = 22;
 const HOME = 18;
 /** A day without her strongest hand: a fight falls on about every third. */
 const AWAY = 2.5;
@@ -136,8 +137,8 @@ const ARM = 90;
 const FUSE = 38;
 /** What the parts she took last are worth beyond a place in the deck. */
 const TAKEN = 6;
-const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 10, weak: 9 };
-const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 9 };
+const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 9, weak: 8 };
+const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 8 };
 /** Whoever is promised comes back with what stands on their page, and four of five are met (measured over 300 runs, 2026-12-24). It was one number for all of them, 13, until 2026-12-27, and nobody took the first step of a long story. */
 const MET = 0.8;
 /** What comes only as she lands is there for the last battle alone. */
