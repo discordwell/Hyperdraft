@@ -1,0 +1,134 @@
+// The three chairs: after a fight one of those who signed may come along, and before any stop the ones who sit there can change
+// places. The chairs stand in the order they work in, he before all of them. Somebody is dragged onto a chair, or pressed and then
+// the chair is; the chair says before anything is let go what comes of it.
+
+import type { PointerEvent as Press } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { HERO } from "../content/who.ts";
+import { postOf } from "../content/words.ts";
+import { Face, Him } from "../client/figure/index.tsx";
+import type { Props } from "../client/parts.tsx";
+import { Bar, Behind, GoOn, barOf, key, looksOf } from "../client/parts.tsx";
+import { CHAIRS } from "./along.ts";
+import { Bits } from "./board.tsx";
+import { One, useDot } from "./crowd.tsx";
+import { PEOPLE } from "./people.ts";
+import { jobOf, signsOf } from "./says.ts";
+
+/** Who is held: one who signed, or one of the chairs. */
+type Held = { readonly who: string; readonly chair: number | null };
+type Drag = Held & { readonly x: number; readonly y: number; readonly over: number | null };
+/** How far a press may stray and still be a press. */
+const STRAYS = 6;
+
+export function ChairsPage(props: Props) {
+  const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone", { obs, legal } = m, looks = looksOf(m);
+  const [held, hold] = useState<Held | null>(null), [drag, setDrag] = useState<Drag | null>(null), from = useRef<(Held & { readonly x: number; readonly y: number }) | null>(null), dragged = useRef(false);
+  const keyOf = (a: Held, chair: number): string => (a.chair === null ? `come:${a.who}@${chair}` : `move:${a.chair}@${chair}`);
+  useEffect(() => {
+    const chairAt = (e: PointerEvent): number | null => ((el) => (el === null || el === undefined ? null : Number(el.dataset["drop"]!.slice(6))))(document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>('[data-drop^="chair:"]')).find((x) => x !== null));
+    const move = (e: PointerEvent): void => {
+      const f = from.current;
+      if (f === null || (!dragged.current && Math.hypot(e.clientX - f.x, e.clientY - f.y) < STRAYS)) return;
+      dragged.current = true;
+      setDrag({ who: f.who, chair: f.chair, ...designPoint(e.clientX, e.clientY), over: chairAt(e) });
+    };
+    const drop = (e: PointerEvent): void => {
+      const f = from.current, chair = chairAt(e);
+      from.current = null;
+      setDrag(null);
+      if (f === null || !dragged.current || chair === null || !legal.has(keyOf(f, chair))) return;
+      hold(null);
+      send({ kind: "act", key: key(keyOf(f, chair)) });
+    };
+    const away = (): void => void ((from.current = null), setDrag(null));
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", drop);
+    window.addEventListener("pointercancel", away);
+    return () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", drop), window.removeEventListener("pointercancel", away));
+  }, [send, legal]);
+  const page = obs?.page;
+  if (obs === null || looks === null || page === undefined || !("ask" in page) || page.ask !== "chairs") return null;
+  const { along, signed } = obs.own, busy = drag ?? held, came = page.came, first = signed.at(-1);
+  const takes = (a: Held) => ({
+    onPointerDownCapture: (e: Press) => void (e.button === 0 && ((from.current = { ...a, x: e.clientX, y: e.clientY }), (dragged.current = false))),
+    onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => void (dragged.current && (e.stopPropagation(), e.preventDefault(), (dragged.current = false))),
+  });
+  const top = barOf(phone), wide = Math.min(phone ? 104 : 176, (w - 40) / Math.max(4, page.from.length)), figure = phone ? 76 : 150, seat = { w: phone ? 124 : 210, figure: phone ? 82 : 176 };
+  const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${PEOPLE[came]!.name} comes along.` : "Your row";
+  return (
+    <div data-region="chairs" style={{ position: "absolute", inset: 0 }}>
+      <Behind {...props} at="street" />
+      <Bar {...props} />
+      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
+        <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
+          <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{title}</h1>
+          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{postOf(signed)}&rdquo;</span></span>}
+        </div>
+        {page.from.length > 0 && (
+          <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", flexWrap: "nowrap" }}>
+            {page.from.map((who) => <Signed key={who} who={who} w={wide} h={figure} phone={phone} picked={held?.who === who && held.chair === null} faint={drag?.who === who && drag.chair === null} onPick={() => hold(held?.who === who && held.chair === null ? null : { who, chair: null })} takes={takes({ who, chair: null })} />)}
+          </div>
+        )}
+        <div className="row" data-region="row" style={{ gap: phone ? 6 : 14, justifyContent: "center", alignItems: "flex-end", flexWrap: "nowrap" }}>
+          <div className="col" style={{ alignItems: "center", gap: 2, width: phone ? 70 : 130 }}>
+            <Him {...looks} sign={false} h={seat.figure} dot={phone ? 1 : 2} /><b style={{ fontSize: phone ? 12 : 17 }}>{HERO}</b>
+          </div>
+          {Array.from({ length: CHAIRS }, (_, i) => {
+            const who = along[i] ?? null, can = busy !== null && legal.has(keyOf(busy, i)), over = drag?.over === i;
+            const says = busy === null || !can ? null : busy.chair !== null ? "Changes places" : along.length < CHAIRS ? (who === null ? "Sits down here" : "The others move on") : `${PEOPLE[who!]!.name} goes home`;
+            return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
+          })}
+        </div>
+        <span style={{ fontSize: phone ? 12 : 17 }}>{along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
+      </div>
+      <div className="row" style={{ position: "absolute", right: phone ? 8 : 40, bottom: phone ? 6 : 28, gap: 10, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></div>
+      {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
+    </div>
+  );
+}
+
+function Standing({ who, h, pose, phone }: { readonly who: string; readonly h: number; readonly pose: "signed" | "wait"; readonly phone: boolean }) {
+  return <span style={{ position: "relative", display: "block", width: "100%", height: h }}><One who={who} pose={pose} wait={0.25} grey={0} h={h * 0.95} dot={useDot(phone ? 1 : 2)} seed={who.length} /></span>;
+}
+const plate = (phone: boolean) => ({ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: "1px 6px", fontSize: phone ? 11 : 17, whiteSpace: "nowrap", lineHeight: 1.15 }) as const;
+const wordsOf = (who: string) => ({ title: PEOPLE[who]!.name, line: jobOf(who, 1, 0) });
+
+type Takes = { readonly onPointerDownCapture?: (e: Press) => void; readonly onClickCapture?: (e: { stopPropagation(): void; preventDefault(): void }) => void };
+function Signed(props: { readonly who: string; readonly w: number; readonly h: number; readonly phone: boolean; readonly picked: boolean; readonly faint: boolean; readonly onPick: () => void; readonly takes: Takes }) {
+  const { who, w, h, phone } = props;
+  return (
+    <span data-comes={who} {...props.takes} style={{ display: "block", width: w, touchAction: "none", opacity: props.faint ? 0.3 : 1 }}>
+      <UiButton control={`comes:${who}`} selected={props.picked} tip={useTip(wordsOf(who))} label={PEOPLE[who]!.name} onClick={props.onPick} style={{ width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", cursor: "grab", minWidth: 0, outline: props.picked ? "4px solid var(--focus)" : undefined }}>
+        <Standing who={who} h={h} pose="signed" phone={phone} />
+        <span style={plate(phone)}><Bits of={signsOf(who, 1, 0)} size={phone ? 11 : 17} /></span>
+        <b style={{ fontSize: phone ? 11 : 15, lineHeight: 1.05, height: phone ? 23 : 32, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{PEOPLE[who]!.name}</b>
+      </UiButton>
+    </span>
+  );
+}
+function Chair(props: { readonly nth: number; readonly who: string | null; readonly w: number; readonly h: number; readonly phone: boolean; /** The act of letting go here whoever is held. */ readonly act: string | null; readonly over: boolean; readonly says: string | null; readonly picked: boolean; readonly faint: boolean; readonly onPick: () => void; readonly onSeated: () => void; readonly takes: Takes }) {
+  const { nth, who, w, h, phone, act, says } = props;
+  const tip = useTip(who === null ? { title: `Chair ${nth + 1}`, line: "Nobody sits here." } : wordsOf(who));
+  const inside = (
+    <>
+      {who === null ? <span style={{ position: "relative", display: "block", width: "100%", height: h }}><Empty h={h} /></span> : <Standing who={who} h={h} pose="wait" phone={phone} />}
+      <span style={{ ...plate(phone), visibility: who === null ? "hidden" : undefined }}><Bits of={who === null ? [{ n: "0" }] : signsOf(who, 1, 0)} size={phone ? 11 : 17} /></span>
+      <b style={{ fontSize: phone ? 12 : 17, lineHeight: 1.1, minHeight: "1.1em" }}>{who === null ? "" : PEOPLE[who]!.name}</b>
+    </>
+  );
+  const look = { width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", minWidth: 0, background: "color-mix(in srgb, var(--game-week) 22%, transparent)", color: "var(--paper)", border: `3px ${act !== null ? "dashed var(--focus)" : "solid var(--game-kerb)"}`, ...(props.over && act !== null ? { borderStyle: "solid", background: "color-mix(in srgb, var(--focus) 34%, transparent)" } : {}), ...(props.picked ? { outline: "4px solid var(--focus)" } : {}) } as const;
+  return (
+    <span data-drop={`chair:${nth}`} {...(who === null ? {} : { "data-chair": nth })} {...props.takes} style={{ position: "relative", display: "block", width: w, touchAction: "none", opacity: props.faint ? 0.4 : 1 }}>
+      {act !== null && !props.picked ? <ActionButton actionKey={act} tip={tip} onPressed={props.onSeated} style={look}>{inside}</ActionButton> : <UiButton control={`chair:${nth}`} tip={tip} label={who === null ? `Chair ${nth + 1}, empty` : PEOPLE[who]!.name} onClick={props.onPick} style={look}>{inside}</UiButton>}
+      {says !== null && <span className="display" style={{ position: "absolute", left: 6, right: 6, top: 6, background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
+    </span>
+  );
+}
+/** A chair with nobody on it. */
+const Empty = ({ h }: { readonly h: number }) => <svg aria-hidden="true" viewBox="0 0 24 48" width={h / 2} height={h} style={{ position: "absolute", left: "50%", marginLeft: -h / 4, bottom: 0 }} shapeRendering="crispEdges"><path d="M6 18h2v14h10v2h-1v13h-2V34H8v13H6Z" fill="var(--ink)" /></svg>;

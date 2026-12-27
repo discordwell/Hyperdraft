@@ -1,0 +1,77 @@
+// What somebody does, as a sentence and as signs, by the step they are on. Both are made from the numbers the rules read
+// (people.ts). A sign is a glyph's name, a number or a small mark between two of them.
+
+import { DUE, OPENS, type Side } from "./rules.ts";
+import { ME, PEOPLE } from "./people.ts";
+
+const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
+const hours = (n: number): string => many(n, "hour");
+const times = (k: number): string => (k > 1 ? `, ${k} times` : "");
+
+/** What somebody does each time they work. `side`: 0 for him, 1 to him. */
+export function jobOf(who: string, k: number, side: Side): string {
+  const { does, n: one, odd } = PEOPLE[who]!, n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
+  if (who === ME) return `${hand} ${hours(n)}, and loses ${k} patience every time.`;
+  const says = ((): string => {
+    switch (does) {
+      case "strike": return `${hand} ${hours(n)}.`;
+      case "emails": return `Writes ${many(n, "email")}.`;
+      case "calls": return `Makes ${many(n, "call")}.`;
+      case "shrug": return `Shrugs off ${n}.`;
+      case "push": return `Everybody who hands over hours after this one hands over ${n} more.`;
+      case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every 2 emails.`;
+      case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
+      case "perShrug": return `${hand} ${hours(n)}, and ${k} more for each shrug.`;
+      case "perHead": return `${hand} ${hours(n)} for everybody in ${row}.`;
+      case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email, and the same again for each call.`;
+      case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
+      case "again": return `Whoever stands before this one works again${times(k)}.`;
+      case "again2": return `The two before this one work again${times(k)}.`;
+      case "callsToWork": return `Takes all calls. For each one somebody works again${times(k)}, from the first in ${row} on.`;
+      case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along.`;
+      case "cans": return `Everybody else gets ${k > 1 ? `${k} cans` : "a can"}.`;
+      case "lift": return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
+      case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
+      case "debt": return `On day 1 he gave you 3 energy and 2 cards. On day ${DUE} he wants ${n} hours back, and every day after that ${n} more.`;
+      case "poach": return `${hand} ${hours(n)}. Then whoever is on the highest step in your row changes sides.`;
+      case "crunch": return `${hand} ${hours(n)}. Then everybody else in the room works again.`;
+    }
+  })();
+  if (odd === "rises") return `${says} Goes up a step every morning.`;
+  if (side === 1 && odd === "fails") return `${says} Every morning the week gets longer, by nearly a third. When it is full he fails and starts again at once, a step higher and with two new people. Three weeks in all.`;
+  if (side === 1 && odd === "opens") return `${says} Every ${OPENS === 3 ? "third" : `${OPENS}th`} day there is another one. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
+  return says;
+}
+
+/** The glyphs of the fight (client/glyphs.tsx), and what stands between them. */
+export type Sign = "hours" | "email" | "call" | "shrug" | "work-again" | "person" | "can" | "step" | "before" | "health";
+export type Bit = { readonly sign: Sign; readonly small?: true } | { readonly n: string } | { readonly mark: string };
+const g = (sign: Sign): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
+/** The same in signs, for the plate under somebody. */
+export function signsOf(who: string, k: number, side: Side): readonly Bit[] {
+  const { does, n: one } = PEOPLE[who]!, n = one * k, more = k > 1 ? [t(k)] : [];
+  if (who === ME) return [g("hours"), t(n), o("−"), ...more, g("health")];
+  switch (does) {
+    case "strike": return [g("hours"), t(n)];
+    case "emails": return [g("email"), t(`+${n}`)];
+    case "calls": return [g("call"), t(`+${n}`)];
+    case "shrug": return [g("shrug"), t(`+${n}`)];
+    case "push": return [g("hours"), t(`+${n}`), o("›")];
+    case "perEmail": return [g("hours"), t(n), o("+"), ...more, g("email"), g("email")];
+    case "perCall": return [g("hours"), t(n), o("×"), g("call")];
+    case "perShrug": return [g("hours"), t(n), o("+"), ...more, g("shrug")];
+    case "perHead": return [g("hours"), t(n), o("×"), g("person")];
+    case "emailsPerCall": return [g("hours"), ...more, g("email"), o("×"), g("call")];
+    case "callsToEmails": return [g("call"), o("›"), g("email"), t(n)];
+    case "again": return [g("before"), g("work-again"), ...more];
+    case "again2": return [g("before"), g("before"), g("work-again"), ...more];
+    case "callsToWork": return [g("call"), o("›"), g("work-again"), ...more];
+    case "interns": return [g("person"), t(`+${k}`)];
+    case "cans": return [g("can"), t(`+${k}`)];
+    case "lift": return [g("step"), t(`+${k}`)];
+    case "rent": return [g("hours"), t(n), o("×"), g("person")];
+    case "debt": return side === 1 ? [o(`day ${DUE}`), g("hours"), t(n)] : [g("hours"), t(n)];
+    case "poach": return [g("hours"), t(n), o("+"), g("person")];
+    case "crunch": return [g("hours"), t(n), o("+"), g("work-again")];
+  }
+}

@@ -4,7 +4,7 @@
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { GEAR } from "../content/gear.ts";
-import { CARDS } from "../fight/cards.ts";
+import { type Build, CARDS, type FightVerb } from "../fight/cards.ts";
 import { hung } from "./figure/index.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INK } from "./skin.tsx";
@@ -19,7 +19,12 @@ function empty(key: string): Drawn {
   return (size) => svg(size.w, size.h, "0 0 100 100", `<path d="M8 8H92V92H8Z" fill="none" stroke="${INK.line}" stroke-width="4" stroke-dasharray="10 8"/>`);
 }
 
-const GROUNDS: Readonly<Record<string, string>> = { starter: INK.ground, hand: INK.kerb, room: INK.slate, calm: INK.moss };
+/** What a deck can be built around has a ground of its own, so that cards that want each other are known by it. */
+const GROUNDS: Readonly<Record<Build, string>> = { starter: INK.ground, people: INK.slate, night: INK.dusk, steps: "#8a6a24", rivals: INK.plum, emails: INK.moss };
+const SIGNS: Readonly<Partial<Record<FightVerb, string>>> = {
+  hand: "hours", perEmail: "email", allhands: "hours", shrug: "shrug", shrugEmails: "shrug", works: "work-again", step: "step", same: "step", intern: "person", offer: "person", cans: "can", newcans: "can", rivalcans: "can", sip: "can", wake: "can", everybody: "work-again",
+  highest: "step", titles: "step", rival: "rival", rivalsWork: "rival", drawRivals: "rival", call: "call", firstday: "person", noclocks: "can", month: "step", openplan: "rival", copier: "email", each: "email", archive: "email",
+};
 /** A sign on a plain ground: a card's is the first thing it does. */
 const sign = (glyph: string, ground: string): Drawn => (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${ground}"/><g transform="translate(12 4)" color="${INK.paper}">${glyphs[glyph]!.svg}</g>`, "xMidYMid slice");
 
@@ -34,7 +39,7 @@ export const art: ArtTable = {
   figure: () => null,
   standIn(key) {
     const [kind, id = ""] = key.split("/");
-    if (kind === "card" && CARDS[id] !== undefined) return sign({ hand: "hand", room: "room", shrug: "shrug", draw: "draw" }[CARDS[id].does[0]!.v] ?? "hand", GROUNDS[CARDS[id].build] ?? INK.ground);
+    if (kind === "card" && CARDS[id] !== undefined) return sign(SIGNS[CARDS[id].does[0]!.v as FightVerb] ?? "hours", GROUNDS[CARDS[id].build as Build]);
     if (kind === "relic" && GEAR[id] !== undefined) return piece(id);
     return kind === "panel" ? room : empty(key);
   },

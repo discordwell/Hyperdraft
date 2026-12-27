@@ -8,7 +8,7 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { FRIDGE, OPENING } from "../content/index.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
-import { playOf } from "../fight/board.tsx";
+import { dropOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
@@ -18,6 +18,7 @@ import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { DeckDrawer, EndPage, EventPage, FirstMorning, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
 import { DressPage } from "./dress.tsx";
+import { ChairsPage } from "../fight/chairs.tsx";
 import { linesOf } from "./list.tsx";
 import { RunCorner, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
@@ -29,14 +30,16 @@ const id = env["VITE_YARD_GAME"] ?? "ground";
 function route({ obs, view }: Model): Route {
   const page = obs?.page;
   if (page === undefined || view === null) return { view: "run" };
-  if ("ask" in page) return page.ask === "offer" ? { view: "reward" } : { view: "service", service: page.ask === "gear" ? "dress" : "pick" };
+  if ("ask" in page) return page.ask === "offer" ? { view: "reward" } : { view: "service", service: page.ask === "gear" ? "dress" : page.ask === "chairs" ? "chairs" : "pick" };
   return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : page.at === "rest" ? { view: "rest" } : { view: "service", service: page.at };
 }
 
 /** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
 function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
-  const play = at.startsWith(FIGHT) ? playOf(at.slice(FIGHT.length)) : null;
-  if (play !== null) return { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` };
+  const play = at.startsWith(FIGHT) ? dropOf(at.slice(FIGHT.length)) : null;
+  if (play !== null) return play.first === null ? { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` } : { kind: "steps", steps: [play.first, play.at].map((to) => ({ kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${to}"]` })) };
+  if (at.startsWith("come:")) return { kind: "drag", from: `[data-comes="${at.slice(5).split("@")[0]}"]`, to: `[data-drop="chair:${at.split("@")[1]}"]` };
+  if (at.startsWith("move:")) return { kind: "drag", from: `[data-chair="${at.slice(5).split("@")[0]}"]`, to: `[data-drop="chair:${at.split("@")[1]}"]` };
   if (at.startsWith("wear:")) return { kind: "drag", from: `[data-gear="${at.slice(5)}"]`, to: '[data-drop="him"]' };
   const press = `[data-action-key="${at}"]`;
   if (at.startsWith("pick:") && "ask" in o.page && o.page.ask === "pick") {
@@ -59,7 +62,7 @@ export default defineGame<Shape>({
     keywords: {},
     terms,
     kinds: KINDS,
-    hard: "They cost you more patience.",
+    hard: "You have 45 patience, and 70 on Regular.",
   },
   engine,
   fillsWindow: true,
@@ -74,11 +77,11 @@ export default defineGame<Shape>({
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
   runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
   slice: {
-    init: () => ({ up: null }),
+    init: () => ({ up: null, first: null }),
     model: (i): Model => ({ obs: i.shown ?? i.obs, view: i.view, legal: new Set<string>(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),
     update: (_local, msg) => msg,
-    onStep: () => ({ up: null }),
-    cancel: (local) => (local.up === null ? null : { up: null }),
+    onStep: () => ({ up: null, first: null }),
+    cancel: (local) => (local.up === null ? null : local.first === null ? { up: null, first: null } : { ...local, first: null }),
   },
   // The fight's moments stand as long as they say; everything else is there at once.
   cues: { panels: () => [], beats: (cue, at) => (cue.t === "event" && cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }, ...heardIn(cue.event.shown, at)] : []) },
@@ -91,7 +94,7 @@ export default defineGame<Shape>({
     fight: FightPage,
     reward: OfferPage,
     rest: RestPage,
-    services: { dress: DressPage, pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
+    services: { dress: DressPage, chairs: ChairsPage, pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
     ending: EndPage,
     corner: RunCorner,
     full: ["map"],
@@ -102,8 +105,9 @@ export default defineGame<Shape>({
     over: () => null,
     stage: () => null,
     keys(e, m, send) {
-      if (e.key.toLowerCase() !== "e" || !m.legal.has(`${FIGHT}end`)) return false;
-      send({ kind: "act", key: `${FIGHT}end` as ActionKey });
+      const end = { e: "end", o: "ot" }[e.key.toLowerCase()];
+      if (end === undefined || !m.legal.has(`${FIGHT}${end}`)) return false;
+      send({ kind: "act", key: `${FIGHT}${end}` as ActionKey });
       return true;
     },
   },

@@ -12,7 +12,7 @@ import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
-import { GROWS, PEOPLE } from "../fight/people.ts";
+import { BUILDINGS, PEOPLE } from "../fight/people.ts";
 
 const run = game.rules;
 
@@ -23,7 +23,8 @@ export type PageEvent =
   | { readonly e: "moment"; readonly shown: Shown }
   | { readonly e: "now"; readonly view: View; readonly reveals: boolean };
 
-export type Local = { /** The card of the hand that is picked up. */ readonly up: number | null };
+/** The card of the hand that is picked up, and for one that takes two of his, the first of them. */
+export type Local = { readonly up: number | null; readonly first: number | null };
 export type Model = {
   /** The page being shown: while a step plays, the one it began on. */
   readonly obs: Observation<Mine> | null;
@@ -48,10 +49,10 @@ export type Shape = {
 /** What the keys of a fight's acts start with; the rest is the fight's own key. */
 export const FIGHT = "f:";
 
-const CONTENT = printOf(book, run, PEOPLE, GROWS);
+const CONTENT = printOf(book, run, PEOPLE, BUILDINGS);
 
 function present(s: RunState<Mine>): View {
-  const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, hits: [], ms: 0 } : null;
+  const moment = s.place.at === "fight" && s.asks.length === 0 ? { was: null, ev: [], fight: door.see(s.place.fight as Fight) as Fight, ms: 0 } : null;
   return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: s.gold, moment };
 }
 
@@ -89,6 +90,12 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
       return "Look in the mirror";
     case "wear":
       return `Put on: ${words.name(a.id)}`;
+    case "chairs":
+      return "Seat them anew";
+    case "come":
+      return `${PEOPLE[a.who]?.name ?? a.who} comes along, on chair ${a.at + 1}`;
+    case "move":
+      return `${PEOPLE[o.own.along[a.from] ?? ""]?.name ?? ""} to chair ${a.to + 1}`;
     case "done":
     case "leave":
     case "on":
@@ -111,7 +118,7 @@ function told(e: PageEvent): string | null {
     case "fightBegun":
       return `You walk in: ${GROUP_NAMES[e.group]}.`;
     case "fightWon":
-      return "They all work for you now.";
+      return "It is over. They work for you now.";
     default:
       return null;
   }
@@ -143,7 +150,7 @@ export const engine: Engine<Shape> = {
     return act === undefined ? "" : said(o, act);
   },
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
-  own: (a) => !(a.do === "fight" && (a.fight as FightAct).kind === "end"),
+  own: (a) => !(a.do === "fight" && ["end", "overtime"].includes((a.fight as FightAct).kind)),
   undoable: (_a, log) => eventsOf(log).every((e) => e.e !== "end" && !(e.e === "now" && e.reveals)),
   undoSpan,
   ended(log) {

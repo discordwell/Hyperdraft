@@ -15,20 +15,20 @@ type Piece = Artifact<UseOf<typeof VERBS>> & { readonly slot: Slot };
 /** `opening`: it is his own and can be put on before the first stop. Every other is theirs, and found later on. */
 export const GEAR: Readonly<Record<string, Piece>> = {
   visor: { slot: "head", tier: "event", always: [{ v: "price", by: -0.1 }] },
-  helmet: { slot: "head", tier: "opening", always: [{ v: "ready", n: 4 }] },
-  beret: { slot: "head", tier: "event", always: [{ v: "louder", n: 1 }] },
-  fleece: { slot: "torso", tier: "event", always: [{ v: "rests", by: 0.25 }] },
-  robe: { slot: "torso", tier: "opening", when: [{ on: "fightWon", does: [{ v: "heal", n: 3 }] }] },
-  jacket: { slot: "torso", tier: "event", always: [{ v: "thicker", n: 1 }] },
-  chinos: { slot: "pants", tier: "event", when: [{ on: "fightWon", does: [{ v: "gold", n: 5 }] }] },
-  track: { slot: "pants", tier: "opening", always: [{ v: "early", n: 1 }] },
-  overalls: { slot: "pants", tier: "event", always: [{ v: "ready", n: 5 }] },
-  boat: { slot: "feet", tier: "event", when: [{ on: "fightWon", does: [{ v: "gold", n: 4 }] }] },
-  runners: { slot: "feet", tier: "event", always: [{ v: "early", n: 1 }] },
-  boots: { slot: "feet", tier: "opening", always: [{ v: "thicker", n: 1 }] },
-  golf: { slot: "gloves", tier: "event", always: [{ v: "louder", n: 1 }] },
+  helmet: { slot: "head", tier: "opening", always: [{ v: "ready", n: 6 }] },
+  beret: { slot: "head", tier: "event", always: [{ v: "louder", n: 3 }] },
+  fleece: { slot: "torso", tier: "event", always: [{ v: "welcome", n: 1 }] },
+  robe: { slot: "torso", tier: "opening", when: [{ on: "fightWon", does: [{ v: "heal", n: 4 }] }] },
+  jacket: { slot: "torso", tier: "event", always: [{ v: "thicker", n: 3 }] },
+  chinos: { slot: "pants", tier: "event", when: [{ on: "fightWon", does: [{ v: "gold", n: 6 }] }] },
+  track: { slot: "pants", tier: "opening", always: [{ v: "comfy", n: 1 }] },
+  overalls: { slot: "pants", tier: "event", always: [{ v: "ready", n: 10 }] },
+  boat: { slot: "feet", tier: "event", when: [{ on: "fightWon", does: [{ v: "gold", n: 5 }] }] },
+  runners: { slot: "feet", tier: "event", always: [{ v: "early", n: 2 }] },
+  boots: { slot: "feet", tier: "opening", always: [{ v: "thicker", n: 2 }] },
+  golf: { slot: "gloves", tier: "event", always: [{ v: "louder", n: 2 }] },
   driving: { slot: "gloves", tier: "event", always: [{ v: "rests", by: 0.2 }] },
-  dish: { slot: "gloves", tier: "opening", when: [{ on: "fightWon", does: [{ v: "heal", n: 2 }] }] },
+  dish: { slot: "gloves", tier: "opening", always: [{ v: "cans", n: 1 }] },
 };
 export const slotOf = (id: string): Slot => GEAR[id]!.slot;
 /** What he wears, by its place. */
@@ -75,11 +75,12 @@ export const DRESSING: PageRules<GearAsk, Mine> = {
   },
 };
 
-/** The map, where he can look at himself at any time beside going on. */
+/** The map, where he can look at himself, and seat the others anew, at any time beside going on. */
 export const CHART: PageRules<{ readonly at: "chart" }, Mine> = {
-  legal: (book, s) => [...book.map.ahead(s).map((x) => ({ key: `go:${x.id}`, do: "go" as const, stop: x.id })), { key: "dress", do: "dress" }],
+  legal: (book, s) => [...book.map.ahead(s).map((x) => ({ key: `go:${x.id}`, do: "go" as const, stop: x.id })), { key: "dress", do: "dress" }, ...(s.own.along.length > 1 ? [{ key: "chairs", do: "chairs" as const }] : [])],
   act(w, a) {
     if (a.do === "go") w.go(a.stop);
+    else if (a.do === "chairs") w.ask({ ask: "chairs", from: [], came: null });
     else w.ask({ ask: "gear", found: null });
   },
 };
