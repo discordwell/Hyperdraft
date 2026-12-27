@@ -21,7 +21,7 @@ const lamplight: Skin = {
     tip: { fill: INK.linen, text: INK.dark },
     chip: { fill: INK.dark, text: INK.linen, frame: INK.dust },
     plate: { fill: INK.dark, text: INK.linen, frame: INK.stone, trough: INK.earth, back: INK.dark, health: { hero: INK.moss, enemy: INK.red } },
-    card: { fill: INK.linen, text: INK.dark, frame: INK.dark, back: { fill: INK.stone, text: INK.linen }, rarity: { starter: INK.dark, common: INK.dark, uncommon: INK.slate, rare: INK.brass, special: INK.plum } },
+    card: { fill: INK.linen, text: INK.dark, frame: INK.dark, better: INK.red, back: { fill: INK.stone, text: INK.linen }, rarity: { starter: INK.dark, common: INK.dark, uncommon: INK.slate, rare: INK.brass, special: INK.plum } },
     stage: { keyline: INK.dark, flash: INK.linen, pool: INK.lamp, dark: INK.dark, rim: INK.dust, shade: INK.dark },
   },
   fonts: {
