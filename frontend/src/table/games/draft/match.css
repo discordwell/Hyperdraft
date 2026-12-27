@@ -31,6 +31,7 @@
 [data-dress=car] .mx-life em::before, [data-dress=car] .mx-life .t-then::before { content: ''; flex: none; width: 17px; height: 20px; background: #fff5dc; clip-path: polygon(0 32%, 46% 32%, 46% 0, 100% 50%, 46% 100%, 46% 68%, 0 68%); }
 [data-dress=car] .mx-life .t-then { left: calc(100% + 16px); } [data-dress=car] .mx-life em svg { width: 30px; height: 30px; filter: drop-shadow(0 0 1px #fff5dc) drop-shadow(0 0 1px #fff5dc); }
 [data-dress=car] .mx-player .dr-lamp { order: 2; width: 74px; height: 116px; margin: 0; } [data-dress=car] .mx-player .dr-lamp::before { inset: -60px -90px; }
+@media (min-width: 701px) { [data-dress=car] .mx-player .dr-lamp { transition: translate .25s cubic-bezier(.3, .8, .3, 1); } [data-dress=car] .mx-player[data-who=you]:has(> .mx-life :is(em, .t-then)) .dr-lamp { translate: var(--lamp-goes, 64px) 0; } } /* it makes room for what will be left of your life */
 [data-dress=car] .mx-player[data-who=foe] .dr-lamp { height: 92px; align-self: center; } [data-dress=car] .mx-player[data-who=foe]:has(.dr-lamp) .mx-who { left: 290px; } /* only before the first turn, when they begin */
 
 [data-dress=car] .mx-mana .t-then { left: auto; right: -.12em; /* to the left, where nothing is: at its right are its drops */ bottom: auto; top: 50%; min-width: 1.2em; padding: 0 .2em; translate: 0 -50%; background: #fff5dc; color: #14243c; box-shadow: none; } [data-dress=car] .mx-mana .t-stat[data-change] .t-now { visibility: hidden; }
@@ -52,7 +53,7 @@
   /* The strips are 40 px high there: heads, names and dice are as large as they let them be, and none is cut through (the critic, 2026-12-24). */
   .mx[data-dress=car] { --sill: 7px; --rail: 270px; }
   [data-dress=car] .mx-far .mx-horizon { padding: 4px 0 calc(var(--sill) + 3px); } [data-dress=car] .mx-near .mx-horizon { padding: calc(var(--sill) + 3px) 0 4px; }
-  .dc-foe { width: 34px; } .dc-foe .dr-person { top: 1px; } [data-dress=car] .mx-player { gap: 6px; }
+  [data-dress=car] .mx-player { --lamp-goes: 36px; } .dc-foe { width: 34px; } .dc-foe .dr-person { top: 1px; } [data-dress=car] .mx-player { gap: 6px; }
   [data-dress=car] .dr-die { width: 50px; } [data-dress=car] .dr-die > b { font-size: 22px; -webkit-text-stroke-width: 3px; }
   [data-dress=car] .mx-player[data-who] .mx-who, [data-dress=car] .mx-player[data-who=foe]:has(.dr-lamp) .mx-who { left: 146px; font-size: 17px; }
   [data-dress=car] .mx-mana { left: 200px; font-size: 16px; }
@@ -60,6 +61,9 @@
   [data-dress=car] .mx-near .mx-player[data-who] .mx-who, [data-dress=car] .mx-near .mx-mana { top: calc(50% + var(--sill) / 2); bottom: auto; translate: 0 -50%; }
   [data-dress=car] .mx-player .dr-lamp, [data-dress=car] .mx-player[data-who=foe] .dr-lamp { width: 36px; height: 54px; }
   [data-dress=car] .mx-life em, [data-dress=car] .mx-life .t-then { font-size: 21px; -webkit-text-stroke-width: 4px; }
+  /* What is asked about the table lies over your hand, which has nothing to do just then: over the cloth it covered creatures of yours, and what waits to happen. */
+  [data-dress=car]:not(:has(.t-hand-card[data-can=spot])) .mx-asked:not(.mx-ends, [data-kind=mulligan]) { left: 14px; right: auto; bottom: 10px; max-width: calc(100cqw - 264px); --mx-from: 0 18px; }
+  [data-dress=car]:not(:has(.t-hand-card[data-can=spot])) .mx-asked:not(.mx-ends, [data-kind=mulligan]) > div { display: flex; align-items: center; gap: 14px; } [data-dress=car] .mx-asked:not(.mx-ends, [data-kind=mulligan]) .mx-answers { margin: 0; }
 }
 [data-dress=car] .mx-backs { top: -18px; right: 156px; } [data-dress=car] .mx-far:has(.mx-exile) .mx-backs { right: 222px; } /* between the last window and the piles */ [data-dress=car] .mx-backs > .mx-back { width: 44px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 74px; margin: 20px 0 0 2px; }
 
@@ -76,6 +80,9 @@
 
 /* A life that changes says by how much beside the die and never on it: over their head, and over your lamp. */
 .t-table[data-game=draft] .t-float[data-of$='foe.life'] { translate: -100% -50%; margin-left: -56px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { translate: 0 -50%; margin-left: 56px; }
+
+/* Beside six cards or more a question is no wider than what the hand leaves free: it lay on the cost of the last one. */
+@media (min-width: 701px) and (min-height: 501px) { [data-dress=car]:has(.mx-hand > :nth-child(6 of .t-hand-card)) .mx-asked:not(.mx-ends) { max-width: 228px; } }
 
 /* what a newcomer is told, on their half before the first turn */
 [data-dress=car] .dc-tells { top: calc(var(--far) + var(--row) / 2); display: grid; gap: .3em; padding: 0 max(24px, calc(50cqw - 560px)); font-size: clamp(16px, 1.55cqw, 26px); line-height: 1.25; } .dc-tells > span { text-wrap: balance; }

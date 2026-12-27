@@ -148,7 +148,8 @@ function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   return (
     <Thing id={id} ghost={ghost} className="mx-other" data-crosses={crosses ?? undefined} data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
       <Under of={id} />
-      <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} /></span>
+      <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} />
+        {card?.power !== undefined && <span className="mx-pt mx-once" data-say="Its power and toughness while it is a creature.">{card.power}<i>/</i>{card.toughness}</span>}</span>
       {falls && <Rip />}
       {away && <Gone says={away} />}
       {crosses && <Crosses to={crosses} />}
