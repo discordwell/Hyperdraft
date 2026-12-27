@@ -196,7 +196,7 @@ export function compose(told: Told, scenes: readonly Scene[], fits: (scene: numb
           for (const k of kinds) now.add(whole(k)); }
         if (end !== null && (scenes[end + 1] as Extract<Scene, { s: "blow" }>).took !== true) { const b = scenes[end + 1] as Extract<Scene, { s: "blow" }>; take(ends(b.kind, end + 1, true), (say) => (say.length > 1 ? [[end, [say[0]!]], [end + 1, say.slice(1)]] : [[end + 1, say]])); i = end + 1; } else i = all.at(-1)!; break;
       }
-      case "blow": take(x.took === true ? lines("together", [""], base(i)) : ends(x.kind, i, false, x.other === true), here(i)); break;
+      case "blow": take(x.took === true ? together(i) : ends(x.kind, i, false, x.other === true), here(i)); break;
       case "lowest": {
         // It goes on in the next picture, where that is the one in which it broke; else it stands for itself.
         const h = base(i), brinks = lines("brink", [""], h), on = next?.s === "breaks", why = owed; owed = []; take(because(on ? [...nearly(lines("lowest", [""], h)), ...brinks.map((y) => ({ ...y, say: [`${y.say[0]!}…`], rank: y.rank + 0.5 }))].toSorted((a, b) => a.rank - b.rank) : [...nearly(lines("lowest", [""], h)).map((y) => ({ ...y, say: [y.say[0]!.replace(/…$/, ".")] })), ...brinks.map((y) => ({ ...y, say: [`${y.say[0]!}.`] }))].toSorted((a, b) => a.rank - b.rank), why), here(i)); brinkSaid = true; break;
@@ -286,6 +286,11 @@ export function compose(told: Told, scenes: readonly Scene[], fits: (scene: numb
     if (left === undefined || !holds("struck", h)) return any;
     const had = much(h.fact) ? [`We had ${left}.`, `We still had ${left}.`, `That left us with ${left}.`] : [`We had ${left}.`, `We were down to ${left}.`, `That left us with ${left}.`], first = dice() < 0.5 ? -3 : 3, own = lines("kills", keysOf(of, kind).slice(0, -1), h).flatMap((x): Said[] => { const from = Math.floor(dice() * had.length); const all = x.say[0]!.startsWith("We had") ? had.slice(2) : x.say[0]!.startsWith("We were") ? [had[0]!, had[2]!] : had; return all.flatMap((_, k): Said[] => { const says = all[(from + k) % all.length]!, rank = x.rank - 30 + first + k / 10; return [{ ...x, say: [`${says} ${x.say[0]}`, ...x.say.slice(1)], rank, near: true }, ...(before ? [{ ...x, say: [says, ...x.say], rank: rank + 0.05, near: true }] : [])]; }); });
     return [...own, ...any].toSorted((a, b) => a.rank - b.rank);
+  }
+  /** She had broken it, and that was the end of her too: with what she still had. */
+  function together(i: number): readonly Said[] {
+    const h = base(i), { left } = h.fill, all = lines("together", [""], h); if (left === undefined) return all;
+    return all.flatMap((x, k) => [{ ...x, say: [`${(k + told.seed) % 2 === 0 ? `We had ${left}.` : `That left us with ${left}.`} ${x.say[0]}`, ...x.say.slice(1)], near: true }]);
   }
   /** What somebody, or a hand, did there: in lines of their own, and of somebody aboard also what they do by their own rule; and only then in such as fit anybody. */
   function keeps(id: Who, h: Here): readonly Said[] {

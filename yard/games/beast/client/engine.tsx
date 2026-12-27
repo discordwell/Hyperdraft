@@ -302,12 +302,24 @@ export function pagesNext(o: BeastObs): readonly (() => BeastObs | null)[] {
 
 /** Whoever stands in the room he is in, those who run in later among them, then whoever stands in the rooms he can go to next, by their ids: whose bodies are fetched before he meets them (skin/body/foe-files.ts). Before a run, whoever a first day may open on. */
 export function foesNext(o: BeastObs | null): readonly string[] {
-  const state = o === null ? undefined : seen.get(o);
-  if (state === undefined) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  if (o === null || !seen.has(o)) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  const { now, ahead } = fightsNext(o);
+  return [...new Set([now, ...ahead].flatMap((f) => f?.stand ?? []))];
+}
+
+/** A fight by its case, and whoever stands in its room, by their ids, as often as each is there. */
+export type Meets = { readonly fight: string; readonly stand: readonly string[] };
+/** The fight he is in, and those behind the stops he can go to next: what each is drawn with is fetched before he comes (next.ts). None before a run. */
+export function fightsNext(o: BeastObs): { readonly now: Meets | null; readonly ahead: readonly Meets[] } {
+  const state = seen.get(o);
+  if (state === undefined) return { now: null, ahead: [] };
   const g = played(state), { screen, run: { map } } = state, stops = map?.stops ?? [], at = stops.find((s) => s.id === map?.at);
-  const ahead = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
-  const rooms = [screen.screen === "encounter" ? screen.enc.caseId : null, ...ahead.map((s) => map?.dealt?.[s.id] ?? s.case)];
-  return [...new Set(rooms.flatMap((id) => (id === null || g.content.cases[id] === undefined ? [] : roomOf(g, g.content.cases[id]!))))];
+  const next = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
+  const meets = (id: (typeof stops)[number]["case"] | null): readonly Meets[] => {
+    const c = id === null ? undefined : g.content.cases[id];
+    return c === undefined ? [] : [{ fight: String(c.id), stand: roomOf(g, c) }];
+  };
+  return { now: meets(screen.screen === "encounter" ? screen.enc.caseId : null)[0] ?? null, ahead: next.flatMap((s) => meets(map?.dealt?.[s.id] ?? s.case)) };
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------

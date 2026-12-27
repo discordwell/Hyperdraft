@@ -8,14 +8,14 @@ import * as THREE from "three";
 import { isFilm } from "../film.ts";
 import type { Mood } from "../kit.ts";
 import type { Man } from "../man.ts";
+import type { Picture } from "../photo.ts";
 import type { Worn } from "./foes.ts";
 
 /** One photograph: its file, and where on it he stands, in its px: his soles' middle and row, and how high he is as he stands upright, by which all of his are one size. */
 export type Shot = { readonly file: string; readonly foot: readonly [x: number, y: number]; readonly tall: number; readonly size: readonly [w: number, h: number] };
-export type Shots = { readonly stands: Shot; readonly strikes: Shot; readonly frightened: Shot };
+/** `high`: how high he stands upright of the drawn man's measure, which was taken as that one stood, with his helmet and his pole: so his health and his next move hang over his head as they did. */
+export type Shots = { readonly high: number; readonly stands: Shot; readonly strikes: Shot; readonly frightened: Shot };
 
-/** How high he stands of the drawn man's measure, with whose helmet and pole that was taken: his health and his next move hang over his head as they did. */
-const HIGH = 0.855;
 /** How much brighter the page's dark room wants him than he was filmed. */
 const EXPOSED = 1.3;
 
@@ -41,22 +41,27 @@ const BENDS = `
 `;
 
 /** A photograph of him, his feet at the origin and his height 1, that can be bent. */
-function sheet(shot: Shot, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, picture: (file: string) => THREE.Texture): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
-  const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / HIGH, plane = new THREE.PlaneGeometry(w / tall, h / tall, 10, 24).translate((w / 2 - x) / tall, (y - h / 2) / tall, 0);
-  const material = new THREE.MeshBasicMaterial({ map: picture(shot.file), color: new THREE.Color().setScalar(EXPOSED), transparent: true, depthWrite: false, toneMapped: false });
+function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+  const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, 10, 24).translate((w / 2 - x) / tall, (y - h / 2) / tall, 0);
+  const material = new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(EXPOSED), transparent: true, depthWrite: false, toneMapped: false });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = BENDS + shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = bent(position, position.y / ${HIGH});`);
+    shader.vertexShader = BENDS + shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = bent(position, position.y / float(${high.toFixed(4)}));`);
   };
-  material.customProgramCacheKey = () => "film figure";
+  material.customProgramCacheKey = () => `film figure ${high}`;
   isFilm(material);
   return new THREE.Mesh(plane, material);
 }
 
-/** `root`: what he stands in, his feet half its height under its middle. `mood`: how he feels at the moment drawn (../kit.ts). `speaker`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. */
-export function filmFigure(him: Man, root: THREE.Object3D, shots: Shots, mood: Mood, picture: (file: string) => THREE.Texture, speaker: () => number): Worn {
+/** Which of his three he is in: as he stands, the second, the third. */
+export type Pose = 0 | 1 | 2;
+/** As he strikes, on his way there, and as he is frightened: hit, on the run, or behind a door. */
+export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > 0.35 && mood.goes < HOME ? 1 : 0);
+
+/** `root`: what he stands in, his feet half its height under its middle. `pose`: which of his three he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
+export function filmFigure(him: Man, root: THREE.Object3D, shots: Shots, pictures: readonly [stands: Picture, strikes: Picture, frightened: Picture], pose: (leans: number) => Pose, looks: () => number, goes = true): Worn {
   const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 } };
-  const all = ([shots.stands, shots.strikes, shots.frightened] as const).map((shot) => sheet(shot, uniforms, picture)), group = new THREE.Group();
+  const all = ([shots.stands, shots.strikes, shots.frightened] as const).map((shot, k) => sheet(shot, shots.high, uniforms, pictures[k]!.texture)), group = new THREE.Group();
   group.position.y = -0.5;
   // As large as he stands, for whoever measures him.
   for (const one of all) one.geometry.boundingBox = new THREE.Box3();
@@ -66,6 +71,8 @@ export function filmFigure(him: Man, root: THREE.Object3D, shots: Shots, mood: M
   const reads = (): number => { root.updateWorldMatrix(true, true); return root.worldToLocal(him.pelvis.getWorldPosition(hips)).x; };
   const rest = reads();
   const light = new THREE.Color(1, 1, 1), pale = new THREE.Color();
+  // Two in one room do not breathe as one.
+  const own = (all[0]!.id * 1.618) % 1;
   let last = 0, was: number | null = null, speed = 0, much = 0;
   void head;
   return {
@@ -73,7 +80,7 @@ export function filmFigure(him: Man, root: THREE.Object3D, shots: Shots, mood: M
       const took = Math.min(0.05, Math.max(0, time - last)), still = time === 0;
       last = time;
       // Which of them he is in, and how far into it.
-      const to = mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > 0.35 && mood.goes < HOME ? 1 : 0;
+      const wants = pose(leans), to = pictures[wants].here ? wants : 0;
       all.forEach((one, k) => {
         const on = Number(k === to);
         seen[k] = still || took === 0 ? on : seen[k]! + Math.max(-1, Math.min(1, on - seen[k]!)) * Math.min(1, took / TURNS);
@@ -81,10 +88,10 @@ export function filmFigure(him: Man, root: THREE.Object3D, shots: Shots, mood: M
         one.material.opacity = seen[k]!;
         one.position.z = k * 0.004;
       });
-      group.position.x = reads() - rest;
-      uniforms.breath.value = still ? 0 : BREATHES.much * Math.sin((time * 2 * Math.PI) / BREATHES.every);
-      uniforms.shift.value = still ? 0 : SHIFTS.much * Math.sin((time * 2 * Math.PI) / SHIFTS.every);
-      const way = speaker();
+      group.position.x = goes ? reads() - rest : 0;
+      uniforms.breath.value = still ? 0 : BREATHES.much * Math.sin(2 * Math.PI * (time / BREATHES.every + own));
+      uniforms.shift.value = still ? 0 : SHIFTS.much * Math.sin(2 * Math.PI * (time / SHIFTS.every + own));
+      const way = looks();
       uniforms.looks.value += (0.018 * way - uniforms.looks.value) * (still ? 1 : 1 - Math.exp(-took * 9));
       // His feet go, and the rest of him comes after.
       const here = root.getWorldPosition(head).x + group.position.x;

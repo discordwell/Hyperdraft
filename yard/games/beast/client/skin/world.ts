@@ -7,6 +7,7 @@ import { greatDoor } from "./great-door.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
 import { onFilm } from "./film.ts";
 import { filmRoom } from "./film-room.ts";
+import { filmedIn } from "./body/film-files.ts";
 import { makeRoom, standingWall, vertex } from "./room.ts";
 import { ROOMS } from "./rooms/index.ts";
 import { steelBehind } from "./steel-behind.ts";
@@ -352,6 +353,7 @@ type World = { root: THREE.Group; animate(time: number, mood?: Readonly<Record<s
 
 /** A fight's place, with the open cage's bars that stand behind whoever is in it. */
 export function makeWorld(backdrop: string, title: boolean): World {
+  filmedIn(backdrop);
   const place = placeAt(backdrop, title);
   onFilm(place.root, STOCK.room);
   if (title) return place;
@@ -365,11 +367,15 @@ function placeAt(backdrop: string, title: boolean): World {
   const room = roomNamed(backdrop);
   if (room !== null) {
     // Regression (2026-12-23): O5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
-    const { root, animate } = filmRoom(room) ?? makeRoom(ROOMS[room], wallTexture), inks = ROOM_INKS[room], name = nameHangs(root, { ...inks, deep: inks.steel, steel: inks.deep }, ROOMS[room].name);
+    const { root, animate } = filmRoom(backdrop) ?? makeRoom(ROOMS[room], wallTexture), inks = ROOM_INKS[room], name = nameHangs(root, { ...inks, deep: inks.steel, steel: inks.deep }, ROOMS[room].name);
     return { root, animate(time, _mood, scenery) { animate(time); name(scenery); } };
   }
+  const palette = placeInks(backdrop), hall = title ? null : filmRoom(backdrop);
+  if (hall !== null) {
+    const name = nameHangs(hall.root, palette);
+    return { root: hall.root, animate(time, _mood, scenery) { hall.animate(time, scenery); name(scenery); } };
+  }
   const root = new THREE.Group();
-  const palette = placeInks(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();

@@ -21,7 +21,7 @@ import { nearOf } from "./near.ts";
 import { textW } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
 import type { Model } from "./shape.tsx";
-import { Front, Moving, PAINTED_LOW, moves, painted, shownOf } from "./staged.tsx";
+import { Front, Moving, OnPhone, PAINTED_LOW, PHONE_LOW, moves, painted, shownOf } from "./staged.tsx";
 import type { TextPx } from "./text.ts";
 import { DRAWN_PX } from "./text.ts";
 
@@ -38,22 +38,23 @@ const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly M
   "panel/home_cab": { stoker: { at: [0.18, 0.55], side: "below", grows: "right", unseen: true }, ox: { at: [0.82, 0.55], side: "below", grows: "left", unseen: true } },
   // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.
   "panel/a1_mid": { villain: [{ at: [0.385, 0.2], side: "left", most: 0.2 }, { at: [0.48, 0.56], side: "above", grows: "right", most: 0.22 }], player: { at: [0.708, 0.525], side: "below", grows: "left" } },
-  "panel/a1_late": { stoker: { at: [0.345, 0.42], side: "below", grows: "left", unseen: true }, ox: { at: [0.583, 0.35], side: "below", grows: "left" }, player: { at: [0.375, 0.42], side: "below", grows: "left" } },
-  // He rides far off beside the train: the plate stands in the empty sky over him, short of the great hook.
-  "panel/a1_close": { villain: { at: [0.13, 0.613], side: "below", grows: "right", most: 0.18 } },
-  "panel/a2_open": { ox: { at: [0.355, 0.545], side: "below", grows: "left" } },
+  "panel/a1_late": { stoker: { at: [0.875, 0.49], side: "below", grows: "left" }, ox: { at: [0.33, 0.3], side: "below", grows: "right" }, player: { at: [0.79, 0.59], side: "below", grows: "left" } },
+  // He asks past her; and whoever hides behind her answers over the cab's roof.
+  "panel/a1_close": { villain: { at: [0.765, 0.185], side: "below", grows: "left" }, stoker: { at: [0.4, 0.25], side: "below", grows: "left" } },
+  "panel/a2_open": { ox: { at: [0.44, 0.52], side: "below", grows: "left" }, stoker: { at: [0.275, 0.57], side: "below", grows: "left" } },
   // Seen from straight above: his plates at his hat's edge, over it and then beside it; hers under her head in the cab's
   // door, and so low that she is read after him, though she is to his left.
   "panel/a2_mid": { villain: [{ at: [0.63, 0.508], side: "below", grows: "right" }, { at: [0.722, 0.6], side: "left", most: 0.2 }], player: { at: [0.367, 0.47], side: "above", grows: "left" } },
-  "panel/a2_late": { ox: { at: [0.4, 0.39], side: "below", grows: "left" }, yokemate: { at: [0.6, 0.42], side: "below", grows: "right" } },
+  "panel/a2_late": { yokemate: { at: [0.73, 0.45], side: "below", grows: "right" }, ox: { at: [0.59, 0.42], side: "below", grows: "left" }, stoker: { at: [0.205, 0.37], side: "below", grows: "right" }, player: { at: [0.1, 0.47], side: "below", grows: "right" } },
   "panel/a2_close": { "boss-2": { at: [0.64, 0.25], side: "below", grows: "right" } },
-  "panel/act3_open": { villain: { at: [0.7, 0.18], side: "below", grows: "left" }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
-  "panel/a3_mid": { ox: { at: [0.86, 0.29], side: "below", grows: "left" } },
-  "panel/a3_late": { stoker: { at: [0.66, 0.29], side: "below", grows: "left" } },
+  "panel/act3_open": { villain: { at: [0.735, 0.165], side: "left", most: 0.245 }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
+  "panel/a3_mid": { ox: { at: [0.08, 0.69], side: "below", grows: "right" }, stoker: { at: [0.188, 0.735], side: "below", grows: "left" } },
+  "panel/a3_late": { stoker: { at: [0.665, 0.365], side: "below", grows: "right" }, player: { at: [0.505, 0.41], side: "below", grows: "left" } },
   "panel/a1_desk": { filer: { at: [0.27, 0.76], side: "above", grows: "right" } },
-  "panel/a3_end_2": { retired: { at: [0.875, 0.5], side: "below", grows: "left", unseen: true }, stoker: { at: [0.67, 0.39], side: "below", grows: "left", unseen: true } },
+  "panel/a3_end_2": { retired: { at: [0.875, 0.5], side: "below", grows: "left", unseen: true }, stoker: { at: [0.71, 0.365], side: "below", grows: "left" } },
   "panel/a3_end_3": { ox: { at: [0.468, 0.54], side: "above", grows: "left" } },
-  "panel/a3_end_5": { villain: { at: [0.76, 0.17], side: "below", grows: "left" } },
+  "panel/a3_end_4": { villain: { at: [0.795, 0.215], side: "right", most: 0.3 } },
+  "panel/a3_end_5": { stoker: { at: [0.447, 0.755], side: "above", grows: "right" } },
 };
 /** Where the plate of `by` points, `n` of his plates in the painting before it. */
 function mouthOf(picture: string | null, by: string | null, n: number): Mouth | null {
@@ -125,7 +126,7 @@ function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly s
   const most = t.w * k * (px / drawn);
   const mouth = mouthOf(p.picture, by, n);
   const named = by !== null && (mouth === null || mouth.unseen === true);
-  const on = shownOf(area, p.low ?? PAINTED_LOW[p.picture ?? ""] ?? 0.5);
+  const on = shownOf(area, (phone ? PHONE_LOW[p.picture ?? ""] : undefined) ?? p.low ?? PAINTED_LOW[p.picture ?? ""] ?? 0.5);
   const { w, h } = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(most, area.w - 2 * EDGE, ((mouth?.most ?? 1) * area.w) / on.w), t.pad);
   if (mouth === null) return { px, named, w, h, left: (area.w - w) / 2, top: area.h - (phone ? 64 : 120 * s) - (i + 1) * (h + 8), mouth: undefined };
   const [x, y] = [((mouth.at[0] - on.from) / on.w) * area.w, ((mouth.at[1] - on.top) / on.h) * area.h];
@@ -229,17 +230,19 @@ export function WholeScene(props: { readonly model: Model; readonly box: DesignB
     );
   };
   return (
-    <Moving.Provider value={moves(props.model)}>
-      <style>{KEYFRAMES}</style>
-      <div ref={page} data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", left: -left, right: -right, top, bottom: 0, overflow: "hidden", cursor: "pointer" }}>
-        <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
-          {n > 0 && ms > 0 && leaf(n - 1)}
-          {leaf(n)}
-          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())} style={{ position: "absolute", right: right + (phone ? 14 : 36 * u), bottom: phone ? 10 : 24 * s, height: phone ? 48 : Math.max(44, 70 * s), padding: "0 .7em", minWidth: 0, fontSize: phone ? 24 : Math.max(22, 42 * s) }}>
-            CONTINUE
-          </TipButton>
+    <OnPhone.Provider value={phone}>
+      <Moving.Provider value={moves(props.model)}>
+        <style>{KEYFRAMES}</style>
+        <div ref={page} data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", left: -left, right: -right, top, bottom: 0, overflow: "hidden", cursor: "pointer" }}>
+          <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
+            {n > 0 && ms > 0 && leaf(n - 1)}
+            {leaf(n)}
+            <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())} style={{ position: "absolute", right: right + (phone ? 14 : 36 * u), bottom: phone ? 10 : 24 * s, height: phone ? 48 : Math.max(44, 70 * s), padding: "0 .7em", minWidth: 0, fontSize: phone ? 24 : Math.max(22, 42 * s) }}>
+              CONTINUE
+            </TipButton>
+          </div>
         </div>
-      </div>
-    </Moving.Provider>
+      </Moving.Provider>
+    </OnPhone.Provider>
   );
 }

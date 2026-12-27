@@ -5477,7 +5477,7 @@
 {"slot":"final","key":"","say":["We had been about to die, and it knew that as well as we did"],"dry":true},
 {"slot":"final","key":"","say":["Everybody aboard had just finished saying goodbye"],"dry":true},
 {"slot":"together","key":"","say":["We went down together, and it went first."],"dry":true},
-{"slot":"together","key":"","say":["It had stopped. Our wounds had not."],"dry":false},
+{"slot":"together","key":"","needs":["torn"],"say":["It had stopped. Our wounds had not."],"dry":false},
 {"slot":"together","key":"","say":["Then we looked down at ourselves, and there was no blood left to hold on with."],"dry":false},
 {"slot":"kept","key":"seam","say":["The {part} is a needle on a long thread, and {foe} was at the end of it."],"dry":false},
 {"slot":"turned","key":"captainsChair","say":["Our {part} gave {foe} one order, to strike. It did not say whom, and {foe} did not ask."],"dry":true},

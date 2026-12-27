@@ -119,6 +119,8 @@ export const FLATCARS_MOST = 11;
  * 2026-12-23): in the middle of the deck the cab's foremost post stood over her muzzle; here all of her head is in its window.
  */
 export const DECK = { at: 0.657, floor: 0.6 } as const;
+/** Clinker, to his knees in the coal behind the cab, clear of its posts and its roof: his middle, how high his feet are and how tall he is, as shares of the engine's box. */
+export const AT_THE_COAL = { at: 0.818, up: 0.43, tall: 0.5 } as const;
 const COW = 0.31;
 /**
  * The least Daisy stands, as a share of the height, however long the train: past it she stands taller than the train's
