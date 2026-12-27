@@ -109,8 +109,7 @@ import { SaidOver, useOpeningOver } from "./said-over.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useSeats } from "./seats.ts";
 import type { FightObs, FoePlace, FoeSpot, GlyphName, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import type { Points } from "./taught.tsx";
-import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
+import { HINT_SIGN, Hint, PLAYS_BY, useHurry, useTaught } from "./taught.tsx";
 import type { TextPx } from "./text.ts";
 import { DRAWN_PX, asTextTo, fitPx, grown } from "./text.ts";
 import { pullsByKey, takesNone } from "./touch.ts";
@@ -1543,7 +1542,7 @@ export function Fight(props: Props) {
         />
       )}
       {phone !== null && reads !== null && <PhoneNotch face={notches[reads]} />}
-      {sightLine !== null && <Ticket {...sightLine} />}
+      {sightLine !== null && <Hint {...sightLine} bar={sightLine.rect.y < l.bar.h} />}
       <LessonOn
         step={settled && !sheetUp ? speaks : null}
         missed={lesson?.missed !== undefined}
@@ -1781,14 +1780,14 @@ function AimSight(props: { readonly foe: EnemyView; readonly says: TipWords; rea
 /** Where Daisy's health after the turn is written on her plate: at its right, under the bar on a desk, on its row on a phone. */
 const afterRect = (row: Rect): Rect => ({ x: row.x + row.w - 46, y: row.y + 3, w: 42, h: row.h - 6 });
 
-type LessonAt = { readonly line: string; readonly px: number; readonly rect: Rect; readonly points: Points | null };
+type LessonAt = { readonly line: string; readonly px: number; readonly rect: Rect };
 
 /** The sight's line in one row in the run bar, where it covers nothing drawn there. */
-function onBar(bar: Rect | null, drawn: readonly Rect[], line: string, px: number): { readonly rect: Rect; readonly points: null } | null {
+function onBar(bar: Rect | null, drawn: readonly Rect[], line: string, px: number): { readonly rect: Rect } | null {
   // As wide as the row is drawn: a sentence of small letters is narrower than the measure of a card's words.
-  const w = Math.ceil(line.length * px * 0.42) + 24, h = px * 1.28 + 18;
+  const w = Math.ceil(line.length * px * 0.42 + px * HINT_SIGN) + 24, h = px * 1.28 + 18;
   const rect = bar === null ? null : { x: bar.x, y: bar.y + (bar.h - h) / 2, w, h };
-  return rect === null || w > bar!.w || drawn.some((r) => meets(r, rect)) ? null : { rect, points: null };
+  return rect === null || w > bar!.w || drawn.some((r) => meets(r, rect)) ? null : { rect };
 }
 
 /**
@@ -1799,9 +1798,9 @@ function sightLesson(p: { readonly l: TrainLayout; readonly phone: boolean; read
   const drawnPx = p.phone ? 13 : 15;
   const px = tx(drawnPx);
   const line = p.phone ? SIGHT_LESSON.touch : SIGHT_LESSON.mouse;
-  const w = ((p.phone ? 140 : 168) * px) / drawnPx;
-  const h = Math.ceil(line.length / Math.floor((w - 24) / (px * 0.52))) * px * 1.28 + 18;
-  const rowW = Math.ceil(line.length * px * 0.5) + 24, tall = px * 1.28 + 18;
+  const w = ((p.phone ? 158 : 190) * px) / drawnPx;
+  const h = Math.ceil(line.length / Math.floor((w - 24 - px * HINT_SIGN) / (px * 0.52))) * px * 1.28 + 18;
+  const rowW = Math.ceil(line.length * px * 0.5 + px * HINT_SIGN) + 24, tall = px * 1.28 + 18;
   const taken = [...p.drawn, leverRect(p.lever)];
   for (const uid of p.aims) {
     const f = p.l.foes.find((x) => x.uid === uid);
@@ -1810,13 +1809,13 @@ function sightLesson(p: { readonly l: TrainLayout; readonly phone: boolean; read
     const rowX = Math.max(EDGE, Math.min(p.box.w - EDGE - rowW, f.feet.x - rowW / 2));
     const others = p.l.foes.filter((x) => x.uid !== uid).map((x) => x.box);
     const found = firstClear([
-      { rect: { x: f.box.x - w - 12, y, w, h }, points: { side: "right", at: h / 2 - 8 } as Points },
-      { rect: { x: f.box.x + f.box.w + 12, y, w, h }, points: { side: "left", at: h / 2 - 8 } as Points },
-      { rect: { x: f.feet.x - w / 2, y: f.intent.y - INTENT.h - 14 - h, w, h }, points: { side: "down", at: w / 2 - 8 } as Points },
+      { rect: { x: f.box.x - w - 12, y, w, h } },
+      { rect: { x: f.box.x + f.box.w + 12, y, w, h } },
+      { rect: { x: f.feet.x - w / 2, y: f.intent.y - INTENT.h - 14 - h, w, h } },
     ], [...taken, ...others], p.box)
       ?? onBar(p.bar, p.drawn, line, px)
       // Over the foes themselves, in one row, where the ground round them is full: a press goes through the line.
-      ?? firstClear([{ rect: { x: rowX, y: f.box.y + 2, w: rowW, h: tall }, points: { side: "down", at: f.feet.x - rowX - 8 } as Points }], taken, p.box);
+      ?? firstClear([{ rect: { x: rowX, y: f.box.y + 2, w: rowW, h: tall } }], taken, p.box);
     if (found !== null) return { line, px, ...found };
   }
   return px > drawnPx ? sightLesson(p) : null;
