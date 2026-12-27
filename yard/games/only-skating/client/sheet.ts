@@ -350,9 +350,9 @@ body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opac
 [data-region="lesson"] [data-is="skip"] { position: fixed; top: 10px; right: 12px; background: var(--paper); color: var(--on-paper); box-shadow: 2px 3px 6px var(--shadow); }
 [data-region="lesson"][data-form="phone"] [data-is="skip"] { top: 2px; right: 6px; }
 [data-region="lesson"][data-form="phone"][data-low][data-waits] { transform: none; left: 0; right: 64px; margin-inline: auto; }
-/* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
-[data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
-[data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }
+/* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). It goes out, and
+   what the new turn has on the bar is there with the rest of its numbers: fading in, it was not there yet in somebody's look (2026-12-27). */
+[data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; transition: opacity 120ms linear; }
 /* Red paint on the stone, worn (the owner's sheet, 2026-12-24: these reds), in a trough that is dark where it has run out. */
 [data-region="fight"] ${FOES} [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: #0a0d13 !important; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(150,178,210,.28); }
 [data-region="fight"] ${FOES} [data-hp-bar] > span:not([data-hp-lost], [data-hp-soon], [data-hp-cut]) { background: linear-gradient(#f04a5c, #e02c42 35%, #b81c30) !important; mask: ${WEAR}; }
