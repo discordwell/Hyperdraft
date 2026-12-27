@@ -412,13 +412,18 @@ def lane_targets(w: World, seat: int, lane: int, keys: frozenset = frozenset(), 
     return out
 
 
+def beside(w: World, m: Piece) -> list[str]:
+    """What of the other side stands beside a monster inside its base."""
+    grid = w.grid[1 - m.owner]
+    return [grid[q] for q in BESIDE[m.sq] if grid[q] and w.pieces[grid[q]].owner != m.owner]
+
+
 def targets_of(w: World, m: Piece) -> list[str]:
     """What this mob may strike now."""
     if m.tired or m.fresh or power(w, m) <= 0:
         return []
     if m.lane is None:  # inside the other base: what is beside it, or the player
-        grid = w.grid[1 - m.owner]
-        return ["you"] + [grid[q] for q in BESIDE[m.sq] if grid[q] and w.pieces[grid[q]].owner != m.owner]
+        return ["you"] + beside(w, m)
     keys = m.card.keys
     unseen = "stalks" in keys and not lane_lit(w, m.lane)
     if m.moved and not (unseen or "strides" in keys):

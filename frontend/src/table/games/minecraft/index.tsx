@@ -85,6 +85,7 @@ export default defineGame<McBoard>({
     text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
+      card.inside ? `strikes what is beside it, or ${card.side === 'you' ? 'them' : 'you'}` : null,
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
     ].filter(Boolean).join(' · '),
     terms: [...(card.frozen ? ['Frozen'] : card.tired ? ['Tired'] : []), ...card.keywords.filter((k) => k !== 'Bed')],

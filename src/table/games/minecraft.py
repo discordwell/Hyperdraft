@@ -101,6 +101,8 @@ class Minecraft(TableGame):
                          "lane": C.LANES[p.lane] if p.lane is not None else None}
             if p.sq is not None:
                 told |= {"square": p.sq, "row": ROW[p.sq // 3], "column": C.LANES[p.sq % 3]}
+            if p.inside:
+                told["beside"] = C.beside(w, p)  # what it can strike from there, whether it still can this turn or not
             cards[p.id] = told
             return p.id
 
