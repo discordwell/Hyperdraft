@@ -298,7 +298,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
     const none = mine.length === 0 && can;
     return {
       uid: face.uid, face, ways, waits: !can, ...(two && !begun ? { gives: starts.map(placeOf) } : {}),
-      why: none ? (tooDear(face.cost ?? 0, f.energy) ?? "There is nobody it would do anything for now.") : undefined,
+      why: none ? (tooDear(face.cost ?? 0, f.energy) ?? (dropOn(id) === "none" ? "It would do nothing now." : "There is nobody it would do anything for now.")) : undefined,
       ...(two && !none ? { tip: { title: face.title, line: begun ? `Now on whoever the ${PEOPLE[f.crew.find((x) => x.id === first)!.who]!.name} is to outdo.` : face.text } } : {}),
     };
   });

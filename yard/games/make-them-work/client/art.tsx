@@ -20,10 +20,12 @@ function empty(key: string): Drawn {
 }
 
 /** What a deck can be built around has a ground of its own, so that cards that want each other are known by it. */
-const GROUNDS: Readonly<Record<Build, string>> = { starter: INK.ground, people: INK.slate, night: INK.dusk, steps: "#8a6a24", rivals: INK.plum, emails: INK.moss };
+const GROUNDS: Readonly<Record<Build, string>> = { starter: INK.ground, chores: INK.kerb, people: INK.slate, night: INK.dusk, steps: "#8a6a24", rivals: INK.plum, emails: INK.moss };
 const SIGNS: Readonly<Partial<Record<FightVerb, string>>> = {
   hand: "hours", perEmail: "email", allhands: "hours", shrug: "shrug", shrugEmails: "shrug", works: "work-again", step: "step", same: "step", intern: "person", offer: "person", cans: "can", newcans: "can", rivalcans: "can", sip: "can", wake: "can", everybody: "work-again",
   highest: "step", titles: "step", rival: "rival", rivalsWork: "rival", drawRivals: "rival", call: "call", firstday: "person", noclocks: "can", month: "step", openplan: "rival", copier: "email", each: "email", archive: "email",
+  headcount: "person", wedding: "person", voicemail: "call", friends: "person", letGo: "person", party: "person", handCans: "can", handSteps: "step", shrugSteps: "shrug", shrugSleep: "shrug", sleepwalk: "can", openbar: "can", dayOff: "can", emailSteps: "email", emailRivals: "email", write: "email",
+  bySteps: "step", cake: "can", options: "step", rivalsHand: "rival", olympics: "rival", seating: "rival", trophy: "rival", inboxZero: "email", thread: "email", spend: "email", receipts: "call", sleepIn: "shrug",
 };
 /** A sign on a plain ground: a card's is the first thing it does. */
 const sign = (glyph: string, ground: string): Drawn => (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${ground}"/><g transform="translate(12 4)" color="${INK.paper}">${glyphs[glyph]!.svg}</g>`, "xMidYMid slice");

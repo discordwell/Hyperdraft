@@ -25,7 +25,7 @@ export type Person = {
   readonly does: Does; readonly n: number; readonly odd?: Odd;
 };
 /** So many emails make one hour more, for whoever works with them. */
-export const EMAILS = { every: 2 };
+export const EMAILS = { every: 3 };
 
 const is = (rung: Rung) => (name: string, week: number, does: Does, n: number, at: string, job: string, odd?: Odd): Person => ({ name, rung, at, job, week, does, n, ...(odd === undefined ? {} : { odd }) });
 const white = is("white"), exec = is("executive"), owner = is("owner");
@@ -33,19 +33,24 @@ const white = is("white"), exec = is("executive"), owner = is("owner");
 /** Whom one plays, as somebody in his own row. */
 export const ME = "doug";
 
+/**
+ * The numbers are the toy's but for five, set so that a row round calls, or one round many heads, wins about as often as one round
+ * emails (counted 27 December 2026: 67, 28 and 32 of a hundred runs before, 47, 60 and 62 after): emails make a third of an hour each and not a half,
+ * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
+ */
 export const PEOPLE: Readonly<Record<string, Person>> = {
   [ME]: white(HERO, 0, "strike", 2, "Standing there.", "Lies in bed"),
   intern: white("Intern", 8, "strike", 3, "Carrying nine coffees.", "Carries the tenth"),
   banker: white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does it again"),
-  consultant: white("Networker", 13, "calls", 2, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
+  consultant: white("Networker", 13, "calls", 3, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
   lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Writing down that she looked up.", "Writes down who had lunch"),
-  hustles: white("Side Hustler", 20, "perCall", 3, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
+  hustles: white("Side Hustler", 20, "perCall", 4, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
   morning: white("Morning Person", 22, "shrug", 4, "Filming a glass of water.", "Brings the milk in"),
   recovery: white("Biohacker", 20, "perShrug", 2, "Reading out his sleep score.", "Shakes out the blankets"),
-  growth: white("Motivational Speaker", 16, "push", 1, "Drawing a line that goes up.", "Waters the tomatoes"),
+  growth: white("Motivational Speaker", 16, "push", 2, "Drawing a line that goes up.", "Waters the tomatoes"),
   partner: white("Accountability Partner", 12, "again", 1, "Holding a stopwatch for somebody else.", "Mows your lawn"),
   runclub: white("Run Club Captain", 18, "interns", 1, "Running on the spot at a red light.", "Runs the errands"),
-  poster: white("Thought Leader", 18, "perHead", 1, "Pressing return after every sentence.", "Writes the thank-you cards"),
+  poster: white("Thought Leader", 24, "perHead", 2, "Pressing return after every sentence.", "Writes the thank-you cards"),
   hand: white("Note Taker", 14, "callsToEmails", 2, "Her hand was up before you came in.", "Answers the phone"),
   vest: exec("Team Lead", 42, "again2", 1, "Rolling up the sleeping bag under his desk.", "Airs the beds"),
   night: exec("Senior Partner", 50, "emailsPerCall", 4, "Replying to all, at three in the morning.", "Drives the night bus"),
@@ -86,10 +91,12 @@ export type Building = {
   readonly first: number; readonly least: number;
   /** Whoever sits at the top mows (main, 2026-12-27: the first fight is with somebody loud, "Bryce's accountability partner with the mower, as the story has it"). */
   readonly mows?: true;
+  /** So many more weeks after the first: with each the boss is a step higher and two new people come in, and what was too much for one week counts for the next. */
+  readonly again?: number;
 };
 export const readWho = (who: Who): readonly [id: string, step: number] => ((at) => (at < 0 ? [who, 1] : [who.slice(0, at), Number(who.slice(at + 1))]))(who.indexOf("*"));
 
-type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft" | "mows">>;
+type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft" | "mows" | "again">>;
 const of = (act: number, rank: Group["rank"], usual: Pick<Building, "weeks" | "first" | "least">) => (lay: Lay): Building => ({ act, rank, ...usual, ...lay });
 
 const office1 = of(1, "fight", { weeks: [1.4, 1.8], first: 3, least: 4 }), flat1 = of(1, "hard", { weeks: [1.6, 2.1], first: 3, least: 4 }), last1 = of(1, "boss", { weeks: [1.6, 2.2, 3.2], first: 4, least: 5 });

@@ -46,7 +46,7 @@ export const book: Book<Mine> = {
   numbers: {
     acts: 4, health: PATIENCE,
     // `offer`, `price`, `rest` and `mends` are the run's. The others are the fight's own (fight/rules.ts), and what he wears may bend any of them.
-    rules: { offer: 3, mends: 8, energy: 3, cards: 5, louder: 0, thicker: 0, ready: 0, early: 0, cans: 0, welcome: 0, comfy: 0 },
+    rules: { offer: 3, mends: 8, energy: 3, cards: 5, louder: 0, thicker: 0, ready: 0, early: 0, cans: 0, welcome: 0, comfy: 0, late: 10 },
     foeHits: { regular: 1, hard: 1 }, mend: { regular: 1, hard: 1 },
   },
   gold: { start: 30, won: { fight: [14, 20], hard: [26, 34], boss: [40, 50] } },
