@@ -1,14 +1,14 @@
 {
- "commit": "6eaead3d099c0be46bf1a6e18910edfe8d8f644e",
+ "commit": "706b1f115979b40a4f8f39e8fe0ddb847dbf0915",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T17:36:02Z",
+ "moved": "2026-12-27T17:56:44Z",
  "news": {
-  "said": "A hand can be carried over any other hand again, and one that has acted has the same choices as the rest.",
-  "at": "2026-12-27T17:36:02Z"
+  "said": "The title is there again for a run that has no container left.",
+  "at": "2026-12-27T17:56:44Z"
  }
 }
