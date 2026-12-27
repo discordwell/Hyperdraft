@@ -91,3 +91,12 @@ The rest, one line each:
 - The fight's log says "Kid Donnelly: Mugger arrives (HP 40)", as if he had brought him.
 - No test asks that the page puts a press to the rule of B26 before it takes it (`App.tsx` asks `shared/ui/aim.ts`; the rule itself is held by
   `client/shared/aim`). It would want a small browser spec: the opening's pictures clicked on at one place, and nothing answered on the page after.
+
+**What the owner's words of 25 December for all games would ask here** (docs/yard/BRIEF.md 5.177 to 5.179, said over Santa Claude; every card,
+relic and term read against them that evening):
+
+- "Anything that skips enemy turns is really good by default!": rare or used up, once a fight, and it costs. That holds here: every card that makes
+  somebody Hesitate Exhausts, Every Man Has His Price takes a card and works once for each enemy, and the Forged Warrant only as a case
+  starts. The cheapest are Bluff+ and Everybody Freeze+, for no energy.
+- "You should be able to explain a keyword without referencing other keywords": Attack, Skill, Drink and the late case can't be understood from
+  their own line alone (`wiki/terms.ts`). No card has more than 34 words or five short sentences.

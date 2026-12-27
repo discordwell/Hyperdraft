@@ -13,7 +13,7 @@ import { INK } from "../inks.ts";
 import { Bare } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import type { Props } from "./page.tsx";
-import { STRUCK, strikesOut } from "./strikes.ts";
+import { STRUCK_LINE, strikesOut } from "./strikes.ts";
 import type { One } from "./whole.tsx";
 import { Whole } from "./whole.tsx";
 
@@ -64,7 +64,7 @@ ${O} .m-all > header > p { margin: 0; font-size: max(var(--small), calc(25 * var
 ${O}[data-cutting] { overflow: hidden; } ${O}[data-cutting] .m-ask { visibility: hidden; }
 /* The one picked is to be cut out along the red, and the pen has gone through its name; or through the number of them, and one less stands beside it. */
 ${GOES} .m-slip { opacity: 1; } ${GOES} .m-slip path { stroke: ${INK.hornDark}; stroke-width: 2.6; stroke-dasharray: 9 6; }
-${O} .m-entry-name > span, ${O} .m-entry-name s { position: relative; } ${O} .m-entry-name > span::after, ${O} .m-entry-name s::after { content: ""; position: absolute; left: -4%; right: -4%; top: 30%; height: .5em; background: ${STRUCK} 0 0 / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); }
+${O} .m-entry-name > span, ${O} .m-entry-name s { position: relative; } ${O} .m-entry-name > span::after, ${O} .m-entry-name s::after { content: ""; position: absolute; left: -4%; right: -4%; top: 0; bottom: 0; background: ${STRUCK_LINE} 0 0 / 100% 1.02em; clip-path: inset(0 100% 0 0); }
 ${ALL} .m-entry-name > span::after, ${ONE} .m-entry-name s::after { clip-path: inset(0); transition: clip-path .13s ease-out; }
 /* The one less is left out where the name is so long that it would not go in. */
 ${ONE} .m-entry-name > i { flex: 0 1 auto; display: flex; flex-flow: row-reverse wrap; gap: 1em .4em; height: 1.02em; overflow: clip; overflow-clip-margin: 3px; } ${ONE} .m-entry-name > i::after { content: "×" attr(data-less); color: ${INK.hornDark}; }

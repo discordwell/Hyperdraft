@@ -35,7 +35,8 @@ export function EndButton(props: { readonly cost: EndCost | null; readonly onPee
   const { cost, onPeek, ...rest } = props, line = endNote(cost), tip = useTip({ title: "End turn", line: line ?? "" }), can = props.actionKey !== null, on = () => onPeek(can), off = () => onPeek(false);
   return (
     <span onPointerEnter={on} onPointerDown={on} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "contents" }}>
-      <ActionButton {...rest} tip={line === null ? null : tip} moveOn="end-turn" control="end-turn" onPressed={off} />
+      {/* With a note open a finger's tap here ends the turn all the same (kit rule 1 would only shut the note): a turn can be undone. */}
+      <ActionButton {...rest} attrs={{ ...rest.attrs, "data-tip-through": "" }} tip={line === null ? null : tip} moveOn="end-turn" control="end-turn" onPressed={off} />
     </span>
   );
 }

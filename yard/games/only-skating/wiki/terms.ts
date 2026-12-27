@@ -35,6 +35,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
+import { POOL } from "../mechanics/line/cards.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { figure } from "../mechanics/line/say.ts";
 import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
@@ -347,6 +348,14 @@ export function termsFor(g: Game): GameTerms {
       forms: ["trick", "tricks"],
       short: "A card that puts a symbol on the bar. A plain Ollie puts none.",
       rules: only("line.trick"),
+    },
+    {
+      id: "plain",
+      name: "Plain card",
+      kind: "term",
+      forms: ["plain card", "plain cards"],
+      short: `A card with damage and no symbol, like an ${POOL.ollie.name}. Its damage goes on after the multiplying.`,
+      rules: only("line.trick", "line.landing"),
     },
     // What a beginner opens first: what makes the multiplier, and no rule that a trick, Decay or a landing says on a page of its own.
     { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "the bar loses")] },

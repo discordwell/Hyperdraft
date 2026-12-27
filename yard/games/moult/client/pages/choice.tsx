@@ -15,6 +15,7 @@ import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../../content/index.ts";
 import type { CameAt, ChoiceAt, Told } from "../../mechanics/road.ts";
 import { MANNER } from "../book/manner.ts";
+import { glyphs } from "../glyphs.tsx";
 import { INK } from "../inks.ts";
 import { cardFace, underRelics, upgradesOf, withArt } from "../pack.tsx";
 import { Costs, Initial, Named, Slip, useFace } from "./entry.tsx";
@@ -31,12 +32,15 @@ const GLYPH: Readonly<Record<Told["glyph"], string>> = {
   cracked: "exposed", leaking: "bleeding", upgrade: "upgrade", remove: "goes", card: "deck", relic: "relic", jar: "relic",
 };
 
+/** What waits in the fights ahead, by the mark it will have on the bar. A finger that taps it asks what it is, as it does there and in a fight, and takes nothing (a player on a phone, 2026-12-27: it hired the squire). */
+function Waits({ of, waits: { what, n, lasts } }: { readonly of: Told; readonly waits: NonNullable<Told["waits"]> }): ReactNode {
+  const mark = markOf(what, n, lasts), tip = useTipOn({ title: glyphs[mark.glyph]?.title ?? "", line: mark.line }, mark.line, { acts: false, focusable: false, hovers: false });
+  return <span className="m-term"><span {...tip} className="m-sign" role="img" aria-label={of.text} data-foes={mark.foes ? "" : undefined} data-most={mark.most === true ? "" : undefined}><b>{mark.n}</b><Glyph name={mark.glyph} size={34} /><Lasting lasts={lasts} /></span></span>;
+}
+
 /** Her health, her most and her purse go by a number; what waits in the fights ahead by the mark it will have on the bar. */
 function Sign({ of }: { readonly of: Told }): ReactNode {
-  if (of.waits !== undefined) {
-    const { what, n, lasts } = of.waits, mark = markOf(what, n, lasts);
-    return <span className="m-term"><span className="m-sign" role="img" aria-label={of.text} data-foes={mark.foes ? "" : undefined} data-most={mark.most === true ? "" : undefined}><b>{mark.n}</b><Glyph name={mark.glyph} size={34} /><Lasting lasts={lasts} /></span></span>;
-  }
+  if (of.waits !== undefined) return <Waits of={of} waits={of.waits} />;
   return <span className="m-term"><span className="m-sign" role="img" aria-label={of.text} data-most={of.glyph === "most" ? "" : undefined}><b>{signed(of.by!)}</b><Glyph name={GLYPH[of.glyph]} size={34} /></span></span>;
 }
 
@@ -164,7 +168,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-sign > svg { width: ${u(38)}; height: ${u(38)}; } .m-sign[data-most] > b { border-top: 2.5px solid currentcolor; padding-top: ${u(3)}; }
 .m-sign:has(> i) { padding-bottom: ${u(12)}; } .m-sign > i { position: absolute; left: ${u(2)}; bottom: 0; display: flex; gap: ${u(5)}; } .m-sign s { width: ${u(13)}; height: ${u(7)}; background: currentcolor; }
 .m-sign[data-foes] { background: ${INK.iron}; color: ${INK.flake}; padding: ${u(5)} ${u(12)}; } .m-sign[data-foes]:has(> i) { padding-bottom: ${u(17)}; } .m-sign[data-foes] > i { left: ${u(12)}; bottom: ${u(6)}; }
-.m-entered[data-leaves] b > span { position: relative; } .m-entered[data-leaves] b > span::after { content: ""; position: absolute; left: -4%; right: -4%; top: 30%; height: .5em; background: ${STRUCK} 0 0 / 100% 100% no-repeat; }
+.m-entered[data-leaves] b > span { margin: 0 -.2em; padding: 0 .2em; background: ${STRUCK} 0 55% / 100% .5em no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 [data-shut] .m-term [data-sign="paint"] { display: none; } [data-shut] .m-term [data-sign="ink"] { display: inline; }
 :is([data-shut], [data-gone]) :is(.m-term-thing, .m-entered-mini) [data-art] { filter: url(#m-bare); }
 .m-term[data-of="card"], .m-term[data-of="cards"] { display: block; }

@@ -25,10 +25,9 @@ import type { Layout, Placed } from "../table.tsx";
 import { sidesOf } from "../book/on.ts";
 import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
-import { Entry, EntrySlip } from "../hand/Entry.tsx";
+import { Entry, EntrySlip, wordedOf } from "../hand/Entry.tsx";
 import type { EntrySpot, Measure } from "../hand/lay.ts";
 import { AGAIN, AT_A_FOE, shareOut, slipOf } from "../hand/lay.ts";
-import { nameOf } from "../pages/entry.tsx";
 import { useMeanings } from "../pages/meaning.tsx";
 import { Lacks } from "../pages/said.tsx";
 import type { Without } from "../without.ts";
@@ -92,7 +91,7 @@ function sideways(W: number, H: number, from: number): Parts {
   const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - TAP - 4);
   return {
     upright: false, hand, feet, stands: feet,
-    health: { x: EDGE, y: top, w: her, h: PLATE_H },
+    health: { x: EDGE, y: top, w: her - 6, h: PLATE_H },
     shell: { x: EDGE, y: counters - 4 - shell, w: her, h: shell },
     counters: { x: EDGE, y: counters, w: her, h: COUNTERS_H },
     end: { x: W - EDGE - end, y: H - EDGE - Math.max(END_H, handH), w: end, h: Math.max(END_H, handH) },
@@ -254,7 +253,7 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
         {state.up && <b style={{ display: "block", marginTop: 4, color: "var(--focus)" }}>{foot}</b>}
       </span>
     );
-  const face = { title: nameOf(card.face), text: card.face.text }, laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
+  const face = wordedOf(card.face), laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
   // A finger held on a card reads it, and the shell opens no words then: they stand beside it for as long as the finger does, under what the foes mean to do.
   const beside = r.x - 4 + laid.w + 6, says = !state.up && (props.without !== null || means !== undefined);
   return (<>

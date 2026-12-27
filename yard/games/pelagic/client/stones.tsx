@@ -23,6 +23,7 @@ import type { Board } from "./board/board.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
+import { HOVER } from "./hover.ts";
 import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, swim } from "./offered.tsx";
 import { jumps } from "./jumps.ts";
 import { paceOf } from "./pace.ts";
@@ -209,7 +210,7 @@ const CSS = `
 @keyframes pg-stone-stands{50%{translate:0 -5px;rotate:2deg}}
 @keyframes pg-stone-waits{50%{scale:1.16}}
 [data-stone-offered]{transition:scale .12s ease-out,translate .12s ease-out}
-[data-stone-offered]:is(:hover,:focus-visible){scale:1.12;translate:0 -4px}
+[data-stone-offered]:is(${HOVER},:focus-visible){scale:1.12;translate:0 -4px}
 [data-stone-offered] button{box-shadow:none!important}
 `;
 

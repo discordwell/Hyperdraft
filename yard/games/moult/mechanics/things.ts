@@ -562,7 +562,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const whole = inner.cardText!(game, card, tier, relics, now);
       if (whole === null || card.type === "junk") return whole;
       // A card that comes back does not with Everything Must Go: it is gone.
-      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*comes back to your hand[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
+      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*(?:comes back to your hand|take this back)[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
@@ -779,7 +779,7 @@ const NONE: Readonly<Record<"rasp" | "bed" | "moulted", ReadonlySet<string>>> = 
 
 /** What a card says of Shell where the Axle Grease makes a miss of it: one miss for each time it gives any, however much. */
 const GREASY: readonly (readonly [RegExp, string])[] = [
-  [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)| Lose \d+ as your next turn starts\./g, ""],
+  [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)| Lose \d+ Shell as your next turn starts\./g, ""],
   [/gain \d+ Shell for each card you keep(?: \(\d+\))?/g, "the next hit on you this turn misses if you keep a card"],
   [/: \d+ more Shell for each, and/g, ": the hit after it misses too, and"],
   [/: \d+ more Shell and a new card for each, and/g, ": the hit after it misses too, you draw a card for each, and"],
