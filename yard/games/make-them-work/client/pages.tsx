@@ -459,7 +459,7 @@ export function EndPage(props: Props) {
         <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.tally.turns) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{end.says}</p>
         <EndingParts title={end.title} />
       </div>
-      <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />
+      {m.shell.undoDepth > 0 && <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />}
     </div>
   );
 }

@@ -66,6 +66,8 @@ export default defineGame<Shape>({
     kinds: KINDS,
     hard: "You have 45 patience, and 70 on Regular.",
     starts: { regular: "You have 70 patience", hard: "You have 45 patience" },
+    // The fight's own band says how it ended (fight/page.tsx).
+    over: { won: null, lost: null },
   },
   engine,
   fillsWindow: true,
