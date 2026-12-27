@@ -13,7 +13,7 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import { book, run } from "../content/index.ts";
 import type { State } from "../fight/types.ts";
 import { broughtUp } from "../rules/older.ts";
-import { harderAt } from "../rules/siege.ts";
+import { harderAt, STORMS, stormedAt } from "../rules/siege.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
@@ -24,7 +24,7 @@ import { setShips, tryOut } from "./try.ts";
 const flag = (name: string, or: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : (process.argv[i + 1] ?? or); };
 type Kept = { readonly seed: number; readonly state: RunState };
 /** `how`: all lights lit, the ship broken, the city fallen, or she lost her blood; `long`: nobody won. */
-export type Row = { readonly seed: number; readonly boss: string; readonly difficulty: Difficulty; readonly lights: number; readonly containers: number; readonly blood: number; readonly parts: number; readonly how: "lit" | "broke" | "fell" | "died" | "long"; readonly turns: number; readonly left: number; readonly went: readonly number[] };
+export type Row = { readonly seed: number; readonly boss: string; readonly difficulty: Difficulty; readonly lights: number; readonly containers: number; readonly blood: number; readonly parts: number; readonly how: "lit" | "broke" | "fell" | "died" | "long"; readonly turns: number; /** How often the city struck. */ readonly struck: number; readonly left: number; readonly went: readonly number[] };
 
 function gather(seed: number, difficulty: Difficulty, taste: "looks" | "known", way: Fighter, day: number): RunState | null {
   const go = pilot({ ...HABITS, taste, day }, way, seed);
@@ -46,14 +46,16 @@ function battle({ seed, state }: Kept, boss: string, who: Fighter, lights: numbe
   if (lights !== null) s = { ...s, lights };
   if (s.place.at === "arrival") s = press(s, "on");
   const from = { lights: s.lights, containers: s.containers, blood: s.blood, parts: grafted(s) }, went: number[] = [];
-  let turns = 0;
+  let turns = 0, struck = 0;
+  const lay = stormedAt(from.lights);
   while (s.place.at === "fight" && turns < 60) {
+    struck = Math.max(struck, STORMS.filter((at) => at > lay && at <= ((s.place.at === "fight" ? (s.place.fight as State).battle?.stormed : 0) ?? 0)).length);
     const now = s.place.fight as State, key = `f:${fight(now)}`;
     if (key === "f:end") { turns++; went.push(now.lights); }
     s = press(s, key);
   }
   const won = s.place.at === "end" && s.place.won;
-  return { seed, boss, difficulty: s.difficulty, ...from, how: s.place.at === "fight" ? "long" : won ? (s.lights >= 40 ? "lit" : "broke") : s.lights <= -40 ? "fell" : "died", turns, left: s.blood, went: [...went, s.lights] };
+  return { seed, boss, difficulty: s.difficulty, ...from, how: s.place.at === "fight" ? "long" : won ? (s.lights >= 40 ? "lit" : "broke") : s.lights <= -40 ? "fell" : "died", turns, struck, left: s.blood, went: [...went, s.lights] };
 }
 
 type Job = { readonly last: true; readonly step: number; readonly of: number; readonly argv: readonly string[] };
