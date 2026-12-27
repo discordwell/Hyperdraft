@@ -41,7 +41,7 @@ export const appeal = foe({
   // Each of them has three pieces, and one a turn breaks: with 2 turns between them nobody ever had one at a time (2026-12-27).
   // At 45 for the first of them, all eight hands of a deck and the city's Swarmers came to 37: nobody who had not built for it could answer at all, and four of seven were lost with the first ship still there. What it asks
   // later is as much as before and more (watched and counted, 2026-12-27).
-  hard: { pull: 30, n: { armour: 220, more: 40 } },
+  hard: { pull: 35, n: { armour: 220, more: 45 } },
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     enter: (c, f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: f.pull, armour: n.armour }); },

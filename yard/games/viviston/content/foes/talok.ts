@@ -17,20 +17,20 @@ const STORMED = strikes("his ship", "its");
 
 /** How do you surprise somebody who has seen everything you do? */
 export const talok = foe({
-  act: 3, hull: 380, storms: "itself", pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 11.5, blows: 2, every: 3, first: 2, twice: 2, most: 3, ...MARKS },
-  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Every {every:nth} turn he calls a Raider, up to {most:word}. " + STORMED,
+  act: 3, hull: 380, storms: "itself", pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 11.5, blows: 2, every: 3, calls: 3, first: 2, twice: 2, most: 3, ...MARKS },
+  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Every {calls:nth} turn he calls a Raider, up to {most:word}. " + STORMED,
   // These, and those of the other two on Hard: one last ship and no longer two, and the expert wins about 55 to 60 of 100 (asked for so, counted 2026-12-26).
   // Held in front of a bay with a Lure Magnet on it, his ship took all of his own blows, and the strongest lost no blood to him from the first turn to the last: 27 of 30 won. More hull and more pieces only made that
   // longer. Past his own ship altogether he beat most who go by looks, for they cover one of his blows with it (29 of 100 won, before 60): so it still covers its bay, and nothing draws the others there (counted, 2026-12-27).
   hard: {
-    hull: 700, aims: true, n: { hit: 29, every: 2 },
-    text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Nothing draws his blows to another bay. Every {every:nth} turn he calls a Raider, up to {most:word}. " + STORMED,
+    hull: 1000, aims: true, n: { hit: 32, every: 1, calls: 2 },
+    text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and each turn one more. Nothing draws his blows to another bay. Every {calls:nth} turn he calls a Raider, up to {most:word}. " + STORMED,
   },
   plan: (_f, turn, roll, n) => {
     // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.
     // Whoever came late and strong had both his blows and their Swarmers on her from the first turn, and was dead by the fourth: so more of them come with the turns (counted 2026-12-26).
     const from = roll(5), blows = Array.from({ length: Math.min(5, n.blows + Math.floor((turn - 1) / n.every)) }, (_, i): Act => ({ t: "shot", rib: (from + 2 * i) % 5, n: n.hit, always: true }));
-    return turn % n.every === n.first % n.every ? [{ t: "call", of: "picket", most: n.most, always: true }, ...blows] : blows;
+    return turn % n.calls === n.first % n.calls ? [{ t: "call", of: "picket", most: n.most, always: true }, ...blows] : blows;
   },
   // What he is ready for stands over his ship before she does anything, and beside it whether she has got past it.
   does: {
@@ -63,5 +63,5 @@ export const talok = foe({
     // At half his hull he says one thing, once.
     hurt: (c, f) => { if (f.memo["said"] === undefined && f.hull > 0 && f.hull * 2 <= f.max) c.memo(f, "said", c.s.turn); },
     night: (c, f) => { const { what } = mostOf(habitOf(c.s.did)); if (what !== "") c.memo(f, "ready", what); },
-  } satisfies FoeHooks<{ hit: number; blows: number; every: number; first: number; twice: number; most: number } & Marks>,
+  } satisfies FoeHooks<{ hit: number; blows: number; every: number; calls: number; first: number; twice: number; most: number } & Marks>,
 });
