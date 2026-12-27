@@ -670,7 +670,7 @@ export type FoeOf<N> = {
   readonly tells?: true;
   /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
   readonly rooted?: boolean;
-  /** What the city strikes (rules/siege.ts): this ship, or the ships that it has let out. */
+  /** It is a flagship: with it gone the battle is won, and whoever is left turns and runs (`flees`). What the city strikes (rules/siege.ts): this ship, or the ships that it has let out. */
   readonly storms?: "itself" | "its ships";
   /** Nothing draws its blows to another bay than the one it strikes at (Talok on Hard, 2026-12-27). */
   readonly aims?: true;

@@ -168,7 +168,7 @@ export function FightPage(props: Props) {
         lifted={lift}
         living={(now, { blood: _, ...goes }) => { counts.says(now); tell({ now, goes }); }}
       />
-      {fight?.battle !== undefined && up && <Swarm fight={fight} legal={fightKeys(model)} stage={stageNow} phone={phone} busy={model.shell.busy || model.shell.inert || over === "in"} act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })} />}
+      {fight?.battle !== undefined && up && <Swarm fight={fight} legal={fightKeys(model)} stage={stageNow} phone={phone} busy={model.shell.busy || model.shell.inert || over === "in"} ends={fight.over !== null || (next !== undefined && !("at" in next && next.at === "fight"))} act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })} />}
       <Dark of={model.obs} up={up} lift={clears} />
       <Numbers />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}

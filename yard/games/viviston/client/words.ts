@@ -7,7 +7,7 @@
 import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
 import { fill } from "../rules/fill.ts";
-import { EACH, PER, STORMS, WHOLE, swarmersAt } from "../rules/siege.ts";
+import { EACH, GROWTH, PER, STORMS, WHOLE, swarmersAt } from "../rules/siege.ts";
 import { FEEDS } from "../rules/plus.ts";
 import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
 
@@ -279,7 +279,7 @@ export const ARRIVAL = {
 /** The battle over the city (the owner's rules, 2026-12-26). */
 export const BATTLE = {
   swarmers: (n: number): string => (n === 1 ? "Swarmer" : "Swarmers"),
-  who: { title: "Swarmers", line: fill("The people of Viviston come out to help you, one for every {each:word} lights. Send them to one thing each turn: a ship, a wound, or you.", { each: EACH }) },
+  who: { title: "Swarmers", line: fill("The people of Viviston come out to help you, one for every {each:word} lights. Send them to a ship, a wound or you. Those it doesn't need go to the others.", { each: EACH }) },
   /** `takes`: so many hold it by themselves; null: nothing holds it. `go`: so many of `n` go there. Three of five sent all to a ship that lacked 1 grip, and waited for the rest to go elsewhere (found 2026-12-26). */
   ship: (n: number, takes: number | null, go: number): string => `${takes === null ? "Nothing holds this ship." : `It takes ${takes} Swarmers to hold this ship: they count as if no hand of yours were on it.`} ${go >= n ? (n === 1 ? "The one you have goes to it." : `${n === 2 ? "Both" : `All ${n}`} go to it, and none to another.`) : `${go} go to it, and the other ${n - go} spread over the other ships.`} Each squeezes for 1.`,
   /** At the few that are on a ship, a wound or her, beside what they do there. */
@@ -293,8 +293,17 @@ export const BATTLE = {
   // These words (asked for so, 2026-12-26).
   theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
   /** Said once each, in the first and in the second turn of the first such battle. */
-  first: fill(`With all ${WHOLE} lights lit you win, whatever still stands. Every {each:word} of them are one Swarmer. Send them to one thing each turn: a ship, a wound, or you.`, { each: EACH }),
-  city: "Each turn more lights come on, and each loose ship puts some out.",
+  /* "one thing each turn" was said, and then they went to several (a player, 2026-12-27) */ first: fill("Every {each:word} lights are one Swarmer for you. Send them to a ship, a wound or you. Those it doesn't need go to the others.", { each: EACH }),
+  /** The two ways to win, in sight for the whole battle: one had broken his ship and did not know whether that wins, and the owner had won by the lights without knowing it (asked for so by the lead, 2026-12-27). */
+  wins: (kind: string): string => `Break ${kind === "talok" ? "his ship" : kind === "appeal" ? "all of its ships" : "Absolute itself"} or light all ${WHOLE}: either wins.`,
+  city: "As each turn ends more lights come on by themselves, and the more are lit, the more come on. Each loose ship puts one out.",
+  /** The city's strike, as it comes in the middle of the battle: two of four took it for their own hands (2026-12-27). `at`: the mark it has reached; undefined: before the first turn. */
+  strikes: (at: number | undefined): string => (at === undefined ? "The city strikes first" : `${at} lights: the city strikes`),
+  /** On the ship, in the turn before. */
+  willStrike: (n: number, at: number): string => `As this turn ends the city reaches ${at} lights, and strikes this ship for ${n}.`,
+  /** At its lights: what comes on by itself, and what the ships put out. */
+  comesOn: (n: number): string => `As this turn ends ${lights(n)} ${n === 1 ? "comes" : "come"} on by itself: 1 a turn${GROWTH.slice(1).map((g) => `, ${g.by} from ${g.from} lights on`).join("")}.`.replace("come on by itself", "come on by themselves"),
+  goesOut: (n: number): string => (n === 1 ? "One loose ship puts a light out as this turn ends. Caught, it puts out none." : `${n} go out as this turn ends, 1 for each loose ship. One you catch puts out none.`),
   none: "No Swarmers. With so few lights nothing grows.",
   lights: (itsShips: boolean): string => `At ${STORMS.slice(0, -1).join(", ")} and ${STORMS.at(-1)} the city strikes ${itsShips ? "the Appeal's ships" : "the flagship"}, at ${WHOLE} you have won. With all ${WHOLE} black it has fallen.`,
   /** Whoever puts lights out by name, for that is whom one catches: he had not seen how quickly they went (the owner, 2026-12-27). */
@@ -304,7 +313,9 @@ export const BATTLE = {
   blackens: (by: number): string => `As this turn ends ${by} more ${by === 1 ? "turns" : "turn"} black.`,
   still: "Nothing changes as this turn ends.",
   /** What he is ready for, on his ship; behind the arrow what he will be ready for next turn; and that he is hurt more now. */
-  ready: { threw: "throwing", held: "holding ships", kept: "guarding" }, readyFor: "Ready for", /** Where that is pointed at, behind what it does. */ otherwise: "Do something else most this turn, and whatever hurts his ship hurts it twice as much.", hurt: (times: number): string => `hurt ×${times}`,
+  ready: { threw: "throwing", held: "holding ships", kept: "guarding" }, readyFor: "Ready for", /** What that is, under it: three hands were laid on him for nothing before a finger on the sign said why (2026-12-27). */ means: { threw: "He catches the first thing you throw.", held: "Your squeezes do nothing.", kept: "He strikes the bays you leave open." }, next: (what: string): string => `Next turn: ${what}.`,
+  /** And at the hand, before it is let go of: what is lost. */
+  lost: { threw: "He's ready for that. He catches it, and it comes back next turn.", held: "He's ready for that. The squeeze does nothing.", kept: "He's ready for that. His blow goes to another bay." }, /** Where that is pointed at, behind what it does. */ otherwise: "Do something else most this turn, and whatever hurts his ship hurts it twice as much.", hurt: (times: number): string => `hurt ×${times}`,
   /** What Talok says, once, at half his hull (asked for so, 2026-12-26). */
   there: "There you are.",
   /** What a ship that comes back did when it was met before (asked for so, 2026-12-26). */
