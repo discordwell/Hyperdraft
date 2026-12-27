@@ -172,7 +172,7 @@ export interface GameModule<B extends Board = Board> {
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
   DoorTop?: ComponentType<DoorTopProps>;
-  /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
+  /** What there is between the matches of a run (`/draft/<id>/run/<run>`; default: the road, `road/`), and where the end of one of its matches leads
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
@@ -319,6 +319,8 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Nothing is spent here, and all of it can be changed back (the cards of the road): what a finger holds goes to the first thing it touches. */
+  lightly?: true;
   /** Moves that a press on a thing makes at once, one after another, in place of taking it up: while one of yours is held for an attack, the
    * next one pressed goes along with it (Finance, 2026-12-24). `held`: what is held already, by its own hand and with nothing chosen yet.
    * What is held can go to the pressed thing itself: that comes first, and this is not asked. Whoever would go along with what is held keeps the

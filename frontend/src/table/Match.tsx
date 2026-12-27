@@ -60,7 +60,7 @@ function Match({ id }: { id: string }) {
     taught.current ||= lessonAt(page.game) === page.id;
     const left = leftMatches()[page.game];
     if (!taught.current || !left || left.id === page.id) remember(page, turn);
-    if (!page.guest && !taught.current) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
+    if (!page.guest && !page.run && !taught.current) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
   }, [page, turn]);
   const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
   useEffect(() => {

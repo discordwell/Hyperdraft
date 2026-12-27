@@ -17,6 +17,7 @@ import { PRESS_MS } from './reading';
 import { Painting } from './kit/face';
 import { BookSign } from './kit/icons';
 import { Ways } from './Ways';
+import { roadOf, roads, roadsOf } from './road/api';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
 const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
@@ -76,12 +77,19 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest })).id) }));
   };
+  const [far] = useState(() => roadsOf(game.id)), road = served.road ? far.at : undefined;
+  const walk = () => open('road', async () => ({ to: roadOf(await roads.begin(game.id, you)) }));
   const { Picture, DoorTop } = game;
   const [ready, setReady] = useState(!DoorTop || hookUp);
   /** The ready decks lie where the game's own way in was, which steps aside, and the other way round: the page is where it was. */
   const page = useRef<HTMLElement>(null), swaps = (on: boolean) => { setReady(on); page.current?.closest('.t-table')?.scrollTo?.({ top: 0, behavior: 'smooth' }); };
-  const goOn = left && !(left.run && game.keepsRun?.(left.run)) && (
-    <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, {typeof left.turn === 'string' ? left.turn[0].toLowerCase() + left.turn.slice(1) : `turn ${left.turn}`}</span></Link>
+  const goOn = (
+    <>
+      {left && !(left.run && (left.run === road?.id || game.keepsRun?.(left.run))) && (
+        <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, {typeof left.turn === 'string' ? left.turn[0].toLowerCase() + left.turn.slice(1) : `turn ${left.turn}`}</span></Link>
+      )}
+      {road && <Link className="t-button t-continue" to={roadOf({ game: game.id, id: road.id })}><b>Continue</b> <span>the road, {road.won} of {road.of} beaten</span></Link>}
+    </>
   );
   return (
     <main className="t-door" ref={page}>
@@ -116,7 +124,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
           <button type="button" className={`t-button ${hookUp ? 't-main' : ''}`} title="Play against Claude or another AI, on your own account" disabled={busy !== null} onClick={() => play(was.level, 'foe')}>Your own AI</button>
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
+        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onRoad={served.road ? walk : undefined} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
       {game.credit && <small className="t-credit">{game.credit}</small>}
