@@ -27,7 +27,7 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf, wonOf } from "../content/cities.ts";
 import { GEAR, slotOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
@@ -73,15 +73,17 @@ function Told(props: { readonly w: number; readonly h: number; /** Where the pic
     <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
       <div style={{ position: "absolute", left: 0, top }}>{props.picture(w, h - top - foot)}</div>
       <div data-region="told" className="row" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: foot, boxSizing: "border-box", padding: phone ? "0 10px" : "0 40px", alignItems: "center", justifyContent: "space-between", gap: phone ? 10 : 40, flexWrap: "nowrap" }}>
-        <span style={beside}>{props.left}</span>
+        {(!phone || props.left !== undefined) && <span style={beside}>{props.left}</span>}
         <div className="col" data-words="story" style={{ flex: "0 1 820px", gap: phone ? 2 : 10, alignItems: "center", textAlign: "center", fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{props.children}</div>
         <span style={{ ...beside, justifyContent: "flex-end" }}>{props.right}</span>
       </div>
     </div>
   );
 }
+/** The way on from such a page, and UNDO beside it: it is at the bottom right of every page. */
+const Way = ({ at }: { readonly at: string }) => <span className="row" style={{ gap: useForm() === "phone" ? 8 : 16, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at={at} word="GO ON" /></span>;
 /** On a phone a picture may lose a little of its ceiling and its floor, to be larger. */
-const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_KITCHEN = { y0: 14, y1: 200 } as const, LOW_BUS = { y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 26, y1: 192 } as const;
+const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_KITCHEN = { y0: 14, y1: 200 } as const, LOW_BUS = { y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 46, y1: 212 } as const;
 
 /** The first two screens of a run: the same morning and what it means, and the list on his fridge (letter 699). */
 export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
@@ -133,7 +135,7 @@ export function MapPage(props: Props) {
         <CityPlan map={map} city={city} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w - side} h={h - barOf(phone)} him={him} signs={signsOf(m.obs)} mown={mownOf(m.obs)} act={m.obs.act} />
       </div>
       <Bar {...props} />
-      <div style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 14), padding: phone ? "0 8px" : "0 12px", boxSizing: "border-box", textAlign: "center" }}>
+      <div style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 42), padding: phone ? "0 8px" : "0 12px", boxSizing: "border-box", textAlign: "center" }}>
         <h1 className="display" style={{ margin: phone ? 0 : "0 -4px 10px", fontSize: Math.min(phone ? 15 : 24, (side - 16) / (0.78 * Math.max(...cityName(city).split(/\s/).map((x) => x.length)))), lineHeight: 1.1, textWrap: "balance" }}>{cityName(city)}</h1>
         {!phone && (
           <div data-words="story" style={{ fontSize: 16, lineHeight: 1.25, textWrap: "pretty" }}>
@@ -165,7 +167,7 @@ const LAWNS = { desk: { y0: -60, y1: 140 }, phone: { y0: -34, y1: 166 } } as con
 /** On the page of a list held out of a window: how wide the window and his own list are, and what the three cards take between them. */
 const QUIET_PAGE = { desk: { window: 280, list: 262, h: 330 }, phone: { window: 150, list: 250, h: 296 } } as const, CARDS_TAKE = 3 * 210 + 2 * 24, GAPS = 2 * 32 + 40;
 /** Whoever has just signed stands on the lawn: no more than so many, so high at most, and what the cards leave them on the page. */
-const ON_LAWN = { most: 6, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 5 } as const;
+const ON_LAWN = { most: 5, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 5 } as const;
 /** Everybody who signed in the fight that is just won, whoever sat at the top first. */
 const cameHome = (o: NonNullable<Model["obs"]>): readonly string[] => ((s) => o.own.signed.slice(-Math.min(ON_LAWN.most, Math.max(1, s === undefined ? 1 : metAt(o, s).length))).reverse())(o.chart.stops.find((s) => s.id === o.chart.at));
 
@@ -178,7 +180,7 @@ function OnTheLawn({ who, says, h, room, still }: { readonly who: readonly strin
         <div key={`${id}${i}`} style={{ position: "absolute", left: room - i * step, bottom: 0 }}>
           <Mower id={id} h={tall} paces={ON_LAWN.paces + i * 0.4} seed={i} still={still}>
             {i === 0 && (
-              <p data-words="story" style={{ position: "absolute", left: tall * 0.56, bottom: tall * 0.66, width: "max-content", maxWidth: 320, boxSizing: "border-box", margin: 0, padding: "10px 14px", borderRadius: "12px 12px 12px 0", background: "var(--paper)", color: "var(--ink)", fontSize: 20, lineHeight: 1.2 }}>
+              <p data-words="story" style={{ position: "absolute", left: tall * 0.56, bottom: tall * 0.66, width: "max-content", maxWidth: 390, boxSizing: "border-box", margin: 0, padding: "10px 14px", borderRadius: "12px 12px 12px 0", background: "var(--paper)", color: "var(--ink)", fontSize: 20, lineHeight: 1.2 }}>
                 {says}<b style={{ display: "block", fontSize: 16, marginTop: 4 }}>{PEOPLE[id]?.name}</b>
               </p>
             )}
@@ -350,7 +352,7 @@ export function RestPage(props: Props) {
   if (page === null || him === null) return null;
   return (
     <div data-region="rest" onClickCapture={(e) => void ((e.target as Element).closest(`[data-rest="lie"]`) !== null && lie(true))}>
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? LOW_NIGHT : undefined)}>
+      <Told w={w} h={h} top={barOf(phone)} right={<Way at="leave" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? LOW_NIGHT : undefined)}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
           {page.offers.map((x) => (
             <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
@@ -420,9 +422,9 @@ export function SeamPage(props: Props) {
   if (page === null || him === null) return null;
   return (
     <div data-region="seam">
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs?.own.along ?? []} part={phone ? LOW_BUS : undefined} />}>
+      <Told w={w} h={h} top={barOf(phone)} right={<Way at="on" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs?.own.along ?? []} part={phone ? LOW_BUS : undefined} />}>
         {!phone && <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>{WAY.seam}</h1>}
-        <p style={{ margin: 0 }}>{PEOPLE[GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? ""]?.name}: {MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
+        <p style={{ margin: 0 }}>{PEOPLE[GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? ""]?.name}: "{MENTORS[(props.model.obs?.act ?? 1) - 1]}"{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
         {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
       </Told>
       <Bar {...props} />

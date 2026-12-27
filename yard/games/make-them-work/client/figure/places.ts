@@ -211,11 +211,13 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   }
   p.rect(ALL.x0, 150, W, 300, G.stone);
   for (let y = 150; y < 330; y += 14) p.rect(ALL.x0, y, W, 1, G.stone2);
-  for (const x of [118, 206]) (p.box(x, 118, 16, 34, G.wood, G.line), p.box(x, 146, 16, 5, G.wood, G.line), p.rect(x + 1, 152, 2, 14, G.line), p.rect(x + 13, 152, 2, 14, G.line));
-  p.box(140, 134, 60, 4, G.white, G.line);
-  p.poly([[140, 139], [200, 139], [196, 156], [144, 156]], G.white);
-  p.rect(168, 156, 3, 12, G.line);
-  for (const x of [148, 184]) (p.disc(x + 3, 133, 4, G.white2, 0.4), p.box(x + 9, 126, 3, 7, G.glass2, G.line));
+  // They stand on the grass, behind whoever sits in the row.
+  const y = 100;
+  for (const x of [118, 206]) (p.box(x, y, 16, 30, G.wood, G.line), p.box(x, y + 26, 16, 5, G.wood, G.line), p.rect(x + 1, y + 32, 2, 13, G.wood), p.rect(x + 13, y + 32, 2, 13, G.wood));
+  p.box(140, y + 14, 60, 4, G.white, G.line);
+  p.poly([[140, y + 19], [200, y + 19], [196, y + 35], [144, y + 35]], G.white);
+  p.rect(168, y + 35, 3, 11, G.wood);
+  for (const x of [148, 184]) (p.disc(x + 3, y + 13, 4, G.white2, 0.4), p.box(x + 9, y + 6, 3, 7, G.glass2, G.line));
   ROOM[at.building ?? ""]?.(p, OWN.x, OWN.y);
 }
 
