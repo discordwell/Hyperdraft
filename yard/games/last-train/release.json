@@ -1,14 +1,14 @@
 {
- "commit": "7c51eef66b6ad23ef8230f37a9cc45e62d5e48b5",
+ "commit": "42ca4a21dbd99bf7020549eabbfa1d9a9013cddb",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-27T04:16:02Z",
+ "moved": "2026-12-27T18:40:47Z",
  "news": {
-  "said": "There's a mute button on every page now.",
-  "at": "2026-12-27T04:16:02Z"
+  "said": "The opening anew: you are a hamburger, Hell is full of people who enjoy trains, and somebody has fallen for you.",
+  "at": "2026-12-27T18:40:47Z"
  }
 }
