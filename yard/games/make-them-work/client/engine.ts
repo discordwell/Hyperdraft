@@ -58,7 +58,7 @@ function present(s: RunState<Mine>): View {
 }
 
 /** A thing to wear in a sentence: "the Old Bike Helmet". */
-const theThing = (id: string): string => ((name) => (/^(?:The|One|A|His) /.test(name) ? name : `the ${name}`))(words.name(id));
+export const theThing = (id: string): string => ((name) => (/^(?:The|One|A|His) /.test(name) ? name : `the ${name}`))(words.name(id));
 export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 

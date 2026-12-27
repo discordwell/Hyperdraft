@@ -50,6 +50,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F55. Phone: the letters of the days under each person are 8 px high and their upper third is cut off by the plate above. Without them it is still a week.
 - F56. What Doug shrugs off stands alone at the very edge of the picture, "6" with half a pillar through it, far from him and from his heart. It was looked for in the box with the patience.
 - F57. Phone: TESS: HORN is 12 px wider than the black box it sits in, nearly on the first card.
+- F81. Desk: the note of END TURN lies over all of OVERTIME and a corner of the fifth card, just when one compares the two (F9 was mended for the phone).
+- F82. Phone, STILL UPSTAIRS: CHIEF EFFICIENCY OFFICER breaks into three lines and pushes "Boss, last" half out of the board.
 - F31. Seven cards or more in the hand (Running Shoes, the Angel Investor's gift): no card shows a word of what it does, names are squeezed to different widths, pictures cut to scraps, though 150 to 200 px beside the hand are free. Conference Call+ and 4,000 Unread+ show a strip of 14 px for a picture. Holding one card cuts its neighbours straight off, and the top bar covers the corner of the large one.
 - F33. The Angel Investor is over before his rule comes near: full on day 3 and on day 4, and he wants his hours back from day 7. All three players liked the rule, nobody met it.
 - F32. The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.
@@ -73,7 +75,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F11. Ten in the row: a board of the noise covers the end of his own number ("+10 I"); the violet line of Healthy Competition runs through people. When Doug gets up, his sign covers the H of "+2 H".
 - F24. The tags BOSS and the 2 of a step hang far from their people, side by side over empty wall.
 - F25. The dashed yellow frame that shows where a card goes has holes in its upper and lower edge.
-- F14. Day 2 of act 2's first fight cost 72 of 70 patience without anybody seeing it come; act 4's first fight says YOU GIVE IN on day 1 from 70 of 70, before a card is played (one man on step 3 costs 72). One turn to look round would do.
+- F14. (Again on Regular, act 2's second fight: −28 of 68 on the first morning, before a card, the Thought Leader alone −22 with five in the room.) Day 2 of act 2's first fight cost 72 of 70 patience without anybody seeing it come; act 4's first fight says YOU GIVE IN on day 1 from 70 of 70, before a card is played (one man on step 3 costs 72). One turn to look round would do.
 - F15. Conference Call's four lines are about 11 px high in the hand; a pale pink cost can hardly be read; "-0" stands on the buttons and beside a heart where nothing is lost.
 - F16. A bubble of two lines sits on the head beside Doug all day; the boss of act 2 opens with the words of act 1's, and "We'd love to have you on the team." opens the last fight of the run as it did the first. Over the green band of a won fight the talk of the first morning starts again.
 - F18. The tutorial changes the scene between two steps without a word, its bar lies over the numbers, it asks for the end of the turn with a full hand, and it ends without saying how one wins. Its bar covers the numbers it teaches (the Lawyer's -3), END TURN and a card on the wrong one only repeat the sentence, and the shrug the clothes give stands small and pale at the edge while both buttons say +0 H.
@@ -90,6 +92,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F76. The Intern whom the Run Club Captain brings along has 8 h free, every other one 14, and neither note says so.
 - F77. "goes home" stands over an Intern, and holding a finger on them tells of 3 hours and 5 cans, not why they go nor for whom.
 - F78. The Brand Coach lifts whoever is on the lowest step every day: the "+1" over her and the change on another man are tied together by nothing that moves.
+- F79. With OVERTIME pointed at, the numbers over the row and over those upstairs are those of the whole night ("+34 H" over Bryce), with END TURN one round's. Good once one has got it, and nothing says so.
+- F80. With Alarm, 4:55 played the note of OVERTIME still says "Whoever has no can left sleeps the next day", though nobody will.
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
 - F49. The Twelve Founders' note has three numbers for one thing ("Hands you 5 hours", "28 hours in place of 17"), and "Fill this week and you have won" stands beside "All of them have to be full on the same day".
 - F50. The Twelve Founders were over on their first day: two of 1,100 hours at 5 patience each, 66 of 70 left (Regular, with hints). The first office of act 4 was far harder than the end of the game.
@@ -132,6 +136,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P22. ~~After every fight the same window, the same arm and the same sentence.~~ mended: eleven sentences, none twice in an act, and something else on every sill
 - P23. ~~The Recycling said "Hand somebody 6 hours." three times, one under the other.~~ mended: "Hand somebody 4 hours, three times."
 - P24. ~~Chairs: the Senior Partner's tag had no number, where everybody else's has one.~~ mended
+- P25. ~~The mirror: his soles stood on the very frame, FOUND: GOLF VISOR and then Golf Visor again, and under it nothing.~~ mended: he stands on a floor, and the page says what comes off for it
 
 ## Great turns, and what they had cost
 
