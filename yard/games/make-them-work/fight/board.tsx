@@ -107,10 +107,10 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
 const tag = (l: Lay, background: string, color = "var(--paper)"): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: 2, background, color, fontSize: l.text.tag, fontWeight: 700, lineHeight: 1, padding: l.phone ? "1px 4px" : "3px 7px", borderRadius: 3, whiteSpace: "nowrap" });
 
 /** What somebody will do as the turn ends, in one sign and one number: the patience they cost him, the hours his own hand over, or what else comes of them. */
-function doesNow(m: Man, hours: number, side: Side): readonly Bit[] {
+function doesNow(m: Man, hours: number, side: Side, day: number): readonly Bit[] {
   if (hours > 0) return side === 1 ? [{ sign: "health" }, { n: `−${hours}` }] : [{ n: `+${count(hours)} h` }];
   const { does, n } = PEOPLE[m.who]!, all = n * m.step;
-  if (side === 1 && does === "debt") return [{ mark: `day ${DUE}` }, { sign: "health" }, { n: `−${all}` }];
+  if (side === 1 && does === "debt" && day < DUE) return [{ mark: `day ${DUE}` }, { sign: "health" }, { n: `−${all}` }];
   if (side === 1 && does === "cans") return [{ sign: "draw" }, { n: `−${Math.min(2, m.step)}` }];
   switch (does) {
     case "emails": case "callsToEmails": return [{ sign: "email" }, { n: `+${all}` }];
@@ -152,8 +152,8 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, ghost = false }:
   }, [side]);
   const inner = (
     <>
-      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: number, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone && !small ? { alignSelf: "stretch", justifyContent: "flex-start", paddingLeft: hours > 9 ? 0 : "5%" } : {}) }}>
-        {m.asleep || m.full || signs || s.first === m.id || (m.who === ME && f.sits) ? null : <Bits of={side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(m, hours, side)} size={number} />}
+      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: number, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", paddingLeft: hours > 9 ? 0 : "5%" } : {}) }}>
+        {m.asleep || m.full || signs || s.first === m.id || (m.who === ME && f.sits) ? null : <Bits of={side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(m, hours, side, f.day)} size={number} />}
         {m.full && <span style={tag(l, HOURS, "var(--ink)")}>full</span>}
       </span>
       <span data-figure="" style={{ position: "relative", width: "100%", height: l.figure, flex: "none", transformOrigin: "50% 100%", ...(side === 1 && m.top === true && f.room.filter((x) => x.top === true).findIndex((x) => x.id === m.id) % 2 === 1 ? { scale: "-1 1" } : {}), ...(m.asleep ? { filter: "brightness(.72) saturate(.7)" } : {}) }}>
