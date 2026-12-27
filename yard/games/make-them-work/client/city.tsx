@@ -9,8 +9,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { WAY } from "../content/words.ts";
-import type { Looks } from "./figure/index.tsx";
-import { Him } from "./figure/index.tsx";
+import type { GroundFacts, Looks } from "./figure/index.tsx";
+import { Ground, Him } from "./figure/index.tsx";
 import type { Plan } from "./plans.ts";
 import { PLANS, onPlan } from "./plans.ts";
 
@@ -19,12 +19,12 @@ const CELL = 10;
 /** Steps a street is drawn in, and where along it it changes lanes. */
 const STEPS = 20, TURNS = [0.3, 0.7] as const;
 
-type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonly from: string; readonly to: string; readonly line: readonly Pt[] }[]; readonly water: string; readonly houses: string };
+type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonly from: string; readonly to: string; readonly line: readonly Pt[] }[]; readonly water: string; readonly ground: GroundFacts };
 
 /** A picture as low as a phone's has no room for a ring gone round: its road runs over the top of the city there. */
 const LOW = 400, OVER_THE_TOP = [0.72, 0.5, 0.4, 0.4, 0.5, 0.72];
 
-function lay(from: Plan, map: MapFacts, w: number, h: number): Laid {
+function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown: readonly string[]): Laid {
   const plan = from.way === "ring" && h < LOW ? { ...from, way: OVER_THE_TOP } : from;
   const last = Math.max(...map.stops.map((s) => s.row ?? 0));
   const inRow = (row: number): number => map.stops.filter((s) => s.row === row).length;
@@ -47,12 +47,6 @@ function lay(from: Plan, map: MapFacts, w: number, h: number): Laid {
   };
   for (const { line } of ways) for (const p of line) keep(p, 20);
   for (const s of map.stops) keep(px(place.get(s.id)!), 40);
-  const [bw, bh] = plan.block;
-  const house = (cx: number, cy: number): boolean => {
-    if (kept[cy * wide + cx] === 1 || cx % bw === 0 || cy % bh === 0) return false;
-    const b = Math.imul(Math.floor(cx / bw) * 73856093 ^ Math.floor(cy / bh) * 19349663, 0x5bd1e995) >>> 0;
-    return b % 100 < 72;
-  };
   /** The cells one after another in a row as one bar. */
   const bars = (is: (cx: number, cy: number) => boolean): string => {
     let d = "";
@@ -65,7 +59,11 @@ function lay(from: Plan, map: MapFacts, w: number, h: number): Laid {
     return d;
   };
   const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h);
-  return { at: (id) => px(place.get(id) ?? [0, 0]), ways, water: bars(wet), houses: bars((cx, cy) => !wet(cx, cy) && house(cx, cy)) };
+  const at = (id: string): Pt => px(place.get(id) ?? [0, 0]);
+  return {
+    at, ways, water: bars(wet),
+    ground: { wide, high, block: plan.block, act, lawn: h < LOW ? [4, 3.5] : [8, 7], wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
+  };
 }
 
 const d = (line: readonly Pt[]): string => `M${line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
@@ -79,12 +77,12 @@ const GROUNDS: Readonly<Record<string, { readonly ground: string; readonly ink: 
   shop: { ground: "var(--game-amber)", ink: "var(--ink)", round: true }, rest: { ground: "var(--game-moss)", ink: "var(--paper)", round: true }, unknown: { ground: "var(--paper)", ink: "var(--ink)", round: true },
 };
 
-export function CityPlan(props: { readonly map: MapFacts; readonly city: string; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly him: Looks; readonly signs: (id: string) => { readonly hour: string; readonly what: string; readonly bus: boolean } }) {
+export function CityPlan(props: { readonly map: MapFacts; readonly city: string; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly him: Looks; readonly act: number; /** The stops with a lawn that is mown. */ readonly mown: readonly string[]; readonly signs: (id: string) => { readonly hour: string; readonly what: string; readonly bus: boolean } }) {
   const { map, w } = props, phone = useForm() === "phone";
   // The key to the signs stands under the plan where there is no room for a word at every stop.
   const h = props.h - (phone ? 30 : 0);
   const shape = `${map.stops.map((s) => `${s.id}:${s.kind}`).join()} ${map.paths.join()}`;
-  const laid = useMemo(() => lay(PLANS[props.city]!, map, w, h), [props.city, shape, w, h]);
+  const laid = useMemo(() => lay(PLANS[props.city]!, map, w, h, props.act, props.mown), [props.city, shape, w, h, props.act, props.mown.join()]);
   const [pointed, points] = usePointedStop(), by = pointed === null ? null : waysBy(map, pointed);
   const been = new Map(map.stops.map((s) => [s.id, s.been])), next = new Set(map.next ?? []);
   const look = (from: string, to: string): { readonly ink: string; readonly w: number; readonly dim: number; readonly dash?: string } => {
@@ -99,11 +97,9 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
   const size = phone ? 38 : 66, him = phone ? 64 : 104, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
+      <Ground ground={laid.ground} cell={CELL} w={w} h={h} />
       <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} shapeRendering="crispEdges">
         <defs><clipPath id="wet"><path d={laid.water} /></clipPath></defs>
-        <rect width={w} height={h} fill="var(--game-land)" />
-        <path d={laid.houses} fill="var(--game-house)" />
-        <path d={laid.water} fill="var(--game-water)" />
         {/* A street over water is a bridge: it has rails. */}
         <g clipPath="url(#wet)" fill="none" stroke="var(--ink)" strokeWidth={24}>{laid.ways.map((x) => <path key={`${x.from}>${x.to}`} d={d(x.line)} />)}</g>
       </svg>

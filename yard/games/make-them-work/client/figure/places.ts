@@ -1,0 +1,323 @@
+// The town the pages stand in: each city's street, its offices, its apartments and its beds, drawn on the figure's grid.
+// Everything is grey. Only he has colour, whoever has signed, and what they have done: a lawn that was mown is green from
+// then on (the owner's story, letter 700, 2026-12-27). A painting can take the place of any of them behind the same name
+// (index.tsx `PAINTED`).
+
+import { ALL, FAR, G, MOWN, THING } from "./cities.ts";
+import { person } from "./drawn/index.js";
+import { type Pen, lot, sheet, wide } from "./pen.ts";
+
+export const PLACE = { w: 375, h: 203 } as const;
+export type PlaceName = "street" | "shop" | "office" | "apartment" | "terrace" | "roof" | "closet";
+/** `mown`: how many have signed here, for the lawns. `tight`: the page has nothing free at its two sides. */
+export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean };
+/** He, for a picture he is in. */
+export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean };
+
+const W = ALL.x1 - ALL.x0;
+/** Grass, long and grey, or short and in stripes. */
+function lawn(p: Pen, x: number, y: number, w: number, h: number, mown: boolean, seed: number): void {
+  p.rect(x, y, w, h, mown ? MOWN[0] : G.grass);
+  if (mown) for (let i = 0; i < w; i += 12) p.rect(x + i, y, Math.min(6, w - i), h, MOWN[1]);
+  else for (let i = 0; i < w; i += 2) ((high) => p.rect(x + i, y - high, 1, high + 2 + lot(i, seed) * (h - 4), i % 4 ? G.long : G.grass2))(2 + lot(seed, i) * 5);
+}
+/** A window with its frame; what is behind it is drawn by `inside`, cut off at the frame. */
+function pane(p: Pen, x: number, y: number, w: number, h: number, inside?: (p: Pen) => void): void {
+  p.box(x - 2, y - 2, w + 4, h + 4, G.white, G.line);
+  p.rect(x, y, w, h, G.glass);
+  if (inside === undefined) return p.poly([[x + w * 0.2, y + h], [x + w * 0.6, y], [x + w * 0.8, y], [x + w * 0.4, y + h]], G.glass2);
+  p.to.save();
+  p.to.beginPath();
+  p.to.rect(x + p.x, y + p.y, w, h);
+  p.to.clip();
+  inside(p);
+  p.to.restore();
+}
+/** The town out of a window: `foot` is where its horizon is, lower the higher up one stands. */
+const view = (at: Scenery, foot: number) => (p: Pen): void => {
+  p.rect(ALL.x0, -300, W, 700, G.sky);
+  FAR[at.city]?.(p, foot);
+  p.rect(ALL.x0, foot, W, 300, G.near);
+};
+function sky(p: Pen): void {
+  p.rect(ALL.x0, -300, W, 500, G.sky);
+  for (let i = 0; i < 9; i++) ((x, y) => (p.rect(x, y, 34, 5, G.cloud), p.rect(x + 8, y - 4, 16, 4, G.cloud)))(ALL.x0 + i * 118 + lot(i, 2) * 50, 14 + lot(i, 3) * 34);
+}
+
+/** A house of the first act's town: boards, a roof, a door and two windows. */
+function house(p: Pen, x: number, foot: number, n: number): void {
+  const ink = [G.wall, G.stone, G.wall2][n % 3]!, w = 74, h = 42;
+  p.box(x, foot - h, w, h, ink, G.line);
+  for (let y = foot - h + 4; y < foot; y += 5) p.rect(x, y, w, 1, G.wall2 === ink ? G.near : G.wall2);
+  p.poly([[x - 7, foot - h], [x + 15, foot - h - 25], [x + w - 15, foot - h - 25], [x + w + 7, foot - h]], G.line);
+  p.poly([[x - 4, foot - h - 1], [x + 16, foot - h - 24], [x + w - 16, foot - h - 24], [x + w + 4, foot - h - 1]], G.roof);
+  p.box(x + w - 27, foot - h - 36, 7, 14, G.brick, G.line);
+  p.box(x + 31, foot - 26, 13, 26, G.wood, G.line);
+  p.rect(x + 41, foot - 13, 1, 2, G.white);
+  for (const a of [9, 53]) pane(p, x + a, foot - 30, 12, 14);
+  p.rect(x + 27, foot - 3, 21, 3, G.walk);
+}
+/** Three floors of brick, as wide as two of those houses. */
+function brick(p: Pen, x: number, foot: number, n: number, floors: number): void {
+  const w = 76, h = floors * 27 + 8, ink = n % 2 ? G.brick : G.stone2;
+  p.box(x, foot - h, w, h, ink, G.line);
+  if (n % 2) for (let y = foot - h + 3; y < foot; y += 4) for (let i = (y / 4) % 2 ? 0 : 5; i < w - 5; i += 10) p.rect(x + i, y, 6, 1, G.brick2);
+  p.box(x - 3, foot - h - 4, w + 6, 5, G.white2, G.line);
+  for (let f = 0; f < floors; f++) for (const a of [8, 32, 56]) if (f > 0 || a !== 32) pane(p, x + a, foot - 24 - f * 27, 12, 15);
+  p.box(x + 30, foot - 23, 16, 23, G.dark, G.line);
+  p.rect(x + 37, foot - 22, 1, 22, G.steel);
+  p.box(x + 26, foot - 28, 24, 4, G.white, G.line);
+}
+/** Glass from the ground to where nobody sees any more. */
+function tower(p: Pen, x: number, foot: number, n: number, high: number): void {
+  const w = 76, top = foot - high;
+  p.box(x, top, w, high, n % 2 ? G.glass : G.stone2, G.line);
+  for (let y = top + 6; y < foot - 26; y += 11) for (let a = 4; a < w - 6; a += 10) p.rect(x + a, y, 7, 7, lot(n, a * 3 + y) > 0.8 ? G.lit : n % 2 ? G.glass2 : G.glass);
+  p.rect(x, foot - 22, w, 22, G.dark);
+  for (let a = 4; a < w; a += 14) p.rect(x + a, foot - 18, 10, 18, G.glass2);
+  p.box(x + 26, foot - 20, 24, 20, G.white2, G.line);
+  p.rect(x + 38, foot - 20, 1, 20, G.line);
+}
+/** Which plot is mown first: the one in the middle, then to both sides. */
+const PLOTS = [2, 1, 3, 0, 4, -1, 5, -2, 6, -3, 7, -4, 8] as const;
+const PLOT = 92, FOOT = 134;
+/** On this one nobody has built: there one sees as far as the horizon, and the city's one true thing stands on it. */
+const FREE = 3, THERE = 278;
+function street(p: Pen, at: Scenery): void {
+  sky(p);
+  FAR[at.city]?.(p.from(22, 0), FOOT - 18);
+  p.rect(ALL.x0, FOOT - 18, W, 300, G.near);
+  for (const [i, n] of PLOTS.entries()) {
+    const x = -44 + n * PLOT, k = n + 20;
+    if (n === FREE) p.rect(x, FOOT - 6, PLOT, 8, G.grass2);
+    else if (at.act === 1) house(p, x + 9, FOOT, k);
+    else if (at.act === 4) tower(p, x + 8, FOOT, k, 118 + lot(k, 4) * 90);
+    else brick(p, x + 8, FOOT, k, at.act === 2 ? 2 + (k % 2) : 3 + (k % 2));
+    lawn(p, x, FOOT, PLOT, 24, i < at.mown, k);
+    if (n !== FREE) p.rect(x + 40, FOOT, 14, 24, G.walk);
+    p.box(x - 1, FOOT + 4, 2, 20, G.wood2, G.line);
+  }
+  // The sidewalk, and between it and the road another strip that is somebody's to mow.
+  p.rect(ALL.x0, FOOT + 24, W, 12, G.walk);
+  for (let x: number = ALL.x0; x < ALL.x1; x += 22) p.rect(x, FOOT + 24, 1, 12, G.walk2);
+  lawn(p, ALL.x0, FOOT + 36, W, 7, at.act === 1 && at.city === "akron" && at.mown > 0, 77);
+  p.rect(ALL.x0, FOOT + 43, W, 3, G.white2);
+  p.rect(ALL.x0, FOOT + 46, W, 300, G.road);
+  for (let x: number = ALL.x0; x < ALL.x1; x += 40) p.rect(x, FOOT + 60, 22, 2, G.road2);
+  THING[at.city]?.(p, THERE, FOOT + 30);
+}
+
+function shop(p: Pen, at: Scenery): void {
+  const wall = at.act === 1 ? G.stone : at.act === 4 ? G.stone2 : G.brick;
+  p.rect(ALL.x0, -300, W, 500, wall);
+  for (let y = -300; y < 170; y += 7) p.rect(ALL.x0, y, W, 1, at.act === 1 ? G.stone2 : G.brick2);
+  p.box(-60, -40, 495, 212, G.dark, G.line);
+  p.rect(-56, 24, 487, 144, G.glass);
+  // What is left on the shelves.
+  for (const y of [70, 104, 138]) {
+    p.rect(-56, y, 487, 3, G.wood);
+    for (let x = -50; x < 425; x += 9) if (lot(x, y) > 0.72) p.box(x, y - 6 - lot(y, x) * 8, 6, 6 + lot(y, x) * 8, lot(x, 9) > 0.5 ? G.steel : G.wood, G.line);
+  }
+  p.poly([[-10, 168], [90, 24], [130, 24], [30, 168]], "#5a6270");
+  // Its awning, in stripes.
+  for (let i = 0; i < 27; i++) p.poly([[-68 + i * 19, 26], [-62 + i * 18.600, 2], [-43.400 + i * 18.600, 2], [-49 + i * 19, 26]], i % 2 ? G.white2 : G.roof);
+  p.rect(-68, 26, 513, 2, G.line);
+  p.rect(ALL.x0, 172, W, 300, G.walk);
+  for (let x: number = ALL.x0; x < ALL.x1; x += 30) p.rect(x, 172, 1, 60, G.walk2);
+  // Beside the wares, at both edges of the page: its last day, and whoever has his old job now.
+  if (at.tight === true) return;
+  const left = -p.x + 25, right = PLACE.w + p.x - 24;
+  p.box(right - 18, 44, 36, 26, G.white, G.line);
+  p.text("LAST", right - wide("LAST", 2) / 2, 47, G.dark, 2);
+  p.text("DAY", right - wide("DAY") / 2, 61, G.dark);
+  p.rect(left + 14, 80, 3, 100, G.wood2);
+  p.put(person("stand-1", { grey: 1, pose: "stand", t: 1, zoom: 0.92 }), left, 206);
+  p.box(left - 21, 42, 42, 41, G.white2, G.line);
+  for (const [i, line] of ["ALL", "MUST", "GO"].entries()) p.text(line, left - wide(line, 2) / 2, 45 + i * 12, G.dark, 2);
+}
+
+/** A desk with a screen, and a chair somebody has just got up from. */
+function desk(p: Pen, x: number, foot: number, n: number): void {
+  p.box(x + 14, foot - 24, 12, 13, G.dark, G.line);
+  p.rect(x + 19, foot - 11, 2, 9, G.line);
+  p.rect(x + 14, foot - 2, 12, 2, G.line);
+  p.box(x, foot - 20, 52, 4, G.white2, G.line);
+  p.rect(x + 2, foot - 16, 2, 16, G.steel);
+  p.rect(x + 48, foot - 16, 2, 16, G.steel);
+  p.box(x + 26, foot - 38, 20, 14, G.glass, G.line);
+  for (let i = 0; i < 4; i++) p.rect(x + 28, foot - 36 + i * 3, 5 + lot(n, i) * 10, 1, G.lit);
+  p.rect(x + 35, foot - 23, 3, 3, G.line);
+  p.rect(x + 6, foot - 24, 4, 4, G.white);
+}
+/** How far below the sill the town lies, act by act: the higher the city, the higher the floor. */
+const DOWN = [98, 96, 104, 122] as const;
+function office(p: Pen, at: Scenery): void {
+  p.rect(ALL.x0, -300, W, 480, G.wall);
+  // The ceiling, with its lamps.
+  p.rect(ALL.x0, -300, W, 312, G.white2);
+  for (let x = ALL.x0 + 20; x < ALL.x1; x += 84) p.box(x, 5, 48, 4, G.white, G.wall2);
+  p.rect(ALL.x0, 12, W, 2, G.line);
+  const all = at.act >= 3, foot = DOWN[at.act - 1]!;
+  for (let x = ALL.x0; x < ALL.x1; x += all ? 74 : 98) pane(p, x + 6, 26, all ? 66 : 62, all ? 90 : 58, view(at, foot));
+  p.rect(ALL.x0, 126, W, 28, G.wall2);
+  p.rect(ALL.x0, 154, W, 300, G.floor);
+  for (let y = 160; y < 400; y += 12) p.rect(ALL.x0, y, W, 1, G.floor2);
+  for (let x = ALL.x0, i = 0; x < ALL.x1; x += 68, i++) desk(p, x, 156, i);
+  // A line that goes up, and a plant nobody waters.
+  p.box(-92, 34, 60, 40, G.white, G.line);
+  p.line(-86, 66, -62, 58, G.dark);
+  p.line(-62, 58, -40, 38, G.dark);
+  p.box(384, 132, 14, 22, G.stone, G.line);
+  for (const [a, b] of [[-10, -24], [-4, -34], [4, -36], [10, -22]] as const) p.line(391, 131, 391 + a, 131 + b, G.long);
+}
+function apartment(p: Pen, at: Scenery): void {
+  p.rect(ALL.x0, -300, W, 460, G.stone);
+  for (let x: number = ALL.x0; x < ALL.x1; x += 124) pane(p, x + 8, -30, 112, 146, view(at, DOWN[at.act - 1]! + 8));
+  p.rect(ALL.x0, 120, W, 36, G.stone2);
+  p.rect(ALL.x0, 156, W, 300, G.white2);
+  for (let x: number = ALL.x0; x < ALL.x1; x += 44) p.line(x, 156, x - 30, 230, G.walk2);
+  p.rect(ALL.x0, 155, W, 1, G.line);
+  // A sofa nobody has ever sat on, and one that is only for looking at.
+  for (const x of [-120, 60, 250]) {
+    p.box(x, 118, 104, 22, G.white, G.line);
+    p.box(x - 6, 128, 116, 20, G.white, G.line);
+    p.line(x + 52, 129, x + 52, 147, G.white2);
+    p.rect(x, 149, 4, 6, G.line);
+    p.rect(x + 100, 149, 4, 6, G.line);
+  }
+  p.rect(200, 60, 2, 95, G.line);
+  p.poly([[188, 62], [194, 44], [208, 44], [214, 62]], G.lit);
+  p.box(194, 154, 14, 2, G.dark, G.line);
+}
+/** The club's terrace at noon: a table for two, and one chair empty. `roof`: a lawn on top of a tower. */
+function terrace(p: Pen, at: Scenery, roof: boolean): void {
+  sky(p);
+  FAR[at.city]?.(p, roof ? 122 : 104);
+  p.rect(ALL.x0, roof ? 122 : 104, W, 100, G.near);
+  if (!roof) for (let x: number = ALL.x0; x < ALL.x1; x += 7) p.disc(x, 112 + (x % 3), 6, G.grass2);
+  lawn(p, ALL.x0, 126, W, roof ? 80 : 24, false, 5);
+  if (roof) {
+    p.rect(ALL.x0, 104, W, 3, G.white2);
+    for (let x: number = ALL.x0; x < ALL.x1; x += 16) p.rect(x, 104, 2, 22, G.white2);
+    return p.rect(ALL.x0, 176, W, 300, G.grass2);
+  }
+  p.rect(ALL.x0, 150, W, 300, G.stone);
+  for (let y = 150; y < 330; y += 14) p.rect(ALL.x0, y, W, 1, G.stone2);
+  for (const x of [118, 206]) (p.box(x, 118, 16, 34, G.wood, G.line), p.box(x, 146, 16, 5, G.wood, G.line), p.rect(x + 1, 152, 2, 14, G.line), p.rect(x + 13, 152, 2, 14, G.line));
+  p.box(140, 134, 60, 4, G.white, G.line);
+  p.poly([[140, 139], [200, 139], [196, 156], [144, 156]], G.white);
+  p.rect(168, 156, 3, 12, G.line);
+  for (const x of [148, 184]) (p.disc(x + 3, 133, 4, G.white2, 0.4), p.box(x + 9, 126, 3, 7, G.glass2, G.line));
+}
+
+/** Whoever is in the elevator, by the event's name in content/events.ts, beside him and turned to him, with their things. */
+const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
+  accounts: (p, t) => (other(p, "stand-2", t), p.box(196, 128, 22, 28, G.white, G.line), Array.from({ length: 12 }, (_, i) => p.rect(198 + (i % 3) * 7, 131 + Math.floor(i / 3) * 6, 5, 2, (i * 5) % 7 < 3 ? G.dark : G.near))),
+  mirror: (p) => (p.line(236, 134, 236, 142, G.line), p.poly([[222, 144], [250, 144], [254, 196], [218, 196]], G.line), p.poly([[223, 145], [249, 145], [253, 195], [219, 195]], G.dark), p.rect(236, 146, 1, 48, G.steel)),
+  movers(p, t) {
+    for (let i = 0; i < 6; i++) p.box(236 + (i % 2) * 31 + (i > 3 ? 6 : 0), 170 - Math.floor(i / 2) * 27, 28, 25, i % 2 ? G.stone : G.stone2, G.line);
+    other(p, "stand-1", t);
+    p.box(192, 126, 32, 26, G.stone, G.line);
+    p.rect(192, 137, 32, 3, G.stone2);
+  },
+  clipboard: (p, t) => (other(p, "stand-1", t, 0.64), p.box(200, 154, 13, 18, G.wood, G.line), p.rect(202, 157, 9, 13, G.white), p.rect(204, 153, 5, 2, G.steel)),
+  voice(p, t) {
+    p.box(222, 62, 28, 38, G.white2, G.line);
+    for (const y of [68, 73, 78, 83]) p.rect(227, y, 18, 1, G.dark);
+    p.disc(236, 92, 2, t % 4 < 2.500 ? G.lit : G.dark);
+    // The courier lies there, on the bag the lunches were in.
+    p.box(196, 184, 20, 14, G.near, G.line);
+    p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 250, 206);
+  },
+};
+const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
+function elevator(p: Pen, t: number, holds: string, him: Today): void {
+  p.rect(ALL.x0, -300, W, 900, G.dark);
+  p.box(-30, -8, 435, 190, G.steel, G.line);
+  for (let x = -30; x < 405; x += 62) p.box(x + 4, 14, 54, 118, holds === "mirror" ? G.sky : G.wall2, G.near);
+  if (holds === "mirror") for (let x = -30; x < 405; x += 62) p.poly([[x + 10, 132], [x + 34, 14], [x + 44, 14], [x + 20, 132]], G.snow);
+  p.box(-30, 134, 435, 5, G.white, G.line);
+  p.rect(-30, 182, 435, 2, G.line);
+  p.poly([[-30, 182], [405, 182], [440, 260], [-65, 260]], G.floor2);
+  for (const x of [60, 246]) p.box(x, -3, 44, 4, G.lit, G.line);
+  // Between two floors.
+  p.box(155, 0, 42, 15, G.dark, G.line);
+  p.text("7-8", 165, 3, G.lit, 2);
+  INSIDE[holds]?.(p, t);
+  p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), 138, 197);
+}
+/** Where he dresses: a rail, a chair, and the night's things. */
+function closet(p: Pen): void {
+  p.rect(ALL.x0, -300, W, 480, G.wall);
+  for (let x: number = ALL.x0; x < ALL.x1; x += 14) p.rect(x, -300, 6, 480, "#94979b");
+  p.rect(ALL.x0, 172, W, 4, G.wall2);
+  p.rect(ALL.x0, 176, W, 300, G.floor);
+  for (let y = 183; y < 400; y += 9) p.rect(ALL.x0, y, W, 1, G.floor2);
+  p.rect(-120, 30, 620, 3, G.steel);
+  for (let x = -104; x < 490; x += 26) (p.line(x, 33, x - 8, 42, G.line), p.line(x, 33, x + 8, 42, G.line), p.line(x - 8, 42, x + 8, 42, G.line));
+}
+/** Something to lie on, in each city's own way, with the town outside. Tess's note is on the pillow: the bed was still warm. */
+function bed(p: Pen, at: Scenery, t: number, him: Today): void {
+  const lies = (x: number, y: number): void => p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y);
+  if (at.act === 1) {
+    street(p, at);
+    // A hammock in a yard where nobody minds.
+    p.rect(ALL.x0, 158, W, 300, G.grass);
+    for (let x: number = ALL.x0; x < ALL.x1; x += 2) p.rect(x, 158 - lot(x, 1) * 6, 1, 8, G.long);
+    for (const x of [92, 292]) (p.box(x, 40, 9, 134, G.wood2, G.line), p.disc(x + 4, 34, 30, G.line, 0.8), p.disc(x + 4, 34, 29, G.grass2, 0.8));
+    lies(194, 160);
+    const from = 101, to = 292;
+    for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
+    return p.box(134, 128, 9, 9, G.white, G.line);
+  }
+  const good = at.act === 4;
+  p.rect(ALL.x0, -300, W, 480, at.act === 2 ? G.wall : G.stone);
+  if (at.act === 2) for (let x: number = ALL.x0; x < ALL.x1; x += 14) p.rect(x, -300, 6, 480, G.wall2);
+  p.rect(ALL.x0, 172, W, 4, G.wall2);
+  p.rect(ALL.x0, 176, W, 300, good ? G.white2 : G.floor);
+  for (let y = 185; y < 400; y += 9) p.rect(ALL.x0, y, W, 1, good ? G.walk2 : G.floor2);
+  pane(p, good ? 20 : 150, good ? 4 : 20, good ? 335 : 140, good ? 112 : 76, view(at, good ? 104 : 88));
+  const [a, b] = good ? [20, 355] : [150, 290];
+  for (const [x, s] of [[a - 16, 1], [b - 2, -1]] as const) for (let i = 0; i < 18; i++) p.rect(x + i, good ? 0 : 14, 1, good ? 128 : 96, [G.white2, G.white2, G.white, G.stone2][(i * s + 40) % 4]!);
+  // The bed: narrow in a motel, and in the last city so wide that two would never meet in it.
+  const [x, w] = good ? [58, 270] : at.act === 3 ? [84, 220] : [96, 190], high = 132;
+  p.box(x - 7, high - (good ? 52 : 34), 9, 88 - (good ? 0 : 8), G.wood, G.line);
+  p.box(x, high + 10, w, 26, G.white, G.line);
+  p.box(x, high, w, 14, G.snow, G.line);
+  p.rect(x + w * 0.34, high, w * 0.66, 26, G.far);
+  for (let i = 0; i < w * 0.66; i += 16) p.rect(x + w * 0.34 + i, high, Math.min(6, w * 0.66 - i), 26, G.far2);
+  p.rect(x + w * 0.34, high, 2, 26, G.line);
+  p.rect(x + 4, high + 37, 5, 10, G.line);
+  p.rect(x + w - 9, high + 37, 5, 10, G.line);
+  p.poly([[x + 6, high], [x + 9, high - 11], [x + 50, high - 11], [x + 54, high]], G.line);
+  p.poly([[x + 8, high], [x + 11, high - 9], [x + 48, high - 9], [x + 51, high]], G.white);
+  lies(x + 92, high + 7);
+  p.box(x + 12, high - 20, 9, 9, G.white, G.line);
+  p.rect(x + 14, high - 17, 5, 1, G.dark);
+  p.rect(x + 14, high - 15, 4, 1, G.dark);
+  p.box(x + w + 8, high + 4, 26, 40, G.wood, G.line);
+  p.box(x + w + 11, high - 8, 20, 11, G.dark, G.line);
+  p.text(["", "5:30", "4:30", "7:00"][at.act - 1]!, x + w + 14, high - 5, G.lit);
+  // In a motel the city's true thing has come in with him; where the beds are good, nobody would let it.
+  if (at.act === 2) THING[at.city]?.(p, x + w + 56, 190);
+}
+
+const PLACES: Readonly<Record<PlaceName, (p: Pen, at: Scenery) => void>> = {
+  street, shop, office, apartment, terrace: (p, at) => terrace(p, at, false), roof: (p, at) => terrace(p, at, true), closet,
+};
+const drawn = new WeakMap<HTMLCanvasElement, string>();
+/** Whether a canvas has to be drawn again for `ask`: nothing in the town moves but he. */
+function stale(canvas: HTMLCanvasElement, ...ask: readonly unknown[]): boolean {
+  const now = JSON.stringify(ask), was = drawn.get(canvas);
+  drawn.set(canvas, now);
+  return was !== now;
+}
+export function paintPlace(canvas: HTMLCanvasElement, w: number, h: number, name: PlaceName, at: Scenery): void {
+  if (stale(canvas, w, h, name, at)) PLACES[name](sheet(canvas, w, h, PLACE), at);
+}
+export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today): void {
+  if (stale(canvas, w, h, at, him, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him);
+}
+export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, him: Today): void {
+  if (stale(canvas, w, h, holds, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, him);
+}

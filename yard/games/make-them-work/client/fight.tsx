@@ -23,7 +23,8 @@ import { FIGHT } from "./engine.ts";
 import { Driver, Face, Him, SIGN_OVER } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
 import { type Heard, Talk } from "./talk.tsx";
-import { Bar, Behind, barOf, faceOf, key, looksOf, uidOf } from "./parts.tsx";
+import { Bar, Behind, PLATE, barOf, faceOf, key, looksOf, uidOf } from "./parts.tsx";
+import { placeOfFight } from "./town.ts";
 
 /** Where she and her horn stand on a desk: between what he can count and his hand. */
 const HORN = { left: 132, w: 122, h: 188, she: 114 } as const;
@@ -33,7 +34,7 @@ function Counter(props: { readonly glyph: string; readonly n: string; readonly t
   const tip = useTip({ title: props.title, line: props.line });
   const look = { display: "inline-flex", alignItems: "center", gap: props.small ? 4 : 8, fontSize: props.small ? 16 : "var(--fs-xl)" } as const;
   const says = <><Glyph name={props.glyph} size={props.small ? 18 : 26} />{props.n}</>;
-  return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: props.small ? "0 6px" : "0 10px", minWidth: 0, minHeight: props.small ? 30 : 40 }}>{says}</button>;
+  return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={{ ...look, ...PLATE }}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: props.small ? "0 6px" : "0 10px", minWidth: 0, minHeight: props.small ? 30 : 40 }}>{says}</button>;
 }
 
 /** What the stand-in fight tells of itself, for him to speak in it (talk.tsx). The fight that is picked tells the same. */
@@ -58,8 +59,11 @@ export function FightPage(props: Props) {
     if (shown.hits.length > 0) doing.current = { of: shown, pose: !me ? "give" : shown.fight.you.health < before ? "fed" : "shrug", act: String(Number(doing.current.act) + 1) };
     else doing.current = { ...doing.current, of: shown };
   }
+  // Its room stays, too, until the next page comes.
+  const group = useRef("");
   if (shown === null || him === null) return null;
   const f = shown.fight, page = m.obs?.page;
+  if (page !== undefined && "at" in page && page.at === "fight") group.current = page.group;
   // While a step plays, the room shows its moments; once the player can act, the turn as it would end now.
   const now = !m.shell.busy && m.legal.size > 0;
   const then = now ? tried(f, held?.slice(FIGHT.length) ?? null) : null, plain = now ? tried(f, null) : null;
@@ -77,9 +81,9 @@ export function FightPage(props: Props) {
   const shrug = then?.fight.you.shrug ?? f.you.shrug, at = held === null ? null : playOf(held.slice(FIGHT.length))?.at ?? null;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
-      <Behind picture="bg/fight" w={w} h={h} />
+      {m.obs !== null && <Behind {...props} at={placeOfFight(group.current)} />}
       <Bar {...props} />
-      {!phone && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: room.x, width: room.w, top: under + 8, margin: 0, textAlign: "center", fontSize: "var(--fs-xl)" }}>{GROUP_NAMES[page.group]}</h1>}
+      {!phone && <h1 className="display" style={{ position: "absolute", left: room.x, width: room.w, top: under + 6, margin: 0, textAlign: "center", fontSize: "var(--fs-xl)" }}><span style={PLATE}>{GROUP_NAMES[group.current]}</span></h1>}
       <div style={{ position: "absolute", left: 12, top: room.y, width: z.him, height: room.h, display: "grid", placeItems: "end center", background: shown.hits.includes("you") ? "var(--hot)" : undefined }}>
         <Him {...him} signed={(him.signed ?? 0) + heard(f).signed} {...(bare ? { sign: false } : {})} pose={doing.current.pose} act={doing.current.act} h={tall} />
         {shrug > 0 && <span className="display" style={{ position: "absolute", left: 0, bottom: 0, display: "inline-flex", alignItems: "center", gap: 6, background: "var(--ink)", color: "var(--paper)", padding: "3px 10px", fontSize: phone ? 15 : "var(--fs-lg)" }}><Glyph name="shrug" size={phone ? 16 : 22} />{shrug}</span>}

@@ -64,6 +64,16 @@ written under the others in another pen, a better one is underlined, one he got 
 `parted`). A card's name is therefore a thing somebody has put off. The two pictures of it, the fridge and the neighbour's window, are drawn in
 `client/figure/home.ts`.
 
+**The town is grey** (letter 700, 2026-12-27), and only three things in it have colour: he, whoever has signed, and what they have done. A lawn that
+was mown is green from then on: in the street after a fight, one plot for everybody who has signed in this city, and on the map round every stop
+where they did. What is drawn, on the figure's own grid: a street, a shop, an office, an apartment, a terrace, a lawn on a roof, a closet and a bed
+for each of the twenty cities (`client/figure/places.ts`), the horizon and the one true thing of each (`client/figure/cities.ts`), who is in the
+elevator, and the map's ground (`client/figure/plan.ts`). Which page and which fight stands where is in `client/town.ts`. A painting takes the
+place of any of them by its name in `client/figure/index.tsx` `PAINTED`.
+
+**The noise that ends.** Each fight is about a noise, which runs for as long as the fight does; then one hears the birds. A noise is a loop in
+`audio/` under its fight's name in `fight/people.ts`, the birds are `birds`, and `client/sound.ts` plays what is there. Nothing is there yet.
+
 **What he says** (`content/says.ts`) shortens with the same number: "Sorry. Hi. Are you, um. Is that noise you?" on the first day, "Morning." on
 the last, and what lies between them as he drops words. A fight tells the page five numbers (`client/talk.tsx` `Heard`) and he speaks in it,
 whichever fight it is.

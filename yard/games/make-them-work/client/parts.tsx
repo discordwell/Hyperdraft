@@ -5,7 +5,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, CardFace, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
@@ -19,7 +18,9 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { SLOT_NAMES, WAY, words } from "../content/words.ts";
 import type { Model, Shape } from "./engine.ts";
-import type { Looks } from "./figure/index.tsx";
+import type { Looks, PlaceName } from "./figure/index.tsx";
+import { Place } from "./figure/index.tsx";
+import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
 /** How high the bar over every page of a run is: as high as a finger is wide on a phone. */
@@ -68,24 +69,27 @@ export function Bar(props: Props) {
 export const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs?.deck.length ?? 0 }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />;
 
 /** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
-function Fitted(props: { readonly room: number; readonly gap: number; readonly children: ReactNode }) {
+export function Fitted(props: { readonly room: number; readonly gap: number; readonly children: ReactNode }) {
   const held = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(1);
   useLayoutEffect(() => setSize(Math.min(1, props.room / (held.current?.offsetHeight ?? props.room))));
   return <div ref={held} className="col" style={{ flex: "none", alignItems: "center", gap: props.gap, transform: size < 1 ? `scale(${size})` : undefined }}>{props.children}</div>;
 }
 
-/** A page of the run: its picture, the bar over it, what it holds in the middle and UNDO in its corner. */
-export function Page(props: Props & { readonly region: string; readonly picture: string; readonly title?: string; readonly says?: ReactNode; readonly children: ReactNode; readonly bare?: boolean }) {
+/** What is read before the town stands on a plate: no grey of a street is dark enough for words. */
+export const PLATE: CSSProperties = { background: "var(--ink)", color: "var(--paper)", padding: "2px 10px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" };
+
+/** A page of the run: the place it is in, the bar over it, what it holds in the middle and UNDO in its corner. */
+export function Page(props: Props & Before & { readonly region: string; readonly title?: string; readonly says?: ReactNode; readonly children: ReactNode; readonly bare?: boolean }) {
   const { w, h } = props.box.size, phone = useForm() === "phone", top = barOf(phone);
   return (
     <>
-      <Behind picture={props.picture} w={w} h={h} />
+      <Behind {...props} />
       {props.bare !== true && <Bar {...props} />}
       <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "center" }}>
         <Fitted room={h - top - (phone ? 16 : 48)} gap={phone ? 10 : 24}>
           {props.title !== undefined && (
-            <div style={{ textAlign: "center" }}>
+            <div style={{ ...PLATE, textAlign: "center", padding: phone ? "4px 16px" : "14px 32px" }}>
               <h1 className="display" style={{ fontSize: phone ? 28 : "var(--fs-title)", margin: 0 }}>{props.title}</h1>
               {props.says !== undefined && <p data-words="story" style={{ margin: phone ? 0 : "8px auto 0", maxWidth: phone ? 780 : 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
             </div>
@@ -98,9 +102,13 @@ export function Page(props: Props & { readonly region: string; readonly picture:
   );
 }
 
-export const Behind = (props: { readonly picture: string; readonly w: number; readonly h: number }) => (
-  <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0.55 }}><Art artKey={props.picture} w={props.w} h={props.h} /></div>
-);
+/** The place of the town a page stands before. `part`: what of it has to be in sight. */
+type Before = { readonly at: PlaceName; readonly part?: Parameters<typeof Place>[0]["part"] };
+export function Behind({ model: { obs }, box: { size: { w, h } }, at, part }: Props & Before) {
+  const tight = useForm() === "phone", top = barOf(tight);
+  if (obs === null) return null;
+  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight }} part={part} w={w} h={h - top} /></div>;
+}
 
 /** A button that is only what it holds: a card, a picture. */
 const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };
