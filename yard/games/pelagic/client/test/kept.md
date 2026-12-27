@@ -84,6 +84,9 @@ goes (docs/yard/TESTS.md). How the page looks (sizes, places, colours, time) is 
 - 2026-12-23: a built page had signs without a name. wiki
 
 ## What is told
+- A stranger, 2026-12-27: the whale lay on the ground on the picture Act 3 begins on, and on the map after it was sinking again. slope
+- 2026-12-27: Act 2 began on a picture of a boss the run had never met. stops
+- A stranger, 2026-12-27: what became of Carmine nobody saw. stops
 - 2026-12-22 and 12-23: a step told in the water ends on the true board, at its own pace and hurried. told
 
 ## Bugs of looks that had a test

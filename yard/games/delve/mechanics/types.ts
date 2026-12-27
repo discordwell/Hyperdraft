@@ -268,7 +268,7 @@ export type PoolOp =
   // ---- edges (family `edges`, part P-edge: S15; A4 r2, LN456: no card marks an edge) ----
   /**
    * S15 (2026-12-22): the card there gains `n` tiers each time it fires, for the rest of the fight: the next card from
-   * this Work on (Hone), or the card itself (`at` "self": Keld's Heirloom). Each comes after the fire.
+   * this Work on (Hone), or the card itself (`at` "self": Heirloom). Each comes after the fire.
    */
   | { readonly op: "tierKeep"; readonly at: Where | "self"; readonly n: Whole }
   /** 2026-12-22: after this Work the edges left in the hand fire from it, the widest first, one for each edge in the unbroken row just right of this card (Edge on Edge). */
@@ -362,7 +362,7 @@ export type PoolOp =
   | { readonly op: "reachToWalls" }
   /** S45: a foe this card's hits fell pays `n` ore of the place's metal (Lucky Find). */
   | { readonly op: "oreOnFall"; readonly n: Whole }
-  /** S45: the first raise at the forge after this fight costs no ore, however often it fires (Keld's Favour). */
+  /** S45: the first raise at the forge after this fight costs no ore, however often it fires (Favour). */
   | { readonly op: "forgeFree" }
   /** S45: spend `n` ore from the pack, then do `then`; with too little ore, nothing (Throw Ore). */
   | { readonly op: "spendOre"; readonly n: number; readonly then: readonly CourseOp[] }
@@ -390,14 +390,14 @@ export type PoolOp =
    * fire more needs one more of the count than the last: one fire at one, two at three, three at six (A3 r2 fixer, F4).
    */
   | { readonly op: "repeat"; readonly at: Where; readonly count: Count; readonly climb?: true }
-  /** S42: `n` rings, heard as a spike's are (Wall on Wall, Double Shift, Long Shift, Keld's Mark, Crack It Open, Cave-In). */
+  /** S42: `n` rings, heard as a spike's are (Wall on Wall, Double Shift, Long Shift, Smith's Mark, Crack It Open, Cave-In). */
   | { readonly op: "noise"; readonly n: Whole }
   /** S43: the fight's noise falls by `n` (Hush). */
   | { readonly op: "hush"; readonly n: Whole }
   /** Guard `size` for each foe standing and each arrival the noise has told; each told comes a turn later, once ever (Brace the Door; `Told.held`). */
   | { readonly op: "braceDoor"; readonly size: Size }
   // ---- the blocks (family `blocks`, 2026-12-24) ----
-  /** While this stands, each tool laid leaves `n` marks on its block once the Work is done, and a tool gains a level for each mark there (Keld's Mark). */
+  /** While this stands, each tool laid leaves `n` marks on its block once the Work is done, and a tool gains a level for each mark there (Smith's Mark). */
   | { readonly op: "marks"; readonly n: Whole }
   /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
   | { readonly op: "drill"; readonly stacks: Size }
@@ -479,11 +479,11 @@ export type CourseCardData = {
   readonly deep?: true;
   /** S31: on the face it digs and also does these (Rock Drill's Cracks). Family `dig`. */
   readonly onFace?: readonly CourseOp[];
-  /** S45: the forge raises it this many tiers a raise (Keld's Heirloom: 2). Absent: 1. Family `edges`. */
+  /** S45: the forge raises it this many tiers a raise (Heirloom: 2). Absent: 1. Family `edges`. */
   readonly forgeStep?: number;
   /** 2026-12-22: an edge that counts as this many edges (Sledgehammer: 2). Absent: 1. Family `edges`. */
   readonly edgesAs?: number;
-  /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Keld's Heirloom). Family `row`. */
+  /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Heirloom). Family `row`. */
   readonly comesBack?: true;
   /** 2026-12-24: it is laid on a thing that has stood since before this turn, and on no free block: on any (One Last Job), or on a Cairn, a wall that is one too (Capstone). Absent: on free blocks. Read by row.ts `under`. */
   readonly on?: LaysOn;
@@ -491,7 +491,7 @@ export type CourseCardData = {
   readonly takes?: Takes;
   /** 2026-12-24: it is never laid, and does what it does from the hand (Elbow Grease). */
   readonly unlaid?: true;
-  /** 2026-12-24: it is always in a fight's first hand (Keld's Favour). Read by course/index.ts as the fight opens. */
+  /** 2026-12-24: it is always in a fight's first hand (Favour). Read by course/index.ts as the fight opens. */
   readonly firstHand?: true;
   /** 2026-12-22: it is the body of this foe, by its enemy id: a wall the foes break gets up as it (deals.ts, You Broke It, You Keep It). */
   readonly body?: string;
@@ -644,7 +644,7 @@ export type CourseState = {
    * as it falls, and the course sets it to the fight's own list where a foe falls outside one. Absent: none.
    */
   fallen?: number;
-  /** S45 (2026-12-22): the first raise at the forge after this fight costs no ore (Keld's Favour): the close owes it (forge.ts `withFree`). Absent: no. */
+  /** S45 (2026-12-22): the first raise at the forge after this fight costs no ore (Favour): the close owes it (forge.ts `withFree`). Absent: no. */
   freeRaise?: true;
   /** 2026-12-24: the cards that have brought the blocks they bring as they are laid (Rocking Stone), by uid: laid again in this fight, they bring none. Absent: none. */
   brought?: readonly number[];
@@ -666,14 +666,14 @@ export type CourseState = {
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
   honed?: { [uid: string]: number };
-  /** 2026-12-22: tiers every edge fires higher for the rest of the fight. Absent: 0. Only a fight saved before 2026-12-24 has any (Keld's Mark gave them then). */
+  /** 2026-12-22: tiers every edge fires higher for the rest of the fight. Absent: 0. Only a fight saved before 2026-12-24 has any (Smith's Mark gave them then). */
   edgeUp?: number;
   /**
    * 2026-12-22 (Salt the Ice): the tiers the card laid on each block gains in the next Work, by the block (from 0). The
    * Work it is read in spends all of it, laid on or not. Absent: no block is sanded.
    */
   sand?: { [block: string]: number };
-  /** 2026-12-24 (Keld's Mark): the marks her tools have left on each block this fight, by the block (from 0). Absent: none. */
+  /** 2026-12-24 (Smith's Mark): the marks her tools have left on each block this fight, by the block (from 0). Absent: none. */
   marks?: { [block: string]: number };
   /** 2026-12-24 (Drill the Line): the Cracks each hit from a block gives beside its own, by the block. Absent: no block is drilled. */
   holes?: { [block: string]: number };
@@ -853,7 +853,7 @@ export type AtBlock = {
   readonly card: number | null;
   readonly width: number;
   readonly laid: boolean;
-  /** The tiers what lies to the left gives this block, and those an edge in it gains beside (Temper's, Keld's Mark's). */
+  /** The tiers what lies to the left gives this block, and those an edge in it gains beside (Temper's, Smith's Mark's). */
   readonly gain: number;
   readonly edge: number;
   /** How many times what is laid here fires, as the Work has it so far. */
@@ -1271,7 +1271,7 @@ const COURSE_EVENTS = {
   stripped: "a foe or Wren lost a status or its Guard to a card (n: what it lost)",
   kept: "a card keeps tiers for the rest of the fight (n: the tiers; about: the card that keeps them)",
   honed: "a card gains tiers each time it fires, for the rest of the fight (n: the tiers a fire; about: that card)",
-  toolsMarked: "the tools laid left their marks on their blocks (n: the marks, a tool's counted once; about: the Keld's Mark they are for)",
+  toolsMarked: "the tools laid left their marks on their blocks (n: the marks, a tool's counted once; about: the Smith's Mark they are for)",
   rebuilt: "a wall or Cairn that broke or was thrown down comes back to the hand next turn (n: the tiers higher it comes back; about: the card)",
   counted: "what lies on the block a counting stone names fires more this Work (n: the times it fires; about: the stone and its block)",
   hunkered: "a card laid right of a Hunker Down gave Guard in place of firing (n: the Guard; about: that card and its block)",

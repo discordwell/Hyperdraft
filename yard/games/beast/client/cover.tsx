@@ -90,7 +90,7 @@ const WAYS_FOOT = 118;
 const WAYS_MORE = 130;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
-const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
+const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #0a0b08f7 0%, #0a0b08e8 48%, #0a0b088c 74%, #0a0b0800 100%)` });
 /** His line across the wall under it, as his hand slopes. */
 const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 

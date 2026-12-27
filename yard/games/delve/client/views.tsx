@@ -273,7 +273,7 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   if (top === undefined) return [];
   const metals = [...new Set(t.seamMetal)].filter((m) => m <= top).sort((a, b) => a - b);
   const deck = Object.fromEntries(o.inner.run.deck.map((c) => [c.uid, { uid: c.uid, card: c.card, tier: c.tier, lifetime: "run", origin: String(c.uid) }]));
-  // With the keepsakes held, which change a raise's price. Regression (a fresh player, 2026-12-22): with Keld's File the
+  // With the keepsakes held, which change a raise's price. Regression (a fresh player, 2026-12-22): with File the
   // Pick's tile said 3 ore while the pack held them and 4 while it was short.
   const run = { deck, relics: o.inner.run.relics.map((r) => r.relic) } as unknown as RunState;
   const have = (m: number): number => o.ore[String(m)] ?? 0;
@@ -434,13 +434,13 @@ export const healedWords = (n: number, full: number, heals: NonNullable<DelveObs
   `Each fight you win${heals.byAct ? " in this act" : ""} gives back ${heals.n} health, up to your full ${full}.${n > heals.n ? ` Your cards and keepsakes gave ${n - heals.n} more.` : ""}`;
 
 /**
- * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: that the act is over, or the
- * run's first fight by name (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8). T7 r11 fixer (2026-12-11, looker-screen
+ * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the place the next
+ * act goes to, or the run's first fight, by name (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8). T7 r11 fixer (2026-12-11, looker-screen
  * 3): as whole sentences the reward at the act's end held 49 words at rest, against the reward's own 30 (facts.tsx
  * `budgets`), and said two heals in a row; the heal the act's end gives back is a mark by the health glyph beside these
- * words (`NextFight`).
+ * words (`NextFight`). 2026-12-27: it said "Act one is over.", which could stand in any game, and not where she goes.
  */
-export const nextWords = (next: Next): string => (next.act === null ? `Next: ${next.name}` : `Act ${actWord(next.act - 1)} is over.`);
+export const nextWords = (next: Next): string => `Next: ${next.act === null ? next.name : PLACE_NAMES[placeOfAct(next.act)]}`;
 
 /** The tooltip of that line: when the next fight starts, and what the act's end gives back. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
@@ -976,8 +976,12 @@ function KitTaken(props: { readonly flag: string; readonly o: DelveObs }) {
 
 export const ENDING = { won: "Your house is still standing.", lost: "The King’s miners got through." } as const;
 
-/** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
-export const AGAIN_WORDS = "Defend the house again";
+/**
+ * The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). Until 2026-12-27
+ * it said "Defend the house again", as what was asked of the climb (climb.tsx) names it: she had been far below, and no fight
+ * has the house in it.
+ */
+export const AGAIN_WORDS = "Dig down again";
 /** The same of a run that set out at a boss (boss-start.ts), however it ended. */
 const bossAgain = (whom: "him" | "it") => `Fight ${whom} again`;
 

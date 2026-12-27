@@ -43,7 +43,7 @@ import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
 import { GODS_SLIP, offerHigh, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
-import { fallPicture, isDown } from "./fall.tsx";
+import { fallPicture, isBeaten } from "./fall.tsx";
 import { DROP, TERM, ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
@@ -432,7 +432,7 @@ function Felled(props: { readonly enemy: string }) {
 }
 
 /**
- * The coin a fight paid, and which boss is down with the boss lying beside it. A fight that was no boss's says no more: its
+ * The coin a fight paid, and which boss is beaten with his picture beside it. A fight that was no boss's says no more: its
  * words are there for who hears the page. `at`: where between two stickers it stands on the wall, in px from the page's body.
  */
 export function FightWon(props: { readonly coin: number; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** What its place paid for the trick, in the stamp every pay of a trick wears; alone, where this page is there for it. */ readonly paid?: PlacePaid | null; readonly phone?: boolean }) {
@@ -448,7 +448,7 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : asText(44), ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, justifyContent: "center", ...(paid === null ? { rotate: "-5deg" } : { flexDirection: "column", gap: 14 }), ...props.at } : {}) }}>
       {boss !== null && props.phone !== true && <Felled enemy={boss.enemy} />}
-      {boss === null ? <span className="sr-only">Fight won</span> : isDown(boss)}
+      {boss === null ? <span className="sr-only">Fight won</span> : isBeaten(boss)}
       {props.coin > 0 && (
         <span {...coin} role="img" aria-label={`${props.coin} coin`} style={{ pointerEvents: "auto" }}>
           <Coins n={props.coin} f={glyph * 1.3} paid />

@@ -74,7 +74,7 @@ const stateIn = (b: Body): string => `${pictureOf(b.enemy)}${((l) => (l === null
 const partOf = (b: Body, bodies: readonly Body[]): string | null => (b.enemy === "deadlock" && (looksOf(b) === null || bodies.filter((x) => x.enemy === b.enemy).length < 2 || PICTURES["deadlock.both"] === undefined) ? null : wholeOf(b.enemy));
 
 /** Which painted pose stands for a pose the stage asks of him: his two blows by turns. The way back out of a hit is the hit once more, or it is over before it is seen. */
-export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", recover: "hit", open: "open", dry: "dry" };
+export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", recover: "hit", open: "open", dry: "dry", down: "down" };
 export const hisPose = (pose: string): string => `santa.${HIS[pose] ?? "rest"}`;
 
 /** `LEAST`: smaller than this they are not drawn to keep the desk in sight. */

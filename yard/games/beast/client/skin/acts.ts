@@ -270,7 +270,7 @@ export const HIS_BAR = { across: 0.18, paw: 0.475, lock: 0.32 } as const;
 export const DOZES = "act:dozes";
 /** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
 export const REARS = "act:rears", REARS_MS = 900;
-/** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */
+/** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`), and lies there until the page has turned (beats.tsx: it `stays`). */
 export const FALLS_MS = 2400;
 /** How long after the blow that ends the run he goes over, for it is seen on him first; and then he is on the floor, in ms at Normal. */
 export const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS;

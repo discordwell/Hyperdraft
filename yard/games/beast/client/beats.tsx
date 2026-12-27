@@ -1550,7 +1550,7 @@ function lastBlow(cue: EventCue): boolean {
 const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
   at.level === "off" || !lastBlow(cue)
     ? []
-    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, { beat: "sound", sound: "turn.falls", after: FLOOR_AFTER + DESK.after }, hold(FLOOR_AFTER + LIES, at)];
+    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER, stays: true }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, { beat: "sound", sound: "turn.falls", after: FLOOR_AFTER + DESK.after }, hold(FLOOR_AFTER + LIES, at)];
 
 /** How long after his Block gives way what came through it lands on him, in ms; and what it held of a blow that broke it. */
 const BREAKS = 120;

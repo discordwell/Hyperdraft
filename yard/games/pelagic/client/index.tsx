@@ -63,6 +63,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? manifest.title,
   hook: (env["VITE_YARD_HOOK"] ?? manifest.hook).split(/(?<=[.!?]) /)[0]!,
+  // 2026-12-27: a won run goes on in a picture without a word (ended.tsx), so the fight's own page says it first. What beat her the last page says, in the same water.
+  over: { won: "The whale is yours.", lost: null },
   ...GAME_WORDS,
   credits: CREDITS,
   terms: { ...terms, names: thingNames(game) },

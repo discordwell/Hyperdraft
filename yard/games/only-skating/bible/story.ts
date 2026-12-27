@@ -186,16 +186,16 @@ const act1: Scene[] = [
       say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a velvet rope is round it already and an Attendant sweeps up at the hole, and Lord Alabaster stands in front, more than twice her height, a little carved hand on a rod held out to her" }),
       say("player", "I'm not taking anything. I'm only skating it."),
       say("player", "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
-      say("mentor", "If something in the dark offers to help you, say no. It never ends well."),
+      say("mentor", "Something in the dark will offer to help you. It never ends well."),
     ],
   },
   // The cold opens: a run sees one. Three parties, three wants.
   { key: "a1-first-boots", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Boots on the Stair", fight: true },
-  // The first fight a new player ever has, in place of the three: two troopers, and a turn before they start. Why they
-  // wait is the one thing said at a fight's start outside the bosses.
+  // The first fight a new player ever has, in place of the three: two troopers, and a turn before they start. What they
+  // want of her and why they wait is the one thing said at a fight's start outside the bosses.
   { key: "a1-new-boots", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "New Boots", fight: true,
     meets: meet(["ranker", "ranker"]),
-    opening: say("ranker", "Hang on! These boots are new!") },
+    opening: say("ranker", "Hand over your booty! Hang on, my boots are new!") },
   { key: "a1-first-shrine", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Wrights at the Bottom", fight: true, meets: meet(["priest", "priest"]) },
   { key: "a1-first-bell", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Morning Bell", fight: true, meets: meet(["nun", "nun"]) },
   // 6.4: home. The villain is met here on every run, and names the way out by its best-known example before she owes
@@ -291,7 +291,7 @@ const act2: Scene[] = [
     meets: meet(["boss-2", "villain"]), names: { people: ["boss-2", "villain"] }, states: ["boss-2.tie", "boss-4.harm"],
     opening: shown("From the lip of a trench she watches Velvet hand the Cook a cleaver that glows with dark light; in the firelight Velvet's shadow on the trench wall has horns."),
     lines: [
-      say("villain", "I sell to everybody in your way, Scuff. You'll come round."),
+      say("villain", "I sell to everybody in your way, Scuff."),
       say("villain", "I can make it so you never fall again, if you want.", { hint: { cover: "It is one more thing she sells." } }),
     ],
   }, {
@@ -433,7 +433,7 @@ const act4: Scene[] = [
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
-      say("villain", "The one park he never showed anybody. He bought from me, so the dark gods are taking it.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
+      say("villain", "The one park he never showed anybody. I sold to him too, so the dark gods are taking it.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
       say("villain", "Come and skate it with me."),
     ],
   },
@@ -467,6 +467,7 @@ const act4: Scene[] = [
     names: { people: ["villain"] },
     lines: [
       shown("The first picture: Velvet on her back on the white concrete, her board beside her with its wheels on the floor, the first sound they have made; her hair has gone white. Scuff has her by the hand."),
+      say("villain", "I fell."),
       say("villain", "I'd forgotten how loud it is.", { when: "the second picture: an old woman rolling slowly across the park on the worn-out board from the pump room, wobbling, with Scuff beside her and Wheels watching from the stairs" }),
     ],
   },
@@ -482,7 +483,7 @@ const act4: Scene[] = [
     lines: [
       // T7 r5 (LN631, finding 5): "eight of them" read as eight gods, and the game has four. Blessing is the screen's word.
       say("player", "Look what eight blessings did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cracks, the crust and the long fingers, on a board with no crack in it" }),
-      say("villain", "I can't land.", { hint: { cover: null } }),
+      say("villain", "I still can't land.", { hint: { cover: null } }),
       say("player", "So don't land."),
       say("sellers", "fine. keep her."),
       shown("The second picture: Velvet skates the air over the park, a flip, a spin, a grab and a grind along nothing at all, and never touches down. Scuff skates under her."),

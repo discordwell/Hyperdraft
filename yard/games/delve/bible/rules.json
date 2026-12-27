@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line, a Freeze and Thaw, a Prospector's Lamp and a Look for Flaws keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, a Smith's Mark, a Glowworm Jar, an Ore Cart, a Fault Line, a Freeze and Thaw, a Prospector's Lamp and a Look for Flaws keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",
@@ -239,7 +239,7 @@
     {
       "id": "course.on-block",
       "by": "course",
-      "text": "The marks of tools (Keld's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies.",
+      "text": "The marks of tools (Smith's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies.",
       "kind": "behaviour",
       "examples": [
         "on-block"
@@ -436,7 +436,7 @@
     {
       "id": "course.forge-more",
       "by": "course",
-      "text": "Keld's Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does.",
+      "text": "An Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does.",
       "kind": "exact",
       "examples": [
         "forge-step",
@@ -504,7 +504,7 @@
     },
     {
       "n": 4,
-      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the marks Keld's Mark has tools leave on a block last the fight.",
+      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Heirloom) and the marks Smith's Mark has tools leave on a block last the fight.",
       "rules": [
         "course.tier"
       ],

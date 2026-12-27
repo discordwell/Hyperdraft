@@ -86,7 +86,7 @@ Wrong, in any mouth:
 - "Land a seven-twenty, or four of a kind in one line." (a rule read out. The screen and the wiki hold it.)
 - "You took all eight, and you don't owe them anything." (a condition read out. The control appearing says it.)
 - "I sold to the Colonel, the Cook and the lord so you'd have to buy." (the plot recited. Velvet says "I sell to
-  everybody in your way, Scuff. You'll come round.")
+  everybody in your way, Scuff.")
 - "The dark gods sell power that you pay for later." (a briefing)
 - "Back pay. Empty sacks. Your bag." (three clipped beats. The sergeant reads his order out in a sentence.)
 - "That's how good I am." "There never is." "She got further than most." (each a saying, there for its sound)

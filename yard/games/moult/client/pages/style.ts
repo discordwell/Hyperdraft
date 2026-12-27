@@ -89,7 +89,6 @@ const FRONT = `
 .m-figure img { position: relative; height: 100%; width: auto; display: block; }
 .m-figure[data-of="foe"] { margin-left: -4%; }
 .m-figure[data-of="her"] { z-index: 1; }
-.m-figure[data-of="cast"] { margin-right: -6%; }
 .m-killed { display: block; } .m-killed > canvas { position: absolute; right: 0; bottom: 12%; } .m-killed > .m-figure { position: absolute; left: 1.5%; bottom: 0; }
 .m-frieze { position: absolute; left: 0; right: 0; top: 0; }
 .m-frieze > img { position: absolute; left: 27%; bottom: calc(24 * var(--u)); width: auto; }

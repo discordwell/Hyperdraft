@@ -78,7 +78,7 @@ export const JAR_CSS = `[data-fan]:has([data-jar]):not(:focus-visible) { outline
 export function EmptyPlaces(props: { readonly rack: Rect; readonly places: readonly Rect[]; readonly full: number }) {
   const tip = useTip({ title: `Jars, ${props.full} of ${PLACES}`, line: "A jar is used once, on your turn, and costs nothing. Shops sell them, and beasts leave them." });
   return (
-    <span {...tip} data-region="rack" role="img" aria-label={`Jars, ${props.full} of ${PLACES}`} className="plate" style={{ ...at(props.rack), boxSizing: "border-box", padding: 0 }}>
+    <span {...tip} data-table="" data-region="rack" role="img" aria-label={`Jars, ${props.full} of ${PLACES}`} className="plate" style={{ ...at(props.rack), boxSizing: "border-box", padding: 0 }}>
       {props.places.slice(props.full).map((p) => (
         <span key={`${p.x},${p.y}`} style={{ ...at({ x: p.x - props.rack.x, y: p.y - props.rack.y, w: p.w, h: p.h }), display: "grid", placeItems: isWide(p) ? "center" : "end center", opacity: 0.16 }}>
           <Glyph name="potion" size={Math.min(34, sizeIn(p))} />

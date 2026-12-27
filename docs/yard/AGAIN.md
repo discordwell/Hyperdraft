@@ -72,8 +72,11 @@ of it had been painted.
 - **Changed on the 27th:** a profile remembers what was seen (HOLD FAST; the kit takes it over). Nothing else yet.
 
 ## Named by readers and not by him
-- **One does not see that the run is won, or by what:** Only Skating, Moult, Last Train, Harrow, the Beast, HOLD FAST 27. In five of them the word waits behind a
-  story page. Question 3 of the cold look asks for it.
+- **One does not see that the run is won, or by what:** Only Skating, Moult, Last Train, Harrow, the Beast, HOLD FAST 27. In five of them the word waited behind a
+  story page, and in five the hand and END TURN stood on under the last blow.
+  **Made by:** the end of a fight was each game's own to do, and the shell had no place for a word on it.
+  **Changed on the 27th:** the shell clears the table with the blow that decides and says the game's words of a won or lost run there, before
+  any other page opens ([shell/ends.md](shell/ends.md)); every game has it, a new one without asking. Question 3 of the cold look asks for it.
 - **What decides stands nowhere on the page:** Harrow, Only Skating, Moult, Last Train, Pelagic, Mothlight, HOLD FAST 26. Our model players read a text that says more than the page,
   so their counts never show it. Each page lacks one to four things; the list lies with the players' lead.
 - **The first boss falls in turns 2 to 5, or is easier than the rooms before him:** Delve!, Moult, the Beast, Mothlight, Last Train, HOLD FAST, Only Skating 24. The cause is not known.

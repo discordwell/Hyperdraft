@@ -19,8 +19,9 @@ import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { tagsWith } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
-import { STOP } from "../../content/keys.ts";
+import { FIGHTS, STOP } from "../../content/keys.ts";
 import { FALL } from "../../mechanics/types.ts";
+import { storyArt } from "../../skin/story/index.ts";
 import { fresh, id, offered, shopping } from "../../test/helpers/run.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { wentAfter } from "../brought.ts";
@@ -33,7 +34,7 @@ import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import { route } from "../route.ts";
 import type { Msg, PgObs, Shape } from "../shape.tsx";
-import { KEY, VALUE, moveKey } from "../shape.tsx";
+import { ART, KEY, VALUE, moveKey } from "../shape.tsx";
 import { CLEAN_OUT } from "../shop.tsx";
 import { Stays, kindsAsked } from "../stays.tsx";
 import { othersOf, unknownNow } from "../stops.tsx";
@@ -177,6 +178,30 @@ describe("who stays home for a card taken", () => {
     const local = { ...store.getSnapshot().model.local, went: wentAfter(null, { action: { t: "nextAct" } as never, before, after }) };
     for (const shown of [before, after]) expect(by(store, DESK, { obs: after, shown, local })).toContain("Act 2 needs 12 cards: ");
   });
+});
+
+// Regression (2026-12-27): after two of the four bosses of Act 1, Act 2 began on a picture of Broadbill, whom those runs had never met.
+it("begins Act 2 on a picture of whichever boss this run has beaten", () => {
+  const bosses = FIGHTS.filter((f) => f.act === 1 && f.tier === "boss").map((f) => f.key);
+  expect(new Set(bosses.map((won) => storyArt(ART.act(2, won).slice("panel/".length)))).size).toBe(bosses.length);
+});
+
+// Regression (a stranger, 2026-12-27): Carmine was beaten beside a whole whale, on the next page were bones and eggs, and what became of him nobody saw.
+it("a run just won shows what Carmine's fight left before her garden, and one opened again its garden at once", () => {
+  const w = new Water({ hunt: "boss-3", floor: Array<string>(5).fill("rockfish^9"), health: 1 });
+  w.state.run.act = 3;
+  w.s.risen = true;
+  const store = at(w.state), choices = () => obsOf(store).turn!.choices;
+  for (const id of Object.keys(choices()).map(Number)) {
+    const strike = choices()[id]!.find((c) => c.order.kind === "s")?.key;
+    if (strike != null && legal(store).includes(strike)) act(store, strike);
+  }
+  act(store, obsOf(store).turn!.end.key);
+  expect(obsOf(store).screen).toMatchObject({ view: "over", result: "won" });
+  const shows = (of: Shown) => { const html = page(of); return [html.includes('data-control="scene-continue"'), html.includes('data-control="to-title"')]; };
+  const left = shows(store);
+  store.send({ kind: "local", msg: { t: "scene", of: null } });
+  expect([left, shows(store), shows(at({ ...w.state, screen: { screen: "over", result: "won" } }))]).toEqual([[true, false], [false, true], [false, true]]);
 });
 
 describe("her deck", () => {

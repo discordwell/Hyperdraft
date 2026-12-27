@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """film-cut.py FROM TABLE.json [FILE...] : puts photographed figures into the game (client/skin/body/film-figure.ts). TABLE: {"shots": {file:
-[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened]}, "reasons": {room: {figure: [whose, stands]}}, "fallen": {file: painting}}.
+[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened]}, "reasons": {fight: {figure: [whose, stands]}}, "fallen": {file: painting}}.
 Each is cut out clean, made 640 px high as he stands upright, written to client/skin/figures/film/<file>.webp, and its measures into shots.json there. `tall`: how high he would stand upright in the painting, in its px,
 judged by head, hands and boots; a third number says where across the picture his middle is, for one who has no foot under him.
 With files named, those and the new ones alone are cut."""
@@ -37,7 +37,7 @@ if __name__=='__main__':
     with ProcessPoolExecutor(6) as pool:
         for m in pool.map(made,todo): M[m['file']]=m; print(m['file'],m['size'],m['foot'],os.path.getsize(O+m['file']+'.webp')//1024,'KB',flush=True)
     J={who:{'high':high,**{pose:M[f if there(f) else poses[0]] for pose,f in zip(('stands','strikes','frightened'),poses)}} for who,(high,*poses) in WHO.items()}; write('shots.json',J)
-    # The rooms where somebody stands otherwise, for a reason that is seen on him (photo-files.ts `REASONS`).
+    # The fights where somebody stands otherwise, for a reason that is seen on him (photo-files.ts `REASONS`).
     write('reasons.json',{room:row for room,all in reasons.items() if (row:={who:{**J[whose],'stands':M[f]} for who,(whose,f) in all.items() if there(f)})})
     # Those who lie on a room's floor (body/foe-still.ts `LIES`): so long of the picture's width, the lowest of him at its foot.
     for name,src in T.get('fallen',{}).items():

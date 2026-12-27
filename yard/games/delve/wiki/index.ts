@@ -330,7 +330,7 @@ export const DARK: Readonly<Record<Place, string>> = {
   hall: "No foe's intent shows until a light stands.",
 };
 
-/** What the cards and keepsakes named again on 2026-12-24 were called before, those still in the game: the search finds each by its old name too. */
+/** What the cards and keepsakes named again on 2026-12-24 and 2026-12-27 were called before, those still in the game: the search finds each by its old name too. */
 const WAS: Was = {
   cards: {
     delve_adze: "Adze",
@@ -339,7 +339,7 @@ const WAS: Was = {
     delve_behindstones: "Stand Behind the Stones",
     delve_buttress: "Buttress",
     delve_claimcairn: "Claim Cairn",
-    delve_commission: "Keld's Commission",
+    delve_commission: "Keld's Favour",
     delve_counterweight: "Counterweight",
     delve_digin: "Dig In",
     delve_dowsing: "Dowsing",
@@ -363,6 +363,8 @@ const WAS: Was = {
     delve_swing: "Swing Through",
     delve_tailings: "Tailings Heap",
     delve_throughstone: "Through-Stone",
+    delve_heirloom: "Keld's Heirloom",
+    delve_mark: "Keld's Mark",
     delve_waymark: "Waymark",
   },
   relics: {
@@ -370,10 +372,13 @@ const WAS: Was = {
     delve_coldchisel: "Cold Chisel",
     delve_crook: "Shepherd's Crook",
     delve_dovetail: "Dovetail Gauge",
+    delve_file: "Keld's File",
     delve_hobnails: "Hobnail Boots",
     delve_masonplumb: "Mason's Plumb",
     delve_plumb: "Plumb Line",
+    delve_oldapron: "Keld's Old Apron",
     delve_saltpouch: "Salt Pouch",
+    delve_stamp: "Keld's Stamp",
   },
 };
 

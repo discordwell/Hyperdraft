@@ -47,7 +47,7 @@ const cast: Bible["cast"] = [
     id: "augie", name: "Augie Sloane", role: "detective", born: 1890,
     want: "One honest act that counts in Harrow: Dot home, and his name off her mother's note.",
     fear: "That nothing he does sticks, and that Ida learns whose name is under her mark.",
-    voice: ["I signed the Ragman's papers for two years and never read one.", "I swore to what I'd witnessed, and the court threw out every debt in his books."],
+    voice: ["I signed the Ragman's papers for two years and never read one.", "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books."],
   },
   {
     id: "dot", name: "Dot Pruitt", role: "ally", born: 1912,
@@ -185,7 +185,7 @@ const act1: Scene[] = [
     objects: ["hook"], states: ["ida-asks"], names: { people: ["ida", "dot"] },
   },
   {
-    key: "a1.room", title: "Somebody's Been in Her Room", act: 1, slot: "cold-open", day: 1, group: "a1.cold-open", fight: true,
+    key: "a1.room", title: "Somebody's Been in Dot's Room", act: 1, slot: "cold-open", day: 1, group: "a1.cold-open", fight: true,
     names: { people: ["dot", "ragman"] },
     shows: [{ picture: "char.goon.idle", as: "a cousin", kind: "goon" }],
   },
@@ -567,7 +567,7 @@ const strings: Bible["strings"] = [
         { path: "panel.intro.desk: Ida's paper", text: "One girl, on account · X Ida Pruitt", story: true },
         { path: "panel.intro.stove: the note's foot", text: "OCT. 1921 · X · Ida Pruitt, her mark · Witness: A. Sloane, Fourth Pct.", story: true },
   { path: "panel.a1.pages: the witness column, every row", text: "A. Sloane", story: true },
-  { path: "panel.ledger: Act 2's closing headline", text: "MAYOR LOST IN MINE FLOOD · GORSKI ELECTED", story: true },
+  { path: "panel.ledger: Act 2's closing headline", text: "MAYOR LOST IN MINE FLOOD", story: true },
     { path: "panel.a3.paper: the paper's band", text: "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE", story: true },
     { path: "panel.ledger: the ending's headline", text: "ASHWORTH TRUST CLOSES ITS DOORS", story: true },
     { path: "client/src/run/Room9.tsx: From the Top (from-the-top)", text: "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.", story: true },
