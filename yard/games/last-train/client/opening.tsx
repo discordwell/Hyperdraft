@@ -174,6 +174,14 @@ function broken(text: string, breaks: readonly string[]): ReactNode {
 const COMES = { told: 220, said: 460, word: 110, beat: 1300, most: 3200, takes: 180 } as const;
 /** How long `text` stands before the same one goes on. 2026-12-27: "As a dom?" is to stand alone for a moment. */
 const standsFor = (text: string): number => Math.max(COMES.beat, Math.min(COMES.most, text.split(" ").length * COMES.word));
+/**
+ * Whether this is drawn for the page that stands before the script (packages/shell/node/early-story.ts): nothing counts there, so
+ * each plate comes by its own delay. Asked as it is drawn, for there is a document while the module is read. Regression (found
+ * at a build, 2026-12-27): on a slow line the Devil stood at his desk and said nothing.
+ */
+const early = (): boolean => typeof document === "undefined";
+/** How long after the painting the page's plate `n` comes, ms at Normal, where nobody presses. */
+const comesAfter = (said: readonly { readonly text: string }[], n: number): number => said.slice(0, n).reduce<number>((ms, l) => ms + standsFor(l.text), COMES.said);
 /** What one speaker says without another between, in the order it is said; `first`: how many plates of the page came before. */
 type Turn = { readonly by: string; readonly first: number; readonly says: readonly string[] };
 const saidOn = (screen: IntroScreen): readonly { readonly by: string; readonly text: string }[] => screen.lines.map(introLine).flatMap((l) => (l.by === null ? [] : [{ by: l.by, text: l.text }]));
@@ -248,7 +256,7 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
                 const here = n <= corner;
                 // Each has its room from the first, so none is moved by the next.
                 return (
-                  <div key={`${n}${here}`} style={{ transformOrigin: beside ? `${s.side === "left" ? "0" : "100%"} ${mouth(n)}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...(!here ? { visibility: "hidden" } : k === 0 ? {} : { animation: `lt-said ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) both` }) }}>
+                  <div key={`${n}${here}`} style={{ transformOrigin: beside ? `${s.side === "left" ? "0" : "100%"} ${mouth(n)}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...(!here ? { visibility: "hidden" } : k === 0 ? {} : { animation: `lt-said ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) ${early() ? comesAfter(saidOn(screen), turn.first + n) * k : 0}ms both` }) }}>
                     <Say {...(n === corner ? { mouth: { side: s.side, at: mouth(n), toward: s.toward } } : {})} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
                       {n === 0 && <span className="sr-only" data-intro-by="">{`${turn.by}: `}</span>}
                       <span data-words="story">{broken(text, s.says[n]?.lines ?? [])}</span>
@@ -279,7 +287,7 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
   /** How many of the page's plates are on it. They come one after another, each when the one before it can have been read, or at a press. */
   const said = saidOn(props.screen);
   const [told, setTold] = useState({ n: -1, plates: 0 });
-  const shown = k === 0 || props.stood === true ? said.length : told.n === n ? told.plates : 0;
+  const shown = k === 0 || props.stood === true || early() ? said.length : told.n === n ? told.plates : 0;
   useEffect(() => {
     if (shown > 0 && !(k === 0 || props.stood === true)) standing.said(performance.now());
     if (shown >= said.length) return;
