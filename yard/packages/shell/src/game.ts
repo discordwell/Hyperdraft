@@ -2242,10 +2242,11 @@ export type AudioSound = {
  * one for the music does not. It stands down under a blow as the music does. `level`: how much louder or softer than it is
  * made it stands beside the game's other beds, dB. `live`: the page has it play itself into `to` from `at` on instead of a
  * loop of it, note by note as the game goes; what comes back is called with when it is to be still. `draw` stays what the tools hear.
+ * `meanwhile`: another bed, a short piece of this one that is drawn in a moment, which is heard until this one is drawn.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
   | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** For a small file that is heard early: what has the line before it. Once this resolves and all the page shows is here, it comes beside what is only fetched ahead. Absent: once the page waits for no picture at all. */ readonly after?: () => Promise<unknown> }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; live?(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void; draw(ctx: BaseAudioContext): void | Promise<void> }
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; readonly meanwhile?: string; live?(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */

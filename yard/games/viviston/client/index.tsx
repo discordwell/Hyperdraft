@@ -70,7 +70,7 @@ function dress(): void {
   watches();
   answers(sound);
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
-  void begin(["chart.1.opens", "title"]);
+  void begin(goesOnWith);
   // Who has not read the intro sees it after the first press: it is asked for with what the title itself is still waiting for, and nothing else before it is here (asked for so, 2026-12-26).
   const told = introRead() ? Promise.resolve() : introAhead();
   // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
