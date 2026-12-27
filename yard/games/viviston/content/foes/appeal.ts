@@ -3,7 +3,7 @@
 // implementation just feels off", the owner, 2026-12-26). Now a case is heard at a time: the next ship comes when one breaks, or when its turns are up. So each is a fight of its
 // own again, and whoever is slow has two at once. Appeal strikes nobody and nothing of ours hurts it: its hull is how many of them there still are.
 
-import { IN_PIECES } from "./common.ts";
+import { MARKS, type Marks, strikes } from "./common.ts";
 import { type Act, type C, foe, type FoeHooks, type FoeKind, repays, type SeenFoe } from "../../fight/types.ts";
 
 /** Whoever is only sent by another ship: the blood is that one's doing. */
@@ -32,17 +32,12 @@ function eases(c: C, f: SeenFoe): void {
   }));
 }
 
-/**
- * On Hard each of them comes in pieces. With all its hull as one number a Raider stood there with 337, which looked like a mistake; with less of it, who had built for thirty days broke it in the turn it
- * came (counted, asked for so by the lead, 2026-12-26).
- */
-export const againIn = (k: FoeKind): FoeKind => ({ ...k, pieces: PIECES, n: { ...k.n, pieces: PIECES }, text: `${k.text} ${IN_PIECES}` });
-const PIECES = 3;
 
+const STORMED = strikes("them", "each one's");
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
-  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, turns: 3, armour: 120, more: 9, weighs: 20 }, meek: true,
-  text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, nothing catches them, and they hit harder by the grip it still takes. Each one you break gives back half the blood it took, and Appeal takes {more} more grip.",
+  act: 3, hull: 3, tally: true, counted: true, lets: true, storms: "its ships", pull: 16, wreck: 20, parts: [], n: { ships: 3, turns: 3, armour: 120, more: 9, weighs: 20, ...MARKS }, meek: true,
+  text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, nothing catches them, and they hit harder by the grip it still takes. Each one you break gives back half the blood it took, and Appeal takes {more} more grip. " + STORMED,
   // Each of them has three pieces, and one a turn breaks: with 2 turns between them nobody ever had one at a time (2026-12-27).
   // At 45 for the first of them, all eight hands of a deck and the city's Swarmers came to 37: nobody who had not built for it could answer at all, and four of seven were lost with the first ship still there. What it asks
   // later is as much as before and more (watched and counted, 2026-12-27).
@@ -71,5 +66,5 @@ export const appeal = foe({
     // Held, or kept still, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
     night: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); },
     turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
-  } satisfies FoeHooks<{ ships: number; turns: number; armour: number; more: number; weighs: number }>,
+  } satisfies FoeHooks<{ ships: number; turns: number; armour: number; more: number; weighs: number } & Marks>,
 });

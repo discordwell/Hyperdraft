@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import { Fight } from "../fight/engine.ts";
-import { board, end, K, press } from "./board.ts";
+import { board, end, events, K, press } from "./board.ts";
 
 const idle = { kind: "post", hull: 200, pull: 99, acts: [] };
 const grips = (s: ReturnType<typeof board>): readonly number[] => s.arms.map((a) => a.grip);
@@ -47,6 +47,12 @@ describe("Comes back", () => {
 });
 
 describe("The Absolute", () => {
+  // "the command chair hand, which I thought would have them shooting at each other but it clearly didn't" (the owner, 2026-12-27).
+  test("with an Override on it an open shutter strikes it, and not her, for each hand that is on it", () => {
+    const struck = (...hand: string[]): readonly number[] => { const s = board({ hand, foes: ["everythingInItsPlace", ...Array.from({ length: 5 }, () => "station")], hard: true, blood: 900, on: Object.fromEntries(hand.map((_, i) => [`a${i}`, "f1"])) }), all = events(end(s), "end") as { t: string; by?: string; to?: string }[]; return [all.filter((e) => e.t === "gun" && e.to === "f1").length, all.filter((e) => e.t === "aim").length]; };
+    const [none, one, three] = [struck("palm:9"), struck("captainsChair:9"), struck("captainsChair:9", "palm:9", "palm:9")];
+    expect([none[0], one[0], three[0]]).toEqual([0, 1, 3]); expect([one[1]! - none[1]!, three[1]! - none[1]!]).toEqual([-1, -3]);
+  });
   // It lay free the next turn and three new hands beside it, though it had been shut in (found 2026-12-27).
   test("what it shuts in stays there for its turns, whoever made it", () => {
     const now = end(board({ hand: ["looseOne:6", "palm"], foes: ["everythingInItsPlace", "station"], on: { a0: "f1" }, blood: 500 })).arms.find((a) => a.id === "a0");

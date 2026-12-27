@@ -2,7 +2,7 @@
 // words and the exact rules: sections C3 and C4 of the pool.
 
 import { part } from "../../fight/types.ts";
-import type { Broken, C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
+import type { Act, Broken, C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
 import { meets, passes } from "./blows.ts";
 import { comesBack } from "./peoples.ts";
@@ -164,11 +164,23 @@ export const inTow = part({
   metal: { name: "Last Pull", grip: 4, text: "They all squeeze it once more as they let go.", on: { night: (c, a) => brings(c, a, true) } },
 });
 
+/** The Absolute, if this hand is on it. */
+const wallOf = (c: C, a: Hand): SeenFoe | undefined => c.held(a).map((id) => c.foe(id)).find((f) => f?.kind === "everythingInItsPlace");
+const open = (c: C): readonly SeenFoe[] => c.s.foes.filter((f) => f.kind === "station" && f.acts.some((x) => x.t === "shot") && !c.caught(f));
+/** How many blows it has turned on the wall this turn. */
+const turnedBy = (_c: C, a: Hand): number => { const [turn, n] = String(a.memo["turned"] ?? "").split(":"); return turn === `${_c.s.turn}` ? Number(n) : 0; };
+/** The wall that this blow of one of its shutters goes to, one for each hand on it. */
+const turns = (c: C, a: Hand, f: SeenFoe, act: Act): SeenFoe | undefined => { const wall = wallOf(c, a); return wall !== undefined && act.t === "shot" && (f.kind === "station" || (f.id === wall.id && act.sure === true)) && turnedBy(c, a) < c.holders(wall.id).length ? wall : undefined; };
 export const captainsChair = part({
   id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 6, places: 1, n: {},
   text: "A caught ship it holds still strikes, once for each hand on it: the ship with the least hull, which can be itself.",
   job: "the worse they are the better to hold",
-  on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
+  on: {
+    idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); },
+    // Nothing catches the Absolute, and there it did nothing at all: "which I thought would have them shooting at each other but it clearly didn't" (the owner, 2026-12-27).
+    foeActs: (c, a, _n, act, f) => { const wall = turns(c, a, f, act); if (wall === undefined) return true; c.memo(a, "turned", `${c.s.turn}:${turnedBy(c, a) + 1}`); c.cross(act.rib ?? 0, [{ by: f.id, at: wall.id, n: act.n ?? 0 }]); return false; },
+  },
+  now: { text: "Open shutters that strike the Absolute and not you: {shots}.", n: (c, a) => { const wall = wallOf(c, a); return wall === undefined ? null : { shots: Math.min(c.holders(wall.id).length, open(c).length) }; } },
   own: { name: "General Override", grip: 7, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
   metal: {
     name: "Last Command", grip: 7, text: "Each turn, a wreck it holds strikes the ship with the least hull, with its last blows.",
