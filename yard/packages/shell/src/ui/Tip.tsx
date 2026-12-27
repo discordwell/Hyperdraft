@@ -1622,7 +1622,8 @@ function PinMark() {
 export const EXPLAIN_WORDS = {
   wiki: "Wiki",
   noUpgrade: "No further upgrade.",
-  upgraded: "Upgraded",
+  once: "Once",
+  upgraded: "upgraded",
   upgrades: "Upgrades",
   holdBefore: "Press",
   holdAfter: "to hold it.",
@@ -1758,13 +1759,14 @@ export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonl
  */
 function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
   const { ups, part } = props, px = useTextPx();
-  // Beside its words the card's own name, with its mark of an upgrade, says what it is.
-  const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
+  // Regression (newcomers to two games, by finger, 2026-12-27): beside the words of a card held on a phone stood a second one, better
+  // and with a + to its name, and no word over it: "which one do I get?"
+  const words = useContext(StoreContext)?.game.words;
   const upgrades = ups !== null && ups.length > 0 && (
-    <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
-      {part === undefined && <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
-        {said}
-      </div>}
+    <div data-upgrades="" style={{ marginTop: part === "faces" ? 4 : 6 }}>
+      <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, lineHeight: 1.2, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+        {ups.length === 1 ? `${EXPLAIN_WORDS.once} ${words?.upgraded ?? EXPLAIN_WORDS.upgraded}` : EXPLAIN_WORDS.upgrades}
+      </div>
       <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
     </div>
   );
