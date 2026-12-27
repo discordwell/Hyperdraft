@@ -3,6 +3,7 @@
 import { type Act, type Broken, type C, foe, type FoeKind, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { habitOf, mostOf } from "../../fight/habit.ts";
 import { CARRIES } from "../parts/found.ts";
+import { harderAt } from "../../rules/siege.ts";
 import { dropsWhenCaught, graze, GRAZES, names, type Roll, row, strewn } from "./common.ts";
 
 // Each of these is a decision: its own rule bites harder the longer she plays it the obvious way, and there is another way.
@@ -118,12 +119,14 @@ export const knowYourStation = turret(2, 36, 18, 14, 9.5, "keepDry");
 const freeOn = (turn: number, n: { readonly free: number; readonly every: number }): number => Math.max(1, n.free - Math.floor((turn - 1) / n.every));
 /** Where the others would go is settled as the turn begins, so that nothing is thrown while she acts. `always`: they come though it is caught. */
 const queue = (always?: true): NonNullable<FoeKind["on"]> => ({
-  turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); },
+  turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); const a = f.acts.find((x) => x.t === "shot"); c.memo(f, "own", (a?.n ?? 0) + (a?.eased ?? 0) - (a?.adds ?? 0) - harderAt(c.s.lights)); },
   look: (c, f, n) => {
     const shots = f.acts.filter((a) => a.t === "shot"), first = shots[0], ribs = String(f.memo["ribs"] ?? "");
     if (first === undefined) return;
     const more = Math.min(ribs.length, Math.max(0, c.s.did.filter((d) => d.verb !== "drop").length - freeOn(c.s.turn, n)));
-    if (shots.length !== more + 1) c.setActs(f, [first, ...Array.from({ length: more }, (_, i): Act => ({ ...first, rib: Number(ribs[i]), ...(always && { always }) })), ...f.acts.filter((a) => a.t !== "shot")]);
+    // What the siege and Appeal add is on the first blow only: let out by Appeal it struck twelve times for 68 (found 2026-12-27).
+    const { adds: _, eased: __, ...blow } = first, own = Math.max(0, Math.min(first.n ?? 0, Number(f.memo["own"] ?? first.n)));
+    if (shots.length !== more + 1) c.setActs(f, [first, ...Array.from({ length: more }, (_, i): Act => ({ ...blow, n: own, rib: Number(ribs[i]), ...(always && { always }) })), ...f.acts.filter((a) => a.t !== "shot")]);
   },
 });
 /** What gets worse if you hurry? And if you don't, there are more behind you. */

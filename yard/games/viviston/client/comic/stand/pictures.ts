@@ -96,7 +96,7 @@ function shot(): string {
   ].join(""))}${star(724, 336, 34, "#fffdf6")}${star(690, 214, 44, "#fffdf6")}${star(842, 226, 40, "#fffdf6")}${star(214, 236, 30, "#fffdf6")}${star(318, 270, 24, "#fffdf6")}${star(424, 250, 28, "#fffdf6")}${line([[668, 218], [246, 236]], 1.2)}${line([[700, 340], [448, 262]], 1.2)}${line([[814, 228], [340, 272]], 1.2)}</g>`;
 }
 
-/** The grown city, lit, with forty mirrors over it. */
+/** The grown city, lit, with a searchlight on a mast over every district. */
 function city(): string {
   const r = shaken("city");
   const tower = (x: number, y: number, w: number, h: number, fill: string): string => `${soft([[x - w / 2, y], [x - w * 0.42, y - h * 0.5], [x - w * 0.5, y - h * 0.82], [x, y - h], [x + w * 0.5, y - h * 0.82], [x + w * 0.42, y - h * 0.5], [x + w / 2, y]], fill)}${times(Math.floor(h / 26), (i) => line([[x - w * 0.3, y - 14 - i * 26], [x + w * 0.3, y - 14 - i * 26]], 0.5, "#c9b18f"))}`;

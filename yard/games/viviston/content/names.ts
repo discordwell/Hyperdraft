@@ -19,7 +19,7 @@ const ARM_NAMES: Record<keyof typeof ARMS, string> = {
 
 const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
   crate: "A Container Adrift", stack: "A Stack of Containers", larder: "A Cold Store", keel: "A Sound Frame", logbook: "A Siege Code Book", surgery: "An Operating Room",
-  tank: "A Blood Tank", beacon: "A Relay Mirror",
+  tank: "A Blood Tank", beacon: "A Rack of Rifles",
 };
 
 /** Apart from the others: a signal has the id of the person it is about, here and there. No name has a person's in it: who only comes later is not told of before. */
@@ -32,6 +32,8 @@ export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
   supperPaid: "The Stowaway's Loot", blanketBack: "The Sentry Again", armBack: "The Dock Master Again", register: "The Teacher",
   bet: "A Bet", gangs: "Two Gangs", sprout: "An Arm in the Cargo", hisPiece: "The Captain You Beat", thief: "A Hand That Steals", twoIntoOne: "Two Hands into One", dummy: "A Dummy", nest: "A Nest", calf: "The Whale Calf",
   wantsOff: "A Seat in a Pod", before: "The One Before You", beforeCrew: "The One Before You", beforeCargo: "The One Before You", trial: "A Hand on Trial", trialWon: "A Hand on Trial", trialLost: "A Hand on Trial", shadow: "The Shadow of a Hand", sunk: "Listed as Sunk", stuck: "Stuck Together",
+  nadiaWrites: "A Letter from the Front", nadiaBack: "A Stolen Ship", ferdieOwes: "A Letter from the Bank", ferdieSold: "House for Sale", inesWeds: "An Invitation", inesKin: "The In-Laws",
+  brunoCooks: "Four Hundred Places", brunoMoves: "The Cook Comes By", mirelaHeld: "News from Prison", mirelaOut: "The Law of the Court",
   bait: "Bait", baitOne: "Bait", baitTwo: "Bait", baitAll: "Bait", baitBlast: "Bait",
 };
 

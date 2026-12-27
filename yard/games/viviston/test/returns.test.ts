@@ -60,8 +60,8 @@ describe("a choice that brings somebody back", () => {
       const act = x.after === undefined ? (x.acts?.[0] ?? 1) : 2, s = { ...opens(6, act), containers: 5, blood: 30 }, page = pageOf(meets(s, id));
       if (!("at" in page) || page.at !== "signal") throw new Error("no signal");
       const shown = page.choices.find((o) => o.id === c.id)!, [coming] = shown.brings;
-      expect(shown.brings.filter((b) => b.id !== "wilfWrites" || back === "wilfWrites")).toHaveLength(1);
-      expect(shown.gain + shown.price).not.toMatch(/back|next act/);
+      expect(shown.brings.filter((b) => book.signals[b.id]?.orHome !== true)).toHaveLength(1);
+      expect(shown.gain + shown.price).not.toMatch(/(?<!blood )back|next act/);
       seen++;
       if (SOON.includes(back)) continue;
       expect(coming).toMatchObject({ id: back, act: act + 1, days: null });

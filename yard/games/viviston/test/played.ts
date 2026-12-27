@@ -8,13 +8,17 @@ import { acts, FIGHTS } from "./boards.ts";
 import { type Board, draw, page } from "./page.ts";
 
 /** Where this is taken hold of: at its middle, and a hand at work also by its wrist or its arm. */
-const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id)].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
+const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id), /* where no hand lies on it, or in its ring */ ...(s.foes.some((f) => f.id === id) ? [0.8, 0.5].flatMap((k) => round(stage.p(id), k * stage.radius(id))) : [])].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
 const by = (stage: Board, s: State, id: string | null): Spot[] => { const a = s.arms.find((q) => q.id === id); return a === undefined || a.on === null ? [] : [stage.onWrist(a), stage.belowRing(a)].filter((q) => q != null); };
 const round = (at: Spot, r: number): Spot[] => Array.from({ length: 8 }, (_, i) => ({ x: at.x + r * Math.cos((i * Math.PI) / 4), y: at.y + r * Math.sin((i * Math.PI) / 4) }));
 /** A place where the board says that letting go of what is up does `m`, once it is looked for there. */
 function placeOf(stage: Board, s: State, m: Move): Spot | undefined {
   const to = stage.spot(m), all = to === null ? [] : [to, ...round(to, 0.6 * to.r), ...by(stage, s, m.to), /* a finger has what it carries over itself */ ...[30, 42, 60, 90].map((far) => ({ x: to.x, y: to.y + far }))];
-  return all.find((q) => { stage.move(q); return stage.over()?.key === m.key; });
+  if (stage.pop !== null) { stage.move({ x: 4, y: 4 }); draw(2); }
+  const at = all.find((q) => { stage.move(q); return stage.over()?.key === m.key; }); if (at !== undefined) return at;
+  // Where several things can be done at one, they come out beside it once the pointer is there.
+  for (const id of [m.to, ...(m.to === null ? [] : s.arms.filter((a) => a.on === m.to).map((a) => a.id))]) { if (id === null || /^[nr]\d/.test(id)) continue; const p = stage.drawn.get(id)?.palm ?? stage.p(id); stage.move({ x: p.x, y: p.y }); draw(24); const { pop } = stage, i = pop?.choices.findIndex((c) => c.move.key === m.key) ?? -1; if (i >= 0) { const { x, y } = pop!.boxes[i]!; stage.move({ x, y }); if (stage.over()?.key === m.key) return { x, y }; } }
+  return undefined;
 }
 /** Which of these acts have such a place, once this is taken up; what is not found at once is looked for again when all is at rest. There is a picture before a player takes hold of anything, and one before it is anywhere else. */
 function reached(stage: Board, s: State, id: string, moves: readonly Move[]): readonly Move[] {
@@ -36,7 +40,6 @@ function brings(stage: Board, s: State, id: string, m: Move, pull: boolean): boo
 const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" | "key")[]; is(key: string, s: State): boolean }[] = [
   { what: "a finger meets a hand that lies on Everything in its place, or on The Haul: the strip for it is five points wide", by: ["hand"], is: (key, s) => /^grab:\w+:a/.test(key) && s.foes.some((f) => ["everythingInItsPlace", "orchard"].includes(f.kind)) },
   { what: "a full hand goes over to a container that lies behind the fingers of a hand on a wound: there it is that hand that is meant (found 2026-12-27)", by: ["hand"], is: (key, s) => /^move:\w+:c/.test(key) && s.arms.some((q) => q.on?.[0] === "w") },
-  { what: "a hand is held that holds a thing close over her roof: what is seen there is that thing, and the hand has no place of its own beside it until its acts come out beside it (2026-12-27)", by: ["hand"], is: (key, s) => { const b = /^(?:grab|move):\w+:(a\d+)$/.exec(key)?.[1]; return b !== undefined && s.things.some((q) => q.home === null && s.arms.some((a) => a.id === b && (a.on === q.id || a.also.includes(q.id)))); } },
   { what: "a blow is grabbed while Ifeoma keeps the ships still, and none is shown", by: ["hand", "key"], is: (key, s) => /^grab:\w+:x/.test(key) && s.people.some((q) => q.id === "ifeoma") },
 ];
 /** What the fields took away on purpose (the owner, 2026-12-27: "there are too many things you can do that all have their own circles nearby"): where two things could be done in one place there is one now, and it stands here why. */

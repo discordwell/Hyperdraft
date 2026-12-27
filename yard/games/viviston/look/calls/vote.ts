@@ -1,13 +1,17 @@
-// A Worn-Out Crew: nobody has come. One arm pulls on over her brow, and one has let go. The one is laid down, or the other is let go for good; or she only presses on.
+// A Worn-Out Crew: nobody has come, and the crew sit about in her passage. One arm pulls on over her brow, and one has let go. The one is laid down, or the other is let go for good; or she only presses on.
 import { AT } from '../../client/signals/moments.ts';
 import { comes, falls, mix, rings, soft } from '../../client/signals/scene.ts';
 import { lies } from '../stand.ts';
-import { bowed, type Call } from './call.ts';
+import { styleA } from '../dress.ts';
+import { bowed, type Call, type Lay } from './call.ts';
 
+/** Who it is about is seen beside her: half of them asleep where they sat down, and half with their jackets on. With only her two hands to look at nobody was tired there (2026-12-27). */
+const DESK: Lay = { mid: [832, 300], unit: 0.8, who: { id: 'crewWorn', to: 760, over: true }, her: (box) => ({ ...lies(box), x: 1130, y: box.size.h * 0.715, w: 980 }), words: 700, answers: { talk: { at: [1340, 236, 290], thing: [1360, 400, 190, 110, 0] }, leave: { at: [800, 236, 250], thing: [760, 640, 150, 200, 0] }, on: { at: [1070, 236, 250] } } };
+const PHONE: Lay = { mid: [422, 120], unit: 0.36, who: { id: 'crewWorn', to: 344, over: true }, her: (box) => ({ ...lies(box), x: 566, y: box.size.h * 0.74, w: 430 }), words: 470, answers: { talk: { at: [690, 94, 146], thing: [664, 200, 100, 60, 0] }, leave: { at: [360, 94, 164], thing: [360, 264, 70, 90, 0] }, on: { at: [534, 94, 146] } } };
 export const vote: Call = {
   pictures: () => [],
-  desk: { mid: [832, 300], unit: 1, her: lies, answers: { talk: { at: [1370, 236, 282], thing: [1270, 392, 240, 130, 0] }, leave: { at: [250, 254, 360], thing: [340, 548, 150, 240, 0] }, on: { at: [1010, 196, 320] } } },
-  phone: { mid: [422, 120], unit: 0.42, answers: { talk: { at: [470, 104, 180], thing: [510, 176, 110, 50, 0] }, leave: { at: [246, 128, 176], thing: [200, 242, 80, 90, 0] }, on: { at: [674, 128, 160] } } },
+  desk: styleA ? DESK : { mid: [832, 300], unit: 1, her: lies, answers: { talk: { at: [1370, 236, 282], thing: [1270, 392, 240, 130, 0] }, leave: { at: [250, 254, 360], thing: [340, 548, 150, 240, 0] }, on: { at: [1010, 196, 320] } } },
+  phone: styleA ? PHONE : { mid: [422, 120], unit: 0.42, answers: { talk: { at: [470, 104, 180], thing: [510, 176, 110, 50, 0] }, leave: { at: [246, 128, 176], thing: [200, 242, 80, 90, 0] }, on: { at: [674, 128, 160] } } },
   at({ unit, now, of }, t, moved) {
     const bow = of('rib:0') ?? { x: 0, y: 0 }, stern = of('rib:4') ?? bow, down = moved?.id === 'talk' ? moved : null, off = moved?.id === 'leave' ? moved : null;
     // Where the one strains to, and the other hangs: over her brow, and down over her side.

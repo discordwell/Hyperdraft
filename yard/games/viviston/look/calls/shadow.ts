@@ -1,4 +1,4 @@
-// The Shadow of a Hand: a mirror of the city lights up a supply ship and the cloud of ice behind it. One hand of hers comes up into that light, and what falls on the cloud is a hand as large as a fleet; the ship leaves its cargo and goes.
+// The Shadow of a Hand: a searchlight of the city lights up a supply ship and the cloud of ice behind it. One hand of hers comes up into that light, and what falls on the cloud is a hand as large as a fleet; the ship leaves its cargo and goes.
 import type { Spot } from '../../client/fight/arms-types.ts';
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
@@ -6,6 +6,7 @@ import { lies } from '../stand.ts';
 import type { P } from '../ships.ts';
 import { inked } from '../dress.ts';
 import { bowed, type Call, type G, hung } from './call.ts';
+import { SEARCHLIGHT, searchlight } from './searchlight.ts';
 
 /** In the pixels of the widest page, from the middle of the cloud: how wide and high that is, where the light comes from, where the ship lies on it, and where her hand comes up. The picture of the hand that is the shadow: where its palm is, in its own dots. */
 const CLOUD = { wide: 470, high: 190, light: [620, 210], ship: [-150, 44], hand: [330, 128] } as const, SHIP = (inked ? { k: 0.24, mid: [950, 200], parts: ['haul-ink'], fires: [] } : { k: 0.36, mid: [594, 112], parts: ['ship-2', 'beak-2', 'jaw-2'], fires: [80, 125] }) as { readonly k: number; readonly mid: P; readonly parts: readonly string[]; readonly fires: readonly number[] }, BOX = { wide: 62, high: 27 } as const, SHADE = { picture: 'bare-open', palm: [330, 270], turn: -1.36, small: 0.2, large: 0.62 } as const;
@@ -19,7 +20,7 @@ function puffs(g: G, at: Spot, wide: number, high: number, seen: number): void {
   g.save(); g.globalAlpha = seen; g.fillStyle = '#5b6b78'; all(1.6); g.fillStyle = '#f7f1e2'; all(0); g.restore();
 }
 export const shadow: Call = {
-  pictures: () => [...SHIP.parts, 'fire', SHADE.picture, 'box-0', 'box-1', 'box-2', 'box-4'],
+  pictures: () => [...SEARCHLIGHT, ...SHIP.parts, 'fire', SHADE.picture, 'box-0', 'box-1', 'box-2', 'box-4'],
   desk: { mid: [1090, 196], unit: 1, her: lies, answers: { scare: { at: [96, 246, 400], thing: [1330, 230, 180, 150, 0] }, bask: { at: [96, 372, 400] } } },
   phone: { mid: [566, 92], unit: 0.44, answers: { scare: { at: [16, 127, 204], thing: [672, 108, 80, 66, 0] }, bask: { at: [16, 194, 204] } } },
   at({ mid, unit, now }, t, moved) {
@@ -32,6 +33,8 @@ export const shadow: Call = {
         const c = on(0, 0), [wide, high] = [CLOUD.wide * unit, CLOUD.high * unit];
         // In ink the cloud is white and round and has a drawn edge, and no beam is seen.
         if (inked) puffs(g, c, wide, high, lit);
+        // The searchlight stands where one sees at once whose light it is.
+        if (inked) searchlight(g, art, on(498, -34), 180 * unit, 0.03 * Math.sin(now * 0.4), lit, 0, lit);
         // The light, from low on the right, and the cloud it falls on.
         if (!inked) { g.save(); g.globalCompositeOperation = 'lighter';
         const beam = g.createLinearGradient(light.x, light.y, c.x, c.y); beam.addColorStop(0, `rgba(255,240,204,${(0.3 * lit).toFixed(3)})`); beam.addColorStop(1, 'rgba(255,236,196,0)'); g.fillStyle = beam; g.beginPath(); g.moveTo(light.x, light.y); g.lineTo(c.x - 0.1 * wide, c.y - 0.98 * high); g.lineTo(c.x + 0.1 * wide, c.y + 0.98 * high); g.fill();

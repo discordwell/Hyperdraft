@@ -165,7 +165,8 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
     default: {
       // It was put on a ship, and its second squeeze waited for (asked for so, 2026-12-23).
       const a = handOf(before, m.who), plain = a !== undefined && m.to !== null && handOf(before, m.to) === undefined && rules.forHand(a);
-      return [takes(), plain ? `Only its grip counts here. ${rules.name(a)} is for another hand` : ""].filter((q) => q !== "").join(". ");
+      const idle = a === undefined || plain ? null : rules.idle(before, a.id, m.to), it_ = a === undefined ? "" : rules.name(a);
+      return [takes(), plain ? `Only its grip counts here. ${it_} is for another hand` : idle === null ? "" : idle === "ships" ? `Only its grip counts here. ${it_} is for ships` : idle === "hook" ? "Nothing catches this ship, not even this hand" : idle === "choke" ? "Nothing catches this ship: this hand does nothing here" : `Only its grip counts here. Nothing catches this ship`].filter((q) => q !== "").join(". ");
     }
   }
 }

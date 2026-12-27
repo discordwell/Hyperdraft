@@ -30,6 +30,29 @@ describe("the lights", () => {
   });
 });
 
+// "I figured that if you had a position where you could get all 40 lights on, you were basically about to win. and no we are just starting phase 2" (the owner, 2026-12-27).
+describe("the city strikes the flagship as it reaches 10, 20 and 30 lights", () => {
+  const hull = (s: State, id = "f1"): number => s.foes.find((f) => f.id === id)?.hull ?? 0;
+  const over = (kind: string, lights: number, battle: object = {}): State => { const s = board({ hand: ["palm"], foes: [kind, ship(3, true)], battle: "f2", lights, blood: 900 }); return { ...s, max: 900, battle: { aim: "f2", ...battle } }; };
+  test("a quarter of its whole hull goes, once at each, and none for what was lit as she landed", () => {
+    for (const kind of ["talok", "everythingInItsPlace"]) {
+      const s = over(kind, 39 - growsAt(39)), whole = hull(s), took = (x: State): number => events(x, "end").reduce<number>((n, e) => n + ((e as { t: string }).t === "storm" ? (e as { n: number }).n : 0), 0);
+      const calm = (x: State): State => ({ ...x, foes: x.foes.map((f) => ({ ...f, kept: 9, still: 9 })) });
+      expect([took(calm({ ...s, lights: 9 })), took(calm({ ...s, lights: 19 })), took(calm({ ...s, lights: 28 })), took(calm({ ...s, lights: 12 }))]).toEqual([Math.ceil(whole / 4), Math.ceil(whole / 4), Math.ceil(whole / 4), 0]);
+      // It fell back and rose again: that mark is passed.
+      expect(took(calm({ ...s, lights: 9, battle: { aim: "f2", stormed: 10 } }))).toBe(0);
+    }
+  });
+  test("it can break it, and then the battle is won", () => {
+    const s = over("talok", 19), then = end({ ...s, foes: s.foes.filter((f) => f.kind === "talok").map((f) => ({ ...f, hull: 9, kept: 9, still: 9 })) });
+    expect([then.over, then.foes.length]).toEqual(["won", 0]);
+  });
+  test("what hurts a shutter hurts the Absolute as much", () => {
+    const s = board({ hand: ["palm:5"], foes: ["everythingInItsPlace", "station"], on: { a0: "f2" }, battle: "f1", lights: 0, blood: 900 });
+    expect(hull(s) - hull(end(s))).toBe(5);
+  });
+});
+
 describe("Swarmers, one for every so many lights, are sent to one thing a turn", () => {
   test("to a ship: as many as hold it, the others evenly over the other ships, and none of her hands changes that; they hold it, so that it neither acts nor puts out a light", () => {
     const o = { hand: ["palm", "palm"], foes: [{ hull: 90, pull: 4, acts: [{ t: "shot", rib: 2, n: 9 }] }, ship(9), ship(9)], battle: "f1", lights: 9 * EACH };

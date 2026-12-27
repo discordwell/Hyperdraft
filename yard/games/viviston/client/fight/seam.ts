@@ -35,7 +35,7 @@ export function asItLay(f: Fight): Fight | null {
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   /** A ship that breaks is whole again in so many turns. */ readonly back?: number;
-  readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number; /** In so many ms it goes up again. */ readonly up?: number;
+  readonly t: string; readonly id?: string; readonly arm?: string; /** Who is used: a hand, or somebody aboard. */ readonly who?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number; /** In so many ms it goes up again. */ readonly up?: number;
   readonly wreck?: string | null; readonly kind?: string; /** How large it is drawn, and in `in` ms a hand has shut on it. */ readonly large?: number; /** What is made is a piece of a ship of this kind. */ readonly of?: string; /** And it was cut off this. */ readonly off?: string; /** The hand that comes with it. */ readonly hand?: Hand; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Of a wound that a hand made of a blunt blow: which hand, and how large the blow was. */ readonly soft?: string; readonly whole?: number; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number; /** What she threw comes back with every hand still on it. */ readonly held?: boolean; /** Who gave the order for this blow, if not whoever strikes it. */ readonly order?: string;
   /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
   /** The fight is won, and another ship comes as this one falls. */ readonly next?: true;
@@ -83,9 +83,9 @@ export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.o
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
-export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; /** Of a blow: on so many bays. */ readonly times?: number | undefined; readonly size?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
+export type Sign = { readonly icon: Icon; /** Written with a sign of its own where it is what something adds: "+45". */ readonly n?: number | string | undefined; readonly dots?: number | undefined; /** Of a blow: on so many bays. */ readonly times?: number | undefined; readonly size?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
 
-export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly lights: { readonly was: number; readonly left: number; readonly grows: number; readonly out: number } };
+export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly lights: { readonly was: number; readonly left: number; readonly grows: number; /** Who puts how many out. */ readonly by: readonly { readonly name: string; readonly n: number }[] } };
 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
@@ -182,6 +182,10 @@ export interface Rules {
   changes(f: Fight, hand: Hand): boolean;
   /** Whether all this hand gives, it gives to a hand it holds: on a ship it is a plain one. */
   forHand(hand: Hand): boolean;
+  /** What a hand gives to another it holds besides more grip: "" where that is nothing. */
+  lends(before: Fight, then: Fight, held: string): string;
+  /** Whether nothing comes of the rule of this hand where it is brought: "ships": it is for ships; "caught": it wants a caught one, and nothing catches this; "hook", "choke": the same for the two that do nothing but catch. null: it does something, or may. */
+  idle(f: Fight, hand: string, to: string | null): "ships" | "caught" | "hook" | "choke" | null;
   /** Whether its gift is to take over what another hand holds (Handover Reflex). */
   relieves(f: Fight, hand: Hand): boolean;
   /** The word that the weapons of its people have; null: it has none. */

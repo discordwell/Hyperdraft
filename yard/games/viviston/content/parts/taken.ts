@@ -455,7 +455,8 @@ export const bigLoudOne = part({
   },
   metal: {
     name: "Pins Down", grip: 4, text: "The ship it lands on is caught for that turn.",
-    on: { lands: (c, _x, _n, f) => { if (f) { c.keep(f, 1); c.still(f, 1); } } },
+    // It said caught and kept the ship still as well: one such hand and a wreck a turn, and the Absolute opened no shutter for the rest of the fight. A third of the strongest decks had it (found 2026-12-27).
+    on: { lands: (c, _x, _n, f) => { if (f) c.catches(f); } },
   },
 });
 
@@ -727,14 +728,14 @@ export const convoyLine = part({
   },
 });
 
-/** The city's lights that burn, or once it has grown so those that are dark. */
+/** The districts that still fight, or once it has grown so those that have gone dark. The radio calls their people: they load, fuel and mend that ship, and it breaks from the inside. Whoever did it has to hide, so three lights go out after it (a city's uprising and no mirror: asked for so by the owner, 2026-12-27). */
 const glare = (c: C, n: { readonly each: number; readonly dark: number; readonly all: number }): number => n.each * (n.dark > 0 ? c.s.lights : Math.max(0, n.all - c.s.lights));
 export const burningGlass = part({
-  id: "burningGlass", name: "City Mirror", family: "taken", rarity: "uncommon", looks: "lamp", grip: 3, places: 1, n: { each: 1, dark: 3, all: NUMBERS.start.lights, next: 0 },
+  id: "burningGlass", name: "Rebel Radio", family: "taken", rarity: "uncommon", looks: "lamp", grip: 3, places: 1, n: { each: 1, dark: 3, all: NUMBERS.start.lights, next: 0 },
   // The run pays, and not this fight (asked for so, 2026-12-24).
   // It had to have held the ship a turn before: by then the ship was caught or broken (asked for so by the lead, 2026-12-26).
   text: "Once a fight, it can hurt the ship it holds by {each} for each light of the city. {dark:word} then go out.",
-  job: "the whole city turns on one ship, and is darker after",
+  job: "the whole city rises against one ship, and is darker after",
   now: { text: "{sum} now.", n: (c, a, n) => (a.ever["called"] === 1 ? null : { sum: glare(c, n) }), or: "Not again in this fight." },
   on: {
     usesNow: () => true,
@@ -749,8 +750,8 @@ export const burningGlass = part({
       c.darken(n.dark);
     },
   },
-  own: { name: "Dark Glass", grip: 4, n: { dark: 0 }, text: "Instead: once a fight, it can hurt the ship it holds by {each} for each of the city's lights that are dark. No more go out." },
-  metal: { name: "Passing Glare", grip: 4, n: { next: 1 }, text: "The next ship to the right is hurt as much." },
+  own: { name: "Underground", grip: 4, n: { dark: 0 }, text: "Instead: once a fight, it can hurt the ship it holds by {each} for each of the city's lights that are dark. No more go out." },
+  metal: { name: "Pass It On", grip: 4, n: { next: 1 }, text: "The next ship to the right is hurt as much." },
 });
 
 /** How far this stands from the ship in the jaws, in bays; null: one of the two stands nowhere. */
