@@ -98,7 +98,7 @@ const styled = (page: View<Shape>, before = false): View<Shape> => {
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), from = useRest(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
-    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album on={lies || !before} model={props.model} send={props.send} />{from !== null && <from.Soon {...props} />}</>;
+    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} heard={props} /><Album on={lies || !before} model={props.model} send={props.send} />{from !== null && <from.Soon {...props} />}</>;
   };
 };
 const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
