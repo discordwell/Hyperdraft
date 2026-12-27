@@ -276,6 +276,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const end = waits ? last.current : offered;
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were
   if (!waits && !queued) count.current = gathered.size;
+  const most = game.gathers?.most?.(board) ?? 0;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
   const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
@@ -318,7 +319,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         : rings ? <button type="button" className="t-button t-end" onClick={() => make(rings)}>{(game.pickWord ?? labelOf)(rings, board)}</button>
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
-          : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>
+          : most > 1 && count.current ? <button type="button" className="t-button t-end" aria-disabled={count.current < most || undefined} onClick={() => !waits && !queued && (count.current < most ? note(`Choose ${most - count.current} more`, 'controls') : makeAll())}>{game.gathers!.word(count.current, most)}</button>
+          : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current, count.current)}</button>
           : end ? <MoveButton move={end} className="t-end" says={game.endSays?.(end, board)}>{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" data-next="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>

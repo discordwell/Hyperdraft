@@ -192,8 +192,9 @@
   [data-game=minecraft] .t-seat-words { min-height: 80px; padding: 5px 9px 8px; }
   [data-game=minecraft] .t-seat-words :is(small, strong) { display: inline; font-size: 12px; } [data-game=minecraft] .t-seat-words small { margin-right: .4em; } [data-game=minecraft] .t-seat-words strong { font-size: 16px; }
   [data-game=minecraft] .t-seat-words p { margin-top: 1px; font-size: 12px; line-height: 1.15; }
-  [data-game=minecraft] .t-door .t-door-seats .t-seat-deck { --name: 0px; width: 48px; }
-  .t-table[data-game=minecraft] .t-door .t-seat-deck > span:last-child { display: none; } /* the chosen one's stands on the board */
+  [data-game=minecraft] .t-door .t-door-nav a.t-door-wiki { gap: 0; width: 36px; font-size: 0; } [data-game=minecraft] .t-door .t-door-nav a.t-door-wiki svg { flex: none; width: 17px; height: 17px; } /* the book alone: with its word it lay on the name of the game */
+  [data-game=minecraft] .t-door .t-door-seats .t-seat-deck { --name: 9px; width: 60px; }
+  .t-table[data-game=minecraft] .t-door .t-seat-deck > span:last-child { display: block; padding: 1px 4px 2px; font-size: 10.5px; line-height: 1; }
   [data-game=minecraft] .t-door-foot { --beside: calc(var(--side) + var(--board) + 10px); gap: 6px; } [data-game=minecraft] .t-ways { gap: 6px; }
   [data-game=minecraft] .t-door .t-ways > .t-button { min-height: 42px; } [data-game=minecraft] .t-door .t-learn { font-size: 15px; }
   [data-game=minecraft] .t-door :is(.t-door-ai .t-button, .t-watch) { min-height: 32px; font-size: 13.5px; }
