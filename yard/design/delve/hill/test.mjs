@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, W, dig, forecast, known, legal, reach, sides, sign, start, step, way } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, W, dig, forecast, isGreat, known, legal, reach, sides, sign, start, step, way } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -115,9 +115,13 @@ function wander(how, each) {
   holds("a keg lit beside running water is not heard, and all the ore round it is hers", bad);
 }
 {
+  let s = start({ seed: SHOWN.seed }), last = [];
+  for (const o of [...SHOWN.before, ...SHOWN.orders]) for (const i of o) while (legal(s).some((x) => x.key === `d${i}`)) { const r = step(s, `d${i}`); s = r.state; last = r.events; }
+  holds("the great dig that the page shows is one", isGreat(last) && last.some((e) => e.e === "bang") ? [] : [last.map((e) => e.e).join(" ")]);
+}
+{
   const s = start({ seed: 9, hard: true }), keys = legal(s), t0 = performance.now(); let n = 0;
   while (performance.now() - t0 < 600) { for (const k of keys) { step(s, k.key); n++; } legal(s); }
   console.log(`       ${Math.round(n / ((performance.now() - t0) / 1000))} swings a second`);
 }
-void NUM;
 process.exitCode = broken > 0 ? 1 : 0;

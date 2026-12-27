@@ -4,6 +4,11 @@
 /** So much ore makes one level, at the anvil in every room and in the hall. */
 export const forgeAt = 3;
 
+/** So much ore in one swing, and nobody has heard it: a great dig. */
+export const greatAt = 9;
+/** One of them, for whoever wants to see it: the blocks dug before it, and then its own orders. test.mjs holds that it still is one. */
+export const SHOWN = { seed: 109, before: [[20, 19, 37, 52], [67, 82, 81, 96]], orders: [[125], [154, 169]] };
+
 export const NUM = {
   /** The noises of a geode, and of a keg. A keg has to be so loud that it is worth a swing or three to light it unheard. */
   bell: 5, blast: 10,

@@ -5,13 +5,13 @@
 //
 // A cell is a number, row by row from the top left. "Near" is one shape for everything: two blocks round (`NEAR`).
 
-import { NUM, forgeAt } from "./numbers.mjs";
+import { NUM, SHOWN, forgeAt, greatAt } from "./numbers.mjs";
 import { hill } from "./ground.mjs";
 import { BANDS, FAR, FARTHER, H, HAS, HEAP, NEAR, ORE_IN, R, ROOM_0, TAKEN, W, round, sides } from "./grid.mjs";
 
 export * from "./grid.mjs";
 export { FINDS } from "./ground.mjs";
-export { NUM, forgeAt };
+export { NUM, SHOWN, forgeAt, greatAt };
 
 /** `met`: what this player has found before, by name, and in which of their hills last. What was never found comes first. */
 export function start({ seed = 1, hard = false, met = {} } = {}) {
@@ -66,6 +66,10 @@ export function step(before, key) {
 }
 
 export const over = (s) => s.end;
+
+/** What a swing brought by its events: the ore of it, and whether nobody who sleeps has heard it. */
+export const brings = (events) => ({ ore: events.reduce((n, e) => n + (e.e === "takes" ? e.ore : 0), 0), quiet: !events.some((e) => e.e === "noise" && e.quiet === null) });
+export const isGreat = (events) => { const b = brings(events); return b.quiet && b.ore >= greatAt; };
 
 // ---- the end, and what the page says of it all the time ----------------------------------------------------------------
 

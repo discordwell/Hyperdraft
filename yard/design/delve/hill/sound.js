@@ -64,6 +64,7 @@ const SOUNDS = {
   fells(t) { for (let i = 0; i < 4; i++) tone(t + i * 0.075, [392, 494, 587, 784][i], 0.22, 0.16, { type: "triangle" }); },
   heals(t) { for (let i = 0; i < 3; i++) tone(t + i * 0.13, [523, 659, 784][i], 0.4, 0.13, { attack: 0.03 }); },
   won(t) { [523, 659, 784, 1046, 1318].forEach((f, i) => { tone(t + i * 0.12, f, 0.7, 0.18, { type: "triangle" }); tone(t + i * 0.12, f / 2, 0.7, 0.13); }); },
+  great(t) { [392, 523, 659, 784, 1046, 1318, 1568].forEach((f, i) => { tone(t + i * 0.07, f, 0.9, 0.15, { type: "triangle" }); tone(t + i * 0.07 + 0.02, f * 2.01, 0.5, 0.05); }); },
   lost(t) { [330, 294, 247, 196].forEach((f, i) => tone(t + i * 0.24, f, 0.7, 0.17, { type: "triangle", attack: 0.02 })); },
   no(t) { tone(t, 120, 0.09, 0.3, { type: "square", slide: 0.8, soft: true }); },
 };

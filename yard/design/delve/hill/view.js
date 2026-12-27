@@ -327,10 +327,19 @@ export function makeView(canvas) {
       g.globalAlpha = 1;
     });
     // What comes of it by itself: what blows open or falls, and where the water runs.
-    for (const { at: i, wet } of w.changes) {
+    const will = new Map(w.changes.map((o) => [o.at, o.wet])), rim = Math.max(2, 1.4 * K);
+    for (const [i, wet] of will) {
       const [a, b] = v.on(i % W, Math.floor(i / W));
-      g.globalAlpha = 0.3 + 0.1 * Math.sin(now / 160);
-      g.fillStyle = wet ? A.I.ice : A.I.flame; g.fillRect(a + K, b + K, c - 2 * K, c - 2 * K);
+      g.fillStyle = wet ? A.I.ice : A.I.flame;
+      g.globalAlpha = 0.16 + 0.06 * Math.sin(now / 160);
+      g.fillRect(a, b, c, c);
+      // One rim round all of it.
+      g.globalAlpha = 0.9;
+      const same = (j) => will.get(j) === wet;
+      if (!same(i - W)) g.fillRect(a, b, c, rim);
+      if (!same(i + W)) g.fillRect(a, b + c - rim, c, rim);
+      if (i % W === 0 || !same(i - 1)) g.fillRect(a, b, rim, c);
+      if (i % W === W - 1 || !same(i + 1)) g.fillRect(a + c - rim, b, rim, c);
       g.globalAlpha = 1;
     }
     for (const i of w.sets) {

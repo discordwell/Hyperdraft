@@ -64,7 +64,10 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #finds i { width: 44px; height: 44px; border-radius: 4px; background: #C9DCE2; display: grid; place-items: center; overflow: hidden; } #finds i img { image-rendering: pixelated; width: 40px; } #finds i.no img { filter: brightness(0) opacity(.16); } #finds i.new { box-shadow: 0 0 0 3px var(--work); }
 #teach { left: 50%; transform: translateX(-50%); bottom: 20px; padding: 10px 14px 10px 18px; display: none; align-items: center; gap: 18px; font-size: 25px; }
 #teach button { font-size: 17px; padding: 5px 12px; }
-#watch { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); display: none; z-index: 11; }
+#watch { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: none; z-index: 11; font-size: 25px; }
+#great { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 6; text-align: center; white-space: nowrap; font-size: 74px; font-weight: 900; line-height: 1; color: var(--work); -webkit-text-stroke: 12px #13293B; paint-order: stroke fill; animation: great .34s cubic-bezier(.2, 1.7, .5, 1); }
+#great small { display: block; margin-top: 10px; font-size: 31px; color: var(--paper); -webkit-text-stroke-width: 8px; }
+@keyframes great { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
 @media (max-height: 500px) {
   #has { left: max(8px, env(safe-area-inset-left)); top: 8px; gap: 4px; } .row { height: 32px; font-size: 21px; gap: 6px; padding: 0 8px 0 4px; } .row .pic { width: 27px; height: 26px; } .row .to { font-size: 15px; }
   #kept { flex-wrap: wrap; width: 92px; } #kept .pic { width: 28px; height: 28px; }
@@ -76,7 +79,8 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
   #tip { font-size: 21px; } #tip small { font-size: 14px; }
   #menu { top: 50px; right: 8px; padding: 8px; gap: 5px; } #menu button { font-size: 17px; min-height: 40px; }
   #end { top: 5%; padding: 10px 20px 12px; gap: 7px; min-width: 380px; } #end h1 { font-size: 31px; } #end p { font-size: 15px; } #end .next { font-size: 24px; padding: 7px 26px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; }
-  #teach { font-size: 18px; bottom: 8px; padding: 6px 10px 6px 14px; }
+  #teach { font-size: 18px; bottom: 8px; padding: 6px 10px 6px 14px; } #teach button { min-height: 40px; }
+  #great { font-size: 44px; -webkit-text-stroke-width: 8px; } #great small { font-size: 21px; margin-top: 5px; } #watch { font-size: 19px; min-height: 40px; bottom: 8px; }
 }
 </style>
 </head>
@@ -97,6 +101,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 <div id="tip"></div>
 <div id="menu" class="panel"></div>
 <div id="teach" class="panel"><span></span><button class="flat">Skip</button></div>
+<div id="great"></div>
 <button id="watch">Back to my hill</button>
 <div id="end" class="panel"></div>
 <script>/*JS*/</script>
