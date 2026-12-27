@@ -34,6 +34,8 @@ export const readsIntro = (): void => void READER.want().then((came) => { if (ca
 
 /** Nobody waits longer than this for a page's pictures, ms: it comes with those that are here. */
 const WAITS = 4000;
+/** So long the end of an act waits for the storyteller, ms. Whoever is on a line that hangs goes on without the pages; they stand in the menu once they are here. */
+const PATIENCE = 6000;
 let over: Act | null = null, telling = 0, landed: Arrival | null = null;
 /** Asked after every step: in the fight with an act's boss, or in one that goes badly, the storyteller is fetched, so that it is here when the act is over. */
 export function mayEnd({ page, bloodMax }: Observation): void { if ("at" in page && page.at === "fight" && (page.rank === "boss" || (page.fight as { readonly blood: number }).blood < bloodMax / 2)) void TELLER.want(); }
@@ -46,7 +48,7 @@ export const actWaits = (): boolean => over !== null;
 export function tellsAct(then: () => void): void {
   const act = over, mine = ++telling; over = null;
   if (act === null) return then();
-  void teller().then((came) => { /* the run has gone on, and something later is told now */ if (!came || mine !== telling) return then(); const it = TELLER.now().it!, run = act.over ? it.runPages(act.log, act.end) : null; void opens(run === null ? it.actEnds(act) : run.pages.slice(run.at), { why: "tells", on: COMIC_WORDS.goes, then }); });
+  void Promise.race([teller(), new Promise<boolean>((done) => setTimeout(() => done(false), PATIENCE))]).then((came) => { /* the run has gone on, and something later is told now */ if (!came || mine !== telling) return then(); const it = TELLER.now().it!, run = act.over ? it.runPages(act.log, act.end) : null; void opens(run === null ? it.actEnds(act) : run.pages.slice(run.at), { why: "tells", on: COMIC_WORDS.goes, then }); });
 }
 /** Opens these as soon as the first of them can be seen whole. */
 async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise<void> {
