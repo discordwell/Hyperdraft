@@ -355,6 +355,43 @@ def test_a_cat_speaks_to_who_reads():
         assert (said[0][key], said[1][key]) == (CATS[key].power.says, CATS[key].power.theirs)
 
 
+# 27: Ottoman said 3 on Karen's couch and gave 4, and Loafington II said that each cat is worth 3 in a sun of which the Zoomies had taken 1. What the two say
+# they give is what the house has more by them, whoever is at the head of either.
+@pytest.mark.parametrize("head", HEADS)
+def test_a_cat_gives_what_it_says_in_every_house(head):
+    says = lambda t, key: next(c["text"] for c in GAME.board(t.h, "p1")["cards"].values() if c.get("key") == key and c["kind"] == "cat")
+    t = Table(f"ottoman {CALM}", f"sneaky:1 {CALM}", heads=(head, "nobody"))
+    gives, another = map(int, re.search(r"(\d+) better, not (\d+)", says(t, "ottoman")).groups())
+    assert GAME.board(t.lead("ottoman", "couch").answer("sneaky:1").h, "p1")["you"]["couch_better"] == gives + another
+    three = [Table(f"{one} {CALM}", f"sneaky:0 {CALM}", lies=cats(3, "sunbeam"), heads=("nobody", head)) for one in ("sneaky:3", "loafington")]
+    more = int(re.search(r"worth (\d+) more", says(three[1], "loafington"))[1])
+    plain, his = (GAME.board(t.lead(one, "sunbeam").answer("sneaky:0").h, "p1")["you"]["sun_each"] for t, one in zip(three, ("sneaky:3", "loafington")))
+    assert his == plain + more
+
+
+# 27: nothing said who leads the next round. The sign between the two cats does now, and it is so, whoever wins.
+def test_who_leads_next_is_who_was_named():
+    named = set()
+    for seed in range(40):
+        h, rng = any_match(seed, pool=seed % 2 == 0), random.Random(seed)
+        h.events, said = [], None
+        while h.phase != E.OVER:
+            if h.phase in (E.LEAD, E.ANSWER):
+                says, leader, lead, now = GAME.board(h, "p1")["cards"]["stake"]["text"], h.leader, h.trick.lead, h.round
+                said = re.search(r"(You|They|Whoever loses) leads? the next round(?: unless (.+) wins)?\.", says)
+                assert bool(said) == (h.round < E.ROUNDS), says
+            trick = h.trick
+            E.play(h, rng.choice(E.legal(h)))
+            if h.phase == E.LEAD and h.round > now and said:
+                again = h.cats[trick.best].power.again and not h.cats[trick.other].power.quiets
+                if said[2] is None and again:  # the cat that answered, or one that came from under the blanket: nobody knew of her
+                    continue
+                if said[2] is None or trick.winner != leader:
+                    assert h.leader == {"You": 0, "They": 1, "Whoever loses": 1 - trick.winner}[said[1]], says
+                named.add(said[1])
+    assert named == {"You", "They", "Whoever loses"}
+
+
 # 24: sixteen answers of the wikis were partly untrue. What it says beats a cat does: the smallest number, the smaller one against a Scrappy lead, The Shadow Loaf.
 def test_what_the_wiki_says_beats_a_cat_does():
     said = {a.card: a.answer for a in about.read("cats") if a.ask.startswith("How do I beat ")}

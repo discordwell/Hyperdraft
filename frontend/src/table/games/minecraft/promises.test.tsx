@@ -67,6 +67,21 @@ it('lights the place that gives what the card one looks at still lacks', async (
   await waitFor(() => expect(lit()).toEqual([['ground2', 'redstone']]));
 });
 
+// 27: the ground one mines, with its materials over it, was pressed and nothing came of it, in all three lanes; a player's first turn stood still for ten pictures.
+it('a pile that is pressed takes you up and shows what mining there brings, and pressed again mines; or it says why not', async () => {
+  const board = stand({}), mine = move('mine0', { kind: 'mine', source: board.you.id, placement: 'ground0', label: 'Mine the forest yourself: 2 wood' }), pile = (n: number) => document.querySelector(`[data-place=pile${n}]`)!;
+  const sent = show({ ...page, steps: dealt(board), moves: [...page.moves.filter((m) => m.source !== board.you.id), mine, move('no:mine:1', { kind: 'mine', source: board.you.id, placement: 'ground1', why_not: 'It was mined this turn' })] }, board);
+  await waitFor(() => expect(pile(0)).toBeTruthy());
+  await waitFor(() => expect(thing('torch')?.dataset.can).toBe('use'));
+  click(pile(1));
+  await screen.findByText('It was mined this turn');
+  click(pile(0));
+  await waitFor(() => expect([thing(board.you.id).dataset.held, document.querySelector('[data-place=ground0]')!.hasAttribute('data-aimed'), sent]).toEqual(['click', true, []]));
+  await new Promise((done) => { setTimeout(done, 400); }); // the second of two quick ones does nothing
+  click(pile(0));
+  await waitFor(() => expect(sent).toEqual(['mine0']));
+});
+
 // 23: whoever had struck last was gone from the last page, or stood there twice.
 it('who struck last comes out of where it stood to the last page, once', async () => {
   const board = { ...stand({ hills: ['g', 'w'] }), foe: { ...world.foe, health: 0, bed: null } }, [first] = dealt(board);

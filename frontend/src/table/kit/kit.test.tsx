@@ -202,6 +202,17 @@ describe('a number', () => {
     expect(told(screen.getByRole('button').firstElementChild!)).toMatchObject({ id: 'b' });
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
+
+  // 27, Minecraft: a player pointed at their own figure, framed in gold, and was told of the square of ground it stands before.
+  it('of a figure larger than a number tells before the smaller place it stands on', () => {
+    render(at(seat(), <><i data-testid="ground" data-say="Lit: no monster can come here." /><Thing id="me" data-say="You strike for 1."><i data-testid="body" /></Thing></>));
+    const [ground, body] = ['ground', 'body'].map((id) => screen.getByTestId(id)), me = body.parentElement!;
+    const box = (el: Element, width: number, height: number) => { el.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) as DOMRect; };
+    box(ground, 120, 130); box(body, 120, 170); box(me, 120, 170);
+    document.elementsFromPoint = () => [body, me, ground];
+    expect(toldAt(document.body, 60, 60, false, () => false)).toEqual({ sign: me });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
 });
 
 // 24, SCP: Broken Auction sells a card of the hand, and a large arrow that says "back" stood on it.

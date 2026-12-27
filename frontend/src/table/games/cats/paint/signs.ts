@@ -466,6 +466,8 @@ export function dust(g: Brush, x: number, y: number, r: number) {
 }
 
 /** The four kinds of cat, each a patch of felt with a picture of what the kind changes. */
+/** See `patch`. */
+export const COUNTED = -1;
 export const PATCH = { sleek: '#23808f', fluffy: '#a9527f', scrappy: '#94391f', sneaky: '#453a75' } as const;
 export type Kind = keyof typeof PATCH;
 
@@ -505,8 +507,8 @@ export function rosette(g: Brush, x: number, y: number, r: number, torn: boolean
   g.restore();
 }
 
-/** A brass tag as a cat wears it, `r` large; `won` in a rosette. */
-export function tag(g: Brush, x: number, y: number, r: number, n: number, won: boolean) {
+/** A coin with so many pips on it, like a die, in a rosette when it wins: no number stands on it, or it would be read as the number of the cat it lies beside (a player, 2026-12-27). */
+export function coin(g: Brush, x: number, y: number, r: number, pips: 1 | 5, won: boolean) {
   if (won) {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU;
@@ -521,9 +523,12 @@ export function tag(g: Brush, x: number, y: number, r: number, n: number, won: b
   }
   g.fillStyle = won ? '#f5cd55' : '#b99a86';
   g.fill(pathOf(ell(x, y, r, r, 0, 40)));
-  num(g, n, x, y, r * 1.36, won ? '#2a2236' : '#5a3a26');
+  g.fillStyle = won ? '#2a2236' : '#5a3a26';
+  const off = r * 0.44, at = pips === 1 ? [[0, 0]] : [[0, 0], [-off, -off], [off, -off], [-off, off], [off, off]];
+  for (const [dx, dy] of at) g.fill(pathOf(ell(x + dx, y + dy, r * 0.2, r * 0.2)));
 }
 
+/** `leads`: by how much a Sleek cat is better when it leads; `COUNTED`: its number has that already, and only the arrow says why. */
 export function patch(g: Brush, kind: Kind, leads = 0) {
   const R = rng(kind), felt = rr(-43, -43, 86, 86, 25), cream = '#fff4dc';
   g.save();
@@ -534,11 +539,12 @@ export function patch(g: Brush, kind: Kind, leads = 0) {
   g.fill(rr(-48, -48, 96, 96, 29));
   gouache(g, felt, PATCH[kind], { tex: 0.4, near: [mix(PATCH[kind], '#ffffff', 0.8), mix(PATCH[kind], '#1d1238', 0.75)], n: 26, box: [-44, -44, 88, 88], R, w: 7, len: 34, a: 0.28, ang: 0.8 });
   if (kind === 'sleek') { // it leads, and is so much better
-    num(g, leads ? `+${leads}` : '+', -3, -9, 62, cream); // on a cat that lies in a house a number would look like what it does there
+    const counted = leads === COUNTED, y = counted ? 0 : 30, z = counted ? 1.3 : 1;
+    if (!counted) num(g, leads ? `+${leads}` : '+', -3, -9, 62, cream); // on a cat that lies in a house a number would look like what it does there
     g.strokeStyle = '#f5cd55';
-    g.lineWidth = 9;
-    g.stroke(pathOf([[-26, 30], [24, 30]], false));
-    g.stroke(pathOf([[13, 19], [26, 30], [13, 41]], false));
+    g.lineWidth = 9 * z;
+    g.stroke(pathOf([[-26 * z, y], [24 * z, y]], false));
+    g.stroke(pathOf([[(26 - 13 * z) * z, y - 11 * z * z], [26 * z, y], [(26 - 13 * z) * z, y + 11 * z * z]], false));
   } else if (kind === 'fluffy') { // it goes home, whoever wins
     g.fillStyle = cream;
     g.fill(pathOf([[-27, -4], [27, -4], [27, 33], [-27, 33]]));
@@ -550,8 +556,8 @@ export function patch(g: Brush, kind: Kind, leads = 0) {
     g.fill(pathOf(ell(0, 18, 12, 10.5))); // a paw in the door
     for (const [x, y] of [[-15, 4], [-5.5, -4], [5.5, -4], [15, 4]]) g.fill(pathOf(ell(x, y, 4.6, 6.4)));
   } else if (kind === 'scrappy') { // the small one wins
-    tag(g, 15, -13, 22, 9, false);
-    tag(g, -13, 13, 18, 3, true);
+    coin(g, 15, -13, 22, 5, false);
+    coin(g, -13, 13, 18, 1, true);
   } else { // two eyes under a blanket
     g.save();
     g.clip(felt);

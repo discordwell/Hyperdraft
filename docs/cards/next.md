@@ -1,6 +1,6 @@
 # The card games: for whoever goes on
 
-One hour of reading for a new lead with a fresh clone. What is true of one game stands on its own page (`docs/cards/<game>.md`), how a table is built in
+One hour of reading for a new lead with a fresh clone. What is true of one game stands on its own page (`docs/cards/<game>.md`; its last part says what was tried there), how a table is built in
 `TABLE.md`, how a board is built and touched in `FRAME.md`, a visiting AI in `GUESTS.md`, ideas nobody asked for in `LATER.md`. This page holds what stands in none of them.
 Keep it true as you go and push it every couple of hours: a machine may go at any time, the repository stays.
 
@@ -40,18 +40,18 @@ Begun on 27 December 2026:
 
 ## What was tried and did not work
 
-Shares are wins of 100 with their 95% margin.
+Shares are wins of 100 with their 95% margin. What was tried in one game stands at the end of that game's page.
 
 **The computer's play**
 - Guessing hidden cards better: a Hard that sees every hidden card wins only 47 to 62 against ours in Clankers, Depths, SCP, Yu-Gi-Oh! and Magic. There is little to win.
-- Magic, looking through their whole next turn: 54.8 ± 5.8, for up to 4.4 s a move instead of 0.2 (the slowest tenth). Not taken; the branch `saved/cards-mtg-control` holds it.
-- Nine Fires, the visiting AI's judge (`guide.json`) as Hard's: 56.5 in the first 170 matches, 50.8 in 720.
+- More thinking for Hard: four to eight times the tries won 48 to 52 in Nine Fires, SCP, Kindling, Pokémon, Yu-Gi-Oh! and the draft. Only Cats still gains (57 with four times the looks), and Cats is the one game that is not compiled.
+- A judge of positions fitted on who won: it foretells the winner better and plays no better, or worse (Nine Fires 47 and 38, Clankers 41 to 49, Depths' net 49, Yu-Gi-Oh! 49). Let a new one play the old one before it goes in.
 - Counting whole matches to prove a small mend of the computer's choices: eight such counts came out between 49 and 52, with margins of 2 to 5. Count how often the choice differs, and play both choices on from those moments.
 
 **The decks**
 - Changing one card at a time, 45 matches a trial: 1,583 matches in Finance and nothing found. What works: every match tries many changes at once, a fit says what each is worth, then the whole new list is proved on fresh deals (branch `saved/cards-labs`, `coordinator/reports/even/`, `fit.py` first).
 - Believing the matches a change was picked by: Pokémon's best swap stood at 56.8 with them and at 55.0 ± 5.7 on fresh deals alone.
-- Magic's lists: three rounds, two dozen changes, ten new cards, some 3,000 matches, and still 15 of 28 pairings beyond 60 to 40; the last rebuilt lists went from 42, 43 and 35 to 39, 32 and 37 on fresh deals. Never tried: Landfall and Red a card or two weaker.
+- Counting decks with a quicker Hard: 10 to 20 points off in Nine Fires, Cats, SCP, Clankers, Depths and Yu-Gi-Oh!. Only Finance (`hard:tries=60`) and Kindling have a quick one that gives Hard's table.
 - One card for a pairing that is uneven in opposite ways on the two strengths (Burn against Goat Control, SCP's Corridor on Regular): what helps one hurts the other.
 - Evening the decks before the computer's play is finished: Nine Fires, Depths and SCP had to be counted anew after Hard got stronger. The decks come last.
 - A pairing counted from one seat: Minecraft's Builder won 71 of 100 against the Dominion so (55 matches), 58 ± 12 from both seats.
@@ -69,27 +69,32 @@ Shares are wins of 100 with their 95% margin.
 
 ## How a game is counted and played by program
 
-From the repository's root. Python 3.12 with `requirements-server.txt`, `pytest`, `pytest-asyncio`, `pytest-xdist`; the client with `npm ci` in `frontend/`; `playwright` for whatever opens a page.
+From the repository's root. `scripts/table/lead/README.md` says what a fresh machine needs, and lists the lead's own tools.
 
 | What | Command |
 |---|---|
 | Which deck wins, who begins, cards never played (a minute; more with `--seconds`) | `python scripts/yardstick.py finance hard` |
+| How whole matches go on both levels: how even, how early they are decided, how often a card is played, whether a turn can go on for ever | `python scripts/table/count.py hearthstone --seconds 900` |
 | Is this bot better than that one, same deals, both seats | `python scripts/yardstick.py finance hard:nodes=200 hard` |
-| A visiting AI against Hard, through the door a person's AI uses | `python scripts/table/ai_series.py hearthstone --matches 6 --at http://127.0.0.1:8130` |
+| A visiting AI against Hard, through the door a person's AI uses | `python scripts/table/ai_series.py hearthstone --matches 6 --at http://127.0.0.1:8400` |
+| This tree built as the site has it, rules compiled, served on a port | `scripts/table/lead/serve.sh 8400` |
+| A whole match through the page with a real pointer, and what a person would trip over | `node scripts/table/lead/play.mjs cats phone 8400` |
 | A new player at a page, press by press | `scripts/table/hands/README.md`: a server, `seat.sh`, an agent with `PAPER.md` |
 | The match a player stood in, at that picture | `python scripts/table/hands/stand.py cats cats-desk 41` |
-| Is every door whole on the page | `SERVER=http://127.0.0.1:8131 node scripts/shelf/doors.mjs` |
+| Is every door whole on the page | `SERVER=http://127.0.0.1:8400 node scripts/shelf/doors.mjs` |
 | Did a change leave the rules as they were | `python scripts/engine/same_games.py record before.json`, the change, again, then `compare` |
 
-A server of your own: `cd frontend && npx vite build`, then `uvicorn src.server.main:socket_app --port 8131`. The rules run four times as fast when compiled (`scripts/compile_cores.py`), and Hard
-thinks by the clock: play against a compiled build, or it is weaker than on the site. New players and test programs never go to the live site.
+The rules run four times as fast when compiled, and Hard thinks by the clock: play against a build of `serve.sh`, or it is weaker than on the site. New players and test programs never go to the live site.
+
+**What the repository cannot make again:** Kindling's `worths.json`, the second step of Depths' `judge.json`, SCP's three nets and the weights in Minecraft's bot were fitted by scripts that lie only on the branch
+`saved/cards-labs`, in `coordinator/reports/next/kept/<game>/`, with the counting programs of the other games. A changed rule or card leaves these files behind.
 
 ## How a build goes up
 
-1. Join `main` into `cards/main`; run the type check and every page test, every server test, the compiled run (the rules as the image has them, `tests/table` on them, no client files), and one match through the page for each game changed.
+1. Work lands with `scripts/table/lead/land.sh`. For a build join `main` too, then `scripts/table/lead/check.sh`: the type check and every page test, every server test, the rules compiled as the image has them, the doors, and a match through the page for each game changed.
 2. If `src/server` changed, somebody who did not write it looks at the change for ways in. If a board was drawn anew, its picture on the front page is taken again (`node scripts/shelf/shoot.mjs --stale`).
 3. Name one full commit of `cards/main`, with what a player will notice in at most seven plain points and what is weak. Nobody pushes `main`: the deploy merges it and puts it up minutes later.
-4. When it is up, look there whether it stands and whether the matches that were open go on.
+4. When it is up, look there whether it stands and whether the matches that were open go on (`scripts/table/lead/goes_on.py`).
 
 **The deploy refuses** a build that conflicts with `main`; that has lost more than 30 names in quotes from `src/cards` (cards or not: once it was the few words under each cat); or where one of
 `tests/server/test_client_pages.py`, `test_no_agents_for_visitors.py` and `test_deck_ids.py` fails or is gone (it runs them by name). A card that leaves a deck stays in the code: matches that hold it need it, and only its owner deletes cards.
@@ -98,7 +103,7 @@ thinks by the clock: play against a compiled build, or it is weaker than on the 
 
 ## What surprised us
 
-**The compiled rules** (mypyc, `scripts/compile_cores.py`) break where plain Python does not, in the middle of a match:
+**The compiled rules** (mypyc, `scripts/compile_cores.py`) break where plain Python does not, in the middle of a match. `scripts/table/lead/kinds.py` finds most of it:
 - `x = [None] * n` or `got = ()` without a type: the compiler holds that nothing else is ever in it. Say `got: tuple = ()`. The same for a name used for two kinds of thing, and for a field read again after `= None` in the same function.
 - A list handed to a function that asks for a tuple throws. `vars(x)` and `__slots__` are not there: `names_of(type(x))` in `src/table/keep.py`. A class whose constructor needs arguments needs a `copy()`.
 - A core whose files the `Dockerfile` does not copy into its stage `cores` threw all compiled files away, and nothing said so: Hard was four times slower for an hour and a half. `src.engine.hearthstone_core.__file__` has to end in `.so`.
