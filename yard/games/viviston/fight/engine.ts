@@ -1405,11 +1405,17 @@ export class Fight implements C {
     for (let i = 0; i < on.length && i < 60; i++) for (const id of heldBy(on[i] as Arm)) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); }
     return [...new Set(on.flatMap((b) => heldBy(b).filter((id) => id.charCodeAt(0) !== 97)))];
   }
+  /** Whose hands they are, as the page tells it: those of a chain that pulls as one from the hand on the ship up. */
+  private fromFoot(id: string, hands: Given): { readonly hands: Given; readonly chained?: true } {
+    const far = (a: Arm | undefined, deep = 0): number => (a === undefined || deep > 60 || holds(a, id) ? deep : far(this.hand(heldBy(a).find((q) => q.charCodeAt(0) === 97) ?? null), deep + 1));
+    const row = hands.map((h) => [h, h[0] === null ? 99 : far(this.hand(h[0]))] as const);
+    return row.some(([, n]) => n > 0 && n < 99) ? { hands: row.toSorted((p, q) => p[1] - q[1]).map(([h]) => h), chained: true } : { hands };
+  }
   /** What a squeeze of `x` does to it. `hands`: what each of them gives to it, one after the other. */
   private press1(id: string, x: number, hands: Given): void {
     const f = this.foe(id);
     if (f && x > 0) {
-      this.ev.push({ t: "squeeze", id, n: x, hands });
+      this.ev.push({ t: "squeeze", id, n: x, ...this.fromFoot(id, hands) });
       this.hurt(f, x, "hands");
     } else if (id.charCodeAt(0) === 119 && x > 0) this.knit(ribOf(id), x, "hands");
     else if (this.thing(id)?.kind === "gun") this.fire(this.thing(id) as Thing);
@@ -1820,6 +1826,8 @@ export class Fight implements C {
     this.s.earned = [...this.s.earned, use];
     this.ev.push({ t: "earn", v: use.v });
   }
+  linked(a: Hand, n: number): void { this.ev.push({ t: "linked", arm: a.id, n }); }
+  runs(a: Hand, to: string, hands: readonly (readonly [string, number])[]): void { this.ev.push({ t: "crack", who: a.id, to, n: hands.reduce((n, [, x]) => n + x, 0), hands: hands.map(([id, n]) => [id, n]) }); }
   lure(rib: number | null): void {
     this.s.lure = rib;
     this.ev.push({ t: "lure", rib });
