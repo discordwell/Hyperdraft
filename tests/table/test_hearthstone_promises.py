@@ -455,6 +455,22 @@ def test_what_a_card_comes_to_is_what_it_then_does(key):
         assert all(after["cards"][str(card)][k] == shown[k] for k in ("attack", "health"))
 
 
+@pytest.mark.parametrize("life", (9, 4))
+def test_a_card_that_was_played_says_what_it_came_to(life):
+    """The last page showed Red Cut with the 2 it deals alone, and it had dealt 4 (player, 27th); held up as the enemy's it said no number."""
+    game, me, foe = table("Rogue", "Paladin")
+    game.core.sides[me].mana, game.core.sides[me].played, game.core.sides[foe].life = 9, 1, life
+    [card] = hold(game, me, "red_cut")
+    before = Hearth(game.core.clone())
+    make(game, f"play:{card}:{game.core.sides[foe].hero_id}")
+    look = GAME.at_end if game.core.over else GAME.board
+    for seat in SEATS:
+        assert look(game, seat)["cards"][str(card)]["now"] == 4 == before.core.sides[foe].life - game.core.sides[foe].life
+    if not game.core.over:
+        make(game, "end")
+        assert "now" not in seen(game)["cards"][str(card)], "that was then"
+
+
 def test_the_last_fire_tells_its_whole_blow():
     """At 7 life a blow of 14 was told as 7, the life that was left, and all of it in one flame (22nd)."""
     game, me, foe = table("Warlock", "Rogue")
