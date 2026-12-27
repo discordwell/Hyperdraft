@@ -36,3 +36,12 @@ it.each(FIGHTS.map((f) => [`${f.group}${f.phone ? ", phone" : ""}`, f] as const)
   }
   stage.dispose(); expect(wrong).toEqual([]);
 });
+
+// As a hand was lifted before five ships the page stood still for fourteen seconds: every place on it was asked for its distance to each of them, several times over (reported 2026-12-27).
+it("a hand is lifted and carried over six ships without asking every place on the page for each of them", async () => {
+  const { s, phone } = FIGHTS.find((f) => f.group === "muster")!, { stage } = await page(s, { phone }), ships = s.foes.length, asked = vi.spyOn(stage as unknown as { offSeen: () => number }, "offSeen"), from = spot(stage.p(s.arms.find((a) => a.on === null)!.id)); draw(3); asked.mockClear();
+  const since = (): number => { const n = asked.mock.calls.length; asked.mockClear(); return n / ships; };
+  stage.down(from); stage.move({ x: from.x + 30, y: from.y - 60 }); draw(1); /* every place 8 px apart once would be 23 760 a ship */ expect(since()).toBeLessThan(12000);
+  for (let i = 0; i < 6; i++) { stage.move({ x: from.x + 40 + 60 * i, y: from.y - 80 - 40 * i }); draw(1); expect(since()).toBeLessThan(100); }
+  stage.dispose();
+});

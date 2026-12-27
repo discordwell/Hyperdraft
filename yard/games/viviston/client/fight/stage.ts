@@ -126,6 +126,8 @@ const HERS = "#ffe6a3";
 /** What she will be sorry for if she does nothing about it. */
 const WARN = "#ff9384";
 /** How far the mark before a blow's number reaches, in heights of the number: the mark and the gap after it. */
+/** So far the pointer may move while something is carried before what that would do is asked anew, px: a hand on a mouse trembles by one or two, and at the border of two places what was carried swung to and fro by up to 130 px (reported 2026-12-27). */
+const TREMBLES = 5;
 const MARKED = 1.26;
 /** So much larger is a number in the frame over its bay than on her armour. */
 const LARGER = 1.25;
@@ -385,7 +387,7 @@ export class Stage {
   /** Where things are drawn, easing to where they belong. */
   readonly pos = new Map<string, { x: number; y: number; vx: number; vy: number; shake: number; seen: number }>();
   private home = new Map<string, Spot>();
-  private mouse: Spot = { x: -999, y: -999 }; /** Where the pointer was in the picture before. */ private moused: Spot = { x: -999, y: -999 };
+  private mouse: Spot = { x: -999, y: -999 }; /** Where the pointer truly is while something is carried: what is carried is drawn there, and what it would do goes by `mouse`, which stays where it is as long as the pointer only trembles. */ private raw: Spot = { x: -999, y: -999 }; private get pointer(): Spot { return this.grab === null || this.raw.x < -900 || Math.hypot(this.raw.x - this.mouse.x, this.raw.y - this.mouse.y) > TREMBLES ? this.mouse : this.raw; } /** Where the pointer was in the picture before. */ private moused: Spot = { x: -999, y: -999 };
   /** What is held at the pointer: `by` what was pressed, the rest as in drag.ts. `only`: it was taken up to do this and nothing else. */
   private grab: { readonly by: string; /** What moves with the pointer. */ id: string; /** It is a hand that was pulled off a container or a wreck: what it held comes along only where that is taken in, to a bay or a cubicle. */ readonly alone: boolean; readonly hand: string | null; readonly load: string | null; readonly only: string | null; /** Its key picked it. */ readonly keyed: boolean; readonly from: Spot; stuck: boolean; moved: boolean; /** It has been off what it was pulled from. */ away?: true; /** Where it was taken up with the pointer, and how near to it means never mind. */ start?: Mark; /** How far from the middle of what it carries it was taken hold of. */ beside?: Spot; /** Where the middle of the hand was then, from the pointer, when it was a hand at work that was taken. */ palm?: Spot; /** It had been picked up by a press already, and was pressed again. */ again?: true; readonly since: number } | null = null;
   private aimed: string | null = null;
@@ -1323,7 +1325,7 @@ export class Stage {
         if (p === undefined || m === null) return void at.set(a.id, meets === null ? this.atPull : bring(meets, meets === null ? 0 : this.reachOf(a.id, meets) - this.radius(meets)));
         const ship = a.on === m.to ? undefined : this.grasped(m.to);
         if (ship !== undefined) { const those = handsOn(seen, ship.id), n = those.length, g = this.holds(this.trial && n >= PLACED ? those.filter((q) => this.p(q.id).x < this.mouse.x).length : n, ship, sized(this.palm(a.id), this.keel(ship)), n + 1), to = { x: p.x + g.at.x + g.number * Math.cos(g.turn), y: p.y + g.at.y + g.number * Math.sin(g.turn) };
-          /* only near it, it goes with the pointer and leans that way */ const w = 1 - 0.7 * Math.max(0, Math.min(1, (this.offPlates(ship, this.mouse) - 60 * this.k) / (REACHES * this.k - 60 * this.k))); return void at.set(a.id, { x: this.mouse.x + (to.x - this.mouse.x) * w, y: this.mouse.y + (to.y - this.mouse.y) * w }); }
+          /* only near it, it goes with the pointer and leans that way */ const w = 1 - 0.7 * Math.max(0, Math.min(1, (this.offPlates(ship, this.mouse) - 60 * this.k) / (REACHES * this.k - 60 * this.k))); return void at.set(a.id, { x: this.pointer.x + (to.x - this.pointer.x) * w, y: this.pointer.y + (to.y - this.pointer.y) * w }); }
         const r = this.reachOf(a.id, m.to as string), dx = this.mouse.x - p.x, dy = Math.max(r * 0.5, this.mouse.y - p.y + r * 0.7), far = Math.hypot(dx, dy) || 1;
         // Between the hands that hold there already, not on one of them.
         const n = handsOn(seen, m.to as string).filter((q) => q !== a).length, held = Array.from({ length: n }, (_, i) => around(i, n)), to = Math.atan2(dy, dx), open = v.wounds.flatMap((w, i) => (w.n > 0 && m.to !== `w${i}` ? [this.woundAt(i)] : []));
@@ -1755,6 +1757,8 @@ export class Stage {
   }
   /** All the places where this ship is taken hold of: where it is seen, where it will be, and where it was. */
   private wheres(id: string): readonly Spot[] { const h = this.home.get(id), s = this.grab === null ? undefined : this.still.get(id); return [this.p(id), ...(h === undefined ? [] : [h]), ...(s === undefined ? [] : [s]), ...this.old.flatMap((q) => (q.id === id ? [q.at] : []))]; }
+  /** Each place is asked for by several rules one after the other: it is worked out once, and anew in the next picture. */
+  private once(far: (at: Spot) => number): (at: Spot) => number { let x = NaN, y = NaN, when = NaN, was = 0; return (at) => { if (at.x !== x || at.y !== y || when !== this.now) { was = far(at); ({ x, y } = at); when = this.now; } return was; }; }
   /** How far this is from a ship, at the nearest of its places; not above nought: on it. */
   private offPlates(f: Foe, at: Spot, places = this.wheres(f.id)): number { const p = this.p(f.id); return Math.min(...places.map((q) => this.offSeen(f, at.x - q.x, at.y - q.y, p))); }
   /** The same for a place so far from its middle: what is seen of it counts, from its bow to its stern. Measured to where its weapon is made fast, the nose of a long one took nothing (asked for so, 2026-12-24). */
@@ -1863,9 +1867,10 @@ export class Stage {
   /** A hand of hers is thrown from beside a ship only, also where it cannot take hold of it: the middle then says why. Taken up to be thrown, it is thrown wherever it is let go. */
   private flung(m: Move): boolean { const v = this.view as Fight; return m.verb === "throw" && this.grab?.only !== "throw" && handOf(v, m.who) !== undefined && foeOf(v, m.to) !== undefined; }
   /** Where the middle of what is carried is: under the pointer, wherever it was taken hold of; it comes there as it is lifted. It hung as far beside as it was taken, and whoever took a long ship by its tail, or pointed at a bay with it, was a whole bay off (asked for so, 2026-12-24, and by two readers, 2026-12-27). */
-  private get carried(): Spot { const { mouse: m, grab } = this, by = grab?.beside; if (by === undefined) return m; const w = FIELDS ? 1 - Math.min(1, Math.hypot(m.x - grab!.from.x, m.y - grab!.from.y) / (this.finger ? 46 : 80 * this.k)) : 1; return { x: m.x - by.x * w, y: m.y - by.y * w }; }
+  private get carried(): Spot { return this.carriedFrom(this.mouse); }
+  private carriedFrom(m: Spot): Spot { const { grab } = this, by = grab?.beside; if (by === undefined) return m; const w = FIELDS ? 1 - Math.min(1, Math.hypot(m.x - grab!.from.x, m.y - grab!.from.y) / (this.finger ? 46 : 80 * this.k)) : 1; return { x: m.x - by.x * w, y: m.y - by.y * w }; }
   /** Where what is seen to be carried is: a hand that is pulled alone is at the pointer, while the ship it has stays where it is until it is brought to a bay. */
-  private get carriedAt(): Spot { const { grab, mouse } = this; return grab?.alone === true && grab.id === grab.hand ? mouse : this.carried; }
+  private get carriedAt(): Spot { const { grab, pointer: mouse } = this; return grab?.alone === true && grab.id === grab.hand ? mouse : this.carriedFrom(mouse); }
   /** Where what is held is brought to: the pointer. A finger that carries something into her has it over itself, so that it hides neither that nor the cubicle: it stays at the line of her back until the finger is far enough below (asked for so, 2026-12-23). */
   private get tip(): Spot {
     const { grab, mouse: m } = this, top = herBack.at(m.x); if (!this.finger || !this.trial || top === null || grab === null || !this.legalFor(grab.by).some((q) => q.verb === "stow")) return this.carried;
@@ -1891,7 +1896,7 @@ export class Stage {
     const racks = moves.flatMap((m) => { const p = m.verb === "stow" ? this.o.her.place(`cubicle:${m.to!.slice(1)}`) : null; return p === null ? [] : [{ to: m.to!, at: { x: p.x, y: p.y } }]; }), floor = [0, 1, 2, 3].flatMap((i) => { const p = this.o.her.place(`cubicle:${i}`); return p === null ? [] : [p.y + (p.high ?? 0) / 2 + 26 * this.k]; }), belly = this.belly(floor);
     return {
       w: this.w, h: this.h, skin: this.finger ? 26 : 14, least, frames: row.top, top: Math.min(row.top - 0.2 * least, Math.min(...bays.map(roof)) - least), roof, belly, round: this.phone ? 30 : 25, bays, wounds: [0, 1, 2, 3, 4].map((r) => ({ x: this.woundAt(r).x, y: this.woundAt(r).y })), pitch: Math.abs(bays[1]! - bays[0]!), free: racks,
-      ships: v.foes.filter((f) => !this.felled.has(f.id)).map((f) => { const p = { ...(this.still.get(f.id) ?? this.p(f.id)) }, r = this.radius(f.id), on = Array.from({ length: 41 }, (_, i) => p.x + (i / 20 - 1) * 2.6 * r).filter((x) => [-0.8, -0.4, 0, 0.4, 0.8].some((k) => this.offPlates(f, { x, y: p.y + k * r }, [p]) <= 0)); return { id: f.id, at: p, from: on[0] ?? p.x - r, to: on.at(-1) ?? p.x + r, off: (at) => this.offPlates(f, at, [p]), bay: moved(f) ? f.rib : null, depth: ROPES[f.kind] !== undefined ? 3 : f.kind === HAS_GATES ? 2 : this.great(f) || this.hulls?.great?.(f.kind) === true ? 1 : 0, bare: DRAWN.has(f.kind) && f.kind !== HAS_GATES }; }),
+      ships: v.foes.filter((f) => !this.felled.has(f.id)).map((f) => { const p = { ...(this.still.get(f.id) ?? this.p(f.id)) }, r = this.radius(f.id), on = Array.from({ length: 41 }, (_, i) => p.x + (i / 20 - 1) * 2.6 * r).filter((x) => [-0.8, -0.4, 0, 0.4, 0.8].some((k) => this.offPlates(f, { x, y: p.y + k * r }, [p]) <= 0)); return { id: f.id, at: p, from: on[0] ?? p.x - r, to: on.at(-1) ?? p.x + r, off: this.once((at) => this.offPlates(f, at, [p])), bay: moved(f) ? f.rib : null, depth: ROPES[f.kind] !== undefined ? 3 : f.kind === HAS_GATES ? 2 : this.great(f) || this.hulls?.great?.(f.kind) === true ? 1 : 0, bare: DRAWN.has(f.kind) && f.kind !== HAS_GATES }; }),
       arms: v.arms.filter((a) => a.id !== but).map((a) => { const p = { ...this.p(a.id) }, e = a.on === null ? null : (this.arms.ends?.(a.id) ?? null); return { id: a.id, on: a.on, line: e !== null ? [...(isWound(a.on ?? "") ? [{ ...e.foot }] : /* from where it comes up over her: what is behind her is not seen */ e.elbow.y < roof(e.elbow.x) && e.foot.y > roof(e.foot.x) ? [((u: number) => ({ x: e.foot.x + u * (e.elbow.x - e.foot.x), y: e.foot.y + u * (e.elbow.y - e.foot.y) }))((e.foot.y - roof(e.foot.x)) / Math.max(1, e.foot.y - e.elbow.y))] : e.foot.y <= roof(e.foot.x) ? [{ ...e.foot }] : []), { ...e.elbow }, { ...e.hand }, p] : a.on === null ? [{ x: p.x, y: belly }, p, { x: p.x, y: p.y + 40 * this.k }] : [{ x: p.x, y: roof(p.x) }, p] }; }),
       /* and what is still on its way down to a bay: a missile was none, and could hardly be caught (reported 2026-12-27) */ things: v.things.map((q) => { const p = { ...this.p(q.id) }, box = q.home === null ? null : this.o.her.place(this.liesAt(q.id) ?? ""), [wide, high] = box !== null ? [box.wide ?? 50 * this.k, box.high ?? 50 * this.k] : q.kind === "crate" ? [this.crate(q.id), this.deep(q.id)] : q.kind === "wreck" ? [78 * z, 64 * z] : isFruit(q) ? [2 * this.fruits.radius(q.id, z), 2 * this.fruits.radius(q.id, z)] : [70 * z, 98 * z]; return { id: q.id, at: box === null ? p : { x: box.x, y: box.y }, told: box !== null ? [] : [{ x: p.x, y: p.y, r: 24 * z }, { x: p.x + 30 * z, y: p.y, r: 16 * z }], wide, high, bay: q.rib, aboard: q.home !== null }; }),
       signs: moves.flatMap((m) => {
@@ -1935,7 +1940,7 @@ export class Stage {
     const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { this.pop = this.popsAt = null; this.leftOwn = false; return; }
     /* on its way off its own ship nothing comes out there, only when it comes back or rests: over the next ship the areas of the first still stood in the way */ const own_ = this.ground.up.own, off_ = this.ground.g.ships.find((s) => s.id === own_)?.off(mouse) ?? 1; if (off_ > 0) this.leftOwn = true; const early = own_ !== null && foeOf(this.asSeen, own_) !== undefined && !this.leftOwn;
     const near = this.pop === null ? 0 : Math.min(...this.pop.boxes.map((b) => Math.hypot(Math.max(0, Math.abs(mouse.x - b.x) - b.w / 2), Math.max(0, Math.abs(mouse.y - b.y) - b.h / 2)))); if (this.towards.at.x !== mouse.x || this.towards.at.y !== mouse.y) this.towards = { at: mouse, far: near, comes: near < this.towards.far };
-    const stays = this.pop !== null && this.outStays(this.pop); if (this.pop !== null && !stays) this.pop = null;
+    /* where they would come out again at once they stay: they come out all along an arm, and stayed only close to the hand, so that between the two they came and went fifteen times a second under a pointer that lay still (reported 2026-12-27) */ const stays = this.pop !== null && (this.outStays(this.pop) || this.several()?.of === this.pop.of); if (this.pop !== null && !stays) this.pop = null;
     if (this.pop !== null && this.pop.boxes.some((b) => inside(b, mouse, 10))) { this.popsAt = null; return; }
     const it = this.several(); if (it === null || it.choices.length < 2 || it.of === this.pop?.of) { this.popsAt = null; return; }
     if (this.popsAt?.of !== it.of || Math.hypot(mouse.x - this.popsAt.at.x, mouse.y - this.popsAt.at.y) > (stays ? RESTS : PASSES)) this.popsAt = { of: it.of, since: this.now, at: mouse };
@@ -2313,7 +2318,7 @@ export class Stage {
   private beneath(): string | null { const g = this.grab; return g === null ? null : this.under(this.mouse, g.id, g.by, g.hand, g.load, ...(g.load === null || this.lift !== g.load ? [] : handsOn(this.view as Fight, g.load).map((a) => a.id))); }
   /** A finger is on the board, and not a mouse. */
   finger = false;
-  move(at: Spot): void { const { onIcon } = this; if (onIcon !== null && Math.hypot(at.x - onIcon.x, at.y - onIcon.y) > 9) { this.onIcon = null; this.mouse = onIcon; const its = this.touched?.id; this.touched = null; if (!this.busy) this.takesUp(onIcon, its); } this.mouse = at; this.pulledAt(at); this.stir(); if (this.rested !== null && Math.hypot(at.x - this.rested.x, at.y - this.rested.y) > 7) this.rested = null; if (this.grab !== null && Math.hypot(at.x - this.grab.from.x, at.y - this.grab.from.y) > 9) this.grab.moved = true; if (this.grab !== null && this.offWhat() !== null) this.grab.away = true; }
+  move(at: Spot): void { const { onIcon } = this; if (onIcon !== null && Math.hypot(at.x - onIcon.x, at.y - onIcon.y) > 9) { this.onIcon = null; this.mouse = onIcon; const its = this.touched?.id; this.touched = null; if (!this.busy) this.takesUp(onIcon, its); } this.raw = at; if (this.grab === null || Math.hypot(at.x - this.mouse.x, at.y - this.mouse.y) > TREMBLES) this.mouse = at; this.pulledAt(at); this.stir(); if (this.rested !== null && Math.hypot(at.x - this.rested.x, at.y - this.rested.y) > 7) this.rested = null; if (this.grab !== null && Math.hypot(at.x - this.grab.from.x, at.y - this.grab.from.y) > 9) this.grab.moved = true; if (this.grab !== null && this.offWhat() !== null) this.grab.away = true; }
   down(at: Spot): void {
     this.move(at); if (this.first_ !== null) return this.hastens();
     if (this.busy || this.shown === null || this.shown.see.over !== null) return;
@@ -2635,7 +2640,7 @@ export class Stage {
     this.tightens(v); if (!this.o.calm) this.raises(this.sees(v), dt);
     if (this.flights.ids().length > 0) this.astray = new Map([...this.astray, ...this.flights.ids().map((id) => [id, { x: 0, y: 0, lean: this.o.calm ? 0 : this.flights.lean(id, this.now), how: 1 }] as const)]);
     if (pace.ratio() !== this.dots) this.sharp();
-    this.draw(v); this.victory?.draw(this.now);
+    this.draw(v); this.victory?.draw();
     pace.drew();
   };
   /** How hard this hand presses what it holds: by itself, or with all that hold it. */
@@ -3248,7 +3253,7 @@ export class Stage {
     if (this.victory !== null) return; const v = this.view as Fight, small = others.flatMap((id) => { const it = this.hulls?.portrait?.(id) ?? null; return it === null ? [] : [it]; }).toSorted((a, b) => a.at.x - b.at.x), root = this.host.parentElement;
     v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(this.o.rules.crown(f.kind) && f.kind !== HAS_WALL && f.kind !== HAS_GATES && (why === "lit" || crown !== null))); this.fx = []; this.hushed = true;
     const hers = [...(root?.querySelectorAll<HTMLElement>(":scope > :is(.hf-hold, .hf-her, .hf-front)") ?? []), ...this.host.querySelectorAll<HTMLElement>(":scope > :is(.hff-look:not([data-fleet]), .hff-arms)")];
-    this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, this.now, hers);
+    this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, hers);
   }
   /** The flagship breaks as large as it is, and not as any ship does; a house and a wall have a way of their own to go, and go it. Whether it is seen to here. */
   sunders(id: string, free: Ev | null): boolean {
