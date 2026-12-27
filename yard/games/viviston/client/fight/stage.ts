@@ -1805,7 +1805,7 @@ export class Stage {
     const { z } = this, row = rowIn({ w: this.w, h: this.h }), bays = Array.from({ length: RIBS }, (_, i) => this.frontOf(i).x), [from, to] = [Math.min(...bays), Math.max(...bays)], roof = (x: number): number => this.o.her.under(Math.max(from, Math.min(to, x)))?.y ?? this.rib(2).y - 100 * this.k, least = this.phone ? 56 : 90;
     const racks = moves.flatMap((m) => { const p = m.verb === "stow" ? this.o.her.place(`cubicle:${m.to!.slice(1)}`) : null; return p === null ? [] : [{ to: m.to!, at: { x: p.x, y: p.y } }]; }), floor = [0, 1, 2, 3].flatMap((i) => { const p = this.o.her.place(`cubicle:${i}`); return p === null ? [] : [p.y + (p.high ?? 0) / 2 + 26 * this.k]; }), belly = floor.length > 0 ? Math.max(...floor) : this.rib(2).y + 100 * this.k;
     return {
-      w: this.w, h: this.h, least, frames: row.top, top: Math.min(row.top - 0.2 * least, Math.min(...bays.map(roof)) - least), roof, belly, bays, pitch: Math.abs(bays[1]! - bays[0]!), free: racks,
+      w: this.w, h: this.h, least, frames: row.top, top: Math.min(row.top - 0.2 * least, Math.min(...bays.map(roof)) - least), roof, belly, round: this.phone ? 30 : 25, bays, pitch: Math.abs(bays[1]! - bays[0]!), free: racks,
       ships: v.foes.filter((f) => !this.felled.has(f.id)).map((f) => { const p = { ...(this.still.get(f.id) ?? this.p(f.id)) }; return { id: f.id, at: p, off: (at) => this.offPlates(f, at, [p]), bay: moved(f) ? f.rib : null, depth: ROPES[f.kind] !== undefined ? 3 : f.kind === HAS_GATES ? 2 : this.great(f) || this.hulls?.great?.(f.kind) === true ? 1 : 0, bare: DRAWN.has(f.kind) && f.kind !== HAS_GATES }; }),
       arms: v.arms.filter((a) => a.id !== but).map((a) => { const p = { ...this.p(a.id) }, e = a.on === null ? null : (this.arms.ends?.(a.id) ?? null); return { id: a.id, on: a.on, line: e !== null ? [...(isWound(a.on ?? "") ? [{ ...e.foot }] : /* from where it comes up over her: what is behind her is not seen */ e.elbow.y < roof(e.elbow.x) && e.foot.y > roof(e.foot.x) ? [((u: number) => ({ x: e.foot.x + u * (e.elbow.x - e.foot.x), y: e.foot.y + u * (e.elbow.y - e.foot.y) }))((e.foot.y - roof(e.foot.x)) / Math.max(1, e.foot.y - e.elbow.y))] : e.foot.y <= roof(e.foot.x) ? [{ ...e.foot }] : []), { ...e.elbow }, { ...e.hand }, p] : a.on === null ? [{ x: p.x, y: belly }, p, { x: p.x, y: p.y + 40 * this.k }] : [{ x: p.x, y: roof(p.x) }, p] }; }),
       things: v.things.filter((q) => q.land == null).map((q) => { const p = { ...this.p(q.id) }, box = q.home === null ? null : this.o.her.place(this.liesAt(q.id) ?? ""), [wide, high] = box !== null ? [box.wide ?? 50 * this.k, box.high ?? 50 * this.k] : q.kind === "crate" ? [this.crate(q.id), this.deep(q.id)] : q.kind === "wreck" ? [78 * z, 64 * z] : isFruit(q) ? [2 * this.fruits.radius(q.id, z), 2 * this.fruits.radius(q.id, z)] : [44 * z, 88 * z]; return { id: q.id, at: box === null ? p : { x: box.x, y: box.y }, wide, high, bay: q.rib, aboard: q.home !== null }; }),
@@ -1825,7 +1825,7 @@ export class Stage {
     if (it !== undefined && a === undefined && this.inNoHand(grab.by)) return { ...hand, what: this.isStowed(grab.by) ? "aboard" : "loose", id: grab.by, own: null, home: null };
     // What can go nowhere itself is pulled for the hand on it.
     if (a === undefined && !moves.some((m) => m.who === grab.by && ["throw", "put", "stow"].includes(m.verb))) return by === undefined ? null : { ...hand, what: "hand", id: by.id, own: grab.by };
-    return { ...hand, beside, what: "load", id: grab.by, own: null, home: null };
+    return { ...hand, beside, what: "load", id: grab.by, own: null };
   }
   /** Whether the window is divided into fields for what is up. */
   get byFields(): boolean { return FIELDS && this.trial; }
@@ -2192,6 +2192,8 @@ export class Stage {
   /** The same by the field: what is meant there, and why nothing comes of it. */
   private refusedHere(): (Refusal & { readonly to: string }) | null {
     const g = this.grab, f = this.field, own = this.ground?.up.own ?? null, to = f?.on ?? null;
+    // Let go of beside her, and it is in more than one hand.
+    if (g !== null && g.moved && f?.key === "home" && this.ground?.up.what === "load" && handsOn(this.view as Fight, g.by).length > 1 && !this.nevermind()) return { to: "", text: "More than one hand holds it. Pull one off by its arm.", light: handsOn(this.view as Fight, g.by).map((a) => a.id) };
     // Out of its cubicle, and no hand is there that takes it.
     if (g !== null && !this.nevermind() && this.inNoHand(g.by) && this.whoTakes(g.by) === null) { const no = this.refuses(g.by, g.by); return no === null || no.text === "" ? null : { to: g.by, ...no }; }
     if (g === null || f === null || to === null || f.move !== null || to === own || this.nevermind()) return null;
@@ -4216,16 +4218,16 @@ export class Stage {
   private fields(t: CanvasRenderingContext2D, some: readonly Area[], now: Field | null): void {
     const z = this.z, read = [...this.figures(this.view as Fight), ...this.incoming.values(), ...this.readable, ...this.titles((this.view as Fight).foes), ...this.discs, ...[...this.icons, ...this.iconsWere].flatMap((q) => [0.15, 0.5, 0.85].map((k) => ({ x: q.x + k * q.w, y: q.y + q.h / 2, r: q.h / 2 + 3 * z })))].map((q) => ({ r: 18 * z, ...q })); t.save(); t.lineJoin = "round";
     for (const { field, edges, word, room } of some.toSorted((a, b) => Number(a.field.key === now?.key) - Number(b.field.key === now?.key))) {
-      const lit = field.key === now?.key, m = field.move, harm = m !== null && ["throw", "strike", "use"].includes(m.verb), color = harm ? FIELD.harm : FIELD.ours, path = new Path2D(); for (const line of edges) { line.forEach((q, i) => (i === 0 ? path.moveTo(q.x, q.y) : path.lineTo(q.x, q.y))); path.closePath(); }
+      const lit = field.key === now?.key, m = field.move, harm = m !== null && ["throw", "strike", "use"].includes(m.verb), color = harm ? FIELD.harm : field.key === "drop" ? FIELD.none : FIELD.ours, path = new Path2D(); for (const line of edges) { line.forEach((q, i) => (i === 0 ? path.moveTo(q.x, q.y) : path.lineTo(q.x, q.y))); path.closePath(); }
       if (m === null && !lit) continue;
       t.save(); t.clip(path, "evenodd"); t.globalAlpha = m === null ? 0.5 : 1;
       t.fillStyle = `rgba(${m === null ? FIELD.none : color},${lit ? 0.2 : 0.05})`; t.fill(path, "evenodd"); t.lineWidth = (lit ? 7 : 2.4) * Math.max(0.6, z); t.strokeStyle = `rgba(${m === null ? FIELD.none : color},${lit ? 0.95 : 0.4})`; t.stroke(path); t.restore();
       // What it is, where nothing is brought to it yet: what comes of it is said at the pointer then.
-      const gains = m === null ? "" : this.gets(m), says = lit || m === null ? "" : gains || (WORDS[m.verb]?.(field) ?? ""), px = (gains === "" ? 1 : 1.5) * (this.phone ? 12 : Math.max(15, 18 * z)); if (says !== "") {
+      const gains = m === null ? "" : this.gets(m), says = lit || m === null ? "" : gains || (field.key === "drop" ? (this.grounds !== null && (foeOf(this.grounds.see, this.grounds.up.own ?? this.grounds.up.id) !== undefined || isWound(this.grounds.up.own ?? "")) ? "Let go" : "Drop it") : (WORDS[m.verb]?.(field) ?? "")), px = (gains === "" ? 1 : 1.5) * (this.phone ? 12 : Math.max(15, 18 * z)); if (says !== "") {
         t.save(); t.font = font(px); const half = t.measureText(says).width / 2, bay = /^r(\d)$/.exec(field.key), from = bay === null ? word : { x: this.frontOf(Number(bay[1])).x, y: word.y };
         // Clear of all that is read there already.
-        const at = half > 1.05 * room ? undefined : [0, 1, -1, 2, -2, 3, -3].flatMap((j) => (bay === null ? [0, 1, -1, 2, -2] : [0]).map((i) => ({ x: from.x + 0.8 * i * half, y: from.y + 1.1 * j * px }))).find((p) => edges.some((line) => within(line, p)) && read.every((q) => Math.abs(q.x - p.x) > half + q.r || Math.abs(q.y - p.y) > 0.7 * px + q.r));
-        if (at !== undefined) { t.globalAlpha = 0.85; write(t, says, at.x, at.y, px, `rgb(${color})`); } t.restore();
+        const at = field.key === "drop" ? [0.5, 0.42, 0.58, 0.34, 0.66, 0.26].map((x) => ({ x: x * this.w, y: this.h - (this.phone ? 11 : 26 * this.k) })).find((p) => edges.some((line) => within(line, p)) && read.every((q) => Math.abs(q.x - p.x) > half + q.r || Math.abs(q.y - p.y) > 0.4 * px + q.r)) : half > 1.05 * room ? undefined : [0, 1, -1, 2, -2, 3, -3].flatMap((j) => (bay === null ? [0, 1, -1, 2, -2] : [0]).map((i) => ({ x: from.x + 0.8 * i * half, y: from.y + 1.1 * j * px }))).find((p) => edges.some((line) => within(line, p)) && read.every((q) => Math.abs(q.x - p.x) > half + q.r || Math.abs(q.y - p.y) > 0.7 * px + q.r));
+        if (at !== undefined) { t.globalAlpha = 0.85; write(t, says, at.x, at.y, px, field.key === "drop" ? C.chalk : `rgb(${color})`); } t.restore();
       }
     }
     t.restore();
