@@ -199,7 +199,7 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   }
   const lines = () => is.way.slice(1).map((to, i) => on(run(is.way[i], to), HALF + 26))
   return {
-    g, him, lines, /** Where he lies at rest, for whoever points at him: [x, z]. */ get last() { return [him.position.x, him.position.z] },
+    g, him, lines, /** Where so many freighters sit fast at a stop, the middle of them: [x, z]. */ fast(at, lane, n) { const [a, b] = [berth(at, lane, 0), berth(at, lane, n - 1)]; return [(a[0] + b[0]) / 2, Math.min(a[1], b[1])] }, /** Where he lies at rest, for whoever points at him: [x, z]. */ get last() { return [him.position.x, him.position.z] },
     /** For a check: how many follow her, how many sit fast, and how near to the middle of her lane the ice comes, in units. */
     tells() { const p = ice.m.geometry.attributes.position; let clear = 1e9; const way = lines(); for (let i = 0; i < ice.m.geometry.drawRange.count; i += 9) for (const l of way) clear = Math.min(clear, nearest(l, p.getX(i + 1), p.getZ(i + 1)).far); const gone = out ? file.filter((q) => along(Math.max(q.s, 0), q.line, q.sums)[0] >= end[0]).length : 0; return { file: file.length - gone, gone, fast: is.stuck.reduce((n, q) => n + q[2], 0), clear: Math.round(clear), laid: laid.n, open: Math.round(2 * wide1(laid.n) / S) } },
     /** How it stands, whatever came before. ways: every way there is, [[from, to]]; way: every stop she has been to, in order, and whence she came; laid: how many plates he has pushed into the last gap; stuck: the freighters that still sit fast, [[at, lane, how many]]; free: those of the stops she has cleared, the same way. */
@@ -242,7 +242,7 @@ export function gate({ shut = false, falls = false, calm = false, phone = false,
   const g = new T.Group(), him = new T.Group(), uSeen = { value: 0.85 }, R = 1700, on = [R, 0, R], WIDE = shut ? 78 : 250, LONG = phone ? 132 : 83, blocks = [], WAIT = 0.9, PUSH = 1.5, FROM = falls ? -330 : 330
   layers(blocks, on, WIDE, 1, () => 1, 0.27, 0); const LAST = blocks.length; blocks.push({ on, r: R, a: 0, low: 100, long: 2 * WIDE - 6, thick: THICK * 1.9, high: 158, tone: 1.9, i: 800 })
   const { wall, lay } = wallOf(blocks, uSeen), { ships, lamps, puts } = haulers(18, LONG, uSeen, phone), GOES = 185, NEXT = FILE + LONG * 0.6, reach = 1450; g.add(wall, ships, lamps, him); blocks.forEach(({ r, a }, n) => { if (n < LAST) lay(n, 0, 1 - smooth(WIDE + 130, WIDE + 330, Math.abs(r * Math.sin(a)))) }) /* its arms end in smaller and smaller pieces */; let t = calm ? 99 : 0, told = calm || !shut
-  return { g, him, frame(dt, clock) {
+  return { g, him, /** Where a name stands under those that are seen there: [x, z]. */ names: { freighters: shut ? [-THICK - 60 - LONG * 0.5 - 1.5 * NEXT, LONG * 0.4] : [-600, 74 + LONG * 0.4], him: [THICK * 0.95 + 200, 80] }, frame(dt, clock) {
     if (!calm) t += dt; const u = clamp((t - WAIT) / PUSH), k = u * u; if (u >= 1 && !told) { told = true; heard() }
     lay(LAST, shut ? FROM * (1 - k) : 0, shut ? 1 : 0, 1.9 - 0.7 * smooth(WAIT + PUSH, WAIT + PUSH + 2, t)); him.visible = shut; him.position.set(THICK * 0.95 + 166 + (falls ? 14 : FROM * (1 - k)), 0, 0); him.rotation.y = Math.PI
     puts(shut ? Array.from({ length: 7 }, (_, j) => { const f = calm ? 0 : (clock / 6.4 + rnd(j, 72)) % 1; return [-THICK - 60 - LONG * 0.5 - j * NEXT + (falls ? FROM * (1 - k) : 0) + (calm ? 0 : 9 * (smooth(0, 0.22, f) - smooth(0.36, 1, f))), 0, 0, 0, 0.25, 1 - smooth(500, 1300, j * NEXT)] })

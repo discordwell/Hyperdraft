@@ -31,6 +31,9 @@
 :root[data-text] .phone .road .stop:not(.last){pointer-events:none}:root[data-text] .phone .road .stop :is(em,span) *{pointer-events:none}:root[data-text] .phone .road .stop>.hit{pointer-events:auto}:root[data-text] .phone .road .stop>.hit{top:17px}
 :root[data-text] .tb.phone .road>.undo{right:calc(284px + 100px*var(--text-more));width:calc(104px + 200px*var(--text-more));height:calc(35px + 20px*var(--text-more));line-height:.96;font-family:"Barlow Condensed";font-weight:600}:root[data-text] .tb.phone .road>.undo span{padding-block:2px}
 
+/* the bar on a phone, too full for his name beside his number: the two lines close up, for the bar is no higher */
+:root[data-text] .phone .tb-top.lean .who{margin-bottom:calc(-27px*var(--text-more))}
+
 /* what can be done at a stop is named in a line of its own, however long */
 :root[data-text] .road .stand .hang header{white-space:normal;text-wrap:balance}
 
