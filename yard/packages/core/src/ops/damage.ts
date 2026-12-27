@@ -152,10 +152,16 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   // A hit re-aimed after the chosen enemy fell (rule 70, where the game re-aims) is the plain text's only at the number
   // it prints for that enemy.
   const reaims = combat.es.game.content.tuning.repeatHitsRetarget === true && op.target.sel === "chosen";
-  const plain = (h: LandedHit) => (reaims && h.target !== combat.ctx.target ? shownHit(tc, op.target, base) : computeHit(base, you, h.on, attack, hitFactors(combat.es.game.content.tuning), table));
+  const aims = selectUnits(combat.es, op.target, combat.ctx), [only] = aims;
+  const plain = (h: LandedHit): number => {
+    if (reaims && h.target !== combat.ctx.target) return shownHit(tc, op.target, base);
+    const hit = computeHit(base, you, h.on, attack, hitFactors(combat.es.game.content.tuning), table);
+    // The plain text has the rule of a foe that is aimed at alone in its number (`shownHit`).
+    return only !== undefined && aims.length === 1 ? hitOn(combat.es, attacker, only, hit, combat.ctx.source) : hit;
+  };
   if (landed.every((h) => h.amount === plain(h))) return null;
   // Hits go round by round over the targets the part started with (rule 68), so a round ends where the order starts again.
-  const order = selectUnits(combat.es, op.target, combat.ctx).map((u) => (u.unit === "enemy" ? u.uid : null));
+  const order = aims.map((u) => (u.unit === "enemy" ? u.uid : null));
   const rounds: number[][] = [];
   let prev = -1;
   for (const h of landed) {

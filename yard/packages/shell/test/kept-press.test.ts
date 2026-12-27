@@ -108,6 +108,8 @@ it("a press on a sign that opens something over any page is the sign's, whatever
   const by = { turnedBy: null }, over = { ...by, comes: action("play:1") };
   cases([
     ["over the picture of the page that goes", { ...by, comes: map() }, "press comes", "| kept"],
+    // Regression (2026-12-27, in a browser): a line of UNDO's list, over the page that turns to show what he points at, did nothing.
+    ["a line of UNDO's list", { ...by, comes: new Thing({ "data-way": "1", "data-control": "" }) }, "drawn press comes", "| kept"],
     ["what plays there waits under the map", { ...by, comes: map(), interceptsInput: () => true }, "press comes", "| kept"],
     ["it was another control's", { ...by, goes: control("end-turn"), comes: map() }, "press comes", "|"],
     ["no such sign", { ...by, comes: action("takeCard:1") }, "press comes", "|"],

@@ -57,6 +57,16 @@ describe("a module's say about a foe", () => {
     }
   });
 
+  // Regression (a player by hand, 27 December 2026): Quick Fix said 3 before the Null Pointer and dealt 6. The foe takes half, his things made it up again, and a hit that came out at the card's own number was said as the foe's half of it.
+  it("says what lands where the foe's rule halves a hit and a module doubles it again", () => {
+    const game = withRisk({ foes: { takes: (_es, _s, _foe, amount) => Math.ceil(amount / 2) }, foeHit: (_es, _s, hit) => hit.amount * 2 });
+    const s = opened(game);
+    while (s.screen.screen === "encounter" && s.screen.enc.enemies.length > 1) s.screen.enc.enemies.pop();
+    const lands = hp(game, s)[0]! - hp(game, strike(game, s, first!))[0]!;
+    expect(lands).toBe(Math.ceil(whole / 2) * 2);
+    expect(fight(game, s).hand.find((c) => c.type === "attack")!.text).toContain(`${lands} damage`);
+  });
+
   it("says what a foe's Bleeding takes, asked once for all its stacks", () => {
     const game = withRisk({ foes: { bleeds: (_es, _s, _foe, n) => (n < 5 ? 0 : n) } });
     for (const [stacks, takes] of [[4, 0], [5, 5]] as const) {

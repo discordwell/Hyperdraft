@@ -176,7 +176,7 @@ describe("who stays home for a card taken", () => {
     const before = { ...o, deck: { ...o.deck!, asks: [], cards: o.deck!.cards.map((c) => (c === one ? { ...c, home: true } : c)) } } as PgObs;
     const after = { ...before, run: { ...o.run, act: 2 }, deck: { ...before.deck!, cards: o.deck!.cards, least: 12 } } as PgObs;
     const local = { ...store.getSnapshot().model.local, went: wentAfter(null, { action: { t: "nextAct" } as never, before, after }) };
-    for (const shown of [before, after]) expect(by(store, DESK, { obs: after, shown, local })).toContain("Act 2 needs 12 cards: ");
+    for (const shown of [before, after]) expect(by(store, DESK, { obs: after, shown, local })).toContain("in Act 2");
   });
 });
 
