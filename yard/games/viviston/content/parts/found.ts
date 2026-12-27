@@ -19,7 +19,7 @@ export type FoundId = Common | Uncommon | Rare | Placed;
  * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
  * (Asked for so, 2026-12-23.) Training Fibre is her own: Swing Gate came for it, and three others with a grip of 1 end as one large number, too (2026-12-24).
  */
-export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong", "hatStand"];
+export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "hatStand"];
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
@@ -49,7 +49,7 @@ const ROWS = {
   cutter: ["tinOpener", "looseOne", "sorryGun"],
   bosun: ["looseOne", "longNose", "sorryGun"],
   // The Court, and two kinds of Melk.
-  monitor: ["burningGlass", "kettleLid", "oneWithButtons"],
+  monitor: ["burningGlass", "kettleLid", "oneWithButtons", "dinnerGong"],
   oyster: ["letterbox", "convoyLine", "captainsChair"],
   hospital: ["bilgePump", "doorstop", "letterbox"],
   blockship: ["doorstop", "convoyLine", "kettleLid"],
@@ -136,8 +136,8 @@ export function mayShow(id: string, at: Extract<StopKind, "port" | "quiet" | "gr
 }
 /**
  * The Court's weapons come off its ships, and those are in the last act: who wanted to build on them had her first hands and what she grew until then (counted, asked for so by the lead,
- * 2026-12-26). So each dock and each wreck field of act 2 has one of them.
+ * 2026-12-26). So each dock and each wreck field of acts 1 and 2 has one of them: with act 2 alone who had only the Court's reached the city with 3.4 of them, and with iron only with 10.
  */
-export const sure = (at: "port" | "graveyard", act: number): string[] => (act === 2 ? MADE.court.filter((id) => mayShow(id, at) && !rests(id as FoundId)) : []);
+export const sure = (at: "port" | "graveyard", act: number): string[] => (act <= 2 ? MADE.court.filter((id) => mayShow(id, at) && !rests(id as FoundId)) : []);
 /** Grown parts that a graveyard of this act may show beside the taken ones that `mayShow` allows it. */
 export const lies = (act: number): string[] => Object.entries<Place>(PLACED).filter(([, at]) => at.graveyard !== undefined && act >= at.graveyard).map(([id]) => id);

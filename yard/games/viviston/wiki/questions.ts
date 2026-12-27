@@ -278,7 +278,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "pile-kept-blow", q: `Does the ship that ${pileUp} stopped strike twice as hard next turn?`, a: "No. The blow it had for this turn is gone, and next turn it does what it would have done anyway.", also: ["is the blow only put off", "when does the stopped ship strike again"] },
   ],
   "c:convoyLine": [
-    { id: "convoy-at-once", q: `Do ships get caught at once when ${convoy} takes hold?`, a: "Yes, each one on which your hands have as much grip as it takes to catch the held ship. A ship that is caught like this doesn't strike this turn.", also: [`when does ${convoy} start to work`, "does the pull change this turn", "can I catch a big ship with one hand"] },
+    { id: "convoy-at-once", q: `Do ships get caught at once when ${convoy} takes hold?`, a: "Yes. The one it holds takes half its grip then, and each other one is caught if your hands have that much on it. A ship that is caught like this doesn't strike this turn.", also: [`when does ${convoy} start to work`, "does the pull change this turn", "can I catch a big ship with one hand"] },
     { id: "convoy-small-breaks", q: `What happens when the ship that ${convoy} holds breaks?`, a: "Every other ship takes its own grip again at once. One on which your hands have less is loose, and strikes.", also: ["should I keep the small ship alive", `what if ${convoy} lets go`, "my ships came loose"] },
     { id: "convoy-uncatchable", q: `Can I catch a ${slick} with ${convoy}?`, a: `No. A ship that nothing catches stays so. If ${convoy} holds such a ship itself, it does nothing.`, also: [`does ${convoy} work on ${capstan}`, `what if ${convoy} holds a ${slick}`] },
   ],
