@@ -10,6 +10,9 @@ import { asCard, asMeant, useRoom } from './touch';
 
 export const COSTS = ['0–1', '2', '3', '4', '5', '6+'] as const;
 const COINS = ['1', '2', '3', '4', '5', '6'];
+/** The coin over a column says what its cards cost. One that costs nothing (or X) stands with those for 1, and then it says both. */
+const coinOf = (k: number, names: readonly string[], cards: Record<string, PackCard>) =>
+  k === 0 && names.some((n) => !cards[n]?.value) ? { children: '0–1', 'data-both': '' } : { children: `${COINS[k]}${k === 5 ? '+' : ''}` };
 export const costColumn = (card: PackCard | undefined): number => Math.max(0, Math.min(5, (card?.value ?? 0) - 1));
 
 const order = (c: PackCard | undefined): number => {
@@ -37,7 +40,7 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
     <div className="dr-stacks" style={{ '--cw': `${width}px`, '--step': `${step}px` } as CSSProperties}>
       {columns.map((column, k) => (
         <div key={COSTS[k]} className="dr-stack" data-empty={column.length ? undefined : ''}>
-          <b className="dr-cost-of" data-say={costSays(k, column.length)}><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{column.length || ''}</b>
+          <b className="dr-cost-of" data-say={costSays(k, column.length)}><i className="dr-coin" {...coinOf(k, column, cards)} />{column.length || ''}</b>
           <div className="dr-stack-cards">
             {column.map((n, i) => (
               <div key={n} {...asCard(n)} className="dr-card" data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined}
@@ -64,8 +67,8 @@ export function Curve({ names, cards }: { names: readonly string[]; cards: Recor
   return (
     <div className="dr-curve">
       {COSTS.map((cost, k) => {
-        const n = names.filter((name) => costColumn(cards[name]) === k).length;
-        return <b key={cost} className="dr-cost-of" data-empty={n ? undefined : ''} data-say={costSays(k, n)}><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{n || ''}</b>;
+        const here = names.filter((name) => costColumn(cards[name]) === k), n = here.length;
+        return <b key={cost} className="dr-cost-of" data-empty={n ? undefined : ''} data-say={costSays(k, n)}><i className="dr-coin" {...coinOf(k, here, cards)} />{n || ''}</b>;
       })}
     </div>
   );
@@ -139,7 +142,7 @@ export function Slices({ names, cards, fresh = [], ghost, across }: { names: str
     <div ref={own} className="dr-slices" data-across={across ? '' : undefined} data-down={down ? '' : undefined} style={{ '--sw': `${w}px`, '--sh': `${h}px`, '--step': `${step}px`, '--rows': rows } as CSSProperties}>
       {room.w > 0 && columns.map((column, k) => (
         <div key={k} className="dr-cost" data-empty={column.length ? undefined : ''}>
-          <b className="dr-coin" data-say={costSays(k, column.length)}>{COINS[k]}{k === 5 ? '+' : ''}</b>
+          <b className="dr-coin" data-say={costSays(k, column.length)} {...coinOf(k, column, cards)} />
           <div>
             {column.map((n) => (
               <Slice key={n} name={n} card={cards[n]} fresh={fresh.includes(n)} ghost={n === ghost} />
