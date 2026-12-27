@@ -9,6 +9,7 @@
 import { book } from "../../../content/game.ts";
 import type { Observation } from "../../../rules/observe.ts";
 import { ROOM_SEEN, type RoomId } from "../../../story/comic/saga.ts";
+import { isUpright } from "../chapter/figures.ts";
 import { gainOf, happenedIn } from "./events.ts";
 import type { Foe, Fought, Log, Turn, Who } from "./log.ts";
 import { type Note, boxesOn, cutsIn, foughtIn, restsIn } from "./log.ts";
@@ -198,7 +199,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
     });
     for (const [i, b] of blocks.entries()) { const f = fights.find((q) => q.day === b.day), j = f === undefined ? undefined : helped.get(f); if (j !== undefined) blocks[i] = { ...b, of: helpsIn(b.of, j) }; }
     const new_ = others.filter((j) => !here.has(j.who)), guests = new_.map((j) => j.who), known = people.filter((j) => here.has(j.who) || j.who === who?.joined.who).at(-1)?.who;
-    return told("stroll", Math.min(fights[0]!.day, ...blocks.map((b) => b.day)), [...inOrder(blocks).flatMap((b) => b.of), { s: "sum", /* the cabin has room for three */ way: guests.length > 3 ? 1 : way, ...(guests.length > 3 || (seed % 4 === 0 && way === 0) ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), ...(guests.length === 0 ? (known === undefined ? {} : { seen: known }) : { guests, by: new_.map((j) => j.from) }) }]);
+    return told("stroll", Math.min(fights[0]!.day, ...blocks.map((b) => b.day)), [...inOrder(blocks).flatMap((b) => b.of), { s: "sum", /* the cabin has room for three */ way: guests.length > 3 ? 1 : way, ...(guests.length > 3 || (seed % 4 === 0 && way === 0 && [...guests, ...(known === undefined ? [] : [known])].every((g) => isUpright(g.slice(2)))) ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), ...(guests.length === 0 ? (known === undefined ? {} : { seen: known }) : { guests, by: new_.map((j) => j.from) }) }]);
   }
 
   // The fight that the act is about, from its first picture to its last.
@@ -230,7 +231,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const rest = restsIn(l.steps).find((r) => r.day > main.day); if (rest !== undefined && how >= THREAD) blocks.push({ day: rest.day, of: [{ s: "rests", day: rest.day, days: rest.days }] });
   // Whoever else came aboard is seen once at least, at a door of the long passage; at a lost run's end they are all in the pods.
   if (!over && blocks.reduce((n, b) => n + b.of.length, 0) < 11) blocks.push(...between(l, joined, roomFor(l, seed + 3)));
-  const told_ = blocks.flatMap((b) => b.of), left = over ? [] : people.filter((j) => !told_.some((x) => (x.s === "joins" || x.s === "cell" || x.s === "earns" || x.s === "event") && x.who === j.who)); if (left.length > 0) blocks.push({ day: end.day + 1, of: [{ s: "sum", way: 1, ...(left.length > 3 || seed % 3 === 0 ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), guests: left.map((j) => j.who), by: left.map((j) => j.from), stays: true }] });
+  const told_ = blocks.flatMap((b) => b.of), left = over ? [] : people.filter((j) => !told_.some((x) => (x.s === "joins" || x.s === "cell" || x.s === "earns" || x.s === "event") && x.who === j.who)); if (left.length > 0) blocks.push({ day: end.day + 1, of: [{ s: "sum", way: 1, ...(left.length > 3 || (seed % 3 === 0 && left.every((j) => isUpright(j.who.slice(2)))) ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), guests: left.map((j) => j.who), by: left.map((j) => j.from), stays: true }] });
   const all = inOrder(blocks); return told(over ? "lost" : mine !== null ? "keep" : how >= THREAD ? "thread" : "fair", all[0]!.day, all.flatMap((b) => b.of));
 }
 /** From here on (`roughOf`) a blow or a close call is told beside a fight that was worse: 10 blood of a full 70 that it cost, or 40 that never came. */
