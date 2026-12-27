@@ -11,6 +11,7 @@ import { act3FightId } from "../../content/act3/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { OWN_STATUSES } from "../../content/statuses.ts";
 import { cardData } from "../../mechanics/course/data.ts";
+import { signSaid } from "../../mechanics/course/foes/said.ts";
 import { KEEP, keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
@@ -386,6 +387,23 @@ it("who wakes for a bone has his next blow over his hollow, as he then strikes, 
     }
   }
   expect(drawn.size).toBeGreaterThan(4);
+});
+
+// Regression (a player by hand, 2026-12-27): of a Hound she had thrown a bone the block said "bites at block 2 for 17", as if at
+// her, and it hit the front foe for 51.
+it("a blow of one she has thrown a bone is said to be the front foe's, for what it then takes from him", () => {
+  let said = 0;
+  for (const c of CASES.filter((x) => x.tier !== "boss")) {
+    const f = foeFight([{ key: "wolf", full: 9000 }], [{ kind: "bone", tier: 2 }], { hard: true, sleeps: true, room: c.id }), s = told(c.id, f.s, observe(game, f.s), f.payload).end;
+    if (!waits(s)) continue;
+    const x = told(`${c.id}, the turn after`, s, observe(game, s), ""), hits = [...x.work, ...x.then].flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
+    for (const sign of x.turn.after.signs.filter((y) => y.turned === true)) {
+      said++;
+      expect([sign.takes, hits], x.where).toEqual([0, [sign.n]]);
+      expect(signSaid(sign, { foe: () => "It", thing: () => "it" }), x.where).toBe(`It hits the front foe for ${sign.n}, not you.`);
+    }
+  }
+  expect(said).toBeGreaterThan(0);
 });
 
 it("whoever flees as the boss falls is said to, with no number, and one who falls beside him is not", () => {
