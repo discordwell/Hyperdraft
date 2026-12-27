@@ -75,7 +75,7 @@ export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedba
 export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift. The bed is still warm.`, rests: { lie: "Get up late" } as Readonly<Record<string, string>> } as const;
 
 /** The map: its name, which way it runs, and the title of the page between two acts. */
-export const WAY = { name: "The calendar", runs: "across", seam: "The night bus" } as const;
+export const WAY = { name: "The calendar", runs: "across", seam: "The night bus", home: "The night bus home" } as const;
 /** What the bus means at a stop. */
 export const BUS = `${PARTNER} from next door drives it. It is parked outside this fight, and she fights it beside you.`;
 /** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
@@ -89,22 +89,32 @@ const POSTS = [
   "Three things about leaves that nobody told my team.", "If you're not raking at six, who is?", "Ask me about my edges.",
 ] as const;
 /** Whoever sat at the top of an act has a post of their own. */
-const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I now report to a man in a hammock.", "I'm stepping back to spend more time with somebody else's hedge."] as const;
+const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I'm in lawns now. I don't own a single one.", "I'm stepping back to spend more time with somebody else's lawn."] as const;
 /** Which line is said: each act has its own of them, so that none comes twice in a run, and begins at another in every run. */
 export type Turn = { readonly act: number; /** Which fight won in this act it is, from 0. */ readonly nth: number; /** A number of this run's. */ readonly run: number };
 const lineOf = (lines: readonly string[], { act, nth, run }: Turn): string => ((own) => own[(run + nth) % own.length]!)(lines.filter((_, i) => i % 4 === act - 1));
 /** `top`: whoever sat at the top of the act was beaten. */
 export const postOf = (at: Turn, top: boolean): string => (top ? TOPS[at.act - 1] : undefined) ?? lineOf(POSTS, at);
-/** What whoever sat at the top says after a won fight, where that is an owner, who does not come along. */
-export const OWNER_STAYS = "Go without me. I own the building.";
+/** What whoever sat at the top says after a won fight, where that is an owner, who does not come along: each has a reason of their own. */
+const STAYS: Readonly<Record<string, string>> = {
+  rival: "Go without me. It's my turn on the mower.",
+  founder: "Go without me. I'm about to start something. I'm always about to.",
+  carwash: "Go without me. Tomorrow I open the fourteenth.",
+  angel: "Go without me. I'll have a small percentage of how it was.",
+  passive: "I'd come along. But then I'd be doing something.",
+  philanthropist: "Go without me. I'm giving a dinner for those who can't come.",
+};
+export const ownerStays = (who: string): string => STAYS[who] ?? "Go without me. I own the building.";
 /** What the first of them says who would come along. */
 const ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back.",
   "I can sit. I took a course in it.", "Do I need shoes for this? I have four pairs with me.", "I'll be quiet. I'm very good at being quiet. Ask anybody.", "My mother says that I should get out more.", "I've put you down as a reference. Is that okay?", "Is it far? I could run there first.",
   "I don't sleep on buses. I don't sleep.", "What's the goal? No. Don't tell me.", "I could hold the sign. I've watched how you do it.", "Nobody expects me until Monday. It's always Monday.", "I brought my own chair. Then I saw that you have chairs.", "I'll take the middle. I work well in the middle."] as const;
 export const asksAlong = (at: Turn): string => lineOf(ALONG, at);
-/** What she says as he gets on for the first time, unless he has found something for his feet. */
-export const FIRST_RIDE = `${PARTNER}, who drives: "You're in slippers."`;
+/** What she says as he gets on for the first time: he left the house in slippers, or has found something since. */
+export const FIRST_RIDE = { slippers: `${PARTNER}, who drives: "You're in slippers."`, shoes: `${PARTNER}, who drives: "Nice shoes. Whose?"` } as const;
+/** The last ride, home: she is not at the wheel. One of those who signed is, and has waited for it. */
+export const HOME_RIDE = ", who drives: \"I asked for nights. Can I do tomorrow too?\"";
 /** What she says on the later rides, by the act that is over: there is always one more, and she has noticed. */
 export const RIDES: Readonly<Record<number, string>> = { 2: `${PARTNER}, who drives: "That one had a mentor too?"`, 3: `${PARTNER}, who drives: "Good. After this there is only the ocean."` };
 /** What whoever owned the act says as he leaves it, act by act: there is always one more. */
@@ -117,8 +127,8 @@ export const ENDINGS = {
   won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.` },
   lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
 } as const;
-/** What a won run came to: how many signed, and in how many days of fights. */
-export const wonBy = (signed: number, days: number): string => `You have won. ${signed} of them signed, in ${days} days.`;
+/** What a won run came to: how many signed. The days of the fights stay in the fights, for the story takes one week. */
+export const wonBy = (signed: number): string => `You have won. ${signed} of them signed.`;
 /** How far a lost run came: which city, and how many had signed. */
 export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */

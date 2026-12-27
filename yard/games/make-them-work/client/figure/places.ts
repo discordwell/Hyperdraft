@@ -12,6 +12,8 @@ export const PLACE = { w: 375, h: 203 } as const;
 export type PlaceName = "street" | "shop" | "office" | "apartment" | "terrace" | "roof" | "closet";
 /** `mown`: how many have signed here, for the lawns. `tight`: the page has nothing free at its two sides. */
 export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean; /** What a clock says here. */ readonly hour?: string; /** Which building it is, by its name in fight/people.ts. */ readonly building?: string; /** Nothing of the city's stands about on its street. */ readonly clear?: true };
+/** From this day on his sign says MAKE THEM WORK (drawn/hero.js). */
+const SIGN_TURNS = 0.24;
 /** Where a building's own thing stands (rooms.ts): its middle, and what is left out for it from where on. */
 const OWN = { x: 350, y: 158, from: 262 } as const;
 /** He, for a picture he is in. */
@@ -214,6 +216,8 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   // They stand on the grass, behind whoever sits in the row.
   const y = 100;
   for (const x of [118, 206]) (p.box(x, y, 16, 30, G.wood, G.line), p.box(x, y + 26, 16, 5, G.wood, G.line), p.rect(x + 1, y + 32, 2, 13, G.wood), p.rect(x + 13, y + 32, 2, 13, G.wood));
+  // Lunch with Dad: his chair is kept for him, and he has not come.
+  if (at.building === "lunch") (p.box(207, y + 6, 14, 9, G.snow, G.line), p.text("DAD", 209, y + 8, G.dark));
   p.box(140, y + 14, 60, 4, G.white, G.line);
   p.poly([[140, y + 19], [200, y + 19], [196, y + 35], [144, y + 35]], G.white);
   p.rect(168, y + 35, 3, 11, G.wood);
@@ -358,10 +362,39 @@ function crown(p: Pen, x: number, y: number): void {
   for (const [a, b, r] of lumps) p.disc(x + a - 2, y + b - 2, r - 3, G.grass2);
   for (let i = 0; i < 46; i++) ((a, b) => a * a + b * b < 1 && p.rect(x + a * 30, y + 2 + b * 22, 3, 1, i % 3 ? G.long : G.grass))(lot(i, x) * 2 - 1, lot(i, x + 1) * 2 - 1);
 }
-/** Something to lie on, in each city's own way, with the town outside. Tess's note is on the pillow: the bed was still warm. */
-function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
+/** Her cap and a note: she had the bed before him, and it is still warm. A white note alone was a square that nobody saw (letter 714, 2026-12-27). */
+function hers(p: Pen, x: number, y: number): void {
+  p.box(x + 16, y - 6, 10, 7, G.white, G.line);
+  p.rect(x + 18, y - 4, 6, 1, G.dark);
+  p.rect(x + 18, y - 2, 4, 1, G.dark);
+  p.poly([[x - 1, y + 1], [x - 1, y - 5], [x + 2, y - 9], [x + 12, y - 9], [x + 15, y - 5], [x + 15, y + 1]], G.line);
+  p.poly([[x, y], [x, y - 5], [x + 3, y - 8], [x + 11, y - 8], [x + 14, y - 5], [x + 14, y]], HERS.cloth);
+  p.rect(x, y - 3, 14, 2, HERS.band);
+  p.rect(x + 5, y - 7, 4, 4, HERS.badge);
+  p.box(x - 5, y, 13, 2, HERS.peak, G.line);
+}
+const HERS = { cloth: "#35527c", band: "#22344f", badge: "#e3bd55", peak: "#1f2430" } as const;
+/** Today's sign, put down: its front until he has turned it round (drawn/hero.js turns it over at the same day). */
+function signDown(p: Pen, x: number, y: number, far: number): void {
+  const turned = far >= SIGN_TURNS, [board, light, ink] = turned ? ["#e9dfc6", "#f7f0dc", "#2f2a38"] : ["#c2412f", "#d75c46", "#f6ecd6"], rows = turned ? ["MAKE THEM", "WORK"] : ["EVERYTHING", "MUST GO"];
+  p.box(x + 23, y - 62, 3, 62, G.wood2, G.line);
+  p.box(x, y - 84, 49, 25, board, G.line);
+  p.rect(x, y - 84, 49, 1, light);
+  rows.forEach((s, i) => p.text(s, x + (50 - wide(s)) / 2, y - 79 + i * 9, ink));
+}
+/** Five in the morning: he is up, in the bed of whichever city it was, with a smoothie, and downloads the app; and whoever beat him is glad for him, outside the window. */
+type GivesIn = { readonly beaten: string };
+/** Something to lie on, in each city's own way, with the town outside. */
+function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, gives?: GivesIn): void {
   const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
   const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
+  const up = (x: number): void => {
+    p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, zoom: 1.35, pose: "phone", t: 1 + (t % 3), sign: false, slippers: him.slippers }), x, 222);
+    p.box(x + 11, 163, 9, 13, "#8fb552", G.line);
+    p.rect(x + 12, 164, 2, 11, "#a9cb70");
+    p.box(x + 10, 160, 11, 3, "#cfe0d8", G.line);
+    p.line(x + 16, 159, x + 19, 152, G.line);
+  };
   if (at.act === 1) {
     street(p, { ...at, clear: true });
     // A hammock in a yard where nobody minds. What the town has on its lawn stands beside the trees, not behind one.
@@ -372,7 +405,7 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
     lies(194, 160);
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
-    p.box(134, 128, 9, 9, G.white, G.line);
+    hers(p, 128, 137);
     return stands();
   }
   const good = at.act === 4;
@@ -381,7 +414,16 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
   p.rect(ALL.x0, 172, W, 4, G.wall2);
   p.rect(ALL.x0, 176, W, 300, good ? G.white2 : G.floor);
   for (let y = 185; y < 400; y += 9) p.rect(ALL.x0, y, W, 1, good ? G.walk2 : G.floor2);
-  pane(p, good ? 20 : 150, good ? 4 : 20, good ? 335 : 140, good ? 112 : 76, view(at, good ? 104 : 88));
+  pane(p, good ? 20 : 150, good ? 4 : 20, good ? 335 : 140, good ? 112 : 76, (p) => {
+    view(at, good ? 104 : 88)(p);
+    if (gives === undefined) return;
+    // He stands where the windows are cleaned from: it is five, and there is always something one can do.
+    const x = good ? 296 : 188, y = good ? 98 : 78;
+    for (const side of [-34, 34]) p.rect(x + side, -300, 1, 300 + y, G.line);
+    p.put(person(gives.beaten, { grey: 1, pose: "signed", t, zoom: 0.8 }), x, y + 26);
+    p.box(x - 40, y - 6, 80, 3, G.steel, G.line);
+    p.box(x - 40, y + 6, 80, 40, G.near, G.line);
+  });
   const [a, b] = good ? [20, 355] : [150, 290];
   for (const [x, s] of [[a - 16, 1], [b - 2, -1]] as const) for (let i = 0; i < 18; i++) p.rect(x + i, good ? 0 : 14, 1, good ? 128 : 96, [G.white2, G.white2, G.white, G.stone2][(i * s + 40) % 4]!);
   // The bed: narrow in a motel, and in the last city so wide that two would never meet in it.
@@ -397,11 +439,14 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
   p.poly([[x + 6, high], [x + 9, high - 11], [x + 50, high - 11], [x + 54, high]], G.line);
   p.poly([[x + 8, high], [x + 11, high - 9], [x + 48, high - 9], [x + 51, high]], G.white);
   lies(x + 92, high + 7);
-  p.box(x + 12, high - 20, 9, 9, G.white, G.line);
-  p.rect(x + 14, high - 17, 5, 1, G.dark);
-  p.rect(x + 14, high - 15, 4, 1, G.dark);
+  if (gives === undefined) hers(p, x + 16, high - 10);
   p.box(x + w + 8, high + 4, 26, 40, G.wood, G.line);
   p.box(x + w + 11, high - 8, 20, 11, G.dark, G.line);
+  if (gives !== undefined) {
+    p.text("5:00", x + w + 14, high - 5, G.lit);
+    signDown(p, 100, 212, him.far);
+    return up(good ? 222 : 240);
+  }
   ((hour) => p.text(hour, x + w + 21 - Math.ceil(wide(hour) / 2), high - 5, G.lit))(at.hour ?? "");
   // In a motel the city's true thing has come in with him; where the beds are good, nobody would let it.
   if (at.act === 2) THING[at.city]?.(p, x + w + 56, 190);
@@ -434,6 +479,10 @@ export function paintPlace(canvas: HTMLCanvasElement, w: number, h: number, name
 }
 export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, lies: boolean): void {
   if (stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him, lies);
+}
+/** `beaten`: who has beaten him. */
+export function paintGivesIn(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, beaten: string): void {
+  if (stale(canvas, w, h, at, him, beaten, Math.floor(t * 6))) bed(sheet(canvas, w, h, PLACE), at, t, him, false, { beaten });
 }
 export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
   if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);

@@ -25,6 +25,8 @@ export const MOMENTS = {
   board: { asks: "You remind me of me.", says: ["Oh no. Sorry. I mean. In which way?", "Oh no. In which way?", "In which way?", "No.", "You remind me of me."] },
   money: { asks: "I'd like to put some money into you.", says: ["Into me? Where would it, no. Sorry. No.", "Into me? No. Sorry.", "Into me? No.", "No.", "Give it to them."] },
   known: { asks: "Do you know who I am?", says: ["Sorry, no. Should I? Is it on the door?", "No. Is it on the door?", "It's on the door.", "You're next.", "You're next."] },
+  // What he says as he gives in answers this: "Fine. I'll download the app." (letter 714, 2026-12-27).
+  app: { asks: "There's an app for that. It gets you up at five.", says: ["Oh. No, thanks. I have a bed.", "No, thanks. I have a bed.", "I have a bed.", "I have a bed."] },
 } as const satisfies Readonly<Record<string, Moment>>;
 export type MomentId = keyof typeof MOMENTS;
 
@@ -38,5 +40,5 @@ export function saidAt(id: MomentId, far: number): { readonly asks: string | nul
 /** What whoever sits at the end of each act says to him. */
 const BOSSES: readonly MomentId[] = ["job", "board", "money", "known"];
 /** How his fights begin, in turn, so that none is heard twice before all were; his routine they only ask about when there is something to see. */
-const BEGINS: readonly MomentId[] = ["in", "do", "start", "up", "plan", "five"], LATER: readonly MomentId[] = [...BEGINS, "routine"];
+const BEGINS: readonly MomentId[] = ["in", "app", "do", "start", "up", "plan", "five"], LATER: readonly MomentId[] = [...BEGINS, "routine"];
 export const beginsWith = (nth: number, act: number, last: boolean): MomentId => (last ? BOSSES[act - 1]! : ((of) => of[nth % of.length]!)(act > 2 ? LATER : BEGINS));

@@ -17,7 +17,7 @@ export const KITCHEN = { w: 375, h: 203 } as const;
 /** Where he stands to read it, where the door is, and how fast he goes, in dots a second. */
 const WAY = { from: 92, to: 306, floor: 192, pace: 26 } as const;
 /** So long it hangs there, for whoever reads it, in seconds. */
-const HANGS = 4.5;
+const HANGS = 2.6;
 /** What is written on it, a row each; a thing to do has a box before it, and the last goes over two rows. */
 const LINES = ["THE LAWN", "THE GUTTERS", "THE GARAGE", "THE DRAWER", "  NOBODY OPENS"] as const;
 
@@ -105,16 +105,16 @@ export function paintKitchen(canvas: HTMLCanvasElement, t: number, w: number, h:
 }
 
 export const WINDOW = { w: 132, h: 140 } as const;
-/** When the arm goes back in, how long the curtain takes, and when a bird comes, in seconds. */
-const HOLDS = 5, DRAWS = 0.9, BIRD = 7;
+/** So long whoever holds it out is awake, how fast the curtain is drawn once a line is taken, and when a bird comes, in seconds. */
+const AWAKE = 2.6, DRAWS = 0.35, BIRD = 7;
 /** Hair, where the light falls on it, and its shade. */
 const HAIR = [["#55504f", "#6d6765", "#443f40"], ["#a39f98", "#bdb9b1", "#86827c"], ["#6f6460", "#8a7d78", "#5a504d"], ["#c9c5bc", "#dedbd3", "#a9a59d"]] as const, SKIN = ["#b7a294", "#8d786c", "#a58e80", "#c6b3a6"] as const, SLEEVE = [["#aeb4bd", "#8b929e"], ["#9d9aa8", "#c2c0c9"], ["#8f9a97", "#b4bdba"]] as const;
 
-const SLEEPERS = ["kinder", "father", "efficiency", "retired", "night", "mail", "triathlon", "growth"] as const, asleep = new Map<number, Picture>();
-/** A head with its eyes shut, drawn once for each of them. */
-function sleeper(nth: number): Picture {
-  const n = nth % SLEEPERS.length, had = asleep.get(n) ?? portrait(SLEEPERS[n]!, { zoom: 1.5, w: 56, h: 58, mood: "asleep", grey: 1, tag: false });
-  asleep.set(n, had);
+const SLEEPERS = ["kinder", "father", "efficiency", "retired", "night", "mail", "triathlon", "growth"] as const, heads = new Map<string, Picture>();
+/** A head, drawn once for each of them awake and asleep. */
+function sleeper(nth: number, mood: "calm" | "asleep"): Picture {
+  const n = nth % SLEEPERS.length, had = heads.get(`${n} ${mood}`) ?? portrait(SLEEPERS[n]!, { zoom: 1.5, w: 56, h: 58, mood, grey: 1, tag: false });
+  heads.set(`${n} ${mood}`, had);
   return had;
 }
 /** What stands on the sill, its foot at x, y: something else at every window. */
@@ -131,20 +131,20 @@ const ON_SILL: readonly ((p: Pen, x: number, y: number, t: number) => void)[] = 
   // A dumbbell.
   (p, x, y) => (p.box(x - 11, y - 9, 5, 9, "#4d5260", LINE), p.box(x + 4, y - 9, 5, 9, "#4d5260", LINE), p.rect(x - 6, y - 6, 10, 3, LINE)),
 ];
-/** `nth` says who it is: one fight's window is not the last one's. `floor`: how high up, so that a town's houses are not a tower's. */
-export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: number, nth: number, tall: boolean): void {
+/** `nth` says who it is: one fight's window is not the last one's. `tall`: a tower, and not a town's house. `taken`: so many seconds ago a line of the list was taken; before that it is held out, for it was read as the beaten boss asleep over a list that hung there by itself (letter 714, 2026-12-27). */
+export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: number, nth: number, tall: boolean, taken: number | null): void {
   const p = sheet(canvas, w, h, WINDOW), [hair, light, dark] = HAIR[nth % 4]!, skin = SKIN[Math.floor(lot(nth, 5) * 4)]!, [cloth, stripe] = SLEEVE[nth % 3]!;
-  const shut = Math.max(0, Math.min(1, (t - HOLDS - 0.6) / DRAWS)), out = t < HOLDS, sways = Math.floor(t * 1.5) % 2;
+  const shut = taken === null ? 0 : Math.min(1, taken / DRAWS), out = taken === null, sways = Math.floor(t * 1.5) % 2;
   // The wall: boards in a small town, bricks in a city.
   p.rect(-200, -200, 600, 600, tall ? "#7d7a7c" : "#98a0a6");
   if (tall) for (let y = -200; y < 400; y += 6) (p.rect(-200, y, 600, 1, "#6a686b"), Array.from({ length: 50 }, (_, i) => p.rect(-200 + i * 12 + ((y / 6) % 2 ? 6 : 0), y, 1, 6, "#6a686b")));
   else for (let y = -200; y < 400; y += 7) p.rect(-200, y, 600, 1, "#7f878e");
-  // The room behind it is still dark; somebody has come to the window in their blanket, with their eyes shut.
+  // The room behind it is still dark; somebody has come to the window in their blanket, and is asleep again before the list is read.
   const [x, y] = [18, 14];
   p.box(x - 5, y - 5, 96, 84, "#d5d3cb", LINE);
   p.box(x, y, 86, 74, "#4d5260", LINE);
   p.rect(x, y, 86, 20, "#454a57");
-  p.put(sleeper(nth), x + 39, y + 71 + (Math.floor(t * 0.7) % 2));
+  p.put(sleeper(nth, t < AWAKE ? "calm" : "asleep"), x + 39, y + 71 + (Math.floor(t * 0.7) % 2));
   p.poly([[x + 7, y + 74], [x + 10, y + 62], [x + 23, y + 53], [x + 33, y + 57], [x + 45, y + 57], [x + 55, y + 53], [x + 68, y + 62], [x + 71, y + 74]], LINE);
   p.poly([[x + 8, y + 74], [x + 11, y + 63], [x + 23, y + 54], [x + 33, y + 58], [x + 45, y + 58], [x + 55, y + 54], [x + 67, y + 63], [x + 70, y + 74]], "#7e8696");
   p.line(x + 34, y + 59, x + 30, y + 73, "#6c7484");
@@ -160,7 +160,8 @@ export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: 
   const [lx, ly] = out ? [x + 58, y + 92 + sways] : [x + 58, y + 80];
   p.box(lx, ly, 24, 32, LIST.paper, LINE);
   for (let i = 0; i < 6; i++) p.rect(lx + 4, ly + 6 + i * 4, i === 0 ? 14 : 8 + Math.floor(lot(nth, i) * 9), 1, LIST.blue);
-  if (!out) return bird(p, t - BIRD, x + 8, y + 78);
+  bird(p, t - BIRD, x + 8, y + 78);
+  if (!out) return;
   const arm = [[x + 40, y + 68], [x + 52, y + 64], [x + 70, y + 84 + sways], [x + 62, y + 90 + sways]] as const;
   p.poly([[arm[0][0] - 1, arm[0][1] - 1], [arm[1][0], arm[1][1] - 2], [arm[2][0] + 2, arm[2][1]], [arm[3][0], arm[3][1] + 2]], LINE);
   p.poly(arm, cloth);
