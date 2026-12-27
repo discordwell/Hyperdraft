@@ -82,6 +82,10 @@ The pool is as large as its jobs.
   when it comes back. Anybody can pay it off; whoever invests in it makes it a weapon, one part at a time.
 - **A people is known by how it fights** (BRIEF 5.208): one way for each, felt in the hand. A puzzle one solves once is a fight on the way, never the last boss.
 
+- **Made to be played many times** (BRIEF 5.220): the profile remembers events, people and scenes; what was never seen comes first, then what was seen longest ago (HOLD FAST has it: ten runs in a row
+  without one event twice in a row; the kit takes it over from there). Each event takes up something this run already had and leaves something for a later one.
+- **One bar in a last battle:** every way to win moves it, and no rule caps a great turn.
+
 ## 3. Balance
 
 **Two pages hold it: [BALANCE.md](BALANCE.md).** The first is for whoever designs: eleven things to have in mind and the numbers to begin with. The second is for
@@ -138,6 +142,9 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   Where the way depends on what the stops give, one button lays it beside every stop at once, for whoever plans.
 - **A hand is the player's to order:** a card dragged along the row stays where it is put, through draws and turns. What lets one keep a card has a
   place beside the hand; the card is dragged there at any moment of the turn, and END TURN asks nothing more.
+- **What is dragged falls into large fields, never into small circles** (BRIEF 5.218): each field one meaning, its word and its number seen before letting go; the
+  thing itself is the target, and beside everything one simply lets go. Several acts on one thing come out beside it when one is over it. A drop that fails is first
+  looked for in the rules, then in the spot.
 - **A finished game can be drawn anew in another hand** (BRIEF 5.215): each finished picture goes in as the first reference, a picture of the wanted
   hand as the last, and the order says that only the way it is drawn changes. Everything stays where it was, so nothing is laid out again; HOLD FAST took
   160 orders and three hours. He decided it on one page with old and new under a line he could drag.

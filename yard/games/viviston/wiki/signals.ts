@@ -37,15 +37,16 @@ export function outcomesOf(id: string): readonly Outcome[] {
   const tale = taleOf(id);
   return (signals[id]?.choices ?? []).map((c) => {
     const uses = [...c.price, ...c.gain], promised = c.gain.flatMap((u) => (u.v === "promise" ? [String(u["id"])] : []));
-    const homeward = has(uses, "home") ? Object.keys(signals).filter((s) => signals[s]?.orHome === true && !promised.includes(s)) : [];
+    // Six could write: they stand under the event that they belong to, and any other choice that lets a part go says so in a line.
+    const six = has(uses, "home") ? Object.keys(signals).filter((s) => signals[s]?.orHome === true && !promised.includes(s)) : [], own = six.filter((s) => signals[s]?.after === id);
     // The good end of a risk stands before the bad one.
     const pages = [...c.gain.flatMap((u) => (u.v === "leads" ? (u["to"] as readonly string[]).map((signal): Follow => ({ signal, ifFirst: false, at: { of: null } })) : [])), ...c.price.flatMap((u): Follow[] => (u.v === "risk" ? [{ signal: String(u["to"]), ifFirst: false, at: { of: Number(u["of"]) } }] : []))];
-    const later = [...promised.map((signal) => ({ signal, ifFirst: false, there: COMES_BACK.there(signal) })), ...homeward.map((signal) => ({ signal, ifFirst: true, there: COMES_BACK.there(signal) }))], follows: readonly Follow[] = [...pages, ...later];
+    const later = [...promised.map((signal) => ({ signal, ifFirst: false, there: COMES_BACK.there(signal) })), ...own.map((signal) => ({ signal, ifFirst: true, there: COMES_BACK.there(signal) }))], follows: readonly Follow[] = [...pages, ...later];
     return {
       id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), follows,
       dear: c.price.flatMap(moreOf),
       more: [
-        ...c.gain.flatMap(moreOf),
+        ...c.gain.flatMap(moreOf), ...(six.length === 0 ? [] : [own.length > 0 ? SAY.oneWrites(six.length) : SAY.writes(six.length, signalName(signals[six[0] as string]?.after as string))]),
         ...(later.length === 0 || !inLast(id) ? [] : [c.gain.every((u) => u.v === "promise") ? SAY.shut(LAST) : SAY.nothing(LAST)]),
       ],
     };

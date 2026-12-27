@@ -35,3 +35,12 @@ test("a part that has done what it does once says so, and one that asks somethin
   const gland = board({ hand: ["thickSkin", "palm"], foes, things: [{ kind: "crate", n: 7, in: "a1", rib: 1 }] });
   expect([no(gland, "a0", "r1"), no(gland, "a0", "r2")]).toEqual(["Something stands in front of this bay already.", "No blow comes to this bay."]);
 });
+
+// What somebody asks for is seen before it happens, where one would do it (asked for so, 2026-12-27).
+test("where somebody aboard is in the way of it, the hand is told who and until when", () => {
+  const no = (s: State, who: string, to: string): string | undefined => rules.refuses(s as unknown as Fight, who, to)?.text, foes = [{ kind: "picket", hull: 60, pull: 5 }, { kind: "picket", hull: 60, pull: 99 }];
+  expect(no(board({ hand: ["palm"], foes, crates: 1, people: ["breshka"] }), "a0", "c0")).toBe("Breshka lets your hands take nothing but ships on the first turn.");
+  const caught = press(board({ hand: ["palm:9"], foes, people: ["moira"] }), "grab:a0:f1"), at = caught as unknown as Fight;
+  expect(no(caught, "f1", "f2")).toBe("Moira Finch is still inside it. It can't be thrown before the next turn is over.");
+  expect(rules.signs(at, at.foes[0]!, null).icons.map((q) => q.icon)).toContain("noThrow");
+});

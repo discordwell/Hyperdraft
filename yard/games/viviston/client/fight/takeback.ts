@@ -26,8 +26,11 @@ function made(rules: Rules, see: Fight, since: Since<Fight>, hand: string): Back
     const blow = /^x(.+)\.\d+$/.exec(id); if (blow !== null) return foeOf(see, blow[1])?.acts.length === foeOf(r.state, blow[1])?.acts.length;
     return (thingOf(r.state, id) ?? foeOf(r.state, id) ?? handOf(r.state, id)) === undefined || (thingOf(see, id) ?? foeOf(see, id) ?? handOf(see, id)) !== undefined;
   };
-  const moves = taken(r.state, r.keys.flatMap((key) => moveOf(key) ?? []), hand).moves.flatMap((m): Move[] => {
+  // What it has stowed stays where it is: pulled on to the next thing, the hand brought the wreck out of her again, and it drifted off without a word (three of three readers, 2026-12-27). Pressed, the stow itself goes back.
+  const moves = r.did.startsWith("stow:") ? [] : taken(r.state, r.keys.flatMap((key) => moveOf(key) ?? []), hand).moves.flatMap((m): Move[] => {
     const to = m.to === null ? null : here(m.to), /* where several hold it, it is this hand that throws it */ key = m.verb === "throw" || m.verb === "stow" ? `${m.key}:${hand}` : m.key;
+    // It holds something else now: what it would bring in, set down or throw is that, and not what it had before (found 2026-12-27).
+    if (own.on !== null && ["stow", "put", "throw"].includes(m.verb) && ![own.on, ...(own.also ?? [])].some((q) => q === here(m.who))) return [];
     if (to === null || key === r.did || !seen(to) || (key !== m.key && !rules.can(r.state, key))) return [];
     return [{ key: `${TAKE_BACK}${hand}:${key}`, verb: m.verb === "grab" || m.verb === "move" ? (own.on === null ? "grab" : "move") : m.verb, who: here(m.who) ?? m.who, to }];
   });

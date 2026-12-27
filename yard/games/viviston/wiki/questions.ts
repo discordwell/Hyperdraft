@@ -41,7 +41,7 @@ const [great, suture, sling, ram, stopper, parting] = [nameOf("greatArm"), nameO
 const [engine, perch, feeder, command, plate, rebuttal] = [nameOf("goodBoots"), nameOf("hatStand"), nameOf("mother"), nameOf("oneWithButtons"), nameOf("frontDoor"), nameOf("sundayBest")];
 const [triple, flaying, rod, hook, clot, cradle, joint, thin, gullet] = [nameOf("politeCough"), nameOf("goodSilver"), nameOf("bigLoudOne"), nameOf("coatHooks"), nameOf("cork"), nameOf("lap"), nameOf("davit"), nameOf("softSpot"), nameOf("gullet")];
 const [cramp, phantom, shears, submission, override] = [nameOf("lastGasp"), nameOf("phantomLimb"), nameOf("tinOpener"), nameOf("hush"), nameOf("captainsChair")];
-const [ahead, falseRib, pileUp, convoy, glass, hostage, pouch, norm, dark] = [nameOf("deadAhead"), nameOf("falseRib"), nameOf("pileUp"), nameOf("convoyLine"), nameOf("burningGlass"), nameOf("dogLead"), nameOf("pouch"), nameOf("norm"), PARTS["burningGlass"]!.own!.name];
+const [ahead, falseRib, pileUp, convoy, radio, hostage, pouch, norm, dark] = [nameOf("deadAhead"), nameOf("falseRib"), nameOf("pileUp"), nameOf("convoyLine"), nameOf("burningGlass"), nameOf("dogLead"), nameOf("pouch"), nameOf("norm"), PARTS["burningGlass"]!.own!.name];
 const [snatcher, lurker, boarder, fuse, slick, raider, eclipse, catcher] = [nameOf("bailiff"), nameOf("tagalong"), nameOf("limpet"), nameOf("fireship"), nameOf("greaser"), nameOf("picket"), nameOf("monitor"), nameOf("bumboat")];
 const looter = nameOf("lighter");
 const [harrow, capstan, glasshouse, precedent, eider] = [amid("usualChannels"), amid("capstan"), amid("glasshouse"), nameOf("ifEveryoneDidThat"), nameOf("leastSaid")];
@@ -61,8 +61,8 @@ const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe
 export const LAST: readonly string[] = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === NUMBERS.acts).map((g) => g.foes[0] as string);
 /** The ships whose own blows are blunt, by the act they are met in. The last ship's way of striking is a surprise, and is not told here (asked for so, 2026-12-24). */
 export const BLUNT: readonly (readonly string[])[] = ACT_NAMES.map((_, i) => Object.keys(KINDS).filter((id) => KINDS[id]!.blunt === true && !LAST.includes(id) && !besideLast(id) && actsOf(id).includes(i + 1)));
-/** The lights that one relay mirror lights. */
-export const MIRROR: number = SALVAGE.beacon.does[0].n;
+/** The lights that one rack of rifles lights. */
+export const RIFLES: number = SALVAGE.beacon.does[0].n;
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- hands ----------------------------------------------------------------------------------------------------------
@@ -202,7 +202,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "vise-no-hand", q: "Does a hand have to hold the container beside the ship?", a: `No. One that stands there by itself, where a ${keeper} left it, makes ${vise} squeeze harder too. One that drifts doesn't.`, also: [`do containers with no hand on them count for ${vise}`, `does ${keeper} work with ${vise}`] },
   ],
   "c:keelhaul": [
-    { id: "keelhaul-way", q: `How do I get the longest way out of ${keelhaul}?`, a: "Set the ship down at one end of your bays and drag it to the other. Setting it down is free and squeezes nothing; the way to the other end goes past four bays.", also: [`why did ${keelhaul} do nothing`, `how do I use ${keelhaul}`, "where do I put the ship first", `how many bays does ${keelhaul} squeeze`] },
+    { id: "keelhaul-way", q: `How do I get the longest way out of ${keelhaul}?`, a: "Set the ship down at one end of your bays and drag it to the other. Setting it down is free and squeezes nothing; the way to the other end goes past four bays. You can also draw it from the sky along your bays in one go: it is set down at the first bay it passes, and dragged on to the one where you let go.", also: [`why did ${keelhaul} do nothing`, `how do I use ${keelhaul}`, "where do I put the ship first", `how many bays does ${keelhaul} squeeze`] },
     { id: "keelhaul-loose", q: "Why did the ship come loose after I dragged it?", a: `Every hand on it loses grip at each bay, and at the end what was left was too little to catch it. On the way it can't come loose, so it still went past every bay. A shorter way leaves your hands more grip.`, also: [`why did my ship come loose with ${keelhaul}`, `does the ship come loose on the way with ${keelhaul}`, "my hands slipped after I dragged the ship"] },
     { id: "keelhaul-guards", q: "Do my containers get out of the way when I drag a ship past them?", a: `No. They stay at their bays, and ${vise} squeezes harder by them on the way. Only the one at the bay where you let go of the ship changes places with it.`, also: [`does ${keelhaul} break my containers`, `can I drag a ship past a container`, `does ${vise} work with ${keelhaul}`] },
   ],
@@ -283,9 +283,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "convoy-uncatchable", q: `Can I catch a ${slick} with ${convoy}?`, a: `No. A ship that nothing catches stays so. If ${convoy} holds such a ship itself, it does nothing.`, also: [`does ${convoy} work on ${capstan}`, `what if ${convoy} holds a ${slick}`] },
   ],
   "c:burningGlass": [
-    { id: "glass-lights-back", q: `Do the lights that ${glass} puts out come back after the fight?`, a: "No. They are out for the rest of the run. In the last battle lights are Swarmers, so they are missing then.", also: [`what does ${glass} cost`, "do the city's lights come back", "is it worth three lights"] },
-    { id: "glass-two", q: `Can two hands with ${glass} both call in one fight?`, a: "Yes, each of them once. The second one finds three lights fewer.", also: [`is ${glass} once a fight for all copies`, `do two copies of ${glass} work`] },
-    { id: "glass-drawn-again", q: `Can ${glass} call again when I draw it a second time in the same fight?`, a: `No. Once a fight goes for the card, however often it is drawn. The same goes for ${dark}.`, also: [`does ${glass} reset`, "does it work again next turn"] },
+    { id: "radio-lights-back", q: `Do the lights that ${radio} puts out come back after the fight?`, a: "No. They are out for the rest of the run. In the last battle lights are Swarmers, so they are missing then.", also: [`what does ${radio} cost`, "do the city's lights come back", "is it worth three lights"] },
+    { id: "radio-two", q: `Can two hands with ${radio} both call in one fight?`, a: "Yes, each of them once. The second one finds three lights fewer.", also: [`is ${radio} once a fight for all copies`, `do two copies of ${radio} work`] },
+    { id: "radio-drawn-again", q: `Can ${radio} call again when I draw it a second time in the same fight?`, a: `No. Once a fight goes for the card, however often it is drawn. The same goes for ${dark}.`, also: [`does ${radio} reset`, "does it work again next turn"] },
   ],
   "c:lap": [
     { id: "cradle-the-but", q: `On a ${cradle}, does a person's "But" happen twice, too?`, a: `No. Only what they do for you happens twice. ${nameOf("sunny")} on a ${cradle} gives ${word(2 * sunny.pay)} containers for a quick fight, and still takes ${word(sunny.take)} for a slow one.`, also: [`does the downside double on a ${cradle}`, `does Sunny take two containers on a ${cradle}`, "is the bad half doubled too"] },
@@ -344,9 +344,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the lights and the days ------------------------------------------------------------------------------------------
   "t:light": [
     { id: "fight-takes-no-day", q: "Does a fight cost a day?", a: `No, however long it lasts. But from its ${nth(LAW.dark)} turn on a light goes out as each turn ends, and ${an(eclipse)} puts one out every ${nth(ship("monitor", "every"))} turn besides, caught or not.`, also: ["why did a light go out in the middle of the fight", "do lights go out while I fight", "does a long fight cost me lights", "do turns cost lights"] },
-    { id: "lights-again", q: "Can a light be lit again once it is out?", a: `Yes. ${nameOf("beacon")} in a wreck field lights ${MIRROR}, and some choices at signals light more. Each container you bring to the city lights ${relights}, and in the last battle they come on by themselves while you keep the ships from putting them out.`, also: ["how do I get lights back", `do the lights the ${eclipse} put out come back`, "can I heal the city"] },
+    { id: "lights-again", q: "Can a light be lit again once it is out?", a: `Yes. ${nameOf("beacon")} in a wreck field lights ${RIFLES}, and some choices at signals light more. Each container you bring to the city lights ${relights}, and in the last battle they come on by themselves while you keep the ships from putting them out.`, also: ["how do I get lights back", `do the lights the ${eclipse} put out come back`, "can I heal the city"] },
     { id: "dark-days", q: "What happens when the last light is out?", a: "You go on, and each day turns one black. With all of them black the city has fallen, and the run is lost.", also: ["zero lights"] },
-    { id: "city-fires", q: "What does the city do in the last battle?", a: `It sends you Swarmers, one for every ${word(EACH)} lights that are lit. ${CITY.ends}`, also: ["damage city guns fire per turn", "how do I win the last fight", "what are swarmers"] },
+    { id: "city-fires", q: "What does the city do in the last battle?", a: `It sends you Swarmers, one for every ${word(EACH)} lights that are lit. ${CITY.strikes} ${CITY.ends}`, also: ["damage city guns fire per turn", "how do I win the last fight", "what are swarmers"] },
     { id: "lights-shrink", q: "Why do lights go out in the last battle?", a: CITY.shades, also: ["my lights go down each turn", "how do I keep the lights on"] },
     { id: "lit-again", q: "My containers light lights when I come to the city. Are they used up?", a: "No. They stay aboard, empty, and stop a blow or fly at a ship as before. What you brought has arrived, however many you throw then.", also: ["containers last stop relight"] },
   ],

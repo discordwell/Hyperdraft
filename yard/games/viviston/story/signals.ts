@@ -15,7 +15,9 @@
 import type { TakenId } from "./names.ts"
 import type { ShipId } from "./ships.ts"
 import { NEW_TALES } from "./signals-2.ts"
+import { MORE_TALES } from "./signals-3.ts"
 import type { PersonId } from "./people.ts"
+import type { AboutKind } from "../rules/about.ts"
 
 export type Use =
   | { readonly v: "containers" | "pay" | "heal" | "hurt" | "bloodMax" | "racks" | "days" | "lights"; readonly n: number }
@@ -23,18 +25,24 @@ export type Use =
   | { readonly v: "parts"; readonly family: "taken" | "grown" | null; readonly rarity: "common" | "uncommon" | "rare" | null; readonly n?: number }
   | { readonly v: "home" | "fuse" | "giveBack" }
   /** Somebody leaves her: whoever came aboard first, or this one. */
-  | { readonly v: "off"; readonly id?: PersonId }
+  | { readonly v: "off"; readonly id?: PersonId | "{who}" }
   | { readonly v: "further"; /** The part she took off a wreck last. */ readonly taken?: true }
   | { readonly v: "person"; /** So many ask, and one may come; one, if nothing is said. */ readonly n?: number }
-  | { readonly v: "away"; readonly days: number; readonly whose: "strongest" | "chosen" }
+  | { readonly v: "away"; readonly days: number; readonly whose: "strongest" | "chosen" | /** The hand it is about. */ "{uid}" }
+  /** The hand it is about leaves her for good. */
+  | { readonly v: "lose"; readonly id: "{part}" | "{best}"; readonly uid: "{uid}" }
+  /** One arm more, for the rest of the run. */
+  | { readonly v: "arm" }
+  /** What comes only as she lands at Viviston, for the last battle. */
+  | { readonly v: "landing"; readonly gives: readonly Use[] }
   /** Beside `away`: what that hand brings when it is back, one of these; or at once so much for its grip. */
   | { readonly v: "brings"; readonly gives: readonly (readonly Use[])[] }
   | { readonly v: "wins"; readonly per: number }
-  | { readonly v: "wreck"; readonly foes: readonly ShipId[] }
+  | { readonly v: "wreck"; readonly foes: readonly (ShipId | "{foe}")[] }
   /** The event goes on at one of these pages (`inside`). A risk comes first, one time in `of`, and then nothing else of the choice comes. */
   | { readonly v: "leads"; readonly to: readonly string[] }
   | { readonly v: "risk"; readonly to: string; readonly of: number }
-  | { readonly v: "gain"; readonly id: PersonId }
+  | { readonly v: "gain"; readonly id: PersonId | "{left}" }
   | { readonly v: "fight"; readonly rank: "fight" | "hard" }
   | { readonly v: "next"; readonly how: "seen" | "tired" | "wounded" | "unseen" | "rested" }
   | { readonly v: "know"; readonly what: "lifeboat" | "ports" | "graveyard" | "weak" }
@@ -49,7 +57,7 @@ export type Use =
 export type Back = { readonly when: "act" | number; readonly at: readonly [Where, ...Where[]]; readonly who: string; readonly line: string }
 type Where = "fight" | "hard" | "port" | "quiet" | "lifeboat" | "graveyard"
 
-export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** It has happened, and nothing here can be passed by. */ readonly must?: true }
+export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** Only where the event is about one, or only where it is not (`about`). */ readonly needs?: AboutKind; readonly lacks?: AboutKind; /** It has happened, and nothing here can be passed by. */ readonly must?: true }
 export type Signal = {
   readonly acts?: readonly number[]
   /** A page of the event of that name: only a choice there leads to it. */
@@ -58,10 +66,16 @@ export type Signal = {
   readonly needs?: "taken" | "person" | PersonId
   /** Not before this day of the run. */
   readonly day?: number
-  /** Or because somebody has gone home, anywhere: the first to go in a run is always Wilf. */
+  /** Only in a run that one of these ends: its painting shows that ship. */
+  readonly last?: readonly string[]
+  /** Or because somebody has gone home, anywhere: the first to go in a run is one of those that have this, and never the one of the run before (asked for so by the owner, 2026-12-27; it was always Wilf). */
   readonly orHome?: true
+  /** What of this very run it is about, settled as she comes to it (rules/about.ts), and said by its name in the first sentence: `{who}`, and `{Who}` where a sentence begins with it. */
+  readonly about?: readonly AboutKind[]
   readonly picture: string
   readonly says: readonly string[]
+  /** What it says to whoever has nothing of the kind yet. */
+  readonly plain?: readonly string[]
   readonly choices: readonly Choice[]
 } & ({ readonly after?: undefined; readonly back?: undefined } | {
   /** Comes only because it was promised there. */
@@ -78,7 +92,7 @@ export const SIGNALS = {
     choices: [
       { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
       { id: "look", label: "Let her look for it and treat you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }] },
-      { id: "wilf", label: "Sell her one of your arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }] },
+      { id: "wilf", label: "Sell her one of your arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }] },
     ],
   },
   usher: {
@@ -94,7 +108,7 @@ export const SIGNALS = {
   knocking: {
     acts: [1],
     picture: "One of your containers, and two marks where somebody is knocking from the inside.",
-    says: ["Somebody is hiding in one of your containers.", "They have eaten what was in it, and are knocking for more."],
+    says: ["Somebody is hiding in one of your containers.", "It was the one with your rations, and they are knocking for more."],
     choices: [
       { id: "open", label: "Open it and write the container off", price: [{ v: "pay", n: 1 }], gain: [{ v: "gain", id: "claire" }, { v: "promise", id: "claireAsked" }] },
       { id: "supper", label: "Feed them your blood through the wall", price: [{ v: "hurt", n: 6 }], gain: [{ v: "promise", id: "supperPaid" }] },
@@ -105,7 +119,7 @@ export const SIGNALS = {
     picture: "A young Melk asleep over a long lance on its mount.",
     says: ["A Melk sentry has fallen asleep at his lance.", "Nobody has come to relieve him for days."],
     choices: [
-      { id: "blanket", label: "Leave him a container of food and blankets", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }] },
+      { id: "blanket", label: "Leave him a container of rations and blankets", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }] },
       { id: "gun", label: "Spend a day unbolting his lance", price: [{ v: "days", n: 1 }], gain: [{ v: "card", id: "nightWatchman" }] },
     ],
   },
@@ -134,7 +148,7 @@ export const SIGNALS = {
     says: ["Your crew is worn out.", "Half of them want to stop, and half want to press on."],
     choices: [
       { id: "talk", label: "Stop for a day and sleep", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }] },
-      { id: "leave", label: "Let some go home; they leave their food", price: [{ v: "home" }], /* whoever goes is the worst of the deck, so it is hardly a price (asked for so, 2026-12-23) */ gain: [{ v: "containers", n: 1 }] },
+      { id: "leave", label: "Let some go home; they pay their passage", price: [{ v: "home" }], /* whoever goes is the worst of the deck, so it is hardly a price (asked for so, 2026-12-23) */ gain: [{ v: "containers", n: 1 }] },
       { id: "on", label: "Press on all night and save two days", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 2 }] },
     ],
   },
@@ -181,7 +195,7 @@ export const SIGNALS = {
   directions: {
     acts: [2],
     picture: "Ten young people, close together, one of them with a map.",
-    says: ["Ten young deserters ask you the way to Viviston.", "In the siege they closed the city's mirrors, and they can open them again."],
+    says: ["Ten young deserters ask you the way to Viviston.", "They guarded it for the siege, and know every guard post."],
     choices: [
       { id: "tow", label: "Cover them with your body to Viviston", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }] },
       { id: "swap", label: "Give them a container for a stolen weapon", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "common" }] },
@@ -220,10 +234,10 @@ export const SIGNALS = {
   eastSide: {
     acts: [3],
     picture: "A tall, very strong woman with gray hair and one machine eye, arms folded. Behind her you are setting a container down.",
-    says: ["Jennifer Holdstal, who defends Viviston, has a captured weapon for you.", "To haul it out she needs the crews of five mirrors."],
+    says: ["Jennifer Holdstal, who defends Viviston, has a captured weapon for you.", "To haul it out she needs the fighters of five districts."],
     choices: [
-      { id: "take", label: "Take it; five mirrors close without their crews", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
-      { id: "send", label: "Let her keep it, and send food", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 6 }] },
+      { id: "take", label: "Take it; five districts lose their fighters", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
+      { id: "send", label: "Let her keep it, and arm six districts", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
 
@@ -247,7 +261,7 @@ export const SIGNALS = {
     says: ["Maud rents out arms, and you paid her for the one you had kept.", "She has seen yours idle, and wants to put them to work."],
     choices: [
       { id: "room", label: "Turn a cubicle into a cabin for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },
-      { id: "city", label: "Pay her way to Viviston's mirror crews", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }] },
+      { id: "city", label: "Pay her way to the resistance in Viviston", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }] },
     ],
   },
   wilfWrites: {
@@ -285,10 +299,10 @@ export const SIGNALS = {
     after: "usherAgain",
     back: { when: "act", at: ["quiet", "lifeboat", "graveyard"], who: "Low Fever", line: "Low Fever, the officer you let stop you." },
     picture: "Low Fever in a small pod, wrapped in a blanket, with steam rising off him.",
-    says: ["Low Fever, the Court officer you let stop you, has deserted.", "He is on his way to Viviston."],
+    says: ["Low Fever, the Court officer you let stop you, has deserted.", "He is on his way to Viviston, where the Court has filled the jails."],
     choices: [
       { id: "door", label: "Turn a cubicle into a cabin for him", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
-      { id: "row", label: "Lend him an arm to open six mirrors", price: [{ v: "away", days: 4, whose: "strongest" }], gain: [{ v: "lights", n: 6 }] },
+      { id: "row", label: "Lend him an arm to break six jails open", price: [{ v: "away", days: 4, whose: "strongest" }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
   supperPaid: {
@@ -325,13 +339,14 @@ export const SIGNALS = {
     after: "school",
     back: { when: "act", at: ["port", "quiet", "graveyard"], who: "The children's teacher", line: "The teacher of the children you waved to." },
     picture: "A gray-haired woman holding up one hand to you, a book beside her.",
-    says: ["The children of the Court you waved to have run away to Viviston, and work its mirrors.", "Their teacher wants to go to them."],
+    says: ["The children of the Court you waved to have run away to Viviston, and work its searchlights.", "Their teacher wants to go to them."],
     choices: [
-      { id: "ashore", label: "Take her there, with food for them", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }] },
+      { id: "ashore", label: "Take her there, with rations for them", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }] },
       { id: "tea", label: "Have her teach you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }] },
     ],
   },
   ...NEW_TALES,
+  ...MORE_TALES,
 } as const satisfies Record<string, Signal>
 /** Those that come back, by the signal they are met with. */
 export type BackId = { [K in keyof typeof SIGNALS]: (typeof SIGNALS)[K] extends { readonly back: Back } ? K : never }[keyof typeof SIGNALS]

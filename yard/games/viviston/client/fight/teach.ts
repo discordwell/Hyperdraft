@@ -107,10 +107,10 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const long = f.turn === 1 ? f.foes.find((x) => x.kind === "everythingInItsPlace") : undefined;
   say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
   const calls = f.turn === 1 ? f.foes.find((x) => x.kind === "appeal") : undefined;
-  say("ship", calls, "Break the three ships it sends, and it breaks with them. Hold it, and they can be caught.");
+  say("ship", calls, "Break the three ships it sends, and it breaks with them. Every hand on Appeal makes their blows smaller.");
   say("talok", f.turn === 1 ? f.foes.find((x) => x.kind === "talok") : undefined, "Break every ship and it's over. He is ready for what you did most last turn: do something else most, and it hurts him twice as much.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
-  say("light", rules.dims(f) ? END : undefined, "Every turn from now on puts out a light of Viviston.");
+  say("light", rules.dims(f) && f.turn >= rules.dark ? END : undefined, "Every turn from now on puts out a light of Viviston.");
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
   const free = f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null);
   // The largest that nobody holds, while a hand is free for it. "Bleeds 6 a turn, less the grip of a hand on it" told nobody to do anything (2026-12-26).
@@ -120,7 +120,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
   // Where a turn begins with full hands nothing said what they are good for (asked for so by the lead, 2026-12-22).
   const flies = f.foes.find((x) => x.tame && rules.caught(f, x) && f.foes.some((y) => y.id !== x.id && rules.reach(f, y) === null && rules.refuses(f, x.id, y.id) === null));
-  say("fling", flies, "Caught, it can be thrown at another ship.");
+  // Two of three gave "it can be thrown" as their reason for trying it at once, and seven of eight tried (2026-12-27): said as it is caught, and with the turn from which on it is so.
+  say("fling", flies === undefined ? f.foes.find((x) => rules.caught(f, x) && f.foes.some((y) => y.id !== x.id && rules.reach(f, y) === null) && rules.can(f, `put:${x.id}:0`)) : undefined, "Caught. From next turn on you can throw it at another ship.");
   // A third hand has come to a ship, and one of those before it could be wanted elsewhere: to relieve it nobody has to take over from it (asked for so by the owner's coordinator, 2026-12-27; the owner had "a lot of trouble getting a hand to take over from another").
   say("frees", f.foes.find((x) => handsOn(f, x.id).length > 2 && handsOn(f, x.id).some((a) => !a.acted && rules.changes(f, a))), "Drag a hand from this ship straight to something else. It can still act.");
   // And what can be done about it, in the same line (asked for so by the lead, 2026-12-22): it waits for a turn on which that is so.

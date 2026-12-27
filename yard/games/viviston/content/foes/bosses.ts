@@ -2,7 +2,7 @@
 
 import { type Act, type C, foe, type FoeHooks, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { names, row } from "./common.ts";
+import { MARKS, names, row, strikes } from "./common.ts";
 
 const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
 
@@ -120,6 +120,7 @@ function fills(c: C, f: SeenFoe, n: { readonly most: number }): void {
   const missing = Math.max(0, n.most - windows(c).length);
   if (f.acts.filter((a) => a.t === "call").length !== missing) c.setActs(f, [...Array.from({ length: missing }, () => round(n)), ...f.acts.filter((a) => a.t !== "call")]);
 }
+const STORMED = strikes("it", "its");
 type Wall = { readonly lit: number; readonly every: number; readonly most: number; readonly shuts: number; readonly turns: number };
 /** So many shutters are open in a turn, more of them the longer it takes. He was at two of them from the first turn to the last, and after the third nothing new happened (2026-12-26). */
 const opens = (n: Wall, turn: number): number => Math.min(n.most, n.lit + Math.floor((turn - 1) / n.every));
@@ -128,13 +129,13 @@ const opens = (n: Wall, turn: number): number => Math.min(n.most, n.lit + Math.f
  * broken. There are more of them the longer it takes, so one sees the end coming: the wall is down by then, or the city is lit, or he is at all of them.
  */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 430, pieces: 4, pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, another shutter comes around.", n: { lit: 2, every: 3, most: 5, shuts: 1, turns: 1, pieces: 4 },
+  act: 3, hull: 1000, storms: "itself", pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, another shutter comes around.", n: { lit: 2, every: 3, most: 5, shuts: 1, turns: 1, ...MARKS },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
-  text: "The open shutters strike: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the strongest hand on it: for a turn it stays there and does nothing. Nothing shoves it.",
+  text: "The open shutters strike: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. What hurts a shutter hurts the Absolute as much. As the turn ends, it shuts in the strongest hand on it: for a turn it stays there and does nothing. Nothing shoves it. " + STORMED,
   hard: {
-    hull: 900, n: { lit: 3, every: 2, shuts: 2, turns: 2 },
+    hull: 1300, n: { lit: 3, every: 1, shuts: 2, turns: 2 },
     // These words (asked for so, 2026-12-24); what it shuts in, that a broken one strikes and that there are always so many, 2026-12-25.
-    text: "The open shutters strike, even if you break them: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
+    text: "The open shutters strike, even if you break them: {lit:word} of them at first, and each turn one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. What hurts a shutter hurts the Absolute as much. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it. " + STORMED,
   },
   // Which of your best hands do you leave on it? Its wall loses one block a turn, whatever is on it (asked for so, 2026-12-25).
   plan: (_f, _turn, _roll, n): readonly Act[] => Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true })),
@@ -166,19 +167,21 @@ export const everythingInItsPlace = foe({
     night: (c, f) => { for (const a of c.s.arms) if (a.stuck === f.id && a.out <= 1) c.stick(a, null); },
   },
 });
+/** The owner's own idea (2026-12-27): "damage that you do to his shutters should be done to him". */
 const HELD = {
+  hurt: (c, _f, _n, x) => { const wall = c.s.foes.find((g) => g.kind === "everythingInItsPlace"); if (wall) c.hurt(wall, x, "shutter"); },
   // Counted before the hands tire, as the Capstan's chain does it.
   after: (c, f) => c.memo(f, "held", kept(c, f) ? Number(f.memo["held"] ?? 0) + 1 : 0),
   pull: (_c, f, n, p) => p * n.times ** Number(f.memo["held"] ?? 0),
 } satisfies FoeHooks<{ hit: number; times: number }>;
 /** One of ninety. */
 export const station = foe({
-  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, shades: (f) => (f.acts.some((a) => a.t === "shot") ? 1 : 0), parts: [], n: { hit: 13.5, times: 1 }, meek: true,
+  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, shades: (f) => (f.acts.some((a) => a.t === "shot") ? 1 : 0), parts: [], n: { hit: 20, times: 1 }, meek: true,
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
   text: "Strikes when it's open. A hand or Swarmers on a shut one hold it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?
   hard: {
-    n: { hit: 14, times: 2 },
+    n: { hit: 28, times: 2 },
     // These words (asked for so, 2026-12-24); that it strikes even if it is broken, 2026-12-25.
     text: "Strikes when it's open, even if you break it. A hand or Swarmers keep a shut one shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
     plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, counts: true, sure: true }],

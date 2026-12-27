@@ -74,7 +74,7 @@ Call the image generation tool exactly once, with exactly these arguments (JSON)
 
 {args}
 
-Do not read skill files, open or view any image, run shell commands, write code that draws, or create, copy or edit any file. The tool saves the image itself. If the call fails, do not retry: reply with the error. After a successful call, reply with only: DONE"""
+The image tool may want a reference to be viewed first: then view the reference files that are listed above, once each, and nothing else. Do not read skill files, run shell commands, write code that draws, or create, copy or edit any file. The tool saves the image itself. If the call fails, do not retry: reply with the error. After a successful call, reply with only: DONE"""
 
 
 class GenError(Exception):

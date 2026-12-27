@@ -27,7 +27,7 @@ export function icon(g: CanvasRenderingContext2D, which: Icon, x: number, y: num
 
 /** The outline of a ship of this kind, as it hangs in the sky, once its picture is there. */
 const outlines = new Map<string, HTMLCanvasElement | null>();
-function outline(kind: string, wide: number, color: string): HTMLCanvasElement | null {
+export function outline(kind: string, wide: number, color: string): HTMLCanvasElement | null {
   const key = `${kind} ${Math.round(wide)} ${color}`, had = outlines.get(key), s = shipOf(kind, 0); if (had !== undefined || s === null) return had ?? null;
   outlines.set(key, null);
   void Promise.all(forPage(s).map(picture)).then((all) => {

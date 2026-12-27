@@ -3,16 +3,24 @@
 import type { Book } from "./book.ts";
 import { journeys, type Way, ways } from "./chart.ts";
 import { pick, rollAt } from "./dice.ts";
+import { type Had, freshest } from "./fresh.ts";
+import type { About } from "./about.ts";
 import type { Back, Coming, Meets, RunState, Stop, Use } from "./types.ts";
 
 /** Which rolls of the seed say where they stand: none is taken from the run's dice, so the chart and the fights roll as they would without them. */
-const ROLLS = { first: 100, act: 20 } as const;
+const ROLLS = { leaver: 90, first: 100, act: 20 } as const;
 
 const backOf = (book: Book, id: string): Back => {
   const back = book.signals[id]?.back;
   if (back === undefined) throw new Error(`"${id}" does not come back`);
   return back;
 };
+
+const LEAVERS = (book: Book): readonly string[] => Object.keys(book.signals).filter((id) => book.signals[id]?.orHome === true);
+/** Who of six will be the first of a new run to go home, and write: one whom no run of this player had, or the one that was the longest ago (the owner, 2026-12-27: it was Wilf every time). Settled on the first day, as the bosses are. */
+export const leaverOf = (book: Book, seed: number, before: Had): string => pick(() => rollAt(seed, ROLLS.leaver), freshest(LEAVERS(book), before.events));
+/** The same in this run; in one that an older build began it is still Wilf, the first of them. */
+export const leaver = (book: Book, s: Pick<RunState, "leaver">): string => s.leaver ?? (LEAVERS(book)[0] as string);
 
 /** No two stand at one stop, and she has been at none of them. */
 const isFree = (s: RunState, x: Stop): boolean => !s.been.includes(x.id) && !s.returns.some((r) => r.stop === x.id);
@@ -22,9 +30,10 @@ function freeFor(s: RunState, { at }: Back): readonly string[] {
   return at.map((kind) => free.filter((x) => x.kind === kind)).find((of) => of.length > 0)?.map((x) => x.id) ?? [];
 }
 
-/** Whoever comes for somebody who is not aboard, does not come. */
+/** Whoever comes for somebody who is not aboard, or because of a hand that she has no more, does not come. */
 export function noLonger(book: Book, s: RunState): void {
-  const wants = ({ id }: { readonly id: string }): boolean => { const who = book.signals[id]?.needs; return who === undefined || book.people[who] === undefined || s.people.some((p) => p.id === who); };
+  const has = (uid: string | number): boolean => s.deck.some((c) => c.uid === uid) || (s.out ?? []).some((o) => o.card.uid === uid);
+  const wants = ({ id, about }: { readonly id: string; readonly about?: About }): boolean => { if (about?.uid !== undefined && !has(about.uid)) return false; const who = book.signals[id]?.needs; return who === undefined || book.people[who] === undefined || s.people.some((p) => p.id === who); };
   if (!s.promises.every(wants)) s.promises = s.promises.filter(wants);
   if (!s.returns.every(wants)) s.returns = s.returns.filter(wants);
 }
@@ -68,16 +77,17 @@ export const canCome = (book: Book, s: RunState, id: string): boolean => landing
 export const isOpen = (s: RunState): boolean => [...s.promises, ...s.returns].some((p) => p.act === s.act);
 
 /** Somebody is to come back: they stand on this chart at once, or wait for the next. */
-export function promised(book: Book, s: RunState, id: string): boolean {
+export function promised(book: Book, s: RunState, id: string, about?: About): boolean {
   const to = landing(book, s, id);
   if (to === null) return false;
-  if (to.stop === null) s.promises.push({ id, act: s.act }); else s.returns.push({ id, act: s.act, stop: to.stop });
+  const of = about === undefined ? {} : { about };
+  if (to.stop === null) s.promises.push({ id, act: s.act, ...of }); else s.returns.push({ id, act: s.act, stop: to.stop, ...of });
   return true;
 }
 
 /** Whom such uses bring back if they are said now, and when; the first who ever goes home writes, whether a choice says so or not. */
 export function comingBy(book: Book, s: RunState, uses: readonly Use[]): readonly Coming[] {
-  const homeward = s.tally.home === 0 && uses.some((u) => u.v === "home") ? Object.keys(book.signals).filter((id) => book.signals[id]?.orHome) : [];
+  const homeward = s.tally.home === 0 && uses.some((u) => u.v === "home") ? [leaver(book, s)] : [];
   const ids = new Set([...uses.filter((u) => u.v === "promise").map((u) => String(u["id"])), ...homeward]);
   return [...ids].flatMap((id) => landing(book, s, id)?.coming ?? []);
 }

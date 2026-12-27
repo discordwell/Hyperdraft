@@ -167,7 +167,7 @@ export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop"
 export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; /** The containers that were thrown at a ship, each as it was before that, and at which: if the last ship breaks in this turn, they come back to her (asked for so, 2026-12-24). */ flew?: readonly { readonly was: Thing; readonly at: string; /** The hands that threw it. */ readonly by: readonly string[] }[]; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull, but not on Hard (`hullHere`). `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
-export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** What it did when it was met last, how much harder its first blow in each turn is than it was, and what it has on its hull besides (`comesIn`). */ readonly turns?: number; readonly harder?: number; readonly armour?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string };
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** What it did when it was met last, how much harder its first blow in each turn is than it was, and what it has on its hull besides (`comesIn`). */ readonly turns?: number; readonly harder?: number; readonly armour?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string; };
 
 export type State = {
   readonly group: string;
@@ -191,7 +191,7 @@ export type State = {
   /** Quarters of the city still lit; less than 0: so many are black. */
   lights: number;
   /** The battle over the city, in the last fight and in no other (rules/siege.ts; asked for so by the owner, 2026-12-26). `aim`: where her Swarmers are sent, a ship, `w0` to `w4` or `her`. */
-  battle?: { readonly aim: string };
+  battle?: { readonly aim: string; /** The highest mark at which the city has struck, from those before her first turn on (rules/siege.ts, STORMS). A battle that an older build saved has none, and what was lit then strikes no more. */ readonly stormed?: number };
   /** Quarters this fight has put out. */
   dark: number;
   /** Hands more, or fewer, at the next draw, and by whom. */
@@ -311,10 +311,10 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   throws?(c: C, a: Hand, n: N, id: string): boolean;
   /** The hand whose act it is to throw the hand `b`, which nobody holds; undefined: it cannot be thrown so. */
   tosses?(c: C, a: Hand, n: N, b: Hand): Hand | undefined;
-  /** How many times its own number a thing hurts when it is thrown: asked of every hand on it, whichever of them throws. All of these first, and then what `adds` answers, once: so it is the same whichever hand came first (asked for so, 2026-12-24). */
-  multiplies?(c: C, a: Hand, n: N, id: string): number;
+  /** How many times its own number a thing hurts when it is thrown: asked of every hand on it, whichever of them throws, and of whoever is aboard (`a` null) for any throw. All of these first, and then what `adds` answers, once: so it is the same whichever hand came first (asked for so, 2026-12-24). */
+  multiplies?(c: C, a: W, n: N, id: string): number;
   /** So much more it hurts than that. */
-  adds?(c: C, a: Hand, n: N, id: string): number;
+  adds?(c: C, a: W, n: N, id: string): number;
   /** The same two, for a throw this hand has no part in. */
   multipliesOther?(c: C, a: Hand, n: N, id: string): number;
   addsOther?(c: C, a: Hand, n: N, id: string): number;
@@ -331,6 +331,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   comesBack?(c: C, a: Hand, n: N, id: string, left: number): "hand" | "whole" | "there" | undefined;
   /** Asked of every hand of hers when a ship is thrown: true, and no hand on that ship lets go of it. It flies out and comes back with all of them on it. */
   keepsHold?(c: C, a: Hand, n: N, id: string): boolean;
+  /** For a person, asked of the first hand on a ship that is thrown: true, and the ship loses nothing by it. */
+  spares?(c: C, a: Hand, n: N, id: string): boolean;
   /** A foe it holds stands in front of this rib though it is not caught. */
   stands?(c: C, a: Hand, n: N, id: string, rib: number): boolean;
   /** The ship it holds is dragged along her as it is put from one bay before another: at every bay on the way all hands on it squeeze, and then lose so much grip. null: it is just put there. Of several hands that would, the first one does. */
@@ -618,7 +620,7 @@ export type Rule<N> = {
   readonly text: string;
   readonly on: Hooks<N, null, null>;
   /** What they ask for it: words and hooks, told right after `on`, once however many hands hold them, and not at all while a hand that `excuses` them holds them. */
-  readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null> };
+  readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null>; /** What a hand is told that may not do something because of it, where its own words are not enough. */ readonly no?: string };
 };
 export const rule = <N extends Record<string, number>>(r: Rule<N>): Rule<any> => r;
 
@@ -637,7 +639,7 @@ export type FoeOf<N> = {
   /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
   readonly asks?: { readonly icon: "catch" | "thick"; readonly n: number };
   /** What is otherwise about it on Hard, where the end of a run asks more of whoever knows the game (`onHard`; asked for so, 2026-12-24). What is left out is as on Regular; `plan`, `does` and `on` stand whole in the place of its own. A ship that comes back is without all of it (`kindIn`). */
-  readonly hard?: { readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
+  readonly hard?: { readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number; readonly aims?: true } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
@@ -662,6 +664,10 @@ export type FoeOf<N> = {
   readonly tells?: true;
   /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
   readonly rooted?: boolean;
+  /** What the city strikes (rules/siege.ts): this ship, or the ships that it has let out. */
+  readonly storms?: "itself" | "its ships";
+  /** Nothing draws its blows to another bay than the one it strikes at (Talok on Hard, 2026-12-27). */
+  readonly aims?: true;
   /** Nobody gets hold of it: what hands have of it is this other ship, by its kind. Where we know the ship at the way out to be thin, it is there (asked for so, 2026-12-24). */
   readonly handsOn?: string;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
@@ -778,6 +784,8 @@ export interface C {
   still(f: SeenFoe, turns: number): void;
   /** It stays caught though nobody holds it, through this end of turn and `turns - 1` more. */
   keep(f: SeenFoe, turns: number): void;
+  /** It is caught from now to the end of this turn, also where the turn is ending already: what strikes though it is caught strikes all the same. */
+  catches(f: SeenFoe): void;
   /** It is loose: whoever holds it lets go. */
   loose(f: SeenFoe): void;
   setActs(f: SeenFoe, acts: readonly Act[]): void;

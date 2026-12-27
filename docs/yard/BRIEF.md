@@ -6622,3 +6622,36 @@ the private copy of his words and in no file of this repository.)
 - Of two captions, "A Fuse was going to take 17 blood off us. The Great Arm broke it first. That turn cost us nothing.": "Good but "That turn cost us nothing" sounds like slop. It also reads like a log; it's supposed to be a comic and narrative. "We were one step away from death, but our Great Arm grabbed the enemy Fuse and..."".
 - So a page that tells a run is one text that runs over its pictures: what was at stake in words, then "but", then an "and…" that the next picture finishes. No day stamps, no word of a rule or a ledger (turn, damage, cost us), a number only where the number is the drama ("one drop"). Every ship, hand and person is met as somebody one knows.
 - On hearing that the big fight was to have plain lines only, with the jokes before and after it (2026-12-27): "it's a game; I'd like to see the mix of tension and jokes but since it's fictional you can be funny all the time". So there is no place where a joke is forbidden, the worst moment included: the danger is real, is said, and is funny. The page still says once how close it was ("one drop of blood").
+
+### 5.218 One place, one meaning: how things are dragged (2026-12-27)
+
+- Of HOLD FAST, where everything is dragged: "we need to rethink the interface; I like the drag-and-drop system but there are too many things you can do that all have their own circles nearby. hold a hand! take over from a hand! And I still seem to be able to stow wrecks like maybe a quarter of the time at best. Maybe some hotkeys + if you hover over something? Maybe simplify the possible interactions? IDK with the hatbox one I like the idea of some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!"
+- Of the first answer (no circles; while something is up, the screen is a few large fields, and each says what it does): "okay good."
+- After playing with it: "so I do still need to be able to drop items! make it so if you're trying to put it in the ship & there aren't any wounds to throw at that it'll put it in, but not take up everything".
+- "in general if there are multiple interactibles super close together there should be like, IDK, a pop-out radial showing the options so you can further pick which one precisely you want to do!" And how it is to be: "pop out like I hover over another hand and then 3 little areas appear, one to take it over one to grab onto the main ship one to hold it".
+- For all games in which something is dragged:
+  - While a thing is up, the places that take it are large, touch each other, and each has one meaning; its word stands in it, and what will happen (with the number) stands there before he lets go. No small round targets side by side.
+  - The thing itself is the target (the ship stows, the foe is held), and beside everything lies plain letting go. No act may eat the empty room.
+  - Where several acts lie on one spot, they come out beside it as soon as he is over that thing, as a few areas to slide onto; letting go on the thing itself does the commonest one. With one act nothing comes out.
+  - A drop that does not work is first looked for in the rules. Stowing failed three times of four because a rule forbade it, without a word, and not because the spot was small.
+
+### 5.219 Sound has a mute button (2026-12-27)
+
+- "if you're adding sound, it needs to have a mute button". On every page of every game, the title, the story and the last page too, a speaker stands in the corner before the menu; one press and nothing is heard, S does the same.
+
+### 5.220 A game that is played many times (2026-12-27)
+
+After he had won HOLD FAST. What each of these means for every game stands below it.
+
+- "We need some more variety in events. [...] it's not bad. We just need more. I just don't want to get it every time." And: "There are still repetitions. [...] If I'm going to play this a lot, the events and your essentially crew that joins will need variety. They're good scenes but we need more."
+  - The profile remembers which events, people and scenes a player has had. A new run brings first what was never seen, then what was seen longest ago. Nothing that is "always the first" may be the same in every run.
+- "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together. I kind of tried to do this with Harrow. I don't know. Maybe it doesn't quite work out."
+  - A piece is connected when it takes up something this run already had (who is there, whom one has beaten, what one chose), says so in its first sentence, and leaves something that a later piece takes up.
+- Of a last battle: "a slog"; "if you had a position where you could get all 40 lights on, you were basically about to win. and no we are just starting phase 2 of fucking 5"; "damage that you do to his shutters should be done to him".
+  - Two ways to win move one and the same bar. What hits a part of the boss hits the boss. No rule limits what one great turn may do: a combination that somebody has built up has to pay. The way to win that a player is on is said, with how far it is.
+- "Something that has your ship in HP": a blow as large as all one's health, which can be answered, is remembered. "I don't want you to over-index on that."
+- "This actually feels like a pretty good example of kind of the game design school that I told you, where everything feels broken. Like you, the player, are absolutely ripping the game to shreds even if it really isn't." Single cards that stop a whole attack are part of it and are not made weaker because they are strong.
+- "The idea behind the lights is that they essentially represent the strength of the human resistance, like when you land you're basically delivering them a bunch of weapons and being like, 'All right go throw off your oppressors now, we'll prevent you from being orbital bombarded.'" Of a part that did not belong to that: it "feels like a Victorian holdover". A number of the game stands for one thing in its world, and everything that touches the number belongs to that thing.
+- "I have no idea who the fuck the Sixtieth is supposed to be. Most of the others at least kinda make sense." Whoever comes aboard is understood at the first look: what they are, and what they are there for. A name is a name.
+- "I do like the variety on the pictures [...] but some of those illustrations are just kind of janky still." Many hands, and every picture is looked at in the size it is shown: hands, eyes, things that hang in the air.
+- "If you want variety in final bosses, you could have a whole Bitaxi giant habitat mothership."

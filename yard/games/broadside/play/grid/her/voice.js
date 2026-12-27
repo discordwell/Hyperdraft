@@ -56,9 +56,11 @@ const C = globalThis.AudioContext ?? globalThis.webkitAudioContext
 export function ready() { if (A || !C) return; build(new C(), { steel: globalThis.host?.steel /* the shell this page stands in has it lying there: ../../../client/page.ts */ }); document.addEventListener('visibilitychange', wake) }
 /** How loud she is, and how loud the bed: 0 to 1 each, as a slider goes */
 export function loud(she, room) { set = [she, room].map((v) => clamp(v) ** 2); if (A) for (const [i, g] of sets.entries()) g.gain.setTargetAtTime(set[i], now(), 0.03) }
+/** Switched on again she swells, so that nothing jumps at whoever pressed; at the first press of all she is there at once. */
+let cut = false
 export function hear(yes) {
-  on = !!yes && !!C; if (on) ready(); if (!A) return
-  master.gain.setTargetAtTime(on ? LOUD : 0, now(), 0.03); wake()
+  const back = cut; cut = !yes; on = !!yes && !!C; if (on) ready(); if (!A) return
+  master.gain.setTargetAtTime(on ? LOUD : 0, now(), on && back ? 0.2 : 0.03); wake()
 }
 /** A page nobody looks at is silent, and one that is switched off costs nothing */
 const wake = () => { if (on && !document.hidden) void A.resume?.(); else if (document.hidden) void A.suspend?.(); else setTimeout(() => { if (!on) void A.suspend?.() }, 200) }

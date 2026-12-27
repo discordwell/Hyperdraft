@@ -665,6 +665,8 @@ export type Views<G extends GameShape> = {
   readonly sound?: View<G>;
   /** S is a key of the game's own, and does not switch the sound (app/sound.ts). */
   readonly keepsS?: true;
+  /** It is heard without the shell's player (`GameClient.audio`): its own page makes its sound, by the same setting. */
+  readonly sounds?: true;
   /**
    * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
    * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (`wide`, ui/Drawer.tsx `drawerWidth`).

@@ -12,12 +12,15 @@ export const bandOf = (lights: number): Band => (lights > 20 ? "bright" : lights
 
 export const ARRIVED = {
   asks: "What did you bring us?",
-  brings: { lot: "Dinner, for everybody.", little: "There was more when we left.", none: "Just us." },
+  // What the lights are, and what she brings for them, is the owner's (2026-12-27): they are "the strength of the human resistance", she delivers "a bunch of weapons", "all right, go throw off your oppressors now, we'll prevent you from being orbital bombarded".
+city: { lit: "The siege has ordered Viviston dark. Every light is a district that still fights. With all forty lit, the city is free.", none: "The siege has ordered Viviston dark. A light is a district that still fights. Forty of them would free the city. We saw none." },
+  brings: { lot: "Guns. One for everybody.", little: "Guns. There were more when we left.", none: "Just us." },
+  bargain: "You throw them out. We'll keep the bombs off you.",
   lunch: "That'll do. Have you eaten?",
   rage: "That's Jennifer. Give her a minute.",
   stands: {
-    bright: "More than half the city's lit. Try and stop them from coming out.", lit: "That's enough to start with. We'll get the rest back ourselves.", few: "A few quarters still have light. They're the stubborn ones.",
-    level: "Hardly a light on, and hardly a Melk in the streets. So it's between you and them.", dark: "There are Melk in the harbor. They'll jump on you, so keep a hand free.", black: "They've got the streets. We've got the keys.",
+    bright: "More than half the city's ours. Now they all want to come up and help you.", lit: "That's enough to start with. We'll get the rest back ourselves.", few: "A few districts still have light. They're the stubborn ones.",
+    level: "Hardly a light on, and hardly a Melk in the streets. So it's between you and them.", dark: "There are Melk in the harbor. They'll jump on you, so keep a hand free.", black: "They've got the streets. We've got the keys.", armed: "They've got the streets. We've got the keys, and now we've got guns.",
   },
   // That the empty containers stay aboard is the owner's (2026-12-26): "Jennifer says to keep the empty containers".
   keep: {

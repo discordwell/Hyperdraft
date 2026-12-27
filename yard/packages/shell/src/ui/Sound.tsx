@@ -45,14 +45,14 @@ export function Speaker(props: { readonly size: number; readonly stroke?: number
 
 /**
  * The switch itself. `children`: the game's own speaker (`HEARD`) in the plain one's place. `row`: it stands in a row of
- * buttons, a title's, and looks as they do. None in a game that is not heard; `own`: it makes its sound itself, by the same setting.
+ * buttons, a title's, and looks as they do. None in a game that is not heard (`Views.sounds`: one that makes its sound itself is).
  */
-export function SoundButton({ children, className, style, row = false, own = false, ...says }: OwnButton & { readonly row?: boolean; readonly own?: boolean; readonly [says: `data-${string}`]: string }) {
+export function SoundButton({ children, className, style, row = false, ...says }: OwnButton & { readonly row?: boolean; readonly [says: `data-${string}`]: string }) {
   const store = useStore(), { sound } = useSnap().shell.settings;
   const phone = useForm() === "phone", finger = useInputKind() === "touch", key = store.game.views.keepsS !== true;
   const by = finger ? "Tap it" : key ? `Press ${SOUND_KEY}` : "Press it";
   const tip = useTip({ title: `Sound is ${sound ? "on" : "off"}`, line: `${by} to turn it ${sound ? "off" : "on"}.` });
-  if (!own && !playable(store.game.audio)) return null;
+  if (store.game.views.sounds !== true && !playable(store.game.audio)) return null;
   return (
     <button
       type="button"

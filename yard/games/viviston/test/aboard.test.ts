@@ -21,7 +21,7 @@ const stopOf = (kind: string): { s: RunState; id: string } => {
   return { s: { ...s, been: s.chart.stops.filter((x) => x.id !== stop.id && x.kind !== "boss").map((x) => x.id) }, id: stop.id };
 };
 /** One that needs somebody aboard is met only with somebody aboard. */
-const signal = (id: string): RunState => { const s = begin(5); return { ...s, containers: 5, people: book.signals[id]?.needs === "person" ? [{ id: strangers(book, s)[0] as string, counts: {} }] : s.people, place: { at: "signal", id }, shown: { ...s.shown, signals: [id] } }; };
+const signal = (id: string, about?: "left"): RunState => { const s = begin(5); return { ...s, containers: 5, people: book.signals[id]?.needs === "person" ? [{ id: strangers(book, s)[0] as string, counts: {} }] : s.people, place: { at: "signal", id, ...(about === undefined ? {} : { about: { left: strangers(book, s)[1] as string } }) }, shown: { ...s.shown, signals: [id] } }; };
 const lifeboat = stopOf("lifeboat"), told = { ...lifeboat.s, told: { ...lifeboat.s.told, lifeboats: { [lifeboat.id]: layLifeboat(book, structuredClone(lifeboat.s)) } } };
 const port = (() => { const { s, id } = stopOf("port"); return { ...press(s, `go:${id}`), containers: 9 }; })();
 const passage = port.place.at === "port" ? port.place.deals.findIndex((d) => d.goods.kind === "person") : -1;
@@ -33,7 +33,7 @@ const WAYS: readonly { readonly way: string; readonly s: RunState; readonly key:
   { way: "the ship at the way out of an act", s: fightOf("boss"), key: "f:slip", from: "boss", n: 1 },
   { way: "a lifeboat", s: lifeboat.s, key: `go:${lifeboat.id}`, from: "lifeboat", n: book.numbers.lifeboat },
   { way: "a lifeboat she was told of", s: told, key: `go:${lifeboat.id}`, from: "lifeboat", n: 3 },
-  ...Object.entries(book.signals).flatMap(([id, x]) => x.choices.filter((c) => c.gain.some((u) => u.v === "person" || u.v === "gain")).map((c) => ({ way: `the signal ${id}, ${c.id}`, s: signal(id), key: `choose:${c.id}`, from: "signal" as const, n: c.gain.find((u) => u.v === "person")?.["n"] as number ?? 1 }))),
+  ...Object.entries(book.signals).flatMap(([id, x]) => x.choices.filter((c) => c.gain.some((u) => u.v === "person" || u.v === "gain")).map((c) => ({ way: `the signal ${id}, ${c.id}`, s: signal(id, c.needs === "left" ? "left" : undefined), key: `choose:${c.id}`, from: "signal" as const, n: c.gain.find((u) => u.v === "person")?.["n"] as number ?? 1 }))),
 ];
 
 test.each(WAYS)("$way: they ask, a yes takes that one, and a no leaves the run as it was", ({ s, key, from, n }) => {

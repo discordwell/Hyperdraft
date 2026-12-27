@@ -5,7 +5,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { book } from "../content/index.ts";
+import { settled } from "../rules/about.ts";
 import { journeys, stopOf, ways } from "../rules/chart.ts";
+import { loose } from "../rules/dice.ts";
 import type { Page } from "../rules/observe.ts";
 import { broughtUp } from "../rules/older.ts";
 import type { RunEvent, RunState } from "../rules/types.ts";
@@ -23,7 +25,7 @@ function opens(seed: number, act: number, ids: readonly string[] = []): RunState
   while (s.act < act) s = press({ ...s, asks: [], place: { at: "seam" }, promises: s.act === act - 1 ? ids.map((id) => ({ id, act: s.act })) : [] }, "on");
   return { ...s, lights: 20 };
 }
-const meets = (s: RunState, id: string): RunState => ({ ...s, place: { at: "signal", id }, shown: { ...s.shown, signals: [...s.shown.signals, id] } });
+const meets = (s: RunState, id: string): RunState => ({ ...s, place: { at: "signal", id, about: settled(book, s, id, loose(1)) ?? {} }, shown: { ...s.shown, signals: [...s.shown.signals, id] } });
 /** Answers whatever is asked or fought, until she stands on the chart. */
 function clears(s: RunState, events: RunEvent[] = []): RunState {
   let now = s;
@@ -60,8 +62,8 @@ describe("a choice that brings somebody back", () => {
       const act = x.after === undefined ? (x.acts?.[0] ?? 1) : 2, s = { ...opens(6, act), containers: 5, blood: 30 }, page = pageOf(meets(s, id));
       if (!("at" in page) || page.at !== "signal") throw new Error("no signal");
       const shown = page.choices.find((o) => o.id === c.id)!, [coming] = shown.brings;
-      expect(shown.brings.filter((b) => b.id !== "wilfWrites" || back === "wilfWrites")).toHaveLength(1);
-      expect(shown.gain + shown.price).not.toMatch(/back|next act/);
+      expect(shown.brings.filter((b) => book.signals[b.id]?.orHome !== true)).toHaveLength(1);
+      expect(shown.gain + shown.price).not.toMatch(/(?<!blood )back|next act/);
       seen++;
       if (SOON.includes(back)) continue;
       expect(coming).toMatchObject({ id: back, act: act + 1, days: null });
@@ -90,10 +92,12 @@ describe("a choice that brings somebody back", () => {
     const by = Object.entries(book.signals).flatMap(([id, x]) => x.choices.flatMap((c) => c.gain.filter((u) => u.v === "promise" && SOON.includes(String(u["id"]))).map((u) => ({ id, choice: c.id, back: String(u["id"]) }))));
     expect(by.map((x) => x.back).toSorted()).toEqual(SOON.toSorted());
     const met = { soon: 0, next: 0, never: 0 };
-    for (let seed = 1; seed <= 12; seed++) wander(seed, (was, events) => {
+    // Twelve runs, and as many more as it takes to have met each case: a new number of a ship sends all of them other ways.
+    const thin = (): boolean => Object.values(met).some((n) => n < 3);
+    for (let seed = 1; seed <= 12 || (thin() && seed <= 60); seed++) wander(seed, (was, events) => {
       if (!events.some((e) => e.e === "stop") || stopOf(was.chart, was.at).kind !== "signal") return;
       for (const { id, choice, back } of by) {
-        const s = meets({ ...was, containers: 3, blood: 30, asks: [], promises: [], returns: was.returns.filter((r) => r.id !== back), shown: { ...was.shown, signals: [] } }, id), page = pageOf(s);
+        const s = meets({ ...was, containers: 3, blood: 30, racks: was.racks + 1, asks: [], promises: [], returns: was.returns.filter((r) => r.id !== back), shown: { ...was.shown, signals: [] } }, id), page = pageOf(s);
         if (!("at" in page) || page.at !== "signal") throw new Error("no signal");
         const shown = page.choices.find((o) => o.id === choice)!, [coming] = shown.brings, kinds = book.signals[back]!.back!.at as readonly string[];
         const far = journeys(s.chart, s.at, s.been), least = ways(s.chart, s.at, (x) => x.kind !== "boss");
@@ -102,7 +106,7 @@ describe("a choice that brings somebody back", () => {
           for (const x of s.chart.stops) if (kinds.includes(x.kind) && far.has(x.id) && !s.returns.some((r) => r.stop === x.id)) expect(least.get(x.id)!.days < 3 || far.get(x.id)!.days > 4, x.id).toBe(true);
           if (s.act === LAST) { expect(coming).toBe(undefined); met.never++; continue; }
           expect(coming).toMatchObject({ id: back, act: s.act + 1 });
-          expect(press(s, `choose:${choice}`).promises).toEqual([{ id: back, act: s.act }]);
+          expect(press(s, `choose:${choice}`).promises).toMatchObject([{ id: back, act: s.act }]);
           met.next++;
           continue;
         }

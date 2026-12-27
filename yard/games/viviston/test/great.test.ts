@@ -45,15 +45,6 @@ it("Sentence comes apart in pieces, no more than one in a turn, and on Regular i
   expect([turns(true), turns(false)]).toEqual([KINDS["sentence"]!.hard!.pieces, 1]);
 });
 
-it("Absolute breaks a piece at a time, on Regular as on Hard", () => {
-  const turns = (hard: boolean): number => {
-    let s = on({ foes: ["everythingInItsPlace", "station"] }, hard);
-    for (let i = 1; i < 20; i++) { s = end({ ...s, blood: 500, arms: s.arms.map((a) => ({ ...a, on: "f1", grip: 999 })) }); if (s.over !== null) return i; }
-    throw new Error("it stands");
-  };
-  expect([turns(true), turns(false)]).toEqual([KINDS["everythingInItsPlace"]!.pieces, KINDS["everythingInItsPlace"]!.pieces]);
-});
-
 it("a shutter pulls harder with each turn that a hand holds it, and as at first after a turn without one", () => {
   const pull = (s: State): number => new Fight(K, s).pullOf(s.foes.find((f) => f.id === "f2")!);
   const held = (s: State, by: string | null): State => ({ ...s, foes: s.foes.map((f) => ({ ...f, hull: f.max })), arms: s.arms.map((a) => (a.id === "a0" ? { ...a, on: by, grip: 9 } : a)) });

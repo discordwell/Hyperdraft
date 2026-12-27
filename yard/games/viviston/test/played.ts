@@ -8,13 +8,17 @@ import { acts, FIGHTS } from "./boards.ts";
 import { type Board, draw, page } from "./page.ts";
 
 /** Where this is taken hold of: at its middle, and a hand at work also by its wrist or its arm. */
-const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id)].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
+const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id), /* where no hand lies on it, or in its ring */ ...(s.foes.some((f) => f.id === id) ? [0.8, 0.5].flatMap((k) => round(stage.p(id), k * stage.radius(id))) : [])].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
 const by = (stage: Board, s: State, id: string | null): Spot[] => { const a = s.arms.find((q) => q.id === id); return a === undefined || a.on === null ? [] : [stage.onWrist(a), stage.belowRing(a)].filter((q) => q != null); };
 const round = (at: Spot, r: number): Spot[] => Array.from({ length: 8 }, (_, i) => ({ x: at.x + r * Math.cos((i * Math.PI) / 4), y: at.y + r * Math.sin((i * Math.PI) / 4) }));
 /** A place where the board says that letting go of what is up does `m`, once it is looked for there. */
 function placeOf(stage: Board, s: State, m: Move): Spot | undefined {
   const to = stage.spot(m), all = to === null ? [] : [to, ...round(to, 0.6 * to.r), ...by(stage, s, m.to), /* a finger has what it carries over itself */ ...[30, 42, 60, 90].map((far) => ({ x: to.x, y: to.y + far }))];
-  return all.find((q) => { stage.move(q); return stage.over()?.key === m.key; });
+  if (stage.pop !== null) { stage.move({ x: 4, y: 4 }); draw(2); }
+  const at = all.find((q) => { stage.move(q); return stage.over()?.key === m.key; }); if (at !== undefined) return at;
+  // Where several things can be done at one, they come out beside it once the pointer is there.
+  for (const id of [m.to, ...(m.to === null ? [] : s.arms.filter((a) => a.on === m.to).map((a) => a.id))]) { if (id === null || /^[nr]\d/.test(id)) continue; const p = stage.drawn.get(id)?.palm ?? stage.p(id); stage.move({ x: p.x, y: p.y }); draw(24); const { pop } = stage, i = pop?.choices.findIndex((c) => c.move.key === m.key) ?? -1; if (i >= 0) { const { x, y } = pop!.boxes[i]!; stage.move({ x, y }); if (stage.over()?.key === m.key) return { x, y }; } }
+  return undefined;
 }
 /** Which of these acts have such a place, once this is taken up; what is not found at once is looked for again when all is at rest. There is a picture before a player takes hold of anything, and one before it is anywhere else. */
 function reached(stage: Board, s: State, id: string, moves: readonly Move[]): readonly Move[] {
@@ -47,8 +51,8 @@ function oneThing(key: string, s: State, had: ReadonlySet<string>): boolean {
   if (x !== undefined && s.arms.some((a) => a.id !== who && (a.on === to || a.also.includes(to)))) return [...had].some((k) => { const [v = "", w, t] = k.split(":"); return w === who && t === to && ["grab", "move", "pass"].includes(v); });
   // A wound has all of its bay: a container is pulled out of there itself.
   if (x?.home != null && ["grab", "move"].includes(verb)) return all.some((k) => /^(grab|move):/.test(k) && k.endsWith(`:w${x.home}`) && k.split(":")[1] === who);
-  // Whoever pulls home what can be stowed stows it.
-  return (verb === "drop" || (verb === "move" && (to[0] === "w" || x?.home != null))) && all.some((k) => k.startsWith("stow:") && s.arms.some((a) => a.id === who && (a.on === k.split(":")[1] || a.also.includes(k.split(":")[1]!))));
+  // On her what a hand holds is brought in; a container behind it is pulled out itself.
+  return verb === "move" && x?.home != null && all.some((k) => k.startsWith("stow:") && s.arms.some((a) => a.id === who && (a.on === k.split(":")[1] || a.also.includes(k.split(":")[1]!))));
 }
 const notYet = (by: "hand" | "key", key: string, s: State): boolean => NOT_YET.some((q) => q.by.includes(by) && q.is(key, s));
 

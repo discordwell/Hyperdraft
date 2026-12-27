@@ -357,7 +357,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
         visibility: placed ? "visible" : "hidden",
         // One with a box to press in it over the next man's, whose chips are pressed a little beside themselves too (TapPad.tsx).
-        zIndex: props.door === true ? 1 : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
+        zIndex: props.door === true ? "var(--comes-z, 1)" : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
         cursor: props.cursor,
       }}
     >

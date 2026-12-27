@@ -169,7 +169,7 @@ export function Title({ model, send, flat }: ViewProps<Shape> & { readonly flat:
         {save.kind === "stale" && <SaveRefused save={save} />}
         <div className="sa-foot">
           <button type="button" data-control="settings" onClick={() => send({ kind: "drawer", open: MENU })}>Settings</button>
-          <SoundButton row own className="sa-horn"><Drawn size={22} box="0 0 32 32" on={DRAWN["sound"]!} off={DRAWN["mute"]!} /></SoundButton>
+          <SoundButton row className="sa-horn"><Drawn size={22} box="0 0 32 32" on={DRAWN["sound"]!} off={DRAWN["mute"]!} /></SoundButton>
           <RecordNotice holds style={{ maxWidth: "none", textAlign: "left", textWrap: "wrap" }} />
         </div>
       </div>

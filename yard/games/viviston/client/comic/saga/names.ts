@@ -34,8 +34,11 @@ const CALLED: ReadonlySet<string> = new Set(["inTow", "deadAhead", "goodRiddance
 /** A hand as it stands after "our", "the" or "a". */
 export const handOf = (who: Who): string => (CALLED.has(who.slice(who.indexOf(":") + 1)) ? `hand called ${nameOf(who)}` : nameOf(who));
 export const says = (who: Who): Says => (who.startsWith("p:") ? (PRONOUN[who.slice(2) as PersonId] ?? IT) : IT);
+/** The first ships come on the second day of nearly every run. */
+const SOON = ["On the second day", "Right at the start", "One day out"] as const;
 /** The day a story comes to, as people tell it: `since` days after the one before, or, as the first thing of an act, which day of the way it was. `n` turns between ways to say the same. */
 export function whenOf(day: number, since: number | null, n: number): string {
+  if (since === null && day === 2) return SOON[n % SOON.length]!;
   if (since === null || since < 0) return `On the ${nth(day)} day`;
   if (since === 0) return "That same day";
   if (since === 1) return n % 2 === 0 ? "The next day" : "The next morning";
