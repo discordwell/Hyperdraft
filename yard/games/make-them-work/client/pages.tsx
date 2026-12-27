@@ -467,9 +467,9 @@ export function EndPage(props: Props) {
   if (page.won && !home && drives !== undefined)
     return (
       <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-        <Told w={w} h={h} right={<UiButton control="home" onClick={() => goHome(true)} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => <BusHome w={w} h={h} him={him} drives={drives} others={[...new Set(m.obs!.own.signed)].filter((who) => who !== drives).slice(-3)} part={phone ? LOW_BUS : undefined} />}>
+        <Told w={w} h={h} right={<UiButton control="home" onClick={() => goHome(true)} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => <BusHome w={w} h={h} him={him} drives={drives} others={[...new Set([...m.obs!.own.along, ...m.obs!.own.signed.toReversed()])].filter((who) => who !== drives).slice(0, 3)} part={phone ? LOW_BUS : undefined} />}>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.home}</h1>
-          <p style={{ margin: 0 }}>{PEOPLE[drives]!.name}{HOME_RIDE}</p>
+          <p style={{ margin: 0 }}>{inSentence(drives)}{HOME_RIDE}</p>
         </Told>
       </div>
     );

@@ -114,7 +114,7 @@ export const asksAlong = (at: Turn): string => lineOf(ALONG, at);
 /** What she says as he gets on for the first time: he left the house in slippers, or has found something since. */
 export const FIRST_RIDE = { slippers: `${PARTNER}, who drives: "You're in slippers."`, shoes: `${PARTNER}, who drives: "Nice shoes. Whose?"` } as const;
 /** The last ride, home: she is not at the wheel. One of those who signed is, and has waited for it. */
-export const HOME_RIDE = ", who drives: \"I asked for nights. Can I do tomorrow too?\"";
+export const HOME_RIDE = " drives. \"I asked for nights. Can I do tomorrow too?\"";
 /** What she says on the later rides, by the act that is over: there is always one more, and she has noticed. */
 export const RIDES: Readonly<Record<number, string>> = { 2: `${PARTNER}, who drives: "That one had a mentor too?"`, 3: `${PARTNER}, who drives: "Good. After this there is only the ocean."` };
 /** What whoever owned the act says as he leaves it, act by act: there is always one more. */
