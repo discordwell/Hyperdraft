@@ -698,7 +698,7 @@ export function Water(props: Props) {
       )}
       {b.kin.map((x) => (
         <Pinned key={x.uid} name={`plate:${x.fig}`} at={pin(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={x.fig} p={x.plate} then={brief && x.then !== null && x.then.toughness >= x.plate.toughness ? null : x.then} aside={stepAside(u, pin(`plate:${x.fig}`), x)} hers={false} size={size} doomed={x.dies !== null || x.eaten !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
+          <Plate fig={x.fig} p={x.plate} then={brief && x.then !== null && x.then.toughness >= x.plate.toughness ? null : x.then} aside={stepAside(u, pin(`plate:${x.fig}`), x)} hers={false} size={size} doomed={x.dies !== null || x.eaten !== null || x.stings?.sinks === true} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
             {x.eaten !== null && !b.playing && <Goes size={size} />}
             {x.does === "brood" && !b.playing && x.dies === null && <span data-broods="" style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-hunt)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{broodsBy(b)}</span>}
             {x.eats !== null && x.dies === null && <WillEat eats={x.eats} was={x.plate} size={size} short={phone} />}
@@ -710,7 +710,7 @@ export function Water(props: Props) {
       ))}
       {b.fish.map((f) => (
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={f.fig} p={f.plate} then={f.then} aside={steps.get(f.id)?.aside ?? 0} under={steps.get(f.id)?.under ?? 0} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={saysOnlyThen(u, f)}>
+          <Plate fig={f.fig} p={f.plate} then={f.then} aside={steps.get(f.id)?.aside ?? 0} under={steps.get(f.id)?.under ?? 0} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null || f.stings?.sinks === true} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={saysOnlyThen(u, f)}>
             {(f.goes === "in" || f.eaten !== null) && !b.playing && <Goes size={size} />}
             {/* What the slime will leave of it, once it has struck. */}
             {f.slimes !== null && f.dies === null && <Then p={{ ...(f.then ?? f.plate), power: f.slimes }} was={f.then ?? f.plate} fields={undefined} />}

@@ -141,7 +141,7 @@ function hushOf(es: EncSim, s: FallState, rule: readonly string[]): Hush | null 
   const n = rule.flatMap((line) => /\bhush\((\d+)\)/.exec(line)?.[1] ?? [])[0];
   return n === undefined ? null : ownHush(es, s, Number(n));
 }
-/** So much food falls as her next turn starts for each health she lost in this one, and all that comes to (Chum). */
+/** So much food falls as her next turn starts for each health she lost in this one (Chum), and all that falls then: a body that sinks from its Sting leaves its own. */
 export type BaitView = { readonly each: number; readonly comes: number };
 /** How much food the tricks in her arms drop for each health of the turn before: read out of their own lines (`drop(2*lastbled)`). */
 const baitOf = (es: EncSim, s: FallState): number => s.kept.reduce((n, k) => {
@@ -825,7 +825,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     crowded: a.told.flatMap((t) => (t.ev === FALL_EV.room ? hers(t.who) : [])),
     ringed: a.ring?.sinks ?? [],
     names: Object.fromEntries(names.filter(([id]) => !known.has(id)).map(([id, it]) => [id, creatureName(es.game, it.key, it.tier)])),
-    eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), bait: { each: baitOf(es, after), comes: baitOf(es, after) * after.ledger.turn.bled }, ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
+    eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), bait: { each: baitOf(es, after), comes: a.drops }, ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     counted: a.told.find((t) => t.ev === FALL_EV.smells || t.ev === FALL_EV.crowds)?.n ?? null,
     met: (a.whole ?? a).told.flatMap((t) => (t.ev === FALL_EV.guard && t.strike !== undefined ? hers(t.who).map((follower) => ({ follower, ref: t.strike!.ref })) : [])),
     unfound: [...new Set(a.told.flatMap((t) => (t.ev === FALL_EV.unfound ? hers(t.who) : [])))],
@@ -935,7 +935,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     unblocked: crowd !== undefined && striking >= crowd.n! ? (game.content.relics[relicId(idOf(crowd.key))]?.name ?? null) : null,
     blocks: met,
     eats: end?.eats ?? [],
-    fallAfter: end === null || end.eats.length === 0 ? null : end.left,
+    fallAfter: end === null || end.eats.length === 0 ? null : end.left + end.bait.comes,
     reaches: end?.reaches ?? null,
     heals: end?.heals ?? null,
     ends: end?.ends ?? null,

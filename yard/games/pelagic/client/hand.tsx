@@ -187,6 +187,8 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       return { ...card, gives: ink, why, over: () => <Shade on={!plain && shut} ink={ink.length > 0} /> };
     }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
+    // Before it is ever picked up: two players in one evening let one go in one pull and waited for what it does as it joins (2026-12-27).
+    const small = mine === null && view.young !== null && playsIn(o.legal, h.uid).every((key) => key.includes(YOUNG));
     return {
       ...card,
       // A trick that needs somebody is aimed from the hand (the owner, 2026-12-24, brief 5.137: "It could be like a targeting
@@ -198,7 +200,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       ...(any === undefined ? {} : { any }),
       // Let go on an empty place, one that has more to be told waits there.
       gives: mine?.now.by === "drag" ? [...ink, ...mine.waits] : ink,
-      over: () => <><Shade on={shut} ink={inks} />{shut ? null : often}</>,
+      over: () => <><Shade on={shut} ink={inks} />{shut ? null : often}{small && <style>{notYet(h.uid)}</style>}</>,
       ...(any?.most === 1 && !eitherWay({ at, any }) ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });
@@ -429,6 +431,18 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
  */
 export const layerOf = (card: CardHeld | null): { readonly layer?: number } => (card !== null && card.view.aims.cards.length > 0 ? {} : { layer: 2 });
 
+/** What the key of a card cast young says. */
+const YOUNG = ">young";
+/**
+ * Where a card comes young, what of it does not count yet is grey: its words, its grown numbers and their price
+ * (the lead, 2026-12-23, of a stranger who played a young Wreckfish for the food its words give: "Let the card, as it is
+ * dragged as a small one, show that").
+ */
+function notYet(uid: number): string {
+  const of = `:is([data-drag-ghost="${uid}"], [data-hand-card="${uid}"])`;
+  return `${of} .card-text, ${of} .card-text :not([data-term="young"]) { color: var(--not-yet) !important; border-color: transparent !important; } ${of} [data-body], ${of} [data-cost] > span:not([data-cost-young]) { opacity: 0.3; } ${of} { --not-yet: color-mix(in srgb, var(--on-card) 30%, transparent); } ${of} [data-cost-young] > span:first-child { visibility: hidden; }`;
+}
+
 /**
  * What holds while a card is held: what lies over its places in the water lets a press through to them, and the card at
  * the pointer has a layer of its own, so that it is moved and not painted anew with the water's words at every step (the
@@ -441,11 +455,7 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
   const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
   const through = under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`;
-  // Where it would come young, what of its card does not count yet is grey: its words, its grown numbers and their price
-  // (the lead, 2026-12-23, of a stranger who played a young Wreckfish for the food its words give: "Let the card, as it is
-  // dragged as a small one, show that").
-  const of = `:is([data-drag-ghost="${view.card}"], [data-hand-card="${view.card}"])`;
-  const small = props.card.key?.endsWith(">young") !== true ? "" : `${of} .card-text, ${of} .card-text :not([data-term="young"]) { color: var(--not-yet) !important; border-color: transparent !important; } ${of} [data-body], ${of} [data-cost] > span:not([data-cost-young]) { opacity: 0.3; } ${of} { --not-yet: color-mix(in srgb, var(--on-card) 30%, transparent); } ${of} [data-cost-young] > span:first-child { visibility: hidden; }`;
+  const small = props.card.key?.includes(YOUNG) === true ? notYet(view.card) : "";
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 

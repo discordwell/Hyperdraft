@@ -28,7 +28,7 @@ export const SLAB_CSS = `
 [data-slab] [data-slab-name] { margin-right: auto; }
 [data-slab] [data-cost], [data-slab] [data-cost] > span:first-child { flex-direction: row !important; align-items: center !important; }
 [data-slab] p { margin: 3px 0 0; font-size: ${asText(WORDS)}; line-height: 1.17; text-wrap: pretty; }
-[data-slab][data-small] { grid-template-columns: ${SMALL.w}px minmax(0, 1fr); column-gap: 8px; min-height: 60px; padding: calc(8px + 14px * var(--text-more, 0)) 14px calc(12px + 18px * var(--text-more, 0)) 9px; }
+[data-slab][data-small] { grid-template-columns: ${SMALL.w}px minmax(0, 1fr); column-gap: 8px; min-height: 60px; padding: calc(8px + 14px * var(--text-more, 0)) 14px calc(16px + 18px * var(--text-more, 0)) 9px; }
 [data-slab][data-small] h4 { font-size: ${asText(15)}; }
 [data-slab][data-small] p { margin-top: 1px; font-size: ${asText(SMALL.words)}; }
 `;

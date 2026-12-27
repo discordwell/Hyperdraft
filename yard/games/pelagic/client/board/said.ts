@@ -220,7 +220,8 @@ export function foodSaid(b: Board, now: number): string {
   const { each, change } = b.food.pays;
   const first = `Both sides eat from it: a follower put here eats up to ${numberWord(fallTuning(game).eat)}.`;
   const pays = each === 0 ? null : `Each food can pay ${each} mana of a cost, but none of its colours.${change === 0 ? "" : ` What is left of the last one pays ${change} more this turn.`}`;
-  return said(pays ?? first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
+  const then = b.bait.comes === 0 ? "" : ` ${b.bait.comes} more ${b.bait.comes === 1 ? "falls" : "fall"} as your next turn starts.`;
+  return said(pays ?? first, a === null || falls(a) || (a.fall === now && !a.hidden && then === "") ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.${then}`);
 }
 
 // ---- the turn's end ---------------------------------------------------------------------------------------------------------

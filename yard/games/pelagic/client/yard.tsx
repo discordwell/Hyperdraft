@@ -43,7 +43,8 @@ type Kind = Learner & { readonly n: number };
 /**
  * One of each kind, and how many of it she has: three Rockfish are one stone (2026-12-23). Counted in her deck, since the
  * cleaners name one of each already. One that differs from its like (a Greenland Shark grown for the run) is a kind of its
- * own. Of its kind the one that goes down: what is practised at home goes down with nobody.
+ * own. Of its kind the one that goes down: what is practised at home goes down with nobody. So those at home stand last:
+ * a player's page opened on a card they had left at home, shown large (2026-12-27).
  */
 export function kindsOf(all: readonly Learner[], deck: readonly CardView[], home: (uid: number) => boolean): readonly Kind[] {
   const kindOf = (c: CardView): string => JSON.stringify(faceOf(c, 0));
@@ -53,7 +54,7 @@ export function kindsOf(all: readonly Learner[], deck: readonly CardView[], home
     if (had === undefined || (home(had.was.uid) && !home(x.was.uid))) kinds.set(kindOf(x.was), x);
   }
   const has = deck.map(kindOf);
-  return [...kinds].map(([kind, x]) => ({ ...x, n: has.filter((k) => k === kind).length })).sort((a, b) => inOrder(a.was, b.was));
+  return [...kinds].map(([kind, x]) => ({ ...x, n: has.filter((k) => k === kind).length })).sort((a, b) => Number(home(a.was.uid)) - Number(home(b.was.uid)) || inOrder(a.was, b.was));
 }
 
 /** How wide a stone is wanted, and at the most; from one to the next, and how high most of them are. */
@@ -248,7 +249,7 @@ function Stones(props: { readonly all: readonly Kind[]; readonly zone: string; r
             );
           })}
         </div>
-        {!phone && <ScrollMore list={gang} name="yard" bare />}
+        <ScrollMore list={gang} name="yard" bare />
       </div>
     </div>
   );
