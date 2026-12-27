@@ -236,7 +236,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a3.open": {
     lines: [
       { by: "dot", text: "We can sue the Ashworth Trust over Ma's paper. You're the witness." },
-      { by: "dot", text: "You have to put the court papers in Mr. Ashworth's hand." },
+      { by: "dot", text: "You have to take the court papers up to Mr. Ashworth." },
     ],
   },
   "a3.call": {
