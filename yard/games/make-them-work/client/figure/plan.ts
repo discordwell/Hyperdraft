@@ -45,7 +45,9 @@ export function paintPlan(to: CanvasRenderingContext2D, g: GroundFacts): void {
   const p = new Pen(to, 0, 0), all = (f: (cx: number, cy: number) => void): void => {
     for (let cy = 0; cy < g.high; cy++) for (let cx = 0; cx < g.wide; cx++) f(cx, cy);
   };
-  const mown = (cx: number, cy: number): boolean => g.mown.some(([x, y]) => Math.abs(cx + 0.5 - x) < g.lawn[0] && Math.abs(cy + 0.5 - y) < g.lawn[1]);
+  /** A lawn ends at the water. */
+  const dry = (cx: number, cy: number, x: number, y: number): boolean => [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].every((k) => !g.wet(Math.floor(x + (cx + 0.5 - x) * k), Math.floor(y + (cy + 0.5 - y) * k)));
+  const mown = (cx: number, cy: number): boolean => g.mown.some(([x, y]) => Math.abs(cx + 0.5 - x) < g.lawn[0] && Math.abs(cy + 0.5 - y) < g.lawn[1] && dry(cx, cy, x, y));
   all((cx, cy) => {
     const [x, y] = [cx * CELL, cy * CELL], n = cy * 977 + cx;
     if (g.wet(cx, cy)) {

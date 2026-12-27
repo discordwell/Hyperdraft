@@ -172,6 +172,8 @@ export function shownOn(id: string, w: number, h: number): string {
     return ` viewBox="0 0 ${side} ${side}"><rect x="${-side}" y="${-side}" width="${side * 3}" height="${side * 3}" fill="#8791a0"/>${paths(side, side, (x, y) => inkOf(data, (y * side + x) * 4))}</svg>`;
   })}`;
 }
+/** The same as a small picture beside its words. */
+export const Shown = (props: { readonly id: string; readonly h: number }) => <span aria-hidden="true" style={{ display: "block", flex: "none", width: props.h, height: props.h }} dangerouslySetInnerHTML={{ __html: shownOn(props.id, props.h, props.h) }} />;
 export const Hanging = (props: { readonly id: string; readonly h: number }) => <span aria-hidden="true" style={{ display: "block", flex: "none", width: props.h, height: props.h }} dangerouslySetInnerHTML={{ __html: hung(props.id) }} />;
 
 // ---------------------------------------------------------------------------
@@ -220,8 +222,8 @@ export const Place = ({ at, town, ...box }: { readonly at: PlaceName; readonly t
 );
 const today = ({ far, gear, slippers = false }: Looks): Today => ({ far, gear, slippers });
 /** What each city has for him to lie on, and he on it: a hammock, a motel's bed, and better ones. She has gone to her bus, and her note is on the pillow. */
-export const Bedroom = ({ town, him, ...box }: { readonly town: Scenery; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED.bed} says={`${NAME} lies down. ${PARTNER} has left a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him))} />
+export const Bedroom = ({ town, him, lies, ...box }: { readonly town: Scenery; /** Or he stands before it still. */ readonly lies: boolean; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED.bed} says={`${lies ? `${NAME} lies down` : `Something for ${NAME} to lie on`}. ${PARTNER} has left a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him), lies)} />
 );
 /** The one night she is there as he gets up: she comes off her shift, and lies down where he lay. */
 export const Shift = ({ him, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => <Scene {...box} name="pass" says={`${NAME} gets up, and ${PARTNER} comes in from the bus and lies down`} asks={worn(him)} />;
@@ -241,7 +243,29 @@ export function Ground({ ground, cell, w, h }: { readonly ground: GroundFacts; r
   return <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}><Painted paint={draw} style={{ width: ground.wide * cell, height: ground.high * cell }} /></div>;
 }
 /** The window of the night bus and he behind it, and she at the wheel. */
-export const BusWindow = (props: { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => <Scene {...props} name="bus" says="The night bus" asks={worn(props.him)} />;
+const BUS = { windows: [14, -88, -190], w: 92, h: 74, y: 36 } as const;
+export const BusWindow = ({ him, along, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; /** Whoever comes along: they sit behind him, asleep. */ readonly along: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says="The night bus" paint={(canvas, t, w, h) => {
+    drawScene(canvas, "bus", { ...worn(him), t, w, h });
+    const to = canvas.getContext("2d")!, x = Math.round((w - SCENE_SIZE.w) / 2), y = Math.round((h - SCENE_SIZE.h) / 2) + BUS.y + (t % 5.3 < 0.17 ? 1 : 0);
+    along.slice(0, BUS.windows.length).forEach((who, i) => {
+      const at = x + BUS.windows[i]!;
+      to.drawImage(sleeps(who), at, y);
+      // The glass is before them.
+      to.fillStyle = "rgba(160,184,210,0.16)";
+      for (let r = 0; r < BUS.h; r++) to.fillRect(at + BUS.w - 18 - Math.floor(r / 3), y + r, 9, 1);
+    });
+  }} />
+);
+const seats = new Map<string, HTMLCanvasElement>();
+function sleeps(who: string): HTMLCanvasElement {
+  const had = seats.get(who);
+  if (had !== undefined) return had;
+  const canvas = document.createElement("canvas");
+  paint(canvas, portrait(who, { zoom: 1.9, w: BUS.w, h: BUS.h, mood: "asleep", yaw: 28, tag: false }), 1);
+  seats.set(who, canvas);
+  return canvas;
+}
 /** She holds up the tag from his shirt: his photograph of the first day, as large as the man beside it. */
 export const Tag = (props: { readonly w: number; readonly h: number; readonly him: Looks }) => <Scene {...props} name="tag" says="The tag with the old photograph, and he beside it" low asks={worn(props.him)} />;
 

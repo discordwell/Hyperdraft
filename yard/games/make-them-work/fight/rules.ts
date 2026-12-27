@@ -8,7 +8,7 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { Stands, Work } from "./cards.ts";
 import { NOTHING, dropOn, stays } from "./cards.ts";
-import type { Building, Person } from "./people.ts";
+import type { Building, Does, Person } from "./people.ts";
 import { BUILDINGS, EMAILS, ME, PEOPLE, isOwner, readWho } from "./people.ts";
 
 /** Desks in his row, places in the room, rounds in a night, the highest step, and the most jobs a turn does before it is over. */
@@ -65,6 +65,8 @@ export type Fight = {
   stays: string[]; stands: Stands;
   /** Nobody sleeps tomorrow. */
   alarm: boolean;
+  /** Cards fewer tomorrow morning. */
+  fewer: number;
   /** Doug sits, and does not work. */
   sits: boolean;
   /** The day whoever sits at the top came down; 0, still upstairs. */
@@ -260,9 +262,18 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   const m = at !== null && f.room.includes(at) ? at : f.room.find((p) => p.id === f.aim[0]);
   if (m === undefined) return;
   from.shrug -= held;
+  lands(f, m, hit, n, held, by, ev);
+}
+/** So many hours come to somebody. What is too much for their week goes on to the next in the room (main, 2026-12-27: "work always finds somebody"). */
+function lands(f: Fight, m: Man, hit: number, n: number, held: number, by: number, ev: Log): void {
   m.free -= hit;
-  ev?.push({ t: "strike", side, by, at: m.id, n, held, left: Math.max(0, m.free) });
-  if (m.free <= 0) filled(f, m, ev);
+  const over = m.more > 0 ? 0 : Math.max(0, -m.free);
+  ev?.push({ t: "strike", side: 0, by, at: m.id, n: f.rules["on"] === undefined ? n : n - over, held, left: Math.max(0, m.free) });
+  if (m.free > 0) return;
+  filled(f, m, ev);
+  if (over === 0 || f.over !== null || f.rules["on"] === undefined) return;
+  const next = f.room.find((p) => p.id === f.aim[0]);
+  if (next !== undefined) lands(f, next, over, over, 0, by, ev);
 }
 // Every way has its ceiling: ten desks, twelve rounds, five steps, one rival each. So one way alone stops growing, and two or three go on.
 function up(f: Fight, m: Man, n: number, ev: Log): void {
@@ -306,6 +317,12 @@ export const owed = (f: Pick<Fight, "day">, n: number, on = 0): number => Math.m
 
 // ---------------------------------------------------------------------------
 // Work.
+
+/** The jobs that hand over hours by themselves, and what a boss with another one hands over for each step when he is alone. */
+const HANDS: ReadonlySet<Does> = new Set<Does>(["strike", "perEmail", "perCall", "perShrug", "perHead", "emailsPerCall", "rent", "debt", "poach", "crunch"]);
+export const ALONE_HANDS = 5;
+/** So many cards at the most are taken off a morning's hand. */
+const FEWER = 2;
 
 /** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off. */
 type By = { readonly rival: boolean; readonly chief: boolean };
@@ -382,6 +399,10 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
       }
       break;
     case "cans":
+      if (side === 1 && f.rules["on"] !== undefined) {
+        f.fewer = Math.min(FEWER, f.fewer + k);
+        break;
+      }
       for (const q of row) if (q !== m) q.cans += k;
       ev?.push({ t: "cans", side, by: m.id, n: k });
       break;
@@ -417,6 +438,8 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
       for (const q of row.slice()) if (q !== m && f.over === null) work(f, side, q, ev, by, m.id);
       break;
   }
+  // A boss whose job is to set others off, or to put something there for them, does something himself once nobody else is left.
+  if (side === 1 && m.top === true && f.rules["on"] !== undefined && !HANDS.has(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
   if (!by.rival && m.rivals.length > 0 && f.over === null)
     for (const id of m.rivals.slice()) {
       const q = row.find((x) => x.id === id);
@@ -515,7 +538,8 @@ function morning(f: Fight, ev: Log): void {
   if (f.aim.length === 0) arrive(f, ev);
   f.used.push(...f.hand);
   f.hand = [];
-  deal(f, f.rules["cards"]! + (f.day === 1 ? (f.rules["early"] ?? 0) : 0), ev);
+  deal(f, f.rules["cards"]! - f.fewer + (f.day === 1 ? (f.rules["early"] ?? 0) : 0), ev);
+  f.fewer = 0;
   if (f.day === 1 && PEOPLE[topId(f)]!.odd === "lends") {
     f.energy += GIFT.energy;
     deal(f, GIFT.cards, ev);
@@ -718,7 +742,7 @@ export function start({ seed, group, deck, rules, patience, most, along = [], ho
   const B = BUILDINGS[group]!;
   const f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
-    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, sits, came: 0, today: [], horn: horn ? { left: true, now: false } : null,
+    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits, came: 0, today: [], horn: horn ? { left: true, now: false } : null,
   };
   f.crew.push(man(f, ME, 1, 0));
   for (const who of along) f.crew.push(man(f, who, 1, 1));
@@ -762,7 +786,12 @@ export type Do =
   | { readonly key: string; readonly kind: "play"; readonly uid: string; readonly a: number | null; readonly b: number | null };
 
 /** Whether a card for the open table would do anything now: emails can only go where there are some. */
-const does = (f: Fight, uid: string): boolean => ((use) => use.v !== "spend" || f.desk[0].emails >= use.n!)(useOf(f, uid) as { readonly v: string; readonly n?: number });
+const does = (f: Fight, uid: string): boolean => idle(f, uid) === null;
+/** Why a card for the open table would do nothing now, or null. */
+export function idle(f: Fight, uid: string): "emails" | "desks" | null {
+  const { v, n } = useOf(f, uid) as { readonly v: string; readonly n?: number };
+  return v === "spend" && f.desk[0].emails < n! ? "emails" : (v === "intern" || v === "friends") && f.crew.length >= DESKS ? "desks" : null;
+}
 
 /** Everything that can be done now. */
 export function legal(f: Fight): readonly Do[] {

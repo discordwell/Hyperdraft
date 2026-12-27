@@ -25,20 +25,22 @@ import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
-import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
+import { CITIES, DAYS, HOURS, cityOf, moreOf, wonOf } from "../content/cities.ts";
 import { slotOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARITIES, RESTS, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
-import { GROUPS, PEOPLE, inSentence } from "../fight/people.ts";
+import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
+import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
+import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
 import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Him, Kitchen, Mower, Neighbour, Room, Shift, Striver, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
-import { lastNight, signedAt, townOf } from "./town.ts";
+import { lastNight, metAt, signedAt, townOf } from "./town.ts";
 import { Bar, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf, useAdds } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
@@ -97,7 +99,7 @@ export function mapOf(m: Model): MapFacts | undefined {
   const o = m.obs;
   if (o === null) return undefined;
   const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
-  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? `${whoIn(o.chart.boss)}.` : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? `${PEOPLE[readWho(BUILDINGS[o.chart.boss]!.top[0])[0]]!.name} at the top, and ${GROUPS[o.chart.boss]!.foes.length - 1} more on the way there.` : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
@@ -141,7 +143,7 @@ export function MapPage(props: Props) {
       )}
       <div className="col" style={{ position: "absolute", left: 0, width: side, bottom: phone ? 8 : 20, alignItems: "center", gap: phone ? 4 : 12 }}>
         <ActionButton actionKey="dress" control="dress" style={{ padding: phone ? 4 : 10, width: side - (phone ? 10 : 24), display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 2 : 8, textTransform: "none", fontSize: phone ? 13 : 16 }}>
-          <Him {...him} sign={false} h={phone ? 118 : 230} dot={phone ? 1.5 : 2} />
+          <Him {...him} sign={false} h={phone ? 118 : h < 880 ? 190 : 230} dot={phone ? 1.5 : 2} />
           {m.obs.own.bag.length === 0 ? "Look at yourself" : `Change (${m.obs.own.bag.length} in your bag)`}
         </ActionButton>
         {m.obs.own.along.length > 0 && <ActionButton actionKey="chairs" control="chairs" reason="There is only one, so there is nothing to change. After a fight another one can come along." style={{ padding: phone ? "2px 4px" : "6px 8px", width: side - (phone ? 10 : 24), minHeight: phone ? 40 : 60, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 6, textTransform: "none" }}>{m.obs.own.along.map((who, i) => <Face key={i} who={who} h={phone ? 26 : 46} dot={1} />)}</ActionButton>}
@@ -163,11 +165,10 @@ const QUIET_PAGE = { desk: { window: 280, list: 262, h: 330 }, phone: { window: 
 /** Whoever has just signed stands on the lawn: no more than so many, so high at most, and what the cards leave them on the page. */
 const ON_LAWN = { most: 6, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 5 } as const;
 /** Everybody who signed in the fight that is just won, whoever sat at the top first. */
-const cameHome = ({ own: { signed }, chart: { at, stops } }: NonNullable<Model["obs"]>): readonly string[] =>
-  signed.slice(-Math.min(ON_LAWN.most, Math.max(1, GROUPS[(stops.find((s) => s.id === at)?.group) ?? ""]?.foes.length ?? 1))).reverse();
+const cameHome = (o: NonNullable<Model["obs"]>): readonly string[] => ((s) => o.own.signed.slice(-Math.min(ON_LAWN.most, Math.max(1, s === undefined ? 1 : metAt(o, s).length))).reverse())(o.chart.stops.find((s) => s.id === o.chart.at));
 
 /** The room is left as it was won, and the same people come along with mowers, in the light of the evening. The first of them has something to say about it. */
-function OnTheLawn({ who, h, room, still }: { readonly who: readonly string[]; readonly h: number; readonly room: number; readonly still: boolean }) {
+function OnTheLawn({ who, says, h, room, still }: { readonly who: readonly string[]; readonly says: string; readonly h: number; readonly room: number; readonly still: boolean }) {
   const tall = h - ON_LAWN.foot, step = Math.min(tall * ON_LAWN.apart, room / Math.max(1, who.length - 1));
   return (
     <div data-region="lawn" style={{ position: "absolute", left: 40, bottom: ON_LAWN.foot, height: tall }}>
@@ -176,7 +177,7 @@ function OnTheLawn({ who, h, room, still }: { readonly who: readonly string[]; r
           <Mower id={id} h={tall} paces={ON_LAWN.paces + i * 0.4} seed={i} still={still}>
             {i === 0 && (
               <p data-words="story" style={{ position: "absolute", left: tall * 0.56, bottom: tall * 0.66, width: "max-content", maxWidth: 320, boxSizing: "border-box", margin: 0, padding: "10px 14px", borderRadius: "12px 12px 12px 0", background: "var(--paper)", color: "var(--ink)", fontSize: 20, lineHeight: 1.2 }}>
-                {postOf(who)}<b style={{ display: "block", fontSize: 16, marginTop: 4 }}>{PEOPLE[id]?.name}</b>
+                {says}<b style={{ display: "block", fontSize: 16, marginTop: 4 }}>{PEOPLE[id]?.name}</b>
               </p>
             )}
           </Mower>
@@ -198,7 +199,8 @@ const Back = ({ n }: { readonly n: number }) => <span className="display" aria-l
 
 export function OfferPage(props: Props) {
   const page = askOf(props.model, "offer"), phone = useForm() === "phone", { obs } = props.model, still = levelOf(useSnap().shell.settings.motion) === "off";
-  const [next, setNext] = useState<{ readonly id: string; readonly level: number } | null>(null);
+  const [near, setNear] = useState<{ readonly id: string; readonly level: number } | null>(null), [taken, setTaken] = useState<string | null>(null), list = useRef<HTMLDivElement>(null), adds = useAdds();
+  const { held, takes } = useCarry(list, { round: 40, can: (id) => props.model.legal.has(`card:${id}`), give: (id) => (setTaken(id), props.send({ kind: "act", key: key(`card:${id}`) })) });
   if (page === null || obs === null) return null;
   const { cards, artifacts, gold, mended } = page, { crossed } = obs.own, z = QUIET_PAGE[phone ? "phone" : "desk"], { w, h } = props.box.size;
   // The window gives way where there is no room for it beside the cards. A phone's page is drawn smaller as a whole, and nobody stands on its lawn.
@@ -211,27 +213,36 @@ export function OfferPage(props: Props) {
         <GoOn at="decline" word="LEAVE IT" />
       </Page>
     );
+  // Over the list the card is small and above the hand, so that its name is seen written there.
+  // The card whose name stands on the list: the one just taken, or carried, or pointed at.
+  const next = cards.find((c) => c.id === (taken ?? held?.id)) ?? near, up = held === null ? undefined : cards.find((c) => c.id === held.id), wide = held?.over === true ? 84 : phone ? 130 : 210;
   return (
+    <>
     <Page
       {...props} region="reward" at="street" part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{QUIET.says}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold}`} /></span>}{mended > 0 && <Back n={mended} />}</>} over={<Evening still={still} />}
-      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
+      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(wonOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss" ? obs.act : null)} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
         {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} />}
         <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center", flexWrap: "nowrap" }}>
           {cards.map((c, i) => (
-            <span key={c.id} className="col" onPointerEnter={() => setNext(c)} onPointerLeave={() => setNext(null)} onFocus={() => setNext(c)} onBlur={() => setNext(null)} style={{ alignItems: "center", gap: 8 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
+            <span key={c.id} className="col" {...takes(c.id)} onClick={() => props.model.legal.has(`card:${c.id}`) && setTaken(c.id)} onPointerEnter={() => setNear(c)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(c)} onBlur={() => setNear(null)} style={{ alignItems: "center", gap: 8, touchAction: "none", cursor: "grab", opacity: held?.id === c.id || (taken !== null && taken !== c.id) ? 0.3 : 1 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
           ))}
         </div>
-        <Foot deck={obs.deck} crossed={crossed} next={next} w={z.list} h={z.h} large={phone} />
+        <Foot deck={obs.deck} crossed={crossed} next={next} w={z.list} h={z.h} large={phone} at={list} takes={held === null ? undefined : held.over} />
       </div>
       {foot < 120 && none}
     </Page>
+    {held !== null && up !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: held.x - wide / 2, top: held.y - wide * (held.over ? 1.5 : 0.7), width: 210, transformOrigin: "0 0", transform: `scale(${wide / 210})`, pointerEvents: "none", zIndex: 50 }}><Card face={faceOf(up.id, up.level, 0, adds)} w={210} h={292} zone="carried" kindWord={false} /></div>}
+    </>
   );
 }
 
 /** What a card is, in the owner's three words. */
-const Rung = (props: { readonly id: string }) => <span style={{ ...PLATE, fontSize: 16 }}>{RARITIES[CARDS[props.id]!.rarity]}</span>;
+function Rung(props: { readonly id: string }) {
+  const rung = RARITIES[CARDS[props.id]!.rarity]!, tip = useTip({ title: rung, line: RARE });
+  return <span {...tip} style={{ ...PLATE, fontSize: 16 }}>{rung}</span>;
+}
 
 /** `gone`: it was bought, and its place stands empty. */
 function Things(props: { readonly ids: readonly { readonly id: string; readonly price?: number; readonly sale?: boolean; readonly gone?: boolean }[]; readonly at: string }) {
@@ -254,26 +265,28 @@ function Things(props: { readonly ids: readonly { readonly id: string; readonly 
 /** `short`: he has not got so much. */
 const Price = ({ n, sale, short = false }: { readonly n: number; readonly sale: boolean; readonly short?: boolean }) => {
   const half = useForm() === "phone" ? "half" : "half price";
-  return <span style={{ ...PLATE, whiteSpace: "nowrap", ...(short ? { color: "var(--game-red)" } : sale ? { color: "var(--focus)" } : {}) }}><Gold n={sale ? `$${n}, ${half}` : n} /></span>;
+  return <span style={{ ...PLATE, whiteSpace: "nowrap", ...(short ? { background: "var(--paper)", color: "var(--game-red)" } : sale ? { color: "var(--focus)" } : {}) }}><Gold n={sale ? `$${n}, ${half}` : n} /></span>;
 };
 
+/** What lay on the shelves of the last sale: whoever comes back from crossing a line off finds them as they were. */
+const shelf: Record<string, { readonly at: string; readonly laid: readonly { readonly id: string }[] }> = {};
 /** The wares as they were laid out: what is bought leaves its place empty, and no other moves under the hand. */
-function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
-  const laid = useRef(now);
+function useLaid<T extends { readonly id: string }>(what: string, at: string, now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
+  const laid = useRef(shelf[what]?.at === at ? (shelf[what].laid as readonly T[]) : now);
   if (now.some((x) => !laid.current.some((y) => y.id === x.id))) laid.current = now;
+  shelf[what] = { at, laid: laid.current };
   return laid.current.map((x) => ((here) => ({ ...(here ?? x), gone: here === undefined }))(now.find((y) => y.id === x.id)));
 }
 
 export function ShopPage(props: Props) {
   const page = placeOf(props.model, "shop"), phone = useForm() === "phone";
-  const cards = useLaid(page?.cards ?? []);
-  const artifacts = useLaid(page?.artifacts ?? []);
+  const at = `${props.model.obs?.act} ${props.model.obs?.chart.at}`, cards = useLaid("cards", at, page?.cards ?? []), artifacts = useLaid("artifacts", at, page?.artifacts ?? []);
   if (page === null) return null;
   const short = (price: number): boolean => price > (props.model.obs?.gold ?? 0);
   return (
     <Page {...props} region="shop" at="shop" title={STOPS.shop.name}>
       <div className="row" style={{ gap: phone ? 10 : 24, flexWrap: phone ? "nowrap" : undefined, justifyContent: "center", alignItems: "flex-start" }}>
-        {cards.map((c, i) => <span key={c.id} className="col" style={{ alignItems: "center", gap: phone ? 2 : 8, visibility: c.gone ? "hidden" : undefined }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={2000 + i} zone="shop" short={short(c.price)} /><Rung id={c.id} /><Price n={c.price} sale={c.sale} short={short(c.price)} /></span>)}
+        {cards.map((c) => <span key={c.id} className="col" style={{ alignItems: "center", gap: phone ? 2 : 8, visibility: c.gone ? "hidden" : undefined }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={wareUid(c.id)} zone="shop" short={short(c.price)} /><Rung id={c.id} /><Price n={c.price} sale={c.sale} short={short(c.price)} /></span>)}
         {artifacts.length > 0 && <Things ids={artifacts} at="buy" />}
       </div>
       <div className="row" style={{ gap: 16, justifyContent: "center" }}>
@@ -308,25 +321,27 @@ export function PickPage(props: Props) {
 }
 
 /** A thing to choose: what it is called, and under it what it does. `shut`: the verb of it that can't be done now. */
-function Choice(props: { readonly at: string; readonly word: string; readonly shut: string | null; readonly children: ReactNode }) {
+function Choice(props: { readonly at: string; readonly word: string; readonly shut: string | null; readonly faint: boolean; readonly onTake: () => void; readonly children: ReactNode }) {
   const phone = useForm() === "phone";
   return (
-    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ flex: "0 1 380px", minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
+    <span onClickCapture={() => void (props.shut === null && props.onTake())} style={{ flex: "0 1 380px", minWidth: 0, display: "flex", opacity: props.faint ? 0.35 : 1 }}>
+    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ flex: 1, minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{props.word}</span>
       {props.children}
     </ActionButton>
+    </span>
   );
 }
 
 export function RestPage(props: Props) {
-  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone";
+  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone", [lies, lie] = useState(false);
   if (page === null || him === null) return null;
   return (
-    <div data-region="rest">
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} part={part} />))(phone ? LOW_NIGHT : undefined)}>
+    <div data-region="rest" onClickCapture={(e) => void ((e.target as Element).closest(`[data-rest="lie"]`) !== null && lie(true))}>
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? LOW_NIGHT : undefined)}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
           {page.offers.map((x) => (
-            <ActionButton key={x.id} actionKey={`rest:${x.id}`} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
+            <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
               <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{RESTS[x.id] ?? x.id}</span>
               {x.mends > 0 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)" }}><Glyph name="health" size={phone ? 20 : 34} />+{x.mends}</span> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{x.words}</span>}
             </ActionButton>
@@ -339,14 +354,22 @@ export function RestPage(props: Props) {
 }
 
 type Uses = At<"event">["choices"][number]["pays"];
+/** What is counted, large over its words. */
+const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonly sign: "+" | "−" }>> = { pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" } };
+/** His list, small: a line of it is underlined, or crossed off. */
+const Listed = ({ by, h }: { readonly by: "upgrade" | "remove"; readonly h: number }) => (
+  <svg aria-hidden="true" width={h * 0.8} height={h} viewBox="0 0 16 20" shapeRendering="crispEdges"><path d="M0 0H16V20H0Z" fill="var(--ink)" /><path d="M1 1H15V19H1Z" fill="var(--game-list)" /><path d="M3 4H12M3 7H10M3 16H11" stroke="var(--game-kerb)" /><path d="M3 11H12" stroke="var(--game-kerb)" strokeWidth="2" />{by === "upgrade" ? <path d="M2 13.500H14" stroke="var(--game-red)" /> : <path d="M2 11H14" stroke="var(--game-red)" />}</svg>
+);
 /** One side of a trade in its words, with the card or the artifact it is about under them. */
 const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of.map((u, i) => {
   const id = String(u["id"]);
   return (
     <span key={i} className="col" style={{ alignItems: "center", gap: 8, flex: 1 }}>
+      {SUMS[u.v] !== undefined && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.small ? 24 : 40, lineHeight: 1.1, ...(SUMS[u.v]!.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={SUMS[u.v]!.glyph} size={props.small ? 20 : 32} />{SUMS[u.v]!.sign}{SUMS[u.v]!.glyph === "gold" ? "$" : ""}{String(u["n"])}</span>}
+      {(u.v === "upgrade" || u.v === "remove") && <Listed by={u.v} h={props.small ? 52 : 84} />}
       <span style={{ fontSize: props.small ? 15 : "var(--fs-lg)" }}>{words.words([u])}</span>
       {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={props.small ? 86 : 122} h={props.small ? 120 : 170} zone="event" tips kindWord={false} />}
-      {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 52 : 96} h={props.small ? 52 : 96} style={{ width: props.small ? 52 : 96, height: props.small ? 52 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
+      {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 64 : 96} h={props.small ? 64 : 96} style={{ width: props.small ? 64 : 96, height: props.small ? 64 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
     </span>
   );
 });
@@ -354,7 +377,7 @@ const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of
 /** Beside what can be done in an elevator: he, and whoever is in it; and how wide that is. */
 const INSIDE = { x0: 104, x1: 264 } as const, LIFT = { desk: 0.42, phone: 0.3 } as const;
 export function EventPage(props: Props) {
-  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "event"), him = looksOf(props.model), phone = useForm() === "phone";
+  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "event"), him = looksOf(props.model), phone = useForm() === "phone", [chosen, choose] = useState<string | null>(null);
   const story = page === null ? undefined : EVENTS[page.id];
   if (page === null || story === undefined || him === null) return null;
   const top = barOf(phone), wide = Math.round(w * LIFT[phone ? "phone" : "desk"]), pad = phone ? 12 : 32;
@@ -366,15 +389,15 @@ export function EventPage(props: Props) {
         <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 8 : 24}>
           <div style={{ textAlign: "center" }}>
             <h1 className="display" style={{ fontSize: phone ? 24 : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{words.name(page.id)}</h1>
-            <p data-words="story" style={{ margin: phone ? "2px 0 0" : "14px auto 0", maxWidth: 640, fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.3 }}>{story.says}</p>
+            <p data-words="story" style={{ margin: phone ? "2px 0 0" : "14px auto 0", maxWidth: 640, fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.3 }}><span style={{ display: "grid", placeItems: "center" }}><span style={{ gridArea: "1 / 1", visibility: chosen === null ? undefined : "hidden" }}>{story.says}</span>{chosen !== null && <span role="status" style={{ gridArea: "1 / 1" }}>{story.then[chosen]}</span>}</span></p>
           </div>
           <div data-region="choices" className="row" style={{ width: w - wide - 2 * pad, gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
-            {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut}><span className="row" style={{ alignSelf: "stretch", alignItems: "flex-start", gap: 16, flexWrap: "nowrap" }}><Side of={c.pays} small={phone} /><Side of={c.gives} small={phone} /></span></Choice>)}
+            {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut} faint={chosen !== null && chosen !== c.id} onTake={() => choose(c.id)}><span className={phone ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: phone ? "flex-start" : "center", gap: phone ? 16 : 8, flexWrap: "nowrap" }}><Side of={c.pays} small={phone} /><Side of={c.gives} small={phone} /></span></Choice>)}
           </div>
-          <GoOn at="leave" word="GET OUT" />
+          <span style={{ visibility: chosen === null ? undefined : "hidden" }}><GoOn at="leave" word="WAIT IT OUT" /></span>
         </Fitted>
       </div>
-      <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />
+      {chosen === null && <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />}
     </div>
   );
 }
@@ -385,10 +408,10 @@ export function SeamPage(props: Props) {
   if (page === null || him === null) return null;
   return (
     <div data-region="seam">
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} part={phone ? LOW_BUS : undefined} />}>
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs?.own.along ?? []} part={phone ? LOW_BUS : undefined} />}>
         {!phone && <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>{WAY.seam}</h1>}
-        <p style={{ margin: 0 }}>{MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}</p>
-        {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />You sleep: +{page.mends} patience</span>}
+        <p style={{ margin: 0 }}>{PEOPLE[GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? ""]?.name}: {MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
+        {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
       </Told>
       <Bar {...props} />
     </div>

@@ -10,7 +10,8 @@ import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { HERO } from "../content/who.ts";
-import { postOf } from "../content/words.ts";
+import { wonOf } from "../content/cities.ts";
+import { ASKS_ALONG } from "../content/words.ts";
 import { Face, Him } from "../client/figure/index.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
@@ -54,7 +55,7 @@ export function ChairsPage(props: Props) {
   }, [send, legal]);
   const page = obs?.page;
   if (obs === null || looks === null || page === undefined || !("ask" in page) || page.ask !== "chairs") return null;
-  const { along, signed } = obs.own, busy = drag ?? held, came = page.came, first = signed.at(-1);
+  const { along } = obs.own, busy = drag ?? held, came = page.came, first = page.from.at(-1);
   const takes = (a: Held) => ({
     onPointerDownCapture: (e: Press) => void (e.button === 0 && ((from.current = { ...a, x: e.clientX, y: e.clientY }), (dragged.current = false))),
     onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => void (dragged.current && (e.stopPropagation(), e.preventDefault(), (dragged.current = false))),
@@ -63,12 +64,12 @@ export function ChairsPage(props: Props) {
   const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${inSentence(came)} comes along.` : "Your row";
   return (
     <div data-region="chairs" style={{ position: "absolute", inset: 0 }}>
-      <Behind {...props} at="street" />
+      <Behind {...props} at="street" clear />
       <Bar {...props} />
       <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
         <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: phone ? 30 : 66, flex: "none", ...PLATE }}>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{title}</h1>
-          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{postOf(signed)}&rdquo;</span></span>}
+          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{ASKS_ALONG[wonOf(obs) % ASKS_ALONG.length]}&rdquo;</span></span>}
         </div>
         {/* It keeps its room once somebody sits, so that nothing under it moves. */}
         <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
@@ -80,7 +81,7 @@ export function ChairsPage(props: Props) {
           </div>
           {Array.from({ length: CHAIRS }, (_, i) => {
             const who = along[i] ?? null, can = busy !== null && legal.has(keyOf(busy, i)), over = drag?.over === i;
-            const says = busy === null || !can ? null : busy.chair !== null ? "Changes places" : along.length < CHAIRS ? (who === null ? "Sits down here" : `Before ${inSentence(who).replace("The ", "the ")}`) : `${inSentence(who!)} goes home`;
+            const says = busy === null || !can ? null : busy.chair !== null ? "Moves here" : along.length < CHAIRS ? (who === null ? "Sits down here" : `Before ${inSentence(who).replace("The ", "the ")}`) : `${inSentence(who!)} goes home`;
             return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>
@@ -125,7 +126,7 @@ function Chair(props: { readonly nth: number; readonly who: string | null; reado
   return (
     <span data-drop={`chair:${nth}`} {...(who === null ? {} : { "data-chair": nth })} {...props.takes} style={{ position: "relative", display: "block", width: w, touchAction: "none", opacity: props.faint || props.dim ? 0.35 : 1 }}>
       {act !== null && !props.picked ? <ActionButton actionKey={act} tip={tip} onPressed={props.onSeated} style={look}>{inside}</ActionButton> : <UiButton control={`chair:${nth}`} tip={tip} label={who === null ? `Chair ${nth + 1}, empty` : PEOPLE[who]!.name} onClick={props.onPick} style={look}>{inside}</UiButton>}
-      {says !== null && <span className="display" style={{ position: "absolute", left: 6, right: 6, top: 6, background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
+      {says !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: "100%", background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
     </span>
   );
 }

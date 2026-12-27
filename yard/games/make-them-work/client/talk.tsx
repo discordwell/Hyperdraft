@@ -23,7 +23,7 @@ const ASKS = 2300, SPEAKS = 7000;
 /** `nth`: which fight of his run this is, from 0. One stands for one fight: it is given a key of its own. */
 export function Talk(props: { readonly nth: number; readonly act: number; readonly last: boolean; readonly far: number; readonly now: Heard; readonly phone: boolean }) {
   const { now, nth, phone } = props, first = beginsWith(nth, props.act, props.last);
-  const [moment, setMoment] = useState<MomentId>(first), was = useRef(now), [quiet, setQuiet] = useState(false);
+  const [moment, setMoment] = useState<MomentId>(first), was = useRef(now), [quiet, setQuiet] = useState(true), fresh = useRef(now.turn === 1 && now.handed === 0);
   useEffect(() => {
     const before = was.current;
     was.current = now;
@@ -34,6 +34,8 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
   const { asks, says } = saidAt(moment, props.far), [asking, setAsking] = useState(true);
   // First what he is asked, and then, in the same place, what he says to that; each of it once in a fight.
   useEffect(() => {
+    // A night takes this off the page and brings it back: what was said is said.
+    if (!fresh.current) return void (fresh.current = true);
     setAsking(true);
     setQuiet(false);
     const waits = [setTimeout(() => setAsking(false), ASKS), setTimeout(() => setQuiet(true), SPEAKS)];

@@ -20,7 +20,7 @@ const CELL = 10;
 /** Steps a street is drawn in, and where along it it changes lanes. */
 const STEPS = 20, TURNS = [0.3, 0.7] as const;
 
-type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonly from: string; readonly to: string; readonly line: readonly Pt[] }[]; readonly water: string; readonly ground: GroundFacts };
+type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonly from: string; readonly to: string; readonly line: readonly Pt[] }[]; readonly ground: GroundFacts };
 
 /** A picture as low as a phone's has no room for a ring gone round: its road runs over the top of the city there. */
 const LOW = 400, OVER_THE_TOP = [0.72, 0.5, 0.4, 0.4, 0.5, 0.72];
@@ -30,8 +30,9 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   const last = Math.max(...map.stops.map((s) => s.row ?? 0));
   const inRow = (row: number): number => map.stops.filter((s) => s.row === row).length;
   const place = new Map(map.stops.map((s) => [s.id, [(s.row ?? 0) / last, (s.col ?? 0) - (inRow(s.row ?? 0) - 1) / 2] as Pt]));
-  // The lowest stop has its words under it.
-  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, Math.min(y * h, h - (h < LOW ? 46 : 84))] as const)(onPlan(plan, u, v));
+  // The lowest stop has its words under it: where they would leave the plan, all of it is drawn up a little.
+  const lowest = Math.max(...[...place.values()].map(([u, v]) => onPlan(plan, u, v)[1])) * h, up = Math.min(1, (h - (h < LOW ? 46 : 84)) / lowest);
+  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, y * h * up] as const)(onPlan(plan, u, v));
   const ways = map.paths.map(([from, to]) => {
     const [[u0, v0], [u1, v1]] = [place.get(from)!, place.get(to)!];
     const line = Array.from({ length: STEPS + 1 }, (_, i): Pt => {
@@ -49,21 +50,10 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   };
   for (const { line } of ways) for (const p of line) keep(p, 20);
   for (const s of map.stops) keep(px(place.get(s.id)!), 40);
-  /** The cells one after another in a row as one bar. */
-  const bars = (is: (cx: number, cy: number) => boolean): string => {
-    let d = "";
-    for (let cy = 0; cy < high; cy++) for (let cx = 0; cx < wide; cx++) {
-      if (!is(cx, cy)) continue;
-      const from = cx;
-      while (cx + 1 < wide && is(cx + 1, cy)) cx++;
-      d += `M${from * CELL} ${cy * CELL}h${(cx + 1 - from) * CELL}v${CELL}h-${(cx + 1 - from) * CELL}Z`;
-    }
-    return d;
-  };
   const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h);
   const at = (id: string): Pt => px(place.get(id) ?? [0, 0]);
   return {
-    at, ways, water: bars(wet),
+    at, ways,
     ground: { wide, high, block: plan.block, act, lawn: h < LOW ? [4, 3.5] : [8, 7], wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
   };
 }
@@ -108,11 +98,6 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
       <Ground ground={laid.ground} cell={CELL} w={w} h={h} />
-      <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} shapeRendering="crispEdges">
-        <defs><clipPath id="wet"><path d={laid.water} /></clipPath></defs>
-        {/* A street over water is a bridge: it has rails. */}
-        <g clipPath="url(#wet)" fill="none" stroke="var(--ink)" strokeWidth={24}>{laid.ways.map((x) => <path key={`${x.from}>${x.to}`} d={d(x.line)} />)}</g>
-      </svg>
       <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} fill="none" strokeLinecap="round" strokeLinejoin="round">
         {laid.ways.map((x) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke="var(--game-kerb)" strokeWidth={16} />)}
         {laid.ways.map((x) => ((l) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke={l.ink} strokeWidth={l.w} opacity={l.dim} />)(look(x.from, x.to)))}
@@ -129,8 +114,8 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
           }))(GROUNDS[s.kind] ?? GROUNDS["fight"]!),
         }}
       />
-      {map.stops.map((s) => (([x, y], sign) => (
-        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" ? 0.35 : 1 }}>
+      {map.stops.filter((s) => !phone || !map.stops.some((o) => o.row === s.row && laid.at(o.id)[1] > laid.at(s.id)[1])).map((s) => (([x, y], sign) => (
+        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: Math.max(2, Math.min(w - wide - 2, x - wide / 2)), width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" && !phone ? 0.35 : 1 }}>
           <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}

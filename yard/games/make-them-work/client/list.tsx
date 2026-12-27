@@ -4,7 +4,7 @@
 // card does, so that all of them are read at once; the one pointed at stands large beside the list, in one place, and
 // where a line is to be picked its button is under that card.
 
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useRef, useState } from "react";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -39,13 +39,16 @@ const PEN = { first: INK.pencil, later: INK.biro } as const;
 const SHEET: CSSProperties = { background: INK.list, color: INK.pencil, border: `3px solid ${INK.dark}`, boxSizing: "border-box" };
 const bare: CSSProperties = { border: "none", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", letterSpacing: 0 };
 
+/** Its name as the card itself has it. */
+const titled = (id: string, level: number): string => `${faceOf(id, level).title}${level > 0 ? "+" : ""}`;
 /** A line's name in its pen: `struck`, `under` for what has been done to it, or is about to be. */
-function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean }) {
-  const { line: { id, level, n, pen }, size } = props;
+function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean | "one" }) {
+  const { line: { id, level, n, pen }, size } = props, title = titled(id, level);
+  const lined = { textDecoration: "underline 2px", textUnderlineOffset: 4 }, one = n > 1 && (props.struck === "one" || props.under === "one");
   return (
-    <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? { textDecoration: "underline 2px", textUnderlineOffset: 4 } : {}) }}>
-      {props.struck === "one" && n > 1 && <span>{faceOf(id, level).title}{n > 2 && ` ×${n - 1}`}&nbsp; </span>}
-      <span style={props.struck !== undefined ? { textDecoration: "line-through 2px", opacity: 0.6 } : {}}>{faceOf(id, level).title}{props.struck !== "one" && n > 1 && <span data-many={n}> ×{n}</span>}</span>
+    <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? lined : {}) }}>
+      {one && <span>{title}{n > 2 && ` ×${n - 1}`}&nbsp; </span>}
+      <span style={props.struck !== undefined ? { textDecoration: "line-through 2px", opacity: 0.6 } : props.under === "one" ? lined : {}}>{title}{!one && n > 1 && <span data-many={n}> ×{n}</span>}</span>
     </span>
   );
 }
@@ -124,10 +127,10 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, o
         control={act !== undefined && takes ? LISTS.pick(uid) : `${LISTS.reads}${uid}`} selected={picked} tip={tip} attrs={{ [TAP_WHOLE]: "", ...(can ? {} : { "data-stays-in": "" }) }}
         label={`${act !== undefined && takes ? "Pick" : "Read"} ${face.title}${line.n > 1 ? `, ${line.n} of them` : ""}. ${face.text}${can || stays === null ? "" : ` ${stays}`}`}
         onClick={onPick}
-        style={{ ...bare, ...laid, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
+        style={{ ...bare, ...laid, outlineOffset: -4, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
-        <Name line={line} size={px(z.name)} under={line.level > 0 || (picked && act === "upgrade")} struck={picked && act === "remove" ? "one" : undefined} />
+        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} />
         <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}><RulesText text={face.text} size={px(z.words)} tips={false} /></span>
       </UiButton>
     </span>
@@ -135,12 +138,12 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, o
 }
 
 /** The foot of the list, `h` high: its last lines, and the place for the next one. `next`: the card that would be written there. */
-export function Foot(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly next: { readonly id: string; readonly level: number } | null; readonly large: boolean } & Size) {
+export function Foot(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly next: { readonly id: string; readonly level: number } | null; readonly large: boolean; /** A card is carried: whether it would be written if it were let go now. */ readonly takes?: boolean | undefined; readonly at?: Ref<HTMLDivElement> } & Size) {
   const size = props.large ? 22 : 19, row = size * 1.5, lines = linesOf(props.deck, props.crossed), room = Math.max(1, Math.floor((props.h - size * 2.1 - 26) / row) - 1);
   // What does not fit is counted where the first of its lines would stand.
-  const above = lines.length > room ? lines.length - room + 1 : 0, sized = (l: Pick<Line, "id" | "level">): number => Math.min(size, (props.w - 40) / (faceOf(l.id, l.level).title.length * 0.46));
+  const above = lines.length > room ? lines.length - room + 1 : 0, sized = (l: Pick<Line, "id" | "level">): number => Math.min(size, (props.w - 40) / (titled(l.id, l.level).length * 0.54));
   return (
-    <div data-region="list-foot" className="col" style={{ ...SHEET, flex: "none", width: props.w, height: props.h, padding: "8px 14px", gap: 6, alignItems: "stretch", overflow: "hidden" }}>
+    <div ref={props.at} data-region="list-foot" data-drop="list" className="col" style={{ ...SHEET, ...(props.takes === undefined ? {} : { boxShadow: `0 0 0 ${props.takes ? 6 : 3}px ${props.takes ? "var(--hot)" : INK.paper}` }), flex: "none", width: props.w, height: props.h, padding: "8px 14px", gap: 6, alignItems: "stretch", overflow: "hidden" }}>
       <Head size={Math.round(size * 1.15)} />
       <div className="col" style={{ gap: 0, alignItems: "stretch" }}>
         {above > 0 && <span style={{ height: row, fontFamily: HAND, fontSize: size * 0.85, color: PEN.first, opacity: 0.75 }}>and {above} more</span>}

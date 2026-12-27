@@ -93,7 +93,7 @@ export type Work = {
 };
 type N = { readonly n: number };
 const one = (n: number, what: string, many = `${what}s`): string => (n === 1 ? (/^[aeiou]/.test(what) ? `an ${what}` : `a ${what}`) : `${n} ${many}`);
-const times = (n: number): string => (n === 1 ? "" : n === 2 ? ", twice" : `, ${n} times`);
+const times = (n: number): string => (n === 1 ? "" : n === 2 ? " twice" : ` ${n} times`);
 type Named = { readonly at: "foe" } | { readonly at: "mine" };
 /** `at`: on whom it is let go. The kit knows only somebody of theirs and a place, so one of his own is a place. */
 const on = (w: Named["at"]) => ({ aims: w === "foe" ? ("foe" as const) : ("place" as const) });
@@ -106,7 +106,7 @@ export const FIGHT_VERBS = {
   shrugEmails: verb<N & { readonly every: number }, Work>({ run: (c, p) => c.shrugEmails(p.n, p.every), words: (p) => `Shrug off ${p.n}, and 1 more for ${p.every === 1 ? "each email" : `every ${p.every} emails`}`, worth: (p) => p.n + 8 / p.every, reads: ["emails"] }),
   draw: verb<N, Work>({ run: (c, p) => c.draw(p.n), words: (p) => `Draw ${one(p.n, "card")}`, worth: (p) => p.n * 3 }),
   energy: verb<N, Work>({ run: (c, p) => c.energy(p.n), words: (p) => `Get ${p.n} energy`, worth: (p) => p.n * 3 }),
-  works: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.works(p.times), words: (p) => `${HERO} or one of yours works now${times(p.times)}`, worth: (p) => p.times * 7 }),
+  works: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.works(p.times), words: (p) => `${HERO} or one of yours works${times(p.times)} now`, worth: (p) => p.times * 7 }),
   step: verb<N, Work>({ ...on("mine"), run: (c, p) => c.step(p.n), words: (p) => (p.n < 0 ? "One of yours goes down a step" : `${HERO} or one of yours goes up ${one(p.n, "step")}`), worth: (p) => p.n * 8, makes: ["steps"] }),
   same: verb<{}, Work>({ ...on("mine"), run: (c) => c.same(), words: () => "One of yours goes up to the highest step in your row", worth: () => 14, reads: ["steps"] }),
   intern: verb<N, Work>({ run: (c, p) => c.intern(p.n), words: (p) => (p.n === 1 ? "An Intern sits down with you and works at once" : `${p.n} Interns sit down with you and work at once`), worth: (p) => p.n * 9, makes: ["people"] }),
@@ -114,18 +114,18 @@ export const FIGHT_VERBS = {
   cans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "all"), words: (p) => `Everybody gets ${one(p.n, "can")}`, worth: (p) => p.n * 6, makes: ["cans"] }),
   newcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "new"), words: (p) => `Whoever signed today gets ${one(p.n, "can")}`, worth: (p) => p.n * 3, makes: ["cans"], reads: ["people"] }),
   rivalcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "rivals"), words: (p) => `Everybody who outdoes somebody, or is outdone, gets ${one(p.n, "can")}`, worth: (p) => p.n * 4, makes: ["cans"], reads: ["rivals"] }),
-  sip: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.sip(p.times), words: (p) => `One of yours drinks a can and works now${times(p.times)}`, worth: (p) => p.times * 6, reads: ["cans"] }),
+  sip: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.sip(p.times), words: (p) => `One of yours drinks a can and works${times(p.times)} now`, worth: (p) => p.times * 6, reads: ["cans"] }),
   wake: verb<{}, Work>({ run: (c) => c.wake(), words: () => "Whoever sleeps wakes up. Nobody sleeps tomorrow", worth: () => 8, reads: ["cans"] }),
   everybody: verb<{}, Work>({ run: (c) => c.everybody(), words: () => "Everybody works now", worth: () => 16, reads: ["people", "steps"] }),
-  highest: verb<{ readonly times: number }, Work>({ run: (c, p) => c.highest(p.times), words: (p) => `Whoever is highest goes up one more step and works now${times(p.times)}`, worth: (p) => 8 + 6 * p.times, makes: ["steps"] }),
+  highest: verb<{ readonly times: number }, Work>({ run: (c, p) => c.highest(p.times), words: (p) => `Whoever is on the highest step goes up one more and works${times(p.times)} now`, worth: (p) => 8 + 6 * p.times, makes: ["steps"] }),
   titles: verb<{}, Work>({ run: (c) => c.titles(), words: () => "Everybody on the first step goes up a step", worth: () => 16, makes: ["steps"], reads: ["people"] }),
   rival: verb<{}, Work>({ ...on("mine"), run: (c) => c.rival(), words: () => "Two of yours: the first now outdoes the second", worth: () => 11, makes: ["rivals"] }),
-  rivalsWork: verb<{ readonly times: number }, Work>({ run: (c, p) => c.rivalsWork(p.times), words: (p) => `Everybody who outdoes somebody, or is outdone, works now${times(p.times)}`, worth: (p) => 10 * p.times, reads: ["rivals"] }),
+  rivalsWork: verb<{ readonly times: number }, Work>({ run: (c, p) => c.rivalsWork(p.times), words: (p) => `Everybody who outdoes somebody, or is outdone, works${times(p.times)} now`, worth: (p) => 10 * p.times, reads: ["rivals"] }),
   drawRivals: verb<{ readonly more: number }, Work>({ run: (c, p) => c.drawRivals(p.more), words: (p) => `Draw a card for each one who outdoes somebody, and at least ${p.more === 0 ? "one" : p.more + 1}`, worth: (p) => 5 + 3 * p.more, reads: ["rivals"] }),
-  call: verb<N, Work>({ ...on("mine"), run: (c, p) => c.call(p.n), words: (p) => `Make ${one(p.n, "call")}. Then one of yours takes all calls: he works now, and once more for each one`, worth: (p) => 8 + 6 * p.n, reads: ["calls"] }),
+  call: verb<N, Work>({ ...on("mine"), run: (c, p) => c.call(p.n), words: (p) => `Make ${one(p.n, "call")}. One of yours takes all calls: he works now, and again for each`, worth: (p) => 8 + 6 * p.n, reads: ["calls"] }),
   firstday: verb<N, Work>({ run: (c, p) => c.stand("firstday", p.n), words: (p) => `Whoever signs brings ${one(p.n, "can")}`, worth: (p) => 10 + 5 * p.n, makes: ["cans"], reads: ["people"] }),
   noclocks: verb<N, Work>({ run: (c, p) => c.stand("noclocks", p.n), words: (p) => `Every morning everybody gets ${p.n === 1 ? "one can" : `${p.n} cans`} more`, worth: (p) => 16 * p.n, makes: ["cans"] }),
-  month: verb<N, Work>({ run: (c, p) => c.stand("month", p.n), words: () => "Every morning whoever is highest goes up one more step", worth: () => 20, makes: ["steps"] }),
+  month: verb<N, Work>({ run: (c, p) => c.stand("month", p.n), words: () => "Every morning whoever is on the highest step goes up one more", worth: () => 20, makes: ["steps"] }),
   openplan: verb<N, Work>({ run: (c, p) => c.stand("openplan", p.n), words: () => "Whoever signs outdoes the last one in your row", worth: () => 16, makes: ["rivals"], reads: ["people"] }),
   copier: verb<N, Work>({ run: (c, p) => c.stand("copier", p.n), words: (p) => `Whenever one of yours works, he also writes ${one(p.n, "email")}`, worth: (p) => 12 * p.n, makes: ["emails"], reads: ["people"] }),
   each: verb<{ readonly every: 2 | 3 }, Work>({ run: (c, p) => c.stand(p.every === 3 ? "threes" : "twos", 1), words: (p) => `Whatever yours hand over is 1 hour more for each ${p.every} emails`, worth: (p) => 36 / p.every, reads: ["emails"] }),
@@ -157,7 +157,7 @@ export const FIGHT_VERBS = {
   spend: verb<N, Work>({ run: (c, p) => c.spend(p.n), words: (p) => `${p.n} emails go`, worth: (p) => -p.n * 0.6, reads: ["emails"] }),
   receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `Every morning you get ${one(p.n, "call")} for every 5 emails`, worth: (p) => 14 * p.n, reads: ["emails"], makes: ["calls"] }),
   sleepIn: verb<{}, Work>({ ...on("foe"), run: (c) => c.sleepIn(), words: () => "Somebody up there sleeps in and does nothing today", worth: () => 9 }),
-  archive: verb<{ readonly all: boolean }, Work>({ run: (c, p) => c.stand(p.all ? "doubles" : "halves", 1), words: (p) => (p.all ? "Every morning you have twice as many emails" : "Every morning you have half as many emails again"), worth: (p) => (p.all ? 16 : 10), makes: ["emails"], reads: ["emails"] }),
+  archive: verb<{ readonly all: boolean }, Work>({ run: (c, p) => c.stand(p.all ? "doubles" : "halves", 1), words: (p) => (p.all ? "Every morning your emails double" : "Every morning your emails grow by half"), worth: (p) => (p.all ? 16 : 10), makes: ["emails"], reads: ["emails"] }),
 };
 export type FightVerb = keyof typeof FIGHT_VERBS;
 const STANDING: ReadonlySet<string> = new Set<FightVerb>(["firstday", "noclocks", "month", "openplan", "copier", "each", "archive", "party", "openbar", "options", "trophy", "receipts"]);

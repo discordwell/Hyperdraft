@@ -49,7 +49,8 @@ export function layOf(w: number, h: number, bar: number, phone: boolean): Lay {
 /** The place of somebody: the ith of `n` in a row. */
 export function cellOf(l: Lay, side: 0 | 1, i: number, n: number): Rect {
   const row = side === 1 ? l.theirs : l.his, room = (side === 1 ? l.building.x : l.his.w) - l.x0 - (l.phone ? 4 : 12), w = Math.min(l.cell, room / Math.max(1, n));
-  return { x: l.x0 + i * w, y: row.y, w, h: row.h };
+  // One more than are counted has no place of their own: they stand at the row's end, over whoever is last, and nobody goes aside.
+  return { x: l.x0 + Math.min(i * w, room - w * (i < n ? 1 : 0.75)), y: row.y, w, h: row.h };
 }
 /** Somebody has so little room that what stands beside them goes. */
 export const isTight = (l: Lay, r: Rect): boolean => r.w < l.cell * 0.72;

@@ -59,16 +59,39 @@ export const Gold = (props: { readonly n: number | string; readonly size?: numbe
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{typeof props.n === "number" ? `$${props.n}` : props.n}</span>
 );
 
+type Purse = { readonly health: number; readonly gold: number };
+/** The patience and money last seen, and what became of them, which goes over onto the next page: until when it stands. */
+let had: Purse | null = null, told: (Purse & { readonly until: number }) | null = null;
+const TOLD_MS = 2600;
+function useChanged(now: Purse | null, says: boolean): Purse | null {
+  const [tag, setTag] = useState<Purse | null>(null);
+  useLayoutEffect(() => {
+    const was = had, at = performance.now();
+    had = now;
+    if (now === null || !says) told = null;
+    else if (was !== null && (was.health !== now.health || was.gold !== now.gold)) told = { health: now.health - was.health, gold: now.gold - was.gold, until: at + TOLD_MS };
+    if (told === null || told.until <= at) return setTag(null);
+    setTag(told);
+    const wait = setTimeout(() => setTag(null), told.until - at);
+    return () => clearTimeout(wait);
+  }, [now?.health, now?.gold, says]);
+  return tag;
+}
+const Changed = ({ n, money = false, phone }: { readonly n: number; readonly money?: boolean; readonly phone: boolean }) =>
+  n === 0 ? null : <span className="display" data-changed="" style={{ position: "absolute", left: 0, top: "100%", marginTop: phone ? 8 : 6, zIndex: 30, whiteSpace: "nowrap", pointerEvents: "none", padding: "2px 10px", fontSize: phone ? 18 : 22, background: "var(--paper)", color: n > 0 ? "var(--ink)" : "var(--game-red)", border: "2px solid var(--ink)" }}>{n > 0 ? "+" : "−"}{money ? "$" : ""}{Math.abs(n)}</span>;
+
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
+  // A fight shows its own; a run that has just begun has nothing behind it.
+  const changed = useChanged(v === null ? null : { health: v.health, gold: Number(v.gold) }, o !== null && o.page !== undefined && !("at" in o.page && o.page.at === "fight") && !(o.act === 1 && o.chart.at === null));
   if (o === null || v === null) return null;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barOf(phone) }}
       left={
         <>
-          <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />
-          <BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />
+          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && <Changed n={changed.health} phone={phone} />}</span>
+          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && <Changed n={changed.gold} money phone={phone} />}</span>
           {[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }
@@ -77,7 +100,7 @@ export function Bar(props: Props) {
 }
 
 /** Deck, map, rules and settings, at the top right of every page of the run (the shell lays them: ui/Corner.tsx). */
-export const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs?.deck.length ?? 0 }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />;
+export const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs?.deck.length ?? 0, children: <span data-zone="bar-deck" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="deck" size={18} /><span data-value-of="deck">{model.obs?.deck.length ?? 0}</span></span> }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />;
 
 /** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
 export function Fitted(props: { readonly room: number; readonly gap: number; readonly children: ReactNode }) {
@@ -117,11 +140,11 @@ export function Page(props: Props & Before & { readonly region: string; readonly
 }
 
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
-type Before = { readonly at: PlaceName; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
-export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over }: Props & Before) {
+type Before = { readonly at: PlaceName; /** The building, where it is a fight's. */ readonly building?: string; readonly clear?: true; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
+export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over, building, clear }: Props & Before) {
   const tight = useForm() === "phone", top = barOf(tight);
   if (obs === null) return null;
-  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight }} part={part} w={w} h={h - top} />{over}</div>;
+  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }), ...(clear === undefined ? {} : { clear }) }} part={part} w={w} h={h - top} />{over}</div>;
 }
 
 /** A button that is only what it holds: a card, a picture. */

@@ -4,13 +4,16 @@
 // (index.tsx `PAINTED`).
 
 import { ALL, FAR, G, MOWN, THING } from "./cities.ts";
+import { ROOM } from "./rooms.ts";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet, wide } from "./pen.ts";
 
 export const PLACE = { w: 375, h: 203 } as const;
 export type PlaceName = "street" | "shop" | "office" | "apartment" | "terrace" | "roof" | "closet";
 /** `mown`: how many have signed here, for the lawns. `tight`: the page has nothing free at its two sides. */
-export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean };
+export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean; /** What a clock says here. */ readonly hour?: string; /** Which building it is, by its name in fight/people.ts. */ readonly building?: string; /** Nothing of the city's stands about on its street. */ readonly clear?: true };
+/** Where a building's own thing stands (rooms.ts): its middle, and what is left out for it from where on. */
+const OWN = { x: 350, y: 158, from: 262 } as const;
 /** He, for a picture he is in. */
 export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean };
 
@@ -104,7 +107,7 @@ function street(p: Pen, at: Scenery): void {
   p.rect(ALL.x0, FOOT + 43, W, 3, G.white2);
   p.rect(ALL.x0, FOOT + 46, W, 300, G.road);
   for (let x: number = ALL.x0; x < ALL.x1; x += 40) p.rect(x, FOOT + 60, 22, 2, G.road2);
-  THING[at.city]?.(p, THERE, FOOT + 30);
+  if (at.clear !== true) THING[at.city]?.(p, THERE, FOOT + 30);
 }
 
 function shop(p: Pen, at: Scenery): void {
@@ -162,11 +165,13 @@ function office(p: Pen, at: Scenery): void {
   p.rect(ALL.x0, 126, W, 28, G.wall2);
   p.rect(ALL.x0, 154, W, 300, G.floor);
   for (let y = 160; y < 400; y += 12) p.rect(ALL.x0, y, W, 1, G.floor2);
-  for (let x = ALL.x0, i = 0; x < ALL.x1; x += 68, i++) desk(p, x, 156, i);
+  const own = ROOM[at.building ?? ""];
+  for (let x = ALL.x0, i = 0; x < (own === undefined ? ALL.x1 : OWN.from - 50); x += 68, i++) desk(p, x, 156, i);
   // A line that goes up, and a plant nobody waters.
   p.box(-92, 34, 60, 40, G.white, G.line);
   p.line(-86, 66, -62, 58, G.dark);
   p.line(-62, 58, -40, 38, G.dark);
+  if (own !== undefined) return own(p, OWN.x, OWN.y);
   p.box(384, 132, 14, 22, G.stone, G.line);
   for (const [a, b] of [[-10, -24], [-4, -34], [4, -36], [10, -22]] as const) p.line(391, 131, 391 + a, 131 + b, G.long);
 }
@@ -178,7 +183,8 @@ function apartment(p: Pen, at: Scenery): void {
   for (let x: number = ALL.x0; x < ALL.x1; x += 44) p.line(x, 156, x - 30, 230, G.walk2);
   p.rect(ALL.x0, 155, W, 1, G.line);
   // A sofa nobody has ever sat on, and one that is only for looking at.
-  for (const x of [-120, 60, 250]) {
+  const own = ROOM[at.building ?? ""];
+  for (const x of own === undefined ? [-120, 60, 250] : [-120, 60]) {
     p.box(x, 118, 104, 22, G.white, G.line);
     p.box(x - 6, 128, 116, 20, G.white, G.line);
     p.line(x + 52, 129, x + 52, 147, G.white2);
@@ -188,6 +194,7 @@ function apartment(p: Pen, at: Scenery): void {
   p.rect(200, 60, 2, 95, G.line);
   p.poly([[188, 62], [194, 44], [208, 44], [214, 62]], G.lit);
   p.box(194, 154, 14, 2, G.dark, G.line);
+  own?.(p, OWN.x, OWN.y);
 }
 /** The club's terrace at noon: a table for two, and one chair empty. `roof`: a lawn on top of a tower. */
 function terrace(p: Pen, at: Scenery, roof: boolean): void {
@@ -199,7 +206,8 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   if (roof) {
     p.rect(ALL.x0, 104, W, 3, G.white2);
     for (let x: number = ALL.x0; x < ALL.x1; x += 16) p.rect(x, 104, 2, 22, G.white2);
-    return p.rect(ALL.x0, 176, W, 300, G.grass2);
+    p.rect(ALL.x0, 176, W, 300, G.grass2);
+    return ROOM[at.building ?? ""]?.(p, OWN.x, OWN.y);
   }
   p.rect(ALL.x0, 150, W, 300, G.stone);
   for (let y = 150; y < 330; y += 14) p.rect(ALL.x0, y, W, 1, G.stone2);
@@ -208,8 +216,25 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   p.poly([[140, 139], [200, 139], [196, 156], [144, 156]], G.white);
   p.rect(168, 156, 3, 12, G.line);
   for (const x of [148, 184]) (p.disc(x + 3, 133, 4, G.white2, 0.4), p.box(x + 9, 126, 3, 7, G.glass2, G.line));
+  ROOM[at.building ?? ""]?.(p, OWN.x, OWN.y);
 }
 
+/** She is nine and runs the elevator: turned to him, her pen ready. */
+function girl(p: Pen, x: number, y: number, t: number): void {
+  const skin = "#c6b9ae", hair = "#4c4446", dress = "#7b8696", writes = t % 5 < 1.4 ? Math.floor(t * 6) % 2 : 0;
+  for (const a of [-7, 3]) (p.box(x + a, y - 17, 4, 12, skin, G.line), p.box(x + a, y - 7, 4, 4, G.white, G.line), p.box(x + a - 2, y - 3, 7, 3, G.dark, G.line));
+  p.disc(x + 12, y - 52, 5, G.line), p.disc(x + 12, y - 52, 4, hair), p.poly([[x + 9, y - 50], [x + 17, y - 50], [x + 18, y - 38], [x + 13, y - 36]], hair);
+  p.poly([[x - 8, y - 38], [x + 9, y - 38], [x + 15, y - 14], [x - 14, y - 14]], G.line), p.poly([[x - 7, y - 37], [x + 8, y - 37], [x + 13, y - 15], [x - 12, y - 15]], dress);
+  p.poly([[x - 5, y - 37], [x, y - 32], [x + 5, y - 37]], G.white);
+  p.disc(x, y - 50, 12, G.line), p.disc(x, y - 50, 11, skin);
+  p.poly([[x - 11, y - 52], [x - 9, y - 58], [x - 3, y - 62], [x + 5, y - 62], [x + 11, y - 56], [x + 11, y - 42], [x + 6, y - 42], [x + 5, y - 54], [x - 4, y - 56]], hair);
+  for (const a of [-7, 0]) t % 4.3 < 0.15 ? p.rect(x + a, y - 48, 3, 1, G.line) : (p.rect(x + a, y - 50, 3, 4, G.white), p.rect(x + a, y - 50, 2, 4, G.line)), p.rect(x + a, y - 53, 4, 1, hair);
+  p.rect(x - 5, y - 42, 5, 1, G.line);
+  // The clipboard on her arm, and what she writes on it.
+  p.line(x - 8, y - 34, x - 17, y - 25, G.line), p.box(x - 26, y - 40, 14, 19, G.wood, G.line), p.rect(x - 24, y - 37, 10, 14, G.white), p.rect(x - 22, y - 41, 6, 2, G.steel);
+  for (let i = 0; i < 4; i++) p.rect(x - 22, y - 35 + i * 3, 6 - (i % 2) * 2, 1, G.wall2);
+  p.poly([[x + 7, y - 36], [x + 11, y - 32], [x - 9, y - 24], [x - 11, y - 28]], G.line), p.poly([[x + 7, y - 35], [x + 9, y - 32], [x - 9, y - 25], [x - 10, y - 27]], dress), p.box(x - 13, y - 29, 4, 4, skin, G.line), p.line(x - 13, y - 29, x - 17 + writes, y - 34, G.lit);
+}
 /** Whoever is in the elevator, by the event's name in content/events.ts, beside him and turned to him, with their things. */
 const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   accounts: (p, t) => (other(p, "stand-2", t), p.box(196, 128, 22, 28, G.white, G.line), Array.from({ length: 12 }, (_, i) => p.rect(198 + (i % 3) * 7, 131 + Math.floor(i / 3) * 6, 5, 2, (i * 5) % 7 < 3 ? G.dark : G.near))),
@@ -220,7 +245,7 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.box(192, 126, 32, 26, G.stone, G.line);
     p.rect(192, 137, 32, 3, G.stone2);
   },
-  clipboard: (p, t) => (other(p, "stand-1", t, 0.64), p.box(200, 154, 13, 18, G.wood, G.line), p.rect(202, 157, 9, 13, G.white), p.rect(204, 153, 5, 2, G.steel)),
+  clipboard: (p, t) => girl(p, 222, 197, t),
   voice(p, t) {
     p.box(222, 62, 28, 38, G.white2, G.line);
     for (const y of [68, 73, 78, 83]) p.rect(227, y, 18, 1, G.dark);
@@ -262,8 +287,9 @@ function closet(p: Pen): void {
   for (let x = -104; x < 490; x += 26) (p.line(x, 33, x - 8, 42, G.line), p.line(x, 33, x + 8, 42, G.line), p.line(x - 8, 42, x + 8, 42, G.line));
 }
 /** Something to lie on, in each city's own way, with the town outside. Tess's note is on the pillow: the bed was still warm. */
-function bed(p: Pen, at: Scenery, t: number, him: Today): void {
-  const lies = (x: number, y: number): void => p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y);
+function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
+  const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
+  const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
   if (at.act === 1) {
     street(p, at);
     // A hammock in a yard where nobody minds.
@@ -273,7 +299,8 @@ function bed(p: Pen, at: Scenery, t: number, him: Today): void {
     lies(194, 160);
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
-    return p.box(134, 128, 9, 9, G.white, G.line);
+    p.box(134, 128, 9, 9, G.white, G.line);
+    return stands();
   }
   const good = at.act === 4;
   p.rect(ALL.x0, -300, W, 480, at.act === 2 ? G.wall : G.stone);
@@ -302,9 +329,10 @@ function bed(p: Pen, at: Scenery, t: number, him: Today): void {
   p.rect(x + 14, high - 15, 4, 1, G.dark);
   p.box(x + w + 8, high + 4, 26, 40, G.wood, G.line);
   p.box(x + w + 11, high - 8, 20, 11, G.dark, G.line);
-  p.text(["", "5:30", "4:30", "7:00"][at.act - 1]!, x + w + 14, high - 5, G.lit);
+  ((hour) => p.text(hour, x + w + 21 - Math.ceil(wide(hour) / 2), high - 5, G.lit))(at.hour ?? "");
   // In a motel the city's true thing has come in with him; where the beds are good, nobody would let it.
   if (at.act === 2) THING[at.city]?.(p, x + w + 56, 190);
+  stands();
 }
 
 const PLACES: Readonly<Record<PlaceName, (p: Pen, at: Scenery) => void>> = {
@@ -331,8 +359,8 @@ function stale(canvas: HTMLCanvasElement, ...ask: readonly unknown[]): boolean {
 export function paintPlace(canvas: HTMLCanvasElement, w: number, h: number, name: PlaceName, at: Scenery): void {
   if (stale(canvas, w, h, name, at)) PLACES[name](sheet(canvas, w, h, PLACE), at);
 }
-export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today): void {
-  if (stale(canvas, w, h, at, him, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him);
+export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, lies: boolean): void {
+  if (stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him, lies);
 }
 export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, him: Today): void {
   if (stale(canvas, w, h, holds, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, him);

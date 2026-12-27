@@ -12,7 +12,7 @@ import { HERO, PARTNER, RIVAL } from "./who.ts";
 const RUN_VERBS = runVerbs({
   gold: (n) => `Get $${n}`, pay: (n) => `Pay $${n}`, heal: (n) => `Get ${n} patience back`, mend: (p) => `Get ${p}% of your patience back`, hurt: (n) => `Lose ${n} patience`,
   card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
-  remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list" : `Underline ${n} lines of your list`),
+  remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list: that card gets better" : `Underline ${n} lines of your list: those cards get better`),
   price: (p) => `Everything at a closing-down sale costs ${-p}% less`, rests: (p) => `Lying down gives ${p}% more patience`,
 }, { gold: 0.25, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, price: 15, rests: 10 });
 
@@ -74,15 +74,23 @@ export const WAY = { name: "The calendar", runs: "across", seam: "The night bus"
 /** What the bus means at a stop. */
 export const BUS = `It is parked outside this fight, and ${PARTNER} fights it beside you.`;
 /** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
-/** What somebody posts who has just signed (the story's own lines, letter 692). */
+/** What somebody posts who has just signed (the first seven are the story's own lines, letter 692). */
 const POSTS = [
   `Thrilled to announce that I'm mowing ${HERO}'s lawn.`, `Some personal news. I work for ${HERO} now.`, "He never told me what the goal was. That's leadership.",
   `I asked ${HERO} for feedback. He was asleep. Powerful.`, `${HERO} said 'sure'. I'm still processing that.`, "Nobody tells you how heavy a sign is. Here's what I learned.", "Unpopular opinion: lawns. Agree?",
+  "I used to have a plan. Now I have a mower.", "Small win today: the edges.", "Day one. I was here at five. Nobody else was.", "What a hedge taught me about teams. A thread.", "Nobody clapped. I clapped.", "I've never been this tired. I've never been this aligned.",
 ] as const;
-/** The post of the last who signed. Where a run begins in the list is a matter of who signed first in it. */
-export const postOf = (signed: readonly string[]): string => POSTS[([...(signed[0] ?? "")].reduce((n, c) => n + c.charCodeAt(0), 0) + signed.length) % POSTS.length]!;
+/** Whoever sat at the top of an act has a post of their own. */
+const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I now report to a man in a hammock.", "I'm stepping back to spend more time with somebody else's hedge."] as const;
+/** `nth`: which fight of the run was won, from 0; `top`: the act whose boss it was, or null. */
+export const postOf = (nth: number, top: number | null): string => (top === null ? undefined : TOPS[top - 1]) ?? POSTS[nth % POSTS.length]!;
+/** What the first of them says who would come along. */
+export const ASKS_ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
+  "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back."] as const;
 /** What she says as he gets on for the first time, unless he has found something for his feet. */
-export const FIRST_RIDE = `${PARTNER}: "You're in slippers."`;
+export const FIRST_RIDE = `${PARTNER}, who drives: "You're in slippers."`;
+/** What she says on the later rides, by the act that is over: the same sentence comes from every boss, and she has noticed. */
+export const RIDES: Readonly<Record<number, string>> = { 2: `${PARTNER}, who drives: "That one had a mentor too?"`, 3: `${PARTNER}, who drives: "Good. After this there is only the ocean."` };
 export const MENTOR = "\"You have to meet my mentor. I'll make an intro.\"";
 /**
  * The last page. The owner, 2026-12-27: "he's happy, watching reels in bed with his girlfriend, and the strivers are
@@ -113,6 +121,7 @@ export const SHUT: Readonly<Record<string, string>> = {
 };
 /** The owner's words for the rarities, 2026-12-27: "Rarity is white collar / executive / owner instead of common/uncommon/rare." The rules keep the kit's three. */
 export const RARITIES: Readonly<Record<string, string>> = { starter: "From your fridge", common: "White collar", uncommon: "Executive", rare: "Owner" };
+export const RARE = "How rare a card is: many are white collar, fewer are executive, and few are owner.";
 
 export const words = tongue<Hands & Work & GearHands>({
   verbs: VERBS, cards: CARDS, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: NAMES,

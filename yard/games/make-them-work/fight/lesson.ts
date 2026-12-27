@@ -13,14 +13,14 @@ import { type Fight, type Man, start } from "./rules.ts";
 type Seen = TutorialSeen<Shape>;
 type Who = { readonly who: string; readonly free?: number; readonly week?: number; readonly cans?: number };
 
-/** A room with these people in it, and these cards in his hand. */
-function room(theirs: readonly Who[], his: readonly Who[], hand: readonly string[]): RunState<Mine> {
+/** A room with these people in it, and these cards in his hand; no others are dealt. `boss`: the first of them is the boss. */
+function room(theirs: readonly Who[], his: readonly Who[], hand: readonly string[], boss = false): RunState<Mine> {
   const deck = [...hand, "duck", "duck", "duck", "lawn", "gutters", "garage", "duck"].map((id, i) => ({ uid: `c${i + 1}`, id, level: 0 }));
-  const f = start({ seed: 1, group: "lawn", deck, rules: PLAIN_RULES, patience: 70, most: 70 });
+  const f = start({ seed: 1, group: "lawn", deck, rules: { ...PLAIN_RULES, cards: 0 }, patience: 70, most: 70 });
   const man = ({ who, free, week = PEOPLE[who]!.week, cans = 0 }: Who, i: number, from: number): Man => ({ id: from + i, who, step: 1, free: free ?? week, week, cans, asleep: false, rivals: [], more: 0, full: false });
-  const uids = deck.map((c) => c.uid), crew = [f.crew[0]!, ...his.map((x, i) => man(x, i, 100))], here = theirs.map((x, i) => man(x, i, 200));
+  const uids = deck.map((c) => c.uid), crew = [f.crew[0]!, ...his.map((x, i) => man(x, i, 100))], here = theirs.map((x, i): Man => ({ ...man(x, i, 200), ...(boss && i === 0 ? { top: true as const } : {}) }));
   // Whoever sits at the top stays upstairs, and so do two more, so that nobody new comes between two steps of the lesson.
-  const lift = [man({ who: "consultant" }, 0, 300), man({ who: "morning" }, 1, 300), [...f.lift, ...f.room].find((m) => m.top === true)!];
+  const lift = boss ? [] : [man({ who: "consultant" }, 0, 300), man({ who: "morning" }, 1, 300), [...f.lift, ...f.room].find((m) => m.top === true)!];
   return standing({ ...f, ids: 400, crew, room: here, lift, aim: here.map((m) => m.id), hand: uids.slice(0, hand.length), draw: uids.slice(hand.length), used: [], came: 0 });
 }
 
@@ -87,6 +87,15 @@ export const coached: Coached<Shape> = {
       at: card(1),
       done: (s) => fight(s.obs)?.crew.some((m) => m.who === "lawyer" && m.step === 2) === true,
       missed: elsewhere,
+    },
+    {
+      id: "win",
+      begins: () => room([{ who: "partner", week: 70, free: 30 }], [{ who: "intern", cans: 3 }, { who: "banker", cans: 3 }, { who: "lawyer", cans: 3 }], [], true),
+      serves: () => false,
+      says: () => "The boss's week is all that counts. Fill it.",
+      at: '[data-control="overtime"]',
+      done: (s) => fight(s.obs) === null || fight(s.obs)?.over === "won",
+      missed: (s, from) => (fight(s.obs)?.day ?? 0) > (fight(from)?.day ?? 0),
     },
   ],
 };

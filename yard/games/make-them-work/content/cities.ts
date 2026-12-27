@@ -25,13 +25,13 @@ export const CITIES: Readonly<Record<string, City>> = {
   mobile: { act: 1, name: "Mobile, Alabama", sight: `Beads in the tree. ${RIVAL} is up there getting them out.` },
   pueblo: { act: 1, name: "Pueblo, Colorado", sight: "A burger in a bowl, somewhere under the chile." },
   altoona: { act: 1, name: "Altoona, Pennsylvania", sight: "Square pizza with a slab of yellow cheese on it. They know." },
-  saltlake: { act: 2, name: "Salt Lake City", sight: "Somebody walks down the corridor in ski boots. It is 5:30." },
-  raleigh: { act: 2, name: "Raleigh", sight: "Somebody is defending his doctorate to the ice machine. It is 5:30." },
-  pittsburgh: { act: 2, name: "Pittsburgh", sight: "Six alarms next door, four minutes apart. It is 5:30." },
-  austin: { act: 3, name: "Austin", sight: "A man screams in an ice bath. Then he does it again for the camera. It is 4:30." },
-  boston: { act: 3, name: "Boston", sight: "Rowers on the river, and somebody small with a megaphone. It is 4:30." },
-  washington: { act: 3, name: "Washington", sight: "Through the wall: \"Let's circle back.\" It is 4:30." },
-  newyork: { act: 4, name: "New York", sight: "A mower, far above you. It is seven on the dot." },
+  saltlake: { act: 2, name: "Salt Lake City", sight: "Somebody walks down the corridor in ski boots." },
+  raleigh: { act: 2, name: "Raleigh", sight: "Somebody is defending his doctorate to the ice machine." },
+  pittsburgh: { act: 2, name: "Pittsburgh", sight: "Six alarms next door, four minutes apart." },
+  austin: { act: 3, name: "Austin", sight: "A man screams in an ice bath. Then he does it again for the camera." },
+  boston: { act: 3, name: "Boston", sight: "Rowers on the river, and somebody small with a megaphone." },
+  washington: { act: 3, name: "Washington", sight: "Through the wall: \"Let's circle back.\"" },
+  newyork: { act: 4, name: "New York", sight: "A mower, far above you." },
   sanfrancisco: { act: 4, name: "San Francisco", sight: "A calm voice through the wall, all night." },
 };
 
@@ -64,6 +64,8 @@ export const DAYS: readonly string[] = ["Saturday", "Tuesday", "Thursday", "Frid
 
 /** What the plan puts on a stop beside its kind. `bus`: the night bus is parked outside this fight, and she fights it beside him; one in each act. */
 export type More = { readonly city: string; readonly bus?: true };
+/** Which fight of the run this one is, from 0: no two fights of one act or of the next have the same. */
+export const wonOf = (o: { readonly act: number; readonly chart: { readonly stops: readonly { readonly been: string; readonly kind: string }[] } }): number => (o.act - 1) * 6 + o.chart.stops.filter((s) => s.been === "taken" && (s.kind === "fight" || s.kind === "hard" || s.kind === "boss")).length - 1;
 export const moreOf = (s: Pick<Stop<string>, "more">): More | undefined => s.more as More | undefined;
 
 type Laid = Stop<StopKind<Mine>>;
