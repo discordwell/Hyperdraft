@@ -723,6 +723,8 @@ export interface C {
   thing(id: string | null): SeenThing | undefined;
   hand(id: string | null): Hand | undefined;
   /** The hands on this. */
+  /** Whether it has a grip on this: it holds it, or its chain does and a Tug of War has every hand in it pull there. */
+  grips(a: Hand, id: string): boolean;
   holders(id: string): readonly Hand[];
   /** Every hand she has in this fight, wherever it lies: with her, still to come, spent, or let go this turn. */
   hers(): readonly (Hand | Card)[];

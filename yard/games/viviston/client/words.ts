@@ -347,6 +347,8 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   /** Under a button that says what comes next, where nothing she holds pays. */
   none: "Nothing is left to take.",
   in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ /* with the number alone it was read as what the button asks for (2026-12-26) */ bleeds: (n: number): string => `Your wounds bleed ${n} first`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." },
+  /** Her wounds alone kill her, before a ship strikes: one closed them with nine orders and died of the blows (a player, 2026-12-27). */
+  bled: { title: "Your wounds kill you", line: (n: number, has: number): string => `They bleed ${n} before the ships strike, and you have ${has}. If you live through that, the blows still land.` },
   /** The battle over the city ends by its lights with this turn (the owner's rules, 2026-12-26). */
   lit: { title: "This wins", line: `As this turn ends all ${WHOLE} lights of Viviston are lit.` }, falls: { title: "Viviston falls", line: `As this turn ends all ${WHOLE} lights are black. Only breaking the last ship now stops it.` } } as const;
 export const SAID = {

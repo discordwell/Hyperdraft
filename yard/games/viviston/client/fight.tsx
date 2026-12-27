@@ -58,7 +58,7 @@ export type BoardProps = {
 };
 /** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). What speaks of them comes with them, and the note last: "End the turn" and a note stood on the black page for seconds (asked for so, 2026-12-23). Never longer than this, ms. */
 /** Whether the battle over the city ends by its lights as this turn ends. */
-const byLights = (f: Fight | null): "lit" | "falls" | null => { const lights = f === null || f.over !== null || rules.battle(f) === null ? null : rules.battle(f)!.lights; return lights === null ? null : lights.left >= WHOLE ? "lit" : lights.left <= -WHOLE ? "falls" : null; };
+const byLights = (f: Fight | null): "lit" | "falls" | null => { const lights = f === null || f.over !== null || rules.battle(f) === null ? null : rules.battle(f)!.lights; return lights === null ? null : lights.left >= WHOLE ? /* she may be dead by then */ rules.ends(f!).state.over === "won" ? "lit" : null : lights.left <= -WHOLE ? "falls" : null; };
 const LONGEST = 8000;
 /** `of`: the run as it is; what its fight cannot be seen without has been asked for before (`needs.ts`). */
 function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly up: boolean; readonly lift: (up: boolean) => void }) {
@@ -137,8 +137,8 @@ export function FightPage(props: Props) {
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit", "swarm"].includes(verb));
   // A turn that wins still bleeds first: how much stands on the button that ends it (reported 2026-12-24).
-  const last = fight === null || fight.over !== null ? null : rules.ends(fight), bleeds = last?.state.over === "won" ? bledIn(last.events) : 0, line = dims ? WORDS.dims.line : words.line;
-  const end = useTip({ ...words, line: bleeds > 0 ? `${line} ${WORDS.bleeds(bleeds)}.` : line, key: "Space" });
+  const last = fight === null || fight.over !== null ? null : rules.ends(fight), bleeds = last?.state.over === "won" ? bledIn(last.events) : 0, said = words === WORDS.lost && last !== null && last.events.some((e) => e.t === "lost" && e.why === "bled") ? { title: WORDS.bled.title, line: WORDS.bled.line(bledIn(last.events), fight!.blood) } : words, line = dims ? WORDS.dims.line : said.line;
+  const end = useTip({ ...said, line: bleeds > 0 ? `${line} ${WORDS.bleeds(bleeds)}.` : line, key: "Space" });
   const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => (leads() && (fight?.turn ?? 1) > 1) || (stands() && fight !== null && hasCome(fight))), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   useEffect(() => () => counts.says(null), []);
   const [lifted, lift] = useLifted(), { gone: down } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, down.length > 0, live?.now.won ?? null);
@@ -151,7 +151,7 @@ export function FightPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={`hf-go${spent ? " hf-next" : ""}${words === WORDS.lost || words === WORDS.falls ? " hf-kills" : ""}`} control="end-turn" moveOn="end-turn" tip={end}>{dims || bleeds > 0 ? <span className="hf-dims">{words.title}<small>{dims ? <span>{WORDS.dims.mark}</span> : null}{bleeds > 0 ? <span className="hf-bleeds">{WORDS.bleeds(bleeds)}</span> : null}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={`hf-go${spent ? " hf-next" : ""}${words === WORDS.lost || words === WORDS.falls ? " hf-kills" : ""}`} control="end-turn" moveOn="end-turn" tip={end}>{dims || bleeds > 0 ? <span className="hf-dims">{said.title}<small>{dims ? <span>{WORDS.dims.mark}</span> : null}{bleeds > 0 ? <span className="hf-bleeds">{WORDS.bleeds(bleeds)}</span> : null}</small></span> : said.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         // Another ship that comes out of this fight has a board of its own (`Falls`).
         key={page.group}
