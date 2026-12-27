@@ -124,7 +124,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, o
         control={act !== undefined && takes ? LISTS.pick(uid) : `${LISTS.reads}${uid}`} selected={picked} tip={tip} attrs={{ [TAP_WHOLE]: "", ...(can ? {} : { "data-stays-in": "" }) }}
         label={`${act !== undefined && takes ? "Pick" : "Read"} ${face.title}${line.n > 1 ? `, ${line.n} of them` : ""}. ${face.text}${can || stays === null ? "" : ` ${stays}`}`}
         onClick={onPick}
-        style={{ ...bare, ...laid, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
+        style={{ ...bare, ...laid, outlineOffset: -4, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
         <Name line={line} size={px(z.name)} under={line.level > 0 || (picked && act === "upgrade")} struck={picked && act === "remove" ? "one" : undefined} />

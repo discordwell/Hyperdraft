@@ -59,18 +59,20 @@ export const Gold = (props: { readonly n: number | string; readonly size?: numbe
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{typeof props.n === "number" ? `$${props.n}` : props.n}</span>
 );
 
-/** The last page's patience and money: the next page says what became of them. */
-let had: { readonly health: number; readonly gold: number } | null = null;
-/** How long that stands, ms. */
+type Purse = { readonly health: number; readonly gold: number };
+/** The patience and money last seen, and what became of them, which goes over onto the next page: until when it stands. */
+let had: Purse | null = null, told: (Purse & { readonly until: number }) | null = null;
 const TOLD_MS = 2600;
-function useChanged(now: { readonly health: number; readonly gold: number } | null, says: boolean): { readonly health: number; readonly gold: number } | null {
-  const [tag, setTag] = useState<{ readonly health: number; readonly gold: number } | null>(null);
+function useChanged(now: Purse | null, says: boolean): Purse | null {
+  const [tag, setTag] = useState<Purse | null>(null);
   useLayoutEffect(() => {
-    const was = had;
+    const was = had, at = performance.now();
     had = now;
-    if (now === null || was === null || !says || (was.health === now.health && was.gold === now.gold)) return setTag(null);
-    setTag({ health: now.health - was.health, gold: now.gold - was.gold });
-    const wait = setTimeout(() => setTag(null), TOLD_MS);
+    if (now === null || !says) told = null;
+    else if (was !== null && (was.health !== now.health || was.gold !== now.gold)) told = { health: now.health - was.health, gold: now.gold - was.gold, until: at + TOLD_MS };
+    if (told === null || told.until <= at) return setTag(null);
+    setTag(told);
+    const wait = setTimeout(() => setTag(null), told.until - at);
     return () => clearTimeout(wait);
   }, [now?.health, now?.gold, says]);
   return tag;

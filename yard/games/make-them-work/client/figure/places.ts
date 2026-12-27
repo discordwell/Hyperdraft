@@ -262,8 +262,9 @@ function closet(p: Pen): void {
   for (let x = -104; x < 490; x += 26) (p.line(x, 33, x - 8, 42, G.line), p.line(x, 33, x + 8, 42, G.line), p.line(x - 8, 42, x + 8, 42, G.line));
 }
 /** Something to lie on, in each city's own way, with the town outside. Tess's note is on the pillow: the bed was still warm. */
-function bed(p: Pen, at: Scenery, t: number, him: Today): void {
-  const lies = (x: number, y: number): void => p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y);
+function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
+  const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
+  const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
   if (at.act === 1) {
     street(p, at);
     // A hammock in a yard where nobody minds.
@@ -273,7 +274,8 @@ function bed(p: Pen, at: Scenery, t: number, him: Today): void {
     lies(194, 160);
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
-    return p.box(134, 128, 9, 9, G.white, G.line);
+    p.box(134, 128, 9, 9, G.white, G.line);
+    return stands();
   }
   const good = at.act === 4;
   p.rect(ALL.x0, -300, W, 480, at.act === 2 ? G.wall : G.stone);
@@ -305,6 +307,7 @@ function bed(p: Pen, at: Scenery, t: number, him: Today): void {
   p.text(["", "5:30", "4:30", "7:00"][at.act - 1]!, x + w + 14, high - 5, G.lit);
   // In a motel the city's true thing has come in with him; where the beds are good, nobody would let it.
   if (at.act === 2) THING[at.city]?.(p, x + w + 56, 190);
+  stands();
 }
 
 const PLACES: Readonly<Record<PlaceName, (p: Pen, at: Scenery) => void>> = {
@@ -331,8 +334,8 @@ function stale(canvas: HTMLCanvasElement, ...ask: readonly unknown[]): boolean {
 export function paintPlace(canvas: HTMLCanvasElement, w: number, h: number, name: PlaceName, at: Scenery): void {
   if (stale(canvas, w, h, name, at)) PLACES[name](sheet(canvas, w, h, PLACE), at);
 }
-export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today): void {
-  if (stale(canvas, w, h, at, him, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him);
+export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, lies: boolean): void {
+  if (stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him, lies);
 }
 export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, him: Today): void {
   if (stale(canvas, w, h, holds, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, him);

@@ -308,25 +308,27 @@ export function PickPage(props: Props) {
 }
 
 /** A thing to choose: what it is called, and under it what it does. `shut`: the verb of it that can't be done now. */
-function Choice(props: { readonly at: string; readonly word: string; readonly shut: string | null; readonly children: ReactNode }) {
+function Choice(props: { readonly at: string; readonly word: string; readonly shut: string | null; readonly faint: boolean; readonly onTake: () => void; readonly children: ReactNode }) {
   const phone = useForm() === "phone";
   return (
-    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ flex: "0 1 380px", minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
+    <span onClickCapture={() => void (props.shut === null && props.onTake())} style={{ flex: "0 1 380px", minWidth: 0, display: "flex", opacity: props.faint ? 0.35 : 1 }}>
+    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ flex: 1, minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{props.word}</span>
       {props.children}
     </ActionButton>
+    </span>
   );
 }
 
 export function RestPage(props: Props) {
-  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone";
+  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone", [lies, lie] = useState(false);
   if (page === null || him === null) return null;
   return (
-    <div data-region="rest">
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} part={part} />))(phone ? LOW_NIGHT : undefined)}>
+    <div data-region="rest" onClickCapture={(e) => void ((e.target as Element).closest(`[data-rest="lie"]`) !== null && lie(true))}>
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} lies={lies} part={part} />))(phone ? LOW_NIGHT : undefined)}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
           {page.offers.map((x) => (
-            <ActionButton key={x.id} actionKey={`rest:${x.id}`} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
+            <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
               <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{RESTS[x.id] ?? x.id}</span>
               {x.mends > 0 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)" }}><Glyph name="health" size={phone ? 20 : 34} />+{x.mends}</span> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{x.words}</span>}
             </ActionButton>
@@ -354,7 +356,7 @@ const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of
 /** Beside what can be done in an elevator: he, and whoever is in it; and how wide that is. */
 const INSIDE = { x0: 104, x1: 264 } as const, LIFT = { desk: 0.42, phone: 0.3 } as const;
 export function EventPage(props: Props) {
-  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "event"), him = looksOf(props.model), phone = useForm() === "phone";
+  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "event"), him = looksOf(props.model), phone = useForm() === "phone", [chosen, choose] = useState<string | null>(null);
   const story = page === null ? undefined : EVENTS[page.id];
   if (page === null || story === undefined || him === null) return null;
   const top = barOf(phone), wide = Math.round(w * LIFT[phone ? "phone" : "desk"]), pad = phone ? 12 : 32;
@@ -366,12 +368,12 @@ export function EventPage(props: Props) {
         <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 8 : 24}>
           <div style={{ textAlign: "center" }}>
             <h1 className="display" style={{ fontSize: phone ? 24 : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{words.name(page.id)}</h1>
-            <p data-words="story" style={{ margin: phone ? "2px 0 0" : "14px auto 0", maxWidth: 640, fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.3 }}>{story.says}</p>
+            <p data-words="story" style={{ margin: phone ? "2px 0 0" : "14px auto 0", maxWidth: 640, fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.3 }}><span style={{ display: "grid", placeItems: "center" }}><span style={{ gridArea: "1 / 1", visibility: chosen === null ? undefined : "hidden" }}>{story.says}</span>{chosen !== null && <span role="status" style={{ gridArea: "1 / 1" }}>{story.then[chosen]}</span>}</span></p>
           </div>
           <div data-region="choices" className="row" style={{ width: w - wide - 2 * pad, gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
-            {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut}><span className="row" style={{ alignSelf: "stretch", alignItems: "flex-start", gap: 16, flexWrap: "nowrap" }}><Side of={c.pays} small={phone} /><Side of={c.gives} small={phone} /></span></Choice>)}
+            {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut} faint={chosen !== null && chosen !== c.id} onTake={() => choose(c.id)}><span className={phone ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: phone ? "flex-start" : "center", gap: phone ? 16 : 8, flexWrap: "nowrap" }}><Side of={c.pays} small={phone} /><Side of={c.gives} small={phone} /></span></Choice>)}
           </div>
-          <GoOn at="leave" word="GET OUT" />
+          <GoOn at="leave" word="WAIT IT OUT" />
         </Fitted>
       </div>
       <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />
