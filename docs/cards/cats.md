@@ -54,7 +54,7 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 | **Snack Rush** | Princess Mayhem the Third: Your bowl holds 7. | Win rounds for the bowl. It gives the most points, and yours feeds 7 cats before they get sick. |
 | **Shadow Cats** | Gary the One-Eyed Tabby: You always see their hand. | You see their hand, so you know which rounds you can win. Your cats steal, hide and come back. |
 | **Greg's Diary** | Greg: After you lose a trick you lead the next, and that cat is 2 better. | Lose a round with a cat that is good at losing. You lead the next one, 2 better. |
-| **Naptime Denial** | The 3 a.m. Zoomies: Nobody naps: their sunbeam is worth 1 a cat. | Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points. |
+| **Naptime Denial** | The 3 a.m. Zoomies: Nobody naps: their sunbeam is worth 1 less a cat. | Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points. |
 
 ## What the board must show
 
