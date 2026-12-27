@@ -20,6 +20,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "A few combos that are just good are fine, it's a roguelike, it feels good to break the game." (12-23) They are found late, not whole in
   the first fights.
 - A way of building that is too strong is weakened itself: "it's less about making [the foes] harder and more about curbing the power". (12-25)
+- Of a strange way of building: "it's weird; I don't necessarily want it to be a dominant strategy and I definitely don't want it to be something that if you don't use then the
+  final boss is just a huge PITA". (12-27) It can go off, and nobody needs it.
 
 **Cards**
 - "The key principle here is action economy [...] it applies to pretty much all roguelike deckbuilders." (12-23) What gives an act, saves

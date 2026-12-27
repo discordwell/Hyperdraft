@@ -105,6 +105,10 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; what is never taken, and what always is. Lines, never a gate.
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must, and no one card does it.
+- **A strange way of building is a side path** (BRIEF 5.221): it wins about as often as the usual one, and the last fight is as easy without it as before its parts came. Parts that only
+  work with each other take places in every offer, so they come up rarely until one has the first of them. Counted with a player who takes none of them, old game against new.
+- **A test player who has learned a new move is checked before the game is blamed** (12-27): HOLD FAST's laid chains wherever it could, and half of "Hard has become harder" was the player.
+  The same fights, once by the old player and once by the new, say it in minutes.
 - **Answer with foes and rivals.** Foes hit harder before they get more health. A weak card gets its own idea raised, or goes. It never
   gets a plain number added.
 - **A way of building that is too strong gets a notch itself,** one at a time, and the foes stay. A deck made to take exactly that way is counted

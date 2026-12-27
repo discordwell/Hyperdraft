@@ -6655,3 +6655,13 @@ After he had won HOLD FAST. What each of these means for every game stands below
 - "I have no idea who the fuck the Sixtieth is supposed to be. Most of the others at least kinda make sense." Whoever comes aboard is understood at the first look: what they are, and what they are there for. A name is a name.
 - "I do like the variety on the pictures [...] but some of those illustrations are just kind of janky still." Many hands, and every picture is looked at in the size it is shown: hands, eyes, things that hang in the air.
 - "If you want variety in final bosses, you could have a whole Bitaxi giant habitat mothership."
+
+### 5.221 A strange strategy is never needed (2026-12-27)
+
+Of HOLD FAST's chains of hands, which he had wanted ("some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!"):
+
+> the thing about a hand-chain strategy is that it's weird; I don't necessarily want it to be a dominant strategy and I definitely don't want it to be something that if you don't use then the final boss is just a huge PITA
+
+- A strange way of building can go off, and it is a side path. It wins about as often as the usual way and no more, and no boss is made for it: the last fight is as easy without it as it was before its parts came. That is counted, old game against new, with a player who takes none of its parts.
+- New parts that only do something with each other are weak alone, and they take places in every offer: so the game can get harder for whoever ignores them. They come up rarely until one has the first of them, and then more often.
+- He asked how it works before he had met it: what such a way needs (what makes it pay, what keeps it going, what ends it) has to be told by its parts themselves.
