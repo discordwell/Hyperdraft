@@ -1,14 +1,14 @@
 {
- "commit": "7ec8639f97296f75d4f2c934b576897b1cf45306",
+ "commit": "cfee090889f0140aebe57935d8b945d23f8e952a",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-27T23:36:32Z",
+ "moved": "2026-12-27T23:43:53Z",
  "news": {
-  "said": "The last page tells you what sank her, and a card goes into the bay you let it go on.",
-  "at": "2026-12-27T23:36:32Z"
+  "said": "On a phone the bay under your finger is the bay that takes the card.",
+  "at": "2026-12-27T23:43:53Z"
  }
 }
