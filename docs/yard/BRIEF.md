@@ -6664,4 +6664,4 @@ Of HOLD FAST's chains of hands, which he had wanted ("some crazy combo strat tha
 
 - A strange way of building can go off, and it is a side path. It wins about as often as the usual way and no more, and no boss is made for it: the last fight is as easy without it as it was before its parts came. That is counted, old game against new, with a player who takes none of its parts.
 - New parts that only do something with each other are weak alone, and they take places in every offer: so the game can get harder for whoever ignores them. They come up rarely until one has the first of them, and then more often.
-- He asked how it works before he had met it: what such a way needs (what makes it pay, what keeps it going, what ends it) has to be told by its parts themselves.
+- What such a way needs (what makes it pay, what keeps it going, what ends it) has to be told by its parts themselves.
