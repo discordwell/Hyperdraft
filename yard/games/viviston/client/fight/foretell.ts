@@ -68,9 +68,8 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
       const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(end.events.filter((e) => goesIn(e) && e.by === foe.id && e.rib === a.rib)) : 0;
       return [said([ask.act(foe, a), stops > 0 ? `${all.length > 1 ? "Of all that " : ""}${through > 0 ? `${stops} is stopped, ${through} gets through.` : all.length > 1 ? "nothing gets through." : "It is stopped."}` : ""])];
     });
-    // Her wounds bleed before the ships act: a turn was planned on "Does nothing this turn" when it was only that she would not live to see it (2026-12-22).
-    const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "batter", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
-    if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
+    // Her wounds bleed before the ships act, and what they would do is told all the same (2026-12-22, 2026-12-27).
+    const bled = end.events.some((e) => e.t === "lost" && e.why === "bled");
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
     for (const { to, n } of turnedOn(of("gun", (q) => q.id === foe.id))) { const at = foeOf(f, to); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${n}.`); }
     // What a ship takes when another breaks is no act of its own: a wreck that is not there yet.
@@ -79,7 +78,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
     // The turn's damage ends where the piece does: one stopped a point short of that and lost a whole turn (found 2026-12-25).
     const left = ask.left(foe);
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", breaks || left === null || loses < left ? "" : left === 0 ? "No more of it breaks this turn." : "That is all it can lose this turn.", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But you bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);
+    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", breaks || left === null || loses < left ? "" : left === 0 ? "No more of it breaks this turn." : "That is all it can lose this turn.", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", bled && acts.length > 0 ? "But you bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {
