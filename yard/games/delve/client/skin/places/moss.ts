@@ -19,7 +19,7 @@ function bare(a: number, b: number): boolean {
   const { w, wall, gable } = HOUSE, in_ = Math.max(0, b-wall);
   if (a < in_ || a >= w-in_ || b < 0 || b >= wall+gable) return false;
   const c = a-ROUND.x-5, d = b-ROUND.y-5;
-  if (c*c+d*d < 22) return c === 0 || d === 0;
+  if (c*c+d*d < 22) return false;
   if (a >= 6 && a < 13 && b >= 8 && b < 15) return a === 9;
   return !(a >= w-16 && a < w-7 && b < 15);
 }

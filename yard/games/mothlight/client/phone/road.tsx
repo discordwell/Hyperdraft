@@ -332,7 +332,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
-            <p>{endedWords(won, run)}</p>
+            <p>{endedWords(won)}</p>
           </div>
           <div>
             <RunDeal />

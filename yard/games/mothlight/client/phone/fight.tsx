@@ -44,7 +44,7 @@ import { Boat } from "../boat.tsx";
 import { LightString } from "../string.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 import { Faint } from "../faint.tsx";
-import { KeeperNames, NAME_H, isComing, namesOf } from "../keeper.tsx";
+import { FoeNames, NAME_H, isComing } from "../keeper.tsx";
 import { signAt, signOf } from "../sign.ts";
 
 installPhoneCss();
@@ -194,13 +194,13 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
             {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...signOf(m.acted, id, plate.hp), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: sign.x, top: Math.max(sign.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
-            {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={yours === null || yours.you === 0 ? null : yours.you} gets={yours?.gets ?? []} /> : taken != null && <Loss arrow={pointing && over === id ? box.size.w : null} over={dragged === null && e !== undefined && namesOf(enemies).includes(e) ? NAME_H.phone : 0} at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
+            {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={yours === null || yours.you === 0 ? null : yours.you} gets={yours?.gets ?? []} /> : taken != null && <Loss arrow={pointing && over === id ? box.size.w : null} over={dragged === null ? NAME_H.phone : 0} at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
             <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} falls={e !== undefined && alone?.foes[e.uid]?.falls === true} lit={dragged !== null && (over === id || (over !== null && wickOf(enc)?.beams.includes(dragged) === true))} over={id === HERO ? "foes" : enemies.length === 1 ? "pip and more" : "pip"} />
           </div>
         );
       })}
 
-      <KeeperNames m={m} foes={enemies} plates={(id) => l.figures.find((x) => x.id === id)!.plate} />
+      <FoeNames m={m} foes={enemies} plates={(id) => l.figures.find((x) => x.id === id)!.plate} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: l.figures.find((x) => x.id === enemyId(e.uid))!, marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       <div data-region="band">
         {enc.unused?.includes("energy") !== true && <Lights small n={v === null || v.turn === 0 ? null : v.energy} will={will} owed={then?.next ?? null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={l.energy} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}

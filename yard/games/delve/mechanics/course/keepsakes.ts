@@ -153,19 +153,19 @@ export type KeepsakePoint =
 export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   fightStart:
     "as a fight opens, with the course laid out (es and c): n is the course's length, given back longer (Stone Annex). With es it also sets what stands with no card (a Cairn on block 1 for Cairn-Builder's Mallet, a Drystone Wall on the first free block for Ready-Made Wall, a Lampstone beside the course for Ever-Lit Stone: S24, each a card made for the fight) and lights the fight (Sun-Stone)",
-  workStart: "as a Work starts, for block `block` (-1 beside the course), `data` the card firing there: n is the tiers it gains this Work, given back with the keepsakes' (Stepping Stone on block 1; Mason's Ladder beside a wall, `byWall`; Echo Stone a tier for each mark, from `es` or `port`; Tinker's Box a tier for each different status on the front foe; Night's Bargain; Heavy Hammer on an edge; Keld's Stamp on a Pick)",
+  workStart: "as a Work starts, for block `block` (-1 beside the course), `data` the card firing there: n is the tiers it gains this Work, given back with the keepsakes' (Stepping Stone on block 1; Mason's Ladder beside a wall, `byWall`; Echo Stone a tier for each mark, from `es` or `port`; Tinker's Box a tier for each different status on the front foe; Night's Bargain; Heavy Hammer on an edge; Stamp on a Pick)",
   fires: "as a Work starts, for block `block`: n is the times it fires (one, and its extra fires), given back with more (Double Hook: block 1 once more)",
   workEnd: "a Work is done, read in the course's turn end with es, c and `row` the cards laid: n is 0, given back as the rings the keepsakes made, each heard (Ever-Lit Stone, Double Hook and Frost Wedge every Work; the Mallet's Cairn while it stands; Stone Annex when the Work built a new thing; Splitting Wedges when a Cracks card was laid; Mason's Ladder once more for each Fold standing)",
   turnStart: "as Wren's turn starts, with es: n is 0, given back as the health the foes lost (Splitting Wedges: every foe with Cracks loses its Cracks in health now, which atPoint does; Frost Wedge: every foe with Cracks gains half its Cracks again first)",
   firstHand: "a fight's first turn: n is the cards drawn, given back unchanged (Rooster draws its card through core's encounterStart, content/keepsakes/core.ts)",
   draw: "each turn: n is the cards drawn, given back unchanged (Heavy Pack's two cards are core's drawPerTurn, which the course's draw already adds)",
   dig: "a card's dig, from any block, its ore in the fight's count already: n is the ore it dug, given back as the ore shaken loose beside it (Pick Strap: by the fight's first dig), which the dig adds as ore beyond the seam's own",
-  digs: "a card's digs on the face, `card` the card: n is its digs (a Pick's 1), given back as its digs (Keld's Stamp: a Pick's 0)",
+  digs: "a card's digs on the face, `card` the card: n is its digs (a Pick's 1), given back as its digs (Stamp: a Pick's 0)",
   seam: "a fight's seam as it opens: n is its ore, given back as what it holds (Bottomless Sack: twice)",
   close: "a fight won, read in the course's close with es: n is the ore paid, given back with more (Ore Sack: 1, and 2 when nothing arrived). With es it also adds Heavy Pack's Rubble to the deck",
-  forge: "a raise at the forge of `card` (with es, or `run` and `game`): n is its price in ore, given back as what it costs (Heavy Hammer half again, then Keld's File 1 less for an edge, never under 1)",
-  past: "a raise at the forge past the metal of the ore paid (with es, or `run`): n is 0 (refused), given back as the times the price it costs (Keld's Old Apron: 2), 0 still refused",
-  bench: "Keld's bench: n is the cards it makes a visit, given back unchanged (the bench is core's prize stop: Keld's Tongs and Keld's Good Stone wait on it, content/keepsakes/index.ts WAITING)",
+  forge: "a raise at the forge of `card` (with es, or `run` and `game`): n is its price in ore, given back as what it costs (Heavy Hammer half again, then File 1 less for an edge, never under 1)",
+  past: "a raise at the forge past the metal of the ore paid (with es, or `run`): n is 0 (refused), given back as the times the price it costs (Old Apron: 2), 0 still refused",
+  bench: "Keld's bench: n is the cards it makes a visit, given back unchanged (the bench is core's prize stop: Tongs and Good Stone wait on it, content/keepsakes/index.ts WAITING)",
   snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: less)",
   stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Deep Pocket: 1)",
   foeSize: "a foe's hit as it lands now, of its move or beside it: n is its number before Rise and the rest, less from any foe and least of all from one in the dark (Hard Hat), on the first turn (Pocket Mirror) and for an attack that reaches past walls (Leather Apron)",
@@ -191,7 +191,7 @@ export function withHeld(r: WorkRules, held: readonly string[]): WorkRules & { r
 
 /**
  * A card's course data as the keepsakes held change it, `card` its id: a Fold's count from the wall `foldFrom` gives
- * (Mason's Ladder); a card that digs digs as `digs` leaves it (Keld's Stamp's Picks: no dig); a wall that is no Cairn by
+ * (Mason's Ladder); a card that digs digs as `digs` leaves it (Stamp's Picks: no dig); a wall that is no Cairn by
  * its own words counts as one too (Cairn Mortar, 2026-12-22), for every reader of the Cairns (ops/counts.ts
  * `feedWeight`), and every wall is built with half again its health (2026-12-23).
  */
@@ -405,7 +405,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
 
 // ---- what the points read -------------------------------------------------------------------------------------------
 
-/** The starter's Pick, which Keld's Stamp lifts a tier and stops digging. */
+/** The starter's Pick, which Stamp lifts a tier and stops digging. */
 const PICK = "delve_pick";
 const isPick = (card: string | undefined): boolean => card === PICK;
 
@@ -415,7 +415,7 @@ const isPick = (card: string | undefined): boolean => card === PICK;
  * its course, for the keepsakes that read them (Echo Stone, Tinker's Box); with none, only what holds in every fight.
  * What one block alone adds (Stepping Stone, on block 1) is the preview's, on that block.
  *
- * Regression (a fresh player, 2026-12-22): this knew Keld's Stamp alone (L52, LN449), so under Night's Bargain a card in
+ * Regression (a fresh player, 2026-12-22): this knew Stamp alone (L52, LN449), so under Night's Bargain a card in
  * the hand said its old tier and numbers, and the same card laid said the next tier's.
  */
 export const faceTiers = (held: readonly string[], card: string, data: CourseCardData, now?: { readonly es: EncSim; readonly c: CourseState }): number =>

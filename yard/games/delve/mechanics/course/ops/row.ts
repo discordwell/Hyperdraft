@@ -10,7 +10,7 @@
 //     (index.ts `rime`, `beforeBlock`), core as the hand is discarded (`keepsHand`), and Wren's turn clears them as it
 //     starts (`rowTurnStart`).
 //   - Which counting stones have given a block its fires more this Work (`COUNTED`).
-//   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Keld's Favour's free raises, written
+//   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Favour's free raises, written
 //     here by the port's `forgeFree` through forge.ts `withFree`; the forge spends them and the run's close carries them.
 //
 // The op registry (ops/index.ts) loads this family; it reads the Work, the leaf, the measure's words and the forge only
@@ -360,7 +360,7 @@ export const ROW_OPS: Family<RowOp> = {
 
   // S34 Wheelbarrow: the next card comes back for next turn where it would go to the discard pile: a move or an edge
   // laid this Work. A thing that stands keeps its block and a used-up card is gone, so neither comes back (a used-up card
-  // coming back every turn would make Keld's Favour and Crust of Bread a loop a stalled fight farms).
+  // coming back every turn would make Favour and Crust of Bread a loop a stalled fight farms).
   returnNext: op<"returnNext">(
     { at: is.word("next") },
     (op, x) => {
@@ -488,7 +488,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `if the foe falls, gain ${s.n(o.n)} ore`,
   ),
 
-  // S45 Keld's Favour.
+  // S45 Favour.
   forgeFree: op<"forgeFree">(
     {},
     (_o, x) => void (x.c.freeRaise = true),
@@ -604,7 +604,7 @@ function drawLater(es: EncSim, n: number): void {
   if (n > 0) es.enc.delayed.push({ effect: [{ op: "draw", n }], source: BY, turn: es.enc.turn + 1 });
 }
 
-/** A foe takes a card that was held for next turn: one that would stay in the hand stays no more, and of one called back to it (Keld's Heirloom, `returnNext`) the one more draw that would bring it goes too. */
+/** A foe takes a card that was held for next turn: one that would stay in the hand stays no more, and of one called back to it (Heirloom, `returnNext`) the one more draw that would bring it goes too. */
 export function letGo(es: EncSim, card: number): void {
   const c = courseState(es);
   if (c !== null && handStays(c).includes(card)) mark(c, { stay: handStays(c).filter((uid) => uid !== card) });

@@ -64,7 +64,7 @@ const KINDS: { readonly [K in LiesKind]: Kind } = {
   },
   marks: {
     has: (b) => some(b.marks),
-    glyph: "marked", face: INK.iron, ink: INK.coal, later: INK.iron, title: "Keld's marks", plus: true,
+    glyph: "marked", face: INK.iron, ink: INK.coal, later: INK.iron, title: "Smith's marks", plus: true,
     line: (n) => `A tool laid here gains ${levels(n ?? 0)}, all fight.`,
     then: (n) => `The tool here leaves its mark, so a tool laid here gains ${levels(n ?? 0)}.`,
   },

@@ -88,7 +88,7 @@ export function byStruck(hits: readonly Struck[]): readonly (readonly Struck[])[
 /**
  * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
  * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
- * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Deep Drill too soft, and the ore before
+ * chip sized the dig by a rule of its own, and said a Pick dug under Stamp, the Deep Drill too soft, and the ore before
  * a Digging Cairn, Strip the Seam or Follow the Vein changed it.
  */
 export type Dug = { readonly card: number; readonly fire: number; readonly n: number };

@@ -109,11 +109,13 @@ const act1: Scene[] = [
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
   // 2026-12-23, as asked: no fight says its opening or its close (content/told.ts). They stand here as its reasons.
-  { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
+  // Their names stand over "The King sent his miners to tear down your house." on the run's first page, so each says whose these
+  // are (2026-12-27: a fresh reader was told of miners, and then met wolves).
+  { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "The King's Wolves", fight: true, names: { people: ["villain"] },
     opening: n(`Wolves come down off ${MOUNTAIN}, straight for your door.`), close: n("The last of them runs back up the mountain.") },
-  { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,
+  { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "The King's Rocks", fight: true, names: { people: ["villain"] },
     opening: n("The rocks in the meadow get up and walk toward your light."), close: n("They fall apart in front of your door.") },
-  { key: "a1.open.floor", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Under the Floor", fight: true, names: HOUSE,
+  { key: "a1.open.floor", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "The King's Diggers", fight: true, names: { people: ["villain"], ...HOUSE },
     opening: n("Something is digging up through the floor of your house."), close: n("You fill the hole with stone and sit on it till morning.") },
   {
     key: "a1.morning", act: 1, day: 1.5, slot: "office", title: "The First Morning",

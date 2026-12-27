@@ -179,6 +179,24 @@ describe("who stays home for a card taken", () => {
   });
 });
 
+// Regression (a stranger, 2026-12-27): Carmine was beaten beside a whole whale, on the next page were bones and eggs, and what became of him nobody saw.
+it("a run just won shows what Carmine's fight left before her garden, and one opened again its garden at once", () => {
+  const w = new Water({ hunt: "boss-3", floor: Array<string>(5).fill("rockfish^9"), health: 1 });
+  w.state.run.act = 3;
+  w.s.risen = true;
+  const store = at(w.state), choices = () => obsOf(store).turn!.choices;
+  for (const id of Object.keys(choices()).map(Number)) {
+    const strike = choices()[id]!.find((c) => c.order.kind === "s")?.key;
+    if (strike != null && legal(store).includes(strike)) act(store, strike);
+  }
+  act(store, obsOf(store).turn!.end.key);
+  expect(obsOf(store).screen).toMatchObject({ view: "over", result: "won" });
+  const shows = (of: Shown) => { const html = page(of); return [html.includes('data-control="scene-continue"'), html.includes('data-control="to-title"')]; };
+  const left = shows(store);
+  store.send({ kind: "local", msg: { t: "scene", of: null } });
+  expect([left, shows(store), shows(at({ ...w.state, screen: { screen: "over", result: "won" } }))]).toEqual([[true, false], [false, true], [false, true]]);
+});
+
 describe("her deck", () => {
   it("has every card of hers in its row with the key that moves it, moves one and back, and lets go of none below the least", () => {
     const store = at(offered(fresh(game), ["lanternfish"], ["glass-shrimp"]));

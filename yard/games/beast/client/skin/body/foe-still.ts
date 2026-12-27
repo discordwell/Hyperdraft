@@ -4,7 +4,11 @@
 // goes down on a knee or runs does neither in it, for a picture has no knees.
 
 import * as THREE from "three";
+import { isFilm } from "../film.ts";
 import type { Man } from "../man.ts";
+import { personPhoto } from "../photo-files.ts";
+import { pictureOf as photograph } from "../photo.ts";
+import { EXPOSED } from "./film-figure.ts";
 import type { FoeId, Worn } from "./foes.ts";
 
 /** What of the room round him a picture shows, in the drawn one's heights from that one's middle, as art/foe-stills.ts takes it. */
@@ -20,11 +24,13 @@ export const ALSO = { a3_gate_guard: "a3_scp_035" } as const satisfies Readonly<
 export const stillName = (id: FoeId, who: number, men: number | undefined, kind: string = id): string => (Object.hasOwn(ALSO, kind) ? kind : men === undefined ? id : `${id}-${who + 1}`);
 /** The picture of one of the fallen: how much of its width he is long, and how high it is for that. The lowest of him is at its foot. */
 export const LIES = { long: 0.94, high: 0.47 } as const;
-/** Somebody of the Site who lies on a room's floor, out of the body of one of these, on his face: a picture, for he never moves. His own length is 1, and the floor under him at 0. Null where the build has none. */
+/** Somebody of the Site who lies on a room's floor, on his face: a photograph, for he never moves. His own length is 1, and the floor under him at 0. Null where the build has none. */
 export function fallenStill(role: string): THREE.Object3D | null {
-  const picture = pictureOf(`fallen-${role}`);
-  if (picture === null) return null;
-  return new THREE.Mesh(new THREE.PlaneGeometry(1 / LIES.long, LIES.high / LIES.long).translate(0, LIES.high / 2 / LIES.long, 0), new THREE.MeshBasicMaterial({ map: picture.texture, transparent: true, depthWrite: false, toneMapped: false }));
+  const photo = personPhoto(`fallen-${role}`);
+  if (photo === null || typeof document === "undefined") return null;
+  const material = new THREE.MeshBasicMaterial({ map: photograph(photo).texture, color: new THREE.Color().setScalar(EXPOSED), transparent: true, depthWrite: false, toneMapped: false });
+  isFilm(material);
+  return new THREE.Mesh(new THREE.PlaneGeometry(1 / LIES.long, LIES.high / LIES.long).translate(0, LIES.high / 2 / LIES.long, 0), material);
 }
 
 type Picture = { readonly texture: THREE.Texture; readonly came: Promise<void> };

@@ -2299,7 +2299,7 @@ export function raisesTo(c: Pick<CardFaceView, "upgrade">): boolean {
 
 /**
  * The tier one raise takes a card to, as the forge makes it (course/forge.ts `raisesFrom`): a tier up, or two for a card
- * whose own words say so. Regression (a fresh player, 2026-12-22): the forge's tile and its title said Keld's Heirloom
+ * whose own words say so. Regression (a fresh player, 2026-12-22): the forge's tile and its title said Heirloom
  * goes to bluesilver, and it became lake-iron; each page had counted one tier up by itself.
  */
 export const raisedTier = (c: Pick<CardFaceView, "card" | "tier">, o: Observation): number => raisesFrom(playedGame(o), c.card, c.tier)[0] ?? c.tier + 1;
@@ -2314,7 +2314,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
   // fight fires it. Its data and its tier as the keepsakes held leave them (keepsakes.ts `keptData`, `faceTiers`; in a
   // fight the course view's `lifts`, which reads the dark's count and the front foe too); and the tiers it
-  // keeps for the rest of the fight (the course view's `kept`: Hone, Keld's Heirloom), unless `keeps` is
+  // keeps for the rest of the fight (the course view's `kept`: Hone, Heirloom), unless `keeps` is
   // false (a peek shows the card the forge would make). Before, the hand showed the card's own tier and a dig, and the
   // Work fired it higher and hit.
   const held = o.run.relics.map((r) => r.relic as string);
@@ -2910,7 +2910,7 @@ const heldOf = (o: DelveObs): readonly string[] => o.inner.run.relics.map((r) =>
 
 /**
  * The starter's cards that dig the seam under the keepsakes `held` (course/keepsakes.ts `keptData`), as the face's words
- * name them: "A Pick or a Mattock"; "" when none does. A4 r2 fixer (2026-12-19; LN443): under Keld's Stamp a Pick digs
+ * name them: "A Pick or a Mattock"; "" when none does. A4 r2 fixer (2026-12-19; LN443): under Stamp a Pick digs
  * no more, and the face said a Pick laid there digs.
  */
 function diggersNamed(played: typeof game, held: readonly string[]): string {
@@ -2933,7 +2933,7 @@ export const faceDiggers = (o: DelveObs): string => diggersNamed(playedGame(o.in
  * (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1: a slate Pick on the Salt's salt-iron face hit for 5,
  * while the face said a Pick laid there digs). A4 r2 fixer (2026-12-19; LN446): by the module's own rule of who digs
  * (course/keepsakes.ts `keptData`, ops/dig.ts `canDig`), so the Deep Drill, which digs a seam of any metal, is never too
- * soft, and a Pick under Keld's Stamp, which digs no more, is no card too soft but one that hits.
+ * soft, and a Pick under Stamp, which digs no more, is no card too soft but one that hits.
  */
 export function faceSoft(o: DelveObs, uid?: number): Soft | null {
   const on = onFace(o, uid);
@@ -2958,7 +2958,7 @@ export function faceSoft(o: DelveObs, uid?: number): Soft | null {
  * looker-rules 3: the face said "instead of hitting" and the Mattock's second fire struck the stone for 12).
  *
  * A4 r2 fixer (2026-12-19; LN446, LN457): the ore each fire takes is the preview's own (CourseTurn `dug`), not a dig
- * sized here from the card's printed digs and the seam's ore before the Work. That dig said a Pick dug under Keld's
+ * sized here from the card's printed digs and the seam's ore before the Work. That dig said a Pick dug under
  * Stamp, that the Deep Drill hit where it digs any metal, and counted the ore the seam held before a Digging Cairn added to it or
  * Strip the Seam, or a Pick after Follow the Vein, dug it first (142 of 360 rows).
  */

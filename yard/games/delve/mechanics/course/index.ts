@@ -295,7 +295,7 @@ function init(es: EncSim): Json {
     const d = cardData(es.game, es.run.deck[u]!.card);
     return d !== null && (d.kind === "stands" || (d.kind === "spike" && d.wall !== undefined)) && !lightsNothing(d) && !morning.includes(u);
   });
-  // As asked, 2026-12-24: Keld's Favour beside those, in every fight. Drawn late, it had a won fight go on until it came.
+  // As asked, 2026-12-24: Favour beside those, in every fight. Drawn late, it had a won fight go on until it came.
   const always = pile.filter((u) => cardData(es.game, es.run.deck[u]!.card)?.firstHand === true && !morning.includes(u));
   const first = [...[...morning, ...stood].slice(0, Math.max(morning.length, t.firstHand)), ...always];
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
@@ -369,7 +369,7 @@ function observe(es: EncSim, s: Json): Json {
   // beside the course raising it as the Work does (`tierAt`). One that does not fit is said to need its blocks, never to
   // be too low a tier.
   // The integrator (2026-12-12; P-lode's join 5): a hand card digs as the Work's dig reads it, with the keepsakes held
-  // (Keld's Stamp's Picks dig nothing) and a deep digger's any metal (the Deep Drill).
+  // (Stamp's Picks dig nothing) and a deep digger's any metal (the Deep Drill).
   const diggers = handOf(es, r.t).filter((h) => digsOf(h.card, r.data(h.card), es.run.relics) > 0);
   const firstOf = (h: { readonly width: number }, end: number) => end - h.width + 1;
   const fits = (h: { readonly width: number }, end: number) => firstOf(h, end) >= 0 && free.slice(firstOf(h, end), end + 1).every((f) => f);
@@ -514,11 +514,10 @@ function observe(es: EncSim, s: Json): Json {
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /**
- * A card's name as a rule names one of it: "a Lampstone", "an Ore Cart", but "Light the Room", whose name is a phrase, and
- * "Keld's Mark", which is his.
+ * A card's name as a rule names one of it: "a Lampstone", "an Ore Cart", but "Light the Room", whose name is a phrase.
  * ADDENDUM-12 (2026-12-19; LN494): the rule said "a Ore Cart".
  */
-const aName = (name: string): string => (/ the |^Keld's /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
+const aName = (name: string): string => (/ the /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
 
 const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -644,8 +643,8 @@ const RULES: readonly MechRule[] = [
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
-  // A3 r1 S45: Keld's Heirloom's step and Keld's Favour's raises for nothing (forge.ts `raiseOf`).
-  { id: "course.forge-more", text: "Keld's Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does." },
+  // A3 r1 S45: Heirloom's step and Favour's raises for nothing (forge.ts `raiseOf`).
+  { id: "course.forge-more", text: "An Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the Old Country. Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than there are blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
@@ -658,7 +657,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.hand-fires", text: "A card that activates from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as activated and not as laid, and goes to the discard pile as the turn ends." },
   { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's levels, and a wide card over two sanded blocks gains once, the more of the two." },
   { id: "course.on-thing", text: "Some cards are laid on a thing that stands. One Last Job goes on any thing, a Capstone on a Cairn. A wall that is also a Cairn takes one too, and beside the blocks it is no wall any more. A Heaped Cairn takes any card, and the Anvil a tool: that card does nothing itself. A thing holds one card a turn." },
-  { id: "course.on-block", text: "The marks of tools (Keld's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies." },
+  { id: "course.on-block", text: "The marks of tools (Smith's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies." },
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and activates. Any other card breaks it and does not activate. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A frozen block takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
@@ -702,7 +701,7 @@ export const course: Mechanic = {
     init: () => ({ ore: {} }) satisfies CourseRun,
     // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
     // The run state's other fields (the forge's free raises, forge.ts `freeOf`) are carried through as they stand, with one
-    // raise more owed where Keld's Favour fired in the fight (`freeRaise`).
+    // raise more owed where Favour fired in the fight (`freeRaise`).
     close: (es, s, was): CourseRun => {
       const r = fightDug(es, s === null ? null : st(s), was);
       const ore = oreOf(r);

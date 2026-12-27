@@ -10,7 +10,7 @@ import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/pool/skeleton.ts";
-import { trophyId } from "../content/keys.ts";
+import { PREFIX, trophyId } from "../content/keys.ts";
 import { UNMET } from "../content/undealt.ts";
 import { firstOf } from "../content/units.ts";
 import { caseDataOf, risenIn } from "../mechanics/cage/data.ts";
@@ -23,6 +23,7 @@ import { FROM_THE_WIKI } from "./notice.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
 import { GONE, T } from "./terms.ts";
+import { WHY } from "./why.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
 
@@ -323,7 +324,7 @@ export const entries: OwnEntries = {
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.
-  fightLines: (id) => (id in ONE_HAND ? [] : caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines.map((line) => toHisPage(id, line))))),
+  fightLines: (id) => (id in ONE_HAND ? [] : [...caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines.map((line) => toHisPage(id, line)))), ...(WHY[id.slice(PREFIX.length)] === undefined ? [] : [WHY[id.slice(PREFIX.length)]!])]),
   // Nobody falls here: who waits for an empty room comes in as the last one there is shut in.
   when: (fight, foe) => {
     const come = Object.values(game.content.cases).find((c) => c.id === fight)!.waves.flatMap((w) => (w.turn === null ? w.enemies.filter((s) => s.enemy === foe) : [])).length;

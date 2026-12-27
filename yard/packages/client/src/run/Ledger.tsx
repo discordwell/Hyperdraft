@@ -8,13 +8,13 @@ import type { PictureWords, Quad, Run, WordBlock } from "./set-words.ts";
 import { quadBox } from "./set-words.ts";
 import { WordsOn } from "./SetWords.tsx";
 
-/** What the front page says: its headline (a line and an optional smaller second) and an optional smaller line under it. */
-export type LedgerPage = { readonly headline: readonly [string] | readonly [string, string]; readonly below: string | null };
+/** What the front page says: its headline and an optional smaller line under it. */
+export type LedgerPage = { readonly headline: string; readonly below: string | null };
 
 /** The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (story v3 7.4), both in the cutscene player. */
 export const LEDGER_PAGES = {
-  "2-closing": { headline: ["MAYOR LOST IN MINE FLOOD", "GORSKI ELECTED"], below: "ASHWORTH TRUST SAYS MINERS STILL OWE" },
-  ending: { headline: ["ASHWORTH TRUST CLOSES ITS DOORS", "ALDERMAN ASHWORTH MISSING"], below: null },
+  "2-closing": { headline: "MAYOR LOST IN MINE FLOOD", below: "ASHWORTH TRUST SAYS MINERS STILL OWE" },
+  ending: { headline: "ASHWORTH TRUST CLOSES ITS DOORS", below: null },
 } as const satisfies Readonly<Record<string, LedgerPage>>;
 
 export type LedgerPageId = keyof typeof LEDGER_PAGES;
@@ -39,8 +39,7 @@ const line = (text: string, size: number): Run[] => [{ text, ink: "print", size 
 
 /** A front page's words on the painting, with each block's name (`data-ledger`). */
 function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly names: readonly string[] } {
-  const [first, second] = page.headline;
-  const head = [line(first, 46), ...(second === undefined ? [] : [line(second, 33)])];
+  const head = [line(page.headline, 46)];
   const masthead = block(MASTHEAD_BAND, 10, [line("THE HARROW LEDGER", 76)], 76);
   // With a smaller line, the headline takes the band's upper two thirds and the line its foot.
   const blocks =

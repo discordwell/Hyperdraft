@@ -90,4 +90,5 @@ The page:
 54. `C` 12-24 The moth stood still for twenty seconds, or gone, as the sea's clock began again.
 55. `C` 12-22 A refused card gave no reason; a relic too dear, a card removed and a bed showed no price.
 71. `C` 12-26 In a browser that gives no 3D picture a run opened on the chart stopped the page, and again at every "Go on".
+72. `C` 12-27 The way out of the Whale was over between two slow frames, and its mouth stayed over the last page.
 66. `C` 12-22 A Power in play was read out in the engine's words.
