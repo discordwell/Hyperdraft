@@ -5,7 +5,7 @@ import { book, tongue } from "../../../content/game.ts";
 import { ROOM_SEEN, type RoomId, SEES, WAITS } from "../../../story/comic/saga.ts";
 import { peopleOf } from "../../peoples.ts";
 import { WAITING } from "../chapter/waits.ts";
-import { broadOf, isLow, slimFirst, stands } from "../chapter/figures.ts";
+import { broadOf, isLow, isUpright, slimFirst, stands } from "../chapter/figures.ts";
 import { boxOf, lay, shaken } from "../draw.ts";
 import type { Balloon, Box, Panel, Picture, Point } from "../page.ts";
 import type { Turn, Who } from "./log.ts";
@@ -122,11 +122,11 @@ const ROOMS: Readonly<Record<RoomId, number>> = { mess: 0.76, "arm-root": 0.77, 
 const PAINTED = 1672 / 941;
 /** One of these rooms, with as many people in it as it has room for, three at the most; `whole`: all of them, closer together. Their faces are under the words, or beside them where the picture is broad. */
 function roomOf(room: RoomId, people: readonly string[], { w, h, n: says }: How, whole = false): { readonly of: Picture; readonly says: Places } {
-  const shape = w / h, broad = shape > 2.1, wide = Math.min(1, shape / PAINTED), high = Math.min(1, PAINTED / shape), mid = Math.min(ROOMS[room], 1 - 0.02 - (broad ? 0.2 : 0)), tall = broad ? 0.56 : says > 1 ? 0.54 : 0.57;
+  const shape = w / h, broad = shape > 2.1, wide = Math.min(1, shape / PAINTED), high = Math.min(1, PAINTED / shape), mid = Math.min(ROOMS[room], 1 - 0.02 - (broad ? 0.2 : 0)), tall = broad ? Math.min(0.56, 0.86 * high) : says > 1 ? 0.54 : 0.57;
   // Each has as much room as they are broad, and as many are there as fit beside each other.
   const broadly = (id: string): number => (tall * broadOf(id)) / PAINTED + 0.045, room_ = broad ? 0.52 : 0.97 * wide, sumOf = (ids: readonly string[]): number => ids.reduce((n, id) => n + broadly(id), 0), all = people.slice(0, 3); while (!whole && all.length > 1 && sumOf(all) > room_) all.pop();
   const close = Math.min(1, room_ / sumOf(all)), need = (id: string): number => broadly(id) * close, sum = sumOf(all) * close, x = Math.max(0, Math.min(1 - wide, mid - wide / 2)), y = Math.max(0, 1 - high), from = Math.max(x, Math.min(x + wide - sum, mid - sum / 2)), at = (i: number): number => from + all.slice(0, i).reduce((n, id) => n + need(id), 0) + need(all[i]!) / 2;
-  return { of: { of: `room-${room}`, ...(wide > 0.98 && high > 0.98 ? {} : { shows: [x, y, wide, high] as const }), lays: all.map((id, i) => stands(id, [at(i), i % 2 === 0 ? 0.95 : 0.975], tall, PAINTED).lay) }, says: broad ? { at: ["tl", "bl"], wide: 0.42, high: 0.62, all: 0.92 } : { at: ["tl", "bl"], one: "tl", wide: 1.95, high: 0.36, all: 0.66 } };
+  return { of: { of: `room-${room}`, ...(wide > 0.98 && high > 0.98 ? {} : { shows: [x, y, wide, high] as const }), lays: all.map((id, i) => ({ id, i, /* between the words above and those below */ back: isLow(id) && says > 1 && !broad })).toSorted((a, b) => Number(b.back) - Number(a.back)).map(({ id, i, back }) => stands(id, [at(i), back ? 0.8 : i % 2 === 0 ? 0.95 : 0.975], tall, PAINTED).lay) }, says: broad ? { at: ["tl", "bl"], wide: 0.42, high: 0.62, all: 0.92 } : { at: ["tl", "bl"], one: "tl", wide: 1.95, high: 0.36, all: 0.66 } };
 }
 /** Hardly broader than high: what stands beside the words in others is under them there. */
 const slimOf = ({ w, h }: How): boolean => w < 1.25 * h;
@@ -273,7 +273,7 @@ export function make(x: Scene, how: How): Make {
     case "sum": {
       if (x.room !== undefined) { const it = roomOf(x.room, [...(x.guests ?? []).map((g) => g.slice(2)), ...(x.guests === undefined && x.seen !== undefined ? [x.seen.slice(2)] : [])], how, true); return { ...it, sees: ROOM_SEEN[x.room] }; }
       // The second time it is those who are aboard: each in a door of the long passage.
-      if (x.way % 2 === 1 && x.people.length > 0) { const doors: readonly (readonly [Point, number])[] = [[[0.115, 0.95], 0.6], [[0.885, 0.95], 0.6], [[0.25, 0.82], 0.42], [[0.75, 0.82], 0.42], /* the broadest of all behind the slimmer of the two before them: Ulla held her cards over Norm's eyes */ [[0.665, 0.73], 0.29], [[0.335, 0.73], 0.29]]; return { of: { of: "passage-lit", lays: slimFirst([...new Set([...(x.guests ?? []).map((g) => g.slice(2)), ...x.people])].slice(0, 6)).map((id, i) => stands(id, doors[i]![0], doors[i]![1]).lay).toReversed() }, /* whoever stands in the near doors reaches up to the top, and every face is in the upper half: the words are below */ says: { at: ["bl", "br"], wide: how.n === 1 ? 1.94 : 0.47, high: how.n === 1 ? 0.32 : 0.42 }, sees: "The long passage in her, doors on both sides, and somebody in every door." }; }
+      if (x.way % 2 === 1 && x.people.length > 0) { const doors: readonly (readonly [Point, number])[] = [[[0.115, 0.95], 0.6], [[0.885, 0.95], 0.6], [[0.25, 0.82], 0.42], [[0.75, 0.82], 0.42], /* the broadest of all behind the slimmer of the two before them: Ulla held her cards over Norm's eyes */ [[0.665, 0.73], 0.29], [[0.335, 0.73], 0.29]]; return { of: { of: "passage-lit", lays: slimFirst([...new Set([...(x.guests ?? []).map((g) => g.slice(2)), ...x.people.filter(isUpright)])].slice(0, 6)).map((id, i) => stands(id, doors[i]![0], doors[i]![1]).lay).toReversed() }, /* whoever stands in the near doors reaches up to the top, and every face is in the upper half: the words are below */ says: { at: ["bl", "br"], wide: how.n === 1 ? 1.94 : 0.47, high: how.n === 1 ? 0.32 : 0.42 }, sees: "The long passage in her, doors on both sides, and somebody in every door." }; }
       // In a low picture the faces of those who stand there are in its lower third, on the right: the words keep to the left of them.
       const low = (x.guests ?? x.seen) !== undefined && 1672 / 941 / (w / h) < 0.75;
       return x.way % 2 === 1 ? { of: "whole-asleep", says: { at: ["tl", "br"], one: "br" }, sees: SEES.rests } : { of: { ...calm(how), ...(x.guests === undefined && x.seen === undefined ? {} : { lays: (x.guests ?? [x.seen!]).map((g, i, all) => stands(g.slice(2), [Math.min(0.635 + 0.13 * i, 0.42 + Math.min(1, ((w / h) * 941) / 1672) / 2 - 0.09 * (all.length - 1 - i)), 0.93 + 0.03 * i], 0.56, 1672 / 941).lay) }) }, says: low ? { at: ["tl", "bl"], one: "tl", wide: [0.56, 0.36], high: 0.46 } : { at: ["tl", w < 800 ? "bl" : "br"], one: w < 800 ? "bl" : "br", wide: 0.66, high: 0.33 }, sees: SEES.calm };
