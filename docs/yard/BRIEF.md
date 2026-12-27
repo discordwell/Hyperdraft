@@ -6615,6 +6615,7 @@ the private copy of his words and in no file of this repository.)
 - "If we make a pickup that turns out to be an MVP it is pretty cool to add to the end of chapter comics. Something like "We rescued Ulla Brandt" -> next panel "and he earned his keep the next day/X days later" showing the fight, or fights."
 - "That's what's memorable about a run--how close to the edge you were, the fights that almost killed you, if you're absolutely cruising to victory that too! the point is to take these moments and turn them into something like a story".
 - For all games that tell a run back (a comic, a kept run, a last page, a shared picture): the fights tell it, by their lowest point, their turn and who turned it. A decision is worth a picture only when a fight was decided by it.
+- Which moment is the rough one (2026-12-27): "the bloodiest turn is also worth remembering! Sometimes you can be near death and playing it risky and it feels fine, but when you take a lot of damage that's usually a fairly rough point in your run (unless, like, it's relative and you lost 24 hp from full and only took 8 or so elsewhere)". So a fall counts more than standing low, a loss is weighed against what was there before it, and a blow that nearly killed and did not land is told beside it, not in its place.
 
 ### 5.217 A comic has a narrator (2026-12-26)
 
