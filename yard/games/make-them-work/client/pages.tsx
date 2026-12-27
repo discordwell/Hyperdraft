@@ -31,11 +31,11 @@ import { GROUPS, PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { CityPlan } from "./city.tsx";
 import type { Looks } from "./figure/index.tsx";
-import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Him, Kitchen, Neighbour, Room, Tag } from "./figure/index.tsx";
+import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Him, Kitchen, Neighbour, Room, Shift, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
-import { signedAt, townOf } from "./town.ts";
+import { lastNight, signedAt, townOf } from "./town.ts";
 import { Bar, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
@@ -275,7 +275,7 @@ export function RestPage(props: Props) {
   if (page === null || him === null) return null;
   return (
     <div data-region="rest">
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} part={phone ? LOW_NIGHT : undefined} />}>
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => ((part) => (lastNight(props.model.obs!) ? <Shift w={w} h={h} him={him} part={part} /> : <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} part={part} />))(phone ? LOW_NIGHT : undefined)}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
           {page.offers.map((x) => (
             <ActionButton key={x.id} actionKey={`rest:${x.id}`} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>

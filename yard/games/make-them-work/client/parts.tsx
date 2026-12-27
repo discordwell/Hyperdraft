@@ -16,7 +16,7 @@ import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
-import { SLOT_NAMES, WAY, words } from "../content/words.ts";
+import { GOES, SLOT_NAMES, WAY, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
@@ -38,7 +38,7 @@ const MARKS: readonly MarkRule[] = [
 
 export function faceOf(id: string, level: number, uid = 0): CardFace {
   const c = words.card(id, level);
-  const kind = dropOn(id);
+  const kind = GOES[dropOn(id)];
   return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
@@ -118,7 +118,7 @@ const CARD = { w: 210, h: 292 } as const;
 export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string }) {
   return (
     <ActionButton actionKey={props.at} style={BARE}>
-      <Card face={faceOf(props.id, props.level, props.uid)} {...CARD} zone={props.zone} tips pick />
+      <Card face={faceOf(props.id, props.level, props.uid)} {...CARD} zone={props.zone} tips pick kindWord={false} />
     </ActionButton>
   );
 }

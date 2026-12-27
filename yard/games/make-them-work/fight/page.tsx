@@ -25,6 +25,7 @@ import { Face } from "../client/figure/index.tsx";
 import { glyphs } from "../client/glyphs.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, barOf, faceOf, key, looksOf, uidOf } from "../client/parts.tsx";
+import { follows } from "../client/sound.ts";
 import { type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { Board, type Scene, placeOf, placesOf } from "./board.tsx";
@@ -90,6 +91,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     setDoing((d) => ({ pose, act: d.act + 1 }));
   };
   const each = (e: Ev, v: Fight, late: boolean): void => {
+    follows(e, v, shown);
     if (e.t === "strike" && e.side === 1) does(e.n > e.held ? "fed" : "shrug");
     else if (e.t === "card") does(dropOn(cardOf(v, e.uid).id) === "none" ? "shrug" : "give");
     const fly = flying.current;
@@ -136,7 +138,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Ends l={l} sums={sums} over={over} onLate={setLate} night={night} />
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
-      <Cards {...props} f={f} can={can} night={night} playing={now.playing} />
+      <Cards {...props} f={f} can={can} night={night} over={shown.fight.over !== null} />
       {f.over !== null && !now.playing && <Over l={l} f={f} w={w} />}
     </div>
   );
@@ -251,10 +253,11 @@ function EndButton(props: { readonly act: "end" | "ot"; readonly word: string; r
 }
 
 /** The hand. A card for one of them, or one of his, goes onto that one; every other is let go on his row or anywhere over it. */
-function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can: boolean; readonly night: boolean; readonly playing: boolean }) {
+function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can: boolean; readonly night: boolean; readonly over: boolean }) {
   const { model: m, send, l, f, can } = props, { up, first } = m.local, keys = can ? [...m.legal].filter((k) => k.startsWith(`${FIGHT}play:`)).map((k) => k.slice(FIGHT.length)) : [];
-  // A turn that ends clears the hand at once; what a card draws comes as it is drawn.
-  const hand = props.night ? [] : f.hand;
+  // A turn that ends clears the hand at once; what a card draws comes as it is drawn. With the last who signs there is no hand any more:
+  // whoever dragged one card more was told that it can't be played now, and read it over what the next page offered.
+  const hand = props.night || props.over ? [] : f.hand;
   const cards = hand.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid)), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);

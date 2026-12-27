@@ -34,7 +34,7 @@ export const FIRST_DAY: Looks = { far: 0, gear: {} };
 // Somebody from head to foot.
 
 /** What somebody 1 dot to the point is high in drawn/, and the sheet they are drawn on: how wide, how high, and where their feet are. */
-const MAN = 98, SHEET = { w: 132, h: 142, feet: 132 } as const;
+const MAN = 98, SHEET = { w: 132, h: 158, feet: 148 } as const;
 const SECONDS: Readonly<Record<string, number>> = Object.fromEntries([...POSES_DRAWN, ...TESS_POSES].map((x) => [x.id, x.seconds]));
 
 type Stands = {
@@ -177,6 +177,8 @@ const today = ({ far, gear, slippers = false }: Looks): Today => ({ far, gear, s
 export const Bedroom = ({ town, him, ...box }: { readonly town: Scenery; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
   <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED.bed} says={`${NAME} lies down. ${PARTNER} has left a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him))} />
 );
+/** The one night she is there as he gets up: she comes off her shift, and lies down where he lay. */
+export const Shift = ({ him, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => <Scene {...box} name="pass" says={`${NAME} gets up, and ${PARTNER} comes in from the bus and lies down`} asks={worn(him)} />;
 /** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name. */
 export const Elevator = ({ holds, him, ...box }: { readonly holds: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
   <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, today(him))} />
