@@ -1,6 +1,6 @@
 // The presents he carries, in the open sack beside him: small cream boxes with a dark green ribbon tied in a bow. The first press takes one up
 // and says what it does, the second, on OPEN, opens it; Escape or a press elsewhere puts it back. One lies at the bottom that cannot be taken up:
-// all there is to be seen of it is the tag with the name, over the rim.
+// all there is to be seen of it is the tag with the name, over the rim, until the others are gone.
 
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey, Point } from "../../../packages/shell/src/game.ts";
@@ -32,6 +32,13 @@ export function Parcel({ w }: { readonly w: number }) {
   );
 }
 
+/** The tag of the present that has a name on it, on its red string: `w` for 50 by 62. It is on that one wherever it is seen: over the sack's rim, at the last desk, beside him at dawn. */
+export const Tag = ({ w }: { readonly w: number }) => (
+  <svg width={w} height={w * 1.24} viewBox="0 0 50 62" aria-hidden="true" stroke={c("ink")} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", overflow: "visible" }}><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("ink")} strokeWidth="7" /><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("red")} /><path d="M21 14L36 24L32 60L4 57L8 23Z" fill={c("ice")} /><circle cx="21" cy="23" r="2.600" fill={c("ink")} stroke="none" /><path d="M11.500 35L30 37M10.500 44L25 45.500" /></svg>
+);
+/** Where that one lies in an empty sack, 200 wide: against the rim, under its tag. Regression (a reader of the breaks, 2026-12-27): the sack said 0, and on the last pages there was a present all the same. */
+export const NAMED_IN = { x: 104, y: 34, w: 78 } as const;
+
 /** Where the parcels stand in the sack, the nearest last: at the foot of each, from the sack's left, and up from its mouth. */
 const STAND = [[18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
 
@@ -43,6 +50,7 @@ export function Sack(props: { readonly n: number; readonly opened: Told["sack"] 
     <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
       <svg width={w} height={176 * u} viewBox="0 0 200 176" aria-hidden="true" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92Z" fill={c("ink")} stroke={c("ink")} strokeWidth="6" /></svg>
       <button {...tip} type="button" data-control="present" data-own-touch="" aria-label={`Take up a present, ${n} left`} disabled={!can} onClick={props.onTake} style={{ position: "absolute", left: 0, right: 0, top: 30 * u, bottom: 0, padding: 0, background: "none", border: 0, boxShadow: "none", opacity: 1, minHeight: 0 }}>
+        {n === 0 && <span style={{ position: "absolute", left: NAMED_IN.x * u, top: (NAMED_IN.y - 30) * u }}><Parcel w={NAMED_IN.w * u} /></span>}
         {STAND.slice(0, Math.max(0, shown)).map(([x, y], i, all) => (
           <span key={i} data-parcel={i === all.length - 1 ? "next" : ""} className="santa-parcel" style={{ position: "absolute", left: (x - 4) * u, top: (40 - y - 14) * u }}><Parcel w={76 * u} /></span>
         ))}
@@ -57,7 +65,7 @@ export function Sack(props: { readonly n: number; readonly opened: Told["sack"] 
       </button>
       {/* Beside the press, not on it: a finger that wants a present has the whole sack. A parcel with a tag among the others was counted with them (a reader, 12-25). */}
       <span {...name} data-control="named-present" role="img" aria-label={`${NAMED.title}. ${NAMED.line}`} style={{ position: "absolute", left: 186 * u, top: 78 * u, cursor: "help" }}>
-        <svg width={50 * u} height={62 * u} viewBox="0 0 50 62" aria-hidden="true" stroke={c("ink")} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", overflow: "visible" }}><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("ink")} strokeWidth="7" /><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("red")} /><path d="M21 14L36 24L32 60L4 57L8 23Z" fill={c("ice")} /><circle cx="21" cy="23" r="2.600" fill={c("ink")} stroke="none" /><path d="M11.500 35L30 37M10.500 44L25 45.500" /></svg>
+        <Tag w={50 * u} />
       </span>
     </div>
   );

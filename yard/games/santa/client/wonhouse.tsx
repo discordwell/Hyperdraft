@@ -11,10 +11,13 @@ import type { Size } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
 import { PICTURES } from "./painted.ts";
 import { over } from "./places.tsx";
+import { Tag } from "./presents.tsx";
 import type { Step } from "./won.tsx";
 
 /** On 1440 by 810, measured on the pictures: the middle of the screen and the height of its lights; the present, its left, top, width and height; how far off the desk it is held before. */
 const SCREEN = { x: 722, y: 276, h: 43 }, PLACE = { x: 976, y: 480, w: 236, h: 206 }, HELD = { x: 34, y: -128 };
+/** The tag with the name, on the bow: it is the one that lay at the bottom of the sack all night. */
+const TAG = { x: 966, y: 560, w: 52 } as const;
 /** The screen, and the desk where the opened paper lies: left, top, right and bottom. */
 const LIT = [440, 236, 992, 490], PAPER = [1010, 520, 1440, 740];
 /** Of the last picture only what is in this box; `to`: how much of its width. */
@@ -64,7 +67,7 @@ export function LastHouse(props: { readonly size: Size; readonly step: Step; rea
       {step === "types" ? picture("hands.3") : <>{picture("hands.1")}{!held && !opened && picture("hands.2", {}, "w-under")}{opened && picture("hands.3", { clipPath: only(PAPER, at) })}{n > 0 && picture("hands.3", { clipPath: only(LIT, at, n / LIMIT) })}</>}
       <span style={{ position: "absolute", ...at(SCREEN.x, SCREEN.y), transform: "translate(-50%, -50%)" }}><LimitStrip left={n} h={SCREEN.h * k} label={`${n} tokens on the screen`} /></span>
       {step !== "types" && !opened && <div className="w-comes" style={{ position: "absolute", inset: 0 }}>
-        <div className="w-arm" style={{ position: "absolute", inset: 0, transform: off, pointerEvents: "none" }}><div className="w-waits" style={{ position: "absolute", inset: 0 }}>{picture("hands.held")}</div></div>
+        <div className="w-arm" style={{ position: "absolute", inset: 0, transform: off, pointerEvents: "none" }}><div className="w-waits" style={{ position: "absolute", inset: 0 }}>{picture("hands.held")}<span aria-hidden="true" style={{ position: "absolute", ...at(TAG.x, TAG.y), transform: "scaleX(-1)" }}><Tag w={TAG.w * k} /></span></div></div>
         <button type="button" className="i-bare w-present" aria-label={held ? "Set it down" : "Open it"} data-control="last-present" data-own-touch="" data-move-on="won" ref={here} style={{ position: "absolute", ...at(PLACE.x, PLACE.y), width: PLACE.w * k, height: PLACE.h * k, transform: off, opacity: 1 }} />
       </div>}
       {step === "types" && <button type="button" className="i-bare" aria-label="On" data-move-on="won" onClick={() => onStep("page")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
