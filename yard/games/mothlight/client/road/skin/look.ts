@@ -56,6 +56,8 @@ export const roadStyle = `${noStyle}
 .road-pick:hover,.road-pick:focus-visible{outline:none;border:0;background:none;box-shadow:none}
 .pick-list{scrollbar-width:thin;scrollbar-color:#9fb2d066 transparent;-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
 @media (prefers-reduced-motion: no-preference){
+.road-found{position:absolute;inset:-6px;box-sizing:border-box;border:3px solid var(--warm);border-radius:50%;pointer-events:none;animation:road-found 900ms ease-out both}
+@keyframes road-found{from{scale:.3;opacity:1;background:rgba(255,214,140,.7)}40%{background:rgba(255,214,140,.25)}to{scale:1.9;opacity:0;background:transparent}}
 .road-arrives{position:absolute;box-sizing:border-box;border:3px solid var(--warm);border-radius:50%;opacity:0;pointer-events:none}
 .road-moving .road-ring:not([data-relief]){animation:road-ring 2.6s ease-in-out infinite}
 .road-moving .road-lamp{animation:road-lamp 3.8s ease-in-out infinite}
