@@ -15,6 +15,9 @@ export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or
   achille: { home: scene('who-achille-line', 1024, 1536, [0.31, 0.1, 0.195]) },
   tariq: { home: scene('who-tariq-salt', 1254, 1254, [0.478, 0.175, 0.2]) },
   breshka: { home: scene('who-breshka-cards', 1536, 1024, [0.565, 0.19, 0.23]) },
+  kostas: { home: scene('who-kostas-presents', 1536, 1024, [0.478, 0.176, 0.19]) },
+  haroldIris: { home: scene('who-harold-iris-night', 1448, 1086, [0.495, 0.155, 0.29]) },
+  ambrose: { home: scene('who-ambrose-omelet', 1448, 1086, [0.115, 0.31, 0.225]) },
   dot: { home: scene('who-dot-glasses', 1536, 1024, [0.545, 0.232, 0.13]) },
   bernadette: { work: scene('who-bernadette-work', 941, 1672, [0.5, 0.98, 0.32]), home: scene('who-bernadette-home', 1672, 941, [0.49, 0.19, 0.16]) },
 };
