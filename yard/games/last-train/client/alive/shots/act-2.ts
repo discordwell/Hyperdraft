@@ -35,23 +35,23 @@ const DARK: readonly (readonly [x: number, y: number, wide: number, high: number
 ];
 
 export const ACT_2: Readonly<Record<string, Shot>> = {
-  // Under way beside the Company's Town on wheels. MOVES: the smoke of both and of the works, three furnaces, her wheels and their rod, the sleepers and the drifts that go by. STANDS: the Town, its oxen in the wheels, the moon, she and Buck.
+  // Into the Steerworks, the Town rolling beside them. MOVES: every smoke, her wheels, the fires far off. STANDS: she, Clinker with his shovel, Buck, the Town and who walks in it.
   "panel/a2_open": [
-    boils([[-20, -20], [830, -20], [826, 60], [812, 130], [808, 235], [770, 290], [710, 297], [694, 297], [690, 240], [640, 300], [612, 308], [606, 260], [594, 268], [572, 268], [562, 225], [520, 185], [400, 150], [310, 175], [240, 225], [170, 280], [104, 288], [92, 310], [74, 310], [68, 262], [40, 264], [20, 262], [-20, 250]], 10, 13, 90, 34),
-    boils([[1010, 119], [1012, 90], [1040, 50], [1090, 20], [1180, -20], [1692, -20], [1692, 120], [1610, 158], [1550, 140], [1524, 130], [1510, 164], [1470, 164], [1466, 136], [1424, 122], [1352, 121], [1330, 134], [1330, 190], [1306, 218], [1284, 218], [1276, 150], [1230, 138], [1188, 144], [1178, 164], [1122, 164], [1120, 130], [1080, 119]], 5, 11, 80, 40),
-    boils([[94, 510], [92, 498], [108, 470], [130, 445], [150, 415], [180, 408], [215, 408], [250, 398], [290, 420], [325, 434], [370, 462], [425, 462], [440, 478], [410, 500], [350, 512], [290, 508], [200, 498], [160, 503], [152, 510]], 5, 12, 62, 78),
-    ...burns([[6, 459], [10, 440], [30, 425], [46, 414], [62, 425], [76, 440], [78, 459]], 1),
-    ...burns([[362, 452], [368, 434], [392, 418], [412, 398], [436, 398], [448, 425], [456, 452]], 0.85),
-    ...burns([[580, 452], [586, 434], [608, 420], [628, 404], [650, 415], [668, 436], [672, 452]], 1.15),
-    { kind: "run", spine: [[-20, 783, 12], [1692, 783, 12]], in: { at: box(-40, 775, 1760, 19), soft: 2.5 }, speed: 260, edge: 0.06, seam: 0.03, from: [0.3, 0.95] },
-    { kind: "run", spine: [[-20, 878, 76], [1692, 878, 76]], in: { at: box(-40, 806, 1760, 170), soft: 8 }, speed: 260, edge: 0.03, seam: 0.1, from: [0.02, 0.92] },
-    ...bare(241, 17, 728),
-    ...bare(311, 16, 728),
-    ...bare(381, 16, 728),
-    ...[215.5, 284, 354, 423.5].map((x): Part => ({ kind: "wheel", c: [x, 728], hub: 10, r: [0, 28], spokes: 8, clean: 247.5, speed: -330 })),
-    ...[115, 159.5].map((x): Part => ({ kind: "wheel", c: [x, 746], hub: 5, r: [0, 14], spokes: 8, clean: 247.5, speed: -520 })),
-    { kind: "cut", of: { at: rod([215.5, 284, 354, 423.5], 728, 8.5, 5), soft: 1.5 }, goes: { how: "crank", r: 9, speed: -330, from: 90 } },
+    { kind: "lick", in: { at: [[0, 250], [60, 60], [260, -20], [620, -20], [560, 90], [320, 200], [200, 180], [90, 280]], soft: 12 }, by: 10, size: 100, speed: 34 },
+    { kind: "lick", in: { at: [[560, 230], [600, 130], [760, 20], [1000, -20], [1030, 30], [860, 130], [680, 220]], soft: 12 }, by: 10, size: 100, speed: 34 },
+    { kind: "lick", in: { at: [[1010, 120], [1060, 20], [1160, -20], [1672, -20], [1672, 90], [1560, 130], [1480, 170], [1330, 120], [1200, 160], [1130, 110]], soft: 12 }, by: 10, size: 90, speed: 38 },
+    { kind: "lick", in: { at: [[104, 500], [150, 420], [250, 400], [400, 470], [330, 500], [180, 510]], soft: 8 }, by: 8, size: 60, speed: 46 },
+    { kind: "light", in: { at: box(-10, 400, 860, 70), soft: 12 }, more: 0.14, less: 0.25, like: "fire" },
   ],
+
+  // Bright gets out of his wheel. MOVES: the smoke behind them, Buck's tail, the end of Clinker's neckerchief. STANDS: all four of them.
+  "panel/a2_late": [
+    { kind: "lick", in: { at: [[0, 130], [120, 0], [560, -20], [500, 60], [300, 170], [90, 190], [20, 170]], soft: 12 }, by: 9, size: 90, speed: 34 },
+    { kind: "lick", in: { at: [[470, 230], [560, 120], [820, -20], [1270, -20], [1100, 120], [860, 240], [620, 330], [520, 250]], soft: 12 }, by: 9, size: 90, speed: 34 },
+    { kind: "sway", in: { at: [[616, 560], [650, 500], [676, 510], [664, 600], [640, 648], [612, 640]], soft: 8 }, root: [668, 506], tip: [626, 636], by: [6, 1], beat: { every: 1900, calm: 0.4, spell: 4200 }, lag: 0.25 },
+    { kind: "sway", in: { at: [[344, 490], [392, 480], [398, 548], [366, 560]], soft: 7 }, root: [374, 476], tip: [378, 552], by: [3, 2], beat: { every: 800, calm: 0.5, spell: 2600 }, lag: 0.1 },
+  ],
+
 
   // From above, at speed, he alongside. MOVES: her smoke and three jets of steam, wheels and rod, six tails, his horse's mane and tail. STANDS: all their backs and heads, he under his hat, the shadow of the bridge.
   "panel/a2_mid": [
@@ -68,16 +68,6 @@ export const ACT_2: Readonly<Record<string, Shot>> = {
     ...MID_TAILS.map(({ of, every, root, tip }, i): Part => ({ kind: "cut", of: { at: of, soft: 1.5 }, behind: "round", goes: { how: "bend", root, tip, by: [8, 4], beat: { every, phase: i * 0.37 }, lag: 0.3 } })),
     { kind: "sway", in: { at: [[722, 612], [726, 584], [750, 566], [806, 552], [850, 566], [874, 574], [910, 590], [938, 606], [920, 646], [880, 668], [830, 660], [780, 632]], soft: 18 }, root: [722, 616], tip: [926, 606], by: [-1, 6], beat: { every: 560 }, lag: 0.45 },
     { kind: "cut", of: { at: MID_HORSE_TAIL, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [1268, 682], tip: [1512, 690], by: [0, 13], beat: { every: 840 }, lag: 0.45 } },
-  ],
-
-  // Close by: Bright walks in the Town's wheel, and Buck has seen him. MOVES: the smoke all over the sky, the Town's, and Buck's tail, heavy. STANDS: the two of them and what they look at, the wheel, the Town.
-  "panel/a2_late": [
-    boils([[-20, -20], [744, -20], [742, 88], [700, 100], [678, 150], [670, 230], [684, 310], [700, 350], [650, 346], [612, 344], [560, 338], [526, 340], [490, 356], [472, 400], [400, 408], [300, 420], [200, 440], [160, 462], [138, 500], [112, 550], [70, 572], [20, 580], [-20, 560]], 12, 14, 100, 30),
-    boils([[758, -20], [850, -20], [838, 60], [830, 133], [786, 133], [774, 100], [750, 60]], 6, 9, 60, 48),
-    boils([[1092, -20], [1364, -20], [1345, 20], [1285, 18], [1250, 24], [1230, 48], [1180, 68], [1160, 76], [1108, 76], [1094, 40]], 5, 9, 60, 48),
-    boils([[1505, -20], [1692, -20], [1692, 30], [1645, 38], [1600, 62], [1570, 76], [1514, 76], [1506, 40]], 5, 9, 60, 48),
-    boils([[1566, 612], [1584, 612], [1600, 600], [1650, 586], [1692, 572], [1692, 490], [1640, 512], [1608, 530], [1574, 575]], 5, 7, 44, 26),
-    { kind: "sway", in: { at: [[107, 688], [98, 685], [92, 677], [89, 640], [95, 616], [107, 598], [126, 587], [132, 579], [140, 562], [148, 526], [154, 523], [180, 524], [185, 531], [183, 552], [175, 582], [158, 618], [156, 642], [132, 670]], soft: 8 }, root: [154, 556], tip: [106, 676], by: [4.6, 1.3], beat: { every: 2400, calm: 0.25, spell: 4400 }, lag: 0.25 },
   ],
 
   // The town goes out, window by window, and he has come to see it. MOVES: the windows, one after the other, the furnaces that still burn, all the smoke, his horse's tail. STANDS: he and the horse, his shadow, the moon, the train and the two oxen.
