@@ -49,10 +49,13 @@ import { PEOPLE } from "./people.ts";
  * 165 fights with the first sentences of the words and in 107 with those they have now (counted double), the player TWO, each act weighing the same, with eight grown parts beside them for the scale
  * (a point is 1.5 blood there). Chance has about 1.3 in each, so what is written is half of that and half of what the forms of its people save on average; to what brings more wrecks home, half a point
  * for each (asked for so by the lead).
+ * On 27 December the six parts for hands that hold hands (content/parts/chain.ts): every form in the first hand, 160 hard fights, the player QUICK, beside a Palm, on the same scale and drawn in the same way
+ * (chance has 0.6 to 1.3 in each). In chance company they are little: what they do for each other is in none of the numbers.
  * A number is what a part saves in chance company: what letterbox and bigLoudOne, both grown their own way, do for each other
  * is in neither of their numbers.
  */
 export const SAVES: Readonly<Record<string, readonly [number, number, number]>> = {
+  armInArm: [0.8, 2, 1.9],
   afterYou: [0, 1.2, 1.3],
   badBlood: [0.7, 1.2, 0.9],
   bagOfBolts: [2.3, 2.5, 2.5],
@@ -72,17 +75,20 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   cork: [0.2, 1.3, 1.1],
   deadAhead: [0.9, 1.3, 1.4],
   dinnerGong: [1.7, 2.4, 2.4],
+  crackTheWhip: [1.2, 2.1, 2.1],
   dogLead: [2.1, 2.3, 3.3],
   doorstop: [1.6, 2.9, 2.7],
   everybodyPull: [0.3, 2, 1.5],
   falseRib: [1.1, 2.3, 2],
   fatLip: [1.8, 3.6, 2.7],
+  fingerLadder: [1, 2, 2.3],
   fishSlice: [1.8, 2, 2.7],
   frontDoor: [2.5, 3.2, 3.5],
   giveAHand: [0.5, 1.3, 1.5],
   goodBoots: [2.2, 2.6, 2.8],
   goodRiddance: [4.7, 5.5, 5.3],
   goodSilver: [2.3, 2.5, 2.5],
+  graspReflex: [0.5, 1, 0.9],
   greatArm: [0.6, 2.3, 1.4],
   greenThumb: [2, 3.6, 2.8],
   growingPains: [0.3, 0.9, 2],
@@ -136,6 +142,8 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   tinOpener: [2, 3.3, 2.9],
   welcomeAboard: [0.4, 1, 1.3],
   whip: [2.1, 2.1, 3.5],
+  trapeze: [1.4, 2, 2],
+  tugOfWar: [1, 2.1, 2],
   wisdomTooth: [0, 1.4, 3.1],
   wrongWayUp: [2, 2.5, 2.3],
 };
@@ -150,9 +158,10 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
  * between what was measured for one ship and for every ship.
  */
 export const HELPS: Readonly<Record<string, number>> = {
-  // The people of people-2.ts, 27 December: from 570 fights of the player QUICK, brought to this scale by Bernadette and Samira. It does not play for them, so half of each is a guess at what they give to somebody who does.
-  // With QUICK alone Tariq and Ambrose cost more than they give (1.9 and 2.4 blood a fight): it throws once a turn, and does not wait for a container to grow.
-  oksana: 1.9, achille: 1, dot: 1.2, tariq: 0.7, gwen: 1.6, kostas: 1.2, buzz: 1.7, haroldIris: 1.7, verity: 1.3, ambrose: 0.7, breshka: 1.5, moira: 1.3,
+  // The people of people-2.ts, 27 December: from 120 hard fights of the player TWO (chance has 0.3 to 1.0 in each), with Bernadette, Koy Ra Tey, Norm and Claire beside them, who had 1.2 less there than here: so
+  // much is added. What the fight does not show is added or taken off by a guess: the light that Gwen puts out at the start of each, those that Kostas has lit, the containers that Ambrose makes grow. TWO does not play
+  // for them: with the strongest they stood so low that it took one of them in 1 of 25 meetings.
+  oksana: 3.5, achille: 3.2, dot: 1.4, tariq: 0.9, gwen: 2.6, kostas: 1.8, buzz: 2.8, haroldIris: 3.5, verity: 1.8, ambrose: 0.9, breshka: 1.4, moira: 2.8,
   lunt: 1.3, bernadette: 3.1, fatoumata: 3.0, maud: 1.8, agnieszka: 2.6, sixtieth: 1.7, ifeoma: 2.3, norm: 2.5, bashir: 2.2, colin: 2.2, lucian: 2.2, tam: 1.8, ngaire: 1.4, sunny: 1.2, warden: 1.2, claire: 1.5, abernathys: 0.9, wilf: 0.9, luis: 0.8, petty: 0.8, junho: 0.7, wiebke: 0.6, keepDry: 0.5, ulla: 0.4, pim: 0.3, usher: 0.3,
 };
 const AVERAGE = 0.3;
