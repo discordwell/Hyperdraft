@@ -867,6 +867,16 @@ export class Fight implements C {
     const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length, slot: f.slot };
     this.broken(hs, what);
     this.foeCall(f, "broke", what);
+    if (this.kind(f).storms !== undefined) this.flees(f.id);
+  }
+  /** The flagship is gone: whoever is left turns and runs, and nobody comes any more. One broke it, did not know whether that wins, and bled to death before the two that were left (a player, 2026-12-27). */
+  private flees(by: string): void {
+    const { s } = this;
+    if (s.battle === undefined) return;
+    const all = s.foes.map((f) => f.id);
+    s.comes = [];
+    this.ev.push({ t: "flees", id: by, to: all, why: "broken" });
+    for (const id of all) { const f = this.foe(id) as Foe | undefined; if (f) { this.spill(f, true); this.leave(f); } }
   }
   /** It breaks, and will be back whole: its place is kept, and nobody has anything of it. */
   private fallsBack(f: Foe, turns: number): void {
@@ -975,6 +985,8 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     this.ev.push({ t: "leave", id: f.id });
     for (const a of this.holders(f.id)) this.release(a, [f.id], "gone");
+    // Swallowed whole, or made a hand of: it is gone all the same. Appeal only breaks with the last of its ships.
+    if (this.kind(f).storms === "itself") this.flees(f.id);
   }
   swallow(a: Hand, g: SeenFoe): void {
     this.ev.push({ t: "swallow", id: g.id, arm: a.id, rib: g.rib });
@@ -1409,11 +1421,17 @@ export class Fight implements C {
     for (let i = 0; i < on.length && i < 60; i++) for (const id of heldBy(on[i] as Arm)) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); }
     return [...new Set(on.flatMap((b) => heldBy(b).filter((id) => id.charCodeAt(0) !== 97)))];
   }
+  /** Whose hands they are, as the page tells it: those of a chain that pulls as one from the hand on the ship up. */
+  private fromFoot(id: string, hands: Given): { readonly hands: Given; readonly chained?: true } {
+    const far = (a: Arm | undefined, deep = 0): number => (a === undefined || deep > 60 || holds(a, id) ? deep : far(this.hand(heldBy(a).find((q) => q.charCodeAt(0) === 97) ?? null), deep + 1));
+    const row = hands.map((h) => [h, h[0] === null ? 99 : far(this.hand(h[0]))] as const);
+    return row.some(([, n]) => n > 0 && n < 99) ? { hands: row.toSorted((p, q) => p[1] - q[1]).map(([h]) => h), chained: true } : { hands };
+  }
   /** What a squeeze of `x` does to it. `hands`: what each of them gives to it, one after the other. */
   private press1(id: string, x: number, hands: Given): void {
     const f = this.foe(id);
     if (f && x > 0) {
-      this.ev.push({ t: "squeeze", id, n: x, hands });
+      this.ev.push({ t: "squeeze", id, n: x, ...this.fromFoot(id, hands) });
       this.hurt(f, x, "hands");
     } else if (id.charCodeAt(0) === 119 && x > 0) this.knit(ribOf(id), x, "hands");
     else if (this.thing(id)?.kind === "gun") this.fire(this.thing(id) as Thing);
@@ -1824,6 +1842,8 @@ export class Fight implements C {
     this.s.earned = [...this.s.earned, use];
     this.ev.push({ t: "earn", v: use.v });
   }
+  linked(a: Hand, n: number): void { this.ev.push({ t: "linked", arm: a.id, n }); }
+  runs(a: Hand, to: string, hands: readonly (readonly [string, number])[]): void { this.ev.push({ t: "crack", who: a.id, to, n: hands.reduce((n, [, x]) => n + x, 0), hands: hands.map(([id, n]) => [id, n]) }); }
   lure(rib: number | null): void {
     this.s.lure = rib;
     this.ev.push({ t: "lure", rib });
@@ -2483,7 +2503,12 @@ export class Fight implements C {
     s.lights = lightsAfter(was, by.reduce((n, x) => n + x.n, 0));
     this.counts(s.lights - was);
     this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
-    if (s.lights >= WHOLE) this.won();
+    if (s.lights >= WHOLE) {
+      // All of them turn and run, the flagship first; the state keeps them, for whoever draws it.
+      const crown = s.foes.find((f) => this.kind(f).storms !== undefined);
+      if (!this.dead) this.ev.push({ t: "flees", id: crown?.id ?? null, to: s.foes.flatMap((f) => (f === crown ? [] : [f.id])), why: "lit" });
+      this.won();
+    }
     else if (this.storms(was)) this.won();
     else if (fallen(s.lights) && !this.dead) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
     return s.over === null;

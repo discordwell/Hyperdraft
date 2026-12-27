@@ -105,10 +105,10 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("dropped", gave, `${gave !== undefined && rules.goesOn(f, gave) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped your ${it === undefined ? "" : rules.noun(it)}.`);
   // The shutters (cells then) were taken for what has to be broken (asked for so by the lead, 2026-12-22): on the first turn it is said of the ship itself, before all else.
   const long = f.turn === 1 ? f.foes.find((x) => x.kind === "everythingInItsPlace") : undefined;
-  say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
+  say("ship", long, `Break ${rules.who("everythingInItsPlace")} itself, and you have won. A hand on a shutter only holds it shut.`);
   const calls = f.turn === 1 ? f.foes.find((x) => x.kind === "appeal") : undefined;
   say("ship", calls, "Break the three ships it sends, and it breaks with them. Every hand on Appeal makes their blows smaller.");
-  say("talok", f.turn === 1 ? f.foes.find((x) => x.kind === "talok") : undefined, "Break every ship and it's over. He is ready for what you did most last turn: do something else most, and it hurts him twice as much.");
+  say("talok", f.turn === 1 ? f.foes.find((x) => x.kind === "talok") : undefined, "Break his ship, and the others run. He is ready for what you did most last turn: do something else most, and it hurts him twice as much.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
   say("light", rules.dims(f) && f.turn >= rules.dark ? END : undefined, "Every turn from now on puts out a light of Viviston.");
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
