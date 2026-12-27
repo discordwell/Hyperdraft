@@ -492,6 +492,16 @@ export class Stage {
     const met = `met.${great.kind}`; this.entry = new Entry(great.id, great.kind, Math.min(quick(), known(met) ? 0.5 : 1), () => this.hulls?.outline?.(great.kind) ?? null); learnt(met); this.arrives = false; if (!this.o.calm) this.cameAt = this.now; this.voice({ t: "hushed" });
     if (this.o.calm || quick() === 0 || leads()) this.hurry();
   }
+  /** The city strikes first: what it does before her first turn, once the flagship is there; since when it plays, by the clock of the board. */
+  private first_: { readonly events: readonly Ev[]; since: number | null } | null = null;
+  private opensFire(): void {
+    const it = this.first_; if (it === null || it.since !== null || this.entry !== null || !this.open || this.missing) return;
+    it.since = this.now + 0.25; this.playing = play(it.events, null, this.o.brief?.() === true, this.o.longer?.(this.view as Fight));
+  }
+  /** The clock of what plays: the page's, or its own for what no act of hers has done. */
+  private get ticks(): number | null { const at = this.first_?.since ?? null; if (at === null) return this.shown?.clock() ?? null; const t = 1000 * (this.now - at); return t < (this.playing?.ms ?? 0) ? Math.max(0, t) : null; }
+  /** Pressed before that is over: the flagship is there at once, or it is done. */
+  hastens(): void { if (this.first_ === null) return; if (this.entry !== null) this.hurry(); else if (this.first_.since !== null && this.shown !== null) this.settle(this.shown); }
   hurry(): void { const { entry } = this; if (entry === null) return; this.speaks(entry, true); this.entry = null; this.formed.clear(); this.massed = false; this.plate = 0; this.hurried = this.now; }
   private speaks(entry: Entry, cut = false): void { for (const e of entry.tells(this.now, cut)) { this.voice(e); if (e.t === "snaps" || e.t === "hooked") this.jolt(1); else if (e.t === "tugs") this.jolt(0.2 + 0.13 * (e.n ?? 0)); else if (e.t === "clacks") this.jolt(0.7); else if (e.t === "pushes" && this.formed.size > 0) this.jolt(0.6); } }
   /** So long her hands have stood still, before a boss that brings the cold. s */
@@ -610,7 +620,7 @@ export class Stage {
     const was = this.shown;
     this.shown = s; for (const m of s.legal) { const who = /^grab:\w+:q(\w+)$/.exec(m)?.[1]; if (who !== undefined) knowsFace(who); }
     if (was?.see !== s.see) this.shifted = this.now;
-    if (was !== null && was.see !== s.see) this.refusal = null;
+    if (was !== null && was.see !== s.see) { this.refusal = null; if (this.first_ !== null) { this.first_ = null; this.playing = null; } }
     this.outlook = null;
     // The rules name one cubicle for what a hand can stow; here it is brought to whichever is free (asked for so, 2026-12-23).
     this.stowing = new Set([...s.legal].some((k) => k.startsWith("stow:")) ? (this.o.rules.stows?.(s.see) ?? []) : []); this.moves = [...new Set([...s.legal, ...this.stowing])].flatMap((k) => moveOf(k) ?? []);
@@ -620,7 +630,7 @@ export class Stage {
     if (was === null && !this.returned) { this.arrives ||= this.fliesIn && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } if (this.arrives && this.entry === null) this.fleet = new Arrival(s.see.foes.filter((f) => ROPES[f.kind] === undefined), quick(), s.see.rank === "hard"); }
     /* the act that broke the last ship is still the last one played as the next ship comes */ if (s.played !== null && was !== null && s.played.n !== this.played) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
-    if (this.view === null || was === null) { const lay = this.returned || this.o.calm || s.played !== null ? null : asItLay(s.see); this.unlifted = lay !== null; this.view = clone(lay ?? s.see); this.played = s.played?.n ?? -1; return; }
+    if (this.view === null || was === null) { const lay = this.returned || this.o.calm || s.played !== null ? null : asItLay(s.see); this.unlifted = lay !== null; this.view = clone(lay ?? s.see); this.played = s.played?.n ?? -1; const first = was !== null || this.returned || this.o.calm || quick() === 0 || !untouched(s.see) ? [] : (this.o.rules.strikesFirst?.(s.see) ?? []); if (first.length > 0) { this.first_ = { events: first, since: null }; for (const e of first) if (e.t === "hurt") { const f = foeOf(this.view, e.id ?? null); if (f !== undefined) f.hull += e.n ?? 0; } } return; }
     const jumped = this.o.jumps?.() ?? 0; if (jumped !== this.jumped) { this.jumped = jumped; return this.leaps(s); }
     // An undo brings the count of the act before it back with it: that act has been seen, and nothing plays it.
     const takes = s.played !== null && s.played.n > this.played ? takesBack(s.played.key) : null, first = takes === null || was.since === undefined ? null : backOf(this.o.rules, was.see, was.since, takes.hand), old = first?.state ?? was.see;
@@ -698,7 +708,7 @@ export class Stage {
   /** She is there, and what she carries is still being put on her. */
   private unmoored(): boolean { return this.berths.size === 0 && this.o.her.boxes().length > 0 && this.o.her.place("rib:0") !== null; }
   /** A turn plays, or not everybody who is in the fight can be drawn yet. */
-  get busy(): boolean { return this.playing !== null || !this.open || this.missing; }
+  get busy(): boolean { return this.playing !== null || this.first_ !== null || !this.open || this.missing; }
 
   // ---- where things belong ----
   /** `level`: where it is when no blow has moved her: what is on its way to her comes when she lies so again. */
@@ -2232,7 +2242,7 @@ export class Stage {
   finger = false;
   move(at: Spot): void { const { onIcon } = this; if (onIcon !== null && Math.hypot(at.x - onIcon.x, at.y - onIcon.y) > 9) { this.onIcon = null; this.mouse = onIcon; const its = this.touched?.id; this.touched = null; if (!this.busy) this.takesUp(onIcon, its); } this.mouse = at; this.pulledAt(at); this.stir(); if (this.rested !== null && Math.hypot(at.x - this.rested.x, at.y - this.rested.y) > 7) this.rested = null; if (this.grab !== null && Math.hypot(at.x - this.grab.from.x, at.y - this.grab.from.y) > 9) this.grab.moved = true; if (this.grab !== null && this.offWhat() !== null) this.grab.away = true; }
   down(at: Spot): void {
-    this.move(at);
+    this.move(at); if (this.first_ !== null) return this.hastens();
     if (this.busy || this.shown === null || this.shown.see.over !== null) return;
     this.refusal = null;
     // Pressed like a button: it goes off as the press ends on it, and one that slides off it has done nothing.
@@ -2560,6 +2570,8 @@ export class Stage {
   }
   /** So many seconds of the fight are in this picture. A turn that plays faster, because the player has it so or has pressed to go on, takes everything on the board along: its blows came in long after their wounds (2026-12-23). */
   private turns(past: number): number {
+    // What plays by the board's own clock takes nothing from the page's.
+    if (this.first_?.since != null) { this.clocked = null; this.ahead = 0; this.rate = this.o.pace?.() || 1; return past * this.rate; }
     const t = this.playing === null ? null : (this.shown?.clock() ?? null), was = this.clocked; this.clocked = t;
     const on = t === null || was === null ? 0 : (t - was) / 1000, goes = Math.max(past, on - this.ahead);
     // The clock of the turn does not move in every picture: what the board went without it is not gone twice.
@@ -2578,7 +2590,7 @@ export class Stage {
     if (s.see.over === null && !done) this.ebbs("");
     this.shaken?.cancel(); this.closer?.cancel(); this.o.her.tell({ struck: null });
     /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) { this.bringing.clear(); this.sinks.clear(); for (const id of this.quarried.keys()) this.quarried.set(id, 0); }
-    this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = done ? this.view : clone(s.see); if (undone) { this.finale = null; this.past.clear(); this.gashes.clear(); } this.flights.clear(); this.unspent.clear(); this.whole.clear(); this.poised = null; this.locked.clear();
+    this.playing = null; this.first_ = null; this.sets.clear(); this.going = null; this.idle = null; this.view = done ? this.view : clone(s.see); if (undone) { this.finale = null; this.past.clear(); this.gashes.clear(); } this.flights.clear(); this.unspent.clear(); this.whole.clear(); this.poised = null; this.locked.clear();
   }
   /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
   private leaps(s: Shown): void {
@@ -2675,9 +2687,9 @@ export class Stage {
   /** Since when a turn waits to begin. */
   private idle: number | null = null;
   private playOn(): void {
-    const p = this.playing, s = this.shown as Shown;
+    this.opensFire(); const p = this.playing, s = this.shown as Shown;
     if (p === null) return;
-    const t = s.clock();
+    const t = this.ticks;
     // The page says when it is over; until it has begun its clock says nothing either. It may never begin, when it was taken back
     // before its first picture: nobody waits longer than this for it (2026-12-22: "the fight is dead after Undo"). One that the
     // board itself holds back does begin: given up, its whole turn went by without a picture (2026-12-24).

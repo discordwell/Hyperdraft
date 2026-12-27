@@ -19,6 +19,7 @@ import { comesWith, getsIn, inTurns, inWords, plans, softBy } from "../../fight/
 import type { Habit, Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { plusOf } from "../../rules/plus.ts";
+import { PER, stormOf } from "../../rules/siege.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
 import { OWED } from "./ink.ts";
@@ -417,6 +418,11 @@ export const rules: Rules = {
     if (foe === undefined) return FOR_SHIPS.has(a.card) && (isWound(to) || (thingOf(f, to) !== undefined && !(a.card === "captainsChair" && has(a.way, "metal")))) ? "ships" : null;
     if (rules.pull(f, foe) !== null || foe.kind === "cable") return null;
     return a.card === "coatHooks" ? "hook" : a.card === "hug" && !has(a.way, "metal") ? "choke" : ["gullet", "keelhaul", "convoyLine"].includes(a.card) || (a.card === "holdStill" && !has(a.way, "metal")) || (a.card === "captainsChair" && !has(a.way, "own") && /* the Absolute: its open shutters strike it */ foe.kind !== "everythingInItsPlace") ? "caught" : null;
+  },
+  strikesFirst(f) {
+    const many = Math.floor((f.battle?.stormed ?? 0) / PER), ship = f.foes.find((x) => KINDS[x.kind]?.storms !== undefined); if (many === 0 || f.turn !== 1 || ship === undefined) return [];
+    const all = (KINDS[ship.kind]!.storms === "itself" ? [ship] : f.foes.filter((x) => x.memo?.["blood"] !== undefined)).map((x) => ({ id: x.id, n: stormOf(x.max), left: x.hull, max: x.max })).filter((x) => x.left + many * x.n <= x.max);
+    return all.length === 0 ? [] : Array.from({ length: many }, (_, i): Ev[] => [{ t: "storm", id: ship.id, to: all.map((x) => x.id) as unknown as string, n: all.reduce((n, x) => n + x.n, 0) }, ...all.map((x) => ({ t: "hurt", id: x.id, n: x.n, by: "storm", left: x.left + (many - 1 - i) * x.n }))]).flat();
   },
   // "Adds nothing" stood at a hand that would not have tired any more, and sent whoever had Oksana aboard away from what she is for (2026-12-27).
   lends(before, then, id) {
