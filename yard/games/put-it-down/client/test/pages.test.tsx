@@ -68,11 +68,12 @@ test("every key, person, thing, stop and fight of the game has its page in the w
 // BRIEF 5.147, 12-24: Regular, Hard and Tutorial on every title.
 test("the title starts a run by one key, and who has never played has TUTORIAL lit", () => {
   const html = drawn(DESK, "desk", (p) => createElement(TitlePage, p));
-  expect([...html.matchAll(/<button[^>]*data-control="([^"]+)"[^>]*>/g)].map(([tag, c]) => (tag.includes("pid-first") ? `${c}*` : c))).toEqual(["new-regular", "new-hard", "lesson*", "settings", "rules"]);
+  expect([...html.matchAll(/<button[^>]*data-control="([^"]+)"[^>]*>/g)].map(([tag, c]) => (tag.includes("pid-first") ? `${c}*` : c))).toEqual(["new-regular", "new-hard", "lesson*", "sound", "settings", "rules"]);
 });
 
 test("the settings on the piano's front have every control of the shell's own, on a desk and on a phone", () => {
-  const names = (html: string): readonly string[] => [...new Set(all(html, /data-(?:setting|control)="([^"]+)"/g))].filter((n) => n !== "scroll-more").sort();
+  // All but the speaker in the head of the shell's: the keys here have the sound's own two.
+  const names = (html: string): readonly string[] => [...new Set(all(html, /data-(?:setting|control)="([^"]+)"/g))].filter((n) => n !== "scroll-more" && n !== "sound").sort();
   for (const [form, size] of WINDOWS) expect(names(drawn(size, form, (p) => createElement(views.settings!, p)))).toEqual(names(drawn(size, form, () => createElement(Settings))));
 });
 
