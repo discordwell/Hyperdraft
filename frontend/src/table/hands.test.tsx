@@ -205,6 +205,22 @@ describe('more than one thing to choose', () => {
     press(button('Give back 2'));
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['back bolt', 'back owl']));
   });
+
+  // 27, SCP: a sign with a bin and "2" stood over the hand, and the second card that was pressed let go of the first.
+  it('where so many must go, so many are marked, the button waits for them, and the oldest makes way for one more', async () => {
+    const drop = (id: string) => move(`drop ${id}`, { kind: 'drop', source: id }), of = (ids: string[], n: number) => page([step(n, board({ you: { hand: ids } }))], ids.map(drop));
+    plays({ gathers: { kind: 'drop', word: (n: number, most: number) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: () => 2 } });
+    server.match = of(['bolt', 'rock', 'owl'], 0);
+    server.moved = (_, nth) => of([['rock', 'owl'], ['rock']][nth - 1] ?? ['rock'], nth);
+    await sit();
+    press(el('rock'));
+    expect(button('1 of 2')).toHaveAttribute('aria-disabled', 'true');
+    press(button('1 of 2'));
+    for (const id of ['bolt', 'owl']) press(el(id));
+    expect([['rock', 'bolt', 'owl'].map((id) => el(id).dataset.gathered), made()]).toEqual([[undefined, '', ''], []]);
+    press(button('Throw away 2'));
+    await waitFor(() => expect(made().slice(0, 2)).toEqual(['drop bolt', 'drop owl']));
+  });
 });
 
 // 22: six damage counters were six questions of two touches each, and none could be taken back.
@@ -358,6 +374,22 @@ describe('a finger', () => {
     point('pointerdown', shade, 300, 60, 'touch'); // 23: this only closed the first
     await later(600);
     expect(read()).toBe('Imp');
+  });
+
+  // 27, Depths: the card that is read is not seen, and lay over the one beside it: held there, the finger read the first one again.
+  it('reads the card that is seen beside the one that is read', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector('.t-read-shade')!, bolt = el('bolt');
+    lies(bolt, 0, 180, 90, 60);
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade, bolt] : []), el('rock')];
+    under(el('rock'));
+    point('pointerdown', shade, 80, 200, 'touch');
+    await later(600);
+    expect(read()).toBe('Rock');
   });
 
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.
