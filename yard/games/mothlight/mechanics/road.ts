@@ -4,8 +4,8 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, Difficulty, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
-  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, relicText, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drawWeighted, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, relicText, relicWeight, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -179,13 +179,17 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
 
 /**
  * The relic an answer gives, or null when none is left; `pick` tells a wreck's two apart. Regression (a guest, 2026-12-23,
- * who had steered for it): a Firefly Jar shown on day 1 was a Wind Chime on day 4, for the run had been shown others since,
- * or had its one rare of Act 1. So nothing met on the way counts here, and in Act 1 no wreck holds a rare one.
+ * who had steered for it): a Firefly Jar shown on day 1 was a Wind Chime on day 4, for the run had been shown others since.
+ * So nothing met on the way counts here.
  */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
   const { shown: _, ...unshown } = run;
-  const order = [...relicPool(game, unshown, run.act === game.content.acts[0].act ? ["common", "uncommon"] : ["common", "uncommon", "rare"])].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "relic"), 0, id => id));
-  return order[change.pick ?? 0] ?? null;
+  const pool = relicPool(game, unshown, ["common", "uncommon", "rare"]), key = keyAt(run, stop, "relic");
+  for (let left = change.pick ?? 0; ; left--) {
+    const relic = drawWeighted(chartSeed(run.map!), key, 0, pool, id => id, id => relicWeight(game, run, id));
+    if (relic === undefined || left === 0) return relic ?? null;
+    pool.splice(pool.indexOf(relic), 1);
+  }
 }
 
 /** What the run pays to keep its lantern where an answer would put it out (Lamplighter's Fee), or null where it goes out. */

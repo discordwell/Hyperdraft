@@ -262,7 +262,7 @@ const offerable = (game: Game, run: RunState, r: RelicDef): boolean => !run.reli
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
   if (dealRule(game, "favorsForRelics") !== undefined) return [];
   const pool = Object.values(game.content.relics)
-    .filter((r) => rarities.includes(r.rarity) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
+    .filter((r) => (rarities.includes(r.rarity) || (r.early === true && rarities.includes("rare"))) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
     .map((r) => r.id);
   return run.shown?.act === run.act ? unseen(game, pool, run.shown.relics) : pool;
 }
@@ -354,6 +354,9 @@ export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: Case
   return rollOffer(game, run, key, offerSlots(game, run, tier, joins, cards), tier);
 }
 
+/** How many times as likely a relic is to be drawn as another: by its rarity, and by what the defining module says of it. */
+export const relicWeight = (game: Game, run: RunState, r: RelicId): number => ((by, rarity) => (rarity === "fence" ? 1 : by?.[rarity] ?? 1))(game.content.economy.relicWeight, relicDef(game.content, r).rarity) * mechLikelier(game, run, r);
+
 /**
  * Up to `count` different relics from the pool, drawn from `start` on the
  * key's stream (rng.ts drawWeighted), so an owned relic changes the draw only
@@ -364,7 +367,7 @@ export function rollRelics(game: Game, run: RunState, key: RngKey, pool: RelicId
   for (let i = 0; i < count; i++) {
     // Two with the same catch are one choice fewer (RelicDef.apart).
     const catches = out.map((r) => relicDef(game.content, r).apart), others = pool.filter((r) => ((a) => a === undefined || !catches.includes(a))(relicDef(game.content, r).apart));
-    const relic = drawWeighted(run.seed, key, start + i, others.length > 0 ? others : pool, (r) => r, (r) => mechLikelier(game, run, r));
+    const relic = drawWeighted(run.seed, key, start + i, others.length > 0 ? others : pool, (r) => r, (r) => relicWeight(game, run, r));
     if (relic === undefined) break;
     pool.splice(pool.indexOf(relic), 1);
     out.push(relic);
