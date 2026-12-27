@@ -13,9 +13,9 @@ export type Box = Spot & { readonly w: number; readonly h: number };
 export type Popped = { readonly of: string; readonly at: Spot; readonly choices: readonly Choice[]; readonly boxes: readonly Box[]; readonly now: number };
 
 /** So long the pointer is on a thing before they come out, so that a quick pull across it brings out nothing; and so long it rests on another thing on the way before that one's come instead, s. */
-export const OPENS = 0.1, SWITCHES = 0.18;
-/** Whoever goes further than this meanwhile is still on the way, px. */
-export const PASSES = 20;
+export const OPENS = 0.1, SWITCHES = 0.4;
+/** Whoever goes further than this meanwhile is still on the way, px; with areas out it is a rest only where the pointer hardly moves, or those of the next hand came to whoever went slowly. */
+export const PASSES = 20, RESTS = 4;
 /** How far they stand off, and from one another, px. */
 const OFF = { desk: 58, phone: 46 } as const, GAP = 8, EDGE = 6;
 
@@ -32,8 +32,9 @@ export function lies(n: number, { w, h }: { readonly w: number; readonly h: numb
 }
 
 /** Whether the pointer is still about them: on the thing, on one of them, or on the way from the one to the other. As good menus have it: whoever goes slantwise to one of them crosses what lies between, and loses none. */
-export function keeps({ at, boxes }: Popped, p: Spot, near: number): boolean {
+export function keeps({ at, boxes }: Popped, p: Spot, near: number, /** So much further to every side: for whoever is on the way to them, slowly or in a bow (2026-12-27: whoever hesitated for 2.5 s lost them). */ wide = 0): boolean {
   if (Math.hypot(p.x - at.x, p.y - at.y) <= near || boxes.some((b) => inside(b, p, 10))) return true;
+  if (wide > 0) return keeps({ at, boxes: boxes.map((b) => ({ ...b, w: b.w + 2 * wide, h: b.h + 2 * wide })), of: "", choices: [], now: -1 }, p, near + wide);
   return round([...[0, 1, 2, 3, 4, 5].map((i) => ({ x: at.x + near * Math.cos((i * Math.PI) / 3), y: at.y + near * Math.sin((i * Math.PI) / 3) })), ...boxes.flatMap((b) => [-1, 1].flatMap((i) => [-1, 1].map((j) => ({ x: b.x + (i * b.w) / 2, y: b.y + (j * b.h) / 2 }))))]).every((a, i, all) => { const b = all[(i + 1) % all.length]!; return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= 0; });
 }
 /** The line round all of these points, turning as a clock does on the page. */

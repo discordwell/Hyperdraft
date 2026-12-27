@@ -197,6 +197,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
+        // One clear sound for all the missiles of the city.
+        if (e.by === "storm") return sound.blow("missile", 40, { gain: 4, dip: 9 });
         // A tick for 1; the more it takes off, the deeper, the longer and the louder (asked for so, 2026-12-23).
         const k = Math.min(1, n / 22), heft = { rate: 1.22 - 0.42 * k, gain: -9 + 10 * k, dip: n >= 6 ? 3 + 4 * k : 0 };
         // A ship thrown at a ship: the blow itself, the one that is hit, and a little after it the one that was thrown.

@@ -85,7 +85,7 @@ export type Reach = { readonly says: string; readonly why: string; readonly by: 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
 export type Sign = { readonly icon: Icon; /** Written with a sign of its own where it is what something adds: "+45". */ readonly n?: number | string | undefined; readonly dots?: number | undefined; /** Of a blow: on so many bays. */ readonly times?: number | undefined; readonly size?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
 
-export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly lights: { readonly was: number; readonly left: number; readonly grows: number; readonly out: number } };
+export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly lights: { readonly was: number; readonly left: number; readonly grows: number; /** Who puts how many out. */ readonly by: readonly { readonly name: string; readonly n: number }[] } };
 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
@@ -182,6 +182,10 @@ export interface Rules {
   changes(f: Fight, hand: Hand): boolean;
   /** Whether all this hand gives, it gives to a hand it holds: on a ship it is a plain one. */
   forHand(hand: Hand): boolean;
+  /** What a hand gives to another it holds besides more grip: "" where that is nothing. */
+  lends(before: Fight, then: Fight, held: string): string;
+  /** Whether nothing comes of the rule of this hand where it is brought: "ships": it is for ships; "caught": it wants a caught one, and nothing catches this; "hook", "choke": the same for the two that do nothing but catch. null: it does something, or may. */
+  idle(f: Fight, hand: string, to: string | null): "ships" | "caught" | "hook" | "choke" | null;
   /** Whether its gift is to take over what another hand holds (Handover Reflex). */
   relieves(f: Fight, hand: Hand): boolean;
   /** The word that the weapons of its people have; null: it has none. */

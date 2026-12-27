@@ -166,6 +166,9 @@ function usedUp(s: State, a: Arm, to: string): boolean {
   const fresh = (more: Partial<Arm>): State => ({ ...s, arms: s.arms.map((q) => (q.id === a.id ? { ...q, ever: {}, ...more } : q)) });
   return a.on === to ? !can(door.known, s, `use:${a.id}:${to}`) && can(door.known, fresh({}), `use:${a.id}:${to}`) : can(door.known, fresh({ on: null, also: [] }), `grab:${a.id}:${to}`) && !can(door.known, { ...s, arms: s.arms.map((q) => (q.id === a.id ? { ...q, on: null, also: [] } : q)) }, `grab:${a.id}:${to}`);
 }
+/** What these do they do to the ship they hold, and to nothing else. */
+const FOR_SHIPS: ReadonlySet<string> = new Set(["kettleLid", "dogLead", "goodSilver", "halfABridge", "gullet", "holdStill", "hug", "keelhaul", "captainsChair", "convoyLine", "burningGlass", "deadAhead", "politeCough", "cargoVise"]);
+const has = (way: string | null, which: "own" | "metal"): boolean => way === which || way === "both";
 function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = may(f).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
@@ -402,6 +405,21 @@ export const rules: Rules = {
   relieves: (f, a) => new Engine(door.known, state(f)).relieves(a as unknown as Arm),
   orders: (f, a, b) => makerOf((a as unknown as Arm).card) === "court" && can(door.known, state(f), `grab:${a.id}:${b.id}`) && orders(new Engine(door.known, state(f)), a, b.id) !== undefined,
   word: (a) => PARTS[(a as unknown as Arm).card]?.trait?.name ?? null,
+  // The Override hung on the last ship, and nothing came of it and no word said so (the owner, 2026-12-27). Which these are was found by trying every part beside a Palm of the same grip, on every kind of thing, for three turns.
+  idle(f, id, to) {
+    const a = f.arms.find((q) => q.id === id) as unknown as (Hand & { readonly way: string | null }) | undefined, foe = foeOf(f, to); if (a === undefined || to === null) return null;
+    if (foe === undefined) return FOR_SHIPS.has(a.card) && (isWound(to) || (thingOf(f, to) !== undefined && !(a.card === "captainsChair" && has(a.way, "metal")))) ? "ships" : null;
+    if (rules.pull(f, foe) !== null || foe.kind === "cable") return null;
+    return a.card === "coatHooks" ? "hook" : a.card === "hug" && !has(a.way, "metal") ? "choke" : ["gullet", "keelhaul", "convoyLine"].includes(a.card) || (a.card === "holdStill" && !has(a.way, "metal")) || (a.card === "captainsChair" && !has(a.way, "own") && /* the Absolute: its open shutters strike it */ foe.kind !== "everythingInItsPlace") ? "caught" : null;
+  },
+  // "Adds nothing" stood at a hand that would not have tired any more, and sent whoever had Oksana aboard away from what she is for (2026-12-27).
+  lends(before, then, id) {
+    const [a, b] = [before, then].map((f) => new Engine(door.known, state(f))) as [Engine, Engine], held = handOf(then, id), was = handOf(before, id); if (held === undefined || was === undefined || then.over !== null) return "";
+    let at = held.on; for (let i = 0; i < 40 && handOf(then, at) !== undefined; i++) at = handOf(then, at)!.on;
+    const more = foeOf(then, at) === undefined || foeOf(before, at) === undefined ? 0 : rules.gripOn(then, at!) - rules.gripOn(before, at!); if (more > 0) return `+${more} grip`;
+    const [x, y] = [a.hand(id), b.hand(id)]; if (x !== undefined && y !== undefined && b.placesOf(y) < a.placesOf(x)) return b.placesOf(y) === 0 ? "Takes no place" : "Takes less place";
+    const [p, q] = [before, then].map((f) => handOf(rules.ends(f).state, id)); return q !== undefined && (p === undefined || (q.on === held.on && (p.on !== was.on || q.grip > p.grip))) ? "Stops tiring" : "";
+  },
   forHand: (a) => { const { card, way } = a as unknown as Arm, it = PARTS[card]; return it?.gives === "hand" && !(way === "both" ? [it.own, it.metal] : way === null ? [] : [it[way]]).some((w) => w?.gives === "anywhere"); },
   hauls: (f, hand) => { const e = new Engine(door.known, state(f)), a = e.hand(hand.id), foe = e.foe(a?.on ?? null); return a !== undefined && foe !== undefined && e.def(a).on.hauls !== undefined && !e.caught(foe); },
   tosses: (a) => { const { card, way } = a as unknown as Arm, kit = door.known.parts.get(card); return kit !== undefined && kit[way ?? "base"].on.tosses !== undefined; },
@@ -550,8 +568,8 @@ export const rules: Rules = {
   battle(f) {
     const it = ask(f).battle(); if (it === null) return null;
     // A turn that ends the battle otherwise changes no light.
-    const was = f.lights ?? 0, end = rules.ends(f).events.find((e) => e.t === "lights") as { readonly grows: number; readonly left: number; readonly by: readonly { readonly n: number }[] } | undefined;
-    return { ...it, lights: { was, left: end?.left ?? was, grows: end?.grows ?? 0, out: end?.by.reduce((n, x) => n + x.n, 0) ?? 0 } };
+    const was = f.lights ?? 0, end = rules.ends(f).events.find((e) => e.t === "lights") as { readonly grows: number; readonly left: number; readonly by: readonly { readonly id: string; readonly n: number }[] } | undefined;
+    return { ...it, lights: { was, left: end?.left ?? was, grows: end?.grows ?? 0, by: (end?.by ?? []).toSorted((a, b) => b.n - a.n).map(({ id, n }) => ({ name: tongue.name(f.foes.find((q) => q.id === id)?.kind ?? ""), n })) } };
   },
   readies(f) {
     const foe = f.foes.find((q) => q.kind === "talok"), now = foe?.memo?.["ready"]; if (foe === undefined || now === undefined) return null;
