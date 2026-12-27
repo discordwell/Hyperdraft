@@ -217,7 +217,7 @@ const after = (s: RunState, days: number): { lights: number; blood: number; hard
 };
 
 const arriving = (book: Book, s: RunState, stop: Stop, days: number): SeenStop["after"] => {
-  const then = after(s, days), lost = fallen(lightsIn(s, days)), relit = lost ? 0 : relitAt(book, s, stop, then.lights);
+  const then = after(s, days), /* with what a hand brings that is back by then */ lost = fallen(then.lights), relit = lost ? 0 : relitAt(book, s, stop, then.lights);
   return { ...then, lights: then.lights + relit, harder: harderAt(then.lights + relit), relit, fallen: lost };
 };
 
