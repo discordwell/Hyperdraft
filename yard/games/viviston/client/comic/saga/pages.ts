@@ -79,9 +79,10 @@ export function sheetsOf(given: Told): readonly Sheet[] {
 }
 /** The last battle of a run that was won has a page to itself: its pictures in pairs, and how it ended is the largest of them. */
 function crowned(told: Told): Sheet {
-  const all = told.scenes, rows: Row[] = [], till = all.length - 1;
+  const all = told.scenes, rows: Row[] = [], bled = all.at(-1)?.s === "bleeds" && all.length > 2, till = all.length - (bled ? 2 : 1);
   for (let i = 0; i < till; i += 2) rows.push(i + 1 < till ? { scenes: [all[i]!, all[i + 1]!], high: 400 } : { scenes: [all[i]!], high: 380 });
-  return laid([...rows, { scenes: all.slice(till), high: Math.max(640, H - highOf(rows) - GAP) }], told, `act${told.act}x`, 0);
+  if (bled) rows.push({ scenes: [all[till]!], high: 540 });
+  return laid([...rows, { scenes: all.slice(-1), high: Math.max(540, H - highOf(rows) - GAP) }], told, `act${told.act}x`, 0);
 }
 /** An act with its words: found once, by what else has been said, and kept with it, so that it is the same when it is read again. */
 export function narrated(told: Told, memory: Memory = NOTHING): Told {
