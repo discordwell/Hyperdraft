@@ -12,10 +12,10 @@ import type { Looks } from "../client/figure/index.tsx";
 
 /** What somebody 1 dot to the point is high, and the sheet they are drawn on: how wide, how high, where their feet are. */
 const MAN = 98, SHEET = { w: 132, h: 158, feet: 148 } as const;
-/** Frames a second, and how many make a loop; the loop of somebody who never stops at what they do is four seconds. */
-const RATE = 6, LOOP = 24;
-/** So long may the drawing of new frames take in one turn of the clock, in ms. */
-const BUDGET = 7;
+/** Frames a second, and how many make a loop. */
+const RATE = 6, LOOP = 16;
+/** So long may the drawing of new frames take in one turn of the clock, in ms: at most one more is begun after it. */
+const BUDGET = 6;
 
 export type Look = {
   readonly who: string;
@@ -71,12 +71,15 @@ function turn(now: number): void {
   running = requestAnimationFrame(turn);
   if (now - was < 1000 / RATE / 2) return;
   was = now;
-  const at = Math.floor((now / 1000) * RATE), began = performance.now();
-  for (const b of bodies) {
-    const i = b.still ? 0 : (at + b.shift) % LOOP;
+  const at = Math.floor((now / 1000) * RATE), began = performance.now(), all = [...bodies];
+  // Each turn begins with somebody else, so that nobody waits for a picture until all before him have theirs.
+  first = (first + 1) % Math.max(1, all.length);
+  for (let k = 0; k < all.length; k++) {
+    const b = all[(first + k) % all.length]!, i = b.still ? 0 : (at + b.shift) % LOOP;
     show(b, b.loop.frames[i] ?? (performance.now() - began < BUDGET ? drawn(b.loop, i) : nearest(b.loop, i)));
   }
 }
+let first = 0;
 function join(b: Body): () => void {
   bodies.add(b);
   if (bodies.size === 1) running = requestAnimationFrame(turn);
@@ -96,10 +99,11 @@ export function One(props: Look & { readonly h: number; readonly dot: number; re
   useLayoutEffect(() => {
     const b = body.current;
     if (b === null) return;
+    const other = b.loop !== loop;
     b.loop = loop;
     b.still = still;
-    // Somebody new is there at once, and not when the clock comes round.
-    if (b.shown === null) show(b, drawn(loop, still ? 0 : b.shift % LOOP));
+    // Whoever is new, or takes up something else, is seen so at once, and not when the clock comes round.
+    if (other || b.shown === null) show(b, loop.frames.find((x) => x !== null) ?? drawn(loop, still ? 0 : b.shift % LOOP));
   });
   useEffect(() => {
     const b: Body = { canvas: canvas.current!, loop, shift: (props.seed * 7) % LOOP, still, shown: null };
