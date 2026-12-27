@@ -5,7 +5,7 @@
 //
 // Keys keep the last story's words (`fell`, `salt`, `hall`, `stowe`, a tuning's `fellDark`): no player reads a key, and
 // LN12 keeps the title and the hook out of every identifier. What a player reads takes this world's words (synthesis,
-// "What round 3 changed"): the meadow, the caves, the Old Country; wood, stone, bluesilver, lake-iron, roots-metal.
+// "What round 3 changed"): the meadow, the caves, the King's Country; wood, stone, bluesilver, lake-iron, roots-metal.
 //
 // Every state type here is plain JSON: it lives in the save as `enc.mech.course`, `enc.mech.noise`, `run.mech.course`
 // and `run.mech.noise`. Hooks mutate the state they are given, so its fields are not readonly where a hook changes them.
@@ -21,8 +21,8 @@ import type { CardUid, EnemyId, EnemyUid, Json, RelicId, Tuning } from "../../..
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
 /**
- * The three places, in act order, by key: `fell` is the meadow (Act 1, *The Long Meadow*), `salt` the caves (Act 2, *The
- * King's Stair*), `hall` the Old Country (Act 3). Index a tuning list by `placeIndex`. A player reads the place's name
+ * The three places, in act order, by key: `fell` is the meadow (Act 1, *Down After the Miners*), `salt` the caves (Act 2, *Where
+ * the Houses Go*), `hall` the King's Country (Act 3). Index a tuning list by `placeIndex`. A player reads the place's name
  * (course/words.ts `PLACE_NAMES`), never its key.
  */
 export type Place = "fell" | "salt" | "hall";

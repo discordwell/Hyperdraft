@@ -1,4 +1,4 @@
-// Act 3, the Old Country, as the author of act three wrote it (stage A4): its foes, its fights, the act's parts and its
+// Act 3, the King's Country, as the author of act three wrote it (stage A4): its foes, its fights, the act's parts and its
 // story pieces, each typed against core, and the act as the pack joins it (act.ts, the integrator's).
 //
 // What the join takes from here (content/index.ts, fights.ts, foes.ts, acts.ts, map.ts and bible/story.ts):

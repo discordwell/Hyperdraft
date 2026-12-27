@@ -1,4 +1,4 @@
-// Act 3's fights, the Old Country (key `hall`), rough at draft numbers (stage A4, the acts; the author of act three),
+// Act 3's fights, the King's Country (key `hall`), rough at draft numbers (stage A4, the acts; the author of act three),
 // written from the bible's act 3 (bible/story.ts 7.3 and 7.4), which held more of the act than the pack did. Each fight
 // is won by clearing the room, as every fight of the course is (fights.ts: no step, `beats: []`). A fight of more than
 // one wave says how they come: "together" is one first wave; "in order" is a second wave the cleared room brings in
@@ -18,7 +18,7 @@
 //   (LN325: what is mostly upside has a hard fight in front of it).
 //
 // Fights 15 to 20 keep their numbers (saves, plates, traces); new fights take numbers from 301, so no act's new fight
-// shares an id. The Old Country's noise wakes Stone Hounds in every fight but the King's, where it wakes his Hall
+// shares an id. The King's Country's noise wakes Stone Hounds in every fight but the King's, where it wakes his Hall
 // Miners, who leave with him (foes.ts header; ask A3-arrivals-long).
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, WaveDef } from "../../../../packages/core/src/index.ts";
@@ -33,7 +33,7 @@ import type { Act3Key, InActThree } from "./foes.ts";
 import { KING, act3FoeId, act3Slots } from "./foes.ts";
 
 /** The act's place name, as fights.ts `PLACE_NAMES.hall` says it: a fight's scene and the act's title. */
-export const ACT3_PLACE_NAME = "The Old Country";
+export const ACT3_PLACE_NAME = "The King's Country";
 
 /** Where a fight stands in the act. */
 export type Act3Slot = "cold-open" | "middle" | "late" | "pool" | "boss";
@@ -66,7 +66,7 @@ export type Act3Fight = {
   readonly hardThen?: readonly Act3Key[];
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
-  /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
+  /** Its seam where it is not the King's Country's plain one (tuning seamMetal and seamOre). */
   readonly seam?: CourseCaseData["seam"];
   /** What a kind of foe asks here in place of its own question (`mech.course.asks`). */
   readonly asks?: CourseCaseData["asks"];
@@ -172,7 +172,7 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
 /** A fight's content id, as fights.ts `fightId` makes one: `delve_fight_<n>`. */
 export const act3FightId = (n: number): CaseId => caseId(`delve_fight_${n}`);
 
-/** What the Old Country's noise wakes (6.2): Stone Hounds, and the King's own Hall Miners in his fight. */
+/** What the King's Country's noise wakes (6.2): Stone Hounds, and the King's own Hall Miners in his fight. */
 const HALL_SENDS: { readonly plain: Act3Key; readonly king: Act3Key } = { plain: "hound", king: "hallminer" };
 
 /**

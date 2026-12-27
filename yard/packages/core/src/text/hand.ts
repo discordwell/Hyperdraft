@@ -107,12 +107,22 @@ export function partsNow(es: EncSim, uid: CardUid, target: EnemyUid | null = nul
 /**
  * The same as text contexts, for a module that words its cards itself: who plays, whether a number can still be told
  * (`countsUnknown`), and the only enemy there is as the target, where there is one alone. `effect`: what the module would
- * make of the card's own as it is played (mechanic.ts `playing`), where that is another.
+ * make of the card's own as it is played (mechanic.ts `playing`), where that is another. `at`: aimed at this one, whoever else
+ * stands there.
  */
-export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect): PartCtx {
+export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect, at?: EnemyUid): PartCtx {
+  if (at !== undefined) return playParts(es, uid, at, effect);
   const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
   return playParts(es, uid, only !== undefined && others.length === 0 ? only : null, effect);
+}
+
+/** A card's own words aimed at each enemy it can be aimed at, for a module that says all of them in one sentence; none for a card that takes no target. */
+export function textAtEach(es: EncSim, uid: CardUid): readonly TextAgainst[] {
+  const def = defOf(es.game, es.run, uid), upgraded = (es.run.deck[uid]?.tier ?? 0) > 0, face = faceNow(es, uid);
+  if (face === null || !needsTarget(face)) return [];
+  const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
+  return targetsOf(es, uid, face).map((target) => ({ target, text: cardText(later, def, upgraded, effectSentences(playParts(es, uid, target), face.effect)) }));
 }
 
 /**

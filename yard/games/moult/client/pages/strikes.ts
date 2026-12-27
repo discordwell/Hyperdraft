@@ -10,7 +10,10 @@ import { QUILL, tool } from "./tools.ts";
 import { writtenOn } from "./written.ts";
 
 /** One stroke of the pen in red, as wide as what it goes through. */
-export const STRUCK = url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 12" preserveAspectRatio="none"><path d="${stroke(4.6, 0.5, 7.4, 28, 4.8, 63, 7.2, 99.5, 4.2)}" fill="${INK.hornDark}" stroke="${INK.hornDark}" stroke-width="1"/></svg>`);
+const STROKE = (box: string): string => url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="none"><path d="${stroke(4.6, 0.5, 7.4, 28, 4.8, 63, 7.2, 99.5, 4.2)}" fill="${INK.hornDark}" stroke="${INK.hornDark}" stroke-width="1"/></svg>`);
+export const STRUCK = STROKE("0 0 100 12");
+/** The same with a line's room about it: laid one under the other it goes through every line of a name. */
+export const STRUCK_LINE = STROKE("0 -7 100 26");
 
 /** Strikes `entry` out of `leaf`, which it is positioned in. `more`: others like it stay in its place. */
 export function strikesOut(leaf: HTMLElement, entry: HTMLElement, pace: number, more: boolean): () => void {

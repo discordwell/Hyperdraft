@@ -56,3 +56,50 @@ export const DEVELOPERS: readonly Developer[] = [
   fromNowOn("mateo", "Mateo", "Four hundred files. \"Looks good to me.\" Eleven seconds."),
   fromNowOn("zeynep", "Zeynep", "Asked everybody for help. Then wrote: \"Never mind, fixed it.\""),
 ];
+
+/**
+ * What the one of each is called who sleeps in the suburbs, who sleeps in the city, and where two houses of one place have the same: with the name
+ * above 136, for a night has more houses than there are of them, and nobody's name is on two (a reader, 2026-12-27: "a Madison lives in the village and another in the suburbs").
+ */
+const OTHERS: Readonly<Record<string, readonly [suburb: string, city: string, second: string]>> = {
+  wanjiru: ["Akinyi", "Njeri", "Wambui"],
+  tomasz: ["Marek", "Paweł", "Jakub"],
+  haruka: ["Natsumi", "Misaki", "Kaori"],
+  davit: ["Levan", "Giorgi", "Irakli"],
+  meera: ["Anjali", "Kavya", "Nandini"],
+  kwame: ["Kofi", "Yaw", "Kojo"],
+  ingrid: ["Solveig", "Astrid", "Sigrid"],
+  bao: ["Minh", "Tuấn", "Khoa"],
+  siobhan: ["Aoife", "Niamh", "Gráinne"],
+  yusuf: ["Emre", "Kerem", "Bilal"],
+  oksana: ["Larysa", "Iryna", "Halyna"],
+  rafael: ["Thiago", "Caio", "Otávio"],
+  nomvula: ["Thandiwe", "Zanele", "Lindiwe"],
+  minjun: ["Ji-ho", "Seo-jun", "Dong-hyun"],
+  sione: ["Viliami", "Semisi", "Tevita"],
+  leila: ["Yasmin", "Samira", "Nadia"],
+  paulina: ["Valentina", "Renata", "Ximena"],
+  emeka: ["Obinna", "Chukwudi", "Uche"],
+  jorge: ["Andrés", "Ramiro", "Ernesto"],
+  freya: ["Imogen", "Tabitha", "Harriet"],
+  chidi: ["Ikenna", "Kelechi", "Nnamdi"],
+  darnell: ["Marcus", "Terrence", "Reggie"],
+  dolores: ["Rosalind", "Mercedes", "Constance"],
+  camille: ["Margaux", "Élodie", "Sylvie"],
+  madison: ["Ashley", "Lauren", "Brooke"],
+  klaus: ["Jürgen", "Dieter", "Volker"],
+  priya: ["Divya", "Lakshmi", "Shreya"],
+  wei: ["Hao", "Jun", "Zhiqiang"],
+  yuki: ["Aoi", "Emi", "Rin"],
+  hank: ["Walt", "Earl", "Dale"],
+  luca: ["Enzo", "Dario", "Sandro"],
+  putri: ["Dewi", "Sari", "Wulan"],
+  mateo: ["Nicolás", "Joaquín", "Tobías"],
+  zeynep: ["Elif", "Defne", "Aslı"],
+};
+/** Everybody it can be. */
+export const namesOf = (d: Developer): readonly string[] => [DEVELOPERS.find((x) => x.id === d.id)!.name, ...OTHERS[d.id]!];
+/** This one as he is called in the house of an act where he is the `nth` of his kind, from 0. */
+export const calledIn = (d: Developer, act: number, nth: number): Developer => { const [village, suburb, city, second] = namesOf(d) as readonly [string, string, string, string]; return { ...d, name: nth > 0 ? second : act === 2 ? suburb : act === 3 ? city : village }; };
+/** Whoever has this id, by the name he had where he was met. */
+export const devOf = (id: string | null | undefined, names: Readonly<Record<string, string>> | undefined): Developer | null => { const d = DEVELOPERS.find((x) => x.id === id); return d === undefined ? null : names?.[d.id] === undefined ? d : { ...d, name: names[d.id]! }; };

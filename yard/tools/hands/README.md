@@ -1,6 +1,6 @@
 # Hands: somebody new plays your game, press by press
 
-An agent plays the page as a person does: it looks at a picture, presses or pulls, looks at what came, and writes down what was wrong and what it could not tell. Between two orders the page sleeps, so a player who thinks costs no machine. Needs a tree with `pnpm install` done in `yard/`, `tmux` and `curl`.
+An agent plays the page as a person does: it looks at a picture, presses or pulls, looks at what came, and writes down what was wrong and what it could not tell. Between two orders the page sleeps, so a player who thinks costs no machine. Of all the seats on a machine only so many draw at once, a quarter of its cores (two on eight; `HANDS_AWAKE=3` for three), and the others wait their turn: six drawing as they liked filled eight cores and slowed one another down. Needs a tree with `pnpm install` done in `yard/`, `tmux` and `curl`.
 
 1. **Open a seat:** `yard/tools/hands/seat.sh santa-desk 1500x811 santa`. It opens the live page and prints the player's folder (`~/hands/santa-desk`) and its command (`~/hands/santa-desk/page`). A build of your own: its address as the fourth word. The same run again: `SEED=7300111` before it.
 2. **A phone held sideways** is `844x390f` in place of `1500x811`: a finger, and pictures of two dots for one.

@@ -8,8 +8,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { packUrl, readManifest } from "../packages/core/node/manifest.ts";
-import type { GameState } from "../packages/core/src/index.ts";
+import type { CaseId, Game, GameState, RunState } from "../packages/core/src/index.ts";
 import { caseDef } from "../packages/core/src/index.ts";
+import { drawnBossesOf } from "../packages/core/src/run/deal.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
 import { rand } from "../packages/sim/src/index.ts";
@@ -54,15 +55,17 @@ function momentNamed(all: readonly Moment[], words: string): Moment | null {
   return (last ? has.at(-1) : has[0]) ?? null;
 }
 
-/** The hero's health put back, in core's state inside the client's own. */
-function healed(e: E, s: S): S {
+/** A state whose run is another, in core's state inside the client's own; a game with rules of its own keeps it. */
+function withRun(e: E, s: S, other: (run: RunState) => RunState): S {
   const at = coreIn(e, s);
   if (at === null) return s;
-  const well = { ...at, run: { ...at.run, hp: at.run.maxHp } };
-  if (at === (s as unknown)) return well as unknown as S;
+  const now = { ...at, run: other(at.run) };
+  if (at === (s as unknown)) return now as unknown as S;
   const key = Object.entries(s as object).find(([, v]) => v === at)?.[0];
-  return key === undefined ? s : ({ ...(s as object), [key]: well } as S);
+  return key === undefined ? s : ({ ...(s as object), [key]: now } as S);
 }
+/** The hero's health put back. */
+const healed = (e: E, s: S): S => withRun(e, s, (run) => ({ ...run, hp: run.maxHp }));
 
 /** A state of a run as it is played, with its name; the last one of a run that ended says how. */
 export type Step = { readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number; /** Their keys: the run's own list, which grows as it goes on. */ readonly did: readonly ActionKey[]; readonly end: "won" | "lost" | null };
@@ -154,6 +157,17 @@ export class Runs {
   /** Every state of the run of `seed`, its hero healed on the way; cut short after `ms`. */
   healed(seed: number, ms: number): readonly Step[] {
     return within(ms, walkSteps(this.e, this.heads, this.content, seed, { heal: true }));
+  }
+  /**
+   * The run of `seed` from this step of it on, against each who may end its act: played by the quick player, and by the strongest
+   * for whom the quick one cannot beat. Core's deal alone says who may (run/deal.ts), so a game with rules of its own gives none.
+   */
+  against(from: Step, seed: number): readonly (readonly Iterable<Step>[])[] {
+    const { e, content, heads } = this, run = coreIn(e, from.state)?.run;
+    const act = (content as Game["content"]).acts?.find((a) => a.act === run?.act);
+    if (run === undefined || act === undefined) return [];
+    const dealt = (boss: CaseId): S => withRun(e, from.state, (r) => ({ ...r, deal: { last: [], ...r.deal, places: { ...r.deal?.places, [act.act]: { ...r.deal?.places[act.act], boss } } } }));
+    return drawnBossesOf(act).map((b) => [heads.quick, heads.knows.make].map((make) => playOn(e, content, dealt(b.fallback), make(seed), (s) => healed(e, s))));
   }
   /** What comes of a fight whose hero only lets the turns go by. */
   idle(from: Step, ms: number): readonly Step[] {

@@ -197,6 +197,8 @@ export type Happened =
 export type Rule =
   /** n more moults of her own each turn; they cost no energy; n Might for every 5 Shell in place of 1; she keeps n Shell. */
   | "moults" | "freeMoult" | "rate" | "keeps"
+  /** A great moult puts n Shell on her straight after (Spare Shell, whose trigger does it): for the button, which says so before. */
+  | "spareShell"
   /** Each of a turn's own moults costs her n health. */
   | "strained"
   /** Her shell holds n more from the start of a fight. */

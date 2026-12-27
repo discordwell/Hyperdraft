@@ -1589,6 +1589,12 @@ export type MapRules = {
    */
   readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[]; readonly apart?: true }>>;
   /**
+   * What a game's module asks at its event stops, by act, each by an id of the module's own. A new run is dealt their order
+   * (`Deal.places[act].asks`): those the player never met first, then those met longest ago. The module says which a run came to
+   * (`RunState.asked`). "I just don't want to get it every time" (the owner, 2026-12-27). Absent: the module lays them as it likes.
+   */
+  readonly asks?: Readonly<Partial<Record<ActNo, readonly string[]>>>;
+  /**
    * Rooms an act deals early (the Beast, 2026-12-24: ten new foes had rooms of their own, and one could play to row four of the first act and meet none of
    * them). A stop of `kind` dealt as the player enters, on a row before `before` (counted from 0), holds one of `rooms`: while the road has met fewer than
    * `least` of them, always where some way on may bring no other stop of the kind in time and else with the chance `bps`; and with that chance until it has

@@ -34,7 +34,7 @@ export const relics: readonly RelicDef[] = [
   relic("wedge", "Bit of Fence", "starter", "The first time each fight you end your turn Soft, foes deal half damage until your next turn.", [rule("wedge")]),
 
   // ---- common ----------------------------------------------------------------------------------------------------------
-  relic("stone", "Spare Shell", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease", "bed"] }),
+  relic("stone", "Spare Shell", "common", `When you shed ${TUNING.spare} Shell or more, gain 8 straight after.`, [on("moulted", [shell(8)], atLeast(own("shedLast"), TUNING.spare)), rule("spareShell", 8)], { emptiedBy: ["grease", "bed"] }),
   relic("token", "Shell Buyer's Token", "common", "Each fight you win pays a pearl for every 4 Shell in its first moult.", [thing("token", 4)], { emptiedBy: ["grease"] }),
   relic("bud", "Extra Limb", "common", "You have a fifth limb, and draw a card more each turn for it. You walk into each fight wearing 5 less Shell.", [thing("bud"), thing("lighter", 5)]),
   relic("peg", "Wooden Arm", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),

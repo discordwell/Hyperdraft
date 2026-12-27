@@ -549,7 +549,7 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
   "light.fell": "The dark of the meadow",
   "light.fell-shy": "Shy",
   "light.salt": "The dark of the caves",
-  "light.hall": "The dark of the Old Country",
+  "light.hall": "The dark of the King's Country",
   "light.order": "The order of a foe's moves",
   "noise.heard": "What makes noise",
   "noise.hush": "Lowering the noise",
@@ -594,7 +594,7 @@ export const terms: GameTerms = {
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "One place in the row you lay your cards on. A card takes as many touching free blocks as its width.",
       page: [
-        `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the Old Country. Each turn you draw two more cards than there are blocks.`,
+        `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the King's Country. Each turn you draw two more cards than there are blocks.`,
         "A thing that stands keeps its block for the fight.",
         "When no block is free, a card may be laid over a thing that stands, which goes to the discard pile as the Work starts.",
         "A frozen block takes no card.",
@@ -771,7 +771,7 @@ export const terms: GameTerms = {
       id: T.flat,
       name: "Stands up",
       kind: "term",
-      forms: ["stands? up(?: again)?"],
+      forms: ["[Ss]tands? up(?: again)?"],
       short: "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
       page: ["Ring Wall does this too. It stands up with only the health it gains then, and until then no card counts it."],
       rules: ["course.wall-flat", "course.count"],
@@ -779,9 +779,9 @@ export const terms: GameTerms = {
     // What a card says in a word or two, and the rule under the word (2026-12-23, as asked: a card's words are short).
     row({
       id: T.joins,
-      name: "Hits with cards beside it",
+      name: "Hits when cards beside it hit",
       kind: "keyword",
-      forms: ["Hits with cards beside it"],
+      forms: ["Hits when cards beside it hit"],
       short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for all its health. Then it loses half its health.",
       page: ["Turf Wall does this. It hits once each time that card activates, however many foes the card hits."],
       rules: [],
@@ -811,7 +811,7 @@ export const terms: GameTerms = {
       id: T.fold,
       name: "Cards beside walls",
       kind: "keyword",
-      forms: ["beside walls", "left of a wall"],
+      forms: ["left of a wall", "beside walls"],
       short: "Each turn, a card laid just left of a wall heals it. One laid just right has that wall hit the front foe, and the wall loses nothing. Both grow with your other walls.",
       page: [
         "This lasts while Ring Wall stands. A card between two walls does both.",
@@ -893,7 +893,7 @@ export const terms: GameTerms = {
       page: [
         "On the meadow the front foe stands in the light of your lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent.",
         `In the caves every unlit night thing is Ravenous: each of its hits deals ${COURSE_TUNING.ravenous} more.`,
-        "In the Old Country no foe's intent shows until a light stands.",
+        "In the King's Country no foe's intent shows until a light stands.",
         `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place.`,
         "The dark hides the move a foe will make next, never the order of the moves it repeats.",
       ],
@@ -1012,7 +1012,7 @@ export const terms: GameTerms = {
       forms: ["seams?"],
       short: "The ore in a fight's rock, at the last block. Lay a card that digs on that block to dig it.",
       page: [
-        `Most hold ${COURSE_TUNING.seamOre[0]} bluesilver ore on the meadow, ${COURSE_TUNING.seamOre[1]} lake-iron in the caves and ${COURSE_TUNING.seamOre[2]} roots-metal in the Old Country.`,
+        `Most hold ${COURSE_TUNING.seamOre[0]} bluesilver ore on the meadow, ${COURSE_TUNING.seamOre[1]} lake-iron in the caves and ${COURSE_TUNING.seamOre[2]} roots-metal in the King's Country.`,
         DIG_LEVELS,
         ANY_LEVEL,
         COVERED,
@@ -1069,7 +1069,7 @@ export const terms: GameTerms = {
       forms: ["ore"],
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
-        `A Fight you choose on the map pays more of the same ore when it is won: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves and ${COURSE_TUNING.plainOre[2]} in the Old Country.`,
+        `A Fight you choose on the map pays more of the same ore when it is won: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves and ${COURSE_TUNING.plainOre[2]} in the King's Country.`,
         "After a fight won you can dig on for a little more, and what that wakes waits with the act's boss.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug is what your cards took out of the seam. What counts the ore shaken loose too says both.",
