@@ -3,7 +3,7 @@
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 
-const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
+const fill = (d: string): string => `<path d="${d}" fill="currentColor" fill-rule="evenodd"/>`;
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export const glyphs: GlyphSet = {
@@ -18,14 +18,14 @@ export const glyphs: GlyphSet = {
   room: { svg: line("M8 4a6 6 0 1 0 .01 0M8 7v3l2 1M17 10a5 5 0 1 1-4 8.4M17 12.500v3l1.500 1"), title: "Hours, for everybody" },
   shrug: { svg: line("M12 4a2.5 2.5 0 1 0 .01 0M3 12l4 3 5-3 5 3 4-3M7 15v6h10v-6"), title: "Shrug" },
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
-  fight: { svg: line("M5 21V3h14v18ZM9 7h1M14 7h1M9 11h1M14 11h1M10 21v-5h4v5"), title: "Office" },
-  shop: { svg: line("M4 10v10h16V10M3 10l2-6h14l2 6ZM10 20v-6h4v6"), title: "Closing-down sale" },
-  hard: { svg: line("M3 21V10l9-7 9 7v11ZM7 13h4v4H7ZM14 13h3v8M7 7V4"), title: "Luxury apartment" },
-  rest: { svg: line("M3 18h18M5 18v-5h14v5M7 13v-2h4v2M15 8h4l-4 4h4"), title: "A couch" },
+  fight: { svg: fill("M5 23V1H19V23H14V18H10V23ZM7 3.5H9.5V6H7ZM10.75 3.5H13.25V6H10.75ZM14.5 3.5H17V6H14.5ZM7 8H9.5V10.5H7ZM10.75 8H13.25V10.5H10.75ZM14.5 8H17V10.5H14.5ZM7 12.5H9.5V15H7ZM10.75 12.5H13.25V15H10.75ZM14.5 12.5H17V15H14.5Z"), title: "Office" },
+  shop: { svg: line("M19 4L5 20") + `<g fill="none" stroke="currentColor" stroke-width="3"><circle cx="6.5" cy="7" r="3.5"/><circle cx="17.5" cy="17" r="3.5"/></g>`, title: "Closing-down sale" },
+  hard: { svg: fill("M1 11H23V13.5H21V23H3V13.5H1ZM5.5 15.5V20.5H11V15.5ZM13 15.5V20.5H18.5V15.5ZM1.5 6.5Q7.5 -3 13.5 6.5ZM6.7 6H8.3V11H6.7Z") + line("M19 11V5M19 5Q15.5 2.5 14.8 6M19 5Q22.5 2.5 23.2 6M19 5Q18.5 2 20.5 1"), title: "Luxury apartment" },
+  rest: { svg: fill("M5 4.5H19Q20.8 4.5 20.8 6.3V9.5Q17.8 9.8 17.8 12.5V13.5H6.2V12.5Q6.2 9.8 3.2 9.5V6.3Q3.2 4.5 5 4.5ZM0.5 13Q0.5 10.8 2.5 10.8Q4.5 10.8 4.5 13V15.3H19.5V13Q19.5 10.8 21.5 10.8Q23.5 10.8 23.5 13V19H21V21H18.5V19H5.5V21H3V19H0.5Z"), title: "A couch" },
   upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Promote" },
   fire: { svg: line("M12 3C13 7 18 9 18 14A6 6 0 0 1 6 14C6 11.5 7.5 10 8.5 9C9 11 10 11.5 10.5 11.5C11.5 9 10.5 6 12 3Z"), title: "Send home" },
-  boss: { svg: fill("M8 22V6l4-5 4 5v16ZM2 22V12h4v10ZM18 22V12h4v10Z"), title: "The last building" },
+  boss: { svg: fill("M11.2 0H12.8V3.5L16 6.5V10H19.5V15H22V23H14V18.5H10V23H2V15H4.5V10H8V6.5L11.2 3.5ZM7 12V14H10.5V12ZM13.5 12V14H17V12Z"), title: "The last building" },
   bus: { svg: line("M3 5h18v12H3ZM3 11h18M8 5v6M13 5v6M7 17v2M17 17v2"), title: "The night bus" },
-  unknown: { svg: line("M4 3h16v18H4ZM12 3v18M7 10l1.5-2.5L10 10M14 14l1.5 2.5L17 14"), title: "Elevator" },
+  unknown: { svg: fill("M1.5 14L7 4.5L12.5 14ZM11.5 10L17 19.5L22.5 10Z"), title: "Elevator" },
   find: { svg: line("M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6c-2-4-6-3-5 0M12 6c2-4 6-3 5 0"), title: "Something to wear" },
 };

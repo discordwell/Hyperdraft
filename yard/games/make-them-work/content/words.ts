@@ -54,6 +54,17 @@ export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedba
 /** The map: its name, which way it runs, and the title of the page between two acts. */
 export const WAY = { name: "The calendar", runs: "across", seam: "The night bus" } as const;
 /** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
+/** What somebody posts who has just signed (the story's own lines, letter 692). */
+const POSTS = [
+  `Thrilled to announce that I'm mowing ${HERO}'s lawn.`, `Some personal news. I work for ${HERO} now.`, "He never told me what the goal was. That's leadership.",
+  `I asked ${HERO} for feedback. He was asleep. Powerful.`, `${HERO} said 'sure'. I'm still processing that.`, "Nobody tells you how heavy a sign is. Here's what I learned.", "Unpopular opinion: lawns. Agree?",
+] as const;
+/** The post of the last who signed. Where a run begins in the list is a matter of who signed first in it. */
+export const postOf = (signed: readonly string[]): string => POSTS[([...(signed[0] ?? "")].reduce((n, c) => n + c.charCodeAt(0), 0) + signed.length) % POSTS.length]!;
+/** What she says as he gets on for the first time. */
+export const FIRST_RIDE = `${PARTNER}: "You're in slippers."`;
+/** The tag on his shirt, and what the two say of it in the last picture (letter 692). */
+export const TAG = { word: "Trainee", asks: `${PARTNER}: "Who's this?"`, says: `${HERO}: "The trainee."` } as const;
 export const MENTOR = "\"You have to meet my mentor. I'll make an intro.\"";
 /**
  * The last page. The owner, 2026-12-27: "he's happy, watching reels in bed with his girlfriend, and the strivers are
@@ -65,7 +76,7 @@ export const ENDINGS = {
 } as const;
 /** A card picked off the roster: the question, what comes of it, and the button. */
 export const PICKS = {
-  remove: { ask: "Which one goes home for good?", gone: "Off your roster for the rest of the run.", take: "Send it home" },
+  remove: { ask: "Which one goes home for good?", gone: "\"I slept until ten. Is this allowed?\" Off your roster for the rest of the run.", take: "Send it home" },
   upgrade: { ask: "Which one gets promoted?", gone: "Better for the rest of the run.", take: "Promote it" },
   copy: { ask: "Which one do you want two of?", gone: "One more like it on your roster.", take: "Copy it" },
 };

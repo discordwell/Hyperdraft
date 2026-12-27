@@ -1,11 +1,9 @@
-// The door to his picture. Every page asks for him the same way, with how far he is (content/far.ts), what he wears and
-// how large, and gets a picture at once. Behind it stands a stub: two grey figures drawn with the same points, and he is
-// whatever lies between them. Whoever draws him for good fills in `Him` and `Head` and changes no page.
+// The stub: two grey figures drawn with the same points, and he is whatever lies between them.
 
 import type { CSSProperties } from "react";
-import type { Slot, Worn } from "../content/gear.ts";
-import { GEAR } from "../content/gear.ts";
-import { HERO } from "../content/who.ts";
+import type { Slot, Worn } from "../../content/gear.ts";
+import { GEAR } from "../../content/gear.ts";
+import { HERO } from "../../content/who.ts";
 
 export type Looks = { /** From 0 to 1, with all its decimals. */ readonly far: number; readonly gear: Worn };
 /** The first day: nothing found yet, not one stop made. */

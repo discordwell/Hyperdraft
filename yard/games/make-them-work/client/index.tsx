@@ -17,7 +17,7 @@ import type { Model, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
+import { DeckDrawer, EndPage, EventPage, FirstMorning, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
 import { DressPage } from "./dress.tsx";
 import { RunCorner, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
@@ -53,7 +53,7 @@ export default defineGame<Shape>({
   words: {
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }] },
+    intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }], draw: FirstMorning },
     drawers: { deck: "Your roster", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
     keywords: {},
     terms,

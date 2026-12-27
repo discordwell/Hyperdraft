@@ -1,0 +1,40 @@
+// What he says in a fight, whichever fight it is: a line as it begins, and at most one more kind of line in it, so that
+// he talks as little as somebody who would rather be in bed. The words are content/says.ts.
+
+import { useEffect, useRef, useState } from "react";
+import { type MomentId, beginsWith, saidAt } from "../content/says.ts";
+
+/** All this page has to be told of a fight. The one that is picked says these five, and he speaks in it. */
+export type Heard = {
+  readonly turn: number;
+  readonly patience: number;
+  /** The most patience he can have. */
+  readonly most: number;
+  /** Hours handed out so far. */
+  readonly handed: number;
+  /** How many have signed. */
+  readonly signed: number;
+};
+/** A hit that takes so much of all his patience is a hard one. */
+const HARD = 0.1;
+
+/** `nth`: which fight of his run this is, from 0. One stands for one fight: it is given a key of its own. */
+export function Talk(props: { readonly nth: number; readonly act: number; readonly last: boolean; readonly far: number; readonly now: Heard; readonly phone: boolean }) {
+  const { now, nth, phone } = props, first = beginsWith(nth, props.act, props.last);
+  const [moment, setMoment] = useState<MomentId>(first), was = useRef(now);
+  useEffect(() => {
+    const before = was.current;
+    was.current = now;
+    if (now.turn === 1 && now.handed === 0) setMoment(first);
+    else if (before.patience - now.patience >= HARD * now.most) setMoment("hard");
+    else if (nth % 3 === 1 && now.signed > before.signed) setMoment("thank");
+    else if (nth % 3 === 0 && before.handed === 0 && now.handed > 0) setMoment("hand");
+  }, [now.turn, now.patience, now.handed, now.signed]);
+  const { asks, says } = saidAt(moment, props.far);
+  return (
+    <div data-region="talk" data-words="story" className="col" style={{ gap: phone ? 0 : 6, alignItems: "flex-start", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none" }}>
+      {asks !== null && !phone && <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "5px 9px", borderRadius: 10 }}>{asks}</span>}
+      <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", borderRadius: "10px 10px 10px 0" }}>{says}</span>
+    </div>
+  );
+}

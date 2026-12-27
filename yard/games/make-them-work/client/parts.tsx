@@ -19,7 +19,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { SLOT_NAMES, WAY, words } from "../content/words.ts";
 import type { Model, Shape } from "./engine.ts";
-import type { Looks } from "./him.tsx";
+import type { Looks } from "./figure/index.tsx";
 
 export type Props = ViewProps<Shape>;
 /** How high the bar over every page of a run is: as high as a finger is wide on a phone. */
@@ -40,7 +40,7 @@ export function faceOf(id: string, level: number, uid = 0): CardFace {
   return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
-/** How he looks now, for his picture (him.tsx): the only place a page reads how far he is. */
+/** How he looks now, for his picture (figure/index.tsx): the only place a page reads how far he is. */
 export const looksOf = (m: Model): Looks | null => (m.obs === null ? null : { far: m.obs.own.far, gear: wornOf(m.obs.artifacts) });
 
 export const Gold = (props: { readonly n: number | string; readonly size?: number }) => (
@@ -87,7 +87,7 @@ export function Page(props: Props & { readonly region: string; readonly picture:
           {props.title !== undefined && (
             <div style={{ textAlign: "center" }}>
               <h1 className="display" style={{ fontSize: phone ? 28 : "var(--fs-title)", margin: 0 }}>{props.title}</h1>
-              {props.says !== undefined && <p data-words="story" style={{ margin: phone ? 0 : "8px auto 0", maxWidth: 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
+              {props.says !== undefined && <p data-words="story" style={{ margin: phone ? 0 : "8px auto 0", maxWidth: phone ? 780 : 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
             </div>
           )}
           {props.children}

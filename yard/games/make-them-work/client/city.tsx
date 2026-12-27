@@ -9,8 +9,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { WAY } from "../content/words.ts";
-import type { Looks } from "./him.tsx";
-import { Him } from "./him.tsx";
+import type { Looks } from "./figure/index.tsx";
+import { Him } from "./figure/index.tsx";
 import type { Plan } from "./plans.ts";
 import { PLANS, onPlan } from "./plans.ts";
 
@@ -70,6 +70,15 @@ function lay(from: Plan, map: MapFacts, w: number, h: number): Laid {
 
 const d = (line: readonly Pt[]): string => `M${line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
 
+/**
+ * What tells one kind of stop from another at a glance: a sign of its own shape, large, on a ground of its own. Whoever
+ * is raided has a square ground, as a house has; where nobody is raided it is round.
+ */
+const GROUNDS: Readonly<Record<string, { readonly ground: string; readonly ink: string; readonly round?: true; readonly scale?: number }>> = {
+  fight: { ground: "var(--game-slate)", ink: "var(--paper)" }, hard: { ground: "var(--game-plum)", ink: "var(--paper)", scale: 1.12 }, boss: { ground: "var(--ink)", ink: "var(--paper)", scale: 1.3 },
+  shop: { ground: "var(--game-amber)", ink: "var(--ink)", round: true }, rest: { ground: "var(--game-moss)", ink: "var(--paper)", round: true }, unknown: { ground: "var(--paper)", ink: "var(--ink)", round: true },
+};
+
 export function CityPlan(props: { readonly map: MapFacts; readonly city: string; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly him: Looks; readonly signs: (id: string) => { readonly hour: string; readonly what: string; readonly bus: boolean } }) {
   const { map, w } = props, phone = useForm() === "phone";
   // The key to the signs stands under the plan where there is no room for a word at every stop.
@@ -87,7 +96,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
     if (been.get(from) !== undefined || been.get(to) !== undefined) return { ink: "var(--paper)", w: 5, dim: 0.35 };
     return { ink: "var(--paper)", w: 9, dim: 1 };
   };
-  const size = phone ? 40 : 52, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
+  const size = phone ? 38 : 66, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
       <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} shapeRendering="crispEdges">
@@ -105,17 +114,18 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
       <RunMap
         map={map} open={props.open} w={w} h={props.h} direction={WAY.runs} legend={phone} here="" style={{ position: "absolute", inset: 0 }}
         drawn={{
-          at: (id) => (([x, y]) => ({ x, y }))(laid.at(id)), size, glyph: 0.6,
-          look: (s, how) => ({
-            borderRadius: 4, border: `3px solid ${s.id === map.at ? "var(--hot)" : "var(--ink)"}`, background: how.open ? "var(--hot)" : s.been === "taken" ? "var(--ink)" : "var(--paper)", color: how.open ? "var(--on-hot)" : s.been === "taken" ? "var(--paper)" : "var(--on-paper)",
-            opacity: s.been === "passed" || (by !== null && s.id !== pointed && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)) ? 0.35 : 1,
-          }),
+          at: (id) => (([x, y]) => ({ x, y }))(laid.at(id)), size, glyph: 0.66,
+          look: (s, how) => ((of) => ({
+            borderRadius: of.round ? "50%" : 5, background: of.ground, color: of.ink, transform: of.scale === undefined ? undefined : `scale(${of.scale})`,
+            border: how.open ? `${phone ? 4 : 6}px solid var(--hot)` : `3px solid ${s.been === "taken" ? "var(--ink)" : "var(--paper)"}`, boxShadow: how.open ? "0 0 0 3px var(--paper)" : "0 0 0 2px var(--ink)",
+            opacity: s.been !== undefined && s.id !== map.at ? 0.4 : by !== null && s.id !== pointed && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id) ? 0.35 : 1,
+          }))(GROUNDS[s.kind] ?? GROUNDS["fight"]!),
         }}
       />
       {map.stops.map((s) => (([x, y], sign) => (
-        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + 4, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" ? 0.35 : 1 }}>
+        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" ? 0.35 : 1 }}>
           <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
-          {sign.bus && <span style={{ position: "absolute", left: wide / 2 + size / 2 + 2, top: -size / 2 - 22, background: "var(--focus)", color: "var(--ink)", borderRadius: 4, padding: 2, display: "grid" }}><Glyph name="bus" size={phone ? 18 : 24} /></span>}
+          {sign.bus && <span style={{ position: "absolute", left: wide / 2 + size / 2 + 2, top: -size / 2 - 22, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: 2, display: "grid" }}><Glyph name="bus" size={phone ? 18 : 24} /></span>}
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
       {here !== null && <Him {...props.him} h={phone ? 52 : 74} style={{ position: "absolute", left: here[0] - (phone ? 42 : 60), top: here[1] - (phone ? 44 : 60), pointerEvents: "none" }} />}

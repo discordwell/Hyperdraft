@@ -1,9 +1,9 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the run's own keys; a control whose key can't be
 // sent now is drawn and can't be pressed. A lead replaces them one at a time.
 
-import type { ReactNode } from "react";
-import { useRef } from "react";
-import type { MapFacts } from "../../../packages/shell/src/game.ts";
+import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { IntroDrawn, MapFacts } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -19,14 +19,13 @@ import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
-import { ENDINGS, GROUP_NAMES, MENTOR, PICKS, RARITIES, RESTS, SHUT, STOPS, WAY, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, RARITIES, RESTS, SHUT, STOPS, TAG, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { GROUPS, PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
-import { Bedroom, cityName } from "./bedroom.tsx";
 import { CityPlan } from "./city.tsx";
-import { FIRST_DAY, Him } from "./him.tsx";
+import { BusWindow, FIRST_DAY, Him, Room, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import type { Props } from "./parts.tsx";
 import { Bar, Behind, CardButton, GoOn, Gold, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf } from "./parts.tsx";
@@ -48,9 +47,27 @@ export function TitlePage({ box: { size: { w, h } } }: Props) {
   const phone = useForm() === "phone", room = phone ? Math.min(w * 0.34, w - 540) : w * ROOM;
   return (
     <>
-      <Bedroom w={room} h={h} him={FIRST_DAY} angry photos={false} mows={[]} phone={phone} />
+      <Room at="7:00" w={room} h={h} him={FIRST_DAY} mows={[]} phone={phone} />
       <div style={{ position: "absolute", left: room, right: 0, top: 0, bottom: 0, background: "var(--ground)" }}><Title /></div>
     </>
+  );
+}
+
+/** The first screen of a run: the same morning, and what it means, over the whole page. */
+export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
+  const phone = h < 500, foot = phone ? 128 : 190;
+  return (
+    <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
+      <Room at="7:00" w={w} h={h - foot} him={FIRST_DAY} mows={[]} phone={phone} />
+      <div data-region="intro-foot" className="row" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: foot, boxSizing: "border-box", padding: phone ? "0 12px" : "0 40px", alignItems: "center", justifyContent: "space-between", gap: phone ? 12 : 40, flexWrap: "nowrap" }}>
+        <span style={{ flex: "none" }}>{skip}</span>
+        <div className="col" style={{ flex: "0 1 820px", gap: phone ? 4 : 10, alignItems: "center" }}>
+          {screen.lines.map((x) => ((text) => <p key={text} data-words="story" style={{ margin: 0, textAlign: "center", fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{text}</p>)(typeof x === "string" ? x : x.text))}
+          {dots}
+        </div>
+        <span style={{ flex: "none" }}>{go}</span>
+      </div>
+    </div>
   );
 }
 
@@ -76,6 +93,7 @@ const signsOf = (o: NonNullable<Model["obs"]>): Signs => (id) => {
   const s = o.chart.stops.find((x) => x.id === id)!, group = s.kind === "boss" ? o.chart.boss : s.group;
   return { hour: HOURS[o.act - 1]?.[s.row] ?? "", what: group === undefined ? STOPS[s.kind as keyof typeof STOPS].name : (GROUP_NAMES[group] ?? ""), bus: moreOf(s)?.bus === true };
 };
+const cityName = (id: string): string => CITIES[id]?.name ?? "";
 const BESIDE = { desk: 176, phone: 92 } as const;
 
 export function MapPage(props: Props) {
@@ -110,11 +128,11 @@ export const MapDrawer = (props: Props) => ((map, him, o) => (map === undefined 
 export function OfferPage(props: Props) {
   const page = askOf(props.model, "offer");
   if (page === null) return null;
-  const { cards, artifacts, gold } = page;
+  const { cards, artifacts, gold } = page, signed = props.model.obs?.own.signed ?? [], last = PEOPLE[signed.at(-1) ?? ""];
   return (
     <Page
       {...props} region="reward" picture="bg/offer" title={cards === null ? "Before you go out" : "Applications"}
-      says={cards === null ? "Take one thing to wear." : <span className="row" style={{ gap: 18, justifyContent: "center", alignItems: "center" }}><span>They lie on the empty desk. Take one on.</span>{gold > 0 && <Gold n={`+$${gold}`} />}</span>}
+      says={cards === null ? "Take one thing to wear." : <>{last !== undefined && <span style={{ display: "block", marginBottom: 6 }}><b>{last.name}:</b> &ldquo;{postOf(signed)}&rdquo;</span>}<span className="row" style={{ gap: 18, justifyContent: "center", alignItems: "center" }}><span>They lie on the empty desk. Take one on.</span>{gold > 0 && <Gold n={`+$${gold}`} />}</span></>}
     >
       {cards !== null && (
         <>
@@ -262,8 +280,8 @@ export function SeamPage(props: Props) {
   if (page === null || him === null) return null;
   const high = phone ? 170 : 380;
   return (
-    <Page {...props} region="seam" picture="bg/seam" title={WAY.seam} says={MENTOR}>
-      <div style={{ width: high * 1.9, height: high, background: "var(--game-glass)", border: "10px solid var(--game-kerb)", borderRadius: 24, overflow: "hidden", display: "grid", justifyItems: "center" }}><Him {...him} h={high * 1.7} style={{ marginTop: high * 0.08 }} /></div>
+    <Page {...props} region="seam" picture="bg/seam" title={WAY.seam} says={props.model.obs?.act === 1 ? <>{MENTOR}<br />{FIRST_RIDE}</> : MENTOR}>
+      <BusWindow w={high * 1.9} h={high} him={him} />
       {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}><Glyph name="health" size={28} />You sleep: +{page.mends} patience</span>}
       <GoOn at="on" word="GO ON" />
     </Page>
@@ -280,13 +298,36 @@ export function EndPage(props: Props) {
   const end = ENDINGS[page.won ? "won" : "lost"];
   // The run's rules tell of every fight won but the last, so whoever was in the last building is told here.
   const mows = page.won ? [...m.obs.own.signed, ...(GROUPS[m.obs.chart.boss]?.foes ?? [])].reverse() : [];
+  const story = { margin: 0, textAlign: "center", fontSize: phone ? 14 : "var(--fs-lg)" } as const;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
-      <Bedroom w={w * ROOM} h={h} him={him} angry={!page.won} photos mows={mows} phone={phone} />
-      <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: w * (1 - ROOM), boxSizing: "border-box", padding: phone ? 8 : 24, alignItems: "center", justifyContent: "center", gap: phone ? 4 : 12, background: "var(--ground)", overflowY: "auto" }}>
-        <p data-words="story" style={{ margin: 0, textAlign: "center", fontSize: phone ? 14 : "var(--fs-lg)" }}>{end.says}</p>
+      <Room at={page.won ? "11:40" : "5:00"} w={w * ROOM} h={h} him={him} mows={mows} phone={phone} />
+      <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: w * (1 - ROOM), boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 4 : 12, background: "var(--ground)", overflowY: "auto" }}>
+        {page.won && <PickedUp h={h * (phone ? 0.3 : 0.42)} beside={phone} from={{ x: -w * 0.2, y: h * 0.4 }} style={story} />}
+        <p data-words="story" style={story}>{end.says}</p>
         <EndingParts title={end.title} />
       </div>
+    </div>
+  );
+}
+
+/** How long the last picture stands before she picks up the tag, and how long that takes, ms. */
+const LOOKS = 1800, PICKS_UP = 700;
+/**
+ * She picks the tag up from the night table, and the old photograph is as large as the man in the bed beside it: the one
+ * place where both are seen (letter 692). Its place is kept from the start, so nothing else moves. `from`: where the
+ * table is, from there.
+ */
+function PickedUp(props: { readonly h: number; /** What they say stands beside it, where the page is low. */ readonly beside: boolean; readonly from: { readonly x: number; readonly y: number }; readonly style: CSSProperties }) {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setUp(true), LOOKS);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className={props.beside ? "row" : "col"} style={{ flex: "none", flexWrap: "nowrap", alignItems: "center", gap: 12 }}>
+      <div style={{ flex: "none", zIndex: 1, transform: up ? undefined : `translate(${props.from.x}px, ${props.from.y}px) scale(0.24)`, transition: `transform ${PICKS_UP}ms` }}><Tag h={props.h} /></div>
+      <p data-words="story" style={{ ...props.style, opacity: up ? 1 : 0, transition: `opacity 200ms ${PICKS_UP}ms` }}>{TAG.asks}<br />{TAG.says}</p>
     </div>
   );
 }

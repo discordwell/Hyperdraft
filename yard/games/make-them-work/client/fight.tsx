@@ -17,10 +17,12 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { PARTNER } from "../content/who.ts";
 import { GROUP_NAMES } from "../content/words.ts";
 import { Board, placesOf, playOf, tried } from "../fight/board.tsx";
-import { cardOf } from "../fight/door.ts";
+import { type Fight, cardOf } from "../fight/door.ts";
+import type { Model } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
-import { Him } from "./him.tsx";
+import { Him } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
+import { type Heard, Talk } from "./talk.tsx";
 import { Bar, Behind, barOf, faceOf, key, looksOf, uidOf } from "./parts.tsx";
 
 const SIZES = { desk: { hand: { h: 186, w: 156, whole: 140 }, side: 260, him: 190, title: 30 }, phone: { hand: { h: 118, w: 100, whole: 92 }, side: 150, him: 90, title: 0 } } as const;
@@ -31,6 +33,14 @@ function Counter(props: { readonly glyph: string; readonly n: string; readonly t
   const says = <><Glyph name={props.glyph} size={props.small ? 18 : 26} />{props.n}</>;
   return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: props.small ? "0 6px" : "0 10px", minWidth: 0, minHeight: props.small ? 30 : 40 }}>{says}</button>;
 }
+
+/** What the stand-in fight tells of itself, for him to speak in it (talk.tsx). The fight that is picked tells the same. */
+const heard = (f: Fight): Heard => ({ turn: f.turn, patience: f.you.health, most: f.you.max, handed: f.foes.reduce((n, x) => n + x.max - x.health, 0), signed: f.foes.filter((x) => x.health <= 0).length });
+/** About so many fights are in an act: which fight of his run this is, near enough for him not to say the same twice in a row. */
+const AN_ACT = 4;
+const nth = (o: NonNullable<Model["obs"]>): number => (o.act - 1) * AN_ACT + o.chart.stops.filter((s) => s.been === "taken" && (s.kind === "fight" || s.kind === "hard")).length - 1;
+/** On a phone there is no room above his head: his line stands in the bar, between what it counts and its buttons. */
+const PHONE_TALK = { left: 332, right: 262, room: 760 } as const;
 
 export function FightPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"];
@@ -51,6 +61,7 @@ export function FightPage(props: Props) {
     const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid)), ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (tooDear(face.cost ?? 0, f.energy) ?? "There is nobody to say it to.") };
   });
+  const tall = Math.min(room.h - 8, z.him * 1.6);
   const leaves = (turn: typeof then): number => turn?.end.you.health ?? f.you.health;
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string) => <Counter small={phone} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   const shrug = then?.fight.you.shrug ?? f.you.shrug, at = held === null ? null : playOf(held.slice(FIGHT.length))?.at ?? null;
@@ -60,9 +71,14 @@ export function FightPage(props: Props) {
       <Bar {...props} />
       {!phone && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: room.x, width: room.w, top: under + 8, margin: 0, textAlign: "center", fontSize: "var(--fs-xl)" }}>{GROUP_NAMES[page.group]}</h1>}
       <div style={{ position: "absolute", left: 12, top: room.y, width: z.him, height: room.h, display: "grid", placeItems: "end center", background: shown.hits.includes("you") ? "var(--hot)" : undefined }}>
-        <Him {...him} h={Math.min(room.h - 8, z.him * 1.6)} />
+        <Him {...him} h={tall} />
         {shrug > 0 && <span className="display" style={{ position: "absolute", left: 0, bottom: 0, display: "inline-flex", alignItems: "center", gap: 6, background: "var(--ink)", color: "var(--paper)", padding: "3px 10px", fontSize: phone ? 15 : "var(--fs-lg)" }}><Glyph name="shrug" size={phone ? 16 : 22} />{shrug}</span>}
       </div>
+      {m.obs !== null && (phone ? w > PHONE_TALK.room : true) && (
+        <div style={{ position: "absolute", ...(phone ? { left: PHONE_TALK.left, right: PHONE_TALK.right, top: 0, height: under, display: "grid", alignItems: "center" } : { left: 12, width: z.him + 16, bottom: h - room.y - room.h + tall + 12 }) }}>
+          <Talk key={`${m.obs.act}:${m.obs.chart.at}`} nth={nth(m.obs)} act={m.obs.act} last={m.obs.chart.stops.find((x) => x.id === m.obs!.chart.at)?.kind === "boss"} far={him.far} now={heard(f)} phone={phone} />
+        </div>
+      )}
       {f.horn !== null && (
         <div className="col" style={{ position: "absolute", left: 12, top: room.y, width: z.him, alignItems: "center", gap: 4 }}>
           <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it." : "She has done it once."} style={{ width: "100%", minHeight: phone ? 40 : 56, padding: 4, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: phone ? 14 : 18 }}><Glyph name="bus" size={phone ? 18 : 26} />{PARTNER}: HORN</ActionButton>

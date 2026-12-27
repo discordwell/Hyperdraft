@@ -2,11 +2,11 @@
 // guy angry in bed while his boomer neighbor mows the lawn. Instead he's happy, watching reels in bed with his
 // girlfriend, and the strivers are mowing his lawn." Drawn in flat greys until somebody draws it.
 
-import { CITIES } from "../content/cities.ts";
-import { PARTNER } from "../content/who.ts";
-import { PEOPLE } from "../fight/people.ts";
+import { PARTNER } from "../../content/who.ts";
+import { TAG } from "../../content/words.ts";
+import { PEOPLE } from "../../fight/people.ts";
 import type { Looks } from "./him.tsx";
-import { FIRST_DAY, Head } from "./him.tsx";
+import { FIRST_DAY, Head, Him } from "./him.tsx";
 
 /** Somebody behind a mower. */
 const Mower = (props: { readonly h: number }) => (
@@ -29,11 +29,27 @@ const Photo = (props: { readonly of: Looks; readonly h: number }) => (
 /** At most so many of them are seen on the lawn. */
 const SEEN = { desk: 9, phone: 4 } as const;
 
+/** The tag from his shirt, large: his photograph of the first day. */
+export const Tag = (props: { readonly h: number }) => (
+  <div data-region="tag" style={{ height: props.h, width: props.h * 0.7, boxSizing: "border-box", background: "#f2f2f2", border: "3px solid #1c1c1c", borderRadius: props.h * 0.04, padding: props.h * 0.04, display: "flex", flexDirection: "column", alignItems: "center", gap: props.h * 0.03, color: "#1c1c1c" }}>
+    <span style={{ width: props.h * 0.16, height: props.h * 0.035, flex: "none", borderRadius: props.h, background: "#6f6f6f" }} />
+    <span style={{ flex: "1 1 0", minHeight: 0, width: "100%", background: "#cfcfcf", overflow: "hidden", display: "grid", placeItems: "end center" }}><Head {...FIRST_DAY} h={props.h * 0.62} /></span>
+    <b className="display" style={{ fontSize: props.h * 0.1, lineHeight: 1 }}>{TAG.word}</b>
+  </div>
+);
+
+/** The window of the night bus, and he behind it. */
+export const BusWindow = (props: { readonly w: number; readonly h: number; readonly him: Looks }) => (
+  <div style={{ width: props.w, height: props.h, background: "var(--game-glass)", border: "10px solid var(--game-kerb)", borderRadius: 24, overflow: "hidden", display: "grid", justifyItems: "center" }}><Him {...props.him} h={props.h * 1.7} style={{ marginTop: props.h * 0.08 }} /></div>
+);
+
 /**
- * The room, `w` by `h`: the window with the lawn on the left, the bed under it, the night table beside. `mows`: who is out
- * there, by who they are, the last first. `him`: as he lies there; `angry` on every morning but the last.
+ * His room, `w` by `h`: the window with the lawn, the bed under it, the night table beside. `at` is what the clock says:
+ * "7:00" on the first Saturday, he awake and furious; "11:40" on the last, both in bed; "5:00" where he gave in. `mows`:
+ * who is out there, by who they are, the last first; nobody named is the one next door.
  */
-export function Bedroom(props: { readonly w: number; readonly h: number; readonly him: Looks; readonly angry: boolean; readonly photos: boolean; readonly mows: readonly string[]; readonly phone: boolean }) {
+export function Room(props: { readonly at: "7:00" | "11:40" | "5:00"; readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[]; readonly phone: boolean }) {
+  const angry = props.at !== "11:40", photos = props.at === "5:00";
   const { w, h, phone } = props;
   const pane = { x: w * 0.04, y: h * 0.07, w: w * 0.92, h: h * 0.46 };
   const seen = props.mows.slice(0, SEEN[phone ? "phone" : "desk"]), more = props.mows.length - seen.length, across = phone ? 2 : 3;
@@ -59,8 +75,8 @@ export function Bedroom(props: { readonly w: number; readonly h: number; readonl
       {/* The bed, its head at the right, and who lies in it. */}
       <div style={{ position: "absolute", left: w * 0.04, top: bed + head * 0.55, width: w * 0.64, height: h, background: "#7d7d7d", borderTop: "6px solid #595959" }} />
       <div style={{ position: "absolute", left: w * 0.36, top: bed + head * 0.1, width: w * 0.32, height: head * 0.95, background: "#e2e2e2", borderRadius: 10 }} />
-      <div style={{ position: "absolute", left: w * 0.53, top: bed - head * 0.3 }}><Head {...props.him} h={head} angry={props.angry} /></div>
-      {!props.angry && (
+      <div style={{ position: "absolute", left: w * 0.53, top: bed - head * 0.3 }}><Head {...props.him} h={head} angry={angry} /></div>
+      {!angry && (
         <>
           {/* She is a stub as he is: a head on the same pillow, and the phone the two look at. */}
           <svg aria-label={PARTNER} role="img" viewBox="-24 -29 48 52" height={head} width={(head * 48) / 52} style={{ position: "absolute", left: w * 0.385, top: bed - head * 0.26 }}>
@@ -70,7 +86,7 @@ export function Bedroom(props: { readonly w: number; readonly h: number; readonl
         </>
       )}
       <div style={{ position: "absolute", left: w * 0.73, top: h * 0.8, width: w * 0.24, height: h, background: "#5a5a5a", borderTop: "8px solid #454545" }} />
-      {props.photos && (
+      {photos && (
         <div className="row" data-region="photos" style={{ position: "absolute", left: w * 0.74, top: h * 0.65, gap: w * 0.012, flexWrap: "nowrap", alignItems: "flex-end" }}>
           <Photo of={FIRST_DAY} h={h * 0.15} />
           <Photo of={props.him} h={h * 0.15} />
@@ -79,5 +95,3 @@ export function Bedroom(props: { readonly w: number; readonly h: number; readonl
     </div>
   );
 }
-
-export const cityName = (id: string): string => CITIES[id]?.name ?? "";

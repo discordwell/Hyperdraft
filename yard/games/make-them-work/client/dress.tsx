@@ -11,7 +11,7 @@ import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { SLOT_NAMES, words } from "../content/words.ts";
-import { Hanging, Him } from "./him.tsx";
+import { Hanging, Him } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
 import { Bar, Behind, GoOn, barOf, key, looksOf } from "./parts.tsx";
 

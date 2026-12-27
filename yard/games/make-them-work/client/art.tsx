@@ -6,7 +6,6 @@ import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { GEAR } from "../content/gear.ts";
 import { CARDS } from "../fight/cards.ts";
 import { glyphs } from "./glyphs.tsx";
-import { face } from "./him.tsx";
 import { INK } from "./skin.tsx";
 
 const FINALS: Readonly<Record<string, string>> = {};
@@ -24,13 +23,11 @@ const GROUNDS: Readonly<Record<string, string>> = { starter: INK.ground, hand: I
 const sign = (glyph: string, ground: string): Drawn => (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${ground}"/><g transform="translate(12 4)" color="${INK.paper}">${glyphs[glyph]!.svg}</g>`, "xMidYMid slice");
 
 const PLACES: Readonly<Record<string, string>> = { head: "M18 60Q18 22 50 22Q82 22 82 60ZM10 60H90V72H10Z", torso: "M32 14H68L92 28L82 52L72 47V88H28V47L18 52L8 28Z", pants: "M26 12H74L80 90H58L50 42L42 90H20Z", feet: "M12 28H36V56L52 66V80H12ZM56 28H80V56L96 66V80H56Z", gloves: "M26 90V48L32 20L38 42L42 14L48 40L54 14L58 42L66 22L68 50L78 42L70 72V90Z" };
-/** What he can wear, by its place: the page he is dressed on draws each its own way (him.tsx). */
+/** What he can wear, by its place: the page he is dressed on draws each its own way (figure/index.tsx). */
 const piece = (id: string): Drawn => (size) => svg(size.w, size.h, "0 0 100 100", `<path d="${PLACES[GEAR[id]!.slot]}" fill="${INK.paper}" stroke="${INK.dark}" stroke-width="3" stroke-linejoin="round"/>`);
 
-/** Behind a page: a wall with its windows, and the floor. */
+/** Behind a page: a wall and the floor. The first morning is drawn by its page (pages.tsx `FirstMorning`). */
 const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.ground}"/><path d="M0 68h160v22H0Z" fill="${INK.house}"/>`, "xMidYMid slice");
-/** The first picture: seven in the morning, the mower outside, and he awake (bedroom.tsx draws the same room for the title). */
-const morning: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.wall}"/><path d="M8 6H152V48H8Z" fill="${INK.land}" stroke="${INK.paper}" stroke-width="2"/><path d="M8 6H152V18H8Z" fill="${INK.line}"/><g transform="translate(40 22) scale(.42)" fill="none" stroke="${INK.dark}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="9" r="6"/><path d="M20 16L24 36L16 56M24 36L32 56M21 22L46 32L56 46M54 46H80V54H54Z"/></g><text x="146" y="15" text-anchor="end" font-family="sans-serif" font-size="7" fill="${INK.dark}">7:00</text><path d="M20 72H120V90H20Z" fill="${INK.house}"/><rect x="78" y="58" width="44" height="18" rx="3" fill="${INK.paper}"/><g transform="translate(100 60) scale(.42)">${face(0, undefined, true)}</g>`);
 /** An elevator between two floors. */
 const elevator: Drawn = (size) => svg(size.w, size.h, "0 0 100 100", `<rect width="100" height="100" fill="${INK.kerb}"/><path d="M14 0H86V100H14Z" fill="${INK.land}"/><path d="M50 0V100M14 62H86" stroke="${INK.dark}" stroke-width="3"/><path d="M14 62H86V72H14Z" fill="${INK.dark}"/>`);
 
@@ -41,7 +38,7 @@ export const art: ArtTable = {
     const [kind, id = ""] = key.split("/");
     if (kind === "card" && CARDS[id] !== undefined) return sign({ hand: "hand", room: "room", shrug: "shrug", draw: "draw" }[CARDS[id].does[0]!.v] ?? "hand", GROUNDS[CARDS[id].build] ?? INK.ground);
     if (kind === "relic" && GEAR[id] !== undefined) return piece(id);
-    return kind === "stop" ? elevator : key === "panel/opening" ? morning : kind === "bg" ? room : empty(key);
+    return kind === "stop" ? elevator : kind === "bg" || kind === "panel" ? room : empty(key);
   },
 };
 
