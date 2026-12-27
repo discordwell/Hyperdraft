@@ -71,6 +71,7 @@ export default defineGame<Shape>({
     layer: () => ({ passed: [], open: [] }),
     over: () => null,
     keepsS: true,
+    sounds: true,
     stage: () => null,
     keys: () => false,
   },
