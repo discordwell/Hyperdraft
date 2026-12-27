@@ -41,7 +41,7 @@ import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
 import { lastNight, metAt, signedAt, townOf, turnOf } from "./town.ts";
-import { Bar, CORNER, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf, useAdds } from "./parts.tsx";
+import { Bar, CORNER, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, meaning, thingOf, uidOf, useAdds } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -272,7 +272,7 @@ function Things(props: { readonly ids: readonly { readonly id: string; readonly 
     <div className="row" style={{ gap: 18, justifyContent: "center" }}>
       {props.ids.map(({ id, price, sale, gone }) => (
         <span key={id} className="col" style={{ alignItems: "center", gap: 8, width: w, visibility: gone ? "hidden" : undefined }}>
-          <ThingOffer thing={thingOf(id)} actionKey={key(`${props.at}:${id}`)} width={w} take={{ title: words.name(id), line: says(id) }} style={{ width: "100%", flex: "none" }} />
+          <ThingOffer thing={thingOf(id)} actionKey={key(`${props.at}:${id}`)} width={w} take={{ title: words.name(id), line: [meaning(words.artifactWords(id)), says(id)].filter(Boolean).join("\n") }} style={{ width: "100%", flex: "none" }} />
           {price !== undefined && <Price n={price} sale={sale === true} />}
         </span>
       ))}
