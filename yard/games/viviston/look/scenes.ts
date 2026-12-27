@@ -6,7 +6,7 @@ import { SHOTS } from './shots.ts';
 const scene = (file: string, w: number, h: number, round: Round): Shot => ({ file, size: [w, h], over: 'above below left right', round, clear: [0, 0, 1, h / w], whole: 'scene' });
 export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or several: the drift shows whichever was seen the longest ago (`home.ts`). */ readonly home?: Shot | readonly Shot[] }>> = {
   norm: { home: scene('who-norm-home', 933, 1400, [0.55, 0.56, 0.5]) },
-  ulla: { work: scene('who-ulla-work', 887, 1774, [0.24, 0.555, 0.5]), home: [scene('who-ulla-hair', 1086, 1448, [0.68, 0.405, 0.38])] },
+  ulla: { work: scene('who-ulla-work', 887, 1774, [0.24, 0.555, 0.5]), home: [scene('who-ulla-hair', 1086, 1448, [0.68, 0.405, 0.38]), scene('who-ulla-snack', 1770, 883, [0.108, 0.158, 0.115])] },
   warden: { work: scene('who-warden-work', 1254, 1254, [0.523, 0.455, 0.24]), home: scene('who-warden-home', 1086, 1448, [0.51, 0.49, 0.36]) },
   // She is seen as she is, and alone among humans, before anything else (asked for so by the owner, 2026-12-27); the egg, which he found "kind of cool", comes last.
   sixtieth: { work: scene('who-koy-table', 1536, 1024, [0.515, 0.083, 0.165]), home: [scene('who-koy-sleep', 1086, 1448, [0.39, 0.085, 0.24]), scene('who-koy-table', 1536, 1024, [0.515, 0.083, 0.165]), SHOTS.sixtieth] },
@@ -26,8 +26,8 @@ export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or
   // Whoever is met most often: two scenes more for each.
   esperanza: { home: [scene('who-esperanza-wool', 1536, 1024, [0.155, 0.15, 0.19]), scene('who-esperanza-arms', 1536, 1024, [0.508, 0.152, 0.18])] },
   obuya: { home: [scene('who-obuya-soup', 1536, 1024, [0.478, 0.325, 0.17]), scene('who-obuya-guitar', 1086, 1448, [0.5, 0.41, 0.32])] },
-  tam: { home: [scene('who-tam-socks', 1086, 1448, [0.503, 0.205, 0.26])] },
-  pim: { home: [scene('who-pim-tidy', 1536, 1024, [0.357, 0.172, 0.15])] },
+  tam: { home: [scene('who-tam-socks', 1086, 1448, [0.503, 0.205, 0.26]), scene('who-tam-cables', 1448, 1086, [0.472, 0.195, 0.19])] },
+  pim: { home: [scene('who-pim-tidy', 1536, 1024, [0.357, 0.172, 0.15]), scene('who-pim-battle', 1536, 1024, [0.485, 0.158, 0.18])] },
   luis: { home: [scene('who-luis-needle', 1448, 1086, [0.222, 0.09, 0.12]), scene('who-luis-skates', 1774, 887, [0.947, 0.366, 0.1])] },
   bernadette: { work: scene('who-bernadette-work', 941, 1672, [0.5, 0.8, 0.27]), home: scene('who-bernadette-home', 1672, 941, [0.4985, 0.066, 0.13]) },
 };
