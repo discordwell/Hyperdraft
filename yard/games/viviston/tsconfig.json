@@ -23,7 +23,7 @@
     "test/foretell.test.ts",
     "test/record.test.ts",
     "test/saves.test.ts",
-    "test/hulls.test.ts",
+    "test/hulls.test.ts", "test/drawn-once.test.ts",
     "test/steps.test.ts",
     "test/voice.test.ts",
     "test/pages.test.ts",
