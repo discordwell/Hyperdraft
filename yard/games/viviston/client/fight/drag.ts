@@ -7,7 +7,7 @@ import { TAKE_BACK } from "../../rules/fight-door.ts";
 import { BATTLE } from "../words.ts";
 import { nextTurn } from "./laid.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Tried } from "./seam.ts";
-import { foeOf, goesIn, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
+import { foeOf, goesIn, handOf, handsOn, holds, isWound, actIn, stowedIn, thingOf } from "./seam.ts";
 
 /** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
 export type Taken = { readonly id: string; readonly hand: string | null; readonly load: string | null; readonly moves: readonly Move[] };
@@ -32,7 +32,7 @@ export function taken(f: Fight, all: readonly Move[], id: string, keyed = false,
   const itself = pressed === undefined && theirs.some((m) => m.verb === "put" || m.verb === "throw");
   const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use" || (m.verb === "move" && !itself && thingOf(f, id) === undefined && (isWound(id) || foeOf(f, m.to) === undefined))));
   // Taking over goes both ways: what is held is brought to the hand that takes it, or that hand to the one that holds it (asked for so by the lead, 2026-12-22).
-  const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? m.key.split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
+  const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? actIn(m.key).split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
   // A container is gripped where it stands and brought out of its place: the hand it is brought to takes it (asked for so, 2026-12-23).
   // So is one that drifts, in nobody's hand: pulled on to her it is brought in by the hand that takes it (asked for so by the owner's coordinator, 2026-12-27).
   const out = !loose(f, id) && thingOf(f, id)?.home == null ? [] : all.flatMap((m): Move[] => (m.to === id && (m.verb === "grab" || m.verb === "move") ? [{ ...m, who: id, to: m.who }] : []));
@@ -160,7 +160,7 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
     }
     case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); /* it stayed out, a new hand did not come for it, and that was seen a turn later (2026-12-26) */ const stays = end === null || end.state.over !== null ? "" : `. ${then === undefined ? "The hand" : rules.name(then)} stays out next turn, and no new hand comes for it`; /* with no cubicle free both are said: what goes in, and what comes out (asked for so, 2026-12-27) */ if (then !== undefined && thingOf(before, then.on)?.home != null) return `Stows it, and holds the container that stood there${brief || was_ === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}${stays}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
-    case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); const b = handOf(before, giver), n = it.events.filter((e) => e.t === "draw").length;
+    case "pass": { const [, taker = "", , giver = ""] = actIn(m.key).split(":"); const b = handOf(before, giver), n = it.events.filter((e) => e.t === "draw").length;
       /* who gives it up, what that costs, and what comes with it (asked for so by the owner's coordinator, 2026-12-27) */
       return [b === undefined ? "Takes it over" : `Takes over from ${rules.name(b).replace(/^(The )?/, "the ")}`, done(taker) && done(giver) ? "Both are done for this turn." : done(giver) ? "It's done for this turn." : "", n === 0 ? "" : n === 1 ? "A new hand comes." : "New hands come."].filter((q) => q !== "").join(". ").replace(/\.\. /g, ". "); }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").

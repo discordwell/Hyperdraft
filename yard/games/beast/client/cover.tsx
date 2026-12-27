@@ -43,7 +43,7 @@ import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK, useLarger } from "./skin.tsx";
-import { DEEP_CELLS } from "./skin/brush.ts";
+import { DEEP_CELLS_SEEN } from "./skin/brush.ts";
 import { reachOn } from "./title-lies.ts";
 import { LineHold, TitlePicture } from "./title-line.tsx";
 import { SoundKey } from "./sound-key.tsx";
@@ -79,7 +79,7 @@ const LEFT: CSSProperties = { textAlign: "left", maxWidth: "none" };
 
 /** The letters of the hall's signs (skin/world.ts `paintedWall`). */
 export const LETTERS = "#fff5d8";
-const { deep: DARK, light: LAMP } = DEEP_CELLS;
+const { deep: DARK, light: LAMP } = DEEP_CELLS_SEEN;
 /** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
 export const NAME = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` } as const satisfies CSSProperties;
 /** The most words of the name take across, of its size. */

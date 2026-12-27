@@ -25,10 +25,11 @@ export const THINGS: Readonly<Record<string, ReactNode>> = {
 };
 
 /** A room under the roof, its skylight open, and the thing in the light that falls in; or the place as it is painted. */
+const NEARER: Readonly<Record<string, { readonly x: number; readonly y: number; readonly width: number; readonly height: number }>> = { duck: { x: -180, y: -20, width: 1620, height: 911 }, tonight: { x: -526, y: -112, width: 1966, height: 1106 } };
 export function Under(props: { readonly id: string; readonly awake?: boolean }) {
   const url = painted(`event.${props.id}`);
-  // The duck listens at the right of its window: nearer and further left, so that the notes do not lie on it.
-  if (url !== null) return <image href={url} {...(props.id === "duck" ? { x: -180, y: -20, width: 1620, height: 911 } : { width: 1440, height: 810 })} preserveAspectRatio="xMidYMid slice" />;
+  // The duck listens at the right of its window, and the reset stands in the middle: nearer and further left, so that the notes do not lie on them.
+  if (url !== null) return <image href={url} {...(NEARER[props.id] ?? { width: 1440, height: 810 })} preserveAspectRatio="xMidYMid slice" />;
   return (
     <>
       <rect width="1440" height="810" fill="var(--board-2)" />

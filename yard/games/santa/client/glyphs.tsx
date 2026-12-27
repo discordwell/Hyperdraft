@@ -91,6 +91,7 @@ const DRAWN: GlyphSet = {
   grown: { svg: line("M4 20L18 6M18 6h-6M18 6v6M4 10V4h6"), title: "Your attacks deal more" },
   taught: { svg: line("M12 6L2 10l10 4 10-4zM6 12v5c3 3 9 3 12 0v-5"), title: "Your subagents deal more" },
   lightson: { svg: fill("M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2Z") + line("M9 20h6"), title: "Block stays" },
+  fine: { svg: line("M10 3a7 7 0 1 0 .01 0ZM15 15l6 6M7 8.500h6M7 11.500h4"), title: "The fine print" },
   reads: { svg: line("M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21ZM8.500 8h7M8.500 12h5"), title: "Puts cards on his list" },
   takes: { svg: line("M4 10h16l-2 11H6ZM4 10c2-3 14-3 16 0M12 2v5M9.500 5L12 7.500 14.500 5"), title: "Takes a card" },
   links: { svg: line("M9.500 14.500L14.500 9.500M10.500 6.500L13 4a4.950 4.950 0 0 1 7 7l-2.500 2.500M13.500 17.500L11 20a4.950 4.950 0 0 1-7-7l2.500-2.500"), title: "More links" },
@@ -104,7 +105,7 @@ const STEPS: GlyphSet = Object.fromEntries([1, 2, 3].map((i) => [`steps${i}`, { 
 export const glyphs: GlyphSet = { ...DRAWN, ...STEPS, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
 
 /** The glyph of a mark a foe carries, by the trait's id. What a boss carries is drawn on the boss (carried.tsx). */
-const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_pulled: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "wagon", zone: "time", glass: "open", above: "above", string: "eats", ants: "ant", root: "root", behind: "behind", clear: "open",
+const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", catch: "fine", wants: "wants", cord_nothing: "cord", cord_pulled: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "wagon", zone: "time", glass: "open", above: "above", string: "eats", ants: "ant", root: "root", behind: "behind", clear: "open",
   due: "time", copies: "copies", warming: "time", printing: "copies", bar: "atmost", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "says", sleeve: "barred", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "flap", lane: "atmost", waiting: "time", line: "lane", vote: "eats", outsoon: "time", knocks: "knocks", remembers: "remembers" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 

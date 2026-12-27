@@ -6,7 +6,7 @@
 // All of it is by what stood where as it was taken up (`Ground`): no field moves while something is over it.
 
 import type { Spot } from "./arms-types.ts";
-import type { Move } from "./seam.ts";
+import { actIn, type Move } from "./seam.ts";
 
 /** A ship of theirs. `off`: how far a point is from what is seen of it, not above nought on it. */
 export type Ship = { readonly id: string; readonly at: Spot; off(at: Spot): number; /** Where it begins and ends from left to right: half way between two of them the sky of the one ends, in a straight line. */ readonly from: number; readonly to: number; /** The bay it stands before. */ readonly bay: number | null; /** How far behind the others it is where they lie on one another: 0 a ship, more a great one, a wall, a rope that ends in the middle of its ship. */ readonly depth: number; /** Only where it is seen it is had, and no sky is its own: a rope, a shutter in a wall. */ readonly bare: boolean };
@@ -85,7 +85,7 @@ const offBox = (q: Lying, at: Spot): number => Math.hypot(Math.max(0, Math.abs(a
 const to = (q: Q, id: string, verbs: readonly string[]): Move | undefined => q.up.moves.find((m) => m.to === id && verbs.includes(m.verb));
 
 /** Taking this over from the nearest of the hands that have it, for one whose gift that is. */
-const relief = (q: Q, id: string): Move | undefined => (!q.up.relieves ? undefined : least(q.up.moves.flatMap((m) => { const a = m.verb !== "pass" || m.key.split(":")[2] !== id ? undefined : q.g.arms.find((b) => b.id === m.to); return a === undefined ? [] : [{ m, a }]; }), ({ a }) => offArm(a, q.at))?.m);
+const relief = (q: Q, id: string): Move | undefined => (!q.up.relieves ? undefined : least(q.up.moves.flatMap((m) => { const a = m.verb !== "pass" || actIn(m.key).split(":")[2] !== id ? undefined : q.g.arms.find((b) => b.id === m.to); return a === undefined ? [] : [{ m, a }]; }), ({ a }) => offArm(a, q.at))?.m);
 /** The same field by the hand it is taken from: that one lights up. */
 const from = (f: Field, q: Q): Field => (q.up.relieves && f.move?.verb === "pass" && f.move.to !== null ? { ...f, key: `${f.key}<${f.move.to}`, on: f.move.to } : f);
 /** All that can be done to this, one of each kind: to hold it comes first. Taking over from the hand that has it is no choice beside holding it: the rules say which of the two there is. */
