@@ -97,11 +97,12 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
   const run: Opened[] = [], more: Opened[] = [], names = new Set<string>(), said = new Map<string, Said>(), missed = new Map<string, string>();
   let over = false, looked = 0, left = 0;
 
-  const read = async (page: Page, name: string, size: string): Promise<void> => {
+  /** `speaks` only: the wiki's pages are laid out by themselves, and are asked for the speaker alone. */
+  const read = async (page: Page, name: string, size: string, asks: "all" | "speaks" = "all"): Promise<void> => {
     // Ponderous has a page of its own in the shell's.
     const look = async (): Promise<readonly Laid[]> => {
       const all = page.frames(), speaks = await Promise.all(all.map((f) => f.evaluate(speakerHere).catch(() => false)));
-      return [...(await Promise.all(all.map((f) => f.evaluate(laidWrong).catch(() => [])))).flat(), ...(speaks.includes(true) || (await silent(page)) ? [] : [UNHEARD])];
+      return [...(asks === "speaks" ? [] : (await Promise.all(all.map((f) => f.evaluate(laidWrong).catch(() => [])))).flat()), ...(speaks.includes(true) || (await silent(page)) ? [] : [UNHEARD])];
     };
     // A page opened without a pointer gives a card the keys' focus, and it stands up as for whoever plays by them.
     await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
@@ -138,6 +139,13 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
       await openUp(page, `${url}index.html?hooks=1&frozen=1&motion=off`, PAGE_MS * 2);
       await settled();
       await read(page, "the title", size);
+      // The wiki lies over all of a page, and the music goes on under it.
+      const wiki = page.locator('[data-control="rules"]:visible').first();
+      if ((await wiki.count()) > 0) {
+        await wiki.click();
+        await page.waitForSelector('[data-region="wiki"] input');
+        await read(page, "the wiki over the title", size, "speaks");
+      }
       await o.back(page);
       await page.reload();
       await hooked(page, PAGE_MS * 2);

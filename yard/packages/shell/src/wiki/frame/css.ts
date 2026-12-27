@@ -89,6 +89,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-ghost { position: absolute; left: 53px; right: 50px; overflow: hidden; font-size: 24px; line-height: 1.2; opacity: .55; pointer-events: none; white-space: nowrap; }
 .wk-qx { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -10px; }
 .wk-shut { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--w-raise); }
+.wk-sound { flex: none; padding: 0; color: inherit; } .wk-sound svg { width: 23px; height: 23px; } .wk-sound + .wk-shut { margin-left: -4px; }
 .wk-leaf { position: absolute; left: var(--w-rail); right: var(--w-right, 0px); top: ${D.line}px; bottom: 0; overflow: auto; overscroll-behavior: contain; touch-action: var(--pan-y, pan-y); outline: none; padding: 10px ${D.gut}px 60px; scrollbar-color: var(--w-line) transparent; }
 .wk-tray-on .wk-leaf { padding-bottom: 330px; }
 @keyframes wk-in { from { opacity: 0; } }

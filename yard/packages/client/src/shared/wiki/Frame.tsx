@@ -35,7 +35,8 @@ import { FIGHT, PICTURES } from "../app/parts.ts";
 import { useFrameNow } from "../layout/phone.ts";
 import { isReal, nthOf } from "../assets/resolve.ts";
 import { TAB_SIGNS, roomOf, signsOf } from "../ui/Corner.tsx";
-import { focusQuietly } from "../ui/Tip.tsx";
+import { SpeakerSign, soundTip } from "../ui/Speaker.tsx";
+import { focusQuietly, useTip } from "../ui/Tip.tsx";
 import { WIKI_DRESS } from "../theme/wiki-dress.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOLS } from "../theme/symbols.ts";
@@ -213,6 +214,17 @@ function Open(props: { readonly state: WikiState }) {
  */
 export const cornerRoom = (signs: number): CSSProperties => ({ "--corner-w": signs === 0 ? "0px" : `var(${roomOf(signs)})`, "--corner-h": signs === 0 ? "0px" : "var(--his-head)" }) as CSSProperties;
 
+/** The speaker in the wiki's own head, over a page that has no corner. */
+function SoundSign() {
+  const store = useStore(), { sound } = useSnap().settings;
+  const tip = useTip(soundTip(sound, inputKind() === "touch"));
+  return (
+    <button type="button" {...tip} className="wk-shut wk-sound" data-control="sound" aria-label={sound ? "Turn the sound off" : "Turn the sound on"} onClick={() => store.setSettings({ sound: !sound })}>
+      <SpeakerSign sound={sound} />
+    </button>
+  );
+}
+
 function Framed(props: { readonly state: WikiState; readonly entries: Entries }) {
   const { state } = props;
   const w = madeOf(props.entries);
@@ -261,6 +273,8 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
         types={types}
         // The corner's sign shuts it where the page has one.
         shuts={!signs.includes("rules")}
+        // As its speaker stands over it there.
+        sound={signs.includes("sound") ? null : <SoundSign />}
         backToLit
         Plan={Plan}
         answers={hostedPage()}

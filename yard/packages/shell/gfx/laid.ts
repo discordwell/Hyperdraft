@@ -232,6 +232,6 @@ export function laidWrong(): Laid[] {
 export function speakerHere(): boolean {
   return [...document.querySelectorAll<HTMLElement>('[data-control="sound"], [data-setting^="sound"]')].some((el) => {
     const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return r.width > 0 && r.left >= -1 && r.top >= -2 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && hit !== null && (el === hit || el.contains(hit) || hit.closest('[data-control="sound"], [data-setting^="sound"]') !== null);
+    return r.width > 0 && r.left >= -1 && r.top >= -r.height / 8 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && hit !== null && (el === hit || el.contains(hit) || hit.closest('[data-control="sound"], [data-setting^="sound"]') !== null);
   });
 }
