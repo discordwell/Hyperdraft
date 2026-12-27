@@ -52,7 +52,7 @@ function parked(p: Pen, x: number, y: number): void {
   p.box(x, y - 16, 11, 5, "#8d8f98", LINE);
   for (const at of [x - 3, x + 15]) (p.disc(at, y - 3, 4, LINE), p.disc(at, y - 3, 2, "#8f8a86"));
 }
-/** The bus is at its stop, he and whoever comes along are in it, and whoever sends him on stands beside it with the mower and is glad for him. */
+/** The bus is at its stop, he and whoever comes along are in it, and whoever sends him on stands beside it with the mower and is glad for him; or has left the mower there and comes along, wide awake. */
 export function paintStop(canvas: HTMLCanvasElement, t: number, w: number, h: number, him: Pick<Today, "far" | "gear">, along: readonly string[], speaks: string): void {
   if (!drawScene(canvas, "bus", { day: him.far, gear: him.gear, t, w, h })) return;
   const p = aboard(canvas, t, w, h), still = new Pen(p.to, p.x, Math.round((h - SCENE_SIZE.h) / 2));
@@ -66,13 +66,14 @@ export function paintStop(canvas: HTMLCanvasElement, t: number, w: number, h: nu
   for (const x of [40, 300]) (p.disc(x + 2, 172, 7, "#8f8a86"), p.rect(x + 1, 167, 2, 2, LINE));
   still.rect(BUS.nose, BUS.road, 400, 2, "#45434e");
   still.rect(BUS.nose, BUS.road - 6, 400, 6, "#55535e");
-  along.slice(0, BUS.rows.length).forEach((who, i) => (p.to.drawImage(bust(who, { mood: "asleep", yaw: 28 }), BUS.rows[i]! + p.x, BUS.y + p.y), glass(p, BUS.rows[i]!, BUS.wide)));
+  // Whoever is awake sits beside him: the last window back is cut on a phone.
+  [...along.filter((who) => who === speaks), ...along.filter((who) => who !== speaks)].slice(0, BUS.rows.length).forEach((who, i) => (p.to.drawImage(bust(who, who === speaks ? { mood: "glad", yaw: 34 } : { mood: "asleep", yaw: 28 }), BUS.rows[i]! + p.x, BUS.y + p.y), glass(p, BUS.rows[i]!, BUS.wide)));
   // The stop.
   still.rect(BUS.nose + 9, 48, 3, BUS.road - 50, "#8f8a86");
   still.box(BUS.nose + 2, 42, 17, 11, "#efe8d8", LINE);
   still.text("BUS", BUS.nose + 5, 45, "#2f2a38");
   parked(still, BUS.nose + 58, BUS.road - 1);
-  still.put(person(speaks, { pose: "signed", t, zoom: 1.15, yaw: -34 }), BUS.nose + 30, BUS.road);
+  if (!along.includes(speaks)) still.put(person(speaks, { pose: "signed", t, zoom: 1.15, yaw: -34 }), BUS.nose + 30, BUS.road);
 }
 
 /** The last bus: she is not at its wheel. One of those who signed is, and could not be happier; the others are wide awake, and the two of them sleep. */

@@ -154,6 +154,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F130. The lesson: "The next evening." and no evening was seen, a Lawyer sat there whom nobody had handed anything; Doug says +2 H and END TURN +0 H, and what a shrug is was never told; "Press the Accountability Partner: he goes first." while "goes first" stands at somebody else; "Step 2 does twice as much." and she showed +16 in place of +4, then the room was another one and she stood at +4. (phone3 0007, 0010, 0014, 0017)
 - F133. How many come down in a morning is said nowhere: after one signature the last one upstairs and the boss, who "comes last", both walked in, and the plan had counted on a day without her. (With F124; desk3 0202)
 - F134. Bryce stood at −6 and, as the third Intern signed, at −12, in the middle of the turn and on the same step. Nothing said why. (phone3 0125, 0126)
+- F135. The counting number over a boss has no comma from a thousand on ("3977"), the clock and the week beside it have one; and with eight in the row Doug's +4 H runs into the sign he holds. (desk4 0174-film, 0171)
+- F136. "Whoever is highest", "whoever has most cans": which of them it is when two are level, the card does not say. (desk3, 2.4)
+- F137. OVERTIME said "boss 113 H left", and pressing the boss to go first made it WINS, with three others left standing. That one needs the boss alone, and that the win is one press away, nothing says. (desk3 0205)
+- F138. The Seating Plan: "Everybody in your row outdoes the one before him", its arrows stay from day to day, and whoever signs afterwards gets none. That it counts those who sat there when it was played, the card does not say. (desk4 0083, 0102-film)
+- F139. Phone: the first line of the room stands in the bar in a grey box without a face, and Doug answers. Who asked nobody can see; the same person met it in two acts. (With F132; phone3 0060-film, 0157-film)
 - F131. Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -243,6 +248,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P71. ~~The night bus home had one driver and one sentence, and the last page one reel, also after Bryce's Father.~~ mended: any of those who signed drives, four sentences, and after his Father it is he whom Bryce films
 - P72. ~~The first choice of all, three things to wear, speaks of shrugging, of steps and of what Doug's work costs, and the note over each said only that he wears nothing there yet.~~ mended: the note says what the marked words mean, as over a card
 - P73. ~~CHILI + ROLL, $4 on the board beside the hammock: pressed, with $6 in hand, and it does nothing.~~ mended: TODAY, and no price where nothing is sold
+- P74. ~~The night bus after act 1, with Bryce taken along: he sat in its rear window and stood at the stop with both thumbs up.~~ mended: he is in the bus, awake, and his mower stands at the stop alone
 
 ## Great turns, and what they had cost
 

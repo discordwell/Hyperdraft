@@ -1,5 +1,6 @@
 // What whole runs are like, fight by fight: how long, how large the largest turn, what patience is left, and where runs end.
 //   node games/make-them-work/players/tell.ts [--runs 20] [--seed 1] [--who knows|looks] [--difficulty hard|regular] [--json]
+//       [--without seating,night]   the one who knows, and never takes these cards nor these people along
 // With --json a line for each run, so that several of these can go side by side.
 
 import { parseArgs } from "node:util";
@@ -7,13 +8,13 @@ import type { Difficulty } from "../../../packages/run/src/index.ts";
 import { game } from "../content/index.ts";
 import type { Shown } from "../fight/door.ts";
 import type { Fight } from "../fight/rules.ts";
-import { pilots } from "./run.ts";
+import { pilots, without } from "./run.ts";
 
 export type Fought = { readonly group: string; readonly act: number; readonly rank: string; readonly days: number; readonly from: number; readonly to: number; readonly most: number; readonly nights: number; readonly signed: number; readonly along: readonly string[]; readonly won: boolean };
 export type Told = { readonly seed: number; readonly who: string; readonly difficulty: string; readonly won: boolean; readonly act: number; readonly lostTo: string | null; readonly keys: number; readonly ms: number; readonly fights: readonly Fought[]; readonly deck: readonly string[] };
 
-export function tell(seed: number, who: "knows" | "looks", difficulty: Difficulty): Told {
-  const run = game.rules, player = pilots[who](seed), began = performance.now(), fights: Fought[] = [];
+export function tell(seed: number, who: "knows" | "looks", difficulty: Difficulty, never: readonly string[] = []): Told {
+  const run = game.rules, player = never.length > 0 ? without(new Set(never))(seed) : pilots[who](seed), began = performance.now(), fights: Fought[] = [];
   let s = run.newRun({ seed, difficulty }), keys = 0, now: { group: string; act: number; rank: string; from: number; most: number; nights: number; along: readonly string[]; last: Fight } | null = null;
   for (; run.ended(s) === null; keys++) {
     if (keys > 20_000) throw new Error(`seed ${seed}: a run that does not end`);
@@ -52,10 +53,10 @@ export function say(all: readonly Told[]): string {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v } = parseArgs({ options: { runs: { type: "string", default: "20" }, seed: { type: "string", default: "1" }, step: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, json: { type: "boolean", default: false } } });
+  const { values: v } = parseArgs({ options: { runs: { type: "string", default: "20" }, seed: { type: "string", default: "1" }, step: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, without: { type: "string", default: "" }, json: { type: "boolean", default: false } } });
   const all: Told[] = [];
   for (let i = 0; i < Number(v.runs); i++) {
-    const t = tell(Number(v.seed) + i * Number(v.step), v.who as "knows", v.difficulty as Difficulty);
+    const t = tell(Number(v.seed) + i * Number(v.step), v.who as "knows", v.difficulty as Difficulty, v.without.split(",").filter(Boolean));
     all.push(t);
     if (v.json) console.log(JSON.stringify(t));
   }

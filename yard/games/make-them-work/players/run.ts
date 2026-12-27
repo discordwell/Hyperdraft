@@ -24,10 +24,10 @@ const like = (who: string, along: readonly string[]): number => (LIKES[PEOPLE[wh
 const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, again: 4, again2: 4, callsToWork: 4 };
 const place = (who: string): number => ORDER[PEOPLE[who]!.does] ?? 2;
 
-function seats(s: S): string {
+function seats(s: S, never: ReadonlySet<string>): string {
   const [ask] = s.asks, { along } = s.own, acts = game.rules.legal(s);
   if (ask?.ask !== "chairs") return "done";
-  const best = [...ask.from].sort((a, b) => like(b, along) - like(a, along))[0];
+  const best = ask.from.filter((who) => !never.has(who)).sort((a, b) => like(b, along) - like(a, along))[0];
   if (best !== undefined) {
     const at = along.length < CHAIRS ? along.filter((x) => place(x) <= place(best)).length : along.map((x, i) => [like(x, along.toSpliced(i, 1)), i] as const).sort((a, b) => a[0] - b[0])[0]![1];
     if (along.length < CHAIRS || like(best, along) > like(along[at]!, along.toSpliced(at, 1))) return `come:${best}@${at}`;
@@ -54,8 +54,8 @@ function points(id: string, level: number, deck: S["deck"]): number {
   return (POINTS[id] ?? -5) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, deck.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
 }
 /** Takes, buys and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
-function cards(s: S, most: number): string | null {
-  const kinds = new Set(s.deck.map((c) => CARDS[c.id]!.build).filter((b) => b !== "starter")), fits = (id: string): boolean => kinds.size < most || kinds.has(CARDS[id]!.build);
+function cards(s: S, most: number, never: ReadonlySet<string>): string | null {
+  const kinds = new Set(s.deck.map((c) => CARDS[c.id]!.build).filter((b) => b !== "starter")), fits = (id: string): boolean => !never.has(id) && (kinds.size < most || kinds.has(CARDS[id]!.build));
   const acts = game.rules.legal(s), [ask] = s.asks;
   const best = (of: readonly { readonly key: string; readonly id: string; readonly level: number }[]): string | null => of.filter((c) => fits(c.id)).map((c) => [points(c.id, c.level, s.deck), c.key] as const).filter(([n]) => n >= LEAST).sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
   if (ask?.ask === "offer" && ask.cards !== null) return best(ask.cards.map((c) => ({ key: `card:${c.id}`, ...c }))) ?? "pass";
@@ -66,14 +66,14 @@ function cards(s: S, most: number): string | null {
   return null;
 }
 
-const whole = (player: Player<Mine>, sight: Sight, kinds: number | null): Player<Mine> => {
+const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set()): Player<Mine> => {
   // The plan of the turn, and the state it goes on from: a card that draws makes it look anew.
   let plan: readonly string[] = [], hand = "";
   return (s: S) => {
     const [ask] = s.asks;
     if (ask?.ask === "gear") return (game.rules.legal(s).find((a: Act<Mine>) => a.do === "wear" && a.id === ask.found) ?? { key: "done" }).key;
-    if (ask?.ask === "chairs") return seats(s);
-    if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : cards(s, kinds)) ?? player(s);
+    if (ask?.ask === "chairs") return seats(s, never);
+    if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : cards(s, kinds, never)) ?? player(s);
     const f = s.place.fight as Fight, now = `${s.path.at(-1)}:${f.day}:${f.hand.join(" ")}`;
     if (plan.length === 0 || now !== hand) plan = think(f, sight);
     const [key, ...rest] = plan;
@@ -86,4 +86,6 @@ const whole = (player: Player<Mine>, sight: Sight, kinds: number | null): Player
 export const pilots: Pilots<Mine> = { looks: (seed) => whole(kit.looks(seed), NEWCOMER, null), knows: (seed) => whole(kit.knows(seed), EXPERT, Infinity) };
 /** The one who knows, with cards of no more than so many kinds. */
 export const keepsTo = (kinds: number) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, kinds);
+/** The one who knows, who never takes these cards and never takes these people along: what one of them is worth is how much less is won without. */
+export const without = (never: ReadonlySet<string>) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, Infinity, never);
 export type { ChairsAct };

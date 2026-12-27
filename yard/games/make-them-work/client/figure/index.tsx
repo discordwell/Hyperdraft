@@ -269,9 +269,9 @@ export function Ground({ ground, cell, w, h }: { readonly ground: GroundFacts; r
 /** So much of the bus is in the picture that all three who come along are (a player by hand, 2026-12-27), and beside it whoever stands at the stop. */
 const BUS = { x0: -150, x1: 411 } as const;
 type OnBus = { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined };
-/** The night bus at its stop: he is in it, she is at the wheel, and whoever comes along sleeps behind him. `speaks`: who sends him on, and stands outside. */
+/** The night bus at its stop: he is in it, she is at the wheel, and whoever comes along sleeps behind him. `speaks`: who sends him on, and stands outside or comes along. */
 export const BusWindow = ({ him, along, speaks, ...box }: OnBus & { readonly along: readonly string[]; readonly speaks: string }) => (
-  <Frame {...box} part={{ ...box.part, ...BUS }} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says={`The night bus, and ${PEOPLE[speaks]?.name ?? ""} at the stop`} paint={(canvas, t, w, h) => paintStop(canvas, t, w, h, him, along, speaks)} />
+  <Frame {...box} part={{ ...box.part, ...BUS }} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says={`The night bus, and ${PEOPLE[speaks]?.name ?? ""} ${along.includes(speaks) ? "in it" : "at the stop"}`} paint={(canvas, t, w, h) => paintStop(canvas, t, w, h, him, along, speaks)} />
 );
 /** The last night bus: `drives` is one of them, and he and she are asleep in it. */
 export const BusHome = ({ him, drives, others, ...box }: OnBus & { readonly drives: string; readonly others: readonly string[] }) => (
