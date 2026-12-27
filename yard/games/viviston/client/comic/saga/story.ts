@@ -10,7 +10,7 @@ import { book } from "../../../content/game.ts";
 import type { Observation } from "../../../rules/observe.ts";
 import type { Foe, Fought, Log, Turn, Who } from "./log.ts";
 import { type Note, boxesOn, cutsIn, foughtIn, restsIn } from "./log.ts";
-import { CALM, type Earned, type Joined, THREAD, type Worth, busiest, doneBy, drama, earned, joinedIn, ownIn, type Spared, sparedTurn, worstIn, worstOf, worstTurn, worth } from "./reckon.ts";
+import { CALM, type Earned, type Joined, THREAD, type Worth, busiest, doneBy, drama, earned, joinedIn, ownIn, type Spared, sparedTurn, type Worst, worstIn, worstOf, worstTurn, worth } from "./reckon.ts";
 
 /** One picture. `turn`: the state it is a picture of. */
 export type Scene =
@@ -186,18 +186,21 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const near = (f: Fought): readonly Scene[] => { const turn = lowestOf(f), kind = worstIn(f); return turn === null || kind === null ? [] : [{ s: "near", day: f.day, kind: f.rank === "fight" ? kind : f.group, foes: turn.foes.length === 0 ? [kind] : f.turns[0]!.foes.map((q) => q[1]), sole: f.rank !== "fight" || f.turns[0]!.foes.length === 1, turn }]; };
   const shown = new Set<Fought>([main]), tell = (f: Fought | null | undefined, of: (f: Fought) => readonly Scene[]): void => { if (f !== null && f !== undefined && !shown.has(f)) { shown.add(f); blocks.push({ day: f.day, of: of(f) }); } };
   // Each other fight has one picture, or the two in which somebody earned their keep: whichever of these says most of it.
-  // A fight that was a fall as well is told as that first, or as the close call that it was ("This kills you" stood there on two turns, and the page had only the hand that did most; one player, 2026-12-27); and then who earned their keep in it.
+  const landed = (it: Worst): Scene => ({ s: "worst", day: it.fight.day, by: it.by, n: it.n, only: false, ...(it.box ? { box: true } : {}), turn: it.turn });
+  // A fight that was more than somebody's good day is told as that first: as a fall, or by its hardest blow, or as the close call that it was ("This kills you" stood there on two turns, and the page had only the hand that did most; one player, 2026-12-27). And then who earned their keep in it.
   if (one !== null && mine === null) tell(one.fight, (f) => {
-    const kind = kindFor(one), fell = drama(f) >= 2.2 && !first(one) ? near(f) : [], call = sparedTurn([f]), comes: Scene = first(one) ? blow() : call !== null && call.rough >= 2 * CLOSE && /* with that the fight was over */ call.by !== "broke" && call.by !== one.joined.who ? held(call) : { s: "meets", day: f.day, group: f.group, foes: f.turns[0]?.foes ?? [], kind: f.turns[0]?.foes.some(([, k]) => k === kind) === true ? kind : kindOf(f), boxes: f.turns[0]?.boxes ?? [] };
+    const kind = kindFor(one), fell = drama(f) >= 2.2 && !first(one) ? near(f) : [], call = sparedTurn([f]), hit = worstTurn([f]), calls = call !== null && call.rough >= 2 * CLOSE && /* with that the fight was over */ call.by !== "broke" && call.by !== one.joined.who;
+    const comes: Scene = first(one) ? blow() : calls && call.rough >= (hit?.rough ?? 0) ? held(call) : hit !== null && hit.rough >= 2 * CLOSE ? landed(hit) : { s: "meets", day: f.day, group: f.group, foes: f.turns[0]?.foes ?? [], kind: f.turns[0]?.foes.some(([, k]) => k === kind) === true ? kind : kindOf(f), boxes: f.turns[0]?.boxes ?? [] };
     return [...(fell.length > 0 ? fell : [comes]), { ...earns(one), ...(f.day < main.day ? { small: true as const } : {}) }];
   });
   if (worst !== null) tell(worst.fight, (f) => [blow(), ...out(f)]);
   // Another fall of the act; and where the run ended, two of them: the fight that broke her may be the one before the last ("41 blood to 4 in eight turns", and the page went on five days later; found 2026-12-27).
   for (const f of fights.filter((f) => !shown.has(f) && f.rank !== "boss" && drama(f) >= 2.2).toSorted((a, b) => drama(b) - drama(a)).slice(0, over ? 2 : 1)) tell(f, near);
-  // The act is about a long fall then, and the hardest blow of its other days is told as well, where it was one.
-  const other = worst !== null && worst.fight === main ? worstTurn(fights.filter((f) => !shown.has(f))) : null; if (other !== null && other.rough >= CLOSE) tell(other.fight, (f) => [{ s: "worst", day: f.day, by: other.by, n: other.n, only: false, ...(other.box ? { box: true } : {}), turn: other.turn }, ...out(f)]);
-  // And the closest call, in a fight that cost her little.
-  const close = blocks.length < 3 ? sparedTurn(fights.filter((f) => !shown.has(f))) : null; if (close !== null && close.rough >= CLOSE) tell(close.fight, (f) => [held(close), ...out(f)]);
+  // The act is about a long fall then, and of its other days the hardest blow and the closest call are told as well, where they were any: of one fight the rougher of the two.
+  const blowIn = (all: readonly Fought[]): void => { const it = worst !== null && worst.fight === main ? worstTurn(all) : null; if (it !== null && it.rough >= CLOSE) tell(it.fight, (f) => [landed(it), ...out(f)]); };
+  const callIn = (all: readonly Fought[]): void => { const it = blocks.length < 3 ? sparedTurn(all) : null; if (it !== null && it.rough >= CLOSE) tell(it.fight, (f) => [held(it), ...out(f)]); };
+  const open = (): readonly Fought[] => fights.filter((f) => !shown.has(f)), more = (f: Fought): boolean => (sparedTurn([f])?.rough ?? 0) > (worstTurn([f])?.rough ?? 0);
+  blowIn(open().filter((f) => !more(f))); callIn(open()); blowIn(open());
   if (kind !== null) tell(was, (f) => [{ s: "before", day: f.day, kind, n: f.blood - f.left }]);
   tell(boss, (f) => [quick(f)]);
   const helped = helpers([...shown], joined, new Set(one === null ? [] : [one.joined.who]), l.act, main);
