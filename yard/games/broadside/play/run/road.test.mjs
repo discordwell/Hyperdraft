@@ -58,7 +58,7 @@ test('begun with the ship that was lost last, a run can end at The Other One wit
 })
 
 test('whoever has beaten a captain can set out in his ship: it is chosen before all else, it starts as small as hers and with a deck of its own, and what made him strong is found at the end of an act', () => { // the owner, 27 December 2026: "if you beat the boss ... you get to start in the starter version"
-  assert.ok(R.legal(R.start(1, 'hard')).every((k) => k.kind !== 'ship'), 'nobody has been beaten')
+  assert.ok(R.legal(R.start(1, 'hard', null, [])).every((k) => !k.key.startsWith('ship:')), 'nobody has been beaten')
   for (const [id, { beaten, deck, own }] of Object.entries(R.starters)) {
     assert.ok(ACTS.some((_, act) => R.act(act).end.includes(beaten)), `${beaten} holds no end`); const first = R.start(2, 'hard', null, [id]), keys = R.legal(first).map((k) => k.key); assert.ok(keys.includes('ship:hers') && keys.includes(`ship:${id}`))
     const hers = R.step(first, 'ship:hers').state, his = R.step(first, `ship:${id}`).state; const out = R.see(his).then; assert.deepEqual([out.ship, out.deck, out.parts, out.hull, out.of], [id, deck, [], hers.hull, hers.of])
