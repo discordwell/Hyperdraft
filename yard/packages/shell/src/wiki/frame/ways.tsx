@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { EventEntry, Way } from "../../../../wiki/src/entries.ts";
 import { wayName } from "../../../../wiki/src/entries.ts";
-import { Plain, Things, To, Txt, cls } from "./bits.tsx";
+import { Plain, Things, To, Txt, cls, useInSight } from "./bits.tsx";
 import { cap, costs, untold } from "./made.ts";
 import { useFrame } from "./state.ts";
 
@@ -45,30 +45,34 @@ const Asks = ({ way, inLine }: { readonly way: Way; readonly inLine?: true }): R
     </i>
   );
 
-/** The ways of an event with the one that was asked for before the others, and whether it is there. */
+/** For an answer of a few lines: the ways of an event with the one that was asked for before the others, and whether it is there. */
 function inOrder(of: EventEntry, first: string | null | undefined): { readonly ways: readonly Way[]; readonly asked: boolean } {
   const all = of.ways ?? [], own = first == null ? undefined : all.find((w) => w.id === first);
   return own === undefined ? { ways: all, asked: false } : { ways: [own, ...all.filter((w) => w !== own)], asked: true };
 }
 
-/** Every way through an event, what it asks and what it gives. `first`: the one that led here, before the others and before what holds for all of them. */
-export function WaysOf(props: { readonly of: EventEntry; readonly first?: string | null }) {
+/**
+ * Every way through an event, what it asks and what it gives, in their order. `asked`: the one that led here, marked and in
+ * sight. Regression (a newcomer, 2026-12-28): it stood before the others, and a case's steps read Three, One, Two.
+ */
+export function WaysOf(props: { readonly of: EventEntry; readonly asked?: string | null }) {
   const { w, reached } = useFrame();
-  const { of } = props, { ways, asked } = inOrder(of, props.first);
-  const text = of.text !== undefined && (
-    <p className="wk-big">
-      <Txt text={of.text} />
-    </p>
-  );
+  const { of, asked } = props, ways = of.ways ?? [];
+  const lit = useRef<HTMLDivElement>(null);
+  useInSight(lit, asked);
   return (
     <>
-      {!asked && text}
+      {of.text !== undefined && (
+        <p className="wk-big">
+          <Txt text={of.text} />
+        </p>
+      )}
       {ways.length > 0 && (
         <div className="wk-waysof">
           {ways.map((way, i) => {
             const leads = (way.leads ?? []).filter((to) => !untold(w.at.get(to), reached));
             return (
-              <div key={i} className={cls("wk-way", asked && i === 0 && "wk-asked-for")}>
+              <div key={i} ref={way.id === asked ? lit : undefined} className={cls("wk-way", way.id === asked && "wk-asked-for")}>
                 <header>
                   <b>
                     <Plain text={wayName(way)} />
@@ -84,7 +88,6 @@ export function WaysOf(props: { readonly of: EventEntry; readonly first?: string
           })}
         </div>
       )}
-      {asked && text}
     </>
   );
 }

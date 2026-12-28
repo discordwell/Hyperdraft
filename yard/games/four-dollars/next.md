@@ -3,14 +3,15 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:27 UTC.
+Last changed: 28 December 2026, 05:11 UTC.
 
 ## Where it stands
 
 - **The trunk is `yard-trunk`;** `harrow/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play. The game's folder is `four-dollars` (its first name); its cards, foes and rooms live in
   `packages/content-noir`, its rules in `packages/mechanics`, its page in `packages/client`, its pictures in `art-runs/yard-noir/final/B-frozen-pool`.
-- **In work:** new players carry whole runs through by hand (a desk on Regular, a wiki reader on Hard, a phone held sideways), and one builder mends what they write down while they play
-  (branch `harrow/crew`). The one large thing for somebody's tenth run is chosen and waits (point 3).
+- **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
+  what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
+  this part is done.
 - **The numbers rest.** The owner has not yet said how hard Regular and Hard shall be, and those two rest. The measure for "it has to be earned" came on 28 December: nothing here is too cheap; what is wrong is the other end, a trick one can read about and never build (point 2).
 
 ## What is open, in this order
@@ -22,7 +23,7 @@ Last changed: 28 December 2026, 04:27 UTC.
    he lays out three cards of a kind you name: Bleeding, Drinks, Pairs and so on, about twenty cards a kind. On paper two such visits an act bring two named cards together in 7 of 100 runs by the end of Act 1 and in 20 by the end of
    Act 2, earned by money and by intention. Before and after: `pnpm yard count tricks --game four-dollars --trick "rumor_mill, rumor_mill, twist_the_knife"`. He says what he has seen, not what goes with what; what a kind is called
    is the word the cards themselves use (`packages/content-noir/src/speaks.ts` knows which card speaks of which).
-   Small and beside it: the stop at 30 cards a turn can go (`playsPerTurn`). The longest turn of 128 runs had 19 cards, and no turn without end was found in 349,000 small decks, so nothing has to become dearer for it.
+   Beside it: the stop at 30 cards a turn (`playsPerTurn`) is gone since 28 December. The longest turn of 128 runs had 19 cards, and no turn without end was found in 349,000 small decks, nor with tonight's early relics in them.
 3. The one large thing, chosen on 28 December and not begun: [the lie you tell Strand](../../../docs/yard/four-dollars/statement.md). From the second run on you tell him a lie before the first fight, such as "He fell down the stairs", and it
    comes true until he catches you in it. The page has every rule, number and word, three units with their files, and what is playable after the first landing. It changes how the game is played, so the owner plays it first beside
    the game, under an address of its own; nothing of it is in the game until he says yes.
@@ -36,6 +37,9 @@ Last changed: 28 December 2026, 04:27 UTC.
    the piece's own rule (`packages/content-noir/src/speaks.ts`) and says only what the piece says itself.
 6. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 17, one with a person's habits 16, a first run 5; on Regular a first run 14. On Hard 20 to 30 of 100 are meant for the strongest. If a first
    run is ever to be helped on Hard, Down Number Nine is made kinder first: it ends six of the seventeen that meet it.
+   Counted again on 28 December, forty first runs on Hard with nothing held back and the four new pieces in (a6822f4e38, the same starts): 2 won, 5 before; meant are 2 to 8 of 100. 3 end in Act 1 (5 before), 25 in Act 2 (20), 10 in
+   Act 3 (10). Down Number Nine ended one of the eighteen who met it, so it is no longer the first to be made kinder; Sluice Gate Nine and Election Night ended three of seven each. Dearest and seldom the end: Benny's Envelope
+   (38 health a fight), The Eleventh Day of the Dance (37), On the Book (35). Novocain lay in five kits and the Torn Photograph in one; none of the six won.
 7. The thread to Dot breaks on days 6 to 9, and a third of the steps are done to nobody ([later.md](../../../docs/yard/four-dollars/later.md)).
 8. One planted fault no test sees yet (B26, in later.md).
 9. One act of a whole run is played on the page by program beside every batch (`packages/client/e2e/acts.spec.ts`). Read what it says each time: on 28 December it found a page of June Lacey's draft that went blank for good, which

@@ -312,7 +312,9 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
   const words = how.length > 0;
-  const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0, his.head);
+  // With nothing said under it the picture ends over UNDO. Regression (a newcomer, 2026-12-28): UNDO lay on its lower edge.
+  const alone = !words && leadsOn.length === 0;
+  const box = found === null ? null : foundBox(W, alone && !phone && undoThere(snap) ? undo.y : H, alone ? 0 : cardH, his.head);
   // A close with no words and nothing found in front (a day off's picture) is shown whole over its own colours: under
   // cover the cot's sleeper and the desk's clock stood past a 1024-wide screen's edges (W4). The closes' pictures are
   // painted 1672 by 941.

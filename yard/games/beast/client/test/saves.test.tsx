@@ -322,6 +322,13 @@ describe("KEEP THIS RUN", () => {
     }
   });
 
+  // Regression (a player on a phone, 2026-12-28): a square of dashes stood for six stops of the way, and money was "Gold".
+  it("its page has the plan's mark for every kind of stop, and the sign of money", () => {
+    const marks = client.stopGlyphs?.() ?? {}, kinds = [...Object.keys(game.content.map!.kinds), LAST_STOP];
+    expect(kinds.filter((kind) => client.glyphs[marks[kind] ?? kind] === undefined)).toEqual([]);
+    expect(client.glyphs["gold"]).toEqual(client.glyphs["prize"]);
+  });
+
   // On a phone the title had no room for his mark beside a saved run's button (2026-12-25).
   it.each(SIZES)("a run kept is opened from the title too, with another one begun or none: %s, %i by %i", async (...size) => {
     const store = lost();
