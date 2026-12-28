@@ -10,6 +10,7 @@ import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, apply, attack, cycle, deed, fleeAll, inOrder, onHard, player, step, stoppedBy, summon, symbols } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
+import { served } from "../served.ts";
 import { BALL_EXHIBITS } from "../spine.ts";
 
 const CASE = caseId("five_chairs");
@@ -101,9 +102,5 @@ export const fiveChairs: Fight = {
     },
   ],
   spot: { district: "crown_hill", spot: [0.74, 0.22] },
-  story: {
-    speaker: "bust/dot", knows: ["hill", "press"],
-    cracked: [],
-    hands: {},
-  },
+  story: served,
 };
