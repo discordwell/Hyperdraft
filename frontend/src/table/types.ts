@@ -44,6 +44,8 @@ export interface Move {
   x: number | null;
   /** Why it cannot be made now; null when it can. */
   why_not: string | null;
+  /** Set by a game's own `moves`: only a pull finds it. Its thing has no light for it, and a press there reads the thing as before. */
+  pulled?: boolean;
   /** It turns something up: it cannot be taken back, and its preview has `Unsure` parts. */
   chance: boolean;
   attackers: string[];

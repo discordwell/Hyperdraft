@@ -23,6 +23,7 @@ const UP_MS = 130;
 const HOME_MS = 150;
 const WIDER = 1.3; // so much wider than the card its words may be
 const ALONE = 1.6; // and words without a card, than they are where there is room
+const BESIDE = 1.6; // and words that stand beside their card, than it
 const LEAST_WIDE = 230, LEAST_HIGH = 90; // px: beside a finger, less than this is no room
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
@@ -69,7 +70,8 @@ export const roomIn = (page: Element | null | undefined) => {
   return { left: 8, top, width: window.innerWidth - 16, height: window.innerHeight - top - 8 };
 };
 
-/** Where it is taller than there is room for: its words are set wider, then its face is made smaller. How large its face came out, and how much (px) does not fit even so. */
+/** Where it is taller than there is room for: its words are set wider, then its face is made smaller; and where a window is low and wide (a phone on its side),
+ * they stand beside its face. How large its face came out, and how much (px) does not fit even so. */
 function fitted(it: HTMLElement, up: boolean, height: number, width: number): { face: number; over: number } {
   it.style.removeProperty('--fit');
   it.style.removeProperty('width');
@@ -77,12 +79,13 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   it.style.removeProperty('max-width');
   if (!(parseFloat(getComputedStyle(it).maxWidth) <= width)) it.style.maxWidth = `${width}px`;
   delete it.dataset.wide;
+  delete it.dataset.abreast;
   const tall = () => [...it.children].reduce((sum, e) => (e.matches('.t-read-close') ? sum : sum + (e as HTMLElement).offsetHeight + parseFloat(getComputedStyle(e).marginTop || '0')), 0);
-  const words = it.querySelector<HTMLElement>('.t-read-words'), rolled = words?.scrollTop ?? 0;
+  const words = it.querySelector<HTMLElement>('.t-read-words'), face = it.querySelector<HTMLElement>('.t-read-face'), own = it.offsetWidth, rolled = words?.scrollTop ?? 0;
   if (words) words.style.flex = 'none'; // as tall as it would be
-  if (!up && tall() > height + 1) it.style.maxWidth = `${Math.min(it.offsetWidth * ALONE, width)}px`;
-  if (up && tall() > height + 1) {
-    const own = it.offsetWidth, face = it.querySelector<HTMLElement>('.t-read-face')!, one = face.offsetHeight / own;
+  if (!up && tall() > height + 1) it.style.maxWidth = `${Math.min(own * ALONE, width)}px`;
+  if (up && face && tall() > height + 1) {
+    const one = face.offsetHeight / own;
     it.style.width = `${Math.min(own * WIDER, width)}px`;
     const wide = it.offsetWidth;
     if (wide > own + 1) it.dataset.wide = '';
@@ -92,8 +95,22 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   }
   const over = Math.max(0, tall() - height - 1);
   words?.style.removeProperty('flex');
+  if (up && face && words && over > 0) {
+    const was = [it.style.width, it.style.getPropertyValue('--fit')], one = face.offsetHeight / face.offsetWidth, high = Math.min(own, height / one), both = Math.min(width, high + own * BESIDE);
+    if (both - high >= LEAST_WIDE) {
+      it.dataset.abreast = '';
+      it.style.width = `${both}px`;
+      it.style.setProperty('--fit', String(high / both));
+      const still_ = Math.max(0, words.scrollHeight - height - 1);
+      words.scrollTop = rolled;
+      if (still_ < over) return { face: face.offsetWidth, over: still_ };
+      delete it.dataset.abreast;
+      it.style.width = was[0];
+      it.style.setProperty('--fit', was[1]);
+    }
+  }
   if (words) words.scrollTop = rolled; // measured, it had nothing to roll
-  return { face: it.querySelector<HTMLElement>('.t-read-face')?.offsetWidth ?? 0, over };
+  return { face: face?.offsetWidth ?? 0, over };
 }
 
 /** The X lies on the strip and does not roll away with its words (SCP, 2026-12-27); what rolls leaves it its room. */
@@ -158,7 +175,7 @@ export function Inspect() {
     const say = pinned ? ask : undefined;
     return {
       name: said.includes('name') || !card.name ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
-      why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
+      why: table.yours && !table.lookingBack ? refusalOf(table.moves, id, game.refusal) : null,
       means: about.glance && !pinned ? [] : [...listed, ...asked.filter((t) => !listed.includes(t))].map((term) => ({
         term, words: <Words text={means(term)} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
       })),

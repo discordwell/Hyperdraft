@@ -1,14 +1,14 @@
 {
- "commit": "0472f5ff3eab6d9d892090e728d74b08876598e3",
+ "commit": "3e79c266d7bebd91694a1e3157c46e6f753e5515",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yes! Put it up with the other Hyperdraft games and give me a direct link.",
   "at": "2026-12-25T22:53:00Z"
  },
- "moved": "2026-12-27T23:13:23Z",
+ "moved": "2026-12-27T23:27:17Z",
  "news": {
-  "said": "The next card you pull after giving one is the one you meant, and a card says what it deals to several.",
-  "at": "2026-12-27T23:13:23Z"
+  "said": "On a phone the tutorial no longer lies over what you read.",
+  "at": "2026-12-27T23:27:17Z"
  }
 }
