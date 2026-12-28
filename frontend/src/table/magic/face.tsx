@@ -3,7 +3,7 @@
 import type { FaceProps } from '../module';
 import { CardBack, Painting } from '../kit';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
-import { drawn, type Card } from './shape';
+import { drawn, isRoom, type Card } from './shape';
 
 const WIDTH = { tiny: 80, hand: 190, unit: 190, large: 320 } as const;
 
@@ -22,9 +22,9 @@ export function Face({ card, size }: FaceProps<Card>) {
     );
   }
   // Its words stand in the lower part, as on most cards: where they are said beside it in large, the painting alone is shown.
-  const usual = !/Saga|Room|Class|Case|Planeswalker/.test(card.line ?? '') && !card.name.includes(' // ');
+  const usual = !/Saga|Room|Class|Case|Planeswalker/.test(card.line ?? '') && !card.name.includes(' // '), room = isRoom(card);
   return (
-    <div className="mx-face" data-size={size} data-frame={frameOf(card)} data-usual={size === 'large' && usual ? '' : undefined}>
+    <div className="mx-face" data-size={size} data-frame={frameOf(card)} data-usual={size === 'large' && usual ? '' : undefined} data-lies={size === 'large' && room ? '' : undefined}>
       <span className="mx-blank" aria-hidden><b>{card.name}</b><Cost of={card.cost} /><small>{card.line}</small><p>{withSigns(card.text)}</p>{card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}</span>
       <Painting art={drawn(card.face)} width={WIDTH[size]} alt={card.name} />
       {size === 'hand' && card.cost && <Cost of={card.cost} className={`mx-face-cost ${card.printed ? 'mx-changed' : ''}`} />}

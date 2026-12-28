@@ -54,7 +54,7 @@ three processes.
 | Game | Single cards? | Takes | What is to be done, what stands in the way | Learning |
 |---|---|---|---|---|
 | Kindling | yes | 4 of 40 | Its forms are never in the deck, so no line can be torn apart. `new_state` takes card ids already, and `printed` is the face. Up to 4 of a card. | 34 min |
-| Clankers | yes | 4 of 40 | The core stays the deck's. `clankers_core.new_game` reads the cards from the deck by its name and needs the lists handed in. Only 3 other decks: each is met twice, with other cards the second time. | 13 min |
+| Clankers | yes | 4 of 40 | Built, and waiting on `cards/road-clankers` (below). Only 3 other decks: each is met twice, with other cards the second time. | 5 min for 9,000, compiled |
 | SCP | yes | 3 of 30 | Two sides, which the common piece knows. Tried out with a small `Way`, by program and in a browser. On its door "Regular" is a little too wide for its button on a phone. `--bot quick` learns far faster than Regular. | 103 min |
 | Finance | yes | 3 of 30 | `new_floor` takes the cards already, and `_printed` is the face. Its decks have no painting: `RoadDeck`. | 24 min |
 | Minecraft | yes | 3 of 30 | `new_world` takes names already. The face lies inside `board()` and has to come out. No paintings: `RoadDeck`. | 12 min |
@@ -65,6 +65,18 @@ three processes.
 | Magic | no | none | Colours and lands. The draft is its road already: a deck of one's own out of others' cards, three rounds long. | not measured |
 
 Once it comes: Kindling, Clankers and SCP first, then Finance, Minecraft, Cats, Yu-Gi-Oh! and Depths.
+
+**Clankers waits for the owner's word** (28 December 2026: the road stays in Nine Fires for now). All of it lies on the branch `cards/road-clankers`; nothing of it is on `cards/main`.
+What works: a whole road in a browser at all four sizes, from the door to the last page, its matches ended by a program; four cards a taking, for which the common taking page got room; a deck met again says "Beaten once"; the beaten workshop's parts lie on its floor and yours on your bench; what each card is worth, from 70,000 matches (usual error a third of the best card's: twice the matches did not halve it).
+What is missing: a road whose matches somebody plays, `road_count.py`, a line of news for the shelf, and joining it with `cards/main` again.
+
+**SCP** is begun on the branch `cards/road-scp` and is not on the main line: the road stays in Nine Fires until its owner says otherwise (28 December 2026).
+
+- What works: a thieves' road was walked from the door to its end at 1728x934, 1500x811 and 844x390. "They robbed The Night Shift" stands under
+  each deck and says whose cards lie open. `road.json` is learned from 15,412 matches of Regular (usual error 0.0135, best card 0.09).
+- What is missing: upright (390x844) the cards of the taking page can jump between two sizes without end. `Rows` in `road/Cards.tsx` measures
+  how tall a card is at the width it has just set, and that changes with the width. A guards' road was looked at stage by stage and not walked.
+  "Continue the road" on the door, taking by pulling and the client's tests are not checked.
 
 **Blocks, for Pokémon.** To the road an id is only a name, so it can stand for a block of cards. A deck of 60 is then ten blocks of six:
 Charizard with its whole line, six Fire Energy. One taking is one block for one block, so a deck keeps its size and a line stays whole.
