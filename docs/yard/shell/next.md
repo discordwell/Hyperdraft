@@ -4,7 +4,7 @@ One page, kept as the work goes. What the shell gives a game, field by field, st
 [LATER.md](../../../yard/packages/shell/LATER.md); the faults that come back in [AGAIN.md](../AGAIN.md); what is told to the games' leads in
 [coordinators.md](../coordinators.md), at its end. How a game is made: [HOW.md](../HOW.md); the owner's words: [BRIEF.md](../BRIEF.md).
 
-Last changed: 28 December 2026, 05:10 UTC.
+Last changed: 28 December 2026, 05:53 UTC.
 
 ## Where it stands
 
@@ -36,17 +36,17 @@ The first two were asked for on the owner's side on 28 December.
    read on 28 December, 03:30 UTC. Of the shared page this is still open, the numbers those of the lists:
    - **A finger that begins on the empty room beside or above a list does not roll it** (Mothlight 47, Only Skating 45): `ui/CardList.tsx`, `ui/ScrollMore.tsx`. The strip at a list's foot does since the 28th.
    - **After an upgrade the page closes at once, and nothing says which card got better** (Make Them Work! P101, Last Train P34).
-   - **A kept run:** the numbered boxes under a fight are empty (Moult P52; mended in two games by themselves, "a turn that cost nothing says 0"), long names run over the frame (Moult P52), a stop on its map does not lead to that stop's fight (Put It Down 36).
+   - **A kept run:** the numbered boxes under a fight are empty (Moult P52; mended in two games by themselves, "a turn that cost nothing says 0"), long names run over the frame (Moult P52), a stop on its map does not lead to that stop's fight (Put It Down 36),
+     and a thing bought in a shop has no price of its own there, only the whole visit has (Delve! 75).
    - **The large card held covers the line that says what to do next** (Make Them Work! F173, `ui/hand/Hand.tsx`).
 4. **WHY DID I LOSE? in Pelagic on a slow device.** Its player by program plays too badly with less thought (`full` in its `Rules`), so there the answer is cut by the clock after a minute and a half and not made with fewer steps. Not measured in a browser.
 5. **The number on an offer (BRIEF 5.237)** is as true as the words it is read from: the cards' and the game's own `kinds`, `goes` and `foes` in `games/<id>/wiki/terms.ts`. After a game's words have changed, read `node packages/wiki/bin/speaks.ts --game ID` through
-   once; Last Train's lead did on the 28th, and the seven kinds of sentence that were read wrongly there are read rightly in every game now. Only Skating says it in its own way (`worksWith: "own"`). Whoever plays by reading is not told it yet
-   (`packages/players/src/words.ts`), and by the owner's rule on tests at the interface he ought to be.
+   once; Last Train's lead did on the 28th, and the seven kinds of sentence that were read wrongly there are read rightly in every game now. Only Skating says it in its own way (`worksWith: "own"`). Whoever plays by reading is told the same sentence
+   (`packages/players/src/works.ts`), but not what Only Skating's own strip says.
 6. **A run begun on an older build than it ended on** is kept with the maps of its acts and its last deck (`kept/acts.ts`, by Santa Claude's lead), and its fights can't be told. UNDO finds its way over a new build (`session/way.ts`, `test/way-newer.test.ts`), and that could be the pattern.
 7. **On Only Skating's phone a tap on the large card goes through it** to the card under it (its own hand, `client/phone/fight.tsx`); told to its lead.
-8. **HOLD FAST's new rules are unknown to the players by program** (`packages/players/src/hold`): five of their tests are red for it since 27 December.
-9. **Asked for by Moult's lead, no hurry:** the look of a kept run's page (Moult P52); the wiki's DealBook by Hard only; leaves of the hints that name jars; a boss broken in a run that is then given up.
-10. The ideas in LATER.md. Nobody has begun one.
+8. **Asked for by Moult's lead, no hurry:** the look of a kept run's page (Moult P52); the wiki's DealBook by Hard only; leaves of the hints that name jars; a boss broken in a run that is then given up.
+9. The ideas in LATER.md. Nobody has begun one.
 
 ## What was tried and did not work
 

@@ -13,6 +13,7 @@ import type { CardFace, GameClient, GameShape, KeptOwn } from "../src/game.ts";
 import { KeptRunPage } from "../src/kept/Kept.tsx";
 import type { CardLook, RelicLook, RunLook } from "../src/kept/look.ts";
 import { KEY, storageKey } from "../src/game.ts";
+import { lookOf } from "../src/kept/run-look.ts";
 import { SAVE_ROOM, Shelf, textOfRun } from "../src/kept/shelf.ts";
 import type { FightTold, KeptStory } from "../src/kept/story.ts";
 import { storyOf } from "../src/kept/story.ts";
@@ -239,6 +240,21 @@ describe("a kept run's story", async () => {
     const deck = [1, 2, 3].map((tier): CardLook => ({ card: "pick", name: "pick", text: "", type: "Attack", rarity: "common", cost: 1, tier }));
     const raised = told(text, { ...strange, sort: "own", wiki: { cardFace: (id) => face(id, 1) }, upgradesOf: (f) => [2, 3].filter((t) => t > f.tier!).map((t) => face(f.id!, t)), kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }) } })!;
     expect(raised.end!.deck.map((d) => raised.faces[d.card]!.title)).toEqual(["pick", "pick+", "pick++"]);
+  });
+
+  // Regression (one game's lead, 2026-12-28): a card that one raise lifts by two stood there with the face of a level it never had.
+  it("shows a card at the level it had where one raise lifts it by two", () => {
+    const face = (id: string, tier: number): CardFace => ({ ...template.wiki!.cardFace!(Object.keys(story.faces)[0]!.replace(/\+.*$/, ""))!, id, tier, title: `${id}${"+".repeat(tier)}` });
+    const deck = [0, 2, 4].map((tier): CardLook => ({ card: "pick", name: "pick", text: "", type: "Attack", rarity: "common", cost: 1, tier }));
+    const raised = told(text, { ...strange, sort: "own", wiki: { cardFace: (id) => face(id, 0) }, upgradesOf: (f) => [2, 4].filter((t) => t > f.tier!).map((t) => face(f.id!, t)), kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }) } })!;
+    expect(raised.end!.deck.map((d) => raised.faces[d.card]!.title)).toEqual(["pick", "pick++", "pick++++"]);
+  });
+
+  // Regression (a player by hand, 2026-12-28): a run began with two cards picked as one, and only the first of them was framed as taken.
+  it("has both cards of a pair among those offered", () => {
+    const c = (card: string): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1 });
+    const seen = { run: { act: 1, day: 1, hp: 9, maxHp: 9, gold: 0, deck: [], relics: [] }, screen: { view: "reward", choice: { options: [{ ...c("a"), partner: c("b") }, { ...c("d"), partner: c("e") }] } } };
+    expect(lookOf({ sort: { observation: () => seen } } as unknown as GameClient<GameShape>, seen as never)!.offers!.cards.map((x) => x.card)).toEqual(["a", "b", "d", "e"]);
   });
 
   // Regression (a player by hand, 2026-12-28): a relic made her cards cheaper, and in the deck of a kept run those met before it had their old cost beside the others.
