@@ -165,7 +165,7 @@ export const useDigFrame = (room: DigRoom | null, form: Form, reached: number): 
 /** The biggest Work of the run (the coordinator, 2026-12-23): the most health one Work took from the foes, by the hammer's sign; nothing for a run that did not keep it. */
 export function BestWork(props: { readonly o: DelveObs; readonly size: number }) {
   const best = props.o.dig?.best ?? null;
-  const tip = useTip({ title: "Your biggest Work", line: `It took ${best} health from your foes.` });
+  const tip = useTip({ title: "Your biggest Work", line: `It took ${best} health from your foes, with its hits and with their Cracks.` });
   if (best === null) return null;
   return (
     <span {...tip} role="img" aria-label={`Your biggest Work took ${best} health from your foes`} data-region="best-work" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: props.size, fontSize: "var(--fs-xl)", flex: "none" }}>
