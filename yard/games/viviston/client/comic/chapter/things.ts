@@ -7,7 +7,7 @@ import { has, url } from "../../../look/art.ts";
 import { inkedIn } from "../../../look/ink-hands.ts";
 import { INK as FLEET } from "../../../look/ink-ships.ts";
 import { smallShip } from "../../../look/ships.ts";
-import { type Art, INK, shaken } from "../draw.ts";
+import { type Art, INK, WHITE, contoured, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
 import { box, line, oval, path, soft } from "../stand/kit.ts";
 import { painted } from "../../art.ts";
@@ -43,6 +43,7 @@ function tornOf(half: string, kind: string): { readonly src: string; readonly at
 export function madeOf(name: string): readonly string[] {
   const [what, id] = cut(name);
   if (what === "person" || what === "window" || (what === "any" && isSomebody(id))) { const src = painted(`whole/${id}`); return src === null ? [] : [src]; }
+  if (what === "print") return [url(id)];
   if (what === "half") { const [half, whole] = cut(id), it = tornOf(half, cut(whole)[1]); return it === null ? madeOf(whole) : [it.src]; }
   if (what === "ship") { const own = shipInHand(id); if (own !== null) return [own]; }
   if (what === "ship") return smallShip(id, 0, true)?.toReversed() ?? [];
@@ -66,7 +67,13 @@ export function thing(name: string, size: (src: string) => { readonly w: number;
     const [src] = madeOf(name), own = src === undefined ? null : size(src);
     if (own === null || src === undefined) return null;
     const f = fitted(id, own.w, own.h);
-    return { w: FIGURE.w, h: FIGURE.h, svg: `${what === "person" ? shadow(id, own.w, own.h) : ""}<image href="${src}" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/>` };
+    const under = what === "person" ? shadow(id, own.w, own.h) : "", they = `<image href="${src}" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/>`; return { w: FIGURE.w, h: FIGURE.h, svg: under + they, ...(what === "person" ? { lined: (pen: number) => under + contoured(they, pen) } : {}) };
+  }
+  // The painting of an event as a print with a white edge: each of these is in another hand than the comic, and stands in it as a picture of it that somebody has.
+  if (what === "print") {
+    const [src] = madeOf(name), own = src === undefined ? null : size(src); if (own === null || src === undefined) return null;
+    const e = 0.028 * Math.max(own.w, own.h), line = (pen: number): string => `<rect width="${own.w + 2 * e}" height="${own.h + 2 * e}" fill="${WHITE}" stroke="${INK}" stroke-width="${pen.toFixed(2)}"/><image href="${src}" x="${e}" y="${e}" width="${own.w}" height="${own.h}"/><rect x="${e}" y="${e}" width="${own.w}" height="${own.h}" fill="none" stroke="${INK}" stroke-width="${(0.6 * pen).toFixed(2)}"/>`;
+    return { w: own.w + 2 * e, h: own.h + 2 * e, svg: line(0.004 * own.w), lined: line };
   }
   // Somebody at the round window of a pod, on its light: it is laid over whoever was painted there.
   if (what === "window") {

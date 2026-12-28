@@ -1,6 +1,7 @@
 // Where a small screen stops as it goes over a page: panel after panel, as an eye does, each so large that its balloons
 // can be read. A panel that is too wide for that is gone over from left to right.
 
+import { boxOf, lay } from "./draw.ts";
 import { LETTER } from "./letter.ts";
 import { type Box, PAGE, type Page, type Panel } from "./page.ts";
 
@@ -38,12 +39,19 @@ function over(p: Panel, screen: Screen): readonly Look[] {
   return Array.from({ length: many }, (_, i): Look => ({ box: [x + ((w - wide) * i) / (many - 1), y, wide, h], on }));
 }
 
+const inside = ([x, y, w, h]: Box, [a, b, c, d]: Box): boolean => x >= a && y >= b && x + w <= a + c && y + h <= b + d;
+/** Whether a picture that is set into another one, and what is said in it, has been seen whole and read in this stop. It was a stop of its own all the same: the page rolled to a small picture that had just been there, over half a page of nothing (a player, 2026-12-28). */
+function seenIn(p: Panel, look: Look | undefined, screen: Screen): boolean {
+  if (p.inset === undefined || look === undefined || !inside(p.box, look.box)) return false;
+  const says = (p.says ?? []).filter((b) => b.faint !== true); return says.length === 0 || LETTER * Math.min(...says.map((b) => b.size ?? 1)) * scaleOf(look.box, screen) >= LEAST.near;
+}
+
 /** All stops of a page, in the order it is read. */
 export function looks(page: Page, screen: Screen): readonly Look[] {
   const strips = page.strips ?? [], out: Look[] = [];
   for (const p of page.panels) {
     const strip = strips.find((s) => s.includes(p.id));
-    if (strip === undefined) { out.push(...over(p, screen)); continue; }
+    if (strip === undefined) { const before = out.at(-1); if (seenIn(p, before, screen)) out[out.length - 1] = { ...before!, on: [...before!.on, p.id] }; else out.push(...over(p, screen)); continue; }
     if (strip[0] !== p.id) continue;
     const its = page.panels.filter((q) => strip.includes(q.id)), box = round(its.map((q) => q.box), 5);
     // One movement, so all of it at once; where its pictures would be too small for that, two of them and then the next two. Never one alone: on a dark screen that looked like a page that had not come (two first readers, 2026-12-26).
@@ -51,6 +59,23 @@ export function looks(page: Page, screen: Screen): readonly Look[] {
     for (let i = 0; i < its.length; i += many) { const from = Math.min(i, its.length - many), now = its.slice(from, from + many); out.push({ box: round(now.map((q) => q.box), 5), on: now.map((q) => q.id) }); }
   }
   return out;
+}
+
+/** Where the words are that are read in this stop. */
+export const wordsIn = (page: Page, { on, box: [x, y, w, h] }: Look): readonly Box[] => page.panels.flatMap((p) => (on.includes(p.id) ? (p.says ?? []).map((b) => boxOf(lay(b))) : [])).filter((b) => inside(b, [x - 12, y - 12, w + 24, h + 24]));
+
+/** Where on the screen the page lies, so that this stop is in its room. */
+export type Lies = { readonly s: number; readonly x: number; readonly y: number };
+export type Room = Screen & { readonly x: number; readonly y: number };
+/**
+ * A stop in the middle of its room; and where words of it would lie under the two buttons in the upper right corner (`corner`: their left and their lower edge), so far
+ * down or to the left as there is room for, and smaller only where there is none. They lay on the last words of a caption (a player, 2026-12-28).
+ */
+export function lying(box: Box, room: Room, words: readonly Box[] = [], corner: { readonly x: number; readonly y: number } | null = null): Lies {
+  const at = (s: number, x = room.x + (room.w - box[2] * s) / 2, y = room.y + (room.h - box[3] * s) / 2): Lies => ({ s, x: x - box[0] * s, y: y - box[1] * s });
+  const clear = ({ s, x, y }: Lies): boolean => corner === null || words.every(([a, b, c, d]) => x + (a + c) * s <= corner.x || y + b * s >= corner.y || y + (b + d) * s <= 0), s = scaleOf(box, room), middle = at(s); if (clear(middle)) return middle;
+  const down = at(s, undefined, room.y + room.h - box[3] * s), left = at(s, room.x), both = at(s, room.x, room.y + room.h - box[3] * s); for (const one of [down, left, both]) if (clear(one)) return one;
+  return at(Math.min(s, (corner!.x - room.x) / box[2]), room.x);
 }
 
 /** What a finger or the mouse meant that came up so far from where it went down. A finger that slips a little as it taps is no click any more for the browser, and no sweep yet: about every second tap did nothing (found by a player, 2026-12-26). Null: a click tells it, or nothing was meant. */

@@ -35,6 +35,8 @@ const TIMES: Readonly<Record<Freeing["why"], Times>> = {
 /** So long the city needs to come up, and so long the lamps need, all of them; a shell to its mark; a ship to turn, and until the next one does. */
 const RISES = 1.3, LAMPS = 1.35, FLIES = 0.55, BURST = 0.4, TURNS = 0.6, NEXT = 0.28, SPLITS = 0.42;
 const LIGHTS = 40, SHELLS = 13;
+/** So far up she goes, in heights of the page, and so small she is there. */
+const SMALL = { phone: { up: 0.2, k: 0.5 }, desk: { up: 0.205, k: 0.54 } } as const;
 /** The longest it waits for the comic, ms. */
 const LINGERS = 7000;
 /** The sky behind the city, from where on it covers the small one that is painted there: by the share of the page's height (sky3 in client/ink/art). */
@@ -69,7 +71,7 @@ export class Freed {
     document.body.dataset["freed"] = o.why; for (const by of ["pointerdown", "keydown"] as const) addEventListener(by, this.rush, true); void cityComes("near"); void picture("fire").then((im) => { this.fire = im; }).catch(() => undefined);
     this.letters = getComputedStyle(document.querySelector(".hf") ?? document.body).getPropertyValue("--font-display").trim() || "serif";
     // Up to where the ships were, and as small as from the city: the picture of a page, and no camera.
-    for (const el of hers) { el.style.transformOrigin = "50% 55.5%"; el.style.transition = o.calm ? "none" : `transform ${RISES}s cubic-bezier(.35,0,.2,1) ${this.t.rises}s`; el.style.transform = o.page.phone ? "translate(0,-20%) scale(.5)" : "translate(0,-20.5%) scale(.54)"; }
+    for (const el of hers) { el.style.transformOrigin = "50% 55.5%"; el.style.transition = o.calm ? "none" : `transform ${RISES}s cubic-bezier(.35,0,.2,1) ${this.t.rises}s`; const { up, k } = SMALL[o.page.phone ? "phone" : "desk"]; el.style.transform = `translate(0,${-100 * up}%) scale(${k})`; }
   }
   /** Pressed, or a key: whoever has seen enough has the end of it, and the words, at once; the page goes on by itself. */
   private readonly rush = (): void => { if (performance.now() - this.began > 350) this.rushed = true; }; private rushed = false; /** By the real clock, as the page goes by it: the board's own loses time where a picture takes half a second, and there the page turned before a word was said (2026-12-27). */ private readonly began = performance.now();
@@ -77,7 +79,7 @@ export class Freed {
   lingers(): void {
     const { canvas, g, o } = this, { w, h } = o.page, d = canvas.width / w;
     // One whole picture of it: she and her arms as they lie there, and the sky. Under it the next page can be what it is.
-    const sheets = this.hers.flatMap((el) => (el instanceof HTMLCanvasElement ? [el] : [...el.querySelectorAll("canvas")]).filter((c) => c.width > 0).map((c) => ({ c, m: new DOMMatrixReadOnly(getComputedStyle(el).transform) })));
+    const sheets = this.sheets().map(({ c, el }) => ({ c, m: new DOMMatrixReadOnly(getComputedStyle(el).transform) }));
     g.globalCompositeOperation = "destination-over"; for (const { c, m } of sheets.toReversed()) { g.setTransform(d, 0, 0, d, 0, 0); g.translate(0.5 * w, 0.555 * h); g.transform(m.a, m.b, m.c, m.d, m.e, m.f); g.translate(-0.5 * w, -0.555 * h); g.drawImage(c, 0, 0, w, h); }
     g.setTransform(d, 0, 0, d, 0, 0); const sky = g.createLinearGradient(0, 0, 0, h); for (const [y, ink] of WHOLE_SKY) sky.addColorStop(y, ink); g.fillStyle = sky; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over"; this.lets();
     document.body.append(canvas); canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8999"; const since = performance.now();
@@ -85,6 +87,14 @@ export class Freed {
       const there = document.querySelector(".hf-album-page") !== null; if (!there && performance.now() - since < LINGERS) return void requestAnimationFrame(look);
       canvas.style.zIndex = "9001"; const over = (): void => this.dispose(); if (o.calm) return over(); canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: there ? 260 : 0, easing: "ease-in", fill: "both" }).finished.then(over, over);
     }; look();
+  }
+  /** All canvases that she and her arms are painted on, each as large as the page. */
+  private sheets(): readonly { readonly c: HTMLCanvasElement; readonly el: HTMLElement }[] { return this.hers.flatMap((el) => (el instanceof HTMLCanvasElement ? [el] : [...el.querySelectorAll("canvas")]).filter((c) => c.width > 0).map((c) => ({ c, el }))); }
+  /** How far up she reaches there with her hands and doors, as near to the middle as the words go. Null: nothing of her is painted. */
+  private reaches(half: number): number | null {
+    const { w, h, phone } = this.o.page, { up, k } = SMALL[phone ? "phone" : "desk"], c = document.createElement("canvas"), fine = 240 / w; c.width = 240; c.height = Math.ceil(h * fine); const g = c.getContext("2d", { willReadFrequently: true }); if (g === null) return null;
+    g.setTransform(fine * k, 0, 0, fine * k, 0.5 * w * fine * (1 - k), (0.555 * (1 - k) - up) * h * fine); for (const { c: sheet } of this.sheets()) g.drawImage(sheet, 0, 0, w, h);
+    const { data } = g.getImageData(0, 0, c.width, c.height); for (let y = 0; y < c.height; y++) for (let x = Math.floor((w / 2 - half) * fine); x < (w / 2 + half) * fine; x++) if (data[(y * c.width + x) * 4 + 3]! > 60) return y / fine; return null;
   }
   /** Another moment is looked at, or the page goes: she lies as she did, at once. */
   dispose(): void { this.canvas.remove(); this.lets(); }
@@ -154,8 +164,12 @@ export class Freed {
       else bursts(g, b.x, b.y, (30 + 26 * chance(i, 29)) * z, ((q - 1) * FLIES) / BURST, i, line);
     }
   }
+  /** Over her, and no larger than there is room for: "The siege is over." lay on her raised hands (a player, 2026-12-28). */
+  private words: { readonly px: number; readonly y: number } | null = null;
   private written(u: number, w: number, h: number, z: number, phone: boolean): void {
-    if (u <= 0) return; const { g, o } = this, [first = "", ...more] = o.words, k = o.calm ? 1 : 1 + 0.16 * (1 - ease(u / 0.22)) ** 2, px = (phone ? 62 : 104) * z, y = (phone ? 0.19 : 0.17) * h; this.says("words", 0, u, () => sound.chord());
+    if (u <= 0) return; const { g, o } = this, [first = "", ...more] = o.words, k = o.calm ? 1 : 1 + 0.16 * (1 - ease(u / 0.22)) ** 2, most = (phone ? 62 : 104) * z, over = 0.62, under = more.length === 0 ? over : 0.72 + 0.4 * (more.length - 1) + 0.21; this.says("words", 0, u, () => sound.chord());
+    if (this.words === null) { const free = (this.reaches(0.27 * first.length * most) ?? Infinity) - 0.015 * h, px = Math.max(0.6 * most, Math.min(most, (free - 0.02 * h) / (over + under))); this.words = { px, y: Math.max(0.02 * h + over * px, Math.min((phone ? 0.19 : 0.17) * h, free - under * px)) }; }
+    const { px, y } = this.words;
     g.save(); g.globalAlpha = o.calm ? 1 : share(u / 0.12); g.translate(w / 2, y); g.scale(k, k); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     const line = (text: string, at: number, size: number): void => { g.font = `700 ${size}px ${this.letters}`; g.strokeStyle = INKS.paper; g.lineWidth = 0.24 * size; g.strokeText(text, 0, at); g.fillStyle = INKS.black; g.fillText(text, 0, at); }; line(first, 0, px); more.forEach((text, i) => line(text, (0.72 + 0.4 * i) * px, 0.34 * px)); g.restore();
   }

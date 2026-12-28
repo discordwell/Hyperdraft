@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useLater } from "../../../../packages/shell/src/app/later.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { pace } from "../move/pace.ts";
+import { armsOf } from "../up.ts";
 import type { Heard } from "../mute.tsx";
 import type { Observation } from "../../rules/observe.ts";
 import type { Arrival } from "../../story/comic/pages/arrival.ts";
@@ -67,8 +68,9 @@ export const readsRun = (obs: Observation | null = null): void => void teller().
 /** What is remembered of the landing, among the lines that were read (`chapter/heard.ts`). */
 const LANDING = "landing";
 /** She has come to the city. */
-export function hasLanded({ cargo, lights, flagship, comes }: Pick<Arrival, "cargo" | "lights" | "flagship" | "comes">, { chart, city }: Observation): void {
-  const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, ...(back === undefined ? {} : { back }), ...(comes === undefined ? {} : { comes }), ...((heard) => (heard.has(LANDING) ? { again: heard.has(`${LANDING} ${flagship}`) ? ("ship" as const) : ("city" as const) } : {}))(heardBefore(city)) };
+export function hasLanded({ cargo, lights, flagship, comes }: Pick<Arrival, "cargo" | "lights" | "flagship" | "comes">, obs: Observation): void {
+  const { chart, city } = obs;
+  const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, arms: armsOf(obs), ...(back === undefined ? {} : { back }), ...(comes === undefined ? {} : { comes }), ...((heard) => (heard.has(LANDING) ? { again: heard.has(`${LANDING} ${flagship}`) ? ("ship" as const) : ("city" as const) } : {}))(heardBefore(city)) };
   comesTo(came); landed = came; hears(city, [LANDING, `${LANDING} ${flagship}`]); run = city;
 }
 /** The two pages before the last battle. Read to their end they go on to it; whoever puts them away has the few words of the page under them. */
