@@ -118,7 +118,7 @@ export const told: Readonly<Record<string, Told>> = {
   },
   "a1.close": {
     lines: [
-      { by: "augie", text: "I signed the Ragman's papers for two years and never read one." },
+      { by: "augie", text: "I burned it so nobody could collect on what I'd signed." },
     ],
   },
   "a2.open": {
