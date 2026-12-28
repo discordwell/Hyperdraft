@@ -249,7 +249,7 @@ export type Outcome = {
    * `was`: the health she has as you look, so `was` less `next` is what is certain to go.
    * `kept`: the Guard her next turn starts with (2026-12-22, Standing Stone; course/forecast.ts `foesTurn`).
    */
-  readonly hero: { readonly was: number; readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number; readonly kept: number };
+  readonly hero: { readonly was: number; readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number; readonly kept: number; /** The Guard her keepsakes give in the Work, by their names. */ readonly given: readonly { readonly name: string; readonly n: number }[] };
   /**
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
    * light's shy, the Pail's stone: its intent turns to a lost move in the Work, felled after or not), which the page shows before Work; and
@@ -267,7 +267,7 @@ export type Outcome = {
    * `bossFallEnds`), so it is gone (`down`) with the health it has; "bone": it leaves as the last of the others is gone (Throw It a Bone, 2026-12-24). `drops`: it is gone down a hole, and this is the health it has in her next fight (See You Downstairs, 2026-12-24). `snaps`: what it snaps back for in the Work, each size and how
    * many times, for its head; absent where it does not, and for the Den Mother, whose snaps are signs on the cards that draw them.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; /** The last of `back`: what a Runaway Cart hits it for that a foe pushes off the end. */ readonly carts?: readonly number[]; /** The last of `back`, after `carts`: what one hits it for whom she threw a bone. */ readonly bones?: readonly number[]; /** The last of `back`, after `bones`: what is left of a hit that felled another (Long Handle). */ readonly rests?: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly splits?: Splits; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true | "bone"; readonly drops?: number; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; /** The last of `back`: what a Runaway Cart hits it for that a foe pushes off the end. */ readonly carts?: readonly number[]; /** The last of `back`, after `carts`: what one hits it for whom she threw a bone. */ readonly bones?: readonly number[]; /** The last of `back`, after `bones`: what is left of a hit that felled another (Long Handle). */ readonly rests?: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; /** The Cracks one just in has once the Work gave it more: they take nothing this turn. */ readonly waits?: number; readonly splits?: Splits; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true | "bone"; readonly drops?: number; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -430,6 +430,8 @@ export type CourseTurn = {
   readonly strewn: readonly { readonly at: number; readonly n: number }[];
   /** The health each laid card gives that is still waiting as the Work wins the fight, by its uid (Early Supper). */
   readonly heals: Readonly<Record<number, number>>;
+  /** The ore a keepsake shakes loose beside a dig in the Work as laid, with the card that digs and its block (Pick Strap). */
+  readonly shaken: readonly { readonly uid: number; readonly at: number; readonly n: number; readonly by: string }[];
   /** The tiers each card or thing on the course gives another in the Work as laid (course/forecast.ts `Preview.lifts`). */
   readonly lifts: readonly Lift[];
   /** The two cards that one between them has go again in it for being the same (Both Hands; course/forecast.ts `Preview.pairs`). */

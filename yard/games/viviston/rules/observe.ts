@@ -37,15 +37,16 @@ export type No =
 export type Can = { readonly open: boolean; readonly why: No | null };
 
 /**
- * What the chart tells of whom she meets at a stop, by its kind, and THE ONE PLACE that decides it. `ships`: which they are; else only how many. `prisoner`: who is locked up there; else only that somebody is.
+ * What the chart tells of whom she meets at a stop, by its kind, and THE ONE PLACE that decides it. `ships`: which they are. `whose`: how many, and whose each is, which is told of no prison ship, for an act may have one of
+ * each people. `prisoner`: who is locked up there; else only that somebody is.
  * What they may carry, what the fight will cost and what hits they ask for is told of none. (The owner, 2026-12-28: "Instead of showing 'this is exactly what you get,' I think there can be some mystery to fights.
  * It just becomes something you have to learn, like Spire. You just have to learn what the elites are per act." The boss keeps its name, for one builds toward it; and how many ships lie at a fight stays to be seen, for a
- * way is planned by it, with somebody aboard who keeps the smallest wreck.)
+ * way is planned by it, with somebody aboard who keeps the smallest wreck, or for the weapons of one people.)
  */
-export const TELLS: Readonly<Record<Rank, { readonly ships: boolean; readonly prisoner: boolean }>> = {
-  fight: { ships: false, prisoner: false },
-  hard: { ships: false, prisoner: false },
-  boss: { ships: true, prisoner: false },
+export const TELLS: Readonly<Record<Rank, { readonly ships: boolean; readonly whose: boolean; readonly prisoner: boolean }>> = {
+  fight: { ships: false, whose: true, prisoner: false },
+  hard: { ships: false, whose: false, prisoner: false },
+  boss: { ships: true, whose: true, prisoner: false },
 };
 
 /** What fighting there pays for each wreck she holds at the end. */
@@ -93,9 +94,9 @@ export type SeenStop = Omit<Stop, "group"> & {
   readonly halts: string | null;
   /** What would be left on arriving, and how much harder every shot would hit by then. `relit`: so many of those lights came on for the containers she unloads, at the city; 0 everywhere else. `fallen`: the city has fallen before she is there, and the run is lost. */
   readonly after: { readonly lights: number; readonly blood: number; readonly harder: number; readonly relit: number; readonly fallen: boolean };
-  /** Which ships wait there, where that is told, and how many of them wherever a fight waits. */
+  /** Which ships wait there, where that is told; and whose each of them is, those of one people together, where at least that is. */
   readonly foes: readonly SeenFoe[];
-  readonly ships: number;
+  readonly whose: readonly (string | null)[];
   /** Who would come back there if she went now, the first of them first. */
   readonly back?: readonly ComesBack[];
   readonly pays: Pay | null;
@@ -266,7 +267,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       been: s.been.includes(x.id), here: s.at === x.id,
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: arriving(book, s, x, j?.days ?? 0),
-      foes: told ? foesOf(book, s, x.group) : [], ships: all.length, ...(told && x.group !== null ? backIn(book, s, book.groups[x.group]) : {}),
+      foes: told ? foesOf(book, s, x.group) : [], whose: rank !== null && TELLS[rank].whose ? all.map(book.whose).sort() : [], ...(told && x.group !== null ? backIn(book, s, book.groups[x.group]) : {}),
       pays: rank === null || last ? null : {
         shows: (told ? showsIn(book, all, rank) : [book.numbers.shows[rank]]).map((n) => n + rules.shown), eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, all),
         person: by?.is === "person" && !TELLS[rank].prisoner ? { is: "stranger" } : by, arm: rank === "boss",

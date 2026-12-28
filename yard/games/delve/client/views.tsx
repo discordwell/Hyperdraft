@@ -33,6 +33,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { TEXT_MORE } from "../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { RARITY_WORDS, marked } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
@@ -114,6 +115,7 @@ import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
 import { liftWords } from "../mechanics/course/cards-now.ts";
+import type { Faced } from "./table.tsx";
 import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, playedGame, raisedTier } from "./table.tsx";
 import { stageOf } from "./last-fell.tsx";
 import { useListed } from "./listed.tsx";
@@ -156,10 +158,19 @@ export const pageLegal = (m: Model): readonly Legal<Shape>[] => pageObs(m)?.lega
 export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left" };
 const bare = CARD_BUTTON;
 
+/**
+ * What a card on offer says of itself, and at its end what its corner means. Regression (a player on a phone, 28 December 2026): of the
+ * blue corner with a diamond, and of the purple one with a star, no word stood anywhere; a finger opens nothing at so small a corner.
+ */
+function saidOnOffer(f: Faced): Faced["said"] {
+  const m = marked(f.face.rarity);
+  return m === null ? f.said : { ...f.said, line: `${f.said.line} ${RARITY_WORDS[m].title}. ${RARITY_WORDS[m].line}` };
+}
+
 /** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. `reads`: what it has its letters at in place of what a face of its size has. */
 export function OfferedCard(props: { readonly takes?: readonly string[]; readonly reads?: Partial<Reads> | undefined; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useSaid(f.said);
+  const tip = useSaid(saidOnOffer(f));
   // A phone's reward draws its cards at the room's read face (phone/views.tsx); the desk's at `CARD`.
   const at = props.size ?? CARD;
   return (
@@ -1162,7 +1173,7 @@ const WAYS_PX = { desk: [20, 18, 16, 14, 12], phone: [14, 13, 12, 11, 10], dealt
 const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 0; right: 0; top: 6px; width: fit-content; margin: 0 auto !important;" } as const;
 const NO_ROOM_CSS = {
   desk: `[data-ending]:not([data-low], [data-ending="credits"]) [data-region="ways"]:has([data-region="keep-refused"]) { top: 11px; }`,
-  phone: `[data-ending]:has([data-region="keep-refused"]) [data-region="ending-words"], [data-ending="credits"]:has([data-region="keep-refused"]) > :is(h1, p) { visibility: hidden; }`,
+  phone: `[data-ending]:has([data-region="keep-refused"]) [data-region="ending-words"], [data-ending="credits"]:has([data-region="keep-refused"]) > [data-region="credits-words"] { visibility: hidden; }`,
 } as const;
 
 /**
@@ -1231,13 +1242,16 @@ function Ending(props: Props) {
     return (
       <Page {...props} region="ending" her={null}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
-        <div data-ending="credits" style={slab}>
-          {heading(store.game.words.title)}
-          {CREDITS.map((line) => (
-            <p key={line} className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center" }}>
-              {line}
-            </p>
-          ))}
+        {/* At the foot, its words on one line: over the middle of the page it lay on the house itself (2026-12-28, a player by finger). */}
+        <div data-ending="credits" style={{ ...slab, marginTop: "auto" }}>
+          <div data-region="credits-words" className="row" style={{ gap: phone ? 20 : 36, alignItems: "baseline", justifyContent: "center" }}>
+            {heading(store.game.words.title)}
+            {CREDITS.map((line) => (
+              <p key={line} className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center", whiteSpace: "nowrap" }}>
+                {line}
+              </p>
+            ))}
+          </div>
           {phone ? <div style={onSlab}>{ways(false, NO_ROOM.slab, "static")}</div> : ways(false, NO_ROOM.over)}
         </div>
       </Page>
@@ -1260,7 +1274,7 @@ function Ending(props: Props) {
           {!phone && <LastRuns />}
         </div>
       </div>
-      <BestWork o={o} size={phone ? 30 : 44} />
+      <BestWork o={o} size={phone ? 30 : 44} named={!phone || !laid} />
       {dealt && (phone ? <DealInBar deal={store.deal()!} /> : <RunDeal />)}
     </div>
   );
@@ -1350,7 +1364,7 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 export function CardForGold(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly size: Size; readonly stock: Stock; readonly up: boolean }) {
   const { size, stock, up } = props;
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useListed({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
+  const tip = useListed({ title: f.said.title, line: `${props.line} ${saidOnOffer(f).line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
   const phone = useForm() === "phone";
   // A phone's trader lays her cards out at the room's read face (phone/views.tsx), its words at their own sizes; the
   // desk's shelves draw a card's layout at their size.
@@ -1372,7 +1386,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
           )}
         </ActionButton>
       </Peekable>
-      <PriceOrBuy price={props.price} stock={stock} claims={costs} says={{ title: f.said.title, line: props.line }} buys={up ? props.k : null} />
+      <PriceOrBuy price={props.price} stock={stock} claims={costs} says={phone && stock === "short" ? { title: f.said.title, line: props.line } : null} buys={up ? props.k : null} />
     </span>
   );
 }
@@ -1391,18 +1405,20 @@ export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "va
  * A ware's price under it, on its tag: the gold glyph and the price. A ware the gold does not reach says so by its face,
  * dimmed and no control, and its tooltip; its price reads as any other's. A ware bought keeps its price's room, so nothing
  * in her row moves (B5.13). Regression (ADDENDUM-15 item 1): a price out of reach stood in the removal's dark rose at
- * three quarters, 1.2 to 1 on the page. As asked (2026-12-23), it answers the pointer with what the ware takes (`says`).
+ * three quarters, 1.2 to 1 on the page. As asked (2026-12-23), it answers the pointer with what the ware takes (`says`), or, under a card on
+ * a desk, the card does that stands large as the pointer comes to its tag; a finger's press on the tag of a ware in reach takes the ware up.
+ * Regressions (players, 2026-12-28): the tag's words lay over the large card and said what stood under it; by finger they said "Buy it for 90
+ * gold.", and nothing there bought it.
  */
-export function WarePrice(props: PriceTagProps & { readonly says: TipWords }) {
-  return <PriceTag {...props} tip={useTip(props.says, { focusable: false })} />;
-}
+export const WarePrice = ({ says, ...tag }: PriceTagProps & { readonly says: TipWords | null }) => (says === null ? <PriceTag {...tag} /> : <TellingPrice {...tag} says={says} />);
+const TellingPrice = ({ says, ...tag }: PriceTagProps & { readonly says: TipWords }) => <PriceTag {...tag} tip={useTip(says, { focusable: false })} />;
 
 /**
  * A ware's price where it hangs, and once the ware is taken up the button that buys it, in the tag's place. As asked,
  * 2026-12-24: "one press on the goods shows the thing large with its price and a button that says what it does ("BUY 90"); only
  * that button ... pays". `buys`: its action, while it is up.
  */
-export function PriceOrBuy(props: PriceTagProps & { readonly says: TipWords; readonly buys: ActionKey | null }) {
+export function PriceOrBuy(props: PriceTagProps & { readonly says: TipWords | null; readonly buys: ActionKey | null }) {
   const { buys, ...tag } = props, phone = useForm() === "phone";
   return (
     <span style={{ position: "relative", display: "inline-flex", justifyContent: "center" }}>
@@ -1423,7 +1439,7 @@ const THING_LIT: CSSProperties = { filter: "drop-shadow(0 0 3px var(--game-lit))
 type PriceTagProps = { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> };
 
 /** The tag itself, for a ware it stands on, whose own words the pointer gets there (the crusher's). */
-export function PriceTag(props: PriceTagProps & { readonly tip?: ReturnType<typeof useTip> }) {
+export function PriceTag(props: PriceTagProps & { readonly tip?: ReturnType<typeof useTip> | undefined }) {
   return (
     <span {...props.tip} className="display" data-price-tag="" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />
@@ -1493,13 +1509,14 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
             <EmptyPlace {...pic} />
           ) : (
             <>
-              <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px" }}>
+              <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", position: "relative", ...ON_TAG, padding: "2px 6px" }}>
                 {r.name}
+                {/* At its name: its place on the shelf is taller than it, and the number stood alone in the dark over it. */}
+                <WorksWith thing={r} style={{ top: -18, right: -14 }} />
               </span>
               <span aria-hidden="true" style={{ width: pic.w, height: pic.h, flex: "none", ...ink.picture, ...(up ? THING_LIT : {}) }}>
                 <Art artKey={keepsakeArt(r.relic)} {...pic} fit="contain" />
               </span>
-              <WorksWith thing={r} />
             </>
           )}
         </span>

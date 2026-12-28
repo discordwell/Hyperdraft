@@ -443,7 +443,7 @@ export class Fight implements C {
   /** Another ship says that nothing catches it. */
   private guarded(f: SeenFoe): boolean { return this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true); }
   caught(f: SeenFoe, without: readonly string[] = NONE): boolean {
-    let yes = f.kept > 0 && !this.guarded(f);
+    const barred = this.guarded(f); let yes = f.kept > 0 && !barred;
     if (this.asking.includes(f.id)) return yes;
     this.asking.push(f.id);
     if (!yes) {
@@ -452,8 +452,11 @@ export class Fight implements C {
       for (const a of this.s.arms) {
         if (!this.grips(a, f.id) || without.includes(a.id)) continue;
         held = true;
-        for (const d of this.defs(a)) if (d.on.catches?.(this, a, d.n, f)) yes = true;
-        for (const m of this.crew) if (m.d.on.catches?.(this, a, m.d.n, f)) yes = true;
+        // Nor does a part that catches by itself: a Ship Hook caught what "can't be caught" stood over (found by a player, 2026-12-28).
+        if (!barred) {
+          for (const d of this.defs(a)) if (d.on.catches?.(this, a, d.n, f)) yes = true;
+          for (const m of this.crew) if (m.d.on.catches?.(this, a, m.d.n, f)) yes = true;
+        }
         if (yes) break;
         g += this.power(a, f.id);
       }

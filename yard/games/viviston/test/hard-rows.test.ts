@@ -21,13 +21,13 @@ describe("a fight with other ships on Hard", () => {
 
   it("the chart says how many there are before she goes there, and they are who she meets, the late one in its turn", () => {
     const s = setOut("hard");
-    expect(stop(s).ships).toBe(3);
+    expect(stop(s).whose).toHaveLength(3);
     expect(ships(fightOf(go(s)))).toEqual([["picket", "greaser"], [{ kind: "wrecker", in: 2, slot: 2 }]]);
   });
 
   it("on Regular it is the fight it was", () => {
     const s = setOut("regular");
-    expect(stop(s).ships).toBe(2);
+    expect(stop(s).whose).toHaveLength(2);
     expect(ships(fightOf(go(s)))).toEqual([["picket", "picket"], []]);
   });
 
