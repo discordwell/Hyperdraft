@@ -73,4 +73,3 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~H2 The wiki names one and the same last foe three times.~~ 27 Dec.
 - By pages.check, 28 Dec: with the largest letters on a phone the last of ten cards lies under the draw pile, and at the foundry a number under Undo.
 - 28 Dec: Cold Start is the weakest ship one can set out in. The strongest player wakes all four bays at once and has no use for the three orders.
-- 28 Dec: told a turn before, she is held by a Grapple of his; it breaks in that very turn, and she goes.

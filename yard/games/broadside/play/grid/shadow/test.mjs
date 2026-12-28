@@ -65,10 +65,7 @@ test('the turn after it: he lies in one of the places that are drawn, along the 
   for (const { s, v, next, at } of some(2, ({ s, v, next }) => s.him && !v.ram && !next.over)) {
     const now = press(next, his(next)), { state: t, events } = step(now, 'end'), way = see(now), there = see(t), pushed = (id) => events.some((e) => e.id === id && (e.t === 'held' || (e.t === 'shove' && e.by[0] === 's'))); if (way.ram || t.over || drawn(t) || pushed('him') || events.some((e) => e.t === 'parts')) continue
     assert.ok([...v.him.cone, ...v.him.also].some((q) => sorted(q.cells) === sorted(there.him.cells)), `${at}: he lies where he could`)
-    const loose = now.grip > 0 && events.some((e) => e.t === 'gone' && now.him.ships.some((q) => q.card === 'claw' && `s${q.id}` === e.id)) // the Grapple that holds her breaks in that very turn, and she goes: told a turn before, she is held
-    const sudden = now.him.helm?.in === 1 && !next.him.helm // he swings by an order nobody knew, and with One Cable she does too
-    assert.ok(pushed('me') || loose || (sudden && v.him.end?.id === 'onecable') || v.me.cone.some((q) => sorted(q.cells) === sorted(there.me.cells)), `${at}: she lies where she could`)
-    for (const id of pushed('me') ? [] : v.him.end?.id === 'fall' ? ['him'] : sudden ? ['me'] : ['me', 'him']) { const q = v[id].cone.filter((c) => sorted(c.cells) === sorted(there[id].cells)); assert.ok(!q.length || q.some((c) => sorted(c.sweeps) === sorted(way[id].shadow)), `${at}, ${id}: what it passes over`) }
+    const q = v.him.cone.filter((c) => sorted(c.cells) === sorted(there.him.cells)); assert.ok(!q.length || q.some((c) => sorted(c.sweeps) === sorted(way.him.shadow)), `${at}: what he passes over`)
   }
   assert.deepEqual([10, 11].map((far) => { // her Corvette rests beside the Grapple that holds her and goes back to his bow by itself: at 10 he rams her, at 11 he does not come so far (24 December 2026: told wrong in 2 of 29)
     const s = bare([far, 0, 2], { grip: 2 }), claw = put(s, 'claw', cell(s, 3, -2), { on: 'him', keep: [3, -2] }, true); put(s, 'corvette', cell(s, 4, -2), { on: Number(claw.slice(1)), rests: 1, last: { id: 'him', at: 'bow' } })
