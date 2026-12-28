@@ -1000,6 +1000,8 @@ export type LineView = {
   /** What her tricks are multiplied by as the bar stands, and what that is made of beside the 1 it starts at. It may wait over an empty line. `was`: what it was made of before each card of the line (`line/landing.ts` `timesWas`). */
   readonly times: { readonly n: number; readonly parts: readonly TimesPart[]; readonly was: readonly (readonly TimesPart[])[] };
   readonly bar: BarRead;
+  /** The symbols on the cards of her hand, which a landing counts besides (Hand-Me-Downs); null where it counts none. */
+  readonly inHand: BarRead | null;
   /** The kinds that have their four as the bar is counted: landed, each is an Ultimate, the spins' a 720 (`line/landing.ts` `foursOf`). */
   readonly stars: readonly Kind[];
   readonly lead: Kind | null;

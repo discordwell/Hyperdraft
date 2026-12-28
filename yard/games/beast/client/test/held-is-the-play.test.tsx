@@ -25,14 +25,14 @@ const ends = (of: PlayPreview["ends"], held: PlayPreview["ends"]): Told => Objec
 
 /** What the page has of a card in the air, and the same things of the fight once it is played. */
 const inTheAir = (p: PlayPreview): Told => ({
-  bars: p.bars, push: p.push, short: p.door.short, pays: p.pays, block: p.block, health: p.hp, hype: p.hype, noise: p.noise, chalk: p.chalk,
+  bars: p.bars, push: p.push, short: p.door.short, pays: p.pays, block: p.block, health: p.hp, hype: p.hype, noise: p.noise, chalk: p.chalk, air: p.air,
   signs: p.signs, typed: p.typed, alone: p.alone, doorGives: p.doorGives, runs: p.runs, kept: p.kept, tramples: p.tramples, doors: p.doors, ...ends(p.ends, p.ends),
   ...Object.fromEntries(Object.entries(p.things).map(([uid, x]) => [`thing ${uid}`, [x.fright, x.push, x.panic, x.inCage]])),
 });
 function played(s: GameState, p: PlayPreview): Told {
   const t = turn(s), { cage } = t;
   return {
-    bars: cage.bars, push: cage.push, short: cage.door.short, pays: cage.pays, block: s.screen.screen === "encounter" ? s.screen.enc.player.block : 0, health: s.run.hp, hype: cageIn(s, pack).hype, noise: cage.noise, chalk: t.chalk,
+    bars: cage.bars, push: cage.push, short: cage.door.short, pays: cage.pays, block: s.screen.screen === "encounter" ? s.screen.enc.player.block : 0, health: s.run.hp, hype: cageIn(s, pack).hype, noise: cage.noise, chalk: t.chalk, air: cage.air,
     signs: t.signs, typed: t.typed, alone: t.alone, doorGives: t.doorGives, runs: t.runs, kept: t.kept, tramples: t.tramples, doors: t.doors, ...ends(t.ends, p.ends),
     // Of a stampede it shows where each stands once the cage has burst.
     ...Object.fromEntries(cage.things.map((x) => [`thing ${x.uid}`, t.tramples[String(x.uid)] === undefined ? [x.fright, x.push, x.panic, x.inCage] : (inTheAir(p) as never)[`thing ${x.uid}`]])),
@@ -93,6 +93,13 @@ describe("a card in the air", () => {
       expect([form, open, sign()]).toEqual([form, "open", end]);
     }
     if (card !== "duck") expect(dares(turnOf(f.game, f.s)!.previews[`play:${f.hand[1]}`]!.ends)).toEqual(dares(turnOf(f.game, playIn(f, 1).s)!.ends));
+  });
+
+  it("that puts out the last letter of a boss's name says under END TURN what he then loses, before it is played", () => {
+    const f = foeFight(["grey"], ["surprise"], { before: ({ enc }) => void Object.assign(enc.enemies[0]!, { hp: 15, maxHp: 15 }) }), t = turnOf(f.game, f.s)!;
+    const costs = (ends: PlayPreview["ends"]): unknown => ends?.map((e) => [e.payload, e.costs]), pv = t.previews[`play:${f.hand[0]}:e${f.things[0]}`]!;
+    expect([costs(t.ends), pv.air?.off, costs(pv.ends)]).toEqual([[["press", expect.any(Number)]], true, costs(turnOf(f.game, playIn(f, 0, 0).s)!.ends)]);
+    expect([t.ends[0]!.costs > 0, pv.ends![0]!.costs]).toEqual([true, 0]);
   });
 });
 
