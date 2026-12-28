@@ -824,8 +824,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const marks = !s.hold && meant.every(marksOnly);
       const seen = at > askedAt.current || (meant.length > 0 && meant.every((m) => among(lastAsks.current.was, m))); // one on its way before the question was seen is no answer to it
       const plain = meant.length === 1 && seen && s.board !== null && !!game.atOnce?.(meant[0], s.board, touch);
-      const got = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere, sole)?.kind : undefined, on = el(spot)?.dataset.asks;
-      const asks = got === 'ways' || (got === 'more' && on !== undefined) || (got === 'move' && on === 'next'); // nothing to show yet: which of them, or what target, is asked at once, also where the game asks it once the move is made ("next")
+      const given = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere, sole) : undefined, got = given?.kind, on = el(spot)?.dataset.asks;
+      const asks = got === 'ways' || (given?.kind === 'more' && (on !== undefined || (game.firstAtOnce && !unseen(given.hold)))) || (got === 'move' && on === 'next'); // nothing to show yet: which of them, or what target, is asked at once, also where the game asks it once the move is made ("next")
       if (marks || plain || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || seen) {
         setAim(spot);
@@ -872,7 +872,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       else if (told) setLooking(lookOf(told, true));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game, mount]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, nowhere, sole, unseen, el, game, mount]);
 
   // What was clicked early has its turn, one at a time.
   const { yours, answers } = table;

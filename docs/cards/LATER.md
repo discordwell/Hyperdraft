@@ -5,7 +5,7 @@ Take a line out when it is done or no longer true.
 
 ## What the tenth match of a game could bring
 Each who mended a game while new players played it (28 December 2026) was asked for the one large thing they would build for somebody's tenth match. None is begun.
-- **A look back at the turn that decided the match**, named by three of them, each by itself (Depths, Yu-Gi-Oh!, Finance). The last page draws both lives as a curve already: a touch on its
+- **A look back at the turn that decided the match**, named by four of them, each by itself (Depths, Yu-Gi-Oh!, Finance, Nine Fires). The new players could nearly all name the turn from which they knew the end, and not what else they could have done in it. The last page draws both lives as a curve already: a touch on its
   steepest drop opens that turn, shows what else could have been done and what the other side had held, and lets one play on from there. Every match is kept as its moves, so only the view is missing. It would serve all twelve games.
 - **The road** in the other games (`ROAD.md`): waits for the owner's word. Minecraft's would keep what one has built: base and damage go along from one opponent to the next.
 - **A level between Regular and Hard** (Pokémon): Regular took no Prize card in three matches and Hard won all three, so one goes from bored to beaten with nothing between.
@@ -29,7 +29,7 @@ Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7
 ## Seen on the page
 - All games: with a mouse the big button says only "Put back" while a card is held; under a finger it says what it would do (`fires` in `frontend/src/table/play.tsx`).
 - Minecraft: the red corners under a figure (it can be struck there) explain themselves only when one points at them. A mob they play is shown without its price.
-- Nine Fires: Stone Spirit, Star Charts, Powder Keg and Silver Lancer have the weakest paintings. On a phone "Once more" lies over the first line of a label of two lines.
+- Nine Fires: Stone Spirit, Star Charts, Powder Keg and Silver Lancer have the weakest paintings. While the other side plays a card a red frame stands round its half and looks like an attack.
 - Magic: on the desk a flyer over a full row stands a tenth smaller than the rest. On a phone on its side the door keeps its old order.
 - Minecraft: on a phone eight cards and more in the hand show a strip of about 30 px each.
 - All games: a phone on its side under 700 px of width gets the upright door.
@@ -40,6 +40,7 @@ Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7
 - Nine Fires: 1.2 to 1.9 s lie between the board being there and the page turning, and nothing in the page asks for that wait.
 - SCP: with the guard at the left, the right half of the lit cell is empty. On phones of 360 by 640 and less the thief stands half behind the ways to begin until one scrolls.
 - All games: "That did not work. Try it again." is put away at once when the match had moved on without the move, as after an update; only the strip then says that the game was updated.
+- Cats on a phone 360 px wide: with a match to go on with, Continue lies over the second line of the lower decks' names.
 - Clankers: that a repair mends a robot's outermost layer first stands only in the code; neither a card nor the wiki says it.
 
 ## In the code

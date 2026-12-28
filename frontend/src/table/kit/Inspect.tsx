@@ -186,7 +186,7 @@ export function Inspect() {
       .filter((t, i, all) => all.findIndex((o) => means(o) === means(t)) === i); // "exhaust" and "exhausted": said once
     const say = pinned ? ask : undefined;
     return {
-      name: said.includes('name') || !card.name ? undefined : card.name, line: alone || said.includes('line') ? undefined : about.line, text, made: about.made,
+      name: said.includes('name') || !card.name ? undefined : about.name ?? card.name, line: alone || said.includes('line') ? undefined : about.line, text, made: about.made,
       why: !alone && table.yours && !table.lookingBack ? refusalOf(table.moves, id, game.refusal) : null,
       means: about.glance && !pinned ? [] : [...(alone ? [] : listed), ...asked.filter((t) => !listed.includes(t))].map((term) => ({
         term, words: <Words text={means(term)} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
