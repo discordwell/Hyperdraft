@@ -812,13 +812,13 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
   const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, trick?.sign.tags === undefined ? costOf((trick?.sign.marks ?? []).filter(onSign)) : "tags");
-  // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
+  // What stands over the Gatehouse Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
   const priced = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;
   const costs = each.size === 0 ? priced : { ...priced, blows: blowsOn(priced, turn, each, on, her) };
   const moves = new Map(enc.enemies.map((e): [number, ThenOverHim] => {
     const uid = e.uid as number, his = DROP.foe(uid), w = on === null || on === his ? each.get(his) : undefined, to = w === undefined ? null : turnsTo(w, uid);
-    // What the place has on him goes on with the card whoever that is for: the Town Clock's hour.
+    // What the place has on him goes on with the card whoever that is for: the Gatehouse Clock's hour.
     const any = would ?? each.get(on ?? his), stands = any === undefined ? null : standsWith(any, uid);
     return [uid, { ...(to === null ? {} : { intent: to }), ...(stands === null ? {} : { traits: stands }) }];
   }).filter(([, then]) => Object.keys(then).length > 0));
@@ -842,7 +842,7 @@ export const landedOn = (turn: SkateObs["turn"], key: ActionKey | null): number 
 type ThenOverHim = Partial<Pick<EnemyView, "intent" | "traits">>;
 /**
  * What one of them does, as it stands over him: nothing any more for one whose turn no end leaves him, and with a card looked at as
- * that leaves it. Regression (2026-12-24, somebody new to the Town Clock): a card held up had LAND and RIDE ON at -10 and the
+ * that leaves it. Regression (2026-12-24, somebody new to the Gatehouse Clock): a card held up had LAND and RIDE ON at -10 and the
  * sign over the clock at -9.
  */
 export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">): Intent | null {

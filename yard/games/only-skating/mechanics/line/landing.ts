@@ -144,7 +144,7 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
  * What the multiplier was made of before each card of the line, as everything but the line stands now: from one to the next,
  * and from the last to the whole, is what a card brought to it. A trick's hour is its own; one that stayed from an earlier
  * landing has none, since the hand has dropped. Regression (somebody who foretold every line of Act 1, 2026-12-25): at the
- * Town Clock an Ollie in the hand said +1.59 and over the line +0.59, and the line seemed to have begun at the hour it had now.
+ * Gatehouse Clock an Ollie in the hand said +1.59 and over the line +0.59, and the line seemed to have begun at the hour it had now.
  */
 export function timesWas(es: EncSim, s: LineState): readonly (readonly TimesPart[])[] {
   const bars = barsOf(s);
