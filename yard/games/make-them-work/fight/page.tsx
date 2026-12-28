@@ -249,7 +249,7 @@ function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Wh
   const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
-    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won ? (phone ? 0.7 : 0.6) : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
+    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won ? 0.72 : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
       <span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15 }}>{words}</span>
     </span>
   );
@@ -340,7 +340,9 @@ const LOW: ReadonlySet<string> = new Set(["founder", "angel", "admissions", "twe
 /** Where words stand that somebody says: over their own body and under their face, so that nobody takes them for the next one's. On a phone two lines are all there is room for over somebody's week. */
 function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w: number }, page: number, /** How far down their figure: whoever sits has their face lower. */ down = 0.52) {
   const wide = Math.max(r.w * 0.98, l.phone ? 156 : 176);
-  return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * down, display: "grid", justifyItems: "center", textAlign: "center" } as const;
+  // At the edge of the page the words keep to their side of the box, so that they are not the neighbour's.
+  const over = r.x + r.w / 2 + wide / 2 > page - 4;
+  return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * down, display: "grid", justifyItems: over ? "end" : "center", textAlign: "center" } as const;
 }
 
 /** What he says, over his own head. When, and how long it stands, is his own page's (client/talk.tsx). */
@@ -375,12 +377,14 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
   );
 }
 
+/** After the last building of all nobody comes along any more. */
+const THE_LAST = (f: Fight): boolean => buildingOf(f).act === DEPTHS.length && buildingOf(f).rank === "boss";
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
 function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean }) {
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? `${mayCome(signedOf(t.end)).length} to pick${phone ? "" : " from"}` : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? (THE_LAST(f) ? "" : `${mayCome(signedOf(t.end)).length} to pick${phone ? "" : " from"}`) : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
