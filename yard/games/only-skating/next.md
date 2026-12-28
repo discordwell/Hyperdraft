@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 05:51 UTC.
+Last changed: 28 December 2026, 06:10 UTC.
 
 ## Where it stands
 
@@ -72,6 +72,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 
 ## What surprised us
 
+- The kit's own check on a phone, `packages/shell/gfx/input/explain.touch.spec.ts`, says of this game that WIKI on a held card's note is 34 px high and wants 44. That is meant: only a tap on the word itself opens the wiki (asked on
+  24 December; `client/sheet.ts` says so beside the rule). Leave it.
 - **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; about five hours, 16 cards at the end, 17 of 70 health). Each of their great turns had been paid for an act earlier. What did much of the
   work: Ledge Hog+ after a full bar, Say Your Prayers+ as the first trick, Run It Back with Cannonball, Razor Tail in a thin deck. They never touched the radio, HARD, or the arrow beside UNDO.
 - **Two more came to the last act on their first run.** The one on Hard with the wiki beside them won all fifteen fights they fought, both bosses among them, and stopped in Act 3 with 56 of 70 health; their greatest landing was 3,834. The one

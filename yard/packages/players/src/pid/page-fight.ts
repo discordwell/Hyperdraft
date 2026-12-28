@@ -6,7 +6,7 @@ import { only, some } from "../../../protocol/src/only.ts";
 import { big } from "../hold/say.ts";
 import type { Body as Someone, End as Side, Ev, Fight, Pid, Shown, Stuck, Weigh } from "./game.ts";
 import { goHome, namesOver, newCrate, wayOf } from "./happened.ts";
-import type { Bears, Becomes, Behind, Blocked, Body, Cost, EndNow, HandKey, It, Key, Lift, PidFight, Then, Tried, TurnEnds, Where } from "./page.ts";
+import type { Bears, Becomes, Behind, Blocked, Body, Corner, Cost, EndNow, HandKey, It, Key, Lift, PidFight, Then, Tried, TurnEnds, Turns, Where } from "./page.ts";
 import { endName, fullName, handNames, nameOf } from "./words.ts";
 
 const ENDS: readonly Side[] = [0, 1];
@@ -25,7 +25,7 @@ const whereIs = (w: Someone): Where => (w.inside !== undefined ? { inside: true 
 const goesTo = (w: Someone, then: Someone): Where | undefined => ((at) => (JSON.stringify(at) === JSON.stringify(whereIs(w)) ? undefined : at))(whereIs(then));
 
 function bodyOf(p: Pid, f: Fight, w: Someone): Body {
-  const { grip, thing, way } = p.foes.KINDS[w.id]!, is = { ...it(p, w), at: whereIs(w) };
+  const { thing, way } = p.foes.KINDS[w.id]!, grip = p.beam.gripOf(f, w), is = { ...it(p, w), at: whereIs(w) };
   if (thing === true) return { ...is, weight: w.weight, slides: { from: 1 } };
   const sign = p.means.meansOf(f, w.uid), inside = w.inside !== undefined;
   // Who lies on the middle seat has a sign and does nothing, and so has who sits in the piano, but for the turn in which he climbs out.
@@ -68,6 +68,22 @@ function liftOf(p: Pid, f: Fight, rides: number): Lift | undefined {
     : { is: "away", trips, says: `The lift is away. It is back when this turn ends, with others in it, who get on at once. ${trips === 1 ? "Once more, and it stays down" : `${trips} trips, and it stays down`}.` };
 }
 
+/** The corner's sign and the mark at each ladder (fight/board.tsx `Bits`, `ToMark`). */
+function cornerOf(p: Pid, f: Fight): Corner | undefined {
+  if (f.corner === undefined) return undefined;
+  const { mark } = p.foes.CORNER, bits = p.beam.bitsOf(f), round = f.corner.n;
+  return only<Corner>({
+    round, bits, mark, been: some(ENDS.filter((e) => f.corner!.been[e]).map(endName)),
+    says: `The stairs are too narrow to turn, and one end lies on the next flight. Each time both ends have been down at their marks, at rung ${mark} or lower, in one turn or in several, it comes round a bit, and then the other end lies higher. After ${bits - round} more it is round, and the fight is won. It is won too when all of them have gone home.`,
+  });
+}
+/** What the marks and the squares there show beforehand: `then`, each of the fights that come of it. */
+function turnsIn(p: Pid, f: Fight, ...then: readonly Fight[]): Turns | undefined {
+  if (f.corner === undefined) return undefined;
+  const { n, been } = f.corner, round = Math.max(...then.map((x) => x.corner!.n)), more = ENDS.filter((e) => !been[e] && then.some((x) => x.corner!.been[e])).map(endName);
+  return round > n ? { round, bits: p.beam.bitsOf(f) } : more.length > 0 ? { been: more } : undefined;
+}
+
 // ---------------------------------------------------------------------------
 // The turn's end
 
@@ -94,7 +110,7 @@ function endNowOf(p: Pid, f: Fight, { weigh, end, is }: Ending): EndNow {
     const want = x.want === w.want ? undefined : { now: w.want, then: x.want }, at = goesTo(w, x);
     return want === undefined && at === undefined ? [] : [only<Then>({ ...it(p, w), want, at })];
   });
-  return only<EndNow>({ ...is, who: some(who), comes: some(end.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => ({ ...it(p, x), at: whereIs(x) }))), ends: weigh === null ? undefined : both((e) => bearsOf(p, f, e, weigh, end)) });
+  return only<EndNow>({ ...is, who: some(who), comes: some(end.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => ({ ...it(p, x), at: whereIs(x) }))), corner: turnsIn(p, f, end), ends: weigh === null ? undefined : both((e) => bearsOf(p, f, e, weigh, end)) });
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +135,7 @@ function kindsIn(p: Pid, f: Fight, all: boolean): PidFight["kinds"] {
 export function fightPart(p: Pid, f: Fight, name: string, all: boolean): PidFight {
   const { TIRE, TOP } = p.beam, ending = endingOf(p, f), k = p.beam.slope(f), held = p.door.seatsHeld(f), tires = f.turn > 1 && (f.turn - 1) % TIRE === 0 ? "From this turn on" : f.turn % TIRE === 0 ? "From the next turn on" : null;
   return only<PidFight>({
-    place: "fight", name, turn: f.turn, lift: liftOf(p, f, ending.end.cage?.n ?? 0), foes: inOrder(f).map((w) => bodyOf(p, f, w)), behind: behindOf(p, f),
+    place: "fight", name, turn: f.turn, lift: liftOf(p, f, ending.end.cage?.n ?? 0), corner: cornerOf(p, f), foes: inOrder(f).map((w) => bodyOf(p, f, w)), behind: behindOf(p, f),
     onLid: some(f.lid.map((id) => p.words.words.name(id))), skateboard: f.skate === null ? undefined : { name: p.words.words.name("skate"), end: endName(f.skate) },
     marked: held.length === 0 ? undefined : { seats: held.map((n) => n + 1), ...(f.stay["seat"]! > 0 ? { says: "Every slide that begins there counts four times." } : {}) },
     blocked: some(blockedIn(p, f, p.outcomes.outcomesOf(f).blocked)),
@@ -160,13 +176,14 @@ export function triedOf(p: Pid, f: Fight, key: string, stuck: readonly Stuck[]):
   // A push at one who has somebody right before him sends that one.
   const does = p.door.readKey(key), aim = does !== null && "uid" in does ? f.who.find((w) => w.uid === does.aim) : undefined, sent = evs.find((ev) => ev?.t === "slide"), pull = key.startsWith("lift:");
   // Whoever goes down in the lift is home, whatever he still wants, and so is everybody once the lift is beaten.
-  const rode = evs.flatMap((ev) => (ev?.t === "lift" && ev.does === "goes" ? ev.uids : [])), last = evs.find((ev): ev is Extract<Ev, { t: "go" }> => ev?.t === "go" && ev.last === true && (f.cage !== undefined || f.lift !== null));
+  const rode = evs.flatMap((ev) => (ev?.t === "lift" && ev.does === "goes" ? ev.uids : [])), last = evs.find((ev): ev is Extract<Ev, { t: "go" }> => ev?.t === "go" && ev.last === true && (f.cage !== undefined || f.lift !== null || p.beam.isRound(now)));
+  const woken = new Map(evs.flatMap((ev) => (ev?.t === "wakes" ? Object.entries(ev.more) : [])));
   const becomes = (w: Someone): readonly Becomes[] => {
     const x = now.who.find((o) => o.uid === w.uid), off = fell.get(w.uid), thing = p.beam.isThing(w), left = x?.want ?? 0;
     if (x === undefined && (thing || rode.includes(w.uid) || last?.uids.includes(w.uid) === true)) return [];
     const to: Becomes["to"] = x === undefined ? { home: true } : x.inside !== undefined && w.inside === undefined ? { inside: true } : x.place === w.place && off === undefined ? undefined : x.place >= 0 ? { seat: x.place + 1 } : { off: endName(off ?? x.side) };
     const want = thing || left === w.want ? undefined : only<NonNullable<Becomes["want"]>>({ now: w.want, then: left, by: why.get(w.uid) });
-    return to !== undefined || want !== undefined ? [only<Becomes>({ ...it(p, w), want, to, jumps: undefined })] : hops.has(w.uid) ? [{ ...it(p, w), jumps: true }] : [];
+    return to !== undefined || want !== undefined || woken.has(w.uid) ? [only<Becomes>({ ...it(p, w), want, to, wakes: woken.get(w.uid), jumps: undefined })] : hops.has(w.uid) ? [{ ...it(p, w), jumps: true }] : [];
   };
   const lit = f.lift?.here === true && p.beam.lit(now) !== p.beam.lit(f) ? { lit: p.beam.lit(now), squares: p.beam.signOf(now) } : undefined, won = p.beam.over(now) === "won", then = won ? null : endingOf(p, now), squares = then?.end.cage?.lit;
   return only<Tried>({
@@ -177,7 +194,7 @@ export function triedOf(p: Pid, f: Fight, key: string, stuck: readonly Stuck[]):
     behind: some(now.waits.flatMap((x, i) => { const n = f.waits[i]?.want; return n === undefined || n === x.want ? [] : [{ name: fullName(p, x.id), want: { now: n, then: x.want } }]; })),
     stays: pull ? some(p.outcomes.stuckIn(f, now).map(({ uid, by }) => ({ ...its(uid), by: its(by.uid) }))) : undefined, free: pull && now.tips === f.tips ? true : undefined,
     blocked: pull || p.beam.over(now) !== null ? undefined : some(blockedIn(p, now, p.outcomes.outcomesOf(now).blocked.filter((x) => stuck.every((o) => o.uid !== x.uid || o.by.uid !== x.by.uid)))),
-    lift: rode.length > 0 ? { takes: rode.map(its) } : lit, breaks: p.beam.health(now) < p.beam.health(f) ? p.beam.health(f) - p.beam.health(now) : undefined, home: last === undefined ? undefined : goHome(f, last, name), wins: won ? true : undefined,
-    squares: squares !== undefined && squares > f.cage!.lit ? squares : undefined, ends: then?.is,
+    lift: rode.length > 0 ? { takes: rode.map(its) } : lit, breaks: p.beam.health(now) < p.beam.health(f) ? p.beam.health(f) - p.beam.health(now) : undefined, home: last === undefined ? undefined : goHome(p, now, last, name), wins: won ? true : undefined,
+    squares: squares !== undefined && squares > f.cage!.lit ? squares : undefined, corner: last !== undefined ? undefined : turnsIn(p, f, now, ...(then === null ? [] : [then.end])), ends: then?.is,
   });
 }

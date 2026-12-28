@@ -1,4 +1,4 @@
-# Mothlight: first runs on Hard (b39e9f1020, live since about 04:58 UTC on 28 December 2026) and on Regular (6d988b6c3), read by 05:10 UTC that day
+# Mothlight: first runs on Hard (b39e9f1020; live df6e659a27 on 28 December 2026 plays the same, and `?light=spend` tries a rule that is not in the game) and on Regular (6d988b6c3), read by 05:10 UTC that day
 
 - **On Hard a first run wins 3 of 40;** about 4 of 100 is the aim. Nobody ended in Act 1, 14 ended in Act 2 and 23 in Act 3.
 - **That the rest of a blow goes on into whoever comes next made Hard no easier for a first run.** Until b39e9f1020 nothing hurt who had just come. On the same starts 5 of 40 were won then, three of those only then, and one only now.
