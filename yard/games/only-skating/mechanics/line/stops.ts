@@ -90,15 +90,16 @@ export const withWay = (name: string, kase: string | undefined): string => {
 };
 
 /** The run's last fight, which has no map of its own: the road goes on to it, by the kinds of stop in `by`, from whoever ends the act before. */
-export function lastFight(g: Game): { readonly name: string; readonly by: readonly string[]; readonly from: number } {
-  const act = Math.max(...g.content.acts.map((a) => a.act)), { boss, road } = g.content.acts.find((a) => a.act === act)!;
-  return { name: g.content.cases[boss.fallback]!.name, by: road ?? [], from: act - 1 };
+export function lastFight(g: Game): { readonly by: readonly string[]; readonly from: number } {
+  const act = Math.max(...g.content.acts.map((a) => a.act)), { road } = g.content.acts.find((a) => a.act === act)!;
+  return { by: road ?? [], from: act - 1 };
 }
 /**
  * That whoever ends the act before the last is not the end of the run. Regression (somebody new, three runs on Hard,
- * 2026-12-25): each took Lord Alabaster for it, and spent on him all the coin or health there was.
+ * 2026-12-25): each took Lord Alabaster for it, and spent on him all the coin or health there was. Where that fight is nobody
+ * knows yet: Velvet shows it (the bible's `a4-open`).
  */
-export const thenLast = (g: Game): string => `The last fight comes after him, in ${lastFight(g).name.replace(/^The /, "the ")}.`;
+export const THEN_LAST = "The last fight comes after him.";
 /** How she comes to it, after the words that say where it is. `kinds`: the map's word for each kind of stop. */
 export const wayToLast = (g: Game, kinds: Readonly<Record<string, string>>): string => `You go to it with the cards, the parts and the health you have left; on the way there's only ${andList(lastFight(g).by.map((k) => `a ${kinds[k] ?? k}`))}.`;
 
@@ -119,7 +120,7 @@ const backSays = (share: number): string => `After this fight you get back ${sha
 export const bossSays = (g: Game, key: string, reads: StopReads, { over, left, beyond = [] }: { readonly over: boolean; readonly left: readonly LeftAt[]; readonly beyond?: readonly string[] }): readonly string[] => [
   spotSays(key, reads.hard)?.ahead ?? "",
   ...(over || (reads.back ?? 0) === 0 ? [] : [backSays(reads.back!)]),
-  ...(over || reads.act !== lastFight(g).from ? [] : [thenLast(g), ...beyond]),
+  ...(over || reads.act !== lastFight(g).from ? [] : [THEN_LAST, ...beyond]),
   ...left.map((x) => x.says),
 ];
 

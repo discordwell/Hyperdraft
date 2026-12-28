@@ -435,8 +435,8 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-/** What her last trick came to stands in the middle of the ramp, which is bare by then (last.tsx). */
-const over = `[data-region="decided"] { inset: 32% 0 auto; height: 26%; }`;
+/** What her last trick came to stands in the middle of the ramp, which is bare by then (last.tsx); of a won run over the heads, for Velvet stands there (table.tsx `freed`). */
+const over = `[data-region="decided"] { inset: 32% 0 auto; height: 26%; } [data-region="decided"][data-how="won"] { inset: 8% 0 auto; }`;
 
 /** Every size of it said in px is the player's (TEXT in Settings). */
 export const SHEET = sheetAsText([letters, STICKERS, leaves, comes, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, over, ending, picture, story, TURNS].join("\n"));

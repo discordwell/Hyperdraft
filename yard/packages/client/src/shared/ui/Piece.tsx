@@ -7,7 +7,7 @@ import { useTapPad } from "./TapPad.tsx";
 import type { CSSProperties } from "react";
 import type { FindDef, KitPieceView, LeadFindView, PieceKind } from "@yard/core";
 import { KIT_CAP } from "@yard/core";
-import { useSnap } from "../app/context.tsx";
+import { useSnap, useStore } from "../app/context.tsx";
 import { Art } from "./Art.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -60,11 +60,13 @@ function landedKinds(events: readonly unknown[]): ReadonlySet<PieceKind> {
 }
 
 /** A place in the kit with nothing in it. Regression (a stranger, 2026-12-28): the four dashed boxes that the last act brings said nothing to a finger. */
-function EmptySlot(props: { readonly size: number }) {
-  const tip = useTip({ title: "Your kit", line: `Room for a piece that helps you in this act's last case. Some leads pay one, and you can carry ${KIT_SLOTS}.`, page: "t:kit" }, { focusable: false });
+function EmptySlot(props: { readonly size: number; /** Kept for this one piece, which stands in it in outline. Regression (a newcomer, 2026-12-28): his kit was full, one piece had to stay behind, and a place in it stood empty. */ readonly kept?: FindDef | undefined; readonly act: number }) {
+  const { kept } = props;
+  const tip = useTip(kept !== undefined ? { title: kept.name, line: "This place in your kit is kept for them. One case in this act pays them.", page: "t:kit" } : { title: "Your kit", line: `Room for a piece that helps you in this act's last case. Some leads pay one, and you can carry ${KIT_SLOTS}.`, page: "t:kit" }, { focusable: false });
   const pad = useTapPad(true);
   return (
     <span {...tip} className="kit-slot" data-kit-slot="empty" role="img" aria-label="An empty place in your kit" style={{ width: props.size, height: props.size, ...pad.style }}>
+      {kept !== undefined && <Art assetKey={findLook(kept).picture} act={props.act} fit="contain" style={{ filter: "brightness(0) invert(1)", opacity: 0.3 }} />}
       {pad.node}
     </span>
   );
@@ -80,13 +82,15 @@ export function KitSlots(props: { readonly kit: readonly KitPieceView[]; readonl
   const landed = landedKinds(snap.lastEvents);
   const size = props.size ?? 24;
   const book = props.kit.find((p) => p.kind === "book") ?? null;
+  const { game } = useStore();
+  const books = Object.values(game.content.cases).map((c) => c.find).find((f) => f?.kind === "book");
   const others = props.kit.filter((p) => p.kind !== "book");
   const slots: (KitPieceView | null)[] = [book, ...others, ...Array.from({ length: Math.max(0, KIT_SLOTS - 1 - others.length) }, () => null)];
   return (
     <span data-region="kit" className="kit-slots" role="group" aria-label={props.kit.map((p) => p.name).join(", ")}>
       {slots.map((p, i) =>
         p === null ? (
-          <EmptySlot key={i} size={size} />
+          <EmptySlot key={i} size={size} act={props.act} kept={i === 0 ? books : undefined} />
         ) : (
           <span key={i} className="kit-slot" data-kit-slot="full" data-landed={landed.has(p.kind) ? "true" : undefined} style={{ width: size, height: size, ...({ "--land-i": i } as CSSProperties) }}>
             <PieceMark piece={p} size={size} act={props.act} data={{ "kit-piece": p.kind, "kit-from": String(p.from) }} />
