@@ -1589,8 +1589,8 @@ export type MapRules = {
    */
   readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[]; readonly apart?: true }>>;
   /**
-   * What a game's module asks at its event stops, by act, each by an id of the module's own. A new run is dealt their order
-   * (`Deal.places[act].asks`): those the player never met first, then those met longest ago. The module says which a run came to
+   * What a game's module asks at its event stops, by act, each by an id of the module's own. A new run is dealt those the player
+   * has met (`Deal.places[act].asks`), longest ago first, so the module can ask the others before them. It says which a run came to
    * (`RunState.asked`). "I just don't want to get it every time" (the owner, 2026-12-27). Absent: the module lays them as it likes.
    */
   readonly asks?: Readonly<Partial<Record<ActNo, readonly string[]>>>;
