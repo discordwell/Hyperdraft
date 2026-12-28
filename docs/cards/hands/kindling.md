@@ -8,53 +8,27 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D14 WRONG: the red tag "... tap again" on the shadow is covered by the paw and the heart
-where: match 2, turn 2, picture 108
-did: pressed the shadow Dreamthief once
-expected: to read whatever the page writes there
-saw: only "p again" between the paw "3" and the heart "6"; the tag lies behind both
-
-### W2 WRONG: the red button "+ Hold" under a card in the wiki's deck list is covered by the number of copies  (also W3)
-where: before match 1, wiki, deck Storm in a Jar, picture 017
-did: the pointer rested on Call the Pack after rolling the page
-expected: to read the whole button, as one can on Follow the Lantern (picture 020)
-saw: "+ Hol", the rest lies under "×2"
-**looked up:** h-scp mends it for all games
-**looked up:** W3: h-scp
-
-### P4 WRONG: the words of a card the other side plays run out of the bottom of the picture
-where: match 1, turn 1, pictures 010-2 and 010-4
-did: laid Doorstone in front; the other side took its turn
-expected: to read what Call the Pack and Sizzle do
-saw: "They look at the top 6 cards of their deck and take a creature;" and the rest is below the edge; for Sizzle "Each time it is fed: 1 damage to your creature in front. Spit (free..." and the rest is below the edge. The narrow cloth also covers their candles and the bell
-**looked up:** h-clankers mends it for all games
+### D22 WRONG: the record says "Threesister goes back to It"
+where: match 2, after the end, "What happened", turn 9, picture 183
+did: pressed "Look back" and read
+expected: "Threesister goes back to Twinbough"
+saw: "Threesister goes back to It"; one line further it is called Twinbough: "Twinbough heals 1"
+More to 22 (picture 185): turn 6 has it as well, "Grandroot goes back to It", then "Leaffall heals 1".
 
 
 ## CANNOT TELL
 
-### P12 CANNOT TELL: small candles have come to the first page  (also D12)
-where: after match 1, the first page, pictures 068, 069, 070
-did: came back from the won match; held and then pressed the small candle at the top right
-expected: some word on what it is
-saw: one small candle at the top right and one in the corner of my deck's picture that were not there before; holding and pressing do nothing. I take them for the match I won, but nothing says so
-**looked up:** h-clankers mends it for all games (what the mark of a win says to a finger, YourRecord.tsx)
-**looked up:** D12: the same (h-clankers)
+### W22 CANNOT TELL: "draws a card: Fenwarden" in the list reads as if Fenwarden were the card drawn
+where: match 2, enemy's part of turn 5, read afterwards in "What happened", picture 173
+did: read the list
+expected: a drawn card of theirs to stay unnamed, and Fenwarden never to be drawn, since the wiki says "You draw none of the larger ones"
+saw: "The Fen King's Court turns Mossling into Fenwarden / The Fen King's Court draws a card: Fenwarden". It probably means that Fenwarden is the reason, since her card says "When it becomes this: they draw a card."
 
-### P19 CANNOT TELL: Old Ruin stood in front of me with the wrong lights and no word on where it came from
-where: match 2, turn 5, picture 125 (written down only after the match)
-did: attacked and got the turn back
-expected: a creature that "grows with three fires and one more" to hold three fires
-saw: Old Ruin with three moons and one fire, grown from the bench within one turn of theirs. "Look back" after the match cleared it up (picture 144): "The Red Tent plays Sudden Spring on Jack of Knives: it becomes Old Ruin"
-
-added to 1 (match 2, pictures 081-3, 081-4, 139-4): the same on Hard: "The Red Tent brings Sip to the fr...", "The Red Tent brings down Quill...", "The Red Tent feeds Firecracker t..."
-
-added to 10 (match 2, the end, picture 140): the same small, crowded words: "Threesister put out five candles", "The last candle went out: Old Ruin fell"
-
-added to 11 (match 2, the end, picture 140): the same: paws 2, 6, 2 and hearts 3, 7, 3 stand over empty places
-
-added to 12 (match 2, the end, picture 140): a small and a larger candle burn at the very bottom edge of the end card, again without a word
-
-added to 12 (after match 2, the first page, picture 146): now a small and a larger candle stand at the top right, and a larger one on The Old Orchard, with which I won on Hard. So they do seem to mark matches won, small for Regular and larger for Hard; there is still no word for it
+### W23 CANNOT TELL: in turn 3 the other side laid Mossling in front and ended its turn without attacking
+where: match 2, enemy's part of turn 3, pictures 150-4 and 172
+did: watched and read the list
+expected: an attack for 3, since Mossling's paw showed 3 and was not grey; in turn 4 Greenwolf was laid and attacked in the same turn
+saw: "lays Mossling / ends the turn"
 
 
 ## UNFINISHED
@@ -101,13 +75,15 @@ saw: nothing grew; Lady Glasswater, the enemy's shadow, showed her numbers "7" a
 **looked up:** mended in 463eff7c66 (test): a shadow is pressed where it is dark, and a ready one lies over theirs
 **looked up:** W11: the same
 
-### ~~D6 CANNOT TELL: growing needs two presses on the shadow, and nothing tells after the first that it has not happened yet~~  (also W9)
+### ~~D6 CANNOT TELL: growing needs two presses on the shadow, and nothing tells after the first that it has not happened yet~~  (also W9, D14)
 where: match 1, turn 2, pictures 038 to 040 (also turn 1, picture 025)
 did: the pointer on Highsun already showed the word "Grow"; pressed it once, then went on to the attack
 expected: one press on a thing that says "Grow" makes it grow
 saw: still Helmbeak, about to attack for 3 instead of 7. The first press only turns the word "Grow" from white to red; I must press again.
 **looked up:** mended in 463eff7c66 (test): a mouse that sees "Grow" presses once; a finger is shown first, then does it
 **looked up:** W9: the same
+**looked up:** D14: the same: since 463eff7c66 a mouse that has seen what comes of it presses once, and "tap again" is gone
+**looked up:** D14: mended in 61871b4e8a: the word lay behind the paw and the heart; a mouse grows with one press on a full shadow, always, a finger with two, and "Grow" says it (test)
 
 ### ~~D7 WRONG: a creature card let go on the last empty ring of my bench is fed to Highsun instead of being laid~~  (also W12)
 where: match 1, turn 3, pictures 049-3 and 049-4
@@ -159,12 +135,77 @@ saw: "amthief" beside the card, its first glass half hidden; for Flitter (086) t
 More to 6 (match 2, turn 2, picture 108): there is a word after the first press after all: a small red tag that seems to end in "tap again" lies behind the heart and the paw of the shadow Dreamthief, most of it covered by them.
 **looked up:** mended in 900d224c71: while a card of the hand is read in the opening, its shadows stand beside it, cups and names in sight
 
+### ~~D14 WRONG: the red tag "... tap again" on the shadow is covered by the paw and the heart~~
+where: match 2, turn 2, picture 108
+did: pressed the shadow Dreamthief once
+expected: to read whatever the page writes there
+saw: only "p again" between the paw "3" and the heart "6"; the tag lies behind both
+**looked up:** the same: since 463eff7c66 a mouse that has seen what comes of it presses once, and "tap again" is gone
+**looked up:** mended in 61871b4e8a: the word lay behind the paw and the heart; a mouse grows with one press on a full shadow, always, a finger with two, and "Grow" says it (test)
+
+### ~~D15 WRONG: the glasses of the enemy's shadow Twinbough lie on the cards of the enemy's hand~~
+where: match 2, turn 4, picture 120
+did: looked at what Twiglet still needs
+expected: hand and glasses apart from one another
+saw: the sun glass at 1160,115 stands over the edge of the first of the three hanging cards
+More to 6 (match 2, turn 4, picture 124): here one single press on Nobody grew it at once, with Dreamthief in front; in turn 2 the same press on Dreamthief needed a second one. I cannot tell when it is one and when two.
+**looked up:** mended in 61871b4e8a: the glasses of their shadow hang below their hand
+
+### ~~D16 CANNOT TELL: my paw says 5 and the star on the enemy says 4~~  (also D19)
+where: match 2, turn 4, picture 126
+did: pulled Nobody (paw 5) onto Twiglet (heart 4)
+expected: a 5 in the star, as the paw says
+saw: a 4. Perhaps the star stops at what the heart has left; perhaps the enemy's Hide ("Attacks do 1 less damage") is counted again, when the paw already shows 5 instead of the 6 on Nobody's card. Nothing says which.
+**looked up:** mended in a366e93350: the star says the damage the paw says, also where the heart has less left (test)
+**looked up:** D19: the same: the star says what the paw says (a366e93350); their Twinbough's healing had been in it
+
+### ~~D17 CANNOT TELL: the paw says 6, the star says 8, and I cannot work out the heart that would be left~~
+where: match 2, turn 5, picture 131
+did: pulled Nobody (paw 6) onto Leaffall (heart 12, "Sap: It has 3 more health") and held it there
+expected: a 6, and then Twiglet with 9 less 6, so 3, because Nobody sends the enemy back one size
+saw: a star with 8 and the small number 4 at the heart; the page does not say it would be a Twiglet, nor where 8 and 4 come from
+**looked up:** mended in a366e93350: the star says 6 as the paw does, and the Twiglet it would be stands there before the pale Leaffall; the 4 at the heart is 3 and the 1 their Twinbough heals as their turn begins
+
+### ~~D18 CANNOT TELL: Capelet's hand sign opens three bars and lights up the whole bench, and pressing the creature I want does nothing~~
+where: match 2, turn 5, pictures 132 to 134
+did: pressed the hand sign over Capelet on the bench ("Once a turn: a creature on your bench comes to the front"), then pressed Snitch, who was glowing like the others
+expected: Snitch comes to the front
+saw: only a short red stroke on Snitch; the bars stay: "bring Capelet on the bench (2) forward", and two for growing with "It does not hold these lights". No bar for Snitch or Flitter, though "a creature on your bench" can be any. The bars also cover the half of Nobody.
+More to 4 (match 2, turn 5, picture 137): the same with Light Fingers. After I let it go on Leaffall a red tick stands over Leaffall and my own creatures glow; no words ask who gets the two lights, the line above still says "Your turn".
+What I now think of 17 (match 2, turn 5, picture 138): Capelet with paw 2 on Leaffall (12) shows a star with 1 and the small number 11. Twinbough on their bench "heals 1" at the start of their turn, so the star and the small number seem to have that healing in them already. For Nobody it would be 12 to 4 with the shrinking (3) and the damage (6) and the healing (1). No word on the page says so.
+**looked up:** mended in b94e01c59b: the strip came from its bringing itself forward; that is now a pull to the front (free, by its power, where it cost two lights), and the sign lights those it can bring. After the first pick of Light Fingers and Pour Over the lights wait as empty glasses at each of yours (test)
+
+### ~~D20 CANNOT TELL: The Wake let go on the creature who should get the ghost only says "Choose what it goes for, or put it back"~~  (also W19)
+where: match 2, turn 9, picture 177
+did: pulled The Wake onto Maskling, since "One of your creatures is fed a ghost of either side"
+expected: Maskling is taken and the page asks for the ghost
+saw: the words over Maskling, no creature and no ghost newly marked; I guess that the ghost has to be named first
+More to 17 and 19 (match 2, turns 6 to 9, pictures 150, 158, 169, 181): it held each time. The star was the damage, plus the health lost by the shrinking, less the 1 that Twinbough or 2 that the enemy heals later; e.g. 5 where the paw said 6. It was never the damage of my attack alone.
+More to 12 (after match 2, picture 182): under the end panel stand a small burning candle and a small one gone out, side by side; I take them for my match won and my match lost. No word there either.
+**looked up:** mended in a5a0db1685: The Wake (and Light Fingers) can be let go on your own creature first; then it asks for the ghost, and with one ghost there it is done at once (test)
+**looked up:** W19: the same
+
+### ~~D21 CANNOT TELL: the end names Grandroot, though Threesister put out as many candles and took the last one~~
+where: match 2, after the end, picture 182
+did: read the panel under "You lost"
+expected: the one who beat me: Threesister put out two in turn 9 and the last one in turn 10
+saw: "Grandroot put out three candles / The last candle went out: Nobody fell", with Grandroot's picture; Threesister is not named at all
+**looked up:** mended in b94e01c59b (Threesister and Grandroot had put out three each): the page now names whoever put out the last one
+
 ### ~~W1 WRONG: on the wiki's Hints page the cards lie over one another, so the words of the covered ones are cut off~~
 where: before match 1, wiki, Hints, picture 008
 did: pressed Hints on the left
 expected: to read the cards the hint is about, since their full text is printed on them
 saw: Twiglet, Lamplighter and Undertow are covered on their right side by the next card: "At the start of your turn: it g", "When you lay it: another of", "An enemy on the bench com"
 **looked up:** mended in c21b7884bc
+
+### ~~W2 WRONG: the red button "+ Hold" under a card in the wiki's deck list is covered by the number of copies~~  (also W3)
+where: before match 1, wiki, deck Storm in a Jar, picture 017
+did: the pointer rested on Call the Pack after rolling the page
+expected: to read the whole button, as one can on Follow the Lantern (picture 020)
+saw: "+ Hol", the rest lies under "×2"
+**looked up:** mended by h-scp for every game (0b54aec756)
+**looked up:** W3: h-scp
 
 ### ~~W4 CANNOT TELL: which light each card gives when it is fed~~
 where: before match 1, wiki, deck Storm in a Jar, pictures 015 to 017
@@ -204,6 +245,64 @@ did: fed Storm Glass to the Monsoon Wyrm, who already held five
 expected: to see all of its cups
 saw: three of them cut off by the cards at the height of 640
 **looked up:** mended: the lights of the one in front stand in one row, however many, clear of the hand
+**looked up:** landed in a25f79b1a8
+
+### ~~W14 CANNOT TELL: Pour Over left one light behind~~
+where: match 1, turn 6, pictures 105 to 109
+did: played Pour Over, the benched Monsoon Wyrm giving to the Furnace Wyrm
+expected: the Monsoon Wyrm left with none, since the card says "One of your creatures gives all its lights to another of your creatures."
+saw: ten cups under it before, one ember cup after; nothing in the words about either creature says why that one stays (perhaps it is the ember Sizzle showed in point 8)
+**looked up:** mended in a366e93350: a rule's bug, Pour Over gave nine at the most (test)
+
+### ~~W15 WRONG: Deep Breath's lines against playing it say what cannot be told from its own rule without counting~~
+where: match 1, turn 6, pictures 101 and 102
+did: pulled Deep Breath to the middle with six other cards in hand
+expected: cards, as in the turns before
+saw: the card went back with "Play Deep Breath: You hold 4 cards without it"; I held six without it, not 4
+**looked up:** mended in a366e93350: it says how many cards one holds without it
+
+### ~~W16 CANNOT TELL: the end page says who put out the candles, and the sum does not explain itself~~
+where: match 1, end, picture 116
+did: felled Gatepaw with the Furnace Wyrm for the last candle
+expected: the Furnace Wyrm named for at least one of the six candles
+saw: "Monsoon Wyrm put out six candles / The last candle went out: Gatepaw fell". My count: the creature that is now Monsoon Wyrm put out six (one of them as Stormchaser), the enemy lit one again in turn 2, and the Furnace Wyrm put out the last. Six may so be right, but beside six candles on the table it reads as if it had done it all.
+**looked up:** mended in b94e01c59b: the last page counts the candles that stayed out, so all together they are the six one sees (test)
+
+### ~~W17 CANNOT TELL: Quillkit fell asleep twice and still attacked as Gatepaw in the same turn~~
+where: match 1, enemy's part of turn 6, read afterwards in "What happened", picture 118
+did: read the list after the match
+expected: a creature that "falls asleep" not to attack that turn
+saw: "Attacks do 5 less damage to Quillkit / Quillkit falls asleep", twice, then "turns Quillkit into Gatepaw", then "attacks Monsoon Wyrm with Gatepaw for 4". Perhaps growing wakes it; neither the list nor the table said so.
+
+(added to 3) When I opened the wiki again after match 1, no "+ Hold" came under the card the pointer rested on (Show Stone, picture 127).
+
+(added to 4) After match 1 the wiki's deck page shows it: "Gives" and the light stand on each card (The Red Tent, pictures 125 to 127). On pictures 015 and 016, taken before match 1, those words are not there; the page has changed in between. Cleared up.
+
+(added to 5) After match 1 the deck's page has "What do the creatures of The Red Tent become?" with every larger form named (picture 125); before match 1 Storm in a Jar's page had no such question (picture 015). Cleared up.
+
+(added to 9) In match 2, turn 2, one press on the shadow of Chainhound grew Sip at once (picture 148), with a shadow that had just come alive, as Stormchaser's had. I still do not know why the first needed two.
+**looked up:** meant so: growing wakes (the sign of sleep and the wiki say so); in b94e01c59b the log says it too: "wakes Quillkit and turns it into Gatepaw"
+
+### ~~W18 CANNOT TELL: what it means when a side has no creature left on the table~~
+where: match 2, turn 2 to 3, pictures 149 and 150-3
+did: felled Eightlet, the last creature of the other side, with an empty bench behind her
+expected: something to tell me whether that ends the match or not; I half thought I had won
+saw: the match went on, the empty place in front was filled by Mossling from the hand in their next turn. I had seen nothing on the table that said so beforehand.
+**looked up:** meant so: only the candles end a match, and held over Eightlet the page showed one of theirs going out and three burning on; an empty front shows a guttering candle and says at a touch that an attack there puts one out; the wiki has "And if my bench is empty?"
+
+### ~~W20 CANNOT TELL: Alley Reaper's paw does not rise with what makes small creatures stronger~~
+where: match 2, turns 2 and 5, pictures 137 and 165
+did: had The Red Tent on the wall ("Small creatures' attacks do 1 more damage"), later two Ringmistresses on the bench ("Small creatures' attacks do 2 more damage")
+expected: 4, and later 7, on the Reaper, who is Small; beside him Cackle went from 2 to 3 and to 6
+saw: 3 both times, against a hurt enemy. I found no word on why he is left out.
+**looked up:** meant so: he does nothing to the one in front, and what makes attacks stronger counts for that blow only; the wiki said so (Alley Reaper, Ringmistress), the board did not. The next landing: his paw says "Ringmistress adds nothing to that"
+
+### ~~W21 CANNOT TELL: "Cackle put out three candles", when it was three Cackles with one each~~
+where: match 2, end, picture 168
+did: won; Munch, Mossling and Greenwolf had each been felled by a different Cackle (the first one fell in turn 1's answer)
+expected: one creature that did it, as "Cackle" with one picture reads
+saw: "Cackle put out three candles / The last candle went out: Alley Reaper fell"
+**looked up:** mended in the next landing: "Cackle × 3 put out three candles", and three of them stand there
 
 ### ~~P1 WRONG: the news line in the top bar is cut off~~
 where: match 1, turn 1, picture 004-1
@@ -219,6 +318,15 @@ expected: the same enlarged card with its words each time
 saw: for Downy, Emberchick and Doorstone a cloth with the name and words and no card (the card is gone from the hand while I hold it); for Gryphon Rider the card itself, large, with the cloth hanging below it without a headline
 **looked up:** h-clankers mends it for all games (words beside the card)
 **looked up:** mended by h-clankers for every game (86a7704ec5), looked at here: a held card of the hand and one on the table both come with their picture, the words beside it; what stands before a shadow (a candle) is told when the finger is on it
+
+### ~~P4 WRONG: the words of a card the other side plays run out of the bottom of the picture~~  (also P19)
+where: match 1, turn 1, pictures 010-2 and 010-4
+did: laid Doorstone in front; the other side took its turn
+expected: to read what Call the Pack and Sizzle do
+saw: "They look at the top 6 cards of their deck and take a creature;" and the rest is below the edge; for Sizzle "Each time it is fed: 1 damage to your creature in front. Spit (free..." and the rest is below the edge. The narrow cloth also covers their candles and the bell
+**looked up:** h-clankers mends it for all games
+**looked up:** mended by h-clankers for every game (86a7704ec5), looked at here on a phone held sideways: their card with its words beside it, whole
+**looked up:** P19: the same: their Sudden Spring stands there with its words, and the strip says "plays Sudden Spring on ...: it becomes ..." in two lines (P1); both were cut off
 
 ### ~~P5 CANNOT TELL: my hand grew by three cards at the start of my first turn~~
 where: match 1, turn 1, picture 010
@@ -283,6 +391,14 @@ expected: their bench to go out altogether or to stay altogether
 saw: the two Bookdrops and Cogbubble are gone, while paws 2, 2, 3 and hearts 4, 4, 7 with their little lights stand over empty places, and a red shadow of nobody stands at the edge
 **looked up:** mended in 6634081c3b: whoever has lost falls flat with hearts, paws, lights and shadows
 
+### ~~P12 CANNOT TELL: small candles have come to the first page~~  (also D12)
+where: after match 1, the first page, pictures 068, 069, 070
+did: came back from the won match; held and then pressed the small candle at the top right
+expected: some word on what it is
+saw: one small candle at the top right and one in the corner of my deck's picture that were not there before; holding and pressing do nothing. I take them for the match I won, but nothing says so
+**looked up:** mended by h-clankers for every game (86a7704ec5)
+**looked up:** D12: the same (h-clankers)
+
 ### ~~P13 UNFINISHED: the refusal of an attack comes in a plain black box with a line that is not about it~~
 where: match 2, turn 1, picture 080
 did: pulled Quillkit onto Sip to attack in my first turn
@@ -323,6 +439,7 @@ saw: Twinbough itself is picked up ("Put back" at the bell, my hand dimmed), it 
 
 added to 18 (picture 137): right under the cups (90,390) the press works and says "Grow", with 10 and 16. The strip between cups and creature that takes the press is thin
 **looked up:** mended: the shadow that looms behind one of the bench lay over his shadow on the wall and took the press (test)
+**looked up:** landed in da503f7e6e
 
 
 ## After each fight
@@ -339,9 +456,39 @@ added to 18 (picture 137): right under the cups (90,390) the press works and say
 - My best turn: turn 5. Ghost of Highsun fed to Helmbeak, Helmbeak to the front, grown into Highsun, 9 damage on a 9 heart, the last two candles. It needed the fallen Highsun's ghost, a Helmbeak that already had a fire, and Gryphon Rider sent in between.
 - Their best turn: turn 4. The Clockwright grew and came to the front, the ghost of their Stormchaser was fed to a Sizzle that grew at once into a new Stormchaser (1 damage to me by the feeding), then 7 damage on my Highsun with 4 hearts: three candles. It needed the Cogbubble with four lights they had built on the bench the turn before.
 
+# Match 2: Hard, Thieves by Moonlight (mine) against The Old Orchard: lost in turn 10
+
+- Asked of me: keep their trees from holding their biggest shape long enough to be brought down; share the lights among several of mine, since Nobody can be hit back at once; choose each turn between one who hits and one who holds.
+- As it began: six candles each. After turn 4 I led with six against four. Lowest: from their attack in turn 9 on, one candle of mine burning. At the end: none of mine, four of theirs; Threesister at 11 of 16 in front and Grandroot unhurt with 21 on their bench.
+- Knew how it would end: from turn 9. Threesister hits for 10, no creature of mine had more than 9 hearts left, one candle burned, and I had nothing in hand to make her sleep or to do 16. Nobody made her small, but Twinbough still held the lights and grew again at once. In turn 6 I still thought I was ahead.
+- Card I did not want by then: Firecracker. It lay in my hand from turn 6 to turn 9; 2 damage on a heart of 21 that heals 3 a turn. The Candle Eaters too: they came when there was no turn left for them.
+- Turns with nothing to decide: turn 10, in which I had no move. In turns 6 and 7 the attack was the same, Nobody on Grandroot; only who got the light was open.
+- My best turn: turn 4. Flitter fed to Dreamthief, grown into Nobody, Firecracker for 2 on Twiglet, then Nobody brought it down: their second candle. It needed the three lights on Dreamthief and Homesick the turn before, which had made Twinbough small again.
+- Their best turn: turn 9. Twinbough grew into Threesister on the bench, was fed a leaf, Changing of the Guard put her in front in place of the sleeping Grandroot, Mending healed Grandroot from 12 to 21, and Threesister brought down Maskling (9 hearts) with 10: two candles. It needed Twinbough with four lights on the bench and the two charms in hand. Turn 6 came close: Harvest moved three lights from the bench to Leaffall, which grew into Grandroot the turn after I had stolen two lights from it.
+
 ### W
 
+# Match 1: Hard, won in turn 6
 
+- Decks: mine Storm in a Jar, the other side The Old Orchard.
+- What it asked of me: to feed Sizzle the right two lights at once and grow him, to pull the creatures holding lights to the front with Undertow before they grew, to build a second vast creature on the bench while the first one fought, and in the last turn to find one more point of damage against ten less.
+- How I stood: at the start six candles, Sizzle in front, grown in turn 1. At my lowest six candles still, but the Monsoon Wyrm in front with 1 health of 11 (start of turn 6). At the end six candles, Furnace Wyrm in front with 12 health; the other side none.
+- From when I knew: from turn 4, when the Furnace Wyrm stood ready on the bench with 12 health and 12 damage and the other side had three candles and one creature with 4 health. In turn 6 the time was open once more, not the end.
+- The card I did not want by then: the third and fourth Sizzle and the second Bookdrop; the bench was full from turn 2. Lullaby I put under the deck as well; I never needed sleep.
+- Turns with nothing to decide: none wholly; in turn 5 the attack itself was plain, only what to feed and to trade was open.
+- My best turn: turn 6. Bellows, two Storm Glass and Windup fed to the Monsoon Wyrm (a card drawn each time), Slip Away for the Furnace Wyrm, Pour Over, two Tempers, Deep Breath, a second Bellows, one more feeding, which drew Firecracker: 2 damage, then Burn Everything for 6 through "10 less" against Gatepaw's last 5. It needed the Furnace Wyrm grown beforehand, a hand of eight, and a Monsoon Wyrm who draws when fed.
+- Its best turn: its part before my turn 6. A ghost fed to Quillkit, Hold Fast twice (10 less damage), grown into Gatepaw, three cards drawn, Stairway Tree, 4 damage to the Monsoon Wyrm. It needed Quillkit alive for one turn, two Hold Fast in hand and a ghost to feed. Its Relight in turn 2 gave it one candle back.
+
+# Match 2: Regular, won in turn 5
+
+- Decks: mine The Red Tent, the other side The Fen King's Court.
+- What it asked of me: to find in each turn the damage that fells the one in front exactly (6 on 5, 2 and Homesick on 7, 4 on 4, 5 on 5, 6 on 5, 4 on 4), to have the next creature ready on the bench when one fell, and once to give Chainhound lights only so that it could step back.
+- How I stood: at the start six candles, Cackle in front with 3 health. At my lowest three candles, at the start of turn 5, with Rustguard (8 health) in front of me, Fenwarden (9) behind him, and The Fen King and Mirewyrm both marked "next turn". At the end three candles, Chainhound unhurt with 8; the other side none. One of my three lost candles I put out myself with Bad Bargain.
+- From when I knew: from the start of my turn 5, when their Alley Reaper with 4 health lay on the bench, I held Follow the Lantern, and Chainhound did 4. After turn 2 (six candles to three) I thought I was ahead, but did not know it.
+- The card I did not want by then: the second Alley Reaper. The first lay on the bench from turn 1 to the end and never attacked; he does nothing to an unhurt enemy, and mine fell from full health in one blow.
+- Turns with nothing to decide: none wholly. In turn 1 the attack was plain at once (The Red Tent and Temper lay in the hand).
+- My best turn: turn 2, two candles in one turn. Two Cackles laid, Bad Bargain on one of them: 2 damage to Webmother (7 to 5) and three cards drawn, among them Homesick and Show Stone. Homesick made Webmother small again, and with 4 damage on her she fell. Show Stone made Sip into Chainhound, 4 damage, and Eightlet fell too; their side of the table was empty. It needed Cackle's 2 damage twice (one had fallen in their turn), Bad Bargain in the hand, and the luck of the three cards.
+- Its best turn: turn 2. Rot Stone fed to Eightlet, grown into Webmother, Second Helping for two more lights, my Cackle felled, and The Carrion Priest marked for the next turn. It needed Rot Stone and Second Helping in the hand and Eightlet alive in front.
 
 ### P
 

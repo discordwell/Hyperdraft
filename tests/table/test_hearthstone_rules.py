@@ -8,7 +8,7 @@ from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HAND_MAX
                                          new_game)
 from src.cards.hearth.decks import CLASSES, deck
 from src.table.games.hearthstone import GAME
-from tests.table.nine_fires import hold, lay, refused, stand, table
+from tests.table.nine_fires import hold, lay, legal, make, refused, stand, table
 
 END = Move("end")
 
@@ -290,3 +290,28 @@ def test_the_start_as_the_wiki_tells_it():
         mana.append(g.sides[g.active].mana)
         g.do(END)
     assert mana == [FIRE, FIRE + LATE_FIRE, FIRE, FIRE]
+
+
+def test_who_melts_a_stone_has_melted_it_whosever_it_was():
+    """Forge Maiden says "Whenever you melt a stone", and gave no second burn for one of theirs (player, 28 December 2026): it had counted for whom the stone was."""
+    game, me, foe = table("Warrior", "Rogue")
+    g, mine, theirs = game.core, game.core.sides[me], game.core.sides[foe]
+    stand(game, me, "forge_maiden", "forge_master")
+    breaker, first, second = hold(game, me, "stone_breaker", "red_mask", "hearth_keeper")
+    [stone] = lay(game, foe, "roof_runner")
+    mine.mana = 9
+    g.do(Move("burn", first))
+    assert not any(a.kind == "burn" for a in legal(game).values())
+    make(game, next(a.id for a in legal(game).values() if a.source == str(breaker) and str(stone) in a.targets))
+    assert any(a.kind == "burn" and a.source == str(second) for a in legal(game).values()), "one more burn"
+    assert (mine.melted, theirs.melted) == (1, 0), "Ember Blade counts it for me, and not for them"
+    assert stone in {c.id for c in mine.hand}, "Master of the Forge: cards you melt go to your hand"
+
+    game, me, foe = table("Warrior", "Rogue")
+    mine, theirs = game.core.sides[me], game.core.sides[foe]
+    [stone], [breaker] = lay(game, me, "old_river"), hold(game, foe, "stone_breaker")
+    stand(game, me, "forge_master")
+    game.core.do(END)
+    theirs.mana = 9
+    make(game, next(a.id for a in legal(game).values() if a.source == str(breaker) and str(stone) in a.targets))
+    assert (mine.melted, theirs.melted) == (0, 1) and stone in {c.id for c in mine.grave}, "they melted it"

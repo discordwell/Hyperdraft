@@ -180,7 +180,7 @@
 .cats-marks { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 .cats-mark { position: relative; display: inline-block; flex: none; pointer-events: none; }
 .cats-mark + .cats-mark { margin-left: .05em; }
-.cats-marks[data-idle] { opacity: .58; filter: saturate(.4); } /* it will not come true in this trick */
+.cats-marks[data-idle] { opacity: .86; filter: saturate(.12) brightness(.86); } /* it will not come true in this trick */
 .cats-marks[data-true] > .cats-mark { animation: cats-lit .5s cubic-bezier(.3, 1.7, .5, 1) backwards; filter: drop-shadow(0 0 2px #fff6d0) drop-shadow(0 0 7px #ffd45c); }
 .cats-marks[data-true] > .cats-mark:nth-child(2) { animation-delay: .12s; }
 .cats-marks[data-true] > .cats-mark:nth-child(3) { animation-delay: .24s; }
@@ -208,7 +208,7 @@
 .cats-patch-of { position: absolute; width: 0; height: 0; display: grid; place-items: center; place-content: center; animation: t-in .14s; transition: left .24s, top .24s; }
 .cats-patch-of[data-ghost] { opacity: .58; }
 .cats:not([data-asking]) .cats-patch-of:not([data-crowd]) .cats-patch { pointer-events: auto; }
-.cats-patch[data-idle] { opacity: .5; }
+.cats-patch[data-idle] { opacity: .82; filter: saturate(.2) brightness(.86); } /* grey, and not see-through: the pattern of the blanket ran into it (a player, 2026-12-28) */
 .cats:not([data-asking]) .cats-thing[data-where=house] .cats-patch { pointer-events: auto; } /* a cat that lies has it at its chest, half outside of its box: it is that cat's, and not the floor's */
 .cats-token { position: relative; flex: none; display: grid; place-items: center; filter: drop-shadow(0 4px 4px rgb(40 50 20 / .35)); animation: t-pop .2s; }
 .cats-rivals { position: absolute; translate: 0 -100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; animation: t-in .16s; }

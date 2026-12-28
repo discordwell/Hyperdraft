@@ -41,7 +41,7 @@ SWEEP_S = 3600
 SHORT_S = 60  # while the disk is short of room
 FREE_LEAST = 2 << 30  # bytes the disk keeps free of positions: what else is on it matters more
 HELD_MOST = 3 << 30  # bytes the positions may take
-DRAFTS_MANY = 1 << 30  # bytes of drafts the log is told of: none of them ever goes
+RUNS_MANY = 1 << 30  # bytes of drafts and roads the log is told of: none of them ever goes
 SLACK = 1.25  # when positions have to go, so much more room is made than is needed
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
@@ -275,7 +275,7 @@ def _changed(was: Any, changes: Any) -> Any:
 # ── what goes ────────────────────────────────────────────────────────────────
 def sweep(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
     """Drop the position and the steps of matches that are over or left alone, and of more where there is no room for them.
-    The setup and the moves of every match stay for good, and so does every draft."""
+    The setup and the moves of every match stay for good, and so does every draft and every road."""
     global _held
     now, folder, dropped, held = now or time.time(), folder or FOLDER, 0, 0
     kept: list[tuple[int, int, Path]] = []  # when it was saved, what it takes, its steps
@@ -289,8 +289,8 @@ def sweep(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
         if _looked_at(steps, _drop, saved):
             held, dropped = held - size, dropped + 1
     _held = held
-    if (drafts := sum(_looked_at(path, _bytes) or 0 for path in folder.glob("runs/*.json"))) > DRAFTS_MANY:
-        log.warning("the drafts take %d MB", drafts >> 20)
+    if (runs := sum(_looked_at(path, _bytes) or 0 for kind in ("runs", "roads") for path in folder.glob(f"{kind}/*.json"))) > RUNS_MANY:
+        log.warning("the drafts and roads take %d MB", runs >> 20)
     return dropped
 
 

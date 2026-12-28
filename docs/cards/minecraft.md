@@ -63,6 +63,7 @@ The other seven decks of the old game are in the code and are not dealt.
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** it is decided early and goes on long, over after turn 8 of 13 at the median, and once it is over half the turns have nothing left to decide. The decks are even (46 to 54 of 100); Vorinclex, Voice of Hunger is played in 17 ±8 of 100 times it comes to a hand.
 - **The bot's weights cannot be made again from the repository** (`W`, `KEY`, `SPECIAL`, `MAT` in `src/ai/minecraft/bot.py`). They were fitted to who won in quick matches, then some were changed by hand; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/minecraft/`. Two things made the fit work: ten cards drawn at random in each match got another worth, or a card the bot never plays never gets one; and the weights were judged by matches, not by how well they foretold.
 - **A Creeper is worth -6 to the bot, and that is meant.** It goes up with its first strike. When it was worth more alive, a ready one inside a base struck 116 times of 214; now 99 of 113.
 - **A Lost Soul is worth 0.7 in the hand beside its price** (`HELD`). At 0 the bot throws it into lit lanes without a torch, at 1.5 it sits on it.

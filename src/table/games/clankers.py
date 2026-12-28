@@ -326,11 +326,12 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
 
     def loses(x: Optional[str]) -> dict[str, Any]:
         if x is None:
-            return {"breaks": False, "loses": [], "left": None}
+            return {"breaks": False, "loses": [], "left": None, "parts": {}}
         r, still = C.find(s, x)[1], after.get(x)
-        left = {p.id for p in still.parts} if still else set()
+        left, had = {p.id for p in still.parts} if still else set(), {p.id: p.body for p in r.parts}
         return {"breaks": still is None, "loses": [p.id for p in reversed(r.parts) if p.id not in left],
-                "left": C.body(still) if still else 0}
+                "left": C.body(still) if still else 0,
+                "parts": {p.id: p.body for p in still.parts if p.body != had.get(p.id)} if still else {}}
 
     lanes = []
     for x in s.sent:
@@ -339,7 +340,8 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
         lanes.append({"attacker": x, "blocker": b, "through": through.get(x, 0),
                       "attacker_hits_for": hits.get(x), "blocker_hits_for": hits.get(b),
                       "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"], "attacker_body_after": mine["left"],
-                      "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"]})
+                      "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"],
+                      "parts_after": mine["parts"] | theirs["parts"]})
     left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},

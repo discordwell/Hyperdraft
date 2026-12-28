@@ -36,6 +36,13 @@ def test_every_move_offered_can_be_made_and_every_card_gets_played():
     assert in_decks | {f.id for c in in_decks for f in BOOK.grows.get(c, ())} <= met
 
 
+def test_who_brings_one_forward_goes_itself_as_when_it_steps():
+    """Capelet, touched, opened a list with "bring Capelet forward" over the ones it could bring, and the pull to the front cost two lights (2026-12-28)."""
+    st = scene("nobody", "acornguard", bench=["capelet", "flitter"], lights=("rain", "moon", "moon", "sun"))
+    by = {a.id: a for a in offered(KindlingGame(st)) if a.kind == "power"}
+    assert {(a.source, a.placement, *a.targets) for a in by.values()} == {("y00", "front"), ("y00", None, "y01")}
+
+
 def test_a_seat_is_shown_nothing_hidden():
     """A card taken unseen was told by its id, which said which it was (22nd). And dealing the hidden again leaves the same moves."""
     game, rng, unseen, moved = new_game(("storm", "thieves"), 4), random.Random(1), {}, 0

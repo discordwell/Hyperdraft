@@ -8,6 +8,7 @@ import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Gues
 import { codeOf, endLesson, lessonAt } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
 import { TableError } from '../../../api';
+import { LEVEL_WORDS } from '../../../types';
 import { draft, handed, keep, unkeep, type Run } from './api';
 import { Build } from './Build';
 import { Over } from './Over';
@@ -110,6 +111,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
         <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (quiet ? quietWords(guest!.name!, !!code) : null)}</span>
         {code && <button type="button" className="t-button t-main" onClick={() => setCalling(true)}>Call it back</button>}
         {wrong && !run && <button type="button" className="t-button" onClick={look}>Try again</button>}
+        {run && <span className="t-strip-decks">{LEVEL_WORDS[run.level]}</span>}
         <button type="button" className="t-button dr-wiki" onClick={onIntro}>How it plays</button>
         <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>
       </header>
