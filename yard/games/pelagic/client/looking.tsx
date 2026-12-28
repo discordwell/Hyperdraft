@@ -74,7 +74,7 @@ const find = (sel: string): Element | null => (typeof document === "undefined" ?
 
 /** How large its cards stand and where, `card` a card's size in her hand. */
 export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number): readonly Rect[] {
-  const h = Math.min(u.phone ? 196 : card.h, stage.h - saidTall(u.phone) - 10);
+  const h = Math.min(u.phone ? 206 : card.h, stage.h - saidTall(u.phone) - 10);
   return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h }, n, u.phone ? 6 : 12);
 }
 
@@ -129,6 +129,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
 
 const CSS = `
 [data-words="prompt"] small{margin-left:.7em;font-family:var(--font-body);font-size:.8em;letter-spacing:0;text-transform:none}
+[data-form="phone"]:has([data-region="look"] [data-words="prompt"]) [data-region="own-rule"][data-words] > .display{opacity:0!important}
 @keyframes pg-look-stands{50%{translate:0 -3px}}
 [data-looked]{transition:translate .12s ease-out,scale .12s ease-out;transform-origin:50% 100%}
 [data-looked]:is(${HOVER},:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}
@@ -138,6 +139,8 @@ const CSS = `
 `;
 /** A card is at least this wide under the pointer, however narrow a full water has it stand. */
 const READ_W = 150;
+/** Narrower than this on a phone a long rule needs smaller letters: the last line of Octopus Garden was cut by the card's foot (a player, 2026-12-28). */
+const SLIM = 120;
 /** How long a card taken waits for the hand to show its place. */
 const LOST_MS = 400;
 const LAID: CSSProperties = { position: "absolute", inset: 0, display: "block" };
@@ -212,7 +215,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
         <span style={{ ...LAID, ...(pace > 0 && turned && to === null ? { animation: `pg-look-stands ${3.4 + nth * 0.5}s ease-in-out infinite` } : {}) }}>
           <span ref={sides} style={{ ...LAID, transformStyle: "preserve-3d" }}>
             {/* A finger's hold reads the card; its words open on their own only for a mouse. */}
-            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={HAND_WORDS} wordsFirst /></span>
+            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={phone && at.w < SLIM ? 12 : HAND_WORDS} wordsFirst /></span>
             {(!turned || to === "draw") && <span data-side="back" style={{ transform: "rotateY(180deg)" }}><Card face={face} w={at.w} h={at.h} faceDown tips={false} /></span>}
           </span>
         </span>
