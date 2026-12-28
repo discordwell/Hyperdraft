@@ -106,6 +106,8 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    The door at the end of its bar had taken a line of its own. It has its room now, and the box stays at two (44121abc0a).
 110. ~~The last fight: "-25 HEALTH" under HOLD DOOR, and its words said "You lose 26 health" (D22).~~
    Catch and Release heals 1 as the door shuts. The words say both, and then "That is 25 health in all" (d3f2e8f32a).
+112. ~~SCP-3092: "WALKS IN 11" and footprints to the open cage, and the door of that turn shut without it (H23).~~
+   It goes in once its hit has hurt him, after the door. Its sign says "IN AFTER THE DOOR" now, and its note which door it pushes at (8f20368799).
 
 ## Can't tell
 
@@ -179,8 +181,8 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    Open. The 57 were 30 bars and the 27 Block that Brace Yourself+ lets hold the door for this turn. What I would do: draw the Block in the cage's number apart from the bars, which stay.
 77. The shop: Duck+ may not be taken out, for "every deck needs a way to calm", and Hold Still+ calms too (D15).
    Open, and meant so: every deck keeps its last Duck. What I would do: ask whoever chose the sentence for one that says so.
-78. Act 2, stop 10: "Frighten a thing 18" became 11 while only the pointer moved (H19).
-   Open, and meant so: while a thing is pointed at, a card says what it does to that one. What I would do: mark the number as that thing's while it does.
+78. ~~"Frighten a thing 18" became 11 while only the pointer moved, and "Frighten a thing 26" was right for only one of the two that were loose (H19, H22).~~
+   While a thing is pointed at, a card says what it does to that one. It says "Frighten this thing 26" then (f655fb90bb).
 79. ~~Put Up Bars+ said "14 now" where one reckoned 13: 6, 3 for each of two, and 1 for Duct Tape (D17).~~
    Duct Tape adds its 1 to the 6 and to the other 6. It says "each time a card puts up bars" now (555e95c2b7).
 80. The last fight, turn 1: nobody is there to fight, and nothing says that the turn is there to get ready (P47).
