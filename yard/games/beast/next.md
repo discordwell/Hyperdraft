@@ -59,6 +59,8 @@ From `yard/`, with Node 25.8.1 and after `pnpm install`:
 
 The players by program lay the hand as it came. A person puts it in an order of their own, so Butler's Hand Bell is worth more to a person.
 
+The simplest of them can end its turns for ever with Oven Mitts: 15 Block for five cards left in his hand holds off one last thing (seed 836 on Hard, The Moths). A person plays a card, and nothing pays for waiting there.
+
 ## What surprised us
 
 - **Loud is a gain before it is a price.** While nobody is in the cage a noise only frightens. Whoever plays the loud cards first pays nothing for them, and a deck of noise wants every Loud +2 that
