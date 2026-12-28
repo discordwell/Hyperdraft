@@ -504,7 +504,8 @@ function opening(es: EncSim, s: Fight, next: Rise, apart = false): string {
     const turns = traitOf(at, e, "dial");
     if (turns !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card fells this, ${named} opens with ${move}. If it falls as your turn ends: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
+      // The cards of the turns before do not count: a player had counted them too (a new player, 2026-12-28).
+      return `If your next card fells this, ${named} opens with ${move}. If it falls as your turn ends: ${moveText(late, last, last.intent!.action)}. Each card you play in the turn it comes turns it to its next move.`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;
