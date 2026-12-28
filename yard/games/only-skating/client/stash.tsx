@@ -12,9 +12,11 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { numberWord } from "../mechanics/line/say.ts";
+import type { Held } from "../mechanics/line/parts.ts";
 import type { CloseUp } from "./closer.tsx";
 import { WithCloser } from "./closer.tsx";
-import { PageCard } from "./pick.tsx";
+import { CardFit } from "./fit.tsx";
+import { OverEdge, PageCard } from "./pick.tsx";
 import type { Placed, Room } from "./placed.tsx";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import type { Shape } from "./shape.tsx";
@@ -46,7 +48,7 @@ const TAKE = { word: "Take it" } as const;
 const UNDER = { word: 110, wordLeast: 46, edge: 12 } as const;
 
 /** The Stash as it lies open: the place, the things in the hole, and the one way on (`way`), which stands on the kerb. */
-export function StashPlace(props: { readonly things: readonly ThingView[]; readonly legal: readonly Legal<Shape>[]; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly behind?: ReactNode; readonly way: ReactNode }) {
+export function StashPlace(props: { readonly things: readonly ThingView[]; readonly held: Held; readonly legal: readonly Legal<Shape>[]; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly behind?: ReactNode; readonly way: ReactNode }) {
   const { things } = props;
   const room = { w: props.room.w, h: props.room.h - props.foot };
   const word = (k: number): number => Math.max(UNDER.wordLeast, Math.round(UNDER.word * k));
@@ -58,7 +60,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
   const fits = (px: number): number => Math.round(Math.min(px * at.k, slot, at.ledge - EDGE_TOP));
   const find = (key: string): CloseUp | null => {
     const i = things.findIndex((_, n) => keyOf(n) === key), t = things[i];
-    if (t?.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + i)] }, take: TAKE };
+    if (t?.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + i)], over: <CardFit face={t.card} held={props.held} /> }, take: TAKE };
     if (t?.gives !== "gold") return null;
     return { key, show: { picture: <ThingPicture art={SEEN.gold.art} px={fits(280)} />, name: `+${t.n}`, text: COIN.tip(t.n).line }, take: TAKE };
   };
@@ -81,8 +83,9 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
                 const tall = Math.round(Math.min(CARD_TALL * at.k, slot * 0.9 * 1.4, at.ledge - EDGE_TOP));
                 return (
                   <PlacedThing key={i} {...place} tall={tall} label={cardLabel(t.card)} tip={null} does={does}>
-                    <span style={{ transform: "rotate(-4deg)", transformOrigin: "50% 100%" }}>
+                    <span style={{ position: "relative", transform: "rotate(-4deg)", transformOrigin: "50% 100%" }}>
                       <PageCard face={faceOf(t.card, 1000 + i)} size={{ w: Math.round(tall / 1.4), h: tall }} zone={ZONE.reward} />
+                      <OverEdge h={tall} cost={t.card.cost}><CardFit face={t.card} held={props.held} /></OverEdge>
                     </span>
                   </PlacedThing>
                 );

@@ -401,6 +401,8 @@ function byEnding(r: Reader, def: CaseDef): string[] {
 }
 
 const relicDraw = (pool: string, times: number): Draw => ({ pool, ...(times === 1 ? {} : { times }) });
+/** The pool of a kind of stop that draws its relics from its own (core `StopDoes` prize `relicsOf`). */
+const relicsAt = (stop: string): string => `relics:${stop}`;
 
 /** The pool of the relics a fight's own choice always has (content `RelicPlace` case). */
 const ofCase = (id: CaseId): string => `own:${id}`;
@@ -773,7 +775,7 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
         ...(does.oneOf === undefined ? [] : [`Shows ${does.oneOf.shows} of these, and you take one: ${orList(does.oneOf.of.map((t) => thingSaid(t, w)))}.`]),
       ];
       const offers: Offer[] = [
-        ...((does.relics ?? 0) > 0 ? [{ how: "choose" as const, draws: relicDraws(r, POOL.prize, 1, POOL.found, does.relics!) }] : []),
+        ...((does.relics ?? 0) > 0 ? [{ how: "choose" as const, draws: does.relicsOf === undefined ? relicDraws(r, POOL.prize, 1, POOL.found, does.relics!) : [relicDraw(relicsAt(g.id), does.relics!)] }] : []),
         ...(does.card === undefined ? [] : [pageDraws(r, does.card)].map((draws) => ({ how: "choose" as const, draws, ...comes(game, draws) }))),
         ...(does.cards === undefined ? [] : [{ how: "choose" as const, draws: [{ pool: `at:${g.id}`, times: does.cards.length }] }]),
       ];
@@ -975,7 +977,11 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const apart = apartOf(own);
   for (const kind of apart.keys()) if (map?.kinds[kind] === undefined || map.kinds[kind].hidden === true) throw new Error(`${game.content.name}'s wiki/plan.ts keeps ${kind} apart (OwnPlan.stops), and its map shows no stop of that kind`);
   const groups = map === undefined ? boardGroups(game) : stopGroups(map, apart);
-  for (const g of eachKind(groups)) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
+  for (const g of eachKind(groups)) {
+    if (g.def.does.does !== "prize") continue;
+    if (g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
+    if (g.def.does.relicsOf !== undefined) pools[relicsAt(g.id)] = { leaves: "owned", holds: g.def.does.relicsOf.map((id) => ({ id: relicId(id) })) };
+  }
   const laid = map === undefined ? layBoards(game) : layActs(game, layings(game), apart);
   const cases: Fights = new Map([...eachKind(groups).map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
   const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => ({ ...(g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid)), ...(mayPay(g) ? { mayPay: true as const } : {}) })), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => signed(withOwn(s, own), own, (id) => groups.some((g) => g.id === id && g.def.hidden === true)));

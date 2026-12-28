@@ -24,7 +24,7 @@ import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { comesFromHome, costOf, dearest, dearestNow, draw, handOf, homeOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
-import { DRY, SHUT, gain, lay, unlay } from "./ground.ts";
+import { DRY, SHUT, foodToMana, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
@@ -235,10 +235,10 @@ const answers = (c: Ctx, f: Follower, foe: EnemyState, together = 1): number => 
 export const VERBS: Readonly<Record<string, Verb>> = {
   max: v("a b", 2, (_, a, b) => Math.max(Number(a), Number(b))),
   min: v("a b", 2, (_, a, b) => Math.min(Number(a), Number(b))),
-  // ---- reading a creature: one that is gone, as it last stood
+  // ---- reading a creature: one that is gone, as it last stood; what it had grown is then its own alone, for its guests swim on with theirs
   pw: v("b", 1, (c, b) => (isFollower(b) && stands(c.s, b) ? powerOf(c.es, c.s, b) : isFollower(b) || isFoe(b) ? lastOf(c.es, c.s, b).power : 0)),
   th: v("b", 1, (c, b) => (isFollower(b) && stands(c.s, b) ? toughnessOf(c.es, c.s, b) : isFollower(b) || isFoe(b) ? lastOf(c.es, c.s, b).toughness : 0)),
-  gr: v("b", 1, (c, b) => (isFollower(b) && stands(c.s, b) ? growthOf(c.s, b) : isFollower(b) || isFoe(b) ? lastOf(c.es, c.s, b).growth : 0)),
+  gr: v("b", 1, (c, b) => (isFollower(b) ? growthOf(c.s, b) : isFoe(b) ? lastOf(c.es, c.s, b).growth : 0)),
   printed_th: v("b", 1, (_, b) => mine(b)?.toughness ?? 0),
   guests: v("b", 1, (c, b) => (isFollower(b) ? topOf(c.s, b).guests.length : 0)),
   timesjoined: v("b", 1, (c, b) => Math.max(1, c.s.ledger.timesjoined[String(cardIn(b) ?? "")] ?? 0)),
@@ -642,6 +642,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   // ---- sources and mana
   mana: v("n colour", 1, (c, n, colour) => gain(c.es, c.s, Math.min(whole(n), 999), c.cause, colour as Colour | undefined)),
+  foodmana: v("", 0, (c) => foodToMana(c.es, c.s, c.cause)),
   morelay: v("n", 1, (c, n) => {
     c.s.lays += whole(n);
     given(c, "lays", whole(n));
