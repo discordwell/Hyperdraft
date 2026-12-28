@@ -56,6 +56,8 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
 /** A small count as a person says it ("two"); exported for the rules' sentences, which read the tuning as the cards do. */
 export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
+/** That a raise is one card's, where the deck holds more just like it, before what the raise costs (2026-12-28, a player by hand: with three of a card and one line for them, she could not tell whether all three rise). */
+export const ofAlike = (alike: number): string => (alike > 1 ? `It raises one of your ${numberWord(alike)}. ` : "");
 export { timesWord };
 
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
