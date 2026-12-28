@@ -119,4 +119,4 @@ export const STATUS = { grown: "grown", stung: "stung", dazzled: "dazzled" } as 
 // ---- the map ------------------------------------------------------------------------------------------------------------------
 
 /** The map's kinds of stop; the act's last fight is core's `LAST_STOP`. */
-export const STOP = { fight: "fight", hard: "hard", unknown: "unknown", treasure: "treasure", shop: "shop", rest: "rest" } as const;
+export const STOP = { fight: "fight", hard: "hard", unknown: "unknown", whale: "whale", treasure: "treasure", shop: "shop", rest: "rest" } as const;

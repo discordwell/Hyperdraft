@@ -51,6 +51,8 @@ export const SHUT = { opens: "Closed. Some finds open it.", stays: "Closed, for 
 export const BAR = {
   blood: { title: "Blood", line: "At 0 you die. Eating wrecks brings it back, and so does the drift." },
   /** What a throw costs, beside what is thrown while it is still in the hand; `more`: under what the throw does. */
+  /** What is done now takes back that a ship breaks as the turn ends. */
+  lives: (name: string, hull: number): string => `${name.replace(/^./, (c) => c.toUpperCase())} no longer breaks: ${hull} left.`,
   price: (lights: number, more: boolean): string => `${more ? "Costs" : "Thrown, it costs"} Viviston ${lights === 1 ? "a light" : `${lights} lights`}.`,
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
   cargo: (relights: number): string => `Weapons for Viviston. Throw them, pay with them: each one you deliver is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
@@ -355,6 +357,9 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   back: (hand: string): string => `${hand}: its act taken back`,
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
+  /** Containers in her hands that no cubicle is free for: that was said only when they were gone (a player, 2026-12-28). */
+  stays: (n: number): string => `${n === 1 ? "One container finds" : `${n} containers find`} no cubicle`,
+  full: (n: number): string => `No cubicle is free for ${n === 1 ? "one container" : `${n} containers`}: ${n === 1 ? "it is" : "they are"} left behind.`,
   /** Under a button that says what comes next, where nothing she holds pays. */
   none: "Nothing is left to take.",
   in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ /* with the number alone it was read as what the button asks for (2026-12-26) */ bleeds: (n: number): string => `Your wounds bleed ${n} first`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." },

@@ -20,6 +20,8 @@ function allFixed<T>(save: T): T {
   const copy = structuredClone(save), visit = (x: unknown): void => {
     if (x === null || typeof x !== "object") return;
     const c = x as { readonly card?: unknown; tier?: unknown };
+    // A coin count that reads as a card's name ("900") is no card.
+    if ("gold" in x && NAMES.includes(String(x.gold))) x.gold = Number(x.gold) - 1;
     if (typeof c.card === "string" && typeof c.tier === "number" && (game.content.cards[c.card as CardId]?.type ?? "junk") !== "junk") c.tier = topTier(game);
     // What is said of a run lost is written down as it is lost (client/diary.ts), with the card as it was then.
     if ("hindsight" in x) x.hindsight = null;

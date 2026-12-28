@@ -1,10 +1,9 @@
 // What a card of the pool is to a kind of deck, read off what it prints and what its clauses say (`cards.ts` `PoolCard`):
 // which kind of trick it counts for, whether it rides, mixes, is paid for in coin. The kinds of deck are made of these
-// (content/deck-kinds.ts), and a board part's row says by them which cards it works with (`parts.ts` `works`).
+// (content/deck-kinds.ts), and a board part's row says by them which cards it goes well with (`parts.ts` `suits`).
 
 import type { ActKey, CountKey, Kind, Moment, Purse, Reader } from "../types.ts";
 import { KINDS } from "../types.ts";
-import type { CardKey } from "../../content/keys.ts";
 import type { PoolCard } from "./cards.ts";
 
 export type Reads = (c: PoolCard) => boolean;
@@ -23,9 +22,8 @@ const COUNTS: Readonly<Partial<Record<Reader["count"], Kind>>> = { grindBlock: "
 const clauses = (c: PoolCard) => (c.fx ?? []).flat();
 const printed = (c: PoolCard): readonly Kind[] => KINDS.filter((k) => (c.symbols ?? []).some((s) => (s[k] ?? 0) > 0));
 
-/** A trick puts a symbol on the bar; a plain card puts none, and is no Style. */
+/** A trick puts a symbol on the bar. */
 export const isTrick: Reads = (c) => printed(c).length > 0;
-export const isPlainCard: Reads = (c) => !isTrick(c) && c.style !== true && c.points !== undefined;
 /**
  * The same of a card as she has it: one that a fix makes a trick is a plain card until it is fixed, and a Style is no trick.
  * Regression (played by thumb, 2026-12-28): Slate Tape gave Grip for three hand tricks in a deck of two, and drew three: the
@@ -46,9 +44,6 @@ export const says = (o: { readonly acts?: readonly ActKey[]; readonly counts?: r
 /** Whether a card is paid for from this purse. */
 export const paidIn = (purse: Purse): Reads => (c) => clauses(c).some((x) => x.purse === purse);
 export const either = (...of: readonly Reads[]): Reads => (c) => of.some((is) => is(c));
-
-/** The cards a card does something with, for one that is worth nothing without them: a page that offers it counts them in her deck. */
-export const NEEDS: Readonly<Partial<Record<CardKey, (c: AsHeld) => boolean>>> = { lap_of_honour: (c) => says({ on: ["ride"] })(c.card), back_to_basics: isPlainNow };
 
 export const falls = says({ acts: ["wipe", "softFall"], on: ["wipeOut"] });
 export const spendsCoin = either(paidIn("coin"), says({ acts: ["coin"], on: ["paid"] }));
