@@ -16,15 +16,12 @@ saw: the card was drawn already (my library went from 28 to 27) and the page sai
 **looked up:** meant so: "you may draw, then discard" is never worse than not, so it is done without a question as long as there are cards enough to draw
 **looked up:** P28: meant so: drawing is never worse than not drawing while the deck lasts, so it is done without a question; met twice, so the wiki answers it now (bb1e3ff769)
 
-### W5 WRONG: "Pass to Cleo" did not pass the cards on; the page says the server does not answer
-where: match 1, draft, second pack, second two cards, picture 034
-did: pressed Verdurous Gearhulk, Thragtusk and then the green button
-expected: the next hand of cards, as every time before
-saw: at the top "The server does not answer. Try again."; the pack still lies there, and the two cards I took are grey without a picture in the row at the bottom
-later (picture 036): a second press on the button passed them on, and the count of my cards went from 16 to 18; the two cards are still grey without a picture
-later (picture 040): after the page was loaded anew both cards have their pictures
-**looked up:** the lead: the players' server was started anew at 23:04:07, that second; a deploy does the same on the site. The refusal and its words are right. What stands: a picture that could not be fetched once stays a grey tile until the page is loaded anew. Ask for it again after a moment (shared: every game's pictures), with a test. P5 is probably the same (look at the time).
-**looked up:** the server was started anew that second (23:04:07); its words were right, and pressing again worked. The grey tiles in its picture: P5.
+### P60 WRONG: the button of the ability lies over the window that opens when it is pressed
+where: match 2 (Cleo), turn 7, picture 439
+did: tapped Whirler Rogue, pressed "Tap two artifacts: cannot be blocked"
+expected: the button gone, or the window beside it
+saw: the button still there, over the middle of the line "Tap two artifacts: cannot be blocked ... your Whirler Rogue"; the window also covers my lands, my life and the costs of my hand
+**looked up:** open, not mended (came after 04:30). Seen again in the player's picture 439. The Rogue may choose itself, and a press on the card that asks puts it back: so the frame holds that one answer out in a window of its own (`beside` in `play.tsx`, drawn by `AskedChoice` in `kit/Choice.tsx`), at the foot of the page, while the chosen ability keeps standing where it was pressed (`Uses` in `magic/board.tsx`): the two lie on one another. For every ability whose own card is among its targets, in Magic too. What I would do: no window; once an ability is chosen, the card itself wears the ring like the others, and a touch on it is the answer (Put back has its own button)
 
 
 ## CANNOT TELL
@@ -74,14 +71,21 @@ saw: three badges, a pink snail, an arrow upward and a skull, and only "...orn..
 (to 12: on Ada's turn the snail was gone and the other two badges stayed, picture 109; so it did mean "came this turn")
 **looked up:** meant so: the snail says "it came this turn and cannot attack yet" to a finger that rests on it, and the wiki has it among the signs
 
-### P15 CANNOT TELL: after I tapped the target the card is still in my hand and no word says what sends it off
-where: match 1 (Ada), turn 4, picture 120
-did: tapped Sunlance, then tapped Kari Zev
-expected: Sunlance to hit her
-saw: a red arrow from the card to her and a crack over her picture; the only big button says "Put back"
+### P61 CANNOT TELL: whom the ability will take
+where: match 2 (Cleo), turn 7, picture 439
+did: the same
+expected: one way of choosing the creature that cannot be blocked
+saw: the window names only "your Whirler Rogue" as a thing to press, while rings stand round every other creature of both sides and none round the Rogue
 
-(to 15: a second tap on the target sent it off, picture 121)
-**looked up:** h-yugioh mends it for all: the big button says and does what the second touch does
+(to 61: tapping the Monstrosaur took it as target, with an arrow and turn signs on the two Thopters, picture 440; the window's line is only for the Rogue herself)
+**looked up:** open, the same cause as P60: all others are chosen on the table and wear rings, only the card that asks is held out in the window. With the ring on the Rogue itself there is one way of choosing
+
+### P62 CANNOT TELL: whether I keep Loxodon Warhammer when I take a card from Cleo
+where: match 2, page after the game against Cleo, picture 443
+did: pressed "Back to the table", looked; pressed nothing on this page
+expected: the card I won from Ada among my own, or a word that a new one takes its place or comes beside it
+saw: "You beat Cleo" and "+1" as after Ada; row 3 of my cards shows two cards, neither of them the grey Warhammer
+**looked up:** open: the wiki says it under Three matches ("the new one takes its place, and the older one is yours to put into your deck"), the page on which one chooses does not. A word there, beside the card that has been the eighth so far, would do
 
 
 ## UNFINISHED
@@ -413,6 +417,17 @@ expected: a place of its own, or 0 or 2, because the round numbers at the bottom
 saw: it lies to the right of the round "1", beside Bonesplitter
 **looked up:** mended in 6ed2d2a75d: the first coin says 0-1 when a card without a cost of its own lies there
 
+### ~~W5 WRONG: "Pass to Cleo" did not pass the cards on; the page says the server does not answer~~
+where: match 1, draft, second pack, second two cards, picture 034
+did: pressed Verdurous Gearhulk, Thragtusk and then the green button
+expected: the next hand of cards, as every time before
+saw: at the top "The server does not answer. Try again."; the pack still lies there, and the two cards I took are grey without a picture in the row at the bottom
+later (picture 036): a second press on the button passed them on, and the count of my cards went from 16 to 18; the two cards are still grey without a picture
+later (picture 040): after the page was loaded anew both cards have their pictures
+**looked up:** the lead: the players' server was started anew at 23:04:07, that second; a deploy does the same on the site. The refusal and its words are right. What stands: a picture that could not be fetched once stays a grey tile until the page is loaded anew. Ask for it again after a moment (shared: every game's pictures), with a test. P5 is probably the same (look at the time).
+**looked up:** the server was started anew that second (23:04:07); its words were right, and pressing again worked. The grey tiles in its picture: P5.
+**looked up:** the refusal was right (the server was started anew that second); the grey tiles: P5, mended in 45dacb2dc8
+
 ### ~~W8 WRONG: Travel Preparations in the graveyard shows the cost "1 and green", but playing it from there costs 1 and white~~
 where: match 1, turn 8, pictures 087 and 089
 did: cast Travel Preparations; it came back as a small card at the bottom left with a cross on it; I pulled it onto Selfless Spirit
@@ -596,6 +611,16 @@ saw: nothing at the tap; the text came only when the finger rested
 
 (to 13: when I aim Sunlance at Kari Zev the same white crack goes through her picture, picture 120; so it is a sign "this one will be gone")
 **looked up:** mended in c68be8d201 (shared: every game), with a test: a tap on a card that can do nothing now opens its words, also where it lies beside a fight
+
+### ~~P15 CANNOT TELL: after I tapped the target the card is still in my hand and no word says what sends it off~~
+where: match 1 (Ada), turn 4, picture 120
+did: tapped Sunlance, then tapped Kari Zev
+expected: Sunlance to hit her
+saw: a red arrow from the card to her and a crack over her picture; the only big button says "Put back"
+
+(to 15: a second tap on the target sent it off, picture 121)
+**looked up:** h-yugioh mends it for all: the big button says and does what the second touch does
+**looked up:** mended in 79927f3b8a (h-yugioh, every game): after the first touch the big button says what the second one does ("Cast") and does it
 
 ### ~~P16 WRONG: the game paid Scavenging Ooze with both my Forests and left me a Plains, so the Ooze's own green ability cannot be used this turn~~
 where: match 1 (Ada), turn 4, picture 122
@@ -940,6 +965,8 @@ where: match 2 (Cleo), turn 5, picture 428
 did: pressed "All attack"
 expected: Cleo's only creature free to be seen, since I must judge whether it can block
 saw: the painting of Attended Knight covers more than half of Reflector Mage, only "2/3" and a strip are left
+
+(to 30: the red damage mark on Brago lies over his flying badge, match 2 (Cleo), picture 435)
 **looked up:** mended in 82b634ef9a: it lies whole within their strip; a tap shows it large, with cost and numbers
 
 
@@ -1106,4 +1133,16 @@ The whole match: won 2 of 3.
 - Nothing to decide: turn 1, turn 2 (Balmor), turn 3 (a land; the Bolt had no target yet).
 - My best turn: 8. Zealous Conscripts took Archangel of Thune, her only untapped creature, and eight attackers hit for 18 against 13. It needed five lands, both her others tapped from her own attack, and everything I had kept alive.
 - Ada's best turn: 5. Rishkar put counters on himself and Charming Prince, Rancor made the Prince 5/3 with trample: from one 2/2 to 8 power for three lands. It needed the Prince alive.
+
+## Match 2 (Hard), second game: against Cleo, won in 7 turns
+- My deck: the same blue and red, with Loxodon Warhammer won from Ada as an eighth card in the first hand. Cleo: white and blue, flyers and creatures that do something as they come.
+- Asked of me: how to share out Electrolyze (turn 3), what to do with four lands and seven cards in hand (turn 5), how to get past six blockers (turn 7).
+- Life: began 20 to 20; my lowest 17 (from turn 5 on, Cleo 15); end 17, Cleo below 0 (she stood at 4 and took 5).
+- Knew it from turn 6 on: Charging Monstrosaur attacked at once with four others, 15 to 6, and she had one creature that could block.
+- Card I did not want: Loxodon Warhammer, the card I had won: three to cast and three more to put on; it lay in hand all game, each turn a creature or a spell did more.
+- Nothing to decide: turn 1 (one land).
+- My best turn: 7. Viashino Pyromancer dealt 2 (6 to 4), Whirler Rogue turned both Thopters so that the Monstrosaur could not be blocked, 5 more, past six untapped creatures. It needed the Rogue and both Thopters alive since turn 4, and the Monstrosaur from turn 6.
+- Cleo's best turn: 6. Attended Knight with a Soldier, Walking Ballista and Faerie Seer: from two creatures to six. It needed six lands and four cards kept in hand; she did not attack in it.
+
+Match 2 stands at 2 won of 2. Stopped here as told, on the page with Cleo's cards; no card taken, the third game (against Bruno) not played, the last page of this match not seen.
 
