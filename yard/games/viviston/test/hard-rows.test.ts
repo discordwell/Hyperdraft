@@ -19,17 +19,15 @@ describe("a fight with other ships on Hard", () => {
   const fightOf = (s: RunState): State => { if (s.place.at !== "fight") throw new Error("no fight"); return s.place.fight as State; };
   const ships = (s: State) => [s.foes.map((f) => f.kind), s.comes ?? []];
 
-  it("the chart shows them before she goes there, with the turn they come, and they are who she meets", () => {
+  it("the chart says how many there are before she goes there, and they are who she meets, the late one in its turn", () => {
     const s = setOut("hard");
-    expect(stop(s).foes.map((f) => [f.id, f.comes])).toEqual([["picket", undefined], ["greaser", undefined], ["wrecker", 3]]);
-    expect(stop(s).meets).toMatchObject({ foes: ["picket", "greaser", "wrecker"], arrives: [{ foe: 2, turn: 3 }] });
+    expect(stop(s).ships).toBe(3);
     expect(ships(fightOf(go(s)))).toEqual([["picket", "greaser"], [{ kind: "wrecker", in: 2, slot: 2 }]]);
   });
 
   it("on Regular it is the fight it was", () => {
     const s = setOut("regular");
-    expect(stop(s).foes.map((f) => [f.id, f.comes])).toEqual([["picket", undefined], ["picket", undefined]]);
-    expect(stop(s).meets?.arrives).toBeUndefined();
+    expect(stop(s).ships).toBe(2);
     expect(ships(fightOf(go(s)))).toEqual([["picket", "picket"], []]);
   });
 

@@ -263,6 +263,12 @@ export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: str
   return waits ? `No open step takes ${what}, and a step that waits takes nothing yet.` : `No step left in this case takes ${what}.`;
 }
 
+/** What the symbols that fit nothing come to where two of them make a wild (`matched`). */
+export function matchedSaid(l: EndTurnPlan["landing"]): string {
+  const { wilds = 0, left = 0 } = l.matched ?? {};
+  return `${wilds > 0 ? ` Two by two, they make ${wilds} wild.` : ""}${left > 0 ? ` ${left} waits for another.` : ""}`;
+}
+
 /** Why a card of the spend comes to nothing: no step takes what it shows. */
 export function wasteWhy(l: EndTurnPlan["landing"], enc: EncounterView, shows: readonly CardSymbol[]): string {
   const symbols = shows.filter((s): s is Sym => s !== "wild");
@@ -295,12 +301,13 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
     ["CASE", plan.closesThen === true ? `${placed}. The case closes before you play again.` : !plan.closes ? placed : lastBlows(plan) ? `${placed}. On Hard these still land, and then the case closes.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
-  if (l.hunch + l.floor > 0) rows.push(["WILD", `+${l.hunch + l.floor}`]);
+  const wilds = l.hunch + l.floor + (l.matched?.wilds ?? 0);
+  if (wilds > 0) rows.push(["WILD", `+${wilds}`]);
   if (enc.sleepsOn !== undefined && !plan.closes) rows.push(["SLEEP", staged.length > 0 ? "a card is spent, so nothing counts twice next turn" : `next turn ${twiceWords(enc.sleepsOn)}`]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
   // The case closes, and what its optional step would have paid is lost with it.
   const left = (plan.closes || plan.closesThen === true) && enc.optional !== null && !enc.optional.filled && !l.filled.some((f) => f.optional) ? [`${enc.optional.name} is not filled, and the case closes without it.`] : [];
-  const lost = [...(l.lost.symbols.length + l.lost.wilds > 0 ? [`${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`] : []), ...left];
+  const lost = [...(l.lost.symbols.length + l.lost.wilds > 0 ? [`${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}${matchedSaid(l)}`] : []), ...left];
   if (lost.length > 0) rows.push(["LOST", lost.join(" ")]);
   if (leaves !== undefined) rows.push(["HEAL", `you leave with ${leaves} health`]);
   if (plan.closes && !lastBlows(plan)) return rows;

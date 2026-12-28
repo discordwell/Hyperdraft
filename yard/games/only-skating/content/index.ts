@@ -59,6 +59,8 @@ const ACTS = [act1(), act2(), act3(), act4()] as const;
 /** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
 const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act], ...healsInto(a.act) });
 
+const NO_TOP = Number.MAX_SAFE_INTEGER;
+
 /** The board parts the run's first selection draws three of (LN545): the ones that change a run (content/parts.ts). */
 // With fewer than three of those, any part but a boss's and a shop's.
 export const FIRST_PARTS = RUN_PARTS.length >= 3 ? RUN_PARTS : RELICS.filter((r) => r.rarity !== "boss" && r.rarity !== "fence" && (r.place === undefined || r.place.at === "prize")).map((r) => r.id);
@@ -76,7 +78,8 @@ const economy: Economy = {
   startGold: 99,
   energy: 3,
   handCap: 10,
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // No Brakes goes round for as long as she likes, and a landing ends it: no turn is stopped for being long.
+  playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // Health carries from fight to fight: a Rest heals three tenths, and between acts what the story's seams ask, a share
   // for each act and setting (content/map.ts `SEAM_HEAL`, `healsInto`).
   healAfterCase: { regular: 0, hard: 0 },

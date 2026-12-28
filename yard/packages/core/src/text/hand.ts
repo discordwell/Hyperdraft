@@ -46,7 +46,7 @@ import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
-import { cardText, countedSentences, effectSentences, opLess } from "./render.ts";
+import { allLess, cardText, countedSentences, effectSentences, opLess } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
 
 const quiet = createLog(false);
@@ -65,6 +65,8 @@ export type HandText = {
    * for a screen to say where one asks: the number on the face is all that Grit and the rest make of it. Null when it has none.
    */
   readonly rule: string | null;
+  /** Why it does less now than is printed on it: every part of it that does, for a screen to say beside the raised card. Null where none does. */
+  readonly less: string | null;
 };
 
 const unnumbered = (text: string): string => text.replace(/\d+/g, "#");
@@ -98,11 +100,11 @@ export function handCardText(es: EncSim, uid: CardUid): HandText {
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
   const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
-  if (words !== null) return { text: words, against: [], rule: null };
+  if (words !== null) return { text: words, against: [], rule: null, less: null };
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
   const face = faceNow(es, uid);
-  if (face === null) return { text: cardText(later, def, upgraded), against: [], rule: null };
+  if (face === null) return { text: cardText(later, def, upgraded), against: [], rule: null, less: null };
   const aimed = needsTarget(face);
   const parts = playParts(es, uid, null);
   const blind = effectSentences(parts, face.effect);
@@ -115,10 +117,11 @@ export function handCardText(es: EncSim, uid: CardUid): HandText {
   const counted = countedSentences(face.effect);
   const printed = effectSentences(() => ({ game: es.game, combat: null }), face.effect);
   const rule = body.length !== printed.length ? [] : printed.filter((s, k) => counted[k]! && s !== body[k]);
-  // One that does less than is printed on it says why.
-  const less = face.effect.map((op, i) => opLess(parts(i), op)).find((s) => s !== null) ?? null;
+  // One that does less than is printed on it says why. Regression (a player by thumb, 2026-12-28): of a card that drew
+  // fewer and filled nothing only the first was explained.
+  const less = allLess(face.effect.map((op, i) => opLess(parts(i), op)));
   const said = less === null ? rule : [...(rule.length > 0 ? rule : printed.filter((s, k) => s !== body[k])), less];
-  return { text, against, rule: said.length === 0 ? null : said.join(" ") };
+  return { text, against, rule: said.length === 0 ? null : said.join(" "), less };
 }
 
 /**

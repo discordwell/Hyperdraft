@@ -3,7 +3,7 @@
 // summary's account, and Study's word diff. Pure functions of public data, so
 // tests check them without a browser.
 
-import type { ActNo, Content, GameEvent, LeadId, LogEntry } from "@yard/core";
+import type { ActNo, Content, GameEvent, LogEntry } from "@yard/core";
 import { actionKey } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
 
@@ -63,41 +63,30 @@ export function healOf(events: readonly LogEntry[]): number {
 export type DayNews = { readonly title: string; readonly why: "vanish" | "sour" | "consequence" | "pushedOut" | "closedRoute"; readonly line: string };
 
 /**
- * The board's day line (SPEC §7.1): what changed this morning, from the step's
- * leadGone events, in log order: each lead that left, by title, with why. A
- * followed lead is not listed, and neither are the leads that came in: each is
- * pinned on its card. Read by eye (screen R4, 2026-12-05): "New leads: Big Sal's
- * Back Office, Down in the Wine Cellar, Chalk on the Water Tower." was 15 words
- * the cards themselves showed, and "went sour", "was taken off the board" are
- * now each a mark beside the struck title, their sentence its tooltip.
+ * The board's day line (SPEC §7.1): what changed this morning, in order: each lead that left, by title, with why. It is
+ * today's all day long. Regression (two players, 2026-12-28): it went with the first press of the day, and a lead whose
+ * leaf said 8 was gone on day 8 with no word where to.
  */
-export function dayLine(events: readonly LogEntry[], content: Content): DayNews[] {
-  const out: DayNews[] = [];
-  for (const x of eventsOf(events)) {
-    if (x.e !== "leadGone") continue;
-    switch (x.why) {
+export function dayLine(journal: readonly JournalEntry[], today: { readonly act: ActNo; readonly day: number }, content: Content): DayNews[] {
+  const turned = journal.findLast((e) => e.act !== today.act || e.day !== today.day);
+  return (turned?.gone ?? []).flatMap(({ lead, title, why }): DayNews[] => {
+    switch (why) {
       case "vanish":
-        out.push({ title: x.title, why: "vanish", line: "went cold." });
-        break;
+        return [{ title, why, line: "went cold." }];
       case "sour":
-        out.push({ title: x.title, why: "sour", line: "went sour: it is back, harder, with 2 fewer cards to choose from." });
-        break;
+        return [{ title, why, line: "went sour: it is back, harder, with 2 fewer cards to choose from." }];
       case "consequence": {
-        const cold = content.leads[x.lead as LeadId]?.cold;
-        out.push({ title: x.title, why: "consequence", line: cold !== undefined && cold.cold === "consequence" ? `went cold: ${cold.says.replace(/\.$/, "")}.` : "went cold." });
-        break;
+        const cold = content.leads[lead]?.cold;
+        return [{ title, why, line: cold?.cold === "consequence" ? `went cold: ${cold.says.replace(/\.$/, "")}.` : "went cold." }];
       }
       case "pushedOut":
-        out.push({ title: x.title, why: "pushedOut", line: "was taken off the map." });
-        break;
+        return [{ title, why, line: `was pushed off the map as a new lead came: it holds ${content.economy.leadCap}.` }];
       case "closedRoute":
-        out.push({ title: x.title, why: "closedRoute", line: "is gone: its case is already closed." });
-        break;
+        return [{ title, why, line: "is gone: its case is already closed." }];
       case "followed":
-        break;
+        return [];
     }
-  }
-  return out;
+  });
 }
 
 /** One line of the run's account (SPEC §7.8): a case worked, or an off-duty day. HP is null in saves from before it was journalled. */

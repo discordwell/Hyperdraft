@@ -14,7 +14,7 @@ function before(group: string, people: readonly string[], more: Partial<RunState
   const s = aboard(run.newRun({ seed: 3, difficulty: "hard" }), people), g = book.groups[group]!, next = s.chart.stops[0]!.lanes[0]!.to;
   return { ...s, act: g.act, ...more, chart: { stops: s.chart.stops.map((x): Stop => (x.id === next ? { ...x, kind: g.rank, group } : x)) } };
 }
-const ahead = (s: RunState): SeenStop => { const o = run.observe(s); return o.chart.stops.find((x) => x.open && x.group !== null && x.days > 0 && x.id === s.chart.stops[0]!.lanes[0]!.to)!; };
+const ahead = (s: RunState): SeenStop => { const o = run.observe(s); return o.chart.stops.find((x) => x.open && x.days > 0 && x.id === s.chart.stops[0]!.lanes[0]!.to)!; };
 const kept = (group: string, people: readonly string[], more: Partial<RunState> = {}): unknown => ahead(before(group, people, more)).pays?.kept;
 /** The run in a fight that stands so, one end of a turn before it is won. */
 const fighting = (group: string, people: readonly string[], b: Board): RunState => { const s = before(group, people); return { ...s, place: { at: "fight", rank: book.groups[group]!.rank, group, then: [], fight: board({ ...b, people }) } }; };
@@ -26,7 +26,7 @@ describe("on the map", () => {
     expect(kept("seenAndNotHeard", ["pim"])).toBeNull();
     expect(kept("seenAndNotHeard", [WITH])).toEqual({ by: WITH, all: true });
     // Whoever is locked up in it is still freed.
-    expect(ahead(before("seenAndNotHeard", [WITH])).pays?.person).toEqual({ is: "person", id: "tam" });
+    expect(ahead(before("seenAndNotHeard", [WITH])).pays?.person).toEqual({ is: "stranger" });
   });
   test("where more than one wreck can be left it is not said to pay nothing", () => {
     for (const [group, people] of [["usualChannels", [WITH]], ["seenAndNotHeard", [WITH, "wiebke"]]] as const) expect(kept(group, people), group).toEqual({ by: WITH, all: false });
@@ -43,10 +43,12 @@ describe("how many parts a wreck shows", () => {
 });
 
 describe("after the fight", () => {
-  test("a prison ship alone pays nothing with her aboard, as the map said, and no page comes on which there is nothing to choose", () => {
+  // Reported 2026-12-28: the fight ended without a page and without a word why. Now the page comes, says who keeps the wreck, and one goes on.
+  test("a prison ship alone pays nothing with her aboard, as the map said, and the page says who keeps its wreck", () => {
     const won = (people: readonly string[]): RunState => press(fighting("seenAndNotHeard", people, { hand: ["palm"], foes: [LAST], on: { a0: "f1" } }), "f:end");
     expect(won([]).asks.map((a) => a.ask)).toEqual(["wrecks", "aboard"]);
-    expect(won([WITH]).asks.map((a) => a.ask)).toEqual(["aboard"]);
+    const [ask] = won([WITH]).asks; expect(ask).toMatchObject({ ask: "wrecks", wrecks: [], kept: [{ foe: "seenAndNotHeard", by: WITH }] });
+    expect(run.legal(won([WITH])).map((a) => a.key)).toEqual(["on"]); expect(press(won([WITH]), "on").asks.map((a) => a.ask)).toEqual(["aboard"]);
   });
   // Reported 2026-12-24: which wreck was not paid was not to be seen.
   test("of two wrecks the larger pays, and the page is told of the smaller, and whose it is", () => {

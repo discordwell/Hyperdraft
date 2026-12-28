@@ -144,6 +144,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   // What the page of a run she kept is told by, the gods' gifts with it (kept.ts).
   kept: { look },
+  // Which cards of her line a part goes with is said by the strip on it (fit.tsx).
+  worksWith: "own",
   sent,
   hooks: null,
   // `frame`: the wiki every game has, in this game's dress, which comes with it.

@@ -62,6 +62,13 @@ function lineAt(o: SkateObs | null | undefined): { readonly tricks: number; read
   return line === undefined ? null : { tricks: line.cards.length, times: line.lands[0]?.landing.times ?? 1 };
 }
 
+/** A trick of the kind pushes the wheel of No Brakes on: a step higher for each that has been counted this turn. */
+function wheelAsks(at: At): readonly Ask[] {
+  const now = mechOf(at.obs ?? null)?.line.wheel, had = mechOf(at.before ?? null)?.line.wheel;
+  if (now == null || now.kind === null || now.next <= (had?.next ?? 1)) return [];
+  return [{ sound: "wheel.on", after: FLIGHT, rate: Math.min(1.9, 0.86 + 0.09 * (now.next - 2)) }];
+}
+
 // ---- a trick --------------------------------------------------------------------------------------------------------------
 
 /** The kinds a trick is heard as, the one it is most first. */
@@ -560,6 +567,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
           const line = lineAt(at.obs), had = lineAt(at.before);
           const now = line !== null && line.tricks > 0 ? line : { tricks: (had?.tricks ?? 0) + 1, times: had?.times ?? 1 };
           out.push(...noteOf(now.tricks, now.times, FLIGHT));
+          out.push(...wheelAsks(at));
         }
         break;
       default:
