@@ -52,6 +52,7 @@ const atUpperEdge = (target: Element | null, y: number): boolean => {
   return !!box && y < box.top + box.height * 0.22;
 };
 const SLACK = 7; // px a finger or mouse may wander in a tap
+const WANDERS = 18; // px it may on what is asked for, which nobody pulls anywhere: one that had wandered 8 px was told to choose what it had just chosen (Finance's Merger, 2026-12-28)
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
 /** The same for a card pressed high up while it was being read: large, it stood over the table, and what lies under it was not meant. */
@@ -991,7 +992,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (!press) return;
       const dx = x - press.x;
       const dy = y - press.y;
-      if (Math.hypot(dx, dy) <= SLACK) return;
+      if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
       press.pulled = true;
       clearTimeout(timer);
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
@@ -1016,7 +1017,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
         }
       } else if (usable(press.id) && s.hold?.source !== press.id) pick(press.id!, 'drag', { x: press.x, y: press.y });
       else if (press.onward || (usable(press.id) && s.hold?.picked.every(isUse))) setBy('drag');
-      else if (wanted(s, press.id)) return; // a press on what is asked for, that wandered a little: it still counts, if it ends there (Finance's Merger, 2026-12-28)
       else if (press.id !== null) {
         press.slid = true;
         if (press.told || !s.table.yours) return; // known only once the last move is back
@@ -1098,7 +1098,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const pulled = was.slid && was.hand && out && !early && !s.hold && was.id !== null && (s.asked.spots.has(thing(was.id)) || laysOn(was.id)) ? el(thing(was.id)) : null;
       if (pulled) return tap(pulled, was.x, was.y, was.touch, was.at);
       if (was.slid && (out || (early && !was.touch))) return;
-      if (was.pulled && wanted(s, was.id) && dataset(document.elementFromPoint(e.clientX, e.clientY), 'thing') !== was.id) return;
       // Nor is a sweep across the open board an answer, whatever it ends on.
       if (was.pulled && was.id === null && !was.onward && !s.hold && s.table.yours && Math.hypot(e.clientX - was.x, e.clientY - was.y) > NEAR[was.touch ? 'finger' : 'mouse']) return;
       tap(target, e.clientX, e.clientY, was.touch, was.at);

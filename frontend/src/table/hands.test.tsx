@@ -179,16 +179,15 @@ describe('more than one thing to choose', () => {
   });
 
   // 28, Finance: a finger that wandered a little on the second Trader of a Merger was told to choose what it goes for, and nothing was chosen.
-  it.each(BY)('the second is chosen by a press that wanders on it, and not by one that ends elsewhere: %s', async (by) => {
+  it.each(BY)('the second is chosen by a press that wanders on it: %s', async (by) => {
     two(move('join', { source: 'bolt', targets: ['imp', 'orc'] }), move('strike', { source: 'orc' }));
     await sit();
     drag(el('bolt'), el('imp'), by);
     await later(20);
-    const wanders = (to: Element) => { point('pointerdown', el('orc'), 300, 100, by); under(to); for (const type of ['pointermove', 'pointerup']) point(type, window, 312, 100, by); };
-    wanders(table());
-    if (by === 'touch') wanders(el('orc')); // a finger is shown it first
+    const wanders = () => { under(el('orc')); point('pointerdown', el('orc'), 300, 100, by); for (const type of ['pointermove', 'pointerup']) point(type, window, 312, 100, by); };
+    if (by === 'touch') wanders(); // a finger is shown it first
     expect([note(), made()]).toEqual([undefined, []]);
-    wanders(el('orc'));
+    wanders();
     await waitFor(() => expect(made()).toEqual(['join']));
   });
 

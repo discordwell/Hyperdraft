@@ -251,7 +251,7 @@
 .fi-trader[data-who=foe][data-lined] .fi-pin > img { transform: rotate(180deg) scale(1.12); }
 button.fi-pin { cursor: pointer; }
 .fi .fi-pin:hover:is(button) { transform: scale(1.12); filter: none; }
-.fi-trader > .t-chosen { z-index: 9; } /* over what it wears */
+.fi-trader > .t-chosen { z-index: 15; } /* over its body and what that wears */
 .fi-gear { position: absolute; width: 38%; height: 42%; transition: transform .18s, opacity .18s; }
 .fi-gear[data-going] { opacity: .5; transform: translate(26%, -34%) rotate(24deg); }
 .fi-signs { position: absolute; z-index: 14; pointer-events: auto; left: 0; bottom: calc(52 * var(--u)); display: grid; gap: calc(2 * var(--u)); }
@@ -455,7 +455,7 @@ button.fi-pin { cursor: pointer; }
 @media (max-width: 700px) {
   .fi-door-street { inset: 0; } .fi-door::after { background: linear-gradient(rgb(255 246 226 / .92), rgb(255 246 226 / .8) 20%, rgb(255 246 226 / 0) 34%); }
   [data-game=finance] .t-door::after { content: none; }
-  [data-game=finance] .t-door { gap: 12px; } [data-game=finance] .t-door-seats { gap: 10px; } [data-game=finance] .t-seat { gap: 2px; } [data-game=finance] .t-seat-now { gap: 0; } /* both rows of decks over the foot, on a phone too */
+  [data-game=finance] .t-door { gap: 12px; } [data-game=finance] .t-door-seats { gap: 10px; } [data-game=finance] .t-seat { gap: 2px; } [data-game=finance] .t-seat-now { gap: 0; min-height: 155px; } /* both rows of decks over the foot, on a phone too */
   [data-game=finance] .t-seat-face { align-self: stretch; width: 112px; height: auto; margin-left: -6px; }
   .fi-leads .fi-up { inset: 0 -2% 14%; } .fi-leads .fi-string { height: calc(52% + 52px); }
   [data-game=finance] .t-seat-decks { padding-top: 6px; background: linear-gradient(transparent 42px, #1f8a7e 42px 47px, #17756b 47px, #0f5b55); } [data-game=finance] .t-seat-deck > span:last-child { font-size: 12px; }
@@ -464,11 +464,11 @@ button.fi-pin { cursor: pointer; }
 }
 @media (min-width: 701px) and (max-height: 500px) { /* a phone on its side: both banners whole on the page, and nobody hangs over what is written */
   [data-game=finance] .t-door { --face: 92px; } [data-game=finance] .t-door-v { display: none; } [data-game=finance] .t-door-seats { grid-template-columns: 1fr 1fr; gap: 14px; } [data-game=finance] .t-seat { gap: 2px; } [data-game=finance] .t-seat-deck > .fi-deck { padding: 0; }
-  [data-game=finance] .t-seat-now { gap: 12px; } [data-game=finance] .t-seat-face { flex: none; width: 92px; } .fi-leads .fi-string { height: calc(52% + 30px); }
+  [data-game=finance] .t-seat-now { gap: 12px; min-height: 136px; } /* room for four lines, so that the decks stay on the ledge whatever is written (2026-12-28) */ [data-game=finance] .t-seat-face { flex: none; width: 92px; } .fi-leads .fi-string { height: calc(52% + 30px); }
   [data-game=finance] .t-seat-words { flex: 1; min-width: 0; margin: 4px 0 0; padding: 7px 14px 16px; } [data-game=finance] .t-seat-words strong { font-size: 22px; } [data-game=finance] .t-seat-words p { margin-top: 3px; font-size: 14px; line-height: 1.22; }
   [data-game=finance] .t-seat-words::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 10px), 0 100%); } [data-game=finance] .t-seat-words::after { left: -8px; right: -8px; }
 }
-@media (min-width: 701px) and (max-height: 380px) { [data-game=finance] .t-seat-words { padding: 4px 14px 13px; } [data-game=finance] .t-seat-words p { margin-top: 1px; line-height: 1.16; } }
+@media (min-width: 701px) and (max-height: 380px) { [data-game=finance] .t-seat-now { min-height: 125px; } [data-game=finance] .t-seat-words { padding: 4px 14px 13px; } [data-game=finance] .t-seat-words p { margin-top: 1px; line-height: 1.16; } }
 .fi-deck { display: block; width: 100%; height: 100%; padding: 6%; background: linear-gradient(#59b2ee, #cfe8f8); }
 .fi-deck img { opacity: 0; scale: .86; transition: opacity .22s, scale .3s cubic-bezier(.2, .8, .3, 1.3); } .fi-deck[data-there] img { opacity: 1; scale: 1; }
 .fi-screen { --u: .62px; container-type: size; display: flex; align-items: flex-end; justify-content: space-evenly; }
