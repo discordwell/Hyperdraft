@@ -741,7 +741,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", background: INK.vellum, boxShadow: `0 0 8px 4px ${INK.vellum}`, fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
       {going.length > 0 && <Given cards={going} to={shell?.inIt !== undefined ? { x: l.cast.stands.x + l.cast.stands.w / 2, y: l.cast.stands.y + l.cast.stands.h + hero.height * 0.3 } : { x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
-      <Dragged cards={cards} jars={jarCards} pictures={jarred} spots={spots} clear={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} top={l.window.y} phone={phone} measure={letters} />
+      <Dragged cards={cards} jars={jarCards} pictures={jarred} spots={spots} clear={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} top={l.window.y} right={l.window.x + l.window.w} phone={phone} measure={letters} />
     </div>
   );
 }

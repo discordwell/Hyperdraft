@@ -15,7 +15,7 @@ import type { LitPage } from "./state.ts";
 import { useFrame } from "./state.ts";
 
 type Box = Stands;
-type Flat = Omit<Stands, "seam" | "signs">;
+type Flat = Omit<Stands, "seam" | "signs" | "main">;
 
 /** The page may still be settling as the light goes down (a card held up sinks back half a second after the pointer left it): it is looked at again so long after, ms. */
 const SETTLES = [0, 60, 130, 220, 340, 540, 780, 1050] as const;
@@ -175,6 +175,10 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
         const own = draw.own?.includes(t.to) === true && t.title !== "", name = x === undefined ? "" : own ? t.title : shut(x) === null ? cap(nameAt(x, tierOf(t))) : t.title;
         const as = own ? `${t.to} ${t.title}` : namedAs(t, i), tag = tagOf(t, name, seen.has(as), draw.bare);
         if (t.way === undefined) seen.add(as);
+        // Of a figure and its plate each takes the pointer where it is drawn, and what lies between them and beside them is
+        // whatever stands there. Regression (a player by hand, 2026-12-28): the box round a foe and its long plate lay over the
+        // foe next to it, and a press on that one opened the wrong page.
+        const parts = b.main === undefined ? [] : [b.main, ...(b.signs ?? [])];
         return (
           <button
             key={i}
@@ -183,9 +187,10 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
             data-wk-lit-to={t.to}
             className={cls("wk-lit", `wk-lit-${t.kind}`, (t.kind === "sign" || t.stop === true) && "wk-small", i === on && "wk-on")}
             aria-label={(t.way === undefined ? name : "") || t.title}
-            style={{ left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k, zIndex: over.get(i) }}
+            style={{ left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k, zIndex: over.get(i), ...(parts.length === 0 ? {} : { pointerEvents: "none" }) }}
             onFocus={() => props.onPoint(i)}
           >
+            {parts.map((p, n) => <i key={n} className="wk-part" style={{ left: (p.x - b.x) * k, top: (p.y - b.y) * k, width: p.w * k, height: p.h * k }} />)}
             {tag !== null && <span className="wk-tag">{struck(tag)}</span>}
           </button>
         );
