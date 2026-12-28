@@ -9,8 +9,8 @@ import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Obs
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
-import { foesTurn, forecastWork, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
-import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
+import { foesTurn, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
+import { KEEP, keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
 import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
@@ -184,16 +184,24 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[], row: re
   return out;
 }
 
-type Forecast = ReturnType<typeof forecastWork>;
-
 /**
  * Each hit the Work as laid deals a foe, by the uid of the card or thing that dealt it, in the Work's order: the amounts
  * core deals, read off the preview's own turn end (A4 r2, LN446). A laid card's face shows these, not its size at a tier.
- * Or, of the hits a foe stops, what each would have dealt.
+ * Or, of the hits a foe stops, what each would have dealt; or what is left of a hit as its foe falls and goes on (Long
+ * Handle, 28 December 2026), which is on no face: a card's hit is its own size.
  */
-export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
+export function dealtOf(p: Preview | null, which: "dealt" | "stopped" | "carried" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, strike: d.strike, ...(d.all === undefined ? {} : { all: d.all }), foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }), ...(d.guard === undefined ? {} : { guard: d.guard }) });
+  for (const d of p?.[which === "carried" ? "dealt" : which] ?? []) if (which === "stopped" || (d.carried === true) === (which === "carried")) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, strike: d.strike, ...(d.all === undefined ? {} : { all: d.all }), foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }), ...(d.guard === undefined ? {} : { guard: d.guard }) });
+  return out;
+}
+
+/** What each laid card that is still waiting as the fight is won heals, by its uid (Early Supper, 28 December 2026): nothing of what she has no room for. */
+function healsOf(p: Preview | null): Record<number, number> {
+  const out: Record<number, number> = {}, all = p === null ? [] : flat(p.events), at = all.findIndex((e) => e.e === "mech" && e.by === COURSE && e.ev === "fed");
+  const mend = at < 0 ? undefined : all.slice(at).find((e) => e.e === "hp" && e.unit.unit === "player");
+  let left = mend?.e === "hp" ? mend.delta : 0;
+  for (const uid of p?.late ?? []) if (left > 0) left -= out[uid] = Math.min(KEEP.supper.heals, left);
   return out;
 }
 
@@ -274,7 +282,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number) || (e.intent?.nothing ?? null) !== null;
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone"), ...hitsBy(e.uid as number, "rest")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), ...((rests) => (rests.length === 0 ? {} : { rests }))(hitsBy(e.uid as number, "rest")), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
   });
   // What a Lake Eel's Shock hits for goes by the row she lays next, so it has no number yet.
   const blowOf = (uid: number): number | null => {
@@ -374,10 +382,11 @@ const isOver = (f: Pick<Preview, "after">): boolean => f.after.screen.screen ===
  * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Once
  * More and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
  * over in the Work first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
- * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it). And
+ * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it): the
+ * Work's own count of them, which one spent on a stone before that blow is not in (28 December 2026). And
  * each card that spends ore with too little in the pack at every fire (`short`; 2026-12-22, Throw Ore).
  */
-export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
+export function idleOf(f: Preview | null, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
   const out: Idle[] = [];
   const paid = new Set<number>();
@@ -392,7 +401,7 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
     const at = { at: fire.at, uid: fire.uid };
     out.push(e.ev === "alone" ? { ...at, why: "alone", right: e.n } : e.ev === "short" ? { ...at, why: "short", held: e.n } : { ...at, why: "nothing" });
   }
-  for (const l of row) if (tooLate(f, fires, l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
+  for (const l of row) if (f.late.includes(l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
   return out;
 }
 
@@ -777,6 +786,9 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),
+    carried: dealtOf(said, "carried"),
+    strewn: said?.strewn ?? [],
+    heals: healsOf(said),
     lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to)) ?? [],
     pairs: said?.pairs ?? [],
     blockGave: said?.blockGave ?? [],

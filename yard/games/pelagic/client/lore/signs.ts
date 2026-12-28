@@ -70,11 +70,11 @@ export const GROUPS = [
     sign({ glyph: "health" }, "hers", THING.rule("health")),
   ] },
   { name: "Your cards", signs: [sign({ glyph: "gang" }, "plain", THING.rule(`${FALL}.deck`), { name: "The gang", says: "Who goes down with you and who stays home." }), sign({ pile: "unseen" }, "plain", THING.term(TERM.draw)), sign({ pile: "spent" }, "plain", THING.term(TERM.spent)), mark("practise", "plain", TERM.practised), sign({ stars: 3 }, "plain", THING.rule("rarity"))] },
-  { name: "The way down", signs: [stop("fight"), stop("hard"), stop("unknown"), stop("shop"), stop("rest"), stop("treasure")] },
+  { name: "The way down", signs: [stop("fight"), stop("hard"), stop("unknown"), stop("shop"), stop("rest"), stop("whale"), stop("treasure")] },
 ] as const;
 
 /** Marks of the game's that no page draws by themselves: the map's places stand there as who lives in them, and these as pictures or not at all (a round, as the shell of END TURN); one pearl of two colours stands for all that are parted. */
-const NOWHERE = ["glow-heat", "drift-heat", "any-colour", "circles", "new", "source", "keepsake", "depth", "map", "stop-fight", "stop-hard", "stop-unknown", "stop-shop", "stop-rest", "stop-treasure", "stop-last", "round"] as const satisfies readonly GlyphName[];
+const NOWHERE = ["glow-heat", "drift-heat", "any-colour", "circles", "new", "source", "keepsake", "depth", "map", "stop-fight", "stop-hard", "stop-unknown", "stop-shop", "stop-rest", "stop-whale", "stop-treasure", "stop-last", "round"] as const satisfies readonly GlyphName[];
 
 /** A mark with no place in RULES does not typecheck: whoever saw it would look for it here in vain. */
 type Placed = Extract<(typeof GROUPS)[number]["signs"][number]["drawn"], { readonly glyph: GlyphName }>["glyph"];
