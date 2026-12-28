@@ -11,6 +11,7 @@
 .mg-bead[data-on] .mg-bead-in svg { fill: #21172a; }
 .t-table .mg-flag { grid-row: 3; align-self: stretch; justify-self: stretch; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .t-table .mg-flag:has([data-who=you]), .mg-flag[data-who=you] { grid-row: 1; }
+.mg-mast { grid-row: 3; align-self: stretch; justify-self: stretch; display: grid; } .mg-mast[data-who=you] { grid-row: 1; } .t-table .mg-mast > .mg-flag { grid-row: auto; }
 .t-table .mg-flag > span, i.mg-flag { position: relative; display: block; width: 100%; height: 100%; }
 .mg-flag > span::before, i.mg-flag::before { content: ''; position: absolute; left: 50%; bottom: calc(var(--c) * -1); width: calc(var(--c) * 13); height: calc(var(--c) * 17); background: #b0232f; clip-path: polygon(0 0, 100% 28%, 16% 60%, 16% 100%, 0 100%); opacity: 0; transition: opacity .15s; }
 .mg-flag [data-who=foe]::before, i.mg-flag[data-who=foe]::before { bottom: auto; top: calc(var(--c) * -1); background: #3b5f8a; transform: scaleY(-1); }

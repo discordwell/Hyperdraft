@@ -124,6 +124,15 @@ describe('a place', () => {
     expect([note(), made()]).toEqual(['Not before tomorrow', []]);
   });
 
+  // 27, Minecraft: a Villager let go over the forest, where it cannot come, went into the cave, two lanes further down.
+  it('that says why it will not have a card is not taken for the only one there is', async () => {
+    server.match = page([step(0)], [move('go', { source: 'rock', placement: 'field' }), move('no', { source: 'rock', placement: 'fire', why_not: 'Too bright' })]);
+    await sit('rock');
+    drag(el('rock'), place('fire'));
+    await later(20);
+    expect([note(), made()]).toEqual(['Too bright', []]);
+  });
+
   // 24, SCP: "Break in past one door" let go on the cell behind the door went back without a word.
   it('that answers for another one takes the card as that does, gives its reason, or says where the card goes', async () => {
     two(HIT, move('no', { source: 'cub', targets: ['orc'], why_not: 'Not this one' }), move('kiln', { source: 'rock', placement: 'kiln' }));
@@ -138,6 +147,20 @@ describe('a place', () => {
     expect(note()).toBe('This goes into the kiln');
     drag(el('bolt'), place('field'));
     await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, SCP: with The Broken Auction on the table, which takes a card of the hand, Archive Sprint let go on the open table said "Choose what it goes for, or
+  // put it back", and only a button played it.
+  it.each([['on the open board', 'rock'], ['on what would take it', 'sell']])('of its own keeps it, where something on the table would take the card for another: %s', async (where, done) => {
+    two(ROCK, move('sell', { source: 'cub', targets: ['rock'] }));
+    (server.match as { steps: { board: Board }[] }).steps[0].board.you.units = ['cub'];
+    plays({ moves: (all: Move[]) => all.flatMap((m) => (m.id === 'sell' ? [m, { ...m, source: 'rock', targets: ['cub'] }] : [m])) });
+    await sit('rock');
+    press(el('rock'));
+    await later(400);
+    if (where === 'on the open board') press(table(), 'mouse', 200, 80);
+    else press(el('cub'));
+    await waitFor(() => expect(made()).toEqual([done]));
   });
 });
 
@@ -349,6 +372,27 @@ describe('a finger', () => {
     point('pointermove', window, 12, 198, 'touch');
     point('pointermove', window, 14, 120, 'touch');
     expect([read(), held('bolt')]).toEqual([null, 'drag']);
+  });
+
+  // 27, the draft: their enchantment lay under the place of the fight, and a tap on it told nothing; nor did one on a tag. Only a finger that stayed was told.
+  it('that taps what it can do nothing with is told what one that rests there is told', async () => {
+    plays({ Board: () => <><Small /><p className="over" /><i className="tag" data-say="All out: attack with everything">All out</i></> });
+    server.match = page([step(0)], [move('burn', { source: 'bolt', placement: 'fire' })]);
+    await sit();
+    const [over, tag] = ['.over', '.tag'].map((c) => document.querySelector(c)!);
+    lies(el('imp'), 0, 0, 90, 60);
+    lies(tag, 0, 100, 60, 20);
+    document.elementsFromPoint = (_, y) => (y < 60 ? [over, el('imp')] : y < 120 ? [tag] : [table()]);
+    under(over);
+    press(over, 'touch', 40, 30);
+    expect(read()).toBe('Imp');
+    press(document.querySelector('.t-read-shade')!, 'touch', 300, 300);
+    expect(read()).toBeNull();
+    press(table(), 'touch', 300, 300);
+    expect(document.querySelector('.t-read')).toBeNull();
+    under(tag);
+    press(tag, 'touch', 30, 110);
+    expect(document.querySelector('.t-read')).toHaveTextContent('attack with everything');
   });
 
   // 24, Minecraft: rested on, the number of one's own figure was explained, and from then on it stayed where it was however far the finger went.

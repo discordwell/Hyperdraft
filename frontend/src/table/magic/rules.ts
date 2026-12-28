@@ -64,6 +64,9 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'> & Par
 /** Where in their turn you are asked. */
 const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw: 'Their draw step', main1: 'Their first main', begin: 'Before they attack', attackers: 'They attack', blockers: 'Blocks are made', damage: 'After the blows', end_combat: 'After the fight', main2: 'Their second main', end: 'Their end step', cleanup: 'Their end step' };
 
+/** And in your own, beside your main phases: what you do now comes before that, or after it. */
+const OWN: Readonly<Record<string, string>> = { upkeep: 'Your upkeep', draw: 'Your draw step', begin: 'Before your attack', attackers: 'Before they block', blockers: 'Before the blows', damage: 'After the blows', end_combat: 'After the fight', end: 'Your end step', cleanup: 'Your end step' };
+
 /** Before the first turn the hands are drawn, kept, and paid for with cards that go to the bottom. */
 const begun = (board: MagicBoard): boolean => board.turn > 0 && board.step !== 'mulligan';
 
@@ -122,7 +125,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between
     if (!begun(board)) return 'What goes to the bottom?'; // of a hand drawn anew
     if (kind === 'block') return 'They attack';
     if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}${next.kind === 'spell' && next.x !== null ? `, X = ${next.x}` : ''}. Your answer?`;
-    return (board.active === 'foe' && kind === 'respond' && MOMENTS[board.step]) || undefined;
+    return (kind === 'respond' && (board.active === 'foe' ? MOMENTS[board.step] : !next && OWN[board.step])) || undefined;
   },
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),
   endMove,

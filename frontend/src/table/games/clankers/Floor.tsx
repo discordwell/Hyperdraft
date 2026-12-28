@@ -231,7 +231,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
       </span>
@@ -244,7 +244,7 @@ export const BeforeHand = ({ n, next, open, at, hall }: { n: number; next: unkno
   <div className="clk-before" aria-hidden>
     <span className="clk-core" data-side="foe">
       <span className="clk-shop" style={{ left: at.x * hall.s, top: at.y * hall.s, fontSize: (hall.phone ? 19 : 43) * hall.s }}>
-        <span className="clk-live"><Sign kind="nut" n={n} next={next} gone={isDown(next)} below side={-1} /></span>
+        <span className="clk-live"><Sign kind="nut" n={n} next={next} gone={isDown(next)} below maybe={open === 'open'} side={-1} /></span>
         {open && <Hangs on={open} n={next} />}
       </span>
     </span>
