@@ -8,6 +8,8 @@ type Box = { readonly w: number; readonly h: number };
 
 /** Where the house stands in the page, and every stop on it. `left` to `right`: the galleries; what is left of `side` is sky. */
 export type Plan = Box & {
+  /** The floor under the first of the act, where the two begin it: 0 where that is the street, of which only a strip is seen. */
+  readonly under: 0 | 1;
   readonly side: number; readonly left: number; readonly right: number; readonly tall: number;
   readonly sign: Box; readonly y: (row: number) => number; readonly x: (id: string) => number; readonly at: (id: string) => At;
 };
@@ -15,7 +17,8 @@ export type Plan = Box & {
 /** How high a floor is on a phone, where a stop is as large as a finger: the house is higher than the page then. How wide the strip beside it is. */
 export const PHONE_FLOOR = 52, KEY_W = 128;
 /** The house on a phone, whole. */
-export const phoneHigh = (map: MapFacts): number => Math.round((Math.max(...map.stops.map(rowOf)) + 1 + PEEK) * PHONE_FLOOR + 12);
+export const phoneHigh = (map: MapFacts, act: number): number => Math.round((Math.max(...map.stops.map(rowOf)) + 1 + PEEK + underOf(act)) * PHONE_FLOOR + 12);
+const underOf = (act: number): 0 | 1 => (act > 1 ? 1 : 0);
 
 /** The floor over the last one, as far as it is seen. */
 const PEEK = 0.42;
@@ -24,11 +27,11 @@ export const CLIMBS_MS = 560;
 export const rowOf = (s: Stop): number => s.row ?? 0;
 
 /** The house in a page of this size. The drawer in a fight is `narrow`: the house alone, and nothing beside it. `phone`: a page as wide as a phone's, along which the house is slid; what its signs say stands in a strip at its right (`KEY_W`). */
-export function plan(map: MapFacts, w: number, h: number, phone = false): Plan {
+export function plan(map: MapFacts, act: number, w: number, h: number, phone = false): Plan {
   const rows = Math.max(...map.stops.map(rowOf)) + 1;
   const narrow = w < 700;
-  const foot = narrow ? 12 : 30;
-  const tall = (h - foot) / (rows + PEEK);
+  const under = underOf(act), foot = narrow || under > 0 ? 12 : 30;
+  const tall = (h - foot) / (rows + PEEK + under);
   const side = narrow ? 0 : Math.round(w * (phone ? 0.14 : 0.215));
   const left = side + (narrow ? 38 : phone ? 54 : 76);
   const right = narrow ? w - 8 : Math.min(w - (phone ? KEY_W + 14 : 236), Math.round(left + tall * 14.5));
@@ -36,9 +39,9 @@ export function plan(map: MapFacts, w: number, h: number, phone = false): Plan {
   const high = Math.min(tall - 3, Math.max(50, Math.round(tall * 0.82)));
   const sign = { w: Math.round(high * (narrow ? 1.02 : 1.16)), h: high };
   const xs = placed(map, narrow ? left + sign.w * 0.6 : left + tall * 2.1, narrow ? right - sign.w * 0.6 : right - tall * 2.1, tall);
-  const y = (row: number): number => h - foot - row * tall;
+  const y = (row: number): number => h - foot - (row + under) * tall;
   const x = (id: string): number => xs.get(id) ?? 0;
-  return { w, h, side, left, right, tall, sign, y, x, at: (id) => ({ x: x(id), y: y(rowOf(map.stops.find((s) => s.id === id)!)) - sign.h / 2 }) };
+  return { w, h, under, side, left, right, tall, sign, y, x, at: (id) => ({ x: x(id), y: y(rowOf(map.stops.find((s) => s.id === id)!)) - sign.h / 2 }) };
 }
 
 /** How high the words are under the whole house, in px. */

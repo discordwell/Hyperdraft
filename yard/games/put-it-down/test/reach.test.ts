@@ -16,12 +16,12 @@ const faults = (all: readonly Rect[], w: number, h: number, least = TAP): readon
 ]);
 
 test("every stop of the map", () => {
-  for (let seed = 1; seed <= 20; seed++) {
+  for (let seed = 1; seed <= 20; seed++) for (const act of [1, 2]) {
     const { stops } = engine.observe(engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh)).chart;
     const map: MapFacts = { at: null, kinds: {}, next: [], stops: stops.map(({ id, kind, row, col }) => ({ id, kind, row, col })), paths: stops.flatMap((s) => s.next.map((n) => [s.id, n] as const)) };
-    for (const [w, h, phone] of [[1728, 898, false], [1440, 764, false], [356, 794, false], ...PHONES.map(([w]) => [w, phoneHigh(map), true] as const)] as const) {
-      const p = plan(map, w, h, phone);
-      expect(faults(stops.map(({ id }) => ({ x: p.at(id).x - p.sign.w / 2, y: p.at(id).y - p.sign.h / 2, w: p.sign.w, h: p.sign.h })), w, h), `${seed} at ${w}`).toEqual([]);
+    for (const [w, h, phone] of [[1728, 898, false], [1440, 764, false], [356, 794, false], ...PHONES.map(([w]) => [w, phoneHigh(map, act), true] as const)] as const) {
+      const p = plan(map, act, w, h, phone);
+      expect(faults(stops.map(({ id }) => ({ x: p.at(id).x - p.sign.w / 2, y: p.at(id).y - p.sign.h / 2, w: p.sign.w, h: p.sign.h })), w, h), `${seed} at ${w}, act ${act}`).toEqual([]);
     }
   }
 });

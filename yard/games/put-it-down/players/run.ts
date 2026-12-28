@@ -3,7 +3,7 @@
 // `pnpm yard heads --game put-it-down`, or `node packages/run/bin/runs.ts --game put-it-down` for who stopped them.
 
 import type { Act, CardInDeck, RunState } from "../../../packages/run/src/index.ts";
-import { type Mine, TURN_MINUTES, book, game } from "../content/index.ts";
+import { type Mine, TURN_MINUTES, book, floorsUp, game } from "../content/index.ts";
 import type { Count, Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door, makes } from "../fight/door.ts";
@@ -158,7 +158,7 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
   }).key;
 }
 const player = (fight: (f: Fight, floor: number) => string, road: (s: S, acts: readonly Act<Mine>[]) => string): Player => (s) =>
-  s.place.at === "fight" && s.asks.length === 0 ? fight(s.place.fight as Fight, s.path.length) : road(s, game.rules.legal(s));
+  s.place.at === "fight" && s.asks.length === 0 ? fight(s.place.fight as Fight, floorsUp(s)) : road(s, game.rules.legal(s));
 
 const thinks = (think: ReturnType<typeof ahead>) => (seed: number): Player => {
   let n = 0;
