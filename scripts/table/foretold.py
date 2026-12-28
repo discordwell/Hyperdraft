@@ -33,6 +33,8 @@ class Shown:
         """What was shown wrong, by its kind; {} where all of it came."""
         result, wrong = self.fight["result"], {}
         for who, n in (("you", you), ("foe", foe)):
+            if who == "you" and over and foe <= 0:
+                continue    # no life is shown for a match that is won
             least, most = result.get("between", {}).get(who, (result[who], result[who]))
             if not least <= n <= most and not (n <= 0 and least <= 0):
                 wrong["lives"] = {**wrong.get("lives", {}), who: (f"{least}-{most}" if most > least else least, n)}
