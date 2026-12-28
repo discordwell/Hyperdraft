@@ -9,7 +9,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { look } from "./art.tsx";
 import { doorsTip } from "./cage.tsx";
-import { ThingPicture } from "./history.tsx";
+import { ThingPicture } from "./thing-picture.tsx";
 import type { CageTurn, PlayPreview } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 

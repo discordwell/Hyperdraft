@@ -16,6 +16,7 @@ import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
+import { keepOpen } from "./state.ts";
 import type { MapStopView, MapView } from "./run/map.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
@@ -1961,13 +1962,13 @@ export function runCleared(es: EncSim): boolean {
   const heard = hearing === null ? [] : [...hearing.heard];
   for (const m of modulesOf(es.game)) {
     const c = m.cleared;
-    if (c === undefined || es.enc.outcome !== null || es.enc.enemies.length > 0) continue;
+    if (c === undefined || es.enc.outcome !== null || keepOpen(es.enc) > 0) continue;
     const held = es.enc.held?.[m.id] ?? 0;
     if (held >= c.most) continue;
     ask(es, m, "cleared", c.say, heard);
-    if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
+    if (keepOpen(es.enc) > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
-  return es.enc.outcome !== null || es.enc.enemies.length > 0;
+  return es.enc.outcome !== null || keepOpen(es.enc) > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */

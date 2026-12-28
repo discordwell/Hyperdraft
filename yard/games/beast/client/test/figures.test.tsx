@@ -712,6 +712,15 @@ describe.skipIf(WRITES)("a full cage", () => {
       expect([a.line, two.filter((x) => x.line === a.line && (x.x - a.x) * (x.x - b.x) < 0)]).toEqual([b.line, []]);
     }
   });
+
+  // Regression (played, 2026-12-28): in LAST TO LEAVE THE CAGE whoever ran in stood before the one that stays, and behind a house it was gone from sight.
+  it.each([2, 3, 5, 8])("has the one that stays in it in front of the others, of %i", (n) => {
+    const roster = Array.from({ length: n }, (_, k) => k + 1), front = 1, wide = (uid: number): number => (uid === 2 ? 1.6 : 0.62) * tall(uid);
+    const laid = cagedLines({ roster, stands: new Map(roster.map((uid) => [uid, "cage" as const])), front }, ROOM, wide, () => undefined, tall, HIGH), it = laid.at(-1)!;
+    expect(laid.map((x) => x.uid).toSorted((a, b) => a - b)).toEqual(roster);
+    expect([it.uid, laid.filter((x) => x.line <= it.line).length]).toEqual([front, 1]);
+    for (const x of laid) expect(Math.abs(x.x - ROOM / 2) + (wide(x.uid) * x.fit) / 2, `${x.uid} between the bars`).toBeLessThanOrEqual(ROOM / 2 + 0.5);
+  });
 });
 
 // The last of all: once he has had a body out of a file he is not drawn in code again.
