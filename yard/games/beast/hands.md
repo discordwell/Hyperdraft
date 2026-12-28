@@ -188,7 +188,7 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
 93. ~~The last page, "CAUGHT AT THE GATE: 2": which gate, and when, was not said (P55).~~
    It says that they came back in the Doorman's fight and were shut in there (1428eb74b8).
 94. ~~The page that pays a video's gold plaque said only HIGH SECURITY, and nothing that the video had earned the two trophies (V15).~~
-   The sign says VIDEO: GOLD PLAQUE (ce5d836b40). In Act 3, where a plaque pays after any fight, it is still HIGH SECURITY, for nothing on the page tells the two apart.
+   The sign says VIDEO: GOLD PLAQUE (ce5d836b40), in Act 3 too, where a plaque pays after any fight (f1c483ebef).
 95. ~~Before Act 2 the video already shot was gone from among them, and nothing said why (V16).~~
    It stands there in the dark, "Shot in act 1" (ac979fbc25).
 96. ~~ONE MORE!: whether one may refuse to call, and who comes, was not said (V17).~~
