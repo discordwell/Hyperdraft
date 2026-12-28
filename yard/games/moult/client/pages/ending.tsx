@@ -3,6 +3,7 @@
 // initials that opens her own leaf. A run that is won is told to its end first (views.tsx `over`).
 
 import type { CSSProperties } from "react";
+import { useRef } from "react";
 import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { KeepRun } from "../../../../packages/shell/src/kept/Keep.tsx";
@@ -23,6 +24,7 @@ import { tallOf } from "../stage/outline.ts";
 import { groundOf } from "../stage/scene.ts";
 import { Beaten } from "./beaten.tsx";
 import { featsOf } from "./feats.ts";
+import { useFits } from "./fits.ts";
 import type { Stands } from "./figures.tsx";
 import { Fallen } from "./fallen.tsx";
 import { beast, painted } from "./figures.tsx";
@@ -35,7 +37,7 @@ import type { Props } from "./page.tsx";
 import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
 import { tells } from "./scene.tsx";
-import { Run, runOf } from "./run.tsx";
+import { Run, lying, runOf } from "./run.tsx";
 import { AskWhy, ShowMe, Why, hasAsked } from "./why.tsx";
 import { Trumpet } from "./trumpet.tsx";
 
@@ -51,6 +53,8 @@ const KEEP_BOX: CSSProperties = { position: "absolute", inset: "var(--keep-box)"
 export function Ending(props: Props & { readonly under: boolean }) {
   const store = useStore(), lost = useLostFight(), asked = lost !== null && hasAsked(lost);
   useSnap();
+  const side = useRef<HTMLDivElement>(null);
+  useFits(side);
   const { box } = props, o = pageObs(props.model), over = o?.screen.view === "over" ? o.screen : null;
   const phone = onPhone(box), low = isLow(frameOf(wholeOf(box))), u = phone ? 1 : unitOf(box), won = over?.result === "won";
   const { last, tally } = moreOf(o);
@@ -59,14 +63,14 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
-  const figures = won ? victor(last) : [...down(last?.worn === true), ...(last?.stood ?? []).map(({ foe, kin }) => beast(foe, kin))], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
-  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w - (phone ? KEEP_WIDE : 0), side, low);
-  const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
-  const byRun = phone && run !== null, keeps = <KeepRun labels={{ keep: "Keep this run", open: "Look at this run" }} style={KEEP} box={KEEP_BOX} />;
+  const figures = won ? victor(last) : [...down(last?.worn === true), ...(last?.stood ?? []).map(({ foe, kin, pose }) => beast(foe, kin, pose))], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
+  const edge = (phone ? 8 : 26) * u, margin = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w - (phone ? KEEP_WIDE : 0), margin, low);
+  const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - margin - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
+  const byRun = phone && run !== null, keeps = <KeepRun labels={{ keep: "Keep this run", open: phone ? "See this run" : "Look at this run" }} style={KEEP} box={KEEP_BOX} />;
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
-      <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : <Beaten her={of.find((f) => f.of === "her")} loy={of.find((f) => f.of === "loy")} lies={last?.went !== true} room={room} />)} />
-      <div className="m-end-side" data-asked={asked || undefined} data-low={low ? "" : undefined}>
+      <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} dead={last?.fell == null ? undefined : (row) => lying(last.fell!.foe, last.fell!.kin, row)} room={room} /> : <Beaten her={of.find((f) => f.of === "her")} loy={of.find((f) => f.of === "loy")} lies={last?.went !== true} room={room} />)} />
+      <div ref={side} className="m-end-side" data-asked={asked || undefined} data-low={low ? "" : undefined}>
         <section className="m-end-how">
           <div className="m-end-top">
             <Trumpet className="m-way" />
@@ -112,9 +116,12 @@ const longOf = (word: string): number => [...word].reduce((n, c) => n + (/[MWmw]
 /** Whose leaf it is, as large as its room takes the name with a letter's room after it: on one line, or on two beside a taller initial. */
 function Name(props: { readonly of: string; readonly wide: number; readonly most: number; readonly least: number }) {
   const { of, wide, most, least } = props, words = of.split(" "), as = (long: number, more: number): number => Math.min(most, wide / (long + more)), one = as(longOf(of), 1);
-  if (one >= least || words.length === 1) return <h1 style={{ fontSize: one }}>{of}</h1>;
-  return <h1 data-lines="2" style={{ fontSize: Math.min(1.3 * least, as(Math.min(...words.map((_, i) => Math.max(longOf(words.slice(0, i + 1).join(" ")), longOf(words.slice(i + 1).join(" "))))), 2)) }}>{of}</h1>;
+  if (one >= least || words.length === 1) return <h1 style={nameAt(one)}>{of}</h1>;
+  return <h1 data-lines="2" style={nameAt(Math.min(1.3 * least, as(Math.min(...words.map((_, i) => Math.max(longOf(words.slice(0, i + 1).join(" ")), longOf(words.slice(i + 1).join(" "))))), 2)))}>{of}</h1>;
 }
+
+/** So large, or a share of it where its column is tight (style.ts). */
+const nameAt = (px: number): CSSProperties => ({ fontSize: `calc(var(--name, 1) * ${px}px)` });
 
 /** What happened: how far along the road, on which turn, and the blow it was. */
 export function lineOf(won: boolean, last: Last | null, far: string): string {

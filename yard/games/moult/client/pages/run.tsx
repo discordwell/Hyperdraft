@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef } from "react";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { thingPageNamed } from "../../../../packages/shell/src/wiki/pages.ts";
 import { game } from "../../content/index.ts";
 import type { Bout, Tally } from "../../mechanics/tally.ts";
 import { INK } from "../inks.ts";
@@ -22,7 +23,7 @@ import { DRAWS } from "./times.ts";
 import { QUILL } from "./tools.ts";
 
 /** One figure: the sheets of its picture as large as it is drawn, how it is turned, and the room it takes so. */
-type Drawn = { readonly sheets: readonly string[]; readonly w: number; readonly h: number; readonly bend: string; readonly wide: number; readonly high: number };
+export type Drawn = { readonly sheets: readonly string[]; readonly w: number; readonly h: number; readonly bend: string; readonly wide: number; readonly high: number };
 type Put = Drawn & { /** Its middle, from the left of its fight, and its lowest, over the ground. */ readonly x: number; readonly up: number };
 export type Fight = { readonly bout: Bout | null; /** The act that begins with it. */ readonly act: number | null; readonly wide: number; readonly puts: readonly Put[] };
 
@@ -37,7 +38,7 @@ const LARGE = 1.4, SMALL = 0.66;
 const LONGEST = 1.9, HIGHEST = 0.72;
 
 /** One as it lies: as the fight leaves it (stage/company.ts), and the small not much smaller than the great. */
-function lying(foe: string, kin: number, row: number): Drawn {
+export function lying(foe: string, kin: number, row: number): Drawn {
   const { pic, s } = liesAs(foe, kin), [p] = painted("foe", pic), is = p === undefined ? beast(foe) : { ...p, tall: p.tall * tallOf(foe) };
   // One that is long and falls on its nose lies on its back here.
   const nose = is.wide > 1.2 && Math.abs(Math.sin(s.rot)) > 0.7, turn = nose ? Math.PI : s.rot;
@@ -125,9 +126,11 @@ function Group({ fight, row, blow, children, ...tip }: Seen & Partial<ReturnType
     </span>
   );
 }
-/** A fight that says what it was, pointed at. */
-function Told({ words, ...seen }: Seen & { readonly words: TipWords }) {
-  return <Group {...seen} {...useTip(words)} role="img" aria-label={`${words.title}: ${words.line}`} />;
+/** A fight that says what it was, pointed at, and leads to whom it was with. Its title is not their name: by that the wiki took each for a foe on the page and wrote the name over it, on a phone over the next ones too (2026-12-28): so low a row has no room for a name, and leads nowhere. */
+const NAMED = 90;
+function Told({ of, line, ...seen }: Seen & { readonly of: string; readonly line: string }) {
+  const words: TipWords = { title: `Beaten: ${of}`, line };
+  return <Group {...seen} {...useTip(words, seen.row < NAMED ? {} : { page: thingPageNamed(of) })} role="img" aria-label={`${words.title}. ${line}`} />;
 }
 
 /** The ground of a row, `w` long: a line of the pen with a tuft here and there. */
@@ -141,7 +144,10 @@ const STANDS = 0.8;
 function useDrawn(on: RefObject<HTMLDivElement | null>, draws: boolean, goes: boolean, rests: number): void {
   const pace = usePace(), done = useRef(false);
   useLayoutEffect(() => {
-    if (goes) on.current!.querySelector(".m-run-window")!.scrollLeft = rests;
+    if (!goes) return;
+    const window = on.current!.querySelector<HTMLElement>(".m-run-window")!;
+    window.scrollLeft = rests;
+    goesOn(window);
   }, [on, goes, rests]);
   useLayoutEffect(() => {
     if (!draws || done.current) return;
@@ -169,6 +175,8 @@ function useDrawn(on: RefObject<HTMLDivElement | null>, draws: boolean, goes: bo
   }, [on, draws, goes, pace]);
 }
 
+/** A row that goes on past its window fades out there: cut off, it looked as if it ended (2026-12-28). */
+const goesOn = (window: HTMLElement): void => { window.toggleAttribute("data-on", window.scrollLeft + window.clientWidth < window.scrollWidth - 2); };
 /** A mouse draws it along as a finger does. */
 function pulled(e: PointerEvent<HTMLElement>): void {
   if (e.pointerType !== "mouse" || e.button !== 0) return;
@@ -202,14 +210,14 @@ export function Run(props: { readonly run: ReturnType<typeof runOf>; /** The lea
     <div ref={on} className="m-run" data-region="run-was" data-goes={goes || undefined} style={{ "--row": `${row}px`, "--under": `${under}px`, "--side": `${side}px` } as CSSProperties}>
       {rows.map((fights, i) => (
         <div key={i} className="m-run-row" data-long={(long[i]! + (goes ? side : 0)).toFixed(0)}>
-          <div className="m-run-window" {...(goes ? { onPointerDown: pulled, onWheel: (e) => { e.currentTarget.scrollLeft += e.deltaY; } } : {})}>
+          <div className="m-run-window" {...(goes ? { onPointerDown: pulled, onWheel: (e) => { e.currentTarget.scrollLeft += e.deltaY; }, onScroll: (e) => goesOn(e.currentTarget) } : {})}>
             <div className="m-run-in" style={{ gap: APART * row * large, width: goes ? long[i]! + 2 * side : wide }}>
               <Ground w={goes ? long[i]! + 2 * side : wide} />
               {fights.map((fight, k) => {
                 const { bout, act } = fight, begins = act === null ? null : <i key={`act ${act}`} style={{ marginRight: -APART * row * large, width: ACT * row }}>{game.content.acts.find((a) => a.act === act)?.name}</i>;
                 if (bout === null) return <Group key={k} fight={fight} row={row} blow={null}>{last === null && i === rows.length - 1 && k === fights.length - 1 && <Door h={row} />}</Group>;
                 const struck = bout === hard;
-                return [begins, <Told key={k} fight={fight} row={row} blow={struck ? bout.blow : null} words={{ title: game.content.cases[bout.at as never]?.name ?? "", line: `${lineOfBout(bout)}.${struck ? ` ${hardest}` : ""}` }} />];
+                return [begins, <Told key={k} fight={fight} row={row} blow={struck ? bout.blow : null} of={game.content.cases[bout.at as never]?.name ?? ""} line={`${lineOfBout(bout)}.${struck ? ` ${hardest}` : ""}`} />];
               })}
             </div>
           </div>
