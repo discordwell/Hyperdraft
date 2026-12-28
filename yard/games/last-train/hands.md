@@ -41,7 +41,7 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~P27~~ | act 2, stop 5 | The heading PICK-UP lay on the locomotive's chimney. | It stands at the right, over the lever: 837796e6bb |
 | ~~P28~~ | act 2, stop 7, the Company Store | With 55 held, whether that would pay the 30 on the tab. | "You keep the money you have.": 837796e6bb |
 | ~~P29~~ | act 2, stop 8, Bigger Whistle | "Rattles" was not bold, and could not be looked up. | It is a word of the book like the others: 837796e6bb |
-| ~~H8~~ | act 2, stop 10, Remove a card | The ×5 lay on the last letters of HEADBUTT. | It stands higher, clear of the name |
+| ~~H8~~ | act 2, stop 10, Remove a card | The ×5 lay on the last letters of HEADBUTT. | It stands higher, clear of the name: a923fe894f |
 | P30, P31 | act 2, after stop 9 | Boxes of speech over the middle of the train, one line far below the rest, and neither Buck nor Bright drawn. | That scene is painted with the Company Town in it. Where another boss waits it has no painting of its own and is spoken over her train alone. The story's pages: told to who makes them |
 | H7 | act 2, after stop 9, the map | A press on a lit stop did nothing. | It closed the scene that lay over the map. Stays |
 | P34 | act 2, stop 11, the engine shed | A tap upgraded the card at once, without a question and without a word on the map. | UNDO takes it back, and the card has its + in the next fight, where it was found. Stays |
@@ -49,6 +49,10 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | D8 | act 2, stops 10 and 12, Swing Coupling | Its 1 damage for each card coupled is not to be seen as one couples. | A card couples as the turn ends, and the damage comes then: it is in the number the foe's bar goes to. Watched |
 | H6 | act 2, stop 6, the Company Band, turn 1 | Which carriage a foe climbs aboard is only shown once a card is on one. | With an empty train there is none; resting on the sign says which he goes for. Stays |
 | D5, P22, P23 | | The bailiff's "third carriage (no. 2)"; DETAILS gone from a fight; one or both at a station. | Each cleared up by the player in the next picture |
+| ~~D9~~ | act 3, stop 4, turn 1, the Widow's hooks | A hook with nothing left stood as "≤0", and wore no skull. Another stayed at 2 where HIGHBALL had shown a skull before a Brace was played. | With none left it falls, and says so: 20ba867514, with a test. The Brace took the energy the Coal Scuttle hits with; the card held over the field showed that already |
+| ~~T1~~ | act 3, any foe that acts before it falls (the page's own test) | With a card held over it the skull stood on its body, as on one that never gets to act. | It stands behind its move alone, as with no card held: 20ba867514 |
+| P39 | act 3, stop 7, the offer | A tap on a fitting did nothing while a note stood open. | It closed the note, as a tap anywhere does then, and the next one took the fitting. Stays |
+| P40 | act 3, stop 12, turn 1 | A Brace let go in the sky over carriage 6 was coupled there. | It was let go 15 px over the height of a card on a carriage, and a carriage's place reaches a little past its card so that a finger finds it. The place lights up while the card is held; UNDO gives it back. Watched |
 | P5 | act 1, stop 1, turn 1 | A bare blue box behind a dog while a note was open. | Not seen again in three tries with the same save and the same presses: the browser had left a patch of the picture unpainted. Watched |
 | P6 | act 1, stop 1, turn 1 | The dog's bar lost 5 more than the card over the train says. | DETAILS shows it: two cows stand on that carriage. It was found there. Stays |
 | P3 | act 1, stop 1, turn 1 | The fist with 1, and the small clocks on the lever. | Held, they say Strength and energy. Both were found. Stays |
