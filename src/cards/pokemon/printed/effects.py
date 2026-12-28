@@ -409,11 +409,11 @@ def _evolve_into(g: Game, me: int, pick: str, target: str) -> None:
     g.evolve(me, pick, g.mon(target), hand=False)
 
 
-attack("Charmander", "Blazing Destruction", run=discard_stadium)
+attack("Charmander", "Blazing Destruction", run=discard_stadium, harms=False)
 attack("Charmeleon", "Fire Blast", run=then_do(shed_own(1)))
 attack("Charizard ex", "Burning Darkness", amount=lambda g, me, m: 180 + 30 * g.taken(1 - me))
 attack("Pidgeot ex", "Blustery Wind", run=then_do(may_discard_stadium))
-attack("Duskull", "Come and Get You", run=call_duskulls)
+attack("Duskull", "Come and Get You", run=call_duskulls, harms=False)
 attack("Dusknoir", "Shadow Bind", run=then_do(lambda g, me: g.put_mark(foe(g, me).active, "held", g.turn + 1)))
 attack("Fezandipiti ex", "Cruel Arrow", run=strike_one(lambda g, me, m: 100), most=lambda g, me, m: 100, anywhere=True)
 attack("Chien-Pao ex", "Hail Blade", run=hail_blade, most=hail_most)
@@ -447,7 +447,7 @@ attack("Rillaboom", "Drum Beating", run=then_do(drum))
 attack("Rillaboom", "Wood Hammer", run=then_do(recoil(50)))
 attack("Goldeen", "Whirlpool", run=then_do(whirlpool))
 attack("Seaking", "Rapid Draw", run=then_do(lambda g, me: g.draw(me, 2)))
-attack("Technical Machine: Evolution", "Evolution", run=evolution)
+attack("Technical Machine: Evolution", "Evolution", run=evolution, harms=False)
 
 
 # ---------------------------------------------------------------- Abilities

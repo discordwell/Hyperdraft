@@ -79,6 +79,7 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
         "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
+        **({"throws": n} if g.active == s and (n := len(g.hand[s]) - D.HAND_SIZE) > 0 else {}),  # so many are thrown away at the end of the turn
         "bodies": [show(i) for i in held if g.obj[i].card.creature and g.obj[i].card.evoke is None],  # the creatures in the hand that come to stay, for the tutorial
         "first_lands": [show(i) for i in _first_lands(g, s, held)],  # and the lands to play first
     }
@@ -469,6 +470,9 @@ def died(g: D.Game, h: D.Game, oid: str) -> bool:
     """Whether a permanent of ``g`` has gone to a graveyard in ``h``, though it may stand there again (undying). One that
     was sent out and came back has not, nor has a token that is sent away."""
     was, now = g.obj[oid], h.obj[oid]
+    if h.over is not None and now.zone == "bf" and (v := D.view(h).get(oid)) is not None:       # it ended with the blow that kills this one too
+        how = D.falls(now, v)
+        return how == "gone" or how == "killed" and not now.regen
     return now.zone in ("grave", "gone") or now.zone == "bf" and now.stamp != was.stamp and now.plus > 0 and D.has(g, oid, "undying")
 
 

@@ -14,10 +14,10 @@ import type { Table } from '../useTable';
 import type { Road } from './api';
 
 /** The game as the road needs it: its faces and its words, drawn where there is no match. */
-export function onRoad({ id, name, line, theme, Board, Face, intro, says, terms, spoken, plain, about, signs, uses, wiki }: GameModule): GameModule {
+export function onRoad({ id, name, line, theme, Board, Face, intro, says, terms, spoken, plain, about, signs, uses, wiki, RoadDeck }: GameModule): GameModule {
   const Bare = (props: FaceProps) => <Here.Provider value={null}><Face {...props} /></Here.Provider>;
   return {
-    id, name, line, theme, Board, Face: Bare, intro, says, terms, spoken, plain, signs, uses, wiki, lightly: true,
+    id, name, line, theme, Board, Face: Bare, intro, says, terms, spoken, plain, signs, uses, wiki, RoadDeck, lightly: true,
     about: about && ((card, of) => about(card, of, undefined as unknown as Board)),
     endMove: (moves) => moves.find((m) => m.kind === 'on'), endWord: (move) => move.label,
   };
