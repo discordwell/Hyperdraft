@@ -48,6 +48,11 @@ own styles reach them:
 The owner, 28 December 2026: Regular should be won about one time in three by a person who knows such games. If a new player loses twice
 before the third deck, the first two one meets become weaker, and not the player's cards stronger.
 
+**Live are the first two decks as they were: a plain one, then one that has taken once.** The weaker ones wait, because the first new player on
+the road beat both its first decks on Regular (28 December 2026). To switch them on, merge `cards/road-weaker` into `cards/main`: it changes
+`TAKINGS` in `src/table/road.py`, adds the line "Weaker without these" where one chooses whom to meet, and marks the table below anew. Decks
+that a begun road has already offered stay as they are.
+
 Counted on 28 December 2026. Of 100 roads, with the margin of 95 %. "Two beaten once" means: each of the first two decks has lost three of its
 best cards to another deck and holds that one's worst instead.
 
