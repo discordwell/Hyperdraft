@@ -46,7 +46,7 @@
 .rd-take h2 { position: absolute; left: 14px; top: 6px; z-index: 2; font-size: 20px; pointer-events: none; }
 .rd-place { display: block; border-radius: 8px; }
 .rd-place.t-place[data-can]::after, .rd-place.t-place[data-aimed]::after { border-radius: 8px; }
-.rd-pairs { grid-area: pairs; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 12px 14px 130px; --w: min(104px, 6vw, 12vh); }
+.rd-pairs { grid-area: pairs; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 12px 14px 130px; --w: min(104px, 6vw, 12vh, (100vh - 182px - var(--n) * 14px) / (var(--n) * 1.38)); } /* --n: how many pairs there are room for */
 .rd-pair { display: flex; justify-content: center; gap: 14px; }
 .rd-slot { display: grid; place-items: center; width: calc(var(--w) + 12px); min-height: calc(var(--w) * 1.38); border-radius: 10px; }
 .rd-slot { border-radius: 10px; }
@@ -67,6 +67,7 @@
 .rd-offer header h2 { font-size: clamp(34px, 4.4vw, 68px); line-height: 1; }
 .rd-offer header p { margin-top: 6px; font-size: 18px; }
 .rd-offer header em { padding: 3px 10px; border-radius: 8px; background: var(--t-bad); color: #fff; font-style: normal; font-weight: 700; font-size: 16px; }
+.rd-offer header em[data-good] { background: var(--t-good); }
 .rd-offer-cards { display: flex; align-items: flex-end; gap: 34px; }
 .rd-offer h3 { margin-bottom: 12px; font-size: 17px; opacity: .85; }
 .rd-best { flex: none; --w: min(126px, 8vw, 15vh); }
@@ -103,7 +104,7 @@
   .rd-track { gap: 8px; } .rd-stops { gap: 3px; } .rd-stops > i { width: 23px; height: 23px; } .rd-lost svg { width: 16px; height: 16px; }
   .rd-take { grid-template: "theirs" minmax(0, 1fr) "pairs" auto "mine" minmax(0, 1fr) "controls" 64px / 100%; }
   .rd-take h2 { position: static; padding: 3px 10px 0; font-size: 17px; } .rd-theirs, .rd-mine { grid-template: auto minmax(0, 1fr) / 100%; }
-  .rd-pairs { flex-direction: row; gap: 10px; padding: 4px 6px; background: color-mix(in srgb, var(--t-ink) 10%, transparent); --w: 48px; }
+  .rd-pairs { flex-direction: row; gap: 10px; padding: 4px 6px; background: color-mix(in srgb, var(--t-ink) 10%, transparent); --w: min(48px, (100vw - 12px - var(--n) * 26px) / (var(--n) * 2)); }
   .rd-pair { gap: 4px; } .rd-slot { width: calc(var(--w) + 6px); }
   .rd-take .t-controls { position: static; grid-area: controls; flex-direction: row; align-items: center; justify-content: flex-end; gap: 10px; width: auto; padding: 0 10px; }
   .rd-take .t-controls .t-end { min-height: 48px; min-width: 150px; font-size: 18px; }
@@ -118,7 +119,7 @@
 @media (max-height: 500px) and (min-width: 501px) {
   .rd-take { grid-template-columns: minmax(0, 1fr) 212px; }
   .rd-theirs, .rd-mine { grid-template: minmax(0, 1fr) / 26px minmax(0, 1fr); } .rd-take h2 { position: static; place-self: center; writing-mode: vertical-rl; rotate: 180deg; font-size: 16px; white-space: nowrap; }
-  .rd-pairs { --w: 60px; gap: 8px; padding: 4px 4px 60px; }
+  .rd-pairs { --w: min(60px, (100vh - 104px - var(--n) * 8px) / (var(--n) * 1.38)); gap: 8px; padding: 4px 4px 60px; }
   .rd-take .t-controls { flex-direction: row; align-items: stretch; right: 6px; bottom: 6px; width: 200px; gap: 6px; } .rd-take .t-controls > * { min-width: 0; padding-inline: 8px; }
   .rd-take .t-controls .t-end { flex: 1; min-height: 48px; font-size: 17px; }
   .rd-yours-cards { --w: 58px; }

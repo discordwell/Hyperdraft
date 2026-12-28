@@ -127,7 +127,7 @@ type When = keyof typeof WHEN;
 /** Numbers of power are red here, as the blade is. */
 const RED: ReadonlySet<Doing> = new Set(['grows', 'surge', 'crowd', 'others', 'blocks']);
 
-const table: Readonly<Record<string, string>> = { ...DOES.parts, ...DOES.chassis, ...DOES.built, ...DOES.machines, ...DOES.programs };
+const table: Readonly<Record<string, string>> = { ...DOES.cores, ...DOES.parts, ...DOES.chassis, ...DOES.built, ...DOES.machines, ...DOES.programs };
 interface Told { sign: Doing; n?: string; when?: string }
 /** "part:others +1": when a part is welded on it, the others have one more. */
 const read = (told: string): Told | null => {

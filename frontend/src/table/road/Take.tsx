@@ -1,5 +1,5 @@
 /** The beaten deck lies open: theirs above, yours below, and between them what goes in and what goes out for it. All of it can be changed until one goes on. */
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GameModule } from '../module';
 import { Controls, Place } from '../kit/things';
 import type { Board, Move } from '../types';
@@ -75,8 +75,8 @@ export function Take({ road, game, strip, onGo }: { road: Road; game: GameModule
   return (
     <Laid road={road} game={game} cards={cards} moves={moves} act={act} undo={undo} strip={strip}>
       <div className="rd-take">
-        <section className="rd-theirs" aria-label={`${foe.name}’s deck`}><h2>{foe.name}</h2><Rows n={room}>{lie(theirs, (p) => took.get(p.card) ?? null)}</Rows></section>
-        <section className="rd-pairs" aria-label="What goes in, and what goes out for it">
+        <section className="rd-theirs" data-deck={beaten.deck} aria-label={`${foe.name}’s deck`}><h2>{foe.name}</h2><Rows n={room}>{lie(theirs, (p) => took.get(p.card) ?? null)}</Rows></section>
+        <section className="rd-pairs" aria-label="What goes in, and what goes out for it" style={{ '--n': pairs.length } as CSSProperties}>
           {pairs.map((p, i) => (
             <div key={i} className="rd-pair">
               <Place name={`in/${i}`} exact className="rd-slot" label="Goes into your deck">{p.in && <RoadCard id={`in/${i}`} />}<Arrow to="in" /></Place>

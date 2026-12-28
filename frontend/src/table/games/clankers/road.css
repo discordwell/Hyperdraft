@@ -1,0 +1,22 @@
+/* The road between its matches: the parts of the workshop that was beaten lie open on its floor, and yours on your bench, as in a match. Nothing is on paper,
+   and a name is told by pointing: at 47 px it was four points high. */
+.t-table[data-game=clankers] .rd-card .clk-sheet { aspect-ratio: auto; }
+.t-table[data-game=clankers] .rd-card .clk-sheet-in { height: 96cqw; overflow: visible; border: 0; background: none; }
+.t-table[data-game=clankers] .rd-card .clk-stands { bottom: 4cqw; }
+.t-table[data-game=clankers] .rd-card .clk-pic { top: 4cqw; height: 88cqw; }
+.t-table[data-game=clankers] .rd-card .clk-name { display: none; }
+.t-table[data-game=clankers] .rd-card .clk-price { left: 0; top: 0; font-size: 12.5cqw; }
+.t-table[data-game=clankers] .rd-card .clk-sheet-in > .clk-duo { right: 0; bottom: 1cqw; font-size: 12.5cqw; z-index: 2; }
+.t-table[data-game=clankers] .rd-card .clk-photo { box-sizing: border-box; border: 3.5cqw solid #f7f1df; }
+.t-table[data-game=clankers] .rd-took .rd-whose { left: -7%; right: auto; top: 38%; } /* its right side is full of signs */
+@media (min-width: 701px) { /* whose it is stands beside the parts: over the first of them it lay on its price */
+  .t-table[data-game=clankers] :is(.rd-theirs, .rd-mine) { grid-template: minmax(0, 1fr) / 38px minmax(0, 1fr); }
+  .t-table[data-game=clankers] .rd-take h2 { position: static; place-self: center; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; }
+}
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=clankers] .rd-card > .rd-whose { left: -4px; right: auto; top: 40%; } }
+.t-table[data-game=clankers] .rd-theirs { background: #b9b6a6 url(./hall/desk-forge-left.webp) 50% 100% / cover; }
+.t-table[data-game=clankers] .rd-theirs[data-deck=ethos] { background-image: url(./hall/desk-ethos-left.webp); }
+.t-table[data-game=clankers] .rd-theirs[data-deck=mirth] { background-image: url(./hall/desk-mirth-left.webp); }
+.t-table[data-game=clankers] .rd-theirs[data-deck=bulwark] { background-image: url(./hall/desk-bulwark-left.webp); }
+.t-table[data-game=clankers] :is(.rd-mine, .rd-made) { background: #b98a4e url(./hall/desk-bench.webp) 50% 50% / 100% 100%; }
+@media (max-width: 700px) { .t-table[data-game=clankers] .rd-theirs { background-size: auto 210%; } } /* the floor alone, without the wall */

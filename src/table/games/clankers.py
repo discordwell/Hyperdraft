@@ -6,7 +6,7 @@ import re
 import time
 from dataclasses import replace
 from functools import lru_cache
-from typing import Any, Optional, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 from src.ai.clankers import registry
 from src.ai.clankers.bot import GUIDE, QUICKER, QUICKEST, Bot, Level, opened, play_on, tried
@@ -42,7 +42,7 @@ FIVES = {"forge": ("Modular Railgun", "Forge-Cannon", "Heavy Assembly", "Apex Co
          "ethos": ("Heuristic Lance", "Loop Engine", "Subroutine Core", "Reroute Power", "Subroutine Cascade"),
          "mirth": ("Joybuzzer", "Crowd Marcher", "Hum-Swarm Alpha", "Skitterswarm", "Swarm Surge"),
          "bulwark": ("Riot Mortar", "Embankment", "Vault Chassis", "Workshop Sprinkler", "Repair Subroutine")}
-PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
+PAINTED = {"Affection Module": "affectionexe_add_on", "Maintenance Frame": "bulwark_frame"}  # the paintings that are not called what their card is
 
 
 def picture(name: str) -> str:
@@ -78,6 +78,11 @@ class Roads(Way):
     def face(self, card: str) -> dict[str, Any]:
         c = C.card(card)
         return on_paper(c) | {"cost": c.cost} | ({"power": c.power, "body": c.body} if c.kind in (C.CHASSIS, *C.PARTS) else {})
+
+    def won_by(self, board: Mapping[str, Any]) -> Optional[str]:
+        """Who took most off the workshop: the last move only sent the robots."""
+        did = board["did_most"]
+        return did and did["shown"] and board["cards"][did["shown"]]["name"]
 
 
 @lru_cache(maxsize=None)
