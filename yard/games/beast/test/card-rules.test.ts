@@ -194,6 +194,13 @@ describe("what a card gives", () => {
     expect([fright(g)[1], piles(g).exhausted]).toEqual([fright(f)[1], [f.hand[0]]]);
   });
 
+  // Regression (a player, 2026-12-28): core said none could be aimed at, and the page that nothing was loose.
+  it.each(["pay_you_to_get_in", "switcheroo"] as const)("%s says it would miss, with nobody loose but SCP-4723", (card) => {
+    const with4723 = (...more: readonly ThingPut[]): FoeFight => foeFight([caged("moth"), "suit", ...more], [card], { before: (es) => void (es.run.gold = 90) });
+    expect([ways(with4723()), why(with4723())]).toEqual([[], "it would miss everything loose right now"]);
+    expect(ways(with4723("monitor"))).toHaveLength(1);
+  });
+
   // 2026-12-17: with nothing below them, a card's draw took the cards put back.
   it("a card put back waits for the next hand, on a pile with nothing else in it too", () => {
     let f = foeFight(["monitor"], ["triple_dog", "triple_dog", "surprise"], { pile: ["hello"] });
