@@ -124,7 +124,7 @@ function useLasting<T extends { id: string }>(order: T | null, gives: boolean): 
 
 export function Board({ board: now, table }: BoardProps<Clankers>) {
   const play = usePlay<Clankers>();
-  const { board, struck, there } = useStanding(now, table);
+  const { board, struck } = useStanding(now, table);
   const [ref, hall] = useHall(), [opens, setOpens] = useState(() => begins(now, table));
   useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
@@ -235,12 +235,9 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const sent = mine && by === 'drag' && !stays; // and one that is sent already comes back only on your own half
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   const recalled = mine && by !== 'drag' && table.moves.some((m) => m.kind === 'back' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
-  // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
-  const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
   const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
   const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
-  const moved = !!table.over || (there && !!struck?.beat.through); // the face on the sign has something to say
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
@@ -271,7 +268,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
       {opens && <Begin board={board} hall={hall} onDone={() => setOpens(false)} />}
-      <Plate hall={hall} words={words} tells={guards ? GUARD : words ? null : { name: board.active === 'you' ? 'Your turn' : 'Their turn' }} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} up={!words && !order && !moved} />
+      <Plate hall={hall} words={words} tells={guards ? GUARD : null} shop={shops[order ? 'foe' : board.active]} order={order} />
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>

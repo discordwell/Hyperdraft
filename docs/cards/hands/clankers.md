@@ -17,14 +17,33 @@ did: put my second Bulwark Frame in the way of their Counterweight Walker and pr
 expected: 14 or less when my turn came, because "≤14" stood in a ring beside my 26
 saw: 10 came through (26 to 16), their Mortar Lieutenant then fired at my robot and was exhausted, 1 more was lost at the end of their turn, and I stood at 15. It looks as if the number had counted 1 for the Lieutenant, as though it would stay ready
 
+### X7 WRONG: the record says my robot took 3, but it took nothing
+where: match 1, turn 6, read after the end, pictures 076, 077, 069 and 070
+did: pressed "Look back" after the win and read "What happened"
+expected: no damage in the record, because the Logic Buffer on that robot says "The first hit on its robot each turn does nothing."
+saw: "Bulwark uses Mortar Lieutenant on Bulwark Frame / Bulwark Frame takes 3", while the Frame had 12 before the shot and 12 after it
+
 
 ## CANNOT TELL
+
+### E7 CANNOT TELL: my workshop is to lose 5 although both their attackers are blocked
+where: match 2, turn 5 of the other side, picture 093
+did: put Embankment before Subroutine Core (11) and Vault Chassis before Bulwark Frame
+expected: no damage to the workshop, as in turn 3, where both were blocked and it stayed at 35
+saw: a dashed line runs on from Embankment to my workshop, 26 to 21. I take it that what is left over after my chassis breaks (11 less its 6) goes on; no word at that place says so
 
 ### X6 CANNOT TELL: a small sign with a face "[^_^]" came down from above in their turn
 where: match 1, turn 6, picture 070-2
 did: nothing, I looked at the pictures of their turn
 expected: a word about what it stands for
 saw: "[^_^]" on a green sign at the top while "Bulwark ends the turn" stood above; no word whether it is only a mood or tells me something
+
+### X8 CANNOT TELL: my robot was still exhausted in my own turn, although its card says that ends when my turn begins
+where: match 2, turn 2, pictures 089, 092, 090 and 093
+did: ended turn 1 with a fresh Bastion Frame; when turn 2 began it was grey, and I rested the pointer on it
+expected: a ready robot, or a word on it why it is not: its card says "exhausted: It can neither attack nor block until its owner's next turn begins", and my turn had begun
+saw: "Exhausted" and that same sentence, nothing about how long or by what
+cleared up: "What happened" says "Ethos runs Diagnostic Sweep on Bastion Frame", and resting on their pile of used programs shows "It stays exhausted next turn". I had to look in two other places for it
 
 
 ## UNFINISHED
