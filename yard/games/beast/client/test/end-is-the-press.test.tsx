@@ -157,6 +157,16 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     expect([takes > 0, endLine(turn(held).ends.find((o) => o.payload === "hold")!).startsWith(`You lose ${takes} health, `)]).toEqual([true, true]);
   });
 
+  // Regression (a player, 2026-12-28): "-2 HEALTH" stood under HOLD DOOR, its words said "You lose 4 health", and that Catch and Release healed 2 of it stood nowhere.
+  it("says what a door heals, which its number has taken off", () => {
+    const at = (bars: number, inside: number) => foeFight(["moth", "moth", "moth"].map((key, i) => ({ key, in: i < inside })), ["duck"], { bars, trophies: ["catch_release"], hp: 50, before: (es) => void (es.enc.player.block = 300) }).s;
+    for (const [s, payload] of [[at(6, 2), "hold"], [at(99, 2), "press"]] as const) {
+      const o = turn(s).ends.find((e) => e.payload === payload)!, says = endLine(o), [lose, heal] = [/You lose (\d+) health/, /\bheal (\d+)/].map((is) => Number(is.exec(says)?.[1] ?? 0));
+      expect([payload, o.does, heal, Math.max(0, lose! - heal!), o.costs]).toEqual([payload, "shut", 2, o.costs, Math.max(0, did(s, payload).costs)]);
+      expect(lose! > 0).toBe(payload === "hold");
+    }
+  });
+
   // A reader, 2026-12-26: under "As your turn ends" stood what comes of a cage that bursts, over a door he could hold, behind which nobody shoots; and
   // that he is rammed as a held door shuts, or that a bear lets one out behind it, was said nowhere.
   it("says at the things what comes whichever end he takes and, by another name, what only the burst brings, and at HOLD DOOR what only that door does", () => {

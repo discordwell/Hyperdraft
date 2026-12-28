@@ -501,6 +501,9 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
 }
 
+/** How many tabs of a row that scrolls are not whole in sight past its left end and past its right, `x` px along it. */
+export const beyondRow = (slots: readonly Pick<Rect, "x" | "w">[], x: number, w: number): { readonly left: number; readonly right: number } => ({ left: slots.filter((r) => r.x < x - 2).length, right: slots.filter((r) => r.x + r.w > x + w + 2).length });
+
 // ---- a card's whole face: its face, its words and its made-better face --------------------------------------------------
 
 /** The least a raised face is wide where the box has room for it: the shell's card face stops drawing narrow at 136. */

@@ -598,6 +598,22 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
     reads: ["land", "energy"],
   },
+
+  // ---- good for anybody, and what it goes with is for her to find: no `names`, no `suits` (the owner, 2026-12-28, BRIEF 5.237) ----
+  jammed_scoreboard: {
+    says: () => "No card in your line has fewer points than the first.",
+    did: plus,
+    // Two cards behind the first in a landing, each lifted by about five.
+    worth: (w) => w.landings * 10 * w.times * w.foe,
+    reads: ["line"],
+  },
+  hand_me_downs: {
+    says: () => "When you land, the symbols in your hand count too.",
+    did: (n) => some(n, "symbol"),
+    // Two cards she could not pay for, on most landings.
+    worth: (w) => w.landings * 1.5 * (KINDS.reduce((n, k) => n + w.symbol(k), 0) / KINDS.length),
+    reads: ["land", "bar"],
+  },
 };
 
 /** A part's words by key at a tuning. */

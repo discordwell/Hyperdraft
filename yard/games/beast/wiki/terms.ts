@@ -854,7 +854,8 @@ export const terms: GameTerms = {
       page: [
         "There, There calms one thing alone: the one that pushes hardest.",
         "Duck leaves each thing half its extra push, rounded down.",
-        "Some calms pay you for the push they take off, in bars, cards, Hype or Block.",
+        // Regression (a player, 2026-12-28): with The Architect the push fell by 56, Hold Still+ paid for the 76 of extra push, and nothing said which.
+        "Some calms pay you for the push they take off, in bars, cards, Hype or Block. They count all the extra push, even where a trophy makes the thing push less.",
       ],
       rules: ["cage.panic"],
     }),
