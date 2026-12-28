@@ -34,7 +34,7 @@ export type Kind = {
 export const OWN: Kind = { holds: TUNING.holds, wears: TUNING.wears, grows: TUNING.grows, limbs: TUNING.limbs, throws: 0, swells: null, runs: false, piles: false, most: null, part: 1, leastMost: 20 };
 
 /** By the deal's id, and so by its file's name. */
-const KINDS: Readonly<Record<ShellId, Kind>> = {
+export const KINDS: Readonly<Record<ShellId, Kind>> = {
   stag: { ...OWN, throws: 3 },
   wallfish: { ...OWN, holds: 10, grows: 0, swells: { won: 2, hard: 6 } },
   hornet: { ...OWN, limbs: 3, runs: true },

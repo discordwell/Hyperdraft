@@ -278,6 +278,12 @@ describe("words that said more or less than they did", () => {
       expect(might(after)).toBeGreaterThan(might(s));
     }
   });
+  it("28: a card that gives Shell after the next moult says none beside Don't Let It Set, as the moult gives none", () => {
+    for (const id of ["eyes", "eyes+"]) {
+      const s = go(fight("a1_watchman", `set ${id}`, { shell: 20 }), "set"), says = inHand(s, "eyes").text.replaceAll("\u00a0", " ");
+      expect([says.includes("gain 0 Shell"), shell(moult(go(s, "eyes")))]).toEqual([true, 0]);
+    }
+  });
   it("28: a card that would only give Shell can be fed to the Taster by whoever gains none, or has no room for any", () => {
     const fed = (relics: string[], shell: number, first = "") => { const s = go(fight("a3_table", "plate plate", { relics, shell }), first), after = go(s, "plate"); return [able(s, "plate"), able(after, "plate")]; };
     expect([fed(["rasp"], 5), fed(["bed"], 5, "moult"), fed([], 30)]).toEqual([[true, false], [true, false], [true, false]]);
