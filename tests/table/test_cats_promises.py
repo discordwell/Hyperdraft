@@ -163,6 +163,8 @@ def test_no_answer_as_good_for_them_brings_less_than_the_sign():
             split += len(set(mine)) > 1
             told = bet(h, me, lead >> 2, lead & 3)["answered"]
             assert (told["you"]["points"], told["foe"]["points"]) == (min(mine), max(theirs))
+            # 28: "+2" stood on a couch as if it were sure, and Loud Kevin, in sight, would have emptied it: how good the cats get may be worse with any cat they are seen to hold.
+            assert (told["you"]["better"], told["foe"]["better"]) == (min(end[1] for end in comes), max(end[3] for end in comes))
     assert split
 
 
