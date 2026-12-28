@@ -11,39 +11,27 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E5 WRONG: the button "Send this one to their bowl" lies over the Undo ball and touches the words "Take them home"
-where: match 2, turn 6, pictures 104 and 105 (a second look, unchanged)
-did: won with The Bedraggled Earl and was asked for my choice
-expected: the buttons beside each other, as "Undo" and "Wake this one" stood in match 1 (picture 061)
-saw: the red button covers the right part of the Undo ball and reaches down to the words "Take them home"; the alarm clock that stood there is gone, so "Take them home" is only words
-
-### X7 WRONG: at the end the cats on the back of my couch sit in front of my deck's sign
-where: after match 2, picture 090
-did: nothing, it stood there with "You won"
-expected: the sign with the broken rosette, the arrow and +2 to stay clear, as during the match
-saw: the heads of The Bedraggled Earl and Cinnamon Bun cover its lower edge.
+### E8 WRONG: the figures of the end stand over cats in their sunbeam, and the pointer cannot reach them
+where: match 2, the end, "Look back" open, picture 128
+did: rested the pointer at 675,257, where a cat lay in their sunbeam, to read Toby the Tubster
+expected: his note; "Look back" is there for looking at the houses again
+saw: the note of Sir Reginald Loafington. He with his 37 stands before the lower right of the sunbeam also while I look back
+- cleared up (7): the book says of Toby the Tubster "Counts as two cats" (picture 129). 13 and 26 are right. On the table nothing had told me so: he came out of their hidden hand, and the history says only "Toby the Tubster lies down: their sunbeam"
 
 
 ## CANNOT TELL
 
-### E6 CANNOT TELL: the button speaks of one cat, his note of both
-where: match 2, turn 6, picture 105
-did: read the button after The Bedraggled Earl had won
-expected: "both", because his note says "When he wins, you may send both cats to eat at their bowl"
-saw: "Send this one to their bowl". Only The Bedraggled Earl sits up in my sunbeam; I cannot tell whether Sir Reginald Loafington II goes too
-- cleared up: with the pointer on the button (picture 106) only The Bedraggled Earl shows pale at their bowl, "+3" for them and "-2" for me. Sir Reginald Loafington II, who is Fluffy, stays in their sunbeam. The note's "both cats" does not hold here and does not say so; the "+3" does
+### E7 CANNOT TELL: their sunbeam rose by 6 for two cats, and the summary counts one cat more than lie there
+where: match 2, turn 9, pictures 117 to 120, and the end, pictures 125 and 127
+did: lost Princess Mayhem the Fourth to Toby the Tubster in their sunbeam, then rested the pointer on round 9 in the strip at the end
+expected: 24 there, 2 for each of 12 cats (10 lay there and were worth 20; Princess Mayhem the Fourth and Toby the Tubster came)
+saw: 26, and "makes each of the 13 cats in their sunbeam worth 2 points. 6 points their way". I count 12 in picture 120, and the history names only two that lay down in round 9
 
-### X5 CANNOT TELL: "the next place" that Loud Kevin sends the others to is not named
-where: match 2, round 9, pictures 081 to 084; wiki, pictures 056 and 057
-did: lifted Pillow Princess and Loud Kevin and rested them over the sunbeam and the couch
-expected: to know from his words where my cats would run
-saw: "When he lies down, the others there run on to the next place." Which place comes after which is not said there. I worked it out from the forecasts: from the sunbeam it seems to be the bowl (-14).
-
-### X6 CANNOT TELL: a wide forecast does not say which cat brings the bad end of it
-where: match 2, round 7, picture 075, and round 9, picture 081
-did: rested Tabitha over my bowl, later Pillow Princess over my sunbeam
-expected: to see which of their cats is the danger, since the faces of the cats that beat me are shown
-saw: "-5 ... +12" with "9/9" and no face at all; "-14 ... +4" with "6/7" and only Hairball's face. The danger came from cats that I would beat; I had to remember Hairball and Loud Kevin from the wiki.
+### Q12 CANNOT TELL: the ball of wool "Undo" is pink at the start of some of my turns and grey at the start of others, and nothing says what it would take back
+where: match 2, rounds 5, 7 and 9 pink (pictures 089, 108, 116); rounds 6, 8 and 10 grey (pictures 097, 112, 119)
+did: looked at it; did not press it
+expected: a word on how far back it goes (my last cat, the whole round) and why it is not there now
+saw: "Undo" in both colours. It seems to be pink when my last cat was an answer to theirs, and grey when I had played first
 
 
 ## UNFINISHED
@@ -459,6 +447,21 @@ expected: to lead round 2, because in match 1 I led after every round I lost and
 saw: they led. The book says "You take turns at it" (picture 082), and only Greg, the other side's house in match 1, has "After you lose a round you lead the next". During match 1 his sign stood on their wall, but I took what he did for the rule. "Then the other one leads" in How to play (picture 081) can be read either way
 **looked up:** mended in 723472641e: the sign between the houses said "Whoever loses leads the next round" where Greg's rule did it; now "By the rule of Greg, they lead the next round too if they lose", his frame shines while it works, and the book says "the other one leads, whoever won"
 
+### ~~E5 WRONG: the button "Send this one to their bowl" lies over the Undo ball and touches the words "Take them home"~~
+where: match 2, turn 6, pictures 104 and 105 (a second look, unchanged)
+did: won with The Bedraggled Earl and was asked for my choice
+expected: the buttons beside each other, as "Undo" and "Wake this one" stood in match 1 (picture 061)
+saw: the red button covers the right part of the Undo ball and reaches down to the words "Take them home"; the alarm clock that stood there is gone, so "Take them home" is only words
+**looked up:** mended in 609bbadb86: a question of yes and no has a patch for each beside the ball of Undo, on every size of window
+
+### ~~E6 CANNOT TELL: the button speaks of one cat, his note of both~~
+where: match 2, turn 6, picture 105
+did: read the button after The Bedraggled Earl had won
+expected: "both", because his note says "When he wins, you may send both cats to eat at their bowl"
+saw: "Send this one to their bowl". Only The Bedraggled Earl sits up in my sunbeam; I cannot tell whether Sir Reginald Loafington II goes too
+- cleared up: with the pointer on the button (picture 106) only The Bedraggled Earl shows pale at their bowl, "+3" for them and "-2" for me. Sir Reginald Loafington II, who is Fluffy, stays in their sunbeam. The note's "both cats" does not hold here and does not say so; the "+3" does
+**looked up:** mended in 609bbadb86: "Send only this one to their bowl" where the other one does not go
+
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
 did: read "How to play" from top to bottom
@@ -488,6 +491,27 @@ saw: the table without them, and "The match is over" at the ball of wool. A smal
 
 (5 to 7 were written down only after match 2 had ended, not at the moment I met them.)
 **looked up:** mended in 6ea0f9fe79 for all games: after a match the button that ends a look back says "You won" or "The end" and leads to the last page
+
+### ~~X5 CANNOT TELL: "the next place" that Loud Kevin sends the others to is not named~~
+where: match 2, round 9, pictures 081 to 084; wiki, pictures 056 and 057
+did: lifted Pillow Princess and Loud Kevin and rested them over the sunbeam and the couch
+expected: to know from his words where my cats would run
+saw: "When he lies down, the others there run on to the next place." Which place comes after which is not said there. I worked it out from the forecasts: from the sunbeam it seems to be the bowl (-14).
+**looked up:** mended in 609bbadb86: "next place" is a word that explains itself when pointed at, and stands in the wiki: after the couch the sunbeam, then the bowl, then the couch again
+
+### ~~X6 CANNOT TELL: a wide forecast does not say which cat brings the bad end of it~~
+where: match 2, round 7, picture 075, and round 9, picture 081
+did: rested Tabitha over my bowl, later Pillow Princess over my sunbeam
+expected: to see which of their cats is the danger, since the faces of the cats that beat me are shown
+saw: "-5 ... +12" with "9/9" and no face at all; "-14 ... +4" with "6/7" and only Hairball's face. The danger came from cats that I would beat; I had to remember Hairball and Loud Kevin from the wiki.
+**looked up:** mended in 609bbadb86: the face of the cat that brings the bad end hangs on the forecast at your number (here Loud Kevin, there Hairball); its words name it as before
+
+### ~~X7 WRONG: at the end the cats on the back of my couch sit in front of my deck's sign~~
+where: after match 2, picture 090
+did: nothing, it stood there with "You won"
+expected: the sign with the broken rosette, the arrow and +2 to stay clear, as during the match
+saw: the heads of The Bedraggled Earl and Cinnamon Bun cover its lower edge.
+**looked up:** mended in 609bbadb86: at the end the sign of your deck goes up to where its head and number were
 
 ### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
 where: before match 1, first page, picture 005
@@ -578,6 +602,9 @@ where: match 2, round 5, picture 095
 did: pressed The Landlord, then my couch; they can answer only with Loud Kevin or Hairball
 expected: the badge at my couch and the one at their score to tell the same story. Their Landlord earns 1 for each cat on my couch
 saw: at my couch "+2" and no range; at their score "-1...+2". -1 can only be if a cat fewer lies on my couch, as when Loud Kevin sends the others on; then "+2" at the couch is not sure
+
+added under 7: match 2, round 7, picture 110: I had to press a cat in their sunbeam to take it, and The Landlord there was half covered by their hand (4 and 1 lie over him); only his hat and sign stood out to press.
+added under 8: the same again with "Take this one" over the clock and "Take nobody" touching its lower edge (match 2, round 7, picture 111).
 **looked up:** mended in 0d1ba478b7: the couch says "-1…+2" as their score does; how good the cats get is told by the worst of all cats they are seen to hold (Loud Kevin, who sends the others on); with a test; and its words no longer say "brings them nothing" there
 
 
@@ -670,6 +697,17 @@ saw: at my couch "+2" and no range; at their score "-1...+2". -1 can only be if 
 - Their best turn: round 1, The Brigadier led for the couch with 11, my powers off, nothing of mine could win.
 - In round 10 I let go of The Cat Burglar where I only meant to look; Undo took it back.
 - Afterwards, from match 2: that the loser leads is not the rule, you take turns. In match 1 it only looked like it. My "lose a round on purpose so that I lead the next" rested on a wrong belief.
+
+# Match 2: Hard, lost 14 to 37, 10 rounds
+- Mine: Naptime Denial. Theirs: Naptime Tyrants.
+- What it asked: spoil their house instead of filling mine; count how many places their bowl has left (six, because of Sergeant Snuggles); guess from the small faces shown while I hold a cat what they can still have.
+- How I stood: 0 to 0 as it began, 0 to 7 after round 1. Furthest behind 11 to 34 after round 9. End 14 to 37.
+- From which turn I knew: round 9, when Toby the Tubster (3) beat Princess Mayhem the Fourth (4). Until then one round could have turned it: the page showed up to +36 for me and -24 for them. After round 7 that was the only way left that I saw.
+- Card I did not want by then: Whispertoes. She is 11 only when she leads, and in rounds 7 and 9 I led something else; as an answer she is 3. Eclipse stayed in my hand too: she takes 1 a cat from the sunbeam she lies in, and whenever I could have played her as an answer she either won, and lay in mine, or the round was for the bowl.
+- Turns with nothing to decide: round 4 (all three of my cats lost; I gave The Alley Phantom, who comes back) and round 10 (all three lost; Sergeant Snuggles stays with me for 3).
+- My mistake: round 1, I led The Yowling Stranger, 9, where the smaller number wins, to put him into their house. It cost 7, 5 of them for Tabitha, and I had believed that I would lead again.
+- My best turn: round 8, Loud Kevin beat Biscuit and drove Doctor Naptime to my bowl, +3. Round 6 with The Bedraggled Earl was meant as the first half of a better one: he went to their bowl as the fifth of six.
+- Their best turn: round 7. I led The Shadow Loaf under the blanket for the bowl so that they would win her and have seven there, sick, -22. They answered with Doctor Naptime: he sent everybody from the bowl to the sunbeam, where Sir Reginald Loafington II makes each cat worth 1 more once four lie there. 23 to 26 instead of 23 to 1. It needed the Doctor in hand and Sir Reginald II in the sunbeam, where he had stayed in round 6 although he lost.
 
 ### X
 
