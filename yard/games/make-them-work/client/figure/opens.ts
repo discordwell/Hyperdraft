@@ -14,7 +14,7 @@ const HE: Readonly<Record<string, Stand>> = {
   newyork: { x: 250, y: 262, zoom: 0.28, yaw: 174, small: true }, sanfrancisco: { x: 238, y: 274, zoom: 0.24, yaw: 174, small: true },
 };
 /** Bryce's lawn: from where to where he mows, and how long he takes for it, there and back. */
-const MOWS = { from: 292, to: 452, y: 198, zoom: 0.7, seconds: 16 } as const;
+const MOWS = { from: 292, to: 404, y: 198, zoom: 0.7, seconds: 12 } as const;
 
 /** `alone`: there is no painting under them, only a grey ground. */
 export function paintOpens(canvas: HTMLCanvasElement, t: number, w: number, h: number, act: number, city: string, him: Today, alone: boolean): void {
