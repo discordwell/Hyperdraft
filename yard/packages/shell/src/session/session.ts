@@ -10,12 +10,13 @@
 // (`stayHome`): what is sent of a run is whole from its start, or stops.
 
 import type { ClientInfo, RunMark } from "@yard/protocol";
-import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
+import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameClient, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import { ENVELOPE_VERSION, offeredAs } from "../game.ts";
 import type { RecordLine } from "./record.ts";
 import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
+import { actsBehind } from "../kept/acts.ts";
 import type { FightKept, FightsKept } from "../lookback/kept.ts";
 import { keptAfter, keptAt, keptBack, keptOn } from "../lookback/kept.ts";
 import type { Told } from "../lookback/talk.ts";
@@ -36,7 +37,7 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 export type SessionMode = "run" | "fixture";
 
 /** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace, and whether it can look back at a lost fight (game.ts `GameClient.lookback`), which its runs' fights are then kept for. */
-export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown };
+export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown } & Pick<GameClient<G>, "sort" | "kept">;
 
 export type SessionInit<G extends GameShape> = {
   readonly mode: SessionMode;
@@ -103,11 +104,11 @@ const NEAR = 24;
 /** The step over keys that this build plays otherwise. `stop`: a fight or a stop begins where they lead. */
 const leap = (over: readonly ActionKey[], stop: boolean): Taken => ({ key: over[0]!, undoable: true, won: false, fight: true, stop, over });
 
-/** A run before its end was counted. */
-const going = (run: RunKept | null): RunKept | null => {
+/** A run before its end was counted, with these acts behind it. */
+const going = (run: RunKept | null, acts: RunKept["acts"]): RunKept | null => {
   if (run === null) return null;
   const { end: _, ...rest } = run;
-  return rest;
+  return acts === undefined ? rest : { ...rest, acts };
 };
 
 /** Whether two moments stand in the same fight, or between the same two. */
@@ -116,6 +117,7 @@ const sameFight = <G extends GameShape>(a: FightsKept<G> | null, b: FightsKept<G
 export class Session<G extends GameShape> {
   readonly mode: SessionMode;
   private readonly engine: Engine<G>;
+  private readonly game: Pick<GameClient<G>, "sort" | "kept">;
   private readonly ns: Namespace;
   private legalNow: readonly Legal<G>[] | null = null;
   /** Where the run stands, what it can be taken back to and what lies ahead again (way.ts). */
@@ -142,6 +144,7 @@ export class Session<G extends GameShape> {
 
   constructor(game: SessionGame<G>, state: StateOf<G>, init: SessionInit<G> & { readonly won?: boolean; readonly fights?: FightsKept<G> | null; readonly begins?: Begins }) {
     this.engine = game.engine;
+    this.game = game;
     this.ns = game.ns;
     this.mode = init.mode;
     this.store = init.store;
@@ -257,7 +260,7 @@ export class Session<G extends GameShape> {
         obs,
         profile: ended !== null && this.mode === "run" ? engine.profiles.afterRun(was.profile, r.state, ended) : was.profile,
         won: ended === null ? was.won : ended === "won",
-        run: going(was.run),
+        run: going(was.run, actsBehind(this.game, was.run?.acts, was.obs, obs)),
         fights: was.fights === null ? null : keptAfter(was.fights, key, marks, r.state, ended),
       },
       taken: { key, undoable: engine.undoable(r.action, r.log, was.state), won: ended === "won", fight: marks.some((m) => m.t !== "play"), stop: marks.some((m) => m.t === "fight") || (!marks.some((m) => m.t === "fought") && this.comesTo(obs, was.obs)) },
@@ -676,7 +679,7 @@ export class Session<G extends GameShape> {
   private wayOf(undo: UndoHistory<G>, begins: Begins): void {
     const { now } = this;
     const keys = undo.keys as readonly ActionKey[];
-    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: seenIn(this.engine, state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run), fights });
+    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: seenIn(this.engine, state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run, now.run?.acts), fights });
     const started = (): FightsKept<G> | null => {
       if (now.fights === null || undo.fights === undefined) return now.fights === null ? null : keptBack(now.fights, keys.length);
       const { before, now: fight } = undo.fights;

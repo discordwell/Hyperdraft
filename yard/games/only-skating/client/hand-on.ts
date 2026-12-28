@@ -19,6 +19,9 @@ import { handRowOf, inPlace, madeWay, madeWayPast, onAt, rowAfter, rowLeft, seen
 /** On the element a card stands in, its uid: what a press by a finger is on. */
 export const HAND_PLACE = "data-hand-place";
 
+/** How far a mouse goes from one move the page hears of to the next, px, where it is passing over the cards; and how long it then has to be on one for that to come up, ms. */
+const PASSES = 20, STAYS_MS = 60;
+
 /** A press or a move, as the page tells of it. */
 type Press = Pick<PointerEvent, "clientX" | "target" | "timeStamp" | "type">;
 /** What lifts a card: the press on it, or a finger that came to it along the row. */
@@ -64,6 +67,9 @@ export function useHandOn() {
   const shown = useRef<HandLies | null>(null);
   const zone = useRef<HTMLDivElement | null>(null);
   const pressed = useRef(false);
+  /** What brings up the card a mouse has come to in passing, if it stays on it. */
+  const comes = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(comes.current), []);
   /** Whether a finger was the last on the hand, and is on it now. */
   const finger = useRef({ last: false, down: false });
   /** The row as it was seen before its cards last moved, and when they were seen to. */
@@ -166,6 +172,11 @@ export function useHandOn() {
   /** The card a finger's press is on. */
   const meant = (e: Press): number | null => setOutFor(e) ?? touched(e);
 
+  /**
+   * The mouse moves on the hand. One that is on its way across it brings up none of the cards it passes, so that the one it
+   * was sent to is still where it was seen as it set out. Regression (played by mouse, 2026-12-28): 540+ was pressed in its
+   * middle with one quick move from LAND, and Ledge Hog+ beside it was played, gone aside there for a third one passed before.
+   */
   const moved = (e: PointerEvent): void => {
     const now = shown.current, row = laid.current, had = rests.current;
     if (e.pointerType === "touch" || onlyLies(e) || now === null || row === null || zone.current === null) return;
@@ -178,10 +189,14 @@ export function useHandOn() {
     if (seen !== null && (seen !== up || seen !== had?.uid)) keep(seen, x, false);
     const uid = seen ?? place;
     rests.current = { x, from: had?.uid === uid ? had.from : x, uid, finger: false };
-    if (had?.uid !== uid) setLook({ uid });
+    if (had?.uid === uid) return;
+    clearTimeout(comes.current);
+    if (Math.hypot(e.movementX ?? 0, e.movementY ?? 0) <= PASSES) return setLook({ uid });
+    comes.current = setTimeout(() => void (rests.current?.uid === uid && setLook({ uid })), STAYS_MS);
   };
 
   const left = (): void => {
+    clearTimeout(comes.current);
     [rests.current, laid.current] = [null, null];
     setLook({ uid: null });
   };

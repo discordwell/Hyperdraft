@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { everyChange } from "../../../../packages/lookback/src/changes.ts";
 import type { Rules } from "../../../../packages/lookback/src/fight.ts";
 import { keysOf as keysIn, markOf, startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
-import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
+import { answer } from "../../../../packages/lookback/src/look.ts";
+import { askedInNode } from "../../../../packages/lookback/test/in-node.ts";
 import { lines } from "../../../../packages/lookback/src/words.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -109,10 +110,7 @@ describe("a lost fight looked back at", () => {
   const kept = (base: PgState, keys: readonly string[], before: FightKept<Shape>["before"] = []): FightKept<Shape> => ({ id: "x", name: "x", hp: base.inner.run.hp, whole: true, base, keys: keys as readonly ActionKey[], before, lost: true });
   /** The whole answer in Node, by the way the worker takes: the page's fight in, the page's turn to show out. */
   async function answered(fight: FightKept<Shape>): Promise<Told> {
-    const mine = rules.page!.from(fight), turns = turnsOf(rules, mine) ?? [], all: Told[] = [];
-    let ms = 0;
-    await lookBack(rules, mine, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(rules, turns, job))) });
-    const { show, ...last } = all.at(-1)!;
+    const { show, ...last } = (await askedInNode(rules, rules.page!.from(fight))).told.at(-1)!;
     return { ...last, ...(show === undefined ? {} : { show: rules.page!.to(fight, show) }) };
   }
   /** She has 1 health, the shark strikes, and END TURN is all she does. */
@@ -160,13 +158,11 @@ describe("a lost fight looked back at", () => {
     expect([looks.length > 0, turns.length > 1]).toEqual([true, true]);
     for (const c of looks) expect(answer(rules, turns, { t: "look", turn: 0, part: 0, keys: c.keys, shuffles: 2 })).toMatchObject({ goesOn: true });
     // How the plays come out is given: her first turn here wins with Whisk in it, and nothing after it does.
-    const all: Told[] = [];
-    await lookBack(rules, rules.page!.from(fight), { now: () => 0, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => {
-      if (job.t === "look") return answer(rules, turns, job);
-      const won = job.turn === 0 && (job.keys.length === 0 || job.keys.some((k) => k.startsWith("play:")));
+    const { told } = await askedInNode(rules, rules.page!.from(fight), { ms: 1, plays: ({ turn, keys }) => {
+      const won = turn === 0 && (keys.length === 0 || keys.some((k) => k.startsWith("play:")));
       return { won, hp: won ? 5 : 0, turns: 1 };
-    }) });
-    const { lines: said, show } = all.at(-1)!;
+    } });
+    const { lines: said, show } = told.at(-1)!;
     expect(said.slice(0, 2)).toEqual([expect.stringMatching(/ You kept \w+ in your hand\.$/), expect.stringMatching(/, and (gone|go) on from there\b/)]);
     const { state, ways } = rules.page!.to(fight, show!), { turn } = markOf(page, startOf(turns[0]!) as never);
     for (const way of ways) expect(markOf(page, go(state as PgState, ...way.keys)).turn).not.toBe(turn);
