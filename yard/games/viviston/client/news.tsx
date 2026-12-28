@@ -31,7 +31,7 @@ const Part = ({ card, w, h }: { readonly card: CardOffer; readonly w: number; re
   return <>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w, ...hangsDown(held.hand, h, h / HANDFUL) }} /> : <Organ card={card} w={w} h={h} />}<Grip face={faceOf(card)} size={Math.min(20, h * 0.44)} /></>;
 };
 
-type Item = { readonly key: string; readonly card: CardOffer | null; readonly shows: (w: number, h: number) => ReactNode; readonly name: string; /** What it wants. */ readonly wants: ReactNode };
+type Item = { readonly key: string; readonly card: CardOffer | null; readonly shows: (w: number, h: number) => ReactNode; readonly name: string; /** Its words need more room than a picture. */ readonly wide?: true; /** What it wants. */ readonly wants: ReactNode };
 const partItem = (key: string, card: CardOffer, wants: ReactNode): Item => { const face = faceOf(card); return { key, card, shows: (w, h) => <Part card={card} w={w} h={h} />, name: `${face.name}${card.level === 1 ? "+" : ""}`, wants }; };
 function itemsOf(told: Told, icon: number): readonly Item[] {
   switch (told.of) {
@@ -43,7 +43,7 @@ function itemsOf(told: Told, icon: number): readonly Item[] {
     });
     case "graveyard": return told.things.map(({ card, salvage, hands }, i): Item => {
       const wants = <>{hands}<Mark name="hand" size={icon} /></>;
-      return card !== null ? partItem(`${i}`, card, wants) : { key: `${i}`, card: null, shows: () => <small>{tongue.words(book.salvage[salvage]?.does ?? [])}</small>, name: nameOf(salvage), wants };
+      return card !== null ? partItem(`${i}`, card, wants) : { key: `${i}`, card: null, shows: () => <small>{tongue.words(book.salvage[salvage]?.does ?? [])}</small>, name: nameOf(salvage), wide: true, wants };
     });
     case "lifeboat": return told.people.map((id): Item => ({ key: id, card: null, shows: (_, h) => <Face id={id} size={h * 0.86} />, name: nameOf(id), wants: null }));
     case "boss": return [];
@@ -55,7 +55,7 @@ export function News({ told, phone, send }: { readonly told: Told; readonly phon
   return (
     <section className="pl-news">
       <h3>{NEWS.of[told.of]}</h3>
-      <div>{all.map((it) => { const body = <span className="pl-item" data-news={it.key} style={{ width: w }}><span style={{ width: w, height: h }}>{it.shows(w, h)}</span><b>{it.name}</b>{it.wants !== null && <i>{it.wants}</i>}</span>; return it.card === null ? <span key={it.key}>{body}</span> : <Tile key={it.key} card={it.card} send={send}>{body}</Tile>; })}</div>
+      <div>{all.map((it) => { const own = it.wide === true ? Math.round(1.32 * w) : w, body = <span className="pl-item" data-news={it.key} style={{ width: own }}><span style={{ width: own, height: h }}>{it.shows(own, h)}</span><b>{it.name}</b>{it.wants !== null && <i>{it.wants}</i>}</span>; return it.card === null ? <span key={it.key}>{body}</span> : <Tile key={it.key} card={it.card} send={send}>{body}</Tile>; })}</div>
     </section>
   );
 }
