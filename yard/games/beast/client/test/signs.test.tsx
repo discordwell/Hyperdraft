@@ -47,6 +47,7 @@ import { type PhoneFightLayout, TAB_MARKS_H } from "../phone/fight.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, HERO, lostBy, thingFigure, VALUE } from "../shape.tsx";
+import { AFTER_DOOR } from "../signs.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
 import { cardNumbers, comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
@@ -313,6 +314,17 @@ describe("the sign that a dare can't be won", () => {
 });
 
 describe("what a thing's own rule does, before he lets go of the card", () => {
+  // Regression (a player, 2026-12-28): "WALKS IN 11" stood on SCP-3092's way to the open cage. He let it hit him to have it shut in with the other,
+  // and the door shut on that one alone.
+  it.each(FORMS)("says of whoever goes into the cage by itself whether this turn's door still takes it, on a %s", (form) => {
+    const door = { key: "guard", in: true } as const, moth = { key: "moth", fright: enemyDef(game.content, thingId("moth")).hp - 1 };
+    for (const [row, who] of [[[door, "tapper"], 1], [[door, "gorilla"], 1], [[door, moth, "scout"], 1]] as const) {
+      const f = foeFight(row, ["put_up_bars"], { bars: 90 }), uid = f.things[who]!, ends = turnOf(f.game, f.s)!.ends[0]!, takes = ends.caught.includes(uid), isIn = () => viewOf(press(f).after).things.find((t) => t.uid === uid)?.inCage === true;
+      expect([uid, takes || isIn()]).toEqual([uid, true]);
+      expect([uid, words(page(f, form)).includes(AFTER_DOOR)]).toEqual([uid, !takes]);
+    }
+  });
+
   // BRIEF 5.162 (2026-12-25): the third card in a row that isn't aimed at SCP-173 brings one very hard blow. Nobody takes it without having seen it.
   it.each(FORMS)("SCP-173: how many cards it still lets pass, then its fist, and on every card what it brings down on him, on a %s", (form) => {
     const HAND = ["put_up_bars", "put_up_bars", "duck", "surprise", "hello", "put_up_bars"] as const;

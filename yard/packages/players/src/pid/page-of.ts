@@ -23,12 +23,15 @@ export type PageOptions = {
 const ONE_MORE = "every fight that begins from then on has one more of them. One already begun is not touched.";
 /** The rules, for whoever sees the game for the first time. `all`: every word of them with all that its page says, and not its first line alone. */
 function rulesOf(p: Pid, all: boolean): readonly Word[] {
+  const top = p.acts * p.says.TO_AN_ACT;
   const lines = [
-    `PUT IT DOWN. Two movers carry a piano up a house of 40 floors, by the stairs. ${p.says.HOUSE(0).line} This run is the first 13 floors, with the lift on the 13th: win there and it is won.`, ...p.play,
-    `Doors and rests take minutes, and so does every turn of a fight, ${p.turnMinutes} of them. At noon people come home: ${ONE_MORE}`,
+    `PUT IT DOWN. Two movers carry a piano up a house of 40 floors, by the stairs. ${p.says.HOUSE(0).line} This run is the first ${top} of them: the lift on floor ${p.says.floorOf(1, p.says.TO_AN_ACT - 1)} is halfway, and once the piano is round the corner on floor ${top} it is won.`, ...p.play,
+    `Doors and rests take minutes, and so does every turn of a fight, ${p.turnMinutes} of them. Up to the lift there is time till ${p.says.hourOf(1)}, and after it till ${p.says.hourOf(2)}. At that hour people come home: ${ONE_MORE}`,
   ];
   return [
     ...lines.map((says) => ({ says })), { name: "A fight", says: bookPage(p, "u:fight", all).join("\n") }, { name: "A key", says: bookPage(p, "u:key", all).join(" ") }, { name: "Undo", says: bookPage(p, "u:undo", all).join(" ") },
+    // What is new after the lift each fight says itself, where it comes.
+    ...(all ? [{ name: "The afternoon", says: bookPage(p, "u:afternoon", true).join("\n") }] : []),
     ...p.pages.filter((x) => x.kind === "term").map((t) => ({ name: t.title, says: all ? bookPage(p, t.id, true).join(" ") : bookPage(p, t.id, false)[0]! })),
   ];
 }
@@ -39,7 +42,7 @@ function runOf(p: Pid, state: RunState, o: Seen, f: Fight | null, all: boolean):
   return only<PidRun>({
     act: o.act, difficulty: o.difficulty === "hard" ? "hard" : "regular", floor, where: floor === 0 ? p.says.HOUSE(0).title : p.says.onFloor(floor), health: { now: f === null ? o.health : p.beam.health(f), most: o.healthMax },
     // The page of a run that is over shows no clock.
-    money: over ? undefined : left, clock: over ? undefined : p.says.tillNoon(left), noon: !over && (o.own.late || left === 0) ? `People have come home at noon: ${ONE_MORE}` : undefined,
+    money: over ? undefined : left, clock: over ? undefined : p.says.till(left, o.act), noon: !over && left === 0 ? `People have come home at ${p.says.hourOf(o.act)}: ${ONE_MORE}` : undefined,
     relics: o.artifacts.map((a) => thingOf(p, a.id)), deck: { n: o.deck.length, ...(all ? { cards: deckKeys(p, o.deck) } : {}) },
   });
 }

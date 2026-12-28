@@ -70,7 +70,7 @@ function pageOffer(p: Pid, o: Seen): (a: Does) => Offer {
   return (a) => {
     switch (a.do) {
       // By the name that the map has for it.
-      case "go": { const at = stopName(p, o, a.stop), kind = its(a); return { ...one(a, `Go up to ${at}`, at, `go to ${at}`, `go ${at}`, ...(open.filter((x) => p.words.STOPS[x.kind]!.name === kind).length === 1 ? [kind] : [])), id: `go:${at}` }; }
+      case "go": { const at = stopName(p, o, a.stop), kind = its(a); return { ...one(a, `Go up to ${at}`, at, `go to ${at}`, `go ${at}`, ...(open.filter((x) => p.words.stopIn(x.kind, o.act).name === kind).length === 1 ? [kind] : [])), id: `go:${at}` }; }
       case "take": case "hold": case "buy": { const name = its(a).replace(/^(Take|Buy) /, ""); return one(a, its(a), name, `take ${name}`); }
       case "pass": case "decline": return one(a, "Take none", "none", "nothing", "take nothing");
       case "pick": {
@@ -80,6 +80,7 @@ function pageOffer(p: Pid, o: Seen): (a: Does) => Offer {
         return { key: a.key, id: `${why === "remove" ? "out" : why === "upgrade" ? "tune" : "copy"}:${a.uid}`, words: says(name), also: [name, ...others.flatMap((n) => [n, says(n)])], listed: first === a.uid };
       }
       case "leave": return "at" in o.page && o.page.at === "event" ? one(a, p.says.KEYS.walk, "go on", "leave") : one(a, p.says.KEYS.on, "leave", "walk on");
+      case "on": return one(a, p.says.KEYS.up, "go on", "up");
       default: return one(a, its(a));
     }
   };
