@@ -7,6 +7,7 @@ import type { Move } from '../../types';
 import { at, usePlan } from './layout';
 import { Slip } from './Slip';
 import type { KinBoard } from './types';
+import { STEP } from './words';
 
 const WORDS: Record<string, string> = { open: 'Who begins in front?', promote: 'Who comes to the front?' };
 
@@ -17,7 +18,7 @@ export function Asked({ board }: { board: KinBoard }) {
   // It gives way to whoever is held or pointed at, who is shown standing there.
   if (!table.yours || !board.deciding || !(board.deciding in WORDS)) return null;
   return (
-    <div className="kin-asks" data-of={board.deciding} data-holding={hold || zone('you.front').length ? '' : undefined} style={at(plan, plan.asks)}>
+    <div className="kin-asks" data-of={board.deciding} data-say={STEP} data-holding={hold || zone('you.front').length ? '' : undefined} style={at(plan, plan.asks)}>
       <b>{WORDS[board.deciding]}{board.turn_of === 'foe' && board.attack_may_come && <small>They have not attacked yet</small>}</b>
     </div>
   );

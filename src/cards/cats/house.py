@@ -45,7 +45,7 @@ class SleepsForAll(Power):
 
 
 class Unimpressed(Power):
-    says = "{hushed}The other cat's power does nothing until this round is over."
+    says = "{hushed}The other cat wins or loses without its power. Once it lies down, that works again."
     short = "Ignores their power"
     quiets = True
 

@@ -126,6 +126,9 @@ function holdsUnsure(board: Board, path: string): boolean {
   return isUnsure(here) || (Array.isArray(here) && here.some(isUnsure));
 }
 
+/** It goes back to a hand or a deck, or away altogether: what it is there says nothing of a change to it here. */
+export const goesHome = (fate: Fate | null | undefined): boolean => !!fate && (fate.kind === 'moves' || fate.kind === 'leaves') && !/\.hand$/.test(fate.from ?? '') && (fate.to === null || /\.(hand|deck|library)$/.test(fate.to));
+
 export function fatesOf(before: Board, after: Board, dies: Dies = diesByDefault): Map<string, Fate> {
   const was = zonesOf(before);
   const is = zonesOf(after);

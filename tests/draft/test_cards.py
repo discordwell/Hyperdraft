@@ -194,6 +194,13 @@ def test_what_is_an_instant_is_asked_for_at_the_end_of_their_turn():
 
 # ---------------------------------------------------------------- what pays
 
+# A player, 2026-12-27: Scavenging Ooze took both Forests, and the Plains that was left could not pay for its own meal.
+def test_what_is_left_untapped_can_still_pay_for_what_stands_on_the_table():
+    for hand, mine in ((["Scavenging Ooze"], []), (["Elvish Visionary"], ["Scavenging Ooze"])):
+        s = Scene(hand=hand, mine=mine, their_grave=["Vorstclaw"], colours="WGG", lands=3).cast(hand[0])
+        assert [m for m in D.moves(s.g) if m[0] == "act" and m[1] == s.id("Scavenging Ooze")], hand
+
+
 # Magic's awake land that paid, and Rishkar's {G} from a creature that taps itself for the ability (reported 2026-12-24 in Magic).
 def test_what_a_fight_misses_least_pays_first_and_what_taps_itself_pays_nothing():
     for grown, small in (("Llanowar Elves", "Alloy Myr"), ("Alloy Myr", "Llanowar Elves")):

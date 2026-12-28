@@ -145,6 +145,7 @@ export class Berths {
   /** The person put it down here. */
   put(id: string, x: number, m: Metrics): void {
     this.wants.set(id, clamp(x / m.W, 0.04, 0.96));
+    for (const d of DEPTHS) this.stood.delete(`${id} ${d}`); // taken back and launched anew, she lies where she is let go now
   }
 
   forget(alive: (id: string) => boolean): void {
@@ -185,7 +186,9 @@ export class Berths {
   /** The gap that one more boat gets, near `x` and where she covers least; smaller, where there is none for all of her. The others stay where they are. */
   private gap(b: Berth, x: number, board: DepthsBoard, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): Berth {
     const { who, depth: d } = b, card = board.cards[b.id], others = [...laid.values()].filter((o) => o.id !== b.id), near = others.filter((o) => Math.abs(o.depth - d) < 2).map((o) => lain(o, m, board.light));
-    const [from, to] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
+    const [from, end] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
+    // Let go past the middle, one of mine lies there as far as the water is free: she was squeezed in between two of mine, with empty water beside them (2026-12-27).
+    const free = who === 'foe' ? end : Math.min(this.edge(m, d, who), ...others.filter((o) => o.depth === d && o.who === 'foe').map((o) => o.x - o.long / 2 - plate(m))), to = Math.max(end, Math.min(free, x + b.long / 2));
     let best = b, least = Infinity;
     for (const k of [...new Set([k0, k0 * 0.9, k0 * 0.8, 0.7])]) {
       if (k > k0 || (k < 0.6 && k < k0)) continue;
@@ -268,7 +271,12 @@ export class Berths {
   /** From where to where a side lies at a depth. */
   private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
     const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
-    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, d === LOWEST && m.W >= 700 ? Math.min(end, m.right - 150) : who === 'you' ? Math.min(end, m.right - tip(m)) : end]; // at Crush the big button stands there
+    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, Math.min(end, this.edge(m, d, who))];
+  }
+
+  /** So far to the right a boat can lie at a depth: at Crush the big button stands there. */
+  private edge(m: Metrics, d: number, who: Who): number {
+    return d === LOWEST && m.W >= 700 ? m.right - 150 : who === 'you' ? m.right - tip(m) : m.right;
   }
 
   /** Its own half, and of the other's what its row needs and that one leaves. */
