@@ -922,9 +922,11 @@ export const CAGE_RULES: readonly MechRule[] = [
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
   // 2026-12-22: the rule named O5, whose own words say when hers rises (foes/director.ts). The manual quotes every rule and
   // names nothing met after Act 1.
+  // 2026-12-28 (off-air.ts).
+  { id: "cage.off-air", text: "A boss's name hangs in lit letters over the door. What frightens the boss puts them out, the first letter first, and the name says how much Fright it takes. Once a single turn has put them all out, the boss is off the air and loses its next move. As your next turn starts every letter is lit again." },
   { id: "cage.count", text: "Some things hit harder with each move they make, even one a prize takes. Others count only what their own words say." },
   { id: "cage.hype", text: "Hype stays from turn to turn, and falls only when a card spends it or you hold the door with it. Only the cards and trophies that name it use it." },
-  { id: "cage.winds", text: "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
+  { id: "cage.winds", text: "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next. If it loses the turn it winds up in, it winds up again, and the hit comes a turn later." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   // 2026-12-25 (BRIEF 5.162): the owner's rule for SCP-173.

@@ -151,6 +151,15 @@
       ]
     },
     {
+      "id": "cage.off-air",
+      "by": "cage",
+      "text": "A boss's name hangs in lit letters over the door. What frightens the boss puts them out, the first letter first, and the name says how much Fright it takes. Once a single turn has put them all out, the boss is off the air and loses its next move. As your next turn starts every letter is lit again.",
+      "kind": "exact",
+      "examples": [
+        "off-air"
+      ]
+    },
+    {
       "id": "cage.count",
       "by": "cage",
       "text": "Some things hit harder with each move they make, even one a prize takes. Others count only what their own words say.",
@@ -174,7 +183,7 @@
     {
       "id": "cage.winds",
       "by": "cage",
-      "text": "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next.",
+      "text": "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next. If it loses the turn it winds up in, it winds up again, and the hit comes a turn later.",
       "kind": "exact",
       "examples": [
         "winds-up"
