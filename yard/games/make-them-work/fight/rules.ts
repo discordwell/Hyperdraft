@@ -229,7 +229,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   f.crew.push(m);
   f.today.push(m.id);
   ev?.push({ t: "join", man: { ...m, rivals: [] }, from });
-  if (f.stands.openplan > 0 && f.crew.length > 2) pair(f, f.crew[f.crew.length - 2], m, ev);
+  if (f.stands.openplan > 0) pair(f, before(f, m), m, ev);
   if (from === "room") for (let i = 0; i < f.stands.party && f.over === null; i++) work(f, 0, f.crew.reduce((a, b) => (b.step > a.step || a.who === ME ? b : a)), ev);
   return true;
 }
@@ -310,6 +310,8 @@ function pair(f: Fight, a: Man | undefined, b: Man | undefined, ev: Log): void {
   a.rivals.push(b.id);
   ev?.push({ t: "pair", a: a.id, b: b.id });
 }
+/** Whom somebody outdoes where a card has all of them at it: the next one before them who has another job. */
+const before = (f: Fight, m: Man): Man | undefined => f.crew.slice(0, f.crew.indexOf(m)).findLast((q) => q.who !== m.who);
 /** Whoever is on the highest step that still goes up; Doug only when nobody else does. */
 function highest(f: Fight): Man | null {
   let best: Man | null = null;
@@ -736,7 +738,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       for (const q of f.crew.slice()) if (over.has(q.id)) up(f, q, 1, ev);
     },
     seating() {
-      for (let i = 1; i < f.crew.length; i++) pair(f, f.crew[i - 1], f.crew[i], ev);
+      for (const m of f.crew) pair(f, before(f, m), m, ev);
     },
     inboxZero(every) {
       const n = Math.floor(f.desk[0].emails / every);

@@ -116,7 +116,7 @@ export const FIGHT_VERBS = {
   same: verb<{}, Work>({ ...on("mine"), run: (c) => c.same(), words: () => "One of yours goes up to the highest step in your row", worth: () => 14, reads: ["steps"] }),
   intern: verb<N, Work>({ run: (c, p) => c.intern(p.n), words: (p) => (p.n === 1 ? "An Intern sits down and works now" : `${p.n} Interns sit down and work now`), worth: (p) => p.n * 9, makes: ["people"] }),
   offer: verb<{ readonly each: number }, Work>({ ...on("foe"), run: (c) => c.sign(), words: (p) => `Somebody signs who has at most ${p.each} free hours for each in your row`, worth: (p) => 8 + p.each * 2, reads: ["people"], makes: ["people"] }),
-  cans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "all"), words: (p) => `Everybody gets ${one(p.n, "can")}`, worth: (p) => p.n * 6, makes: ["cans"] }),
+  cans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "all"), words: (p) => `Everybody awake gets ${one(p.n, "can")}`, worth: (p) => p.n * 6, makes: ["cans"] }),
   newcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "new"), words: (p) => `Whoever signed today gets ${one(p.n, "can")}`, worth: (p) => p.n * 3, makes: ["cans"], reads: ["people"] }),
   rivalcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "rivals"), words: (p) => `Whoever outdoes or is outdone gets ${one(p.n, "can")}`, worth: (p) => p.n * 4, makes: ["cans"], reads: ["rivals"] }),
   last: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.last(p.times), words: (p) => `One of yours sits down at the end of your row and works${times(p.times)} now`, worth: (p) => 8 * p.times }),

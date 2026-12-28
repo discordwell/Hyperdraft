@@ -19,8 +19,10 @@ const AXES = {
 } as const;
 type Axis = (typeof AXES)[keyof typeof AXES];
 
+/** So little of a thing may be out of sight, in px, and it is still whole: no cue is drawn for it, and nothing is hidden for it. */
+const HAIR = 4;
 /** Whether `el` has more past what shows. */
-const moreBelow = (el: HTMLElement, ax: Axis): boolean => el[ax.holds] - el[ax.at] - el[ax.room] > 4;
+const moreBelow = (el: HTMLElement, ax: Axis): boolean => el[ax.holds] - el[ax.at] - el[ax.room] > HAIR;
 
 /** The strip's height on the desk. */
 const STRIP = 44;
@@ -134,11 +136,12 @@ export type Lies = { readonly top: number; readonly foot: number };
 /**
  * A list at rest whose pieces are seen whole or not at all, `at` px down with `room` px in sight: how much is left empty at
  * its top and at its foot, where a piece would stand cut, and the top of the first piece below that is not whole in sight.
- * One taller than the room is seen as far as it goes.
+ * One taller than the room is seen as far as it goes. Regression (a list of 15 lines at a desk, 2026-12-28): it held 2 px more than its
+ * room, so no cue was drawn, and the last line was hidden as one that stands cut: nothing said that it was there.
  */
 export function seenWhole(lies: readonly Lies[], at: number, room: number): { readonly top: number; readonly foot: number; readonly next: number | null } {
-  const end = at + room, over = lies.find((l) => l.top < at - 1 && l.foot > at + 1), under = lies.find((l) => l.foot > end + 1);
-  const whole = lies.some((l) => l.top >= at - 1 && l.foot <= end + 1);
+  const end = at + room, over = lies.find((l) => l.top < at - 1 && l.foot > at + 1), under = lies.find((l) => l.foot > end + HAIR);
+  const whole = lies.some((l) => l.top >= at - 1 && l.foot <= end + HAIR);
   const below = under !== undefined && under.top > at + 1 ? under.top : null;
   return { top: over !== undefined && whole ? over.foot - at : 0, foot: below !== null && below < end ? end - below : 0, next: below };
 }
@@ -179,7 +182,7 @@ function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
   el.style.scrollSnapType = ax.snap;
   // What stands over the first piece is in sight with it.
   for (const [i, row] of rows.entries()) {
-    const unseen = (top > 0 && row.top < at + top - 1) || (foot > 0 && row.foot > at + room - foot + 1);
+    const unseen = (top > 0 && row.top < at + top - 1) || (foot > 0 && row.foot > at + room - foot + HAIR);
     for (const e of row.of) Object.assign(e.style, { scrollSnapAlign: "start", [ax.margin]: i === 0 ? `${Math.max(0, row.top)}px` : "", pointerEvents: unseen ? "none" : "" });
   }
   // A hair more, since a place that is no whole number left a line of the piece in sight.

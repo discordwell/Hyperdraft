@@ -3,7 +3,7 @@
 // signs; over each, what that comes to today. The building beside them shows who is still upstairs, and at its top whose week has to be full.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -267,10 +267,13 @@ function Building({ s, l, windows }: { readonly s: Scene; readonly l: Lay; reado
   // As many side by side as makes them largest.
   // Who comes down in the morning is no secret: the turn is played ahead, and there they are.
   const end = s.plain?.end ?? s.turn?.end, comes = end === undefined || end.over !== null ? 0 : f.lift.filter((m) => !end.lift.some((x) => x.id === m.id)).length, boss = end !== undefined && end.over === null && top !== null && !end.lift.some((x) => x.id === top.id);
+  // While a card plays nobody plays the turn ahead: it says what it said until then, for the whole day.
+  const last = useRef({ day: 0, comes: 0 }), told = end === undefined && last.current.day === f.day ? last.current.comes : comes;
+  useEffect(() => void (end !== undefined && (last.current = { day: f.day, comes })));
   const size = (c: number): number => ((r) => Math.min(1.35 * ((room.w - gap * (c - 1)) / c), (room.h - gap * (r - 1)) / r - (phone ? 13 : 20)))(Math.ceil(windows / c)), cols = [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((best, c) => (size(c) > size(best) ? c : best)), rows = Math.max(1, Math.ceil(windows / cols)), cell = (room.h - gap * (rows - 1)) / rows;
   return (
     <div data-region="building" style={at(b, { background: "var(--game-house)", border: `${phone ? 2 : 3}px solid var(--game-kerb)`, boxSizing: "border-box", zIndex: 4 })}>
-      <span className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: sign, display: "flex", alignItems: "center", padding: `0 ${gap}px`, background: "var(--game-kerb)", color: "var(--paper)", fontSize: phone ? 10 : 16, letterSpacing: phone ? 0.5 : 1 }}>{comes > 0 ? "" : "STILL "}UPSTAIRS{comes > 0 ? `, ${comes} TOMORROW` : ""}</span>
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: sign, display: "flex", alignItems: "center", padding: `0 ${gap}px`, background: "var(--game-kerb)", color: "var(--paper)", fontSize: phone ? 10 : 16, letterSpacing: phone ? 0.5 : 1 }}>{told > 0 ? "" : "STILL "}UPSTAIRS{told > 0 ? `, ${told} TOMORROW` : ""}</span>
       <div style={{ position: "absolute", left: gap, top: sign + gap, width: room.w - 4, height: room.h, display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: `${cell}px`, gap }}>
         {Array.from({ length: windows }, (_, i) => <Glass key={i} m={rest[i] ?? null} s={s} l={l} h={cell} word={i === 0 && rest.length > 0 ? "next" : null} />)}
       </div>

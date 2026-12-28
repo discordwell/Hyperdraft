@@ -195,6 +195,18 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F172. ~~WINS, 6 SIGNED with four up there: read as something the night will do. (phone3 0417)~~ mended: "6 to pick from", for that is what they are after the fight
 - F173. A card that is clicked rises over the line that says what to do next, "Click your row." (desk6 0062) The kit's: its line stands at the lower edge of the table.
 - F174. The Flat Cap makes the first of yours work twice, and that is Doug, though "whoever is highest" is never Doug: whether he is one of "yours" has to be tried each time. (desk5 0316)
+- F175. ~~Open Plan: "Whoever signs outdoes the last one in your row", and every second one who signs gets no thread. (phone6 0226, 0311, twice)~~ mended: two with the same job never outdo each other, so it is the next one before them with another job; The Seating Plan the same, and "Outdo" says it
+- F176. ~~Job Offer is crossed out with 17 free hours on the boss and 54 allowed: "nobody up there has so few". (desk6 0174)~~ mended: "but no boss does"
+- F177. ~~Mine Too on the Chief of Staff cost 6 of 9 patience, for Doug worked again six times; neither the card nor the red number at the heart said so. (phone3 0642)~~ mended: "now 3" stands at the heart while a card is held that costs him some at once
+- F178. ~~The heading over those upstairs changes from "UPSTAIRS, 1 TOMORROW" to "STILL UPSTAIRS" and back with every card. (check6p head)~~ mended
+- F179. ~~Crate of Cans: "Everybody gets 3 cans", and whoever sleeps gets none. (phone3 0498)~~ mended: "Everybody awake"
+- F180. ~~"1 hours of work in the last turn." (phone6 0048)~~ mended: nothing is said of less than 10
+- F181. ~~Phone: a beaten boss's last words lie on their face. (phone3 0465-film)~~ mended: lower, for whoever sits
+- F182. ~~Healthy Competition on somebody who outdoes somebody already: they let go of the first, and no word says so. (phone6 0289)~~ mended: the note says whom they let go
+- F183. Ten in the row: the number of the first one begins on Doug's sign. (desk6 0134, 0208)
+- F184. The Chief Efficiency Officer was the boss for the fourth time in one run, in three acts, while he sat in the player's own row. (phone3 0535) A calendar knows nothing of the one before it.
+- F185. The Twelve Founders: the full ones are half free again in the morning, and the button says one number for all three. Which of them the night will fill had to be reckoned on the fingers, in the turn the whole run hung on. (phone3 0618)
+- F186. A hand of 13 on a phone: twelve strips without a name, no two to be told apart. (phone3 0629) The kit's, with F106.
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -305,6 +317,12 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P90. ~~Beside the title the room is cut off in the middle of its window. (desk3, 1728 wide)~~ mended: where there is room, up to the other curtain and the sign
 - P91. That Hard has been won is not to be seen on the title page, and there is nothing above it: "the game is over at this moment". (desk3 0673) For main: what comes after Hard.
 - P92. Go over your list on a phone: an arrow for more below, none for more above. (phone6 0116) The kit's.
+- P93. ~~Which line do you cross off: the 15th line of the list is not there, and nothing says so. (desk6 0269)~~ mended in the kit (ScrollMore): a list 2 px too long hid its last line, and drew no arrow for so little
+- P94. ~~In Raleigh and Washington the names of the stops lie on each other and on the next stop. (desk6 0149, 0317)~~ mended: every stop moves aside until nothing lies on anything, in all cities and sizes
+- P95. Five cards in a phone's hand, and four or five of them without their picture: a name of two lines, or one on its own row, takes its room. (phone6 0015, 0183) The kit's.
+- P96. ~~Pushing the list with a finger lights the line the finger began on, as if it were chosen. (phone3 0478)~~ mended
+- P97. An elevator asks something and there is no answer: "I asked the man who retired at forty what comes after this, and got +9 and the map." (phone3 0471)
+- P98. The boss of an act ends on the same green strip as any fight, and "It is quiet" every time. (phone6 0150-film, 0358-film)
 
 ## Great turns, and what they had cost
 
@@ -391,3 +409,10 @@ Great turns and tricks of the third round, second half:
 - The player who knows deckbuilders, act 4 on Hard: "Act 4 begins better than act 3: the first day of each fight could have cost 20 to 40 of my 45 and had to be solved. From day 2 on nothing is asked any more." And of the clothes: "Nothing found since act 1 has changed how I play. In the known deckbuilders the things one finds late are the ones that make or break the list." (before the five clothes of 28 December)
 - Hard, desk, act 4's Help Line: of five bosses only the Passive Income Man ever did anything himself; the others need partners, calls or a tomorrow, "and I sign the partners first".
 - A prize of act 3, the Red Beret (3 hours more for a card), loses to the bike helmet of the first minute.
+- Regular, desk, act 1 to 3, by somebody new: one Biohacker who came along after the first fight. 93 h on day 2 of the second fight, 279 and 356 against Bryce, 427, 418 with two Accountability Partners behind him, 866, 1,193. Each time the same: Promotion on him on day 1 or 2, Shrug, save a day, OVERTIME. The patience it cost: 3 to 16 a fight, of 115. The first time "I felt clever", the 866 "earned, I had planned the saving", and by then: "it wins by itself, whoever is up there. No boss of the act touched him, put him to sleep or made me change a chair."
+- Regular, phone, act 1, by somebody else who is new: the same one, found alone. 142 h, 108 with one card, 443 against Bryce's 650. "I expect it to win by itself."
+- Regular, phone, act 2, the same player with others: 296 h with Open Plan and a Lawyer on a Banker's thread; 832 with The Seating Plan and Up at Five, exactly the boss's week; 743 for no patience at all, all five in the room in one night, from 24 calls that a night of twelve rounds had left lying. The twelve rounds: the Chief Efficiency Officer outdoes somebody (Healthy Competition), on day 1.
+- Hard, desk, act 4's Keep Me Posted: 5,240 of 23,000 hours on day 1 for no patience: Stock Options, First Day+, Vending Machine+, Titles for All, Overqualified+ on the Team Lead. Six energy, three of them the boss's gift. "The gift is worth far more than the 12 he asks back. The debt should hurt at least once."
+- Hard, desk, act 4's Apartment with the Pool: YOU GIVE IN on END TURN and +1,892 WINS on OVERTIME, 22 patience and a quiet first day. "The most earned turn of the act, against the one boss who plays against a list of many people."
+- Regular, phone, act 4: +917, 959 after 257 by hand, and 1,200 with 2 patience left after six days, "earned as no other, for the button had said YOU GIVE IN the day before with the same people".
+- A trick that wins by itself, three fights running (phone, acts 3 and 4): sign everybody but one harmless person, send all to the boss, and END TURN costs 1 a day for as long as one likes while the cans pile up. The same seen at the desk in act 2's Triplex: "-1 a day". Only the Philanthropist and the Investor make one pay for waiting.

@@ -188,7 +188,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Bar {...bar} />
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{isLate(f) ? ". They all go up a step every morning now" : ""}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: [...(props.looks.signed ?? []), ...signedOf(f)] }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
-      <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
+      <Side l={l} f={f} then={with_} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {f.day < DUE && !night && (opened || !opening) && <Gift l={l} f={f} late={f.day === 1 && m.obs !== null && m.shell.coached === null} />}
       {opening && <Opens l={l} w={w} f={f} last={m.obs?.act === DEPTHS.length} gone={opened} />}
@@ -246,7 +246,7 @@ function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Wh
   const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
-    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
+    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
       <span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15 }}>{words}</span>
     </span>
   );
@@ -285,7 +285,8 @@ function useShown(can: boolean, send: Props["send"]): void {
 
 /** What he can count: his patience and what the turn leaves of it, his energy, his piles, and her horn where she is outside. */
 function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; readonly then: Fight | null; readonly turn: Turn | null; readonly send: Props["send"] }) {
-  const { phone } = l, left = turn?.end.patience ?? f.patience, shrug = (then ?? f).desk[0].shrug, energy = then?.energy ?? f.energy, all = Math.max(f.rules["energy"]!, f.energy);
+  // What a held card itself costs him comes first: he works too, and by one card six times (a player on a phone, 2026-12-28).
+  const { phone } = l, at_once = then !== null && then.patience < f.patience, left = at_once ? then.patience : (turn?.end.patience ?? f.patience), shrug = (then ?? f).desk[0].shrug, energy = then?.energy ?? f.energy, all = Math.max(f.rules["energy"]!, f.energy);
   // Three numbers in one line: they come closer together.
   const full = shrug > 0 && left < f.patience, wide = f.patience > 99;
   const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: `At 0 he gives in, and the run is over.${isLate(f) ? "" : ` From day ${LATE} on everybody up there goes up a step every morning.`}` }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn." });
@@ -293,7 +294,7 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
     <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
-      <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: full ? (phone ? 2 : 5) : phone ? 4 : 7, fontSize: phone ? (full && wide ? 13 : full || wide || shrug > 0 ? 16 : 21) : full && wide ? 23 : full || wide ? 28 : 36, lineHeight: 1, whiteSpace: "nowrap", height: phone ? 22 : 38, color: "var(--paper)" }}><Glyph name="health" size={full ? (phone ? 14 : 22) : phone ? 20 : 30} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.6em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}{shrug > 0 && <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.6em" }}><Glyph name="shrug" size={full ? (phone ? 11 : 18) : phone ? 13 : 22} />{shrug}</span>}</span>
+      <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: full ? (phone ? 2 : 5) : phone ? 4 : 7, fontSize: phone ? (full && wide ? 13 : full || wide || shrug > 0 ? 16 : 21) : full && wide ? 23 : full || wide ? 28 : 36, lineHeight: 1, whiteSpace: "nowrap", height: phone ? 22 : 38, color: "var(--paper)" }}><Glyph name="health" size={full ? (phone ? 14 : 22) : phone ? 20 : 30} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.6em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>{at_once ? "now" : "to"} {left}</span>}{shrug > 0 && <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.6em" }}><Glyph name="shrug" size={full ? (phone ? 11 : 18) : phone ? 13 : 22} />{shrug}</span>}</span>
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{all > 6 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: phone ? 16 : 26, lineHeight: 1 }}><Glyph name="energy" size={phone ? 17 : 27} />{energy}</span> : Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
         <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, maxWidth: "100%", padding: phone ? "0 3px" : "0 10px", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 6, fontSize: phone ? 10 : 16, overflow: "hidden", boxSizing: "border-box", whiteSpace: "nowrap" }}>
@@ -332,9 +333,9 @@ function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; read
 }
 
 /** Where words stand that somebody says: over their own body and under their face, so that nobody takes them for the next one's. On a phone two lines are all there is room for over somebody's week. */
-function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w: number }, page: number) {
+function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w: number }, page: number, /** Whoever sits has their face lower. */ sits = false) {
   const wide = Math.max(r.w * 0.98, l.phone ? 156 : 176);
-  return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * 0.52, display: "grid", justifyItems: "center", textAlign: "center" } as const;
+  return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * (sits ? (l.phone ? 0.7 : 0.6) : 0.52), display: "grid", justifyItems: "center", textAlign: "center" } as const;
 }
 
 /** What he says, over his own head. When, and how long it stands, is his own page's (client/talk.tsx). */
@@ -453,11 +454,11 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
     const none = mine.length === 0 && can, most = offerNow(f, uid);
     return {
       uid: face.uid, face, ways, waits: !can, ...(two && !begun ? { gives: starts.map(placeOf) } : {}),
-      why: none ? (tooDear(face.cost ?? 0, f.energy) ?? (most === null ? IDLE[idle(f, uid) ?? "nobody"] : `Today somebody with at most ${most} free hours signs, and nobody up there has so few.`)) : undefined,
+      why: none ? (tooDear(face.cost ?? 0, f.energy) ?? (most === null ? IDLE[idle(f, uid) ?? "nobody"] : `Today somebody with at most ${most} free hours signs, ${f.room.some((x) => !x.full && x.free <= most) ? "but no boss does" : "and nobody up there has so few"}.`)) : undefined,
       // On a phone the card itself is held up beside its note, which need not say the same again.
       ...(l.phone && !two && !none ? { tip: { title: face.title, line: most === null ? "" : `Today that is ${most} hours.` } } : {}),
       ...(!l.phone && most !== null && !none ? { tip: { title: face.title, line: `Today that is ${most} hours.` } } : {}),
-      ...(two && !none ? { tip: { title: face.title, line: begun ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.` : face.text } } : {}),
+      ...(two && !none ? { tip: { title: face.title, line: begun ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
     };
   });
   const uid = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid)), held = uid === null ? null : (f.cards.find((c) => uidOf(c.uid) === uid)?.id ?? null);

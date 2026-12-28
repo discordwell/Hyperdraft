@@ -146,7 +146,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
   const laid = { display: "grid", gridTemplateColumns: narrow ? "30px minmax(0, 1fr)" : `30px minmax(0, ${z.name * 12}px) minmax(0, 1fr)`, alignItems: "center", columnGap: 10, width: "100%", boxSizing: "border-box", padding: "3px 8px" } as const;
   if (line.crossed) return <div data-crossed={line.id} aria-label={`Crossed off: ${face.title}`} style={{ ...laid, minHeight: z.row * 0.7 }}><span /><Name line={line} size={px(z.name)} struck="all" />{!narrow && <span />}</div>;
   return (
-    <span data-list-card="" onPointerMove={(e) => void ((e.movementX !== 0 || e.movementY !== 0) && !shown && onPoint())} onFocus={onPoint} style={{ display: "block" }}>
+    <span data-list-card="" onPointerMove={(e) => void (e.pointerType === "mouse" && (e.movementX !== 0 || e.movementY !== 0) && !shown && onPoint())} onFocus={onPoint} style={{ display: "block" }}>
       <UiButton
         control={act !== undefined && takes ? LISTS.pick(uid) : `${LISTS.reads}${uid}`} selected={picked} tip={tip} attrs={{ [TAP_WHOLE]: "", ...(can ? {} : { "data-stays-in": "" }) }}
         label={`${act !== undefined && takes ? "Pick" : "Read"} ${face.title}${line.n > 1 ? `, ${line.n} of them` : ""}. ${face.text}${can || stays === null ? "" : ` ${stays}`}`}

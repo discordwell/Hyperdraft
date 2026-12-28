@@ -177,7 +177,7 @@ describe("a list whose pieces are seen whole", () => {
           const { top, foot, next } = seenWhole(lies, at, room), from = at + top, to = at + room - foot;
           lies.forEach((l, i) => {
             const shown = Math.min(l.foot, to) - Math.max(l.top, from);
-            expect(shown <= 1 || shown >= l.foot - l.top - 1, `${talls.join()} in ${room} at ${at}: piece ${i} shows ${shown}`).toBe(true);
+            expect(shown <= 1 || shown >= l.foot - l.top - 4, `${talls.join()} in ${room} at ${at}: piece ${i} shows ${shown}`).toBe(true);
             if (shown > 1) seen.add(i);
           });
           if (next === null) break;
@@ -236,3 +236,9 @@ describe("a press on the cue that more is below", () => {
     expect(Array.from({ length: 5 }, phone)).toEqual([[1], [2], [3], [4], [5]]);
   });
 });
+/** 2026-12-28, somebody new at a desk: of a list of 15 lines the last was hidden, and no cue said so, for it held 2 px more than its room. */
+it("a list too little over its room for a cue hides none of its pieces", () => {
+  const lies = Array.from({ length: 15 }, (_, i) => ({ top: i * 42, foot: i * 42 + 42 })), holds = 15 * 42;
+  for (const over of [0, 1, 2, 3, 4]) expect([stripStands({ scrollHeight: holds, clientHeight: holds - over }, false, 0, null, () => 0)[0], seenWhole(lies, 0, holds - over)]).toEqual([false, { top: 0, foot: 0, next: null }]);
+});
+
