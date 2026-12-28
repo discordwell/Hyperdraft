@@ -338,13 +338,13 @@ export type HealthLeft = { readonly hp: number; readonly orLess?: true };
  * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`), and where it wins the fight (`won`: with
  * whatever is hidden) what stands as it is won, before what a win heals. `you.unknown`: a foe acts whose move is hidden, so it
  * can't be told. `you.onTheWay`: what becomes of your health before it stands so, in the module's words. `falls`: before the
- * foe acts, after it has, or it leaves by itself. `comes`: the name of one that is not on the board yet, and is by then.
+ * foe acts, after it has, or it leaves by itself, or is spared and stands as the fight is won. `comes`: the name of one that is not on the board yet, and is by then.
  * `opens`: what the next turn starts with on the player's side before the player acts, and `also`: what else holds then, in
  * the module's words.
  */
 export type TurnLeaves = {
   readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
-  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves"; readonly comes?: string })[];
+  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves" | "spared"; readonly comes?: string })[];
   readonly won: boolean;
   readonly also?: readonly string[];
   readonly opens?: string;
