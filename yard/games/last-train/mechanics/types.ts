@@ -517,6 +517,8 @@ export type Hired = { readonly key: string; readonly foe: number; readonly blow:
  *   until it has made a move. Absent for none.
  * - `hired`: the foes that joined the train (language.ts `hire`), by the card each became: its kind, its uid as a foe, and
  *   what it deals. Absent for none.
+ * - `dead`: the cards on the train, or laid on it, that are dead carriages there by their own Play line (language.ts `stand`),
+ *   each until it leaves. Absent for none.
  * - `berthsDone`: the Berths' cards were coupled this fight (LN284: after the first draw).
  * - `holds`: under fork F4's arm `hold` only, the Hold each car has left, by flatcar (set to `hold` as it couples).
  * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards that came off the draw pile in it, into the hand or
@@ -553,6 +555,7 @@ export type TrainState = {
   plays?: number[];
   again?: Record<string, number>;
   hired?: Record<string, Hired>;
+  dead?: number[];
   berthsDone: boolean;
   blind?: number[];
   unseen?: number[];
@@ -881,6 +884,8 @@ export type TrainPort = {
   readonly gainMoney: (n: number) => void;
   /** Moves a card: onto a flatcar (it stands in the exhausted pile while coupled: `standing`), or back to the hand or the discard pile. */
   readonly couple: (uid: number) => void;
+  /** Whether this card is the one being played, its play not done yet: core moves it as that ends. */
+  readonly playing: (uid: number) => boolean;
   /** `place`: where in the hand, from 0; its end without one. */
   readonly toHand: (uid: number, place?: number) => void;
   readonly toDiscard: (uid: number) => void;

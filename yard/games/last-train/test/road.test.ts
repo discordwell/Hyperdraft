@@ -267,6 +267,13 @@ it("the Store's tab takes what she earns first, and where any is left the act's 
   expect(last(1)).toEqual([["water", null]]);
 });
 
+// 27 December, a player: the page said +10 to the tab, and she owed 7 less. What Cow Magnet paid of it was gone.
+it("all that a fight pays while she owes the Store comes off what she owes, a fitting's money too", () => {
+  const { state, events } = winFight(inFight(between({ act: 2, money: 0, fittings: ["cow_magnet"], train: { road: { tab: 50 } } }), "a2_gang"));
+  const paid = events.reduce((n, e) => n + (e.e === "gold" && e.delta > 0 ? e.delta : 0), 0);
+  expect([state.run.gold, runTrain(state).road!.tab]).toEqual([0, 50 - paid]);
+});
+
 // A promise: a bill of sale is collected as it says.
 it("the Devil takes the card his bill names, and a carriage, as Act 3 starts, and nothing before", () => {
   const s = choose(dealWith("fire", { act: 2 }), "fire").state;

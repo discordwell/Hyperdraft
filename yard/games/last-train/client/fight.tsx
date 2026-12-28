@@ -478,6 +478,20 @@ function ChipNumber(props: { readonly flatcar: number; readonly size: number; re
 }
 
 /**
+ * Stamped on the small card of a dead carriage, whose picture is gray under it: what stood there is still seen, and that it
+ * is out. 2026-12-27, with Second Wind's seat ("one car on the train that is out, and what it was"): until then only a pointer
+ * resting on it said so.
+ */
+function DeadMark(props: { readonly h: number }) {
+  const size = Math.max(16, Math.round(props.h * 0.3));
+  return (
+    <span aria-hidden="true" data-dead="" className="display" style={{ position: "absolute", left: "50%", top: "46%", transform: "translate(-50%, -50%) rotate(-9deg)", padding: "1px 6px", borderRadius: 2, background: "var(--plate)", border: "1.5px solid var(--game-ink-white)", color: "var(--game-ink-white)", fontSize: size, lineHeight: 1.05, letterSpacing: "0.06em", pointerEvents: "none" }}>
+      DEAD
+    </span>
+  );
+}
+
+/**
  * A card's small face over its car: its picture framed in its paint, its flatcar's number. `number`: what the number says.
  * `zone`: null for one that is only held there, and is still in the hand.
  *
@@ -500,16 +514,16 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
         boxSizing: "border-box",
         borderRadius: 4,
         overflow: "visible",
-        opacity: isDark(card) ? 0.45 : 1,
+        opacity: isDark(card) && card.dead !== true ? 0.45 : 1,
       }}
     >
       {(props.torn === true ? [TORN.left, TORN.right] : [{}]).map((half, i) => (
-        <span key={i} data-torn={props.torn === true ? card.uid : undefined} aria-hidden={i > 0 ? true : undefined} style={{ position: "absolute", inset: 0, boxSizing: "border-box", borderRadius: 4, overflow: "hidden", background: "var(--plate)", border: `2px ${props.marked ? "dashed" : "solid"} ${card.paint === null ? "var(--line)" : paintToken(card.paint)}`, ...half, ...(props.claimed === true ? { filter: CLAIMED_GREY } : {}) }}>
+        <span key={i} data-torn={props.torn === true ? card.uid : undefined} aria-hidden={i > 0 ? true : undefined} style={{ ...(card.dead === true ? { filter: "grayscale(1) brightness(.55)" } : {}), position: "absolute", inset: 0, boxSizing: "border-box", borderRadius: 4, overflow: "hidden", background: "var(--plate)", border: `2px ${props.marked ? "dashed" : "solid"} ${card.paint === null ? "var(--line)" : paintToken(card.paint)}`, ...half, ...(props.claimed === true ? { filter: CLAIMED_GREY } : {}) }}>
           {card.kind !== null && (card.hired !== null ? <HiredFace foe={card.hired} w={rect.w} h={rect.h} alt={i > 0 ? "" : card.name} /> : <Art artKey={`card/${card.does ?? card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />)}
         </span>
       ))}
       <ChipNumber flatcar={props.flatcar} size={n} says={props.number ?? null} />
-      {card.upgraded && <PlusAlone h={rect.h} />}
+      {card.dead === true ? <DeadMark h={rect.h} /> : card.upgraded && <PlusAlone h={rect.h} />}
       {props.zone !== null && <CarriageCard uid={card.uid} kind={card.kind} />}
       {/* What holds the carriage back, or will once the foe's act lands: the foe's own glyph for it, so the eye joins the
           two. Regression (a player's look, 2026-12-21): the last carriage went dark with no word of why. */}
