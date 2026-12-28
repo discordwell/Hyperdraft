@@ -12,7 +12,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { airOf } from "../stage/scene.ts";
 import { EnergyBurst } from "./pulp.tsx";
 import type { EncounterModel } from "./model.ts";
-import { bottom } from "../shared/layout/screens.ts";
+import { bottom, right } from "../shared/layout/screens.ts";
 import { at } from "./place.ts";
 import { Piles, pilePlaces, useRises } from "./Piles.tsx";
 import type { PlayAfter } from "./targeting.ts";
@@ -78,10 +78,12 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   if (layout.phone === true) {
     // The phone's column (encounter-phone.ts), under the left thumb: from its foot up the block, the energy, the cards done
     // with, then what stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window,
-    // which has what is left under the slip with his health.
+    // which has what is left under the slip with his health, or under the cards in play where those stand in the column too.
+    // Regression (2026-12-28, a new player): their count lay over the first card of the window.
     const piles = pv.exhausted.length > 0 ? 200 : pv.discard.length > 0 ? 152 : 104;
     const asides = [next !== null, enc.energyCarry !== null && !store, enc.plays !== null].filter(Boolean).length;
-    const room = bottom(layout.leftColumn) - piles - asides * ASIDE_PHONE - (layout.health === undefined ? 0 : bottom(layout.health)) - 8;
+    const over = pv.habits.length > 0 && layout.inPlay.x < right(layout.leftColumn) ? layout.inPlay : layout.health;
+    const room = bottom(layout.leftColumn) - piles - asides * ASIDE_PHONE - (over === undefined ? 0 : bottom(over)) - 8;
     return (
       <div data-region="left-column" style={at(layout.leftColumn, { zIndex: 2, pointerEvents: "none" })}>
         <Piles m={props.m} reduced={props.reduced} />

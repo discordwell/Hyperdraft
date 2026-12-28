@@ -1045,8 +1045,12 @@ export const engine: Engine<Shape> = {
     const pays = s.inner.screen.screen === "reward" ? paysOf(g, run) : [];
     const road: RoadObs | null = train === null ? null : { stop: fights ? null : stopNow(g, run), train: trainOf(g, run), ...(known === null ? {} : { known }), ...s.did };
     const { bills = [] } = roadOf(train);
+    // The forecast of a turn's end is worked out for whoever reads the fight, and once. Regression (a player, 2026-12-28):
+    // a won run of 266 steps was told again for its page with four turns played out at each step, which nobody read, and
+    // the page stood at "Reading the run" for a minute and a half.
+    let read: { readonly fight: FightObs | null } | null = null;
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(pays.length === 0 ? {} : { pays }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, get fight() { return (read ??= { fight: fightOf(g, s, inner, legal) }).fight; }, legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(pays.length === 0 ? {} : { pays }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

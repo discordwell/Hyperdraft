@@ -32,7 +32,7 @@ import type { BaitView, Body, EatView, FallView, FollowerView, HunterView, KinVi
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
-import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, NextStrike, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
+import type { CardKind, Colour, FallPayload, KinBlock, ManaAhead, ManaCost, NextStrike, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { FALL, FALL_EV, lightText, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
@@ -162,6 +162,8 @@ export type Outcome = {
   readonly reaches: number;
   /** The food that falls as her next turn starts for the health that has gone by then, whatever took it. */
   readonly bait: BaitView;
+  /** What mana she then has beside what her sources and stones give, and the food that goes for it. */
+  readonly mana: ManaAhead;
   /** The strikes the hunt shows as her next turn starts, if this one ends so; none where the fight is over by then. */
   readonly next: readonly NextStrike[];
   /** What END TURN does to each figure on the board, the page's numbers where each thing happens (`After`). */
@@ -234,9 +236,9 @@ export type FollowerAfter = {
 };
 
 export type FoeAfter = {
-  /** The health it loses in both parts. */
+  /** The health it loses in both parts, and the hunter as her next turn starts too, as far as that hangs on no card she has not seen. */
   readonly loses: number;
-  /** Its health as the hunt's turn leaves it (0 when it dies; a kin's wounds wear off as her next turn starts). */
+  /** Its health as that leaves it (0 when it dies; a kin's wounds wear off as her next turn starts). */
   readonly hp: number;
   /** Where it dies, or not (a kin that flees as the hunter dies does not). */
   readonly dies: "end" | "hunt" | null;
@@ -303,6 +305,8 @@ export type Now = {
   readonly hand: { readonly in: readonly number[]; readonly out: readonly number[] };
   /** The cards in her hand then that she could play: what is left to pay with, and to play. */
   readonly plays: readonly number[];
+  /** Those who come with an ink that is still being told, and have no place yet: what they are, as they join. */
+  readonly waits: readonly string[];
   /** Cards it draws or looks at, and the first of `told` that may come out otherwise for it. */
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly won: boolean;
@@ -531,7 +535,7 @@ export type PgFace = CardFace & { readonly head: CardHead | null; readonly card:
 // ---- the map ------------------------------------------------------------------------------------------------------------
 
 /** The kinds of stop (content/map.ts; core `MapRules.kinds`): each has one mark (GLYPH) and the map's own word for it. */
-export const STOP_KINDS = ["fight", "hard", "unknown", "shop", "rest", "treasure", "last"] as const;
+export const STOP_KINDS = ["fight", "hard", "unknown", "shop", "rest", "whale", "treasure", "last"] as const;
 export type StopKind = (typeof STOP_KINDS)[number];
 
 // ---- figures, art keys and things ---------------------------------------------------------------------------------------

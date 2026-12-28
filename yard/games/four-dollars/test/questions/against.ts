@@ -11,7 +11,8 @@ import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { after, card, endTurn, expect as check, play } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { ON_HIM, eco } from "../../wiki/numbers.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
-import { A_BOX, ERRAND_PAYS, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
+import { A_BOX, ERRAND_PAYS, GUARD, INTEREST, KID, LAST_CALL, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
+import { RAGMAN_WARNED } from "../../../../packages/content-noir/src/act1/flags.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { SOURED_FOR, inCase, level, playedOn } from "../helpers/proof.ts";
 
@@ -583,7 +584,7 @@ export const AGAINST: Proofs = {
   // ---- the boss ---------------------------------------------------------------------------------------------------------------
   "ragman-calls": {
     says: "yes",
-    shows: "In his loft, with every Debtor out of the room as he comes, the Ragman brings one on turns 1 and 4 and on none of the next ten. With the debts read inside those four the Debtors are gone, and none comes again.",
+    shows: "In his loft, with every Debtor out of the room as he comes, the Ragman brings one on turns 2 and 5 and on none of the next ten; on the roofs on none at all. With the debts read inside those first turns the Debtors are gone, and none comes again.",
     plays: [],
     pack: () => {
       /** The Debtors put out of the room, as if each had been beaten. */
@@ -592,15 +593,20 @@ export const AGAINST: Proofs = {
         fight.enemies = fight.enemies.filter((e) => e.enemy !== "debtor");
         return n;
       };
-      const called: number[] = [];
-      let s = alone(inside(LOFT, deckOf("duck", "duck", "duck", "duck", "duck")));
-      for (let turn = 1; turn <= 14; turn++) {
-        s = ends(rested(s, 9999)); // his Grit grows every turn
-        if (standing(s, "debtor").length > 0) called.push(turn);
-        s = alone(s);
-      }
-      expect(called).toEqual([1, 4]);
-      s = solves(inside(LOFT, solving("jab", "jab", "jab")), (x) => filled(x, "read_the_debts"));
+      /** The turns on which one comes. */
+      const calls = (c: string, more: Partial<InCase> = {}): number[] => {
+        const called: number[] = [];
+        let s = alone(starting(c, deckOf("duck", "duck", "duck", "duck", "duck"), more));
+        for (let turn = 1; turn <= 14; turn++) {
+          s = ends(rested(s, 9999)); // his Grit grows every turn
+          if (standing(s, "debtor").length > 0) called.push(turn);
+          s = alone(s);
+        }
+        return called;
+      };
+      expect(calls(LOFT)).toEqual([2, LAST_CALL]);
+      expect(calls("the_roofs", { flags: [RAGMAN_WARNED] })).toEqual([]);
+      let s = solves(inside(LOFT, solving("jab", "jab", "jab")), (x) => filled(x, "read_the_debts"));
       expect(fightOf(s).turn).toBeLessThanOrEqual(4);
       for (let i = 0; i < 6; i++) {
         expect(standing(s, "debtor")).toHaveLength(0);

@@ -40,6 +40,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.hold]: `You are short of bars as your turn ends. Pay ${doorPrice} health for each one missing, and the door shuts anyway.`,
   [T.burst]: "You are short of bars and don't pay for them. Everything in the cage gets out, and hits you harder than before.",
   [T.field]: "While this thing is in the fight, the cards you play cost you other cards from your hand, picked at random.",
+  [T.offAir]: "Scare a boss enough in a single turn, and the name over the door goes dark. The boss then does nothing this turn.",
   [T.calm]: "Things you scared too much press harder on your bars. Calm takes that off again.",
   [T.loud]: LOUD_SAYS,
   [T.quiet]: "This card makes no noise. It scares only what its words say.",
@@ -80,7 +81,7 @@ const FIRST: readonly string[] = [T.fright, T.cage, T.push, T.bars, T.door, T.ce
 const WORD_GROUPS: NonNullable<OwnEntries["wordGroups"]> = [
   { id: "your-cage", name: "Your cage", words: [T.fright, T.cage, T.push, T.panic, T.bars, T.door, T.cell, T.calm, T.hold, T.burst, T.loose] },
   { id: "your-cards", name: "Your cards", words: [T.loud, T.quiet, T.block, T.hype, T.used, T.dare, T.forfeit] },
-  { id: "on-a-thing", name: "What a thing wears", words: [T.intent, T.mark, T.creeped, T.spooked, T.starstruck, T.prize, T.jittery, T.camera, T.guest, T.cornered, T.counted, T.hiding, T.field, T.cls] },
+  { id: "on-a-thing", name: "What a thing wears", words: [T.intent, T.mark, T.creeped, T.spooked, T.starstruck, T.prize, T.jittery, T.camera, T.guest, T.cornered, T.counted, T.hiding, T.field, T.offAir, T.cls] },
   { id: "the-run", name: "The run", words: [T.map, T.rest, T.read, T.shop, T.trophy, T.money, T.bonus, T.bag, T.hard, T.sponsor] },
 ];
 
@@ -89,7 +90,7 @@ const WORD_SIGNS: NonNullable<OwnEntries["wordSigns"]> = {
   [T.fright]: "scare", [T.cage]: "cage", [T.push]: "push", [T.bars]: "bars", [T.door]: "shut", [T.calm]: "calm", [T.hold]: "hold", [T.burst]: "burst", [T.loose]: "loose",
   [T.loud]: "loud", [T.quiet]: "quiet", [T.block]: "block", [T.hype]: "hype", [T.used]: "exhausted", [T.dare]: "dare",
   [T.intent]: "hit", [T.mark]: "mark", [T.creeped]: "creeped", [T.spooked]: "spooked", [T.starstruck]: "starstruck", [T.prize]: "gift", [T.jittery]: "jittery", [T.guest]: "guest", [T.cornered]: "cornered", [T.counted]: "counted",
-  [T.hiding]: "hiding", [T.field]: "takes", [T.map]: "map", [T.rest]: "rest", [T.read]: "page", [T.shop]: "shop", [T.trophy]: "trophy", [T.money]: "prize",
+  [T.hiding]: "hiding", [T.field]: "takes", [T.offAir]: "lost", [T.map]: "map", [T.rest]: "rest", [T.read]: "page", [T.shop]: "shop", [T.trophy]: "trophy", [T.money]: "prize",
 };
 
 /** What each sign looks like as client/glyphs.tsx draws it now, in two to five words, for the search: a sign drawn anew takes its words here with it. */
@@ -162,7 +163,7 @@ function does(card: string): readonly string[] {
     "stops a move": has(/^(prize|edge|moveOut|moveIn)$/),
     "shuts the door": has(/^(shutNow|shutFit|lockOne)$/),
     "brings them in": has(/^(runNow|swap|swapNear|payIn|runAgain|letIn|letInByHeads|stepBack|stepBackHalf)$/),
-    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
+    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|backByHeads|betterByHeads)$/),
     money: has(/^dared$/),
     marks: has(/^(star|spook|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
@@ -173,7 +174,7 @@ function does(card: string): readonly string[] {
 /** What cards and trophies make, and what others make of it, by the ops that do either. */
 const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses: readonly [RegExp, string]; readonly loud?: number }[] = [
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
-  { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
+  { makes: [/^(louder|loudUp|amp|backByHeads|betterByHeads)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
   { makes: [/^(guest|runNow|scareRun|passOn|letIn|letInByHeads)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
@@ -262,7 +263,7 @@ const SHOWS: Readonly<Record<string, Address>> = {
   spooked: "c:beast_creepy_mask", chills: "c:beast_under_bed", mark: "c:beast_never_seen", dare: "c:beast_double_dare", prize: "c:beast_prize",
   block: "c:beast_take_cover", rest: "s:rest", shop: "s:shop", read: "r:beast_reading_glasses", trophy: "s:lockers",
   class: "c:beast_mixed_company", "hold-the-door": "c:beast_brace", burst: "c:beast_lose_count", "more-fright": "c:beast_peekaboo", "counts-as-2": "c:beast_plus_one",
-  "used-up": "c:beast_prize", "prize-money": "c:beast_last_to_leave", "antimemetic-field": "e:beast_grey",
+  "used-up": "c:beast_prize", "prize-money": "c:beast_last_to_leave", "antimemetic-field": "e:beast_grey", "off-the-air": "e:beast_grey",
 };
 
 /** The ground of each act's fights. */

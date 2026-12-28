@@ -32,7 +32,7 @@ import { energyOver, handSkipped, idleNow, onceOff, readerNow, staleKind } from 
 import { clausesOf, comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords, stayedShort } from "./hand.ts";
-import { FOE_EV } from "./foes.ts";
+import { FOE_EV, aloneOf } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitHits, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow, timesWas } from "./landing.ts";
@@ -44,11 +44,11 @@ import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, pay
 import type { SpotHeard } from "./spot-verbs.ts";
 import { LEFT_ALONE, pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
-import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, hangs, lendHealth, whistles } from "./ride.ts";
+import { closesAnyway, closingHit, hadEnough, hangs, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
-import { takesBlockWords } from "./say.ts";
+import { inside, takesBlockWords, whoCloses } from "./say.ts";
 
 // ---- names -------------------------------------------------------------------------------------------------------------
 
@@ -252,7 +252,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
   const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
-  if (anyway > 0) words.push(`They close in for ${anyway} all the same${closed?.n === 0 ? `: that's ${anyway * hangs(es, s)} points on your line, and nothing off you` : ", and no Block stops it"}.`);
+  if (anyway > 0) words.push(`${whoCloses(aloneOf(es, (uid) => landing.fells.includes(uid) || go.has(uid)))} for ${anyway} all the same${closed?.n === 0 ? `: that's ${anyway * hangs(es, s)} points on your line, and nothing off you` : ", and no Block stops it"}.`);
   if (goesOn) words.push("Your turn goes on.");
   // Where the Receiver is about, what it makes of the Block she has left is as true of a landing as of a ride.
   // So is what those it leaves standing do to the place.
@@ -561,7 +561,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (es.enc.phase !== "player" || es.enc.outcome !== null) return quietPrice(payload, "");
   const refused = rideRefusal(es, s);
   if (refused !== null) return quietPrice(payload, refused);
-  const closing = closingHit(es, s);
+  const closing = closingHit(es, s), alone = aloneOf(es);
   const c = endCopy(es, payload);
   const takes = Math.max(0, es.run.hp + LENT - c.hpAfter);
   const spent = c.heard.filter((h) => h.ev === LINE_EV.grip && h.at === "start").length;
@@ -595,7 +595,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const paid = sure.flatMap((h) => (h.ev === DEBT_EV.letGo && feats.includes(h.n) ? [h.n] : [])), pays = letGoWords(es, paid);
   const words: string[] = [];
   const hit = takes - more;
-  const health = s.cards.length === 0 && closing > 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
+  const health = s.cards.length === 0 && closing > 0 ? `${alone === null ? "they close" : `${inside(alone)} closes`} in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
   // A wipe-out that costs nothing (Handplant's first) is said so; one that costs says its health and her energy next turn.
   const free = !s.deathGrip.spent && after.deathGrip.spent;
@@ -620,7 +620,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (pit !== undefined) words.push(`Every foe takes ${pit.n}.`);
   const offLine = c.heard.filter((h) => h.ev === LINE_EV.crumpled).reduce((n, h) => n + h.n, 0);
   const drops = c.heard.filter((h) => h.ev === LINE_EV.dropsOut).map((h) => cardName(es, h.n)), leaves = drops.length === 0 ? "" : `${andList(drops)} ${drops.length === 1 ? "leaves" : "leave"}`;
-  const onLine = offLine > 0 ? `Their hits take ${offLine} ${offLine === 1 ? "point" : "points"} off your line${leaves === "" ? "" : `, and ${leaves} it`}.` : leaves === "" ? null : `${leaves} the line.`;
+  const onLine = offLine > 0 ? `Hits take ${offLine} ${offLine === 1 ? "point" : "points"} off your line${leaves === "" ? "" : `, and ${leaves} it`}.` : leaves === "" ? null : `${leaves} the line.`;
   if (onLine !== null) words.push(onLine);
   const better = (after.learned ?? []).filter((uid) => s.learned?.includes(uid) !== true).map((uid) => ({ uid, n: (after.notches[uid] ?? 0) - (s.notches[uid] ?? 0) })).filter((x) => x.n > 0);
   for (const x of better) words.push(`${cardName(es, x.uid)} has ${x.n} more points for good.`);
@@ -790,20 +790,14 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     }
     case LINE_EV.hand:
       return `A golden hand comes down: a ${GREETING[handAt(LINE_TUNING, ev.n)?.greeting ?? "golden_five"]}.`;
-    case LINE_EV.rode:
-      return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
     case LINE_EV.lapped:
       return ev.n > 1 ? "Round again: everything that says Ride happens once more." : "A lap: everything that says Ride happens.";
     case LINE_EV.shut:
       return ev.n === 1 ? "Whoever was next in stays out." : `The next ${numberWord(ev.n)} lots stay out.`;
     case LINE_EV.crumpled:
       return ev.n === 0 ? "Your line takes it, and has nothing left to lose." : `Your line takes it: ${ev.n} ${ev.n === 1 ? "point" : "points"} off.`;
-    case LINE_EV.closedIn:
-      return ev.n > 0 ? `They close in anyway, for ${ev.n}.` : "They close in anyway.";
     case LINE_EV.beside:
       return `Only one is left: ${stepIn(ev.n)}.`;
-    case LINE_EV.enough:
-      return ENOUGH_SAYS.join(" ");
     case LINE_EV.fed:
       return `The Wood Chipper eats it, and ${ev.n} come out.`;
     case LINE_EV.held:

@@ -16,7 +16,7 @@ import { layDrag } from "../foe-words/first.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import { FITTING, claim, fireCar, missNext } from "../run.ts";
 import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times, ordinal } from "../say.ts";
-import { dataOfCard, sideOf } from "../side.ts";
+import { dataOfCard, isBoxcar, sideOf } from "../side.ts";
 import { bringsUp } from "../foe-words/beside.ts";
 import { highball } from "../whistle.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf, loadedCars, swapPair } from "../who.ts";
@@ -246,7 +246,7 @@ export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly s
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
-  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
+  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack" | "empty",
   "pass" | "repeat" | "turnStart" | "turnEnd",
   "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "deadMirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
@@ -374,6 +374,12 @@ export const PASS: Family<
       asks: () => "if every carriage is loaded",
       mean: 0.4,
       grows: SCALE_COUNTS.cars,
+    },
+    empty: {
+      reads: (ctx) => Math.max(0, ctx.s.flatcars - (ctx.s.shut?.length ?? 0) - Object.values(loadedCars(ctx)).filter((uid) => !isBoxcar(ctx, uid)).length),
+      each: "empty carriage",
+      asks: (least) => `if ${numberWord(least)} or more of your carriages are empty`,
+      mean: 2,
     },
     atBack: {
       reads: (ctx, d) => (atBack(ctx, d) ? 1 : 0),

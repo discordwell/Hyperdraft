@@ -13,11 +13,12 @@ import { HYPE_UNREAD } from "./counts.ts";
 import { pastTheDoor } from "./end-words.ts";
 import { fieldAhead } from "./field.ts";
 import { FIELD_NAME, fieldCosts, fieldDraws, fieldGives } from "./field-words.ts";
-import { signIn, signsAhead } from "./foes/forecast.ts";
+import { signsAhead, signsUnseen } from "./foes/forecast.ts";
 import { FOES, keyOf } from "./foes/index.ts";
 import { IN_ITS_NUMBERS, signText } from "./foes/words.ts";
 import { behindTip, bossSays, byFlags, comesAlone, lastActOf, leavingKinds, putPast, walkedPast, wayPastLine } from "./last-fight.ts";
 import { countedWhy, lostBy, noMove, orderLine, shotsAhead } from "./moves.ts";
+import { nameSays } from "./off-air.ts";
 import { cardSaid } from "./named.ts";
 import { UNPAID_ONE, givenBack, offerTip, payTip, shutTip } from "./pay-words.ts";
 import { COUNTED_THERE, PILE_TIPS, pileTip } from "./pile-words.ts";
@@ -56,8 +57,8 @@ const FEW_LEFT = 5;
 /** What pressing on now brings: what he is shown of each thing's move, and the signs of the things' own rules, in order. */
 type Pressed = { readonly shown: readonly MoveShown[]; readonly signs: readonly FoeSign[] };
 function pressedNow(es: EncSim): Pressed {
-  const signs: FoeSign[] = [];
-  const turn = forecastTurn(es, { payload: "press", listen: (e) => signs.push(...[signIn(e)].filter((s) => s !== null)) });
+  const signs: FoeSign[] = [], signOf = signsUnseen();
+  const turn = forecastTurn(es, { payload: "press", listen: (e) => signs.push(...[signOf(e)].filter((s) => s !== null)) });
   const cuts = new Map(planOf(es, turn).actors.map((a) => [a.uid, (a.unknown ? [] : (a.intent?.parts ?? [])).reduce((n, p) => n + (p.part === "mech" && p.ev === "cut" ? p.n : 0), 0)]));
   return { shown: es.enc.enemies.map((e) => ({ uid: e.uid as unknown as number, idle: e.intent === null && !intentHidden(es, e.uid), cuts: cuts.get(e.uid) ?? 0 })), signs };
 }
@@ -96,6 +97,7 @@ function thisTurn(es: EncSim, v: CageView, { shown, signs }: Pressed, held: read
       ...(own.both.length === 0 ? [] : [`As your turn ends: ${own.both.join(" ")}`]),
       ...(played.length === 0 ? [] : [`${PILE_TIPS.played.title}: ${played.join(", ")}. ${PILE_TIPS.played.line} ${COUNTED_THERE}${few ? ` ${PILE_TIPS.draw.title}: ${PILE_TIPS.draw.line}` : ""}`]),
       ...(field === null ? [] : [`${FIELD_NAME}: ${fieldCosts(field.next, field.anew, false)}${field.drawn === 0 ? "" : ` ${fieldDraws(field.drawn, field.next)}`}${field.next * field.block > 0 ? ` ${fieldGives(field.next, field.next * field.block)}` : ""}`]),
+      ...(v.air === undefined ? [] : [`The name over the door: ${asWho(es.game, v.things.find((x) => v.air!.who.includes(x.uid))?.name ?? "", nameSays(v.air))}`]),
       ...(v.gate?.beastMode === true ? [BEAST_MODE_SAYS] : []),
       ...(v.hype === null && hype > 0 ? [`Hype: ${hype}. ${HYPE_UNREAD}`] : []),
     ],

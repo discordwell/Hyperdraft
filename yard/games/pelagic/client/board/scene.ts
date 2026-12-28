@@ -14,7 +14,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG, readKept } from "../shape.tsx";
 import { GIVEN } from "../works.ts";
 import type { Goes } from "../../skin/goes.ts";
-import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf, toldOf } from "../ends.ts";
+import { HERS, OWN_END, TOUCHES, costsArm, goesOf, hard, partsOf, toldOf } from "../ends.ts";
 import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
@@ -28,9 +28,11 @@ import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rush
 import { newArms, stepArms } from "./arms.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
-import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
+import { armRoot, isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
+import type { Parting } from "./parting.ts";
+import { REACHES, WHISK as FREED, gripOn, paceOf } from "./parting.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, holdsPiece, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
@@ -213,6 +215,8 @@ export type Tally = "grow" | "hit" | "hurt" | "food";
 /** Something thrown across the water; a cloud of the ink's going out; what it left on a foe. */
 export type Shot = { readonly from: Pt; readonly to: Pt; readonly at: number; readonly secs: number; readonly w: number; readonly hers: boolean };
 export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number; /** Where what Drift gives draws together, and the ghost it draws together into; `room`: one the full floor has no place for. */ readonly into: (Pt & { readonly who: FigureId | null; readonly room?: boolean }) | null };
+/** Maren without the arm that Act 2 costs her (skin/cast.ts). */
+export const LATE = "maren-late";
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
 /** Something of the hunter's own that comes and goes, by what it is on: a line from its tail to one of hers, the foam in a place its ring has closed. */
@@ -938,7 +942,7 @@ export class Scene {
   over(): Over {
     const px = Math.max(34, 22 / this.m.k);
     // On a phone that writes a rule along the top of the water, none goes up behind that.
-    return { px, wide: this.m.W, top: folds(this.board, this.m) ? rowFoot(this.m) / this.m.k + px * 0.5 : 0, written: writtenNow(this) };
+    return { px, wide: this.m.W, roof: this.m.phone && folds(this.board, this.m) ? { x: this.m.roof.x, y: rowFoot(this.m) / this.m.k } : this.m.roof, top: folds(this.board, this.m) ? rowFoot(this.m) / this.m.k + px * 0.5 : 0, written: writtenNow(this) };
   }
   /** A number comes up, and those there make room for it. */
   tells(now: Drop): void {
@@ -2522,7 +2526,7 @@ export class Scene {
     // The number of the blow is the one there is to read: what came before it here makes way.
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
     const limp = last !== undefined && this.past.down ? { x: last.x, y: last.y + 40 } : undefined;
-    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}), ...(limp === undefined ? {} : { limp }) };
+    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}), ...(costsArm(this.board.hunter?.foe.enemy as string) ? { shuts: this.calm ? 0 : REACHES.shuts * paceOf(secs) } : {}), ...(limp === undefined ? {} : { limp }) };
     if (last !== undefined) {
       last.last = true;
       // One that is felled away from its place, by a bite it swam into, has it by its body all the same.
@@ -2531,8 +2535,8 @@ export class Scene {
     }
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
-      this.parts();
-    }
+      this.parts(DRAGS, paceOf(told / toldOf(weight)), () => ((at) => (parted(this), at))(ringAt(this, this.actor(FIG.hero)!, 0)));
+    } else if (costsArm(this.board.hunter?.foe.enemy as string)) this.gives(a, secs);
     this.boss.hush = this.clock + hold;
     const own = !this.calm && bloodOf(this.board) !== null;
     this.after(hold, () => {
@@ -2574,25 +2578,51 @@ export class Scene {
   }
 
   /** The one arm of Mother Holdfast's that has not let go drags Maren down after it, till she leaves it the arm it has. */
-  private parts(): void {
+  private parts(drags: { readonly from: number; readonly till: number }, k: number, off: () => Pt): void {
     const M = this.actor(FIG.hero);
     if (M === undefined) return;
     const { x, y, rot } = M;
-    this.after(this.calm ? 0 : DRAGS.from, () => {
+    this.after(this.calm ? 0 : drags.from * k, () => {
       M.play = { hit: 0.45 };
-      this.glide(M, { x: x + 58, y: y + 16, rot: rot + 0.2 }, DRAGS.till - DRAGS.from, quick);
+      this.glide(M, { x: x + 58, y: y + 16, rot: rot + 0.2 }, (drags.till - drags.from) * k, quick);
     });
-    this.after(this.calm ? 0 : DRAGS.till, () => {
-      const at = ringAt(this, M, 0);
-      parted(this);
+    this.after(this.calm ? 0 : drags.till * k, () => {
+      const at = off();
       // As she is drawn from here on: with a stump there (skin/cast.ts).
-      M.art = `${M.art}-late`;
+      M.art = LATE;
       M.play = null;
       M.swell = -0.14;
-      this.glide(M, { x, y, rot }, 0.42, (t) => 1 - (1 - t) ** 3);
+      this.glide(M, { x, y, rot }, 0.42 * k, (t) => 1 - (1 - t) ** 3);
       this.mood.quake = Math.max(this.mood.quake, 0.7);
       this.burst(at.x, at.y, WATER.hers, 16, 300);
       this.fizz(at.x, at.y, 14);
+    });
+  }
+
+  /** Any other at the foot of Act 2: Maren reaches into it for Whisk, it shuts on her arm and goes down with that (parting.ts). Where he swims with hers already nobody comes out of it. */
+  private gives(a: Actor, secs: number): void {
+    const M = this.actor(FIG.hero), k = this.calm ? 1 : paceOf(secs);
+    if (M === undefined) return;
+    const p: Parting = { at: this.clock, k, torn: null, whisk: ![...this.actors.values()].some((q) => q.side === "hers" && q.art === FREED && !q.gone) };
+    this.boss.parting = p;
+    // The arm that goes out is the one she will be without: she is drawn without it from here on.
+    this.after(this.calm ? 0 : REACHES.from * k, () => {
+      M.art = LATE;
+      M.play = { strike: 0.35 };
+    });
+    this.after(this.calm ? 0 : REACHES.there * k, () => {
+      const at = gripOn(a.art, a);
+      this.fizz(at.x, at.y, 14);
+      this.ring(at.x, at.y, 60);
+    });
+    this.after(this.calm ? 0 : REACHES.shuts * k, () => {
+      a.swell = -0.1;
+      this.mood.quake = Math.max(this.mood.quake, 0.5);
+    });
+    this.parts({ from: REACHES.shuts, till: REACHES.till }, k, () => {
+      const at = armRoot(M);
+      p.torn = { ...at, at: this.clock };
+      return at;
     });
   }
 

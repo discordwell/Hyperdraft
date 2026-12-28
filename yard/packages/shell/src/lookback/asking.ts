@@ -1,6 +1,6 @@
 // The one answer to "Why did I lose?" on a page (the owner, 2026-12-24), read by every place that shows it: the lost run's
-// ending and the wiki's page of that fight. It is asked once, told as it is found, and kept while the page is open. The
-// workers go on only while somebody reads it: leaving the ending, a new run and a closed wiki stop them.
+// ending and the wiki's page of that fight. It is asked once, told as it is found, and kept with the lost run once it is
+// whole (kept.ts `told`). The workers go on only while somebody reads it: leaving the ending, a new run and a closed wiki stop them.
 
 import { useEffect, useReducer } from "react";
 import type { GameShape } from "../game.ts";
@@ -22,19 +22,25 @@ const NOT_ASKED: Answer = { thinking: null, told: null, failed: false };
 /** Said until the workers have been fetched. */
 const FETCHING: Thinking = { doing: "Looking at your last fight", n: 0, of: 0 };
 
+/** Whether two are one fight, played by the same keys, whatever has been told of it since. */
+const same = (a: FightKept | null, b: FightKept): boolean => a !== null && a.base === b.base && a.keys === b.keys;
+
 export class Asking {
   private readonly make: () => WorkerLike;
+  /** Keeps what was found, once it is whole, with its fight. */
+  private readonly keeps: (fight: FightKept, told: Told) => void;
   private fight: FightKept | null = null;
   private now: Answer = NOT_ASKED;
   private stopThinking: (() => void) | null = null;
   private readonly readers = new Set<() => void>();
 
-  constructor(make: () => WorkerLike) {
+  constructor(make: () => WorkerLike, keeps: (fight: FightKept, told: Told) => void) {
     this.make = make;
+    this.keeps = keeps;
   }
 
   of(fight: FightKept): Answer {
-    return fight === this.fight ? this.now : NOT_ASKED;
+    return same(this.fight, fight) ? this.now : fight.told === undefined ? NOT_ASKED : { ...NOT_ASKED, told: fight.told };
   }
 
   private set(now: Answer): void {
@@ -43,13 +49,16 @@ export class Asking {
   }
 
   ask(fight: FightKept): void {
-    if (fight === this.fight && (this.now.thinking !== null || this.now.told?.end != null)) return;
+    if (same(this.fight, fight) && (this.now.thinking !== null || this.now.told?.end != null)) return;
     this.stop();
     this.fight = fight;
     this.set({ ...NOT_ASKED, thinking: FETCHING });
     this.stopThinking = think(this.make, fight, workersFor(globalThis.navigator?.hardwareConcurrency), {
       thinking: (thinking) => this.set({ ...this.now, thinking }),
-      told: (told) => this.set({ told, thinking: told.end === null ? this.now.thinking : null, failed: false }),
+      told: (told) => {
+        if (told.end !== null) this.keeps(fight, told);
+        this.set({ told, thinking: told.end === null ? this.now.thinking : null, failed: false });
+      },
       failed: () => this.set({ ...NOT_ASKED, failed: true }),
     });
   }
@@ -79,7 +88,7 @@ const askings = new WeakMap<object, Asking>();
 export function askingOf(store: Store<GameShape>): Asking | null {
   const { lookback } = store.game;
   if (lookback === undefined) return null;
-  const asking = askings.get(store) ?? new Asking(lookback);
+  const asking = askings.get(store) ?? new Asking(lookback, (fight, told) => store.whyTold(fight, told));
   askings.set(store, asking);
   return asking;
 }

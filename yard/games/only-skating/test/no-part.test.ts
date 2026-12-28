@@ -34,7 +34,7 @@ it("and what it says is so: he hits her in Next in Line, and is still there afte
   const ditch = lineFor(withHim("a3-ditch"), 900), was = standing(ditch), first = was.find((e) => e.uid !== him(ditch))!, after = standing(endTurn(game, ditch, `land:${first.uid}`).state);
   expect(after.filter((e) => was.some((w) => w.uid === e.uid))).toEqual(was.filter((e) => e.uid === him(ditch)));
 });
-// Regression (2026-12-24, played by hand): a Bailiff who had come for a debt bore the Town Clock's sign over his head too.
+// Regression (2026-12-24, played by hand): a Bailiff who had come for a debt bore the Gatehouse Clock's sign over his head too.
 it("and what a boss does by himself stands over him alone", () => {
   const s = withHim("a1-clock"), page = observe(game, s).screen, strikes = page.view === "encounter" ? page.enemies.filter((e) => e.traits?.some((t) => (t.id as string).startsWith("strikes_"))) : [];
   expect([strikes.map((e) => e.enemy as string), him(s) > 0]).toEqual([["town_clock"], true]);

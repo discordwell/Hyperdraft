@@ -312,13 +312,15 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const block = state.screen.screen === "encounter" ? state.screen.enc.player.block : 0;
   // The skate's words are the pack's own name for it (the bible's `fight/redeem`): the line's view holds its payload alone.
   const words = end.t === "ride" ? (line?.ride.words ?? name) : end.t === "skate" ? name : ((land ?? thing)?.words.replace(costs === null ? "" : ` ${costs}`, "") ?? name);
+  // Whoever stands as they close in: one alone does it by his name.
+  const up = state.screen.screen === "encounter" ? state.screen.enc.enemies.filter((e) => e.hp > 0 && ((f) => f === undefined || !(f.falls || f.goes) || f.up > 0)((read.before ?? read).foes.get(e.uid))) : [], closer = up.length === 1 ? (up[0]!.cast ?? g.content.enemies[up[0]!.enemy]?.name) : undefined;
   const bill: Bill = hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null || !r.meets ? [] : blowsOf(plan.actors), block);
   // What a hidden move would do to her Grip is no more told than its blow: the line's own price leaves it out.
   const spends = end.t !== "ride" ? 0 : !hidden ? (r.wipeOut ? 0 : r.grip) : line === null || line.ride.wipeOut ? 0 : line.ride.grip;
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
   const beside = (end.t === "ride" ? line?.ride : (land ?? thing))?.beside;
-  const hook = land?.hook === true ? land.costs : undefined, parts = [...fell.parts, ...learns].map((p): BillPart => (hook === undefined || p.why !== "strikes" ? p : { ...p, says: hook }));
+  const hook = land?.hook === true ? land.costs : undefined, parts = [...fell.parts, ...learns].map((p): BillPart => (p.why === "closes" && closer !== undefined ? { ...p, by: closer } : hook === undefined || p.why !== "strikes" ? p : { ...p, says: hook }));
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -386,6 +388,7 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
   const place = rowOf(mech?.line.spot.trick?.key ?? ""), his = enc.enemies.filter((e) => e.enemy === place?.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) }));
+  const rides = ends.find((e) => e.kind === "ride"), levied = obs.screen.view !== "encounter" || rides === undefined ? [] : obs.screen.enemies.filter((e) => e.traits?.some((t) => t.id === "levy") === true && rides.bill.blows.find((b) => b.uid === (e.uid as number))?.n === (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0)).map((e) => e.uid as number);
   return {
     ends,
     sticker: ride,
@@ -393,6 +396,7 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
     ...(place?.wholeOnLand === true ? { wholeOnLand: his } : {}),
     ...(place?.asksAfter === true ? { hitsBack: his } : {}),
     ...(place?.oneBlow === true ? { oneBlow: his.map((e) => e.uid) } : {}),
+    ...(levied.length === 0 ? {} : { levied }),
   };
 }
 

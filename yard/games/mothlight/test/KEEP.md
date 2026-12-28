@@ -22,6 +22,10 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 11. `C` **A run an earlier build saved opens and goes on,** in the middle of a fight too, and one it cannot open is refused whole.
 12. `C` **Every page draws:** each card, relic, foe and stop has its picture and its place in the wiki, and no page throws or is blank.
 68. `C` **The text tells what the page's signs say:** what a play leaves standing, the cards known to come next, what a win does to the lantern, what the lantern shows and its dark costs, what a rest heals. Whoever plays it as text judges its balance (5.174).
+76. `R` **The Oilskin Bag's cards come first** in the next fight's first hand and add none to it, after a save too; one that has left the deck does not come, one that was upgraded does, and a win with an empty hand leaves the bag empty.
+77. `R` **The Old Cork brings back the card the page names,** and names none where a Power stays in play, a card has burned or a foe digs it up.
+78. `R` **The Harbour Wall hits the foe the page names, for as much,** and nobody where the Block stays.
+79. `R` **The Candle Snuffer gives a fallen foe's Flame once the card is done,** so every foe takes what the card said.
 
 ## Rulings of the owner
 
@@ -31,6 +35,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 16. `R` Nothing a run keeps gets better by staying in a fight that is won (5.160).
 17. `R` No two runs in a row meet the same keepers and the same first fights, and the dark water asks what the player never met before what they have (the owner, 2026-12-27).
 73. `R` Whom a run helped or robbed finds it again in a later act, once, and nobody else meets them (the owner, 2026-12-27: "You have to include pieces that, when you read them, they're connected").
+74. `R` Whom a run helped is there at every cove after it, in every act: to be seen, for nothing, the last met first and three at most (2026-12-28: one run in four met anybody again as 73 has it, and every run rests).
 18. `C` Undo takes back what was bought, taken, rested or answered until Pip sails on, and says where it leads (5.145, 5.196).
 19. `C` What is picked up marks every place that takes it, and no other (5.148). A card for a foe is an arrow (5.137).
 20. `C` The map comes over every page of a run and leaves it as it was (5.138).
@@ -60,7 +65,7 @@ Rules:
 38. `R` 12-22 A named upgrade, a promised relic, the Reading Lamp and the Lamplighter's Fee were changed or passed over by an answer.
 39. `R` 12-23 Flame promised for "each foe" of the next fight went to a keeper, and the chart counted it otherwise than the event.
 40. `R` 12-23 More than half of all stops had one way on.
-41. `R` 12-24 A Dark Lantern run was offered what needs a light; a pair that breaks the game in Act 1.
+41. `R` 12-24 A Dark Lantern run was offered what needs a light.
 42. `R` 12-23 A wiki line gave away a foe not met yet, or a number that was not the foe's own.
 56. `R` 12-23 A hard fight was two of the bird the player had just beaten in an ordinary one.
 58. `R` 12-22 What counts as 1 energy in a turn lit the lantern too, and three first players began every fight of Act 3 on 16 to 28 Flame. A beacon leaves one light; Leave a Light On is worth the same however long one stays.
@@ -70,7 +75,7 @@ Rules:
 62. `R` 12-22 Who came in as the turn ended opened otherwise than was told; one who came in as it began could not be hurt all that turn.
 63. `R` 12-23 A hard room's share of health reached only foes of the hard kind.
 64. `R` 12-24 A card could be aimed past the one who stands guard.
-65. `R` 12-23 Act 1 gives one rare thing and no second (a ruling).
+65. `R` 12-27 Act 1 held back rare things and what a deck is built on (a ruling).
 67. `R` 12-23 The Gloam, felled, still strikes; three guests were not told.
 69. `R` 12-25 The text named one target for all the blows after Look Over There, and the last hit Pip; said "your lantern is lit" of a win on the energy one had before its card was paid for; and "You draw Afterglow next" of a card The Whale takes first.
 70. `R` 12-25 From a cove the next fight's health was told as of today, and foes grow by the night; a shop told the next fight's Flame by the lantern alone.
@@ -88,8 +93,9 @@ The page:
 51. `C` 12-24 The words of the owner's text size changed nothing of the game's own.
 52. `C` 12-24 A run left in a cove or on a choice and opened again stood on an empty page.
 53. `C` 12-22 Three foes that came in at once were heard as two; at Fast the sounds were played quicker.
-54. `C` 12-24 The moth stood still for twenty seconds, or gone, as the sea's clock began again.
+54. `C` 12-24, 12-28 The moth stood still for twenty seconds, or gone, as the sea's clock began again; and the relics of a boss undone and won again lay under a black sea.
 55. `C` 12-22 A refused card gave no reason; a relic too dear, a card removed and a bed showed no price.
 71. `C` 12-26 In a browser that gives no 3D picture a run opened on the chart stopped the page, and again at every "Go on".
 72. `C` 12-27 The way out of the Whale was over between two slow frames, and its mouth stayed over the last page.
+75. `C` 12-28 The lantern turned the last "?" of a chart, and the page stopped.
 66. `C` 12-22 A Power in play was read out in the engine's words.

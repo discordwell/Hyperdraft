@@ -1,4 +1,4 @@
-# Everybody Back In (live 0a675e590a since 00:06 UTC on 28 December; it plays as 7591fa50d7 did), read by 15:11 UTC on 26 December 2026
+# Everybody Back In (live d8d140d2ab; its rules are those of 5bd2238f3d, which plays as 7591fa50d7 did, but that six trophies that waited for Act 2 or 3 can be met from Act 1 on), read by 15:11 UTC on 26 December 2026
 
 - **For a first run Hard is a little kinder than it should be.** Somebody who knows such games and has never seen this one won 5 of 40; 2 to 8 of 100 is the aim. On the build before it was 5 of 40 too, from the same starts.
 - **For a very strong player Hard is far too easy:** our strongest program won 12 of 20, and 11 of 20 on the build before. 20 to 30 of 100 is the aim. One that plays by habit won 4 of 40 on 25 December, where 10 to 20 of 100 is the aim.

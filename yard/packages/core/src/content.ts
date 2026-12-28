@@ -113,6 +113,11 @@ type CardCommon = {
   readonly onlyMakes?: string;
   /** What the card spends of the things others make, by the same words. */
   readonly spends?: readonly string[];
+  /**
+   * A run holds one of it at the most: once it is in the deck no reward, shelf or list offers it, and nothing makes a
+   * second of it (`oneOfAKind`; beast, 2026-12-27). Absent: as many as he takes.
+   */
+  readonly onlyOne?: true;
   /** What somebody who owes you one does tonight (`FavorDef`): thrown from the rack, never offered, sold or in a deck. */
   readonly favor?: true;
 };
@@ -154,6 +159,15 @@ export type JunkCardDef = {
 export type CardDef = ActionCardDef | HabitCardDef | JunkCardDef;
 export type PlayableCardDef = ActionCardDef | HabitCardDef;
 export type CardType = CardDef["type"];
+
+/** Whether a run holds one of this card at the most (CardDef `onlyOne`). */
+export function oneOfAKind({ content }: { readonly content: Content }, card: CardId): boolean {
+  const def = content.cards[card];
+  return def !== undefined && def.type !== "junk" && def.onlyOne === true;
+}
+
+/** Whether one more of this card may come to a run with this deck: always, but for the one of a kind that is in it. */
+export const mayGain = (game: { readonly content: Content }, run: { readonly deck: Readonly<Record<number, { readonly card: CardId }>> }, card: CardId): boolean => !oneOfAKind(game, card) || !Object.values(run.deck).some((c) => c.card === card);
 
 // ---------------------------------------------------------------------------
 // Relics
@@ -284,7 +298,7 @@ export type PatternSwap = {
     | { readonly swap: "piece"; readonly kind: PieceKind };
   readonly from: ActionId;
   readonly to: ActionId;
-  /** What the change comes to, for the step that makes it: "the Ragman swings his hook instead of calling more". */
+  /** What the change comes to, for the step or the piece that makes it: "the Ragman swings his hook instead of calling more", "Ashworth never Blocks". */
   readonly says?: string;
 };
 
@@ -784,9 +798,9 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
 /**
  * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, three loaves over
  * the loaf and just 3. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
- * named in words.
+ * named in words. `words`: they say it in its room alone, beside whom it is about; on the lead it is named in words.
  */
-export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
+export type WayMark = { readonly pic: string; readonly words?: true } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
 
 /** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
 export type Grudges = { readonly atLeast: number; readonly atMost: number };
@@ -1434,7 +1448,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   game's economy pays the case's tier (rule 100), but for what `pays` says of the kind's own stops (`StopPay`).
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
- * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
+ * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left
+ *   (`relicsOf`: drawn from these alone, for a stop with a pool of its own),
  *   then one of the things it holds (`oneOf`: `shows` of them, drawn by the stop, one taken), then its card (`PrizeCard`).
  *   With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
  *   the modules' forced acts between fights, taken on the board before the next row.
@@ -1451,7 +1466,7 @@ export type StopDoes =
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
+  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly relicsOf?: readonly RelicId[]; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
   | { readonly does: "event"; readonly says: string; readonly waits?: true; readonly worth?: number }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):

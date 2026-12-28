@@ -1270,10 +1270,13 @@ export function useStudyPlaces(cards: readonly Offered[], o: Observation | null)
   return studyPlaces(first, cards, o);
 }
 
+/** How far over its card's edge the mark begins: its lower side ends over the letters of the name. Regression (a player, 2026-12-28): at -10 it lay on them. */
+export const MADE_TOP = -16;
+
 /** The mark on a card made better on this visit: the torn end of the black strip that lay on it (black-bar.tsx; the coordinator, 2026-12-23). */
 export function MadeMark(props: { readonly h?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: MADE_TOP, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
       <StripEnd h={props.h ?? 24} />
     </span>
   );
@@ -1714,6 +1717,8 @@ function Ending(props: Dressed) {
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
+      {/* Where no stage draws the room he fell in, a lost run's picture is his cell, and no act's name belongs over that. */}
+      {!won && tape === null && <style>{"[data-chapter] { visibility: hidden; }"}</style>}
       {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : belowPicture) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
       {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}
@@ -2060,6 +2065,9 @@ export function route(m: Model): Route {
   }
 }
 
+/** How far his battery reaches out of a phone's bar while he has Block. */
+const OUT_OF_BAR = 4;
+
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
 const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
 
@@ -2075,19 +2083,20 @@ function RestedOver(props: Dressed) {
   // page's, and both changed under the words a second later (seen on the clock, 2026-12-23).
   const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
   const o = pageObs(model);
-  const rect = storyOf(props.box);
+  // To the page's own edges under the words at the top. Regression (2026-12-28): a strip of the act he came to stood round it.
+  // And on a phone clear of his battery, which with Block beside his health reaches a little out of the bar and was cut off there.
+  const top = storyOf(props.box).y + (props.box.form === "phone" ? OUT_OF_BAR : 0), rect: Rect = { x: 0, y: top, w: props.box.size.w, h: props.box.size.h - top };
   // The focus is on it as it is drawn, as on a scene's CONTINUE before it: Enter goes on.
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), []);
-  const radius = props.dress?.frame.radius ?? 0;
   return (
     <>
-      <RestBehind model={model} at={rect} radius={radius} />
+      <RestBehind model={model} at={rect} radius={0} />
       {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
       under this panel, and stood on its inert page until it timed out. It is only read, so any press takes it away as soon
       as it is drawn (ui/settle.ts). Regression (2026-12-24, on a phone): the first presses on it went nowhere. */}
-      <TipButton buttonRef={go} focusOpens={false} words={{ title: RESTED_WORDS.title, line: words.line(heal) }} data-control="go-on" data-move-on="rest-seen" data-only-read="" {...MAIN_KEY} aria-label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", ...HOLDS }}>
+      <TipButton buttonRef={go} focusOpens={false} words={{ title: RESTED_WORDS.title, line: words.line(heal) }} data-control="go-on" data-move-on="rest-seen" data-only-read="" {...MAIN_KEY} aria-label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: 0, zIndex: "var(--z-dialog)", ...HOLDS }}>
         <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
           <Glyph name={words.glyph} size={64} />
           <span>+{heal}</span>
@@ -2200,7 +2209,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // The settings as his camera's own menu (camera-menu.tsx).
     settings: CameraMenu,
     corner: CornerSigns,
-    sound: SoundAlone,
+    sound: (p) => <SoundAlone box={p.box} signs={overOf(p.model) === "rested"} />,
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).

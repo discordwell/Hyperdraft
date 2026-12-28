@@ -1091,11 +1091,13 @@ export function swordOf(s: FallState): { readonly f: number; readonly n: number 
 }
 /** How a rule turns its fight and what comes then, or null for one that never does. */
 export const laterSaid = (own: OwnRule, at: (hard: number) => number): string | null => (WORDS[own.word] as Word<OwnRule>).later?.(own, at) ?? null;
+/** Only ever on a copy that is asked (play.ts `SO_FAR`): so many ghosts of the ink have come and still want a place. */
+export const PLACELESS = "ink.placeless";
 /** Places on her floor now: what a ring leaves of them, and what the signs she hung do. */
 export function floorNow(es: EncSim, s: FallState): number {
   const all = fallTuning(es.game).floor;
   const r = ownNow(es, s);
-  return signed(s, r?.word.places?.(r.at, all) ?? all);
+  return signed(s, r?.word.places?.(r.at, all) ?? all) + (s.flags[PLACELESS] ?? 0);
 }
 /** The form of its turn that stands now, null for the turn as written; undefined where its rule picks none. */
 export function ownForm(es: EncSim, s: FallState): string | null | undefined {

@@ -4,7 +4,29 @@ Whole runs from the title to the last page, every press made and looked at by wh
 
 ## Wrong
 
-27. The way home after the last fight: the lantern on the depth scale at the right edge stays at the bottom while the lamp climbs, and is there on the credits page too. (R1)
+34. The shock's red sign with its number lies over the green "+1" of a card in the hand. (P14)
+38. A phone, two standing walls with four or five signs over them: the walls and what they still hold can't be seen. (P21)
+52. A phone: the green sign with a bar and an arrow over the corner of Ring Wall in the hand; pressed, it opened the sheet of the sleeping thing on the block above. (P30)
+53. The stall: the note at a price tag lies over the enlarged card beside it, and says the same words once more. (H10)
+56. The forge beside the map: "Spit on Your Hands++" and "Bit of Everything+" are cut off. (P27)
+54. The wiki's search: the hint on The Geode's card is cut through in the middle of its second line. (H13)
+64. Ore that a Pick Strap shakes loose with the first dig is not in the sign before the press: "+7", and 9 came. (P28)
+55. WREN's own sheet says "Lights lit 0 0 lights are lit". (P26)
+32. ~~The number under the Great Tor's health leaves out what its Cracks then take: it said "-> 8" and the Tor fell, "-> 84" and the next turn began at 74.~~ Mended (3717353cf9): the number counts them, and a foe who falls by them before he moves has his move crossed out. (P12)
+39. ~~Digging Cairn on block 1 and a Rock Drill that fells the last foe: the ore sign reads "3" and not "+3", and the 3 ore came.~~ Mended (c992ef6657): the sign says "+3" over whoever digs, on whichever block the ore lies. (P22)
+35. ~~WORK looks ready and does nothing at the first press while a small sheet is open somewhere else on the page.~~ Mended (63dd878ee6): WORK goes grey while a press would only shut the sheet. (P15)
+36. ~~The ore sign over a laid card, pressed to learn what it says, takes the card back into the hand.~~ Meant so: a press over a laid card is that card's own, as asked; held, the card opens and says each sign over it. (P18)
+37. ~~A phone, twelve cards in the hand: the last one is cut off at the right edge, its number gone.~~ Mended (c3bba8be23): at each end of such a hand a sign says how many more cards lie there, and a press goes to them. (P20)
+45. ~~Rubble in the hand carried "+NAN" with Double Shift and a Chisel laid.~~ Mended (9f338b55b9): Rubble has no level, so no card is said to raise it, and it carries no sign. (H12)
+46. ~~With a raise owed for nothing, the first press on a card in the forge, meant as a look at it, raised it.~~ Mended (ce60529450): it shows the card and its raise, and RAISE with a 0 makes it. (H14)
+47. ~~The wiki, The Geode, turn by turn: 39 "if you stop none of it", and its Snap of 30 was not in the table. The fight had 6 throws, not 3.~~ Mended (79cedfe232): every blow that batters walls was left out, for no foe is it now. The 6 were the player's own Bottomless keepsake, which doubles the ore. (H16)
+48. ~~A phone: The King's Miner fell in this Work, and "18" stood over his head uncrossed.~~ Mended with 32 (3717353cf9). (P24)
+49. ~~Digging Cairn on block 1: the ore's sign on block 8 read "8" as before, and nothing said that it digs this turn.~~ Mended with 39 (c992ef6657); what is left of it is 64. (P28)
+50. ~~The sign on the belt said "+10", the page after the fight "+16".~~ Mended (1bf68956fa): what the fight pays stands apart from what was dug. (P29)
+51. ~~Rampart let go over block 1, where a Digging Cairn stands, went to block 5, and nothing said why.~~ Mended (6c16a2f482): block 1 says what is on it. It still goes to the nearest free block, as asked on 23 December; whether that may be so far off is open. (P31)
+27. ~~The way home after the last fight: the lantern on the depth scale at the right edge stayed at the bottom while the lamp climbed, and was there on the credits page too.~~ Mended (d00a2c9c6d): it climbs with her and stands in the grass. (R1)
+29. ~~The choice after a boss: a small plate beside it with the boss, a second beast and a number (34, later 50), and nothing said whether it is what was beaten or what comes.~~ Mended (5980884f9e): it was who had waited there with the boss, both beaten by then; the plate is gone. (R3)
+31. ~~The first fight: one wolf waits with "1 turn", one sleeps at the end of the row, a turn later three stand there, and which of the two came in was not to be told.~~ Mended (a32937c791): the one the noise woke had run in from the other's place and wiped him out; he climbs out of his hollow, and the other waits on. (R5)
 1. ~~The page of Ring Wall in the wiki read "[c:delve_fold] uses both sides of your walls", a card's address in place of its name; three more words did the same.~~ Mended: a word's plain sentence now gets its names like every other line, in every game, and the check of a wiki finds an address read out.
 4. ~~Act 2, stops 1 and 3, the turn that ended the fight: a Pick lay on the ore right of the card whose hit ends it, as bright as any, "Hit 0 or dig 3" with 3 ore over it. 6 ore were counted on and 3 came.~~ Mended (246cc21150): a card the fight is over before is dark, whatever it does, with a chequered flag on it, and no ore or gain is counted for it; a foe's move that comes too late has the same flag.
 8. ~~Act 3, stop 1, turn 2, a Stone Hound woken by Throw It a Bone: the block it sits on said "bites at block 2 for 17", as if at the player; the Hound's own page said 51 at the front foe.~~ Mended (62d104c050): the block says it hits the front foe for 51, not you, and so does the log; the same for every blow of one thrown a bone.
@@ -18,11 +40,21 @@ Whole runs from the title to the last page, every press made and looked at by wh
 
 ## Can't tell
 
+59. The stall, a phone: the sheet at a price tag says "Buy it for 90 gold." and has nothing to buy with; the card itself has to be pressed. (P33)
 23. Two Fieldstones and two marked blocks: which of the two rolls down which can't be seen, only read in the words of each mark. (P8)
-28. "Act two" and "Act three" come up with their names as each begins; act one's, "Down After the Miners", which says why she goes down, comes on no page. (R2)
-29. The choice after a boss: a small plate beside it with the boss, a second beast and a number (34, later 50), and nothing says whether it is what was beaten or what comes. (R3)
-30. Three sentences, read twice and not understood: "more come in, and the wall behind you opens"; "the foe it hits is Undermined"; "each tool a Temper lifts". (R4)
-31. The first fight: one wolf waits with "1 turn", one sleeps at the end of the row, a turn later three stand there, and which of the two came in is not to be told. (R5)
+40. How hard the Woken Bear strikes stands nowhere before it has struck; the forecast for her health says "70 -> 70 ?" and does not change as a noisy card is laid. (H7)
+41. A yellow curved sign with "1" beside "-> 0" under a Lake Eel, and its page has no line with that sign. (P16)
+42. A Mattock on green ore hit and did not dig, for its level was too low; the dashed edge of the ore sign did not tell. (P17)
+43. A price tag with "a card or a card and 75" shows the same small card twice. (P19)
+44. The beast at the end of the act went from 50 health to 65 between two looks, with nothing dug on. (P23)
+60. A coloured corner with a sign on a card offered: that it is how rare the card is stands nowhere. (P32)
+61. The first fight of act 2 opened without a press on it, right after the last ore went into a raise on the map. (H8)
+62. Crack It Open gives Cracks to every foe, and the second Crawler, just in, shows none to come. (H9)
+63. The stall, TAKE OUT: the large card over the button was not the one picked but the one the pointer lay on. (H11)
+57. ~~With the sheet WREN open, a card of the hand could not be pulled onto the row.~~ Meant so: the sheet lay over that card, and what is under a sheet takes no press; a card beside it can be pulled. (P25)
+58. ~~The forge: a card just raised stood there twice, once with a dashed edge and only its level.~~ Mended (6e9e4e79b3): it stands once, in its place, with a green edge and its next raise. (H15)
+28. ~~"Act two" and "Act three" come up with their names as each begins; act one's, "Down After the Miners", came on no page.~~ Mended (4edfba98c3): it comes up over the first fight, as theirs do. (R2)
+30. ~~Three sentences, read twice and not understood: "more come in, and the wall behind you opens"; "the foe it hits is Undermined"; "each tool a Temper lifts".~~ Mended (d631c44b4b): HARD says both with their numbers when pointed at, and the other two are plainer. (R4)
 2. ~~Act 1, after a fight, 6 ore in the pack: two cards raised before were not on the shelf of the forge, and nothing said why.~~ Mended: a raise that is the last one of its act says so with its price, before it is paid ("Level 2 is as high as it goes in this act."), and the word on ore in the wiki says how high each act's ore goes.
 3. ~~Act 1, the bunk: "Burn a card" with Brace picked, of which there were three. "Burn it" was pressed for one, and all three went; the ×3 over the card had looked like how many there are.~~ Mended: the button says "Burn all 3".
 5. ~~Act 2, stop 4, turn 1: with Throw It a Bone laid, the Shell-Beast's plate read 26, 5 less by Cracks, 21 less by a sign of an arrow into a card; it was counted as fallen and stood at 21. The last number was the woken Crawler's, which first hits a turn later.~~ Mended (34bd12cdac): his next blow stands over his own hollow beside his health, no longer in the foe's row, and it is the number he then hits for (it had left out what the dark adds).
@@ -39,6 +71,7 @@ Whole runs from the title to the last page, every press made and looked at by wh
 
 ## Unfinished
 
+33. ~~A phone, the page after a fight: "+101" gold runs out of its box on both sides.~~ Mended with 50 (1bf68956fa): a long sum gets smaller letters and stays in its box. (P13)
 19. ~~The page of the last block said "4 bluesilver ore 4".~~ Mended (8cc2f7f56e): the number once. (P4)
 22. ~~A Fieldstone's page said its rule twice in the same words.~~ Mended (8cc2f7f56e): a sentence stands on a foe's page once. (P7)
 

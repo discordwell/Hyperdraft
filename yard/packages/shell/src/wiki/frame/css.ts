@@ -102,6 +102,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root .wk-lit { border-radius: 12px; }
 .wk-root .wk-lit.wk-small { border-radius: 7px; }
 .wk-root .wk-lit.wk-on { box-shadow: 0 0 0 4px var(--w-hot); }
+.wk-part { position: absolute; pointer-events: auto; } .wk-part ~ .wk-tag { pointer-events: auto; }
 .wk-tag { position: absolute; left: 0; top: 100%; padding: 4px 10px; font-size: 17px; line-height: 1; border-radius: 4px; white-space: nowrap; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lit-foe .wk-tag { font-size: 22px; padding: 5px 12px; }
 .wk-lit.wk-on .wk-tag { background: var(--w-hot); color: var(--w-hot-ink); }
@@ -319,8 +320,9 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-scene .wk-ground::after { background: linear-gradient(transparent 60%, var(--w-shade)), linear-gradient(90deg, var(--w-shade), transparent 55%); }
 .wk-figs { position: absolute; right: 7%; bottom: 14px; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 10px; }
 .wk-figs .wk-pic { filter: drop-shadow(0 8px 7px var(--w-shade)); }
-.wk-left { position: absolute; left: ${D.gut + 34}px; top: 24px; bottom: 16px; width: 48%; display: flex; flex-direction: column; justify-content: space-between; text-shadow: 0 2px 6px var(--w-shade), 0 0 14px var(--w-shade); }
+.wk-left { position: absolute; left: ${D.gut + 34}px; right: calc(7% + var(--foe) + 12px); top: 24px; bottom: 16px; display: flex; flex-direction: column; justify-content: space-between; text-shadow: 0 2px 6px var(--w-shade), 0 0 14px var(--w-shade); }
 .wk-left h1 { font-size: calc(74px * var(--w-k)); }
+.wk-left .wk-eyes { max-width: calc(100% - var(--beside)); }
 .wk-left p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; margin: 12px 0 6px; font-size: 21px; }
 .wk-left .wk-copy { color: var(--w-ink); }
 .wk-hp { font-size: calc(34px * var(--w-k)); line-height: 1; margin-right: 7px; }
@@ -534,7 +536,7 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] .wk-stops { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-form="tall"] .wk-allw { columns: 2; } [data-form="tall"] .wk-signs2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-form="tall"] .wk-onetop { flex-direction: column; gap: 16px; } [data-form="tall"] .wk-side { align-self: stretch; max-width: none; } [data-form="tall"] .wk-arrow { width: 26px; } [data-form="tall"] .wk-shelf { align-self: center; } [data-form="tall"] .wk-cols > * { flex-basis: 100%; }
 [data-form="tall"] .wk-gangs { justify-content: center; } [data-form="tall"] .wk-gang { flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
-[data-form="tall"] .wk-left { left: ${T.gut}px; right: ${T.gut}px; width: auto; } [data-form="tall"] .wk-figs { right: 50%; transform: translateX(50%); } [data-form="tall"] .wk-one-foe > .wk-eyes { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; }
+[data-form="tall"] .wk-left { left: ${T.gut}px; right: ${T.gut}px; } [data-form="tall"] .wk-figs { right: 50%; transform: translateX(50%); } [data-form="tall"] .wk-one-foe > .wk-eyes { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; }
 /* The turns of a foe stand under each other, and whoever stands beside it has a column. */
 [data-form="tall"] .wk-tr { display: grid; grid-auto-flow: column; grid-template: auto repeat(var(--w-turns), auto) / 30px repeat(var(--w-lines), minmax(74px, 1fr)); grid-auto-columns: 50px; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
 [data-form="tall"] :is(.wk-tn, .wk-trow, .wk-tsum) { display: contents; } [data-form="tall"] .wk-tn::before { display: none; }
