@@ -240,7 +240,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       // Exact wording asked for, 2026-12-24.
       return `this turn, every card after this one gets Loud +${num}, quiet ones too`;
     case "wall":
-      return `this turn, your noise stays out of the cage and puts up ${asItsLoud(k)}`;
+      // Regression (a player, 2026-12-28): "your noise" was read as all of the turn's, and after Loud 7 it put up no bars.
+      return `this turn, your noise after this card stays out of the cage and puts up ${asItsLoud(k)}`;
     case "calmAfter":
       // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
       return "after its noise, calm the cage";
@@ -266,7 +267,7 @@ function line(ev: string, n: number): string | null {
     case "volume:lifted":
       return `Turn It Up: this card is Loud ${n} more.`;
     case "volume:wall":
-      return `This turn, your noise stays out of the cage and puts up ${asItsLoud(n)}.`;
+      return `This turn, your noise from here on stays out of the cage and puts up ${asItsLoud(n)}.`;
     case "volume:walled":
       return "Wall of Sound turns the noise into bars.";
     case "volume:stack":

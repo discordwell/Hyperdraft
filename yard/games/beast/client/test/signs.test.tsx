@@ -46,9 +46,10 @@ import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, HERO, lostBy, thingFigure, VALUE } from "../shape.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
-import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
+import { cardNumbers, comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { asWho } from "../who.ts";
+import { cardFace } from "../wiki.tsx";
 import { around, boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, readOf, storeAt, tagged, words } from "./page.tsx";
 
 const BOX = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
@@ -254,6 +255,13 @@ describe("the plate under a thing", () => {
     const on = (field: string) => readOf(page).els.filter((e) => e.attrs["data-value-of"] === field).map((e) => around(e).some((x) => /text-shadow/.test(x.attrs.style ?? "")));
     expect([on(valueField.block(HERO)), on(valueField.hp(HERO))]).toEqual([[false], [true]]);
   });
+});
+
+// Regression (a player, 2026-12-28): Wall of Sound+ wore the sign for the turn's noise so far, and after Loud 7 it put up no bars, for it counts what comes after it.
+it("the sign for this turn's noise so far is on no card whose words don't count this turn's Loud", () => {
+  const wears = Object.values(game.content.cards).filter((c) => cardNumbers(null, { card: c.id, tier: 0 }).some((x) => x.per === "noise")).map((c) => [c.name, /this turn's Loud/.test(cardFace(c.id)!.text)]);
+  expect(wears.length).toBeGreaterThan(2);
+  expect(wears.filter(([, says]) => says !== true)).toEqual([]);
 });
 
 // Regressions (2026-12-24): the sign counted things where the door counts heads, so it stood on a dare that was then won; and on a phone it was nowhere. As

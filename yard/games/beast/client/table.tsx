@@ -1837,8 +1837,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   amp: { glyph: "power", bare: true },
   megaphone: { glyph: "power", bare: true },
   // It lands once anyway, and its words say the whole ("three times over").
-  louder: { glyph: "scare", per: "noise", plus: 1 },
-  wall: { glyph: "bars", per: "noise" },
+  // This and Wall of Sound count each card's own Loud as it is played, and not the turn's so far, whose sign is `noise`.
+  louder: { glyph: "scare", per: "loud", plus: 1 },
+  wall: { glyph: "bars", per: "loud" },
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
   // word that only takes a mark off draws nothing here, and its card's words say it.
   scareByStar: { glyph: "scare", per: "starstruck" },
