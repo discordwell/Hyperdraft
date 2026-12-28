@@ -11,28 +11,14 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### E1 WRONG: while I hold The Penumbra Twin over my bowl, the couch does not show the +1 she then gives it
+where: match 1, turn 7, picture 048 (held), 049 (after)
+did: took The Penumbra Twin from my hand and held her over my bowl, then let go
+expected: a "+1" at my couch, because her note says "Counts on your couch as well, wherever she lies" and every other cat I held had shown what it would change at the couch, the bowl and the points
+saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
+
 
 ## CANNOT TELL
-
-### Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts
-where: before match 1, first page, picture 005
-did: pressed Greg's Diary in the row of baskets, Naptime Tyrants in the window
-expected: a line I understand without having played; the line above it says only that both play a cat and the bigger number wins
-saw: "Lose a round with a cat that is good at losing. You lead the next one, 2 better."
-
-### Q2 CANNOT TELL: the board opens with signs only, and no word says what they mean or what I have to do
-where: match 1, round 1, picture 006
-did: pressed Regular
-expected: at the first turn some word on what a turn is, since the first page says only "Each round you both play a cat"
-saw: "Your turn"; a cat with 7 and an arrow and "+5", two dashed rings, a couch with a gold 0, a bowl with a blue 0 and four small rings, a frame with a torn rosette, an arrow and "+2"
-
-### Q3 CANNOT TELL: the signs under the cats in my hand are pale and lie on the patterned blanket, so I cannot read them
-where: match 1, round 1, picture 006
-did: looked at my hand
-expected: to read what each cat does
-saw: half-faded small pictures under the numbers (rosette, paw, "+4", a house) which run into the blanket's pattern
-
-added under 3: resting a finger on a cat opens a card with words (picture 007). Nothing on the board said that this can be done.
 
 
 ## UNFINISHED
@@ -419,6 +405,65 @@ expected: The Landlord and Eclipse with the same number, since both showed 12 in
 saw: The Landlord 8 and Eclipse 9, although my couch still says "+4"
 (held the finger on Eclipse, picture 182: name and power, no line with "Now 9: ..." as during a round, so I still cannot tell)
 **looked up:** mended in f5606c475e: after a look back each cat kept a number of another round; now both show their own
+
+### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
+where: before match 1, wiki, pictures 004 and 005
+did: read "How to play" from top to bottom
+expected: under "Breeds and powers" what each breed does, since it says "Every cat also has a breed and a power"
+saw: "The breed to know first is Scrappy: when such a cat leads, the smaller number wins." Sleek, Fluffy and Sneaky are not named there, and nothing on it leads on to them. I found a page "The four breeds" only by writing "Sneaky" into the search (picture 020, 021).
+**looked up:** mended in bada4ef90c: "How to play" says what each of the four breeds does, and each name leads to its word
+
+### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
+where: before match 1, first page, picture 005
+did: pressed Greg's Diary in the row of baskets, Naptime Tyrants in the window
+expected: a line I understand without having played; the line above it says only that both play a cat and the bigger number wins
+saw: "Lose a round with a cat that is good at losing. You lead the next one, 2 better."
+**looked up:** mended in bada4ef90c: "In the next one you play first, and your number is 2 higher"; Couch Empire in the same way
+
+### ~~Q2 CANNOT TELL: the board opens with signs only, and no word says what they mean or what I have to do~~
+where: match 1, round 1, picture 006
+did: pressed Regular
+expected: at the first turn some word on what a turn is, since the first page says only "Each round you both play a cat"
+saw: "Your turn"; a cat with 7 and an arrow and "+5", two dashed rings, a couch with a gold 0, a bowl with a blue 0 and four small rings, a frame with a torn rosette, an arrow and "+2"
+**looked up:** meant so: the page shows signs, holding a finger on them tells them in words (the player found it), the Tutorial stands beside Regular and Hard
+
+### ~~Q3 CANNOT TELL: the signs under the cats in my hand are pale and lie on the patterned blanket, so I cannot read them~~
+where: match 1, round 1, picture 006
+did: looked at my hand
+expected: to read what each cat does
+saw: half-faded small pictures under the numbers (rosette, paw, "+4", a house) which run into the blanket's pattern
+
+added under 3: resting a finger on a cat opens a card with words (picture 007). Nothing on the board said that this can be done.
+
+added under 1 and 2: resting a finger on Greg's frame, on the bowl, on the couch, on the sun in the garden opens words for each (pictures 014 to 018). That cleared up most of it; "lead" is to play first.
+**looked up:** mended in bada4ef90c: a sign that does not count now is grey and no longer see-through. It is grey when its breed does nothing in this round, not when the cat would lose
+
+### ~~Q4 CANNOT TELL: "better" is explained with the word "trick", which stands nowhere else on the board, where it is called a round~~
+where: match 1, round 1, picture 020
+did: rested a finger on Pillow Princess and pressed the underlined word "better"
+expected: an explanation in words the board uses
+saw: "Better: Its number is that much bigger in a trick." So "better" also seems to make a scrappy cat worse when it leads, since then "the smaller number wins"; no word on that
+
+added under 3: from round 2 the signs are strong and clear (picture 023). So pale seems to have meant that the cat would lose this round; nothing said so.
+**looked up:** mended in bada4ef90c: "Better" says bigger, and that this is bad for a Scrappy cat that leads; the word trick is gone from the words
+
+### ~~Q5 CANNOT TELL: the forecast at my sunbeam does not fit "2 points for each cat in your sunbeam"~~
+where: match 1, round 2, picture 025
+did: pressed Pillow Princess (Fluffy, stays with me even when she loses)
+expected: "+2...4" at the sunbeam, as the bowl says "+3...6" (3 for one cat, 6 for two) and the couch "+1...2"
+saw: "0...+2" at my sunbeam
+**looked up:** the forecast was right: their house takes its cats home from the sunbeam even when they lose, and Knives sends off the cat that beats her. Mended in bada4ef90c: the held sign names the cat ("Against Knives you get nothing, at best you get 2 points")
+
+### ~~Q6 CANNOT TELL: a rosette with "13/13" comes up in the garden and nothing says thirteen of what~~
+where: match 1, round 2, picture 026
+did: pressed Pillow Princess, then my couch
+expected: a word on what I am asked to do next (press once more, press the garden, press the clock which says "Put back")
+saw: rosette "13/13"; the couch rings glow; the cat still sits in my hand. My guess: she beats all 13 cats they may have
+
+added under 6: "7/11" for another cat, with four faces under it ringed red (picture 031). That reads as: it beats 7 of the 11 cats they may still have, and these four beat it.
+
+added under 5: probably because their boss lets their cats stay in their sunbeam even when they lose, so I would win one cat there and not two (forecast 0...+2 for other cats too, picture 032). Why it can be 0 for a cat that always stays with me I still cannot tell.
+**looked up:** mended in bada4ef90c: after the first touch a red button says Play and does it. What 13/13 counts is told when one holds it
 
 
 ## After each fight
