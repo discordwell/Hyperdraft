@@ -69,11 +69,11 @@ import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, behindLine, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, SightHere, WorkLines, aheadObs, asItFalls, fallsInRow, badgeRect, badgeWide, chipsAt, chipsRoom, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, energyWith, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightRect, sightX, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid, hitU, chipsBy, CHIPS_MOST, grownChips, rowWide, widerBy, COMES_PHONE, WORK_ROW, WORK_WIDE } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, footTop, behindLine, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, SightHere, WorkLines, aheadObs, asItFalls, fallsInRow, badgeRect, badgeWide, chipsAt, chipsRoom, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, energyWith, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightRect, sightX, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid, hitU, chipsBy, CHIPS_MOST, grownChips, rowWide, widerBy, COMES_PHONE, WORK_ROW, WORK_WIDE } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import type { Whose } from "./whose.tsx";
-import { CardSign, EmptySign, HeldSays, LightOf, emptyOwn, ownSaid, withOwn } from "./whose.tsx";
+import { CardSign, EmptySign, HeldSays, LightOf, emptyOwn, ownSaid, signCovers, withOwn } from "./whose.tsx";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { BesideLight } from "./beside.tsx";
@@ -504,7 +504,7 @@ function DeadMark(props: { readonly h: number }) {
  * yellow frame and number, said nowhere; she took it for the one a foe goes for, the more as an Outrider shoots "your first
  * yellow carriage".
  */
-function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string | null; readonly rect: Rect; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null; readonly claimed?: boolean }) {
+function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string | null; readonly rect: Rect; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null; readonly claimed?: boolean; /** How much of its right edge the sign of a rider's carriage lies on. */ readonly covered?: number }) {
   const { rect, card } = props;
   const n = Math.max(NUMBER.least, Math.min(NUMBER.most, Math.round(rect.h * NUMBER.share)));
   return (
@@ -528,7 +528,7 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
         </span>
       ))}
       <ChipNumber flatcar={props.flatcar} size={n} says={props.number ?? null} />
-      {card.dead === true ? <DeadMark h={rect.h} /> : card.upgraded && <PlusAlone h={rect.h} />}
+      {card.dead === true ? <DeadMark h={rect.h} /> : card.upgraded && <PlusAlone h={rect.h} covered={props.covered ?? 0} />}
       {props.zone !== null && <CarriageCard uid={card.uid} kind={card.kind} />}
       {/* What holds the carriage back, or will once the foe's act lands: the foe's own glyph for it, so the eye joins the
           two. Regression (a player's look, 2026-12-21): the last carriage went dark with no word of why. */}
@@ -617,7 +617,7 @@ function OnCarriage(props: { readonly card: number | null; readonly rung: string
 }
 
 /** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. It is not seen while its copy flies in from its pile. `clears`: how far up it goes, px, while its carriage is seen at work. */
-function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly clears: number; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly lift: Lift; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
+function CoupledChip(props: { readonly covered: number; readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly clears: number; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly lift: Lift; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
   const tip = useTip(props.words, { focusable: false });
   const lifted = liftedBy(props.lift, tip.onPointerDown);
@@ -628,7 +628,7 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
   return (
     <Rests onRest={props.onRest}>
       <span {...tip} {...lifted.on} data-table="" data-moves={props.lift === null ? undefined : card.uid} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), ...lifted.style, zIndex: "var(--z-live)", ...(flying ? { visibility: "hidden" } : {}), ...(props.aloft ? { opacity: 0.35 } : {}), ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
-        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
+        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} covered={props.covered} number={withCount(props.words, props.count)} />
         {props.marks}
       </span>
     </Rests>
@@ -657,7 +657,7 @@ const laidWords = (card: TrainCard, work: string): TipWords => ({ title: card.na
 const COMES_DOWN = "@keyframes lt-comes-down { from { transform: translateY(-34px) scale(2.1) rotate(-4deg); opacity: .8 } to { transform: none; opacity: 1 } }";
 
 /** A card laid on its flatcar, to couple as the turn ends: its small face, which takes it back to the hand when pressed and moves it when dragged (laid.tsx). */
-function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null }; readonly rect: Rect; readonly work: string; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly places: readonly LaidPlace[]; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
+function MarkedChip(props: { readonly covered: number; readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null }; readonly rect: Rect; readonly work: string; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly places: readonly LaidPlace[]; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
   const store = useStore();
   const lift = (e: Press): void => {
@@ -674,7 +674,7 @@ function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f:
         <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)", touchAction: "none", ...(props.aloft ? { opacity: 0.35 } : {}) }}>
           {ms > 0 && <style>{COMES_DOWN}</style>}
           <span data-table="" style={{ display: "block", ...(ms > 0 ? { animation: `lt-comes-down ${ms}ms cubic-bezier(.6, 0, .9, .5)`, transformOrigin: "50% 100%" } : {}) }}>
-            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} number={withCount(words, props.count)} />
+            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} covered={props.covered} number={withCount(words, props.count)} />
             {props.marks}
           </span>
         </ActionButton>
@@ -1511,7 +1511,8 @@ export function Fight(props: Props) {
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
         const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} hired={fight?.train.hired[String(x.card)]?.key ?? null} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
-        const signOn = (rect: Rect, acts: boolean, words?: TipWords): ReactNode => f.whose !== null && <CardSign flatcar={f.flatcar} whose={f.whose} chip={rect} inside={spot.chip.y > l.rail} acts={acts} rung={m.rung?.[placeRung(f.flatcar)]} still={still} {...(words === undefined ? {} : { words })} />;
+        const covered = f.whose === null ? 0 : signCovers(spot.chip, spot.chip.y > l.rail);
+        const signOn = (rect: Rect, acts: boolean, words?: TipWords): ReactNode => f.whose !== null && <CardSign flatcar={f.flatcar} whose={f.whose} chip={rect} inside={spot.chip.y > l.rail} acts={acts} foot={lineOf((lies ?? top)?.uid).length > 0 || gone !== null ? footTop(rect) : null} rung={m.rung?.[placeRung(f.flatcar)]} still={still} {...(words === undefined ? {} : { words })} />;
         const marks = (
           <>
             {signOn(raised, f.marked !== null, top === null ? undefined : { title: top.name, line: top.line })}
@@ -1532,11 +1533,11 @@ export function Fight(props: Props) {
             {/* The carriage pointed at: its words stand clear of its small card and of what it does over that. */}
             {phone === null && top !== null && rest?.on === "carriage" && rest.flatcar === f.flatcar && <span data-tip-clear="" aria-hidden="true" style={{ ...at(raised), pointerEvents: "none" }} />}
             {top !== null && isDark(top) && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
-            {f.coupled !== null && <CoupledChip count={o.count} f={f} card={better ? { ...f.coupled, upgraded: true } : f.coupled} rect={spot.chip} clears={f.coupled.kind === null ? 0 : chipClears(spot.chip, spot.box, risesAtWork(f.coupled.kind), l.bar.h)} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim?.works === false && f.marked === null} marks={f.marked === null ? marks : null} lift={liftCar(f, spot.chip)} aloft={laidHeld?.card === f.coupled.uid || changesWith === f} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {f.coupled !== null && <CoupledChip covered={covered} count={o.count} f={f} card={better ? { ...f.coupled, upgraded: true } : f.coupled} rect={spot.chip} clears={f.coupled.kind === null ? 0 : chipClears(spot.chip, spot.box, risesAtWork(f.coupled.kind), l.bar.h)} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim?.works === false && f.marked === null} marks={f.marked === null ? marks : null} lift={liftCar(f, spot.chip)} aloft={laidHeld?.card === f.coupled.uid || changesWith === f} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {f.whose !== null && top === null && lies === null && <EmptySign flatcar={f.flatcar} whose={f.whose} rect={spot.chip} deck={spot.box.y} rung={m.rung?.[placeRung(f.flatcar)]} still={still} />}
             {/* Over the light of the place it lies on, whose top edge it stands across where the carriage is loaded. */}
-            {lies !== null && <span data-lies={f.flatcar} aria-hidden="true" style={{ ...at(raised), pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" }}><ChipFace card={lies} flatcar={f.flatcar} zone={null} rect={raised} marked />{top === null && signOn(raised, false)}</span>}
-            {f.marked !== null && <MarkedChip count={o.count} f={f} card={f.marked} rect={raised} work={worksAt(f.flatcar, f.marked.uid)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} claimed={claim?.works === false} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {lies !== null && <span data-lies={f.flatcar} aria-hidden="true" style={{ ...at(raised), pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" }}><ChipFace card={lies} flatcar={f.flatcar} zone={null} rect={raised} marked covered={top === null ? covered : 0} />{top === null && signOn(raised, false)}</span>}
+            {f.marked !== null && <MarkedChip covered={covered} count={o.count} f={f} card={f.marked} rect={raised} work={worksAt(f.flatcar, f.marked.uid)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} claimed={claim?.works === false} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {/* The Play line of the card held over it, and of whatever will stand here once the one in the air is let go: over
                 the picture held, which is as wide as the place. Regression (a stranger's look, 2026-12-24): it lay on the line. */}
             {(lies !== null || moveKey !== null) && <span style={{ ...at(raised), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>{lineMarks(lies?.uid)}</span>}

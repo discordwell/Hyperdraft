@@ -154,20 +154,23 @@ function Rung(props: { readonly told: string | undefined; readonly size: number;
   );
 }
 
-/** How tall the sign is on the edge of a small card this tall, and how far over that edge it stands. */
-const EDGE_SIGN = { share: 0.5, least: 16, most: 26, over: 0.62 } as const;
+/** How tall the sign is on the edge of a small card this tall, how far over that edge it stands, and how far down its small plate reaches, in its height. */
+const EDGE_SIGN = { share: 0.5, least: 16, most: 26, over: 0.62, foot: 1.2 } as const;
+const edgeSign = (chip: Rect): number => Math.max(EDGE_SIGN.least, Math.min(EDGE_SIGN.most, Math.round(chip.h * EDGE_SIGN.share)));
+/** How much of the card's right edge it lies on, px. */
+export const signCovers = (chip: Rect, inside: boolean): number => edgeSign(chip) * (inside ? 1.3 : 1 - EDGE_SIGN.over);
 
 /**
  * The sign on the right edge of the small card that stands on the carriage, half way up: over it is what holds the card back
  * or lets it be moved, and at the card's foot what it does. `inside`: in a row with a foe's plate it stays on the card.
- * `acts`: a tap on it does what one on the card does.
+ * `acts`: a tap on it does what one on the card does. `foot`: how far down the card it has room, px, where something stands at its foot.
  */
-export function CardSign(props: { readonly flatcar: number; readonly whose: Whose; readonly chip: Rect; readonly inside: boolean; readonly acts: boolean; readonly rung: string | undefined; readonly still: boolean; readonly words?: TipWords }) {
+export function CardSign(props: { readonly flatcar: number; readonly whose: Whose; readonly chip: Rect; readonly inside: boolean; readonly acts: boolean; readonly foot: number | null; readonly rung: string | undefined; readonly still: boolean; readonly words?: TipWords }) {
   const { chip, whose } = props;
-  const h = Math.max(EDGE_SIGN.least, Math.min(EDGE_SIGN.most, Math.round(chip.h * EDGE_SIGN.share)));
+  const h = edgeSign(chip);
   const own = { title: named(whose), line: whose.says };
   const tip = useTip(props.words === undefined ? own : { title: own.title, line: `${own.line}\n${props.words.title}: ${props.words.line}` }, { focusable: false, acts: props.acts });
-  const style: CSSProperties = { position: "absolute", left: chip.w - h * (props.inside ? 1.3 : 1 - EDGE_SIGN.over), top: (chip.h - h) / 2, width: h, height: h, zIndex: 1 };
+  const style: CSSProperties = { position: "absolute", left: chip.w - signCovers(chip, props.inside), top: Math.min((chip.h - h) / 2, props.foot === null ? Infinity : props.foot - h * EDGE_SIGN.foot), width: h, height: h, zIndex: 1 };
   return (
     <span {...tip} data-whose-sign={props.flatcar} role="img" aria-label={`${own.title}. ${own.line}`} style={style}>
       <OwnSign whose={whose} h={h} small />
