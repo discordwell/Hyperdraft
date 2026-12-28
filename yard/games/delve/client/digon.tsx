@@ -36,7 +36,7 @@ import { DIG } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { useSignPx } from "./sign-px.ts";
-import { GrowingFigure, grewWords, useGrowing } from "./waits.tsx";
+import { GrowingFigure, grewWords, grown, useGrowing } from "./waits.tsx";
 import { PRESS, enamel } from "./enamel.ts";
 
 /** Its key among the page's legal actions. */
@@ -216,7 +216,7 @@ function Grows(props: { readonly sign: "health" | "hit"; readonly now: number | 
 export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly form: "desk" | "phone"; readonly r: Rect }) {
   const sign = useSignPx(), { face: f, form, r } = props, phone = form === "phone", open = f.left > 0, px = phone ? 19 : 34;
   const words = digOnWords(f), tip = useTip({ title: "Dig on", line: words });
-  const his = (f.more.was === null ? wakesWords : waitWords)(f.boss, f.more.was ?? f.more.who, noiseTuning(game)), hisTip = useTip(his, { focusable: false, page: foePage((f.more.was ?? f.more.who).kind) });
+  const his = f.more.was === null ? wakesWords(f.boss, f.more.who, noiseTuning(game)) : grown(waitWords(f.boss, f.more.was, noiseTuning(game)), f.grew, f.more.was), hisTip = useTip(his, { focusable: false, page: foePage((f.more.was ?? f.more.who).kind) });
   const ink = metalInk(f.metal), fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const { n: dug, before, heard } = useDug(f), { more } = before === null || heard ? f : before;
   // As the page opens he takes in the one the fight's last Work sent him.

@@ -27,7 +27,7 @@ import type { NoiseFight } from "../../mechanics/noise/index.ts";
 import { NOISE } from "../../mechanics/types.ts";
 import { FOE_WORDS, bothSides, courseOf, encounterOf, figuresOf, foeSaid, intentLine, wordsIn } from "../table.tsx";
 import { rowOf as laidWhole, obsOf } from "./deep-run.ts";
-import { FORMS, draw, pageOf, storeAt, valuesOf, words } from "./drawn.tsx";
+import { FORMS, draw, frame, pageOf, readOf, storeAt, valuesOf, words } from "./drawn.tsx";
 
 const movesOf = (key: string) => game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern.actions;
 /** A foe alone on `move`, lit, with nothing laid. */
@@ -240,6 +240,16 @@ it("a number at the foot of a block leaves the last line of the card laid there 
 });
 
 // Regression (a player on a phone, 2026-12-28): a yellow arrow and "1" stood beside "→ 0" on an eel's plate, and in the sheet a press on it opened no line had that sign.
+// Regression (a player on a phone, 2026-12-28): the eel at the act's end had 50 health on the map and 65 after the next fight, and no word said why.
+it("he who waits at the act's end says what the last Work gave him, on the page after the fight", () => {
+  const base = frame("reward"), { run } = base.inner, was = { kind: "delve_wolf", level: 2 }, own = { act: run.act, count: 0, waits: { ...was, level: 4 } };
+  for (const grew of [{ by: "delve_wolf", was }, undefined]) for (const form of FORMS) {
+    const s = { ...base, inner: { ...base.inner, run: { ...run, mech: { ...run.mech, [NOISE]: { ...own, ...(grew === undefined ? {} : { grew }) } } } } } as unknown as DelveState;
+    const his = readOf(draw(s, form)).els.filter((e) => "data-waits-for" in e.attrs || "data-boss-wait" in e.attrs).map((e) => e.attrs["aria-label"]!);
+    expect(his.map((x) => /What your last Work woke gave it \d+ health/.test(x)), form).toEqual([grew !== undefined]);
+  }
+});
+
 it("what the last to fall lets in has one sign on its plate and in its sheet", () => {
   const rows = [{}, { comes: 1 }].map((x) => afterListed({ hp: 0, block: 0, down: true, lost: false, hit: null, back: [], ...x }, calledOf("delve_eel"), false));
   expect(rows.map((r) => [r.glyph, r.lead])).toEqual([["", "→"], ["arrive", undefined]]);
