@@ -1011,9 +1011,11 @@ export class Stage {
     if (this.rowed(f)) { const at = this.overIt(f, "loads"); return { x: at.x, y: at.y - Math.max(0, this.linesOf(f, 1).length - 1) * this.lineOf }; }
     if (!this.inRow(f)) return null;
     const m = this.mark(f), p = this.p(f.id); if (this.beforeGlass(f) !== null) return { x: m.x - 14 * this.z, y: m.y + 58 * this.z };
-    if (this.phone) return this.leftOf(f) !== null ? { x: m.x + 7 * this.z, y: m.y + (this.narrow(f) && this.falling.has(f.id) ? 82 : 54) * this.z } : inRing(this.nudged(f), this.radius(f.id)).loads;
+    if (this.phone) return this.leftOf(f) !== null ? { x: m.x + 7 * this.z, y: m.y + (this.narrow(f) && this.falling.has(f.id) ? 82 : 54) * this.z } : this.overBays(inRing(this.nudged(f), this.radius(f.id)).loads);
     return this.leftOf(f) === null ? { x: p.x - this.radius(f.id) - 24 * this.z, y: p.y - (/* in two lines it stood on the grip number of the one below it */ this.twoLines && f.slot % 2 === 0 ? 38 : 6) * this.z } : { x: m.x, y: m.y + (this.great(f) ? 103 : 74) * this.z };
   }
+  /** Never as low as the signs at her bays: in the lesson, where the ships hang lower, what a ship strikes with stood in that row, and three blows were read as five (a player, 2026-12-28). */
+  private overBays(at: Spot): Spot { const row = Math.min(this.metAt(0).y, this.metAt(4).y) - 24 * this.z; return { x: at.x, y: Math.min(at.y, row - 1.25 * this.lineOf) }; }
   /** On a phone the ships are close over what is held out over her bays. Where that lies under any line of what a ship will strike with, all of it stands side by side in one line over it: a second line stood on the container and on its number. It keeps its height for the turn (asked for so, 2026-12-23 and 2026-12-24). Null: nothing lies there. */
   private overHeld(f: Foe, at: Spot): readonly Spot[] | null {
     const row = this.sideBySide(f, at); if (row === null) return null;

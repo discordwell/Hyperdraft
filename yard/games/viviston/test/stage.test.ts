@@ -500,3 +500,14 @@ test.each(phones)("a hand let go of anywhere on a long chain joins its end, also
     stage.dispose();
   }
 });
+
+// In the lesson the ships hang lower, under its words, and what each strikes with stood between the signs of the bays: three blows were read as five (a player on a phone, 2026-12-28).
+test("on a phone what a ship strikes with stands over the signs at her bays and never among them, however low the ships hang", async () => {
+  let own = 0;
+  for (const bar of [34, 60, 78]) for (const foes of [["picket", "bumboat"], ["picket", "picket", "picket"], ["monitor"], ["cutter", "picket"]]) {
+    const s = board({ hand: ["palm"], foes, turn: 1, crates: 2 }), { stage } = await page(s, { phone: true }); stage.size(844, 390, bar, true); draw(20);
+    const at = [...(stage as unknown as { readonly incoming: ReadonlyMap<string, { readonly y: number }> }).incoming], bays = (stage as unknown as { readonly columns: ReadonlyMap<string, unknown> }).columns, low = at.filter(([id]) => bays.has(id)).map(([, q]) => q.y), high = at.filter(([id]) => /^x[^.]+\.(?:edge|block)$/.test(id)).map(([, q]) => q.y); own += high.length;
+    if (low.length > 0) for (const y of high) expect(Math.min(...low) - y, `${foes.join()} under ${bar}`).toBeGreaterThan(12); stage.dispose();
+  }
+  expect(own).toBeGreaterThan(4);
+});

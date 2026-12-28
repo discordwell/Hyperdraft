@@ -480,7 +480,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   pim: "Not ships. Those are thrown the turn after they are caught, at the earliest.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and its grip never falls. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only grip that runs out leaves one, not a hand opened by you or by a ship.",
   keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is in your bays again, in the bay with the fewest containers.",
-  sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw is none, and neither is grip that runs out. Other hands can stay on that ship. It does nothing at all that turn: it does not burn you either.",
+  sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw is none, and neither is grip that runs out. Other hands can stay on that ship. It does nothing at all that turn: it does not burn you either, and one that was about to leave stays.",
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
   colin: "By 1 on the first turn, by 2 on the second, and so on, before anything bleeds. Of two as large, the one further left. A wound that closes so in a hand has closed in that hand.",
