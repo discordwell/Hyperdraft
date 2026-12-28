@@ -163,6 +163,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["grind"],
   },
   gods_wheels: {
+    // Two gifts are what one act's gods give whoever says yes to all: three is a run that goes for them.
+    least: 3,
     now: { of: (h) => h.blessings.length, mark: "land", shown: (n, p) => `+${Math.round(100 * n * p.wheelsShare)}%`, says: (n) => `With your blessings, every landing deals ${n} more.` },
     says: (p) => `Every landing deals ${shareWord(p.wheelsShare)} more ${countSaid("blessings")}.`,
     did: plus,
@@ -170,6 +172,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "blessing"],
   },
   cracked_deck: {
+    least: 3 * LINE_TUNING.parts.crackedDeck,
     now: { of: (h, p) => h.blessings.length * p.crackedDeck, mark: "trick", says: (n) => `With your blessings, every trick adds ${n} to the line.` },
     says: (p) => `Every trick adds ${p.crackedDeck} more to the line ${countSaid("blessings")}.`,
     did: plus,
@@ -259,6 +262,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   razor_tail: {
     names: "plain",
     suits: isPlainNow,
+    // Every deck begins with four.
+    wants: 0.35,
     says: (p) => `Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost ${p.razorOff} less.`,
     did: (n) => (n === 1 ? "Free, and Snap" : "Costs less"),
     // The starter's plain cards, free once a fight and then out of the way of the rest, and what two or three others save.
