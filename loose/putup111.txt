@@ -5,3 +5,18 @@ kindling {'id': 'b61818fb2db649d3', 'made': 4, 'slowest_s': 0.3, 'last': 18, 'tu
 1582
 put up 03:52
 waits for: A boat that flies: a Drone or a bomber
+live 04:12
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (12, 12), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (9, 9), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 14), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (14, 14), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (7, 7), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (7, 7), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (18, 18), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': '9b3f0864a820429d', 'made': 4, 'slowest_s': 0.1, 'last': 7, 'turn': 'you', 'over': None, 'http': None, 'said': None} 17
+kindling {'id': 'f6d6667fca0145fd', 'made': 4, 'slowest_s': 0.3, 'last': 18, 'turn': 'you', 'over': None, 'http': None, 'said': None} 15
