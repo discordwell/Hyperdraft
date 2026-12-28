@@ -135,8 +135,10 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
   /** The boat as the step leaves it, but as hurt as it is now. */
   const turnsUp = (boat: string): Record<string, unknown> => {
     const [is, was] = [step.board.cards[boat], board.cards[boat]];
-    if (is && typeof is.depth === 'number') return { [boat]: { ...is, damage: was?.damage ?? 0, ...(typeof is.hull === 'number' ? { left: is.hull - (was?.damage ?? 0) } : {}) } };
-    return was ? { [boat]: { ...was, seen: true } } : {};
+    const there = is && typeof is.depth === 'number', damage = was?.damage ?? 0;
+    if (!there && !was) return {};
+    // One that is gone when the step is over (a Rubber Decoy) is seen for what it was, too: her card lies among the wrecks then.
+    return { [boat]: { ...(there ? is : { ...was, ...is, depth: was!.depth, waits: false, seen: true }), damage, ...(typeof is?.hull === 'number' ? { left: is.hull - damage } : {}) } };
   };
   if (raw.kind === 'play') {
     const card = raw.source as string, by = step.by, is = step.board.cards[card];
@@ -190,8 +192,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const boats = board[side].boats;
       return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? lastLight(step, board, turnsUp) : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
     }
-    case 'found':
-      return { kind, to: id, set: turnsUp(id), says: `${then?.name ?? called} is found` };
+    case 'found': // where being found does something, her card is held up with its words: a Rubber Decoy took 2 Sonar and was gone, and nothing said why (2026-12-27)
+      return { kind, to: id, ...(raw.does && now?.kind === 'dark' ? { shows: id } : {}), set: turnsUp(id), says: `${then?.name ?? called} is found` };
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':

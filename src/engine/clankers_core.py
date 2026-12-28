@@ -515,14 +515,14 @@ def ask(s: State, i: int, key: str, by: str, *ctx: Any) -> None:
     s.asks.append(Ask(i, key, by, tuple(ctx)))
 
 
-def build(s: State, i: int, c: Card, rid: Optional[str] = None) -> Robot:
-    """Put a new robot on a seat's floor."""
+def build(s: State, i: int, c: Card, rid: Optional[str] = None, out_of: Optional[Robot] = None) -> Robot:
+    """Put a new robot on a seat's floor. ``out_of``: the one that broke, and whose wreck it climbs out of."""
     seat = s.seats[i]
     r = Robot(rid or new_id(s), c)
     r.quick = c.drone
     seat.floor.append(r)
     seat.built += 1
-    note(s, "build", robot=r.id, seat=SEATS[i])
+    note(s, "build", robot=r.id, seat=SEATS[i], **({"out_of": out_of.id} if out_of else {}))
     fn = c.on.get("build")
     if fn:
         fn(s, i, r, None)

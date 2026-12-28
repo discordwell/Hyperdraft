@@ -20,7 +20,10 @@ import './ending.css';
 const SIZES = {
   desk: { w: 700, h: 304, top: 46, plate: 158, foot: 20, words: { y: 27, high: 112 }, tall: 268, chains: 262 },
   phone: { w: 362, h: 296, top: 24, plate: 80, foot: 12, words: { y: 14, high: 56 }, tall: 146, chains: 128 },
+  // A phone held sideways: the hall of the desk, a third as large. What is read and pressed on it needs its own size, and the desk's container let it hang out over the hand (2026-12-27).
+  low: { w: 1120, h: 424, top: 46, plate: 144, foot: 20, words: { y: 24, high: 102 }, tall: 262, chains: 420 },
 } as const;
+const kindOf = (hall: Hall): keyof typeof SIZES => (hall.phone ? 'phone' : hall.s < 0.52 ? 'low' : 'desk');
 /** Ms until it is down, and until whoever goes onto it has jumped, and for how long. */
 const DOWN = 250, JUMPS = 330, IN_AIR = 430;
 
@@ -31,7 +34,7 @@ function heroOf({ board }: EndingProps<Clankers>): { id: string; card: Card; rob
 }
 
 const crateOf = (hall: Hall, text: string, won: boolean | null, board: Clankers): Crate =>
-  ({ ...SIZES[hall.phone ? 'phone' : 'desk'], text, shop: won === null ? 'none' : shopOf(board.cards[board.you.core]?.name), fell: won === false });
+  ({ ...SIZES[kindOf(hall)], text, shop: won === null ? 'none' : shopOf(board.cards[board.you.core]?.name), fell: won === false });
 const sharp = (hall: Hall): number => hall.s * Math.min(2, window.devicePixelRatio || 1);
 
 /** While they go down on their knees, so that it is there when the words are due. */
@@ -56,11 +59,11 @@ function Container({ of, k }: { of: Crate; k: number }) {
 
 function Stands({ hall, ...all }: EndingProps<Clankers> & { hall: Hall }) {
   const { won, words, cause, record, again, decks, back, seen, board } = all;
-  const { el } = usePlay<Clankers>(), { s, phone } = hall, size = SIZES[phone ? 'phone' : 'desk'], fell = won === false;
+  const { el } = usePlay<Clankers>(), { s, phone } = hall, kind = kindOf(hall), size = SIZES[kind], fell = won === false;
   const fig = useRef<HTMLDivElement>(null), air = useRef<HTMLCanvasElement>(null);
   const [hero] = useState(() => heroOf(all)), side: Who = won ? 'you' : 'foe', robot = hero?.robot ?? null;
-  const { w, h } = robot ? sizeOf(robot, { h: size.tall, wide: size.w * 0.62 }) : { w: phone ? 92 : 178, h: phone ? 78 : 150 };
-  const foot = hall.bench - (phone ? -34 : 6), y = foot - size.h, mid = hall.mid;
+  const { w, h } = robot ? sizeOf(robot, { h: size.tall, wide: kind === 'low' ? 430 : size.w * 0.62 }) : { w: phone ? 92 : 178, h: phone ? 78 : 150 };
+  const foot = hall.bench + (phone ? 34 : kind === 'low' ? 156 : -6), y = foot - size.h, mid = hall.mid;
 
   useLayoutEffect(() => {
     // It is one and the same: whoever stands up there is not on the floor as well.
@@ -111,7 +114,7 @@ function Stands({ hall, ...all }: EndingProps<Clankers> & { hall: Hall }) {
 
   const box = (x: number, top: number, bw: number, bh: number): CSSProperties => ({ left: x * s, top: top * s, width: bw * s, height: bh * s });
   return (
-    <div className="clk-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-phone={phone ? '' : undefined} style={{ '--s': s } as CSSProperties}>
+    <div className="clk-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-phone={phone ? '' : undefined} data-low={kind === 'low' ? '' : undefined} style={{ '--s': s } as CSSProperties}>
       {!fell && <i className="clk-end-lamp" style={box(mid - size.w * 0.85, hall.girder, size.w * 1.7, foot + (phone ? 10 : 30) - hall.girder)} />}
       <div className="clk-end-chains" style={{ ...box(mid - size.chains - 40, hall.girder - 12, size.chains * 2 + 80, y - size.top * 0.4 - hall.girder + 12), '--off': `${size.chains * s}px` } as CSSProperties}><i className="clk-chain" /><i className="clk-chain" /></div>
       <i className="clk-end-shade" style={box(mid - size.w * 0.56, foot - (phone ? 10 : 24), size.w * 1.12, phone ? 24 : 56)} />
@@ -142,5 +145,5 @@ export function Ending(props: EndingProps<Clankers>) {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
-  return <div ref={own} className="clk-ending">{hall && <Stands key={`${hall.phone}`} {...props} hall={hall} />}</div>;
+  return <div ref={own} className="clk-ending">{hall && <Stands key={kindOf(hall)} {...props} hall={hall} />}</div>;
 }
