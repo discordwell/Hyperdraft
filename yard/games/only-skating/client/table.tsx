@@ -865,7 +865,7 @@ export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k)
  * Velvet on her board where the Receiver stood, from the moment it goes down for good: she fades in there as it falls.
  * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
  */
-function freed({ obs, view: v }: Presented, enc: EncounterView, there: Pick<FightLayout, "foes">, local: (p: Point) => Point): readonly StageFigure[] {
+function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayout, local: (p: Point) => Point): readonly StageFigure[] {
   const it = enc.enemies.find((e) => e.enemy === foe("receiver"));
   if (it === undefined || encounterOf(obs) !== null || (v?.encounter ?? null) === null || standing(enc, v).some((e) => e.uid === it.uid)) return [];
   const { feet, height } = placeOf(there, it.uid as number), art = look.figureArt("velvet");
