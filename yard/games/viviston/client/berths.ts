@@ -177,9 +177,12 @@ export const signWide = (name: string, days: number): number => (name === "" ? 4
 /** Where the name of a stop that is pointed at stands, and the days to it: over it, else round it, on no other stop, no ship, no face, not on her nor on the name of the last ship, on which it lay (a player, 2026-12-28). `wide`: how broad it is; `helped`: at quiet water stands the face of whoever does something there. */
 export function signAt(stop: SeenStop, wide: number, stops: readonly SeenStop[], { spots, moored, ways, faces }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways" | "faces">, ends: Rect | null, helped: boolean, size: Size, l: Layout, her: Lying): Rect {
   const at = spots.get(stop.id) ?? { x: 0, y: 0 }, mark = markOf(stop.kind, drawnOf(stop).length, l.phone), [w, h] = [wide / 2 + 3, SIGN_HIGH / 2 + 2], solids = [...solidsOf(stop.id, stops, { spots, moored, faces }, l.phone), ...(ends === null ? [] : [ends]), { x: her.x, y: her.y, w: her.w * HERS[0], h: her.w * HERS[1] },
+    /* somebody's word, at a stop she was told of (chart.tsx) */ ...stops.filter((s) => s.told != null && s.told.of !== "boss" && !s.been).map((s) => { const p = spots.get(s.id) ?? at, m = markOf(s.kind, drawnOf(s).length, l.phone); return { x: p.x - 0.44 * m[0], y: p.y - 0.46 * m[1], w: HEARD / 2 + 1, h: HEARD / 2 }; }),
     ...(helped ? stops.filter((s) => s.kind === "quiet" && !s.been).map((s) => { const p = spots.get(s.id) ?? at, m = markOf("quiet", 0, l.phone), half = 0.4 * faceWide(l.phone) + 2; return { x: p.x + 0.42 * m[0], y: p.y + 0.42 * m[1], w: half, h: half }; }) : [])];
   return { ...beside(at, [w, h], [mark[0] / 2 + 4, mark[1] / 2 + 4], (x) => Math.min(size.w - 14 - w, Math.max(14 + w, x)), solids, ways, (y) => y - h < l.bar + 4 || y + h > size.h - TOLD_LOW, -1), w, h };
 }
+/** The balloon at a stop she was told of. */
+export const HEARD = 28;
 /** How high that sign is, and so far up from the foot of the page the lowest card of a stop reaches. */
 const SIGN_HIGH = 42, TOLD_LOW = 150;
 /** How long she is on the chart. */
