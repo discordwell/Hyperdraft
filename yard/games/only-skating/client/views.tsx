@@ -25,6 +25,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import { Coins, kerbH } from "./kerb.tsx";
@@ -413,7 +414,7 @@ function Felled(props: { readonly enemy: string; readonly gods: readonly Kind[] 
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
         <span style={{ display: "block", position: "relative", width: "max-content", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.round(px * 0.022)}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }}>
-          <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall - 2 * Math.round(px * 0.022), width: "auto", maxWidth: "none" }} />
+          <Img src={painted} style={{ display: "block", height: tall - 2 * Math.round(px * 0.022), width: "auto", maxWidth: "none" }} />
           <Given picture={fell!.key} gods={props.gods} w={tall * 1.8} h={tall} fit="fill" />
         </span>
       </span>
@@ -422,7 +423,7 @@ function Felled(props: { readonly enemy: string; readonly gods: readonly Kind[] 
   if (painted !== null)
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
-        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
+        <Img src={painted} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
       </span>
     );
   const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
