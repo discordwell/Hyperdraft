@@ -166,6 +166,11 @@ def test_a_search_that_finds_nothing_says_so():
     g = position(["Raikou"], ["Raikou"], stadium="Artazon", deck=("Fire Energy", "Pidgey") * 4)
     C.make(g, ("stadium",))
     assert g.asked and not [b for b in g.beats if b["do"] == "nothing"]
+    # of the two that Arven looks for it says which is not there
+    g = position(["Raikou"], ["Raikou"], hand=("Arven",), deck=("Fire Energy", "Nest Ball") * 4)
+    C.make(g, ("play", hand_card(g, "Arven")))
+    pick(g)
+    assert [b["sought"] for b in g.beats if b["do"] == "nothing"] == ["Arven: take a Tool"]
 
 
 def test_cursed_blast_costs_the_pokemon_that_uses_it():
