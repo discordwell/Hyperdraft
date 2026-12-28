@@ -94,7 +94,7 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
 - **More than one way to win, and no one card does it.** The players' lead reads every hosted build: where runs end, what wins share, what is never taken, what always is. A strange
   way of building is a side path (BRIEF 5.221): it wins about as often as the usual one, and the last fight is as easy without it as before its parts came.
-- **What is too strong by itself gets a notch,** one at a time, and the foes stay; a pair that is too strong is met later (2, point 5). A weak card gets its own idea raised, or goes; it never gets a plain number added. Foes hit
+- **What is too strong by itself gets a notch,** one at a time, and the foes stay; a pair that is too strong stays as it is, and one half becomes rarer or asks something (2, point 5). A weak card gets its own idea raised, or goes; it never gets a plain number added. Foes hit
   harder before they get more health. A card that is offered often and never taken is weak, or our player is blind: a deck forced to take it tells which.
 - **"Too long" and "too hard" are first a question of what was seen.** In Santa Claude's last fight the presents given away came back, as small houses in the landscape: who does not
   find them fights for twenty turns, who does for five. What decides a fight stands where the player has pressed for it all game.

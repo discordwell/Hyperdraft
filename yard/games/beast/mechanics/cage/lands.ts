@@ -86,6 +86,9 @@ function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly a
   // A choice pending for another card: this one is played as if that one were done.
   copy.enc.pending = null;
   copy.enc.piles.resolving = null;
+  // The numbers on a card the viewers marked are what it does once: its mark says that it works twice (videos.ts).
+  const video = cageIn(copy)?.video;
+  if (video?.marked === (card as unknown as number)) delete video.marked;
   const at = ready(copy);
   on = at.on;
   copying = true;

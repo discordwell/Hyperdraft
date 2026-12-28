@@ -365,7 +365,7 @@ export const entries: OwnEntries = {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
     acts: content.acts.map((a, i) => ({ name: a.name, ground: ["bg/city/stair", "bg/front/trench", "bg/dome/pool", "bg/park/last"][i]! })),
     rarities: { fence: "shop" },
-    relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "The same places, a little less often.", rare: "The same places, seldom.", fence: "Only in shops.", boss: "A boss leaves them. Most take something, too. Now and then a hard fight or a shop has one." },
+    relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "The same places, a little less often.", rare: "The same places, seldom.", fence: "Only in shops.", boss: "A boss leaves them. Most take something, too. Now and then a hard fight has one." },
     helper: { name: "Wheels", pic: "person/mentor" },
     examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },
