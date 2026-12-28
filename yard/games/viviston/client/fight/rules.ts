@@ -510,9 +510,15 @@ export const rules: Rules = {
     if (is === undefined) { const it = bruise(door.known, state(f), rib, x, by); all.set(key, (is = it === null ? null : { n: it.n, hand: tongue.name(it.hand.card) })); } return is;
   },
   weakest: (f) => foeOf(f, ask(f).weakest()),
+  overNext(f, foe) {
+    // Of one that strikes several bays the sign at the ship says enough, and one that will be held strikes none.
+    const { state: then } = rules.ends(f), x = foeOf(then, foe.id); if (x === undefined || then.over !== null || rules.caught(then, x)) return null;
+    const blows = (ahead(f, foe.id) ?? []).filter((a) => a.t === "shot" && !((a.in ?? 0) > 0)), [one] = blows;
+    return blows.length !== 1 || one?.rib == null || one.n === undefined || one.n <= 0 ? null : { rib: one.rib, n: one.n, blunt: rules.blunt(f, foe, one) };
+  },
   ready(f, slot) {
     // It is asked in every frame.
-    let all = readied.get(f); if (all === undefined) readied.set(f, (all = new Map((state(f).comes ?? []).map((x) => { const a = comesWith(door.known, state(f), x); return [x.slot, a === null ? null : { n: a.n ?? 0, blunt: a.blunt ?? KINDS[x.kind]?.blunt ?? false, says: ask(f).tell(lateAs(x.slot)).now ?? "" }]; }))));
+    let all = readied.get(f); if (all === undefined) readied.set(f, (all = new Map((state(f).comes ?? []).map((x) => { const a = comesWith(door.known, state(f), x); return [x.slot, a === null ? null : { n: a.n ?? 0, times: a.times, blunt: a.blunt ?? KINDS[x.kind]?.blunt ?? false, says: ask(f).tell(lateAs(x.slot)).now ?? "" }]; }))));
     return all.get(slot) ?? null;
   },
   pieces: (f, foe) => { const k = kindIn(door.known, state(f), foe.kind, foe.memo?.["blood"]); return k === undefined ? null : piecesOf(k, { ...foe, lost: foe.lost ?? 0 }); },
