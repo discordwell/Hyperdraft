@@ -9,7 +9,7 @@ import { type Field, HER, STORMS, WHOLE, fallen, growsAt, harderAt, lightsAfter,
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
 import type { Habit } from "../rules/fight-door.ts";
 import { habitOf } from "./habit.ts";
-import { GUARDED, NEVER, hullHere, leastHull, mendable, onHard, piecesOf } from "./types.ts";
+import { GUARDED, NEVER, evened, hullHere, leastHull, mendable, onHard, piecesOf } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -443,7 +443,7 @@ export class Fight implements C {
   /** Another ship says that nothing catches it. */
   private guarded(f: SeenFoe): boolean { return this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true); }
   caught(f: SeenFoe, without: readonly string[] = NONE): boolean {
-    let yes = f.kept > 0 && !this.guarded(f);
+    const barred = this.guarded(f); let yes = f.kept > 0 && !barred;
     if (this.asking.includes(f.id)) return yes;
     this.asking.push(f.id);
     if (!yes) {
@@ -452,8 +452,11 @@ export class Fight implements C {
       for (const a of this.s.arms) {
         if (!this.grips(a, f.id) || without.includes(a.id)) continue;
         held = true;
-        for (const d of this.defs(a)) if (d.on.catches?.(this, a, d.n, f)) yes = true;
-        for (const m of this.crew) if (m.d.on.catches?.(this, a, m.d.n, f)) yes = true;
+        // Nor does a part that catches by itself: a Ship Hook caught what "can't be caught" stood over (found by a player, 2026-12-28).
+        if (!barred) {
+          for (const d of this.defs(a)) if (d.on.catches?.(this, a, d.n, f)) yes = true;
+          for (const m of this.crew) if (m.d.on.catches?.(this, a, m.d.n, f)) yes = true;
+        }
         if (yes) break;
         g += this.power(a, f.id);
       }
@@ -2979,9 +2982,9 @@ export class Fight implements C {
     if (x.counts === true) return { ...x, n: Math.max(0, x.n - f.weak) };
     const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
     const late = Math.max(0, at - RULES.calm) * RULES.grows;
-    const share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1);
+    const { even, ...act } = x, share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1) * (s.even === undefined ? 1 : evened(even ?? this.kind(f).even, s.even, at === (f.since ?? 1)));
     const adds = first ? Number(f.memo["harder"] ?? 0) : 0;
-    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) : 0) + adds - f.weak), ...(adds > 0 ? { adds } : {}) };
+    return { ...act, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) : 0) + adds - f.weak), ...(adds > 0 ? { adds } : {}) };
   }
 
   // -------------------------------------------------------------------------
@@ -3035,6 +3038,7 @@ export type Laid = {
   readonly hits: number;
   readonly hulls?: number;
   readonly hard?: boolean;
+  readonly even?: number | undefined;
   readonly follows?: true;
   readonly cubicles?: readonly number[];
   readonly beaten?: readonly string[];
@@ -3049,7 +3053,7 @@ export function lay(o: Laid): State {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: c.plus ?? 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
     things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: bayAt(all[i % all.length] as number), ...(i < all.length ? { rack: all[i] as number } : {}), left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, ...(o.battle === true ? { battle: { aim: "" } } : {}), dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), ...(o.follows === undefined ? {} : { follows: o.follows }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, ...(o.battle === true ? { battle: { aim: "" } } : {}), dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), ...(o.even === undefined ? {} : { even: o.even }), ...(o.follows === undefined ? {} : { follows: o.follows }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
     ...(o.deck.some((c) => c.plus !== undefined) ? { fed: Object.fromEntries(o.deck.flatMap((c) => (c.uid === null || c.plus === undefined ? [] : [[c.uid, c.fed ?? 0]]))) } : {}),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, ...(o.beaten === undefined ? {} : { beaten: o.beaten }), ...(o.habit === undefined ? {} : { habit: o.habit }), carry: o.carry, cost: {}, over: null,
   };

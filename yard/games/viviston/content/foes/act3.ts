@@ -11,7 +11,7 @@ export const monitor = foe({
   act: 3, tells: true, blunt: true, hull: 112, pull: 24, wreck: 9, parts: CARRIES.monitor, n: { every: 2, lights: 1, hit: 4, bays: 2 },
   text: "Strikes {bays:word} bays side by side. Shades the city: every {every:nth} turn a light goes out, caught or not.",
   plan: (_f, turn, roll, n) => [...row(roll, n.bays, n.hit), shades(turn, n)],
-  hard: {
+  hard: { even: 0.571,
     pieces: 2, hull: 130, pull: 30, n: { hit: 7 }, text: `${AS_IT_COMES} Shades the city: every {every:nth} turn a light goes out, caught or not. ${IN_PIECES}`,
     plan: (f, turn, roll, n) => [...asItComes(f, turn, roll, n), shades(turn, n)],
   },
@@ -22,7 +22,7 @@ export const open = (f: { readonly memo?: Readonly<Record<string, unknown>>; rea
 export const oyster = foe({
   act: 3, tells: true, blunt: true, hull: 86, pull: 27, wreck: 9, parts: CARRIES.oyster, n: { hit: 7.8, every: 2, blows: 3 },
   text: "Shut, it can't be hurt. It opens to strike {blows:word} bays, and stays open while there's a hand on it.",
-  hard: { hull: 102, pull: 34, n: { hit: 13.5 } },
+  hard: { even: 0.578, hull: 102, pull: 34, n: { hit: 13.5 } },
   plan: (f, turn, roll, n) => ((turn + f.slot) % n.every === 0 ? strewn(roll, n.blows, n.hit) : [{ t: "load", n: n.hit, in: 1 }]),
   on: {
     hurts: (_c, f, _n, x) => (open(f) ? x : 0),
@@ -57,7 +57,7 @@ export const blockship = foe({
 export const ram = foe({
   act: 3, blunt: true, hull: 124, pull: 28, wreck: 10, parts: CARRIES.ram, n: { hit: 26.5, turns: 3, tires: 2 },
   text: "Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it lose {tires} grip a turn.",
-  hard: { pieces: 2, hull: 145, pull: 35, n: { hit: 46 }, text: `Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it lose {tires} grip a turn. ${IN_PIECES}` },
+  hard: { even: 0.576, pieces: 2, hull: 145, pull: 35, n: { hit: 46 }, text: `Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it lose {tires} grip a turn. ${IN_PIECES}` },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
   on: { tire: (_c, _f, n, t) => (t > 0 ? n.tires : 0) },
 });
@@ -67,7 +67,7 @@ export const metIt = (did: readonly Did[], id: string): boolean => did.some((d) 
 export const duellist = foe({
   act: 3, tells: true, hull: 77, pull: 16, wreck: 8, parts: CARRIES.duellist, n: { hit: 20, bays: 1 },
   text: "Caught or not, it lets one hand near it a turn, to take hold or to throw. Once only Champions are left, they leave a turn later, caught or not.",
-  hard: {
+  hard: { even: [1.429, 2.857],
     pieces: 2, hull: 90, pull: 20, n: { hit: 7, bays: 2 }, plan: (f, turn, roll, n) => asItComes(f, turn, roll, n),
     text: `${AS_IT_COMES} Caught or not, it lets one hand near it a turn, to take hold or to throw. Once only Champions are left, they leave a turn later, caught or not. ${IN_PIECES}`,
   },
@@ -83,7 +83,7 @@ export const duellist = foe({
 export const lighter = foe({
   act: 3, blunt: true, hull: 96, pull: 23, wreck: 8, parts: CARRIES.lighter, n: { hit: 4, bays: 3 },
   text: "Strikes {bays:word} bays side by side. Lifts a container off you every turn. Broken, it drops everything it took.",
-  hard: {
+  hard: { even: 0.571,
     pieces: 2, hull: 112, pull: 29, n: { hit: 7, bays: 2 }, text: `${AS_IT_COMES} Lifts a container off you every turn. Broken, it drops everything it took. ${IN_PIECES}`,
     plan: (f, turn, roll, n) => [{ t: "lift" }, ...asItComes(f, turn, roll, n)],
   },
@@ -102,7 +102,7 @@ export const relief = foe({
     if (id === undefined) return [{ t: "none" }];
     const met = JOBS[String(id)], job = met !== undefined && c.s.hard === true ? onHard(met) : met;
     // Whatever that one did though it was caught, this one doesn't: its own line promises nothing of the kind.
-    return job ? job.plan(f, turn, roll, job.n, c).map((a) => ({ ...a, always: false, blunt: a.blunt ?? job.blunt ?? false })) : row(roll, n.bays, n.hit);
+    return job ? job.plan(f, turn, roll, job.n, c).map((a) => ({ ...a, always: false, blunt: a.blunt ?? job.blunt ?? false, ...(job.even === undefined ? {} : { even: job.even }) })) : row(roll, n.bays, n.hit);
   },
   does: { nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
   on: {

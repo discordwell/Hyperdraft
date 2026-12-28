@@ -771,7 +771,8 @@ const jaws = (c: C, id: string | null, n: { readonly far: number; readonly hulls
 };
 export const cargoVise = part({
   id: "cargoVise", name: "Cargo Vise", family: "taken", rarity: "uncommon", looks: "hook", grip: 3, places: 1, n: { far: 1, hulls: 0 },
-  text: "As the turn ends, it squeezes a ship harder by the number of each container, wreck or missile in front of the bays beside it.",
+  // Two players laid it on a loose ship beside their containers and saw nothing come of it (2026-12-28): it counts from the bay that the ship stands in front of.
+  text: "As the turn ends, it squeezes a ship in front of a bay harder by the number of each container, wreck or missile in front of the bays beside it.",
   job: "turns what guards the bays beside a caught ship into its squeeze",
   now: { text: "{sum} harder now.", n: (c, a, n) => { const sum = jaws(c, a.on, n); return sum > 0 ? { sum } : null; } },
   seat: {

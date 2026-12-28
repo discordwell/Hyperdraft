@@ -11,7 +11,7 @@ import { STOPS } from "./words.ts";
 /** The signs of the lines: the stops as the chart has them. */
 export const STOP_GLYPHS: GlyphSet = Object.fromEntries((Object.keys(STOPS) as StopKind[]).map((kind) => {
   const paint = PAINTED[kind], k = paint === undefined ? 0 : Math.min(24 / paint[0], 17 / paint[1]);
-  return [signOf(kind), { title: STOPS[kind].name, svg: kind === "fight" ? `<g transform="translate(12 12) scale(${24 / FLEET[0]})">${fleet(3)}</g>` : paint === undefined ? `<g transform="scale(.5)">${SIGN_PATHS[kind] ?? ""}</g>` : `<image href="${url(signOf(kind))}" x="${12 - (paint[0] * k) / 2}" y="${12 - (paint[1] * k) / 2}" width="${paint[0] * k}" height="${paint[1] * k}"/>` }];
+  return [signOf(kind), { title: STOPS[kind].name, svg: kind === "fight" ? `<g transform="translate(12 12) scale(${24 / FLEET[0]})">${fleet()}</g>` : paint === undefined ? `<g transform="scale(.5)">${SIGN_PATHS[kind] ?? ""}</g>` : `<image href="${url(signOf(kind))}" x="${12 - (paint[0] * k) / 2}" y="${12 - (paint[1] * k) / 2}" width="${paint[0] * k}" height="${paint[1] * k}"/>` }];
 }));
 
 /** How wide the list is and how high a line, in the page's px; the bar over the page stays free. */
