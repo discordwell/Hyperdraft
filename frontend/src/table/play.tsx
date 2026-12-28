@@ -23,7 +23,7 @@ import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
 import { foreseen, isShown } from './trips';
-import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -31,7 +31,7 @@ const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): bool
   return page?.turn === 'you' && !yours && !busy && !lookingBack && rest.some((s) => s.by === 'you') && rest.every((s) => s.by !== 'foe');
 };
 
-const usedOf = (moves: readonly Move[]): ReadonlySet<string> => new Set(moves.flatMap((m) => (m.source !== null && can(m) ? [m.source] : [])));
+const usedOf = (moves: readonly Move[]): ReadonlySet<string> => new Set(moves.flatMap((m) => (m.source !== null && can(m) && !m.pulled ? [m.source] : [])));
 
 /** What stays lit while your own move is on its way or is being shown: all that could be used before it and is not used by it. Dark
  * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. The same while
@@ -363,7 +363,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if ((only && exact(only)) || (held.source !== null && !held.picked.length && exact(thing(held.source)))) q.spots.delete(TABLE);
     return q;
   }, [moves, nowhere, el]);
-  const asked = useMemo(() => questionOf(hold ?? NOTHING), [questionOf, hold]);
+  const pulling = by === 'drag';
+  const asked = useMemo(() => {
+    const q = questionOf(hold ?? NOTHING);
+    if (!pulling && !hold?.picked.length) q.spots.forEach((ms, spot) => ms.every((m) => m.pulled) && q.spots.delete(spot));
+    return q;
+  }, [questionOf, hold, pulling]);
   const lying = useMemo(() => (hold && by !== 'drag' && !sent ? waysOf(moves, hold, asked, inHand) : null), [moves, hold, by, sent, asked, inHand]);
   const again = by !== 'drag' && hold?.source && lying?.aimless && lying.ways.length === 1 && game.again?.(hold.source, board, by === 'tap') ? lying.ways[0] : null;
   const ways = chosen ?? (lying?.aimless && !again ? lying.ways : null);
@@ -372,7 +377,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // What asks for a thing is pointed with, from where it lies; anything else goes along with the pointer. On its way to the server it stays what it was.
   const aims = useRef(false), uses = useRef(false);
   if (!sent) {
-    aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+    aims.current = !!hold?.source && ((hasThings(asked) && !asked.spots.has(TABLE)) || hold.picked.length > 0);
     uses.current = !!again; // where it lies
   }
   const points = !!hold?.source && aims.current;
@@ -744,7 +749,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return;
     }
     if (s.ways || s.again) {
-      const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
+      const other = id !== null && id !== s.hold?.source && takesUp(s.moves, id);
       if (other) take(id);
       else drop();
       return;
@@ -821,7 +826,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       make(uses);
     }
     else if (mustWait(s, id)) note(BESIDE, POINTER);
-    else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) take(id);
+    else if (id !== null && id !== s.hold?.source && takesUp(s.moves, id)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
       const no = refusedUnder(x, y);
@@ -1139,7 +1144,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         else if (s.asked.spots.has(spot)) give(spot);
         else if (led) give(led);
         else if (id !== null && id === s.hold?.source && s.asked.spots.has(TABLE)) give(TABLE);
-        else if (usable(id)) pick(id!, 'tap', null);
+        else if (usable(id) && takesUp(s.moves, id!)) pick(id!, 'tap', null);
         else if (id !== null) {
           const why = mustWait(s, id) ? BESIDE : refusalOf(s.moves, id, game.refusal);
           if (why) note(why, thing(id));

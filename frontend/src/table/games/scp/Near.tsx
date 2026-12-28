@@ -6,7 +6,7 @@ import { Face } from './Face';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, unit, type Rect, type Row, type Site } from './plan';
-import { SAYS } from './words';
+import { SAYS, span } from './words';
 import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
 
@@ -107,6 +107,12 @@ function Late() {
   return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="glass" />{rounds}</span> : null;
 }
 
+/** The guards can burn cards in their own turn too, and more than you hold: said where you end yours (2026-12-27: two of three new players lost by it unwarned). */
+function Night() {
+  const { board, table } = usePlay<Scp>(), { night, you } = board;
+  return table.yours && night && night.burns > you.hand_size ? <span className="scp-night" data-say={SAYS.night(night.burns, night.by, you.hand_size)}><Sign is="burn" />{span([0, night.burns])}<em><Sign is="skull" />?</em></span> : null;
+}
+
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
 export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
   const { board } = usePlay<Scp>(), guards = board.you.side === 'guards', asked = offers(board) !== null;
@@ -122,7 +128,7 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
         {!away && (
           <div className="scp-controls" data-waits={board.run || over ? '' : undefined} style={box(row.controls)}>
             <Controls />
-            <Late />
+            <div className="scp-by-end"><Late /><Night /></div>
           </div>
         )}
       </div>
