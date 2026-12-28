@@ -162,6 +162,8 @@ export const StopSign = ({ kind, size }: { readonly kind: string; readonly size:
 
 export const ArmPic = ({ id, size = 64 }: { readonly id: string; readonly size?: number }) => (newBody && isDrawn(id) ? <InInk kind={id} w={size} h={size} /> : <Drawn slot={`arm/${id}`}><Hand size={64} /></Drawn>);
 
+/** The stops that are drawn as a ship. */
+const kindOfShip = (id: string): boolean => ["quiet", "port", "hard", "lifeboat", "graveyard", "fight", "boss", "gate"].includes(id);
 export function Picture({ e, size }: { readonly e: Entry; readonly size: number }) {
   const id = bare(e.id);
   switch (e.kind) {
@@ -170,7 +172,7 @@ export function Picture({ e, size }: { readonly e: Entry; readonly size: number 
     case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} size={size} /></span>;
     case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <Craft id={id} w={size} />;
     case "signal": return <Mark name="signal" size={size * 0.6} />;
-    case "stop": return <StopSign kind={id} size={size * 0.8} />;
+    case "stop": return <StopSign kind={id} size={size * /* a ship is twice as long as it is high, and lay over the first letters beside it (a player, 2026-12-28) */ (kindOfShip(id) ? 0.52 : 0.8)} />;
     case "rule": return <RuleMark id={id} size={size * 0.6} />;
   }
 }

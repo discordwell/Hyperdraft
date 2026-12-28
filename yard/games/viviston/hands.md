@@ -1,7 +1,7 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 49 of 151 so far.
+Crossed out is mended, with its commit. 58 of 151 so far.
 
 - D1 the ships drawn beside the first two circles on the map say nothing when I point at them: with the new map and loot
 - D2 the name "The Winch" runs into the edge of the planet: with the new map and loot
@@ -9,7 +9,7 @@ Crossed out is mended, with its commit. 49 of 151 so far.
 - D4 the enemies at the top are cut off by the bar: LEFT, the tips of the engines of two kinds go under the bar: below there is no room for their rings
 - ~~D5 the small grey words "7 after next" cannot be read~~ 5ce194b7b8
 - ~~D6 a Sling that carries a container is drawn as a plain hand~~ 68319426b0
-- D7 a ship I caught cannot be thrown the turn after
+- ~~D7 a ship I caught cannot be thrown the turn after~~ e7087ecea8
 - D8 the two ways a part can get better stand crooked at the foot
 - D9 a small oval in the row of containers
 - D10 pictures of the parts in the prison ship's box are cut off: with the new map and loot
@@ -24,9 +24,9 @@ Crossed out is mended, with its commit. 49 of 151 so far.
 - D19 the ship on the page of the second act is not my ship
 - D21 the little box "A fight 2" hides the picture of the person beside that stop
 - D23 the hand in the Great Shoulder does not act twice after a throw
-- D24 a Chain Stopper and two Twin Lances that hold a wreck are drawn as plain hands
+- ~~D24 a Chain Stopper and two Twin Lances that hold a wreck are drawn as plain hands~~ 68319426b0, with D6
 - ~~D25 the Heavy Lid on the Swift does not stop its largest blow~~ 05ffd4e4ca
-- D26 the Swift's "Can't be caught" is crossed by its own wing
+- ~~D26 the Swift's "Can't be caught" is crossed by its own wing~~ e7087ecea8
 - ~~D27 a hand in the Great Shoulder gives back the load it took when it acts a second time~~ 05ffd4e4ca
 - ~~D28 the words of a box run out over both its sides~~ 05ffd4e4ca
 - ~~D29 what "the fruit" is~~ 05ffd4e4ca
@@ -45,9 +45,9 @@ Crossed out is mended, with its commit. 49 of 151 so far.
 - D42 names on the last page lie across the lamps of the city: with the comic of the run
 - D43 in the kept run the hands are cut off at the top: with the comic of the run
 - D44 day numbers on the maps of the kept run lie on the pictures of the stops: with the comic of the run
-- H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers: LEFT, true so far, and a fault of the rules: no ship may strike harder on Regular than on Hard. Both sides are brought together once the new loot is counted
-- H2 a small grey dash stands in the button "Common" and in no other button of its row
-- H3 the mark of rarity cannot be seen for uncommon and rare
+- H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers: LEFT, being counted: no ship may strike harder on Regular than on Hard
+- ~~H2 a small grey dash stands in the button "Common" and in no other button of its row~~ 3052e06d83
+- ~~H3 the mark of rarity cannot be seen for uncommon and rare~~ 3052e06d83
 - H4 the picture of Chain is of another kind than all the others
 - H5 ships' pictures lie over their names
 - H6 the parts in the card of The Muster are cut off at their sides: with the new map and loot
@@ -56,7 +56,7 @@ Crossed out is mended, with its commit. 49 of 151 so far.
 - H9 the last line in the card of a prison ship lies on the card's lower edge: with the new map and loot
 - ~~H11 numbers and hands lie on one another when several hands hold one ship over one bay~~ 5ce194b7b8
 - H12 the page did not answer after "The whole wiki", and a minute later the title stood there
-- H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands
+- ~~H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands~~ e7087ecea8
 - H14 the panel about the captain's head shows an empty room
 - H15 words on the chart lie on a way
 - H16 the wiki says twice what the Eider does, with two different numbers
@@ -65,11 +65,11 @@ Crossed out is mended, with its commit. 49 of 151 so far.
 - H19 no way to refuse the old part when a part gets better
 - ~~H20 when a Station Keeper gives the Long Lance its second act~~ 05ffd4e4ca
 - H21 one press on "eat" did nothing, the second did it
-- H22 pictures lie over the first letters in the wiki's search
+- ~~H22 pictures lie over the first letters in the wiki's search~~ 3052e06d83
 - H23 the card of Appeal runs out below its frame and out of the page: with the new map and loot
 - ~~H24 a container broken under a Station Keeper+ did not come back~~ 05ffd4e4ca
 - ~~H25 the Cargo Vise+ adds nothing for the container before my bay~~ 5ce194b7b8
-- H26 a hand that lies under others is not taken where it is drawn
+- ~~H26 a hand that lies under others is not taken where it is drawn~~ 5ce194b7b8, with P62
 - ~~H27 words of a blow to come lie under hands and numbers~~ 5ce194b7b8
 - ~~H28 a hand pulled to the lance takes hold of another hand whose arm crosses there~~ 5ce194b7b8
 - ~~H29 pulling a hand off a won field brought both broken ships back~~ 5ce194b7b8
@@ -132,7 +132,7 @@ Crossed out is mended, with its commit. 49 of 151 so far.
 - P56 the tops of the drawings in "May carry" are cut off: with the new map and loot
 - P57 with the finger on the wound of the fourth bay the page offers the hands of the first
 - P58 letting go of a Champion that is about to leave keeps it here
-- P59 what is due next is hard to read at this size
+- ~~P59 what is due next is hard to read at this size~~ 5ce194b7b8, with P7
 - P60 a hand let go on the bleeding bay took the container instead of closing the wound
 - ~~P61 "It can act again", but the Ram Head cannot hit the same ship again~~ 5ce194b7b8
 - ~~P62 with seven hands on one ship the finger does not find the one it wants~~ 5ce194b7b8

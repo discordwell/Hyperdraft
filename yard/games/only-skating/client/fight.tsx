@@ -870,10 +870,11 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
 /**
  * The ends, with whose turn riding takes as it was known before a card asked her something in the middle of its play: the turn
  * has no ends for as long, and nobody's move has come back for it. Regression (played by thumb, 2026-12-28): while the cards
- * of a Scry lay open two Crawlers whose turn the ride takes showed their 8 again.
+ * of a Scry lay open two Crawlers whose turn the ride takes showed their 8 again. `known`: the turn has its ends, and she looks at
+ * no card, whose own would stand in the place of what is so.
  */
-export function stillStopped<E extends Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "stops">>(was: { current: Pick<E, "costs" | "lost" | "stops"> | null }, ends: E, asked: boolean): E {
-  if (!asked) was.current = ends;
+export function stillStopped<E extends Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "stops">>(was: { current: Pick<E, "costs" | "lost" | "stops"> | null }, ends: E, known: boolean, asked: boolean): E {
+  if (known) was.current = ends;
   return !asked || was.current === null ? ends : { ...ends, lost: was.current.lost, stops: was.current.stops, costs: { ...ends.costs, blows: was.current.costs.blows } };
 }
 
@@ -959,7 +960,7 @@ export function Fight(props: Props) {
   // Gone as they set out: whoever comes over to her passes where it hangs.
   const opening = theirs ? [] : openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const aim = m.aim;
-  const { asked, costs, moves, lefts, lost, stops, thing } = stillStopped(knewStops, endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: onWhom } }), enc.pending !== null);
+  const { asked, costs, moves, lefts, lost, stops, thing } = stillStopped(knewStops, endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: onWhom } }), o.turn !== null && would === null, enc.pending !== null);
   const back = litTricks(o, would, asked);
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   const hits = lineHeld ? [] : willHit(l, box.size.w, 1, pointed);

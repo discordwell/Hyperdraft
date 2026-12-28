@@ -17,6 +17,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf, queueOf } from "../mechanics/cage/data.ts";
 import { CHAINS, LOCK } from "../mechanics/cage/foes/scp_2317.ts";
+import { asksText } from "../mechanics/cage/foes/words.ts";
 import type { DoormanGate, GateWay } from "../mechanics/types.ts";
 import { GATE_WAYS } from "../mechanics/types.ts";
 import { act, cageIn, deckOf, edit, endTurn, flat, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
@@ -280,6 +281,14 @@ describe("the Doorman and the Fire", () => {
     const plain = signOf(foeFight(["gate_fire"], [], { hp: 300, pile: [] }).s).winds!;
     expect(lineOf(burned.after, 0).foe!.fire!.fed).toBe(4);
     expect(asShown(burned.after).lost).toBe(plain + 4 + 5);
+  });
+
+  // Regression (a player, 2026-12-28): he held up a card of the hand as the turn began, and his page said only that he burns the last one played.
+  it("says why it is a card of the hand until one that burns is played", () => {
+    const f = foeFight(["gate_fire"], ["surprise", "hello"], { hp: 300 }), says = (x: typeof f) => asksText(lineOf(x, 0)).join(" "), none = "You have played no card that burns yet";
+    expect(says(f)).toContain(`${none}, so he takes the biggest number in your hand: Surprise! burns as the turn ends, for 6.`);
+    expect(says(playIn(f, 1))).toContain("Hello, Everybody! burns as the turn ends, for 4.");
+    expect(says(playIn(f, 1))).not.toContain(none);
   });
 
   // 2026-12-25: Patchwork Bear's Block for it came with the next card he played, after the hit it was burned for.

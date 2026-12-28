@@ -137,13 +137,16 @@ const slipText = (x: Asking): readonly string[] => {
   return [`His slip asks for ${signs.map((s) => (s === "loud" ? "Loud" : s)).join(", ")}, and ${so}.`];
 };
 
-/** Which card burns now, and what the fire would take from each of the hand (cage/foes/gate_fire.ts). */
+/**
+ * Which card burns now, and what the fire would take from each of the hand (cage/foes/gate_fire.ts). Regression (a player, 2026-12-28): he held up a
+ * card they had not played, and beside "the last card you played" nothing said why.
+ */
 const fireText = (x: Asking): readonly string[] => {
   const fire = x.foe?.fire;
   if (fire === undefined) return [];
   const lit = litIn(fire), takes = fire.hand.map((c) => `${c.n} from ${c.name}`);
   return [
-    ...(lit === null ? [] : [`${lit.name} burns as the turn ends, for ${lit.n}.`]),
+    ...(lit === null ? [] : [fire.last === null ? `You have played no card that burns yet, so he takes the biggest number in your hand: ${lit.name} burns as the turn ends, for ${lit.n}.` : `${lit.name} burns as the turn ends, for ${lit.n}.`]),
     ...(takes.length === 0 ? [] : [`From your hand it would take ${takes.length === 1 ? takes[0]! : `${takes.slice(0, -1).join(", ")} and ${takes.at(-1)!}`}.`]),
   ];
 };
