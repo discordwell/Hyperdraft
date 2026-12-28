@@ -132,9 +132,9 @@ class Teller<G extends GameShape> {
     this.model = model;
   }
 
+  /** A card's key, and with it the card as it was seen last. Regression (a player by hand, 2026-12-28): it stood as it was seen first, and in one deck cards from before a relic had their old cost beside others with the new one. */
   private face(c: CardLook, obs: ObsOf<G>): CardKey {
     const key = keyOf(c);
-    if (key in this.faces) return key;
     const { sort, wiki, upgradesOf } = this.game, tier = tierOf(c), card: SortCardView = { uid: 0, ...c };
     const own = sort === undefined || sort === "own" ? undefined : sort.face?.(card, obs);
     const printed = own ?? wiki?.cardFace?.(c.card) ?? null;

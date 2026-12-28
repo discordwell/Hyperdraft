@@ -16,8 +16,8 @@ export type Shot = { readonly file: string; readonly foot: readonly [x: number, 
 /** `high`: how high he stands upright of the drawn man's measure, which was taken as that one stood, with his helmet and his pole: so his health and his next move hang over his head as they did. */
 export type Shots = { readonly high: number; readonly stands: Shot; readonly strikes: Shot; readonly frightened: Shot };
 
-/** How much brighter the page's dark room wants him than he was filmed. */
-export const EXPOSED = 1.3;
+/** How much brighter the page's dark room wants a man than he was filmed; a thing that is no man was filmed for it. */
+export const EXPOSED = 1.3, THING_EXPOSED = 1.12;
 
 /** How long one goes over into the next, in seconds: a cut, with nothing of two men in it. */
 const TURNS = 0.025;
@@ -41,9 +41,9 @@ const BENDS = `
 `;
 
 /** A photograph of him, his feet at the origin and his height 1, that can be bent. */
-function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture, light: number): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
   const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, 10, 24).translate((w / 2 - x) / tall, (y - h / 2) / tall, 0);
-  const material = new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(EXPOSED), transparent: true, depthWrite: false, toneMapped: false });
+  const material = new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(light), transparent: true, depthWrite: false, toneMapped: false });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = BENDS + shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = bent(position, position.y / float(${high.toFixed(4)}));`);
@@ -61,10 +61,11 @@ export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || m
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his three he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
 export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly [stands: Picture, strikes: Picture, frightened: Picture], pose: (leans: number) => Pose, looks: () => number, goes = true): Worn {
   const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 } };
-  const all = ([shots.stands, shots.strikes, shots.frightened] as const).map((shot, k) => sheet(shot, shots.high, uniforms, pictures[k]!.texture)), group = new THREE.Group();
+  const all = ([shots.stands, shots.strikes, shots.frightened] as const).map((shot, k) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED)), group = new THREE.Group();
   group.position.y = -0.5;
-  // As large as he stands, for whoever measures him.
-  for (const one of all) one.geometry.boundingBox = new THREE.Box3();
+  // As large as he stands, for whoever measures him: a man as the drawn one is, who is there unseen; a thing, whose drawn one is gone, as its first
+  // photograph. Regression (2026-12-27): it had no size at all, and its small picture on a lost run's card, on the block and in the wiki was empty.
+  all.forEach((one, k) => (him === null && k === 0 ? one.geometry.computeBoundingBox() : (one.geometry.boundingBox = new THREE.Box3())));
   group.add(...all);
   root.add(group);
   const hips = new THREE.Vector3(), head = new THREE.Vector3(), seen = [1, 0, 0];

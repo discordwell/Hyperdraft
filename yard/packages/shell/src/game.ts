@@ -39,7 +39,7 @@ import type { Stood } from "./session/stood.ts";
 import type { Delta } from "./session/delta.ts";
 import type { HardRule } from "./session/harder.ts";
 import type { Begins } from "./session/way.ts";
-import { fightsKeptOf } from "./lookback/kept.ts";
+import { fightCarried, fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
 export type { RunKept, RunSaid, TextSize };
@@ -267,7 +267,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
       if (undo !== null && e.undo === null) e.begins = "changed";
       const fights = fightsKeptOf<G>(e.fights);
       const began = fights?.now && expect.migrateSave!(fights.now.base, previous as string, hash);
-      e.fights = fights === null ? null : { ...fights, now: began == null || fights.now === null ? null : { ...fights.now, base: began as StateOf<G> } };
+      e.fights = fights === null ? null : { ...fights, now: fights.now === null ? null : fightCarried(fights.now, (began ?? null) as StateOf<G> | null, state as StateOf<G>) };
       e.state = state;
     } else if (!same) return refused("the save is of another build's content", SAVE_REFUSED.version, profile);
   }
@@ -2174,6 +2174,8 @@ export type GameWords = {
   readonly over?: { readonly won?: string | null; readonly lost?: string | null };
   /** What a turn of a fight is called where the game's pages have their own word for it ("day"): UNDO says "Back to day 3", its list and a kept run "Day 2". Absent: "turn". */
   readonly turn?: string;
+  /** How a kept run writes what money was left, where that is no sum to the player: a time of day. Absent: the number. */
+  readonly purse?: (gold: number, act: number) => string;
   /** What is done to a card that gets better, where the game has its own word for it ("underlined"): over the better one, beside a card one holds, stands "Once underlined". Absent: "upgraded". */
   readonly upgraded?: string;
   /**
