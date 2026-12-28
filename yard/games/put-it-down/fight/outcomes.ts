@@ -1,7 +1,7 @@
 // What a pull to each rung would do, worked out before anything is held: the ladders say it, rung by rung (board.tsx `Ladder`, ../client/rungs.tsx).
 // One had to pull an end to each of its rungs in turn, hold it there, and compare them from memory (12-24).
 
-import { type Body, ENDS, type Fight, type Shown, TOP, isThing, lit, signOf, slope } from "./beam.ts";
+import { type Body, ENDS, type Fight, type Shown, TOP, isThing, lit, signOf, slope, steep } from "./beam.ts";
 import { door } from "./door.ts";
 import { slidesAt } from "./means.ts";
 
@@ -15,10 +15,10 @@ export type Outcomes = { readonly at: ReadonlyMap<string, Outcome>; readonly blo
 /** To his end, or to hers. */
 const way = (f: Fight): -1 | 1 => (slope(f) > 0 ? -1 : 1);
 /** Who is steep enough for himself to slide. */
-const slips = (f: Fight, now: Fight): readonly Body[] => ((steep) => f.who.filter((w) => ((s) => s !== null && !s.hops && steep >= s.at && steep <= s.to)(slidesAt(f, w))))(Math.abs(slope(now)));
+const slips = (f: Fight, now: Fight): readonly Body[] => ((steep) => f.who.filter((w) => ((s) => s !== null && !s.hops && steep >= s.at && steep <= s.to)(slidesAt(f, w))))(steep(now));
 /** Whoever stays on a slope that is steep enough for him: the widow stood behind the boy, who jumps the first throw, her dots were lit, and nothing said why she stayed (a stranger, 12-24). */
 export function stuckIn(f: Fight, now: Fight): readonly Stuck[] {
-  if (slope(now) === 0) return [];
+  if (steep(now) === 0) return [];
   return slips(f, now).flatMap((w) => {
     const is = now.who.find((x) => x.uid === w.uid), by = now.who.find((x) => x.place >= 0 && x.place === w.place + way(now));
     return is === undefined || is.place !== w.place || is.want !== w.want || by === undefined ? [] : [{ uid: w.uid, by }];
@@ -39,7 +39,7 @@ export function outcomesOf(f: Fight): Outcomes {
       if (f.lift.here && (now !== lit(f) || (e === 1 && off !== 0))) at.set(`${e}=${h}`, { off: 0, home: 0, fills: [now, of] });
     } else if (off !== 0) at.set(`${e}=${h}`, { off, home: left.filter((n) => n === 0).length, ...(cross.length > 0 && { wakes: cross.length }) });
     // By the lift one asks who falls into it: "the boy is in his way" said of a slide to the other end was read as that he stays out.
-    if (slope(then) === 0 || (f.lift !== null && way(then) < 0)) continue;
+    if (steep(then) === 0 || (f.lift !== null && way(then) < 0)) continue;
     const stuck = stuckIn(f, then);
     for (const w of slips(f, then)) {
       const it = would.get(`${w.uid} ${way(then)}`) ?? { n: 0, stuck: [] };

@@ -365,6 +365,8 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
       return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : cameDown(shown.fight, shown) !== undefined ? [{ sound: "knocks", dip: 4 }] : [{ sound: "word", after: at - 40 }];
     // He grunts as he sits up, and more so where he was hit.
     case "wakes": return [{ sound: "word", after: at, rate: 0.72 }, ...(Object.values(ev.more).some((n) => n > 0) ? [{ sound: "groans", after: at + 60, rate: 1.5, gain: -5 } as const] : [])];
+    // It scrapes round, and sets down.
+    case "round": return [{ sound: "groans", after: wind, rate: 0.7 }, { sound: "crate.on", after: at, rate: 0.6 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
     case "crack": return [{ sound: "snaps", after: at }];

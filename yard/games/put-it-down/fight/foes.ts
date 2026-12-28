@@ -100,9 +100,9 @@ export const UPPER = 8;
 export const upper = (floor: number): boolean => floor >= UPPER;
 /** From this floor on, counted from 0, it is the second act; and there they want it so many times what they want on the last floors of the first, and with every floor so much more. */
 export const NOON = 13;
-export const AFTER = { from: 0.5, each: 0.02 } as const;
-/** How much more the piano weighs at each end from the first turn on: on the last floors of the morning 1, and in the afternoon 2, on Hard 3. */
-export const tiredOn = (floor: number, hard: boolean): number => (floor >= NOON ? (hard ? 3 : 2) : upper(floor) ? 1 : 0);
+export const AFTER = { from: 0.45, each: 0.02 } as const;
+/** How much more the piano weighs at each end from the first turn on: on the last floors of the morning 1, and in the afternoon 2, on Hard 3; 1 less at the corner, where the next flight carries some of it. */
+export const tiredOn = (floor: number, hard: boolean, corner: boolean): number => (floor >= NOON ? (hard ? 3 : 2) - (corner ? 1 : 0) : upper(floor) ? 1 : 0);
 /** And from this one on the stairs have been washed: everybody lets go one rung sooner. Before it some lie asleep on the lid as they come, by the group and by their places in it. */
 export const WET = 20;
 export const NAPS: Readonly<Record<string, readonly number[]>> = { winks: [0], lullaby: [0], whisper: [0], hammock: [0], tired: [0], visit: [0], needs: [0], tiptoe: [0, 2], naptime: [0, 2] };
@@ -153,6 +153,11 @@ export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 18, then: ["aunt", "wi
 export const HEAVIER = { hard: 2, regular: 1 } as const;
 /** After so many turns each time one more gets out of the cage: on Hard, and on Regular. By the other way of the lift it is every turn. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
 export const RISES = { hard: 1, regular: 2 } as const;
+/**
+ * The corner of floor 26: the stairs are too narrow to turn, and one end lies on the next flight, so many rungs higher than the other (`awry`). When a throw has brought both ends down to
+ * the rung `mark`, in one turn or in several, it comes round a bit, and from the turn's end on it is the other end that lies higher. After `takes` bits, on Hard and on Regular, it is round. They want it `want` times what they would elsewhere on that floor.
+ */
+export const CORNER = { awry: 2, mark: 3, takes: { hard: 5, regular: 4 }, want: 1.1 } as const;
 /** And that in words. */
 export const everySo = (turns: number): string => (turns === 1 ? "Every turn" : `Every ${turns} turns`);
 /** So many of them it lets out at most. */

@@ -55,6 +55,7 @@ export const glyphs: GlyphSet = {
   // What one of them means to do, over his number (../fight/board.tsx), and what the landing says without a word.
   sleeps: { svg: line("M3 7h6l-6 8h6M12 4h5l-5 6h5M14.5 14h6l-6 7h6"), title: "Sleeps" },
   wakes: { svg: line("M1.5 13Q12 3.5 22.5 13Q12 21.5 1.5 13ZM4 6.5L2.4 4M12 4.2V1.4M20 6.5L21.6 4") + fill("M12 9.6a3.2 3.2 0 1 0 .01 0Z"), title: "Wakes up, and is cross" },
+  corner: { svg: line("M4 21V13a7 7 0 0 1 7-7h9M15 1.5L20 6l-5 4.5", 2.8), title: "Comes round a bit" },
   wet: { svg: fill("M12 2Q19.5 11.5 19.5 15.5A7.5 7.5 0 0 1 4.5 15.5Q4.5 11.5 12 2Z"), title: "The stairs are wet" },
   geton: { svg: line("M4 21V10a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5M11.5 8.5l3.5 3.5 3.5-3.5M8 17h14"), title: "Gets on" },
   hangs: { svg: line("M2 4h20M8 4v7l4 3 4-3V4M12 14v7") + fill("M12 6.5a2.6 2.6 0 1 0 .01 0Z"), title: "Hangs from it" },

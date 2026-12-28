@@ -4,9 +4,9 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, PLAYS, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, playsIn, prop, pull, put, rewind, ridesFrom, signOf, sing, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, PLAYS, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, playsIn, prop, pull, put, rest, rewind, ridesFrom, signOf, sing, slips, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
-import { AFTER, CAGE, KINDS, MILD_TILL, NAPS, NOON, STEEPER, TRIPS, WET, behind, tiredOn, upper } from "./foes.ts";
+import { AFTER, CAGE, CORNER, KINDS, MILD_TILL, NAPS, NOON, STEEPER, TRIPS, WET, behind, tiredOn, upper } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
 
@@ -271,6 +271,8 @@ export const readKey = (key: string): { readonly end: End; readonly to: number }
 
 /** Somebody on the lid costs them so much besides what he wants, and so much while he does nothing there. */
 const ASLEEP = 1;
+/** What a bit of the corner is worth to the test players. */
+const BIT = 45;
 /** What the cake is worth to the test players as long as it stands: two rungs. */
 const CAKE = 14;
 /** What one of each that holds for the whole fight is worth to the test players, in points of health; of what counts, for each it counts and the next two. */
@@ -330,7 +332,7 @@ export const door: FightDoor<Fight> = {
       lean: 0, made: { swing: 0, crate: 0, music: 0, rung: 0 }, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], waits: [], crowd: 0, lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, ...(foes.includes("cage") && { cage: { lit: 0, n: 0, out: 0 } }), lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
-    const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = f.cage !== undefined || f.lift !== null ? wantIn(f) : rules.foeHits * wants(mine?.floor ?? 0, milder(f) === "hard");
+    const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = f.cage !== undefined || f.lift !== null ? wantIn(f) : rules.foeHits * wants(mine?.floor ?? 0, milder(f) === "hard") * (group === "corner" ? CORNER.want : 1);
     foes.filter((id) => KINDS[id]!.way !== "lift").forEach((id, i) => add(f, id, ((first + i) % 2) as End, Math.round(KINDS[id]!.want * more)));
     // After noon everybody is home: one more of them on every floor.
     if (mine?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(40 * more));
@@ -342,12 +344,13 @@ export const door: FightDoor<Fight> = {
     for (const e of ENDS) for (let i = 0; i < rules["brings"]!; i++) put(f, e, null);
     const floor = mine?.floor ?? 0, hard = milder(f) === "hard", high = upper(floor);
     if (floor >= NOON && floor < WET) for (const i of NAPS[group] ?? []) f.who[i]!.nap = "lies";
-    begin(Object.assign(f, { ...(floor >= NOON && { loud: Math.round(PLAYS * more) }), ...(floor >= WET && rank !== "boss" && { wet: 1 }), crowd: people(f).length + (high && rank === "hard" ? 1 : 0), ...(high && { tired: tiredOn(floor, hard) }), waits: behind(group, floor, hard).map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
+    if (group === "corner") Object.assign(f, { corner: { n: 0, high: 1, been: [false, false] }, h: [START - CORNER.awry, START] }), slips(f, null);
+    begin(Object.assign(f, { ...(floor >= NOON && { loud: Math.round(PLAYS * more) }), ...(floor >= WET && rank !== "boss" && { wet: 1 }), crowd: people(f).length + (high && rank === "hard" ? 1 : 0), ...(high && { tired: tiredOn(floor, hard, group === "corner") }), waits: behind(group, floor, hard).map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
     return f;
   },
   legal(f) {
     // Either end is pulled down as far as one likes, and back up while nobody has moved. The number is how high it hangs then.
-    const lifts = f.tips < 1 ? [] : ENDS.flatMap((e) => Array.from({ length: START - lowest(f, e) + 1 }, (_, i) => START - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
+    const lifts = f.tips < 1 ? [] : ENDS.flatMap((e) => Array.from({ length: rest(f)[e] - lowest(f, e) + 1 }, (_, i) => rest(f)[e] - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
     const plays = f.hand.flatMap((uid): FightAct[] => {
       if (whyNot(f, uid) !== null) return [];
       const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: `${words.name(cardOf(f, uid).id)}${"+".repeat(cardOf(f, uid).level)}` });
@@ -399,6 +402,8 @@ export const door: FightDoor<Fight> = {
       for (const w of f.who) v -= isThing(w) ? 0.5 : (w.nap !== undefined ? ASLEEP : 5) + leftOf(w) * each;
       for (const w of f.waits) v -= 5 + w.want * each;
     }
+    // Each bit of the corner is as good as somebody gone home, and a mark is a third of one.
+    if (f.corner !== undefined) v += BIT * (f.corner.n + (f.corner.been[0] !== f.corner.been[1] ? 0.35 : 0));
     if (f.lid.includes("cake")) v += CAKE;
     for (const e of ENDS) v += 4 * Math.min(3, f.prop[e]) - 1.5 * f.owe[e];
     v -= 5 * f.winded;
