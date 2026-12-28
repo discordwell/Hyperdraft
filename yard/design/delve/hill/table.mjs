@@ -15,7 +15,7 @@ export function facts(name, seed, hard) {
   for (const x of e.events) { if (x.e === "swing" || x.e === "meets") swings.push([]); swings.at(-1).push(x); }
   const bangs = swings.filter((ev) => ev.some((x) => x.e === "bang")).map(brings), up = e.events.some((x) => x.e === "hears" && x.rises), meets = e.events.find((x) => x.e === "meets");
   return {
-    kind: s.kind, won: s.end === "won", health: s.health, level: s.level, swings: s.swings, up, hers: s.bear.hers, hurt: e.events.filter((x) => x.e === "struck").map((x) => x.by),
+    kind: s.kind, rooms: e.events.filter((x) => x.e === "room").length, ore: e.events.reduce((n, x) => n + (x.ore ?? 0), 0), won: s.end === "won", health: s.health, level: s.level, swings: s.swings, up, hers: s.bear.hers, hurt: e.events.filter((x) => x.e === "struck").map((x) => x.by),
     // The fight with it: what it took, at which of her levels, and whether she went for it asleep.
     cost: meets?.cost ?? 0, asleep: meets !== undefined && !up, over: s.over,
     close: up && !s.bear.hers && last.where === "hall" ? bearSign({ ...s, end: null }).comes : null,
@@ -58,6 +58,9 @@ export function print(by) {
     const hit = ["stone", "bang", "cart"].map((w) => all.filter((r) => r.hurt.includes(w)).length).join("/");
     console.log(`${name.padEnd(6)} wins ${share(all, (r) => r.won).padStart(4)}  health ${mean(all.filter((r) => r.won).map((r) => r.health))}  level ${mean(all.map((r) => r.level))}  swings ${mean(all.map((r) => r.swings))}  | bear up ${share(all, (r) => r.up)}, met asleep ${share(all, (r) => r.asleep)}, beaten ${share(all, (r) => r.hers)} for ${mean(met.map((r) => r.cost))}, hit by stone/keg/cart ${hit}, deaf ${all.filter((r) => r.deaf).length}  | races won ${ran.length}, close ${ran.filter((r) => r.close < 5).length}  | lost at ${Object.entries(died).sort().map(([k, v]) => `${k} ${v}`).join(", ")}  | ${mean(all.map((r) => r.ms))} ms`);
   }
+  // What one ends with by each way, over all the players that won by it.
+  const ways = { "past it": (r) => !r.up && !r.hers, "away from it": (r) => r.up && !r.hers, "with it": (r) => r.hers };
+  for (const [way, is] of Object.entries(ways)) { const won = Object.entries(by).filter(([n]) => n in its).flatMap(([, all]) => all.filter((r) => r.won && is(r))); if (won.length > 0) console.log(`${way.padEnd(12)} ${String(won.length).padStart(4)} won: level ${mean(won.map((r) => r.level))}, ore ${mean(won.map((r) => r.ore))}, rooms ${mean(won.map((r) => r.rooms))}, swings ${mean(won.map((r) => r.swings))}, health left ${mean(won.map((r) => r.health))}`); }
   if (["sneak", "race", "hunt", "best"].every((n) => by[n])) {
     const three = ["sneak", "race", "hunt"], many = by.best.length, wins = by.best.map((r, i) => ({ best: r.won, by: three.filter((n) => by[n][i].won) }));
     const won = wins.filter((w) => w.best), only = (n) => wins.filter((w) => w.by.length === 1 && w.by[0] === n).length;

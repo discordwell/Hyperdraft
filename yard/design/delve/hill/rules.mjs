@@ -257,6 +257,9 @@ export const byWater = (s, i) => {
   return false;
 };
 
+/** Whether the bear sleeps beside running water: then it hears nothing, whatever she digs. (`bear.deaf` is of one that is up.) */
+export const lulled = (s) => !s.bear.up && byWater(s, s.bear.at);
+
 /** `stunned`: the bang that made this noise has hit the bear, so it is no call to it. */
 function noise(s, ev, q, i, n, quiet, stunned = false) {
   // Her own bear walks with her: nobody is left who hears, not a keg either that another one or a cart has lit.
@@ -271,7 +274,7 @@ function noise(s, ev, q, i, n, quiet, stunned = false) {
   }
   // The bear hears all of it, wherever it is; asleep beside running water it hears nothing.
   if (stunned) return;
-  if (!s.bear.up && byWater(s, s.bear.at)) { ev.push({ e: "deaf", at: s.bear.at }); return; }
+  if (lulled(s)) { ev.push({ e: "deaf", at: s.bear.at }); return; }
   const slept = Math.min(s.breath, n), rest = n - slept, rises = !s.bear.up && rest > 0;
   s.breath -= slept;
   s.over += rest;

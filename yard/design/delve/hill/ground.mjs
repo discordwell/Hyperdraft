@@ -26,13 +26,14 @@ const KEEPSAKES = ["steel", "boots", "wool", "bread"];
 
 /**
  * Every hill has a kind, and shows it from the first look on: kegs and stones over the bear, water, or what is worth something lying
- * deep under it (2026-12-28, as asked: which way is right hangs on the hill). `powder` is a hill to hunt in, `wet` one to be quiet in,
+ * deep under it (2026-12-28, as asked: which way is right hangs on the hill). `powder` is a hill to hunt in: a keg hangs over the den;
+ * `wet` one to be quiet in: a spring lies over the den, and once it runs down beside the bear, that hears nothing any more;
  * `deep` one to run in. `den` is the shelf the bear sleeps in, `vault` those the strongroom may be in, `veins` the veins of ore in each
  * layer, at least and at most.
  */
 export const KINDS = {
   powder: { den: 3, vault: [1, 2, 4], veins: [[1, 2], [1, 2], [1, 1], [1, 2], [2, 3]] },
-  wet: { den: 2, vault: [1, 3, 4], veins: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]] },
+  wet: { den: 2, vault: [1, 3, 4], veins: [[1, 1], [1, 1], [1, 1], [1, 1], [0, 1]] },
   deep: { den: 1, vault: [3, 4], veins: [[2, 2], [2, 3], [2, 3], [4, 4], [4, 4]] },
 };
 /** The next hill is of another kind. */
@@ -49,18 +50,14 @@ const SHELVES = (d) => [
   d.pick([["fight", "hard"], ["fight", "hard", "stall"], ["fight", "bunk"]]),
 ];
 
-/** The same where one is quiet, with a question or a bed beside every fight that can have one; and where she has to come far, with a bed before the last layer. */
+/** The rooms of a hill that has a kind, with a question or a bed beside every fight that can have one. */
 const CALM = (d) => [
   ["fight", "fight"],
   d.pick([["fight", "ask"], ["fight", "ask", "stall"]]),
   d.pick([["fight", "hard"], ["fight", "fight", "hard"]]),
   d.pick([["fight", "bunk"], ["fight", "ask", "bunk"]]),
   d.pick([["fight", "bunk"], ["fight", "hard", "bunk"]]),
-], FAR = (d) => {
-  const all = SHELVES(d);
-  all[3] = d.pick([["fight", "bunk"], ["hard", "bunk", "stall"], ["fight", "ask", "bunk"]]);
-  return all;
-};
+];
 
 export function hill(seed, met = {}) {
   const d = dice(seed), kind = kindOf(seed), lean = CHOSEN.includes(seed) ? null : KINDS[kind];
@@ -94,9 +91,10 @@ function leans(d, plan, kind) {
     put(d.int(1, 2), "loose");
   } else if (kind === "wet") {
     strip("water", "keg", "moss");
-    const wet = d.mix([1, 2, 3]);
-    for (const b of [0, ...wet.slice(0, 2)]) put(b, "water");
-    put(wet[0] > 1 ? wet[0] : wet[1], "keg");
+    // One spring over the den, and the keg beside another one, where its bang does not reach the bear.
+    const other = d.pick([1, 3]);
+    for (const b of [0, KINDS.wet.den, other]) put(b, "water");
+    put(other, "keg");
     put(d.int(1, 2), "moss");
   } else {
     strip("water", "keg");
@@ -226,16 +224,17 @@ function layer(d, was, b, finds, vein, lean) {
 
   for (const f of finds.slice().sort((a, c) => ORDER.indexOf(a) - ORDER.indexOf(c))) if (!LAY[f]({ d, g, b, at, set, free, cell, hold, underRoom, below, cells, taken, finds, lean })) return null;
 
-  // Ore in veins of two to four, and a little gold.
+  // Ore in veins of two to four, and a little gold. In a hill to be quiet in a vein lies along the water, where nobody hears a pick (2026-12-28, as asked).
+  const shore = lean === KINDS.wet ? along(g, cells) : [], first = (all) => { const wet = all.filter((i) => shore.includes(i)); return d.pick(wet.length > 0 ? wet : all); };
   for (let n = lean !== null ? d.int(...lean.veins[b]) : b === 0 ? 1 : d.int(2, 3); n > 0; n--) {
-    const from = d.pick(cells.filter((i) => !taken.has(i) && g.rock[i] !== R.SLATE));
+    const from = first(cells.filter((i) => !taken.has(i) && g.rock[i] !== R.SLATE));
     if (from === undefined) break;
     let i = from;
     for (let k = d.int(2, 4); k > 0 && i !== undefined; k--) {
       g.has[i] = HAS.ORE;
       taken.add(i);
       const x = i % W;
-      i = d.pick([i - W, i + W, i - 1, i + 1, i - W - 1, i - W + 1, i + W - 1, i + W + 1].filter((j) => cells.includes(j) && Math.abs((j % W) - x) <= 1 && !taken.has(j) && g.rock[j] !== R.SLATE));
+      i = first([i - W, i + W, i - 1, i + 1, i - W - 1, i - W + 1, i + W - 1, i + W + 1].filter((j) => cells.includes(j) && Math.abs((j % W) - x) <= 1 && !taken.has(j) && g.rock[j] !== R.SLATE));
     }
   }
   for (let n = d.int(1, 2); n > 0; n--) {
@@ -243,6 +242,14 @@ function layer(d, was, b, finds, vein, lean) {
     if (i !== undefined) { g.has[i] = HAS.GOLD; taken.add(i); }
   }
   return sound(g, cells, y0) ? g : null;
+}
+
+/** The blocks of a layer beside its water, and on it, as far as it will run once it is let out and the block under it is dug. */
+function along(g, cells) {
+  const out = new Set();
+  for (const spring of cells.filter((i) => g.rock[i] === R.SPRING)) for (let i = spring; i === spring || (cells.includes(i) && ([R.EARTH, R.HOLLOW].includes(g.rock[i]) || (i === spring + W && g.rock[i] === R.STONE))); i += W)
+    for (let dy = -W; dy <= W; dy += W) for (const dx of [-1, 0, 1]) if (cells.includes(i + dy + dx) && Math.abs(((i + dx + W) % W) - (i % W)) <= 1) out.add(i + dy + dx);
+  return [...out];
 }
 
 /** Nothing moves before she does, and every block that is no slate can be reached from every other. */
@@ -353,7 +360,16 @@ const LAY = {
     return false;
   },
 
-  water({ d, g, set, at, hold, taken, underRoom }) {
+  water({ d, g, set, at, hold, taken, underRoom, below, lean }) {
+    const den = lean === KINDS.wet ? below.find((r) => r.kind === "den") : undefined;
+    if (den !== undefined) {
+      // In a hill to be quiet in one lies right over the bear. The stone under it holds it up; whoever digs that out lets it down through earth to the roof of the den.
+      const all = [2, 3, 4].map((y) => at(den.x + 1, y));
+      if (all.some((i) => taken.has(i))) return false;
+      all.forEach((i, n) => set(i, [R.SPRING, R.STONE, R.EARTH][n]));
+      hold(all);
+      return true;
+    }
     for (let t = 0; t < 80; t++) {
       const x = d.int(1, W - 2), y = underRoom(x) ? 1 : d.pick([0, 0, 1]), i = at(x, y);
       if (taken.has(i) || g.rock[i + W] === R.HOLLOW || g.rock[i + W] === R.KEG) continue;
