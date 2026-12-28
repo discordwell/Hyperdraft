@@ -277,6 +277,9 @@ export const programOf = (step: Pick<Step, 'kind' | 'source' | 'targets'>, board
 export const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
 
 /** It was there when the move began, and stands no longer. */
+/** Who takes something off a workshop: the card that does it, and where that is a workshop's AI, the robot that fires for it. */
+const firedBy = (board: Clankers, { cause, fires }: Told): string => (fires && board.cards[fires] && (['you', 'foe'] as const).some((who) => board.cards[board[who].core]?.name === cause) ? `${name(board, fires)} for ${cause}` : cause!);
+
 const isGone = (board: Clankers, id: string): boolean => id in board.cards && !(['you', 'foe'] as const).some((who) => board[who].robots.some((r) => r === id || (board.cards[r] as Robot).parts?.includes(id)));
 
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
@@ -371,7 +374,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (!e.side || !e.amount || board[e.side].workshop <= 0) return null; // it is down already: whoever else was sent has nothing left to hit
       if (e.answers && isGone(board, e.answers)) return null; // it was told with the one it answers
       if (group) { // robots fire from where they stand
-        const amount = sum(group.all), left = board[e.side].workshop, kills = left <= amount, full = kills || wave!.full, causes = [...new Set(group.all.map((x) => x.cause!))];
+        const amount = sum(group.all), left = board[e.side].workshop, kills = left <= amount, full = kills || wave!.full, causes = [...new Set(group.all.map((x) => firedBy(board, x)))];
         set[`${e.side}.workshop`] = Math.max(0, left - amount);
         return {
           kind: 'blow', source: null, targets: [board[e.side].core], set, side: e.side, through: amount, fires: group.all.flatMap((x) => (x.fires && sideOf(board, x.fires) ? [{ id: x.fires, n: x.amount!, lob: x.cause === 'Riot Mortar' }] : [])),
@@ -401,7 +404,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       return {
         kind: 'blow', source: by, targets: [board[side].core], set, lasts: volley ? volleyOf(volley) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side, through: amount, thrown: by || e.goes_on ? undefined : e.fires,
         ...(pack.length > 1 && { pack: pack.slice(1) }),
-        says: e.goes_on ? `${amount} goes on into ${SHOP[side]}` : by ? `${list(pack.map((id) => name(board, id)))} ${pack.length > 1 ? 'hit' : 'hits'} ${SHOP[side]} for ${amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${amount} off ${SHOP[side]}`,
+        says: e.goes_on ? `${amount} goes on into ${SHOP[side]}` : by ? `${list(pack.map((id) => name(board, id)))} ${pack.length > 1 ? 'hit' : 'hits'} ${SHOP[side]} for ${amount}` : `${e.cause === 'overtime' ? 'Overtime' : firedBy(board, e)} takes ${amount} off ${SHOP[side]}`,
       };
     }
     case 'hit': {

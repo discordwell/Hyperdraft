@@ -81,7 +81,9 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
   }
   if (hold.source === null && !hold.picked.length) for (const [id, m] of answering(moves)) add(thing(id), m);
   // Where nothing has to be hit, letting go on the open board does what needs no place; or goes to the only place there is.
-  const things = hasThings({ spots });
+  // A thing that would take the card for a use of its own (`game.moves` gives it once more) does not close the board to it (2026-12-28: with The Broken Auction
+  // on the table every card of the hand had to be played by a button).
+  const lent = (m: Move) => moves.some((o) => o !== m && o.id === m.id), things = hasThings({ spots: new Map([...spots].filter(([, by]) => !whole.length || !by.every(lent))) });
   if (whole.length && !things && hold.source !== null) spots.set(TABLE, whole);
   else if (!whole.length && spots.size === 1 && !things) spots.set(TABLE, [...spots.values()][0]);
   return { spots, whole, itself };
@@ -181,6 +183,9 @@ export function tapOf(moves: readonly Move[], id: string): Move | null {
   return own.length === 1 && own[0].kind === 'mana' ? own[0] : null;
 }
 
+/** Whether a press takes it up: it has a move, and not only one that a pull finds (`Move.pulled`). */
+export const takesUp = (moves: readonly Move[], id: string): boolean => moves.some((m) => m.source === id && can(m) && !m.pulled);
+
 /** What a thing on the board can be to the hand now. */
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;
 
@@ -188,8 +193,8 @@ export function standingOf(moves: readonly Move[], hold: Hold | null, id: string
   if (hold?.source === id) return 'held';
   if (asked.spots.has(thing(id))) return 'spot';
   if (hold) return null;
-  const own = moves.filter((m) => m.source === id);
-  if (own.some(can)) return 'use';
+  if (takesUp(moves, id)) return 'use';
+  const own = moves.filter((m) => m.source === id && !m.pulled);
   return own.length ? 'no' : null;
 }
 
