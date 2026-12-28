@@ -1,17 +1,18 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 28 December 2026, 02:11 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 28 December 2026, 02:43 UTC.
 
 ## Where it stands
 
 - The branch is `work/run`, and one person leads all of it, the fight too. Every push goes to the page the owner plays within two minutes, so only
   what builds and plays is pushed. It goes onto `yard-trunk` when main says so, and not before.
 - It is a whole game from the title to both ends. Thirteen people have played it by hand, each new to it, at a desk and on a phone, on Regular and on
-  Hard; six of them have won the last building, four on Hard. Their rounds are told in `hands.md`, worst first, crossed out when mended, and
+  Hard; most who came as far as the last building have won it, and the last three, on 28 December, all did. Their rounds are told in `hands.md`, worst first, crossed out when mended, and
   under them the great turns and what they had cost.
 - After a win the title changes and nothing says so: whoever has won on Hard sees Saturday, 11:40, he asleep and the strivers mowing; whoever has won on
   Regular the first street with his own lawn mown (`client/figure/won.js`). There is no third step of difficulty (main, 28 December).
+- `told.md`: what three players who saw it for the first time told of their whole evening, 28 December. Read it before anything is changed.
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
   nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`
@@ -31,11 +32,14 @@ and whoever sits can be sent home. The best row comes down to 73 and stands leve
 
 ## What is open, in this order
 
-1. Rows that win by themselves. On Regular one plan won all seventeen fights of a run, and no patience was lost in act 4: a Morning Person before the
-   Biohacker, somebody behind him who makes him work again, Promotion on him, cans, one night. On Hard: the Chief Efficiency Officer, the Thought Leader and
-   the Accountability Partner, with The Seating Plan. Main's count says that there is no one engine, so none of them is curbed by itself. What the players ask
-   for is a boss who turns against a row before he is full, as the Philanthropist (takes the highest back) and the Investor (a clock) do; the Team Lead,
-   the Brand Coach and the Chief of Staff as bosses "never got to show their rule, because their room is empty when they come down" (F209, F210, F217).
+1. Whoever upstairs is the boss is full before he has done anything (F209, F210, F217, F230). All three evenings of `told.md` say it: from act 2 on three
+   on the chairs and one long night fill any boss on day 2 or 3, waiting a day costs next to nothing, and "I stopped being curious what the next one
+   does, for I know I shall not see it". The rows differ (Biohacker with a Morning Person and somebody who makes him work again; Chief Efficiency
+   Officer with a Thought Leader and an Accountability Partner), and main's count says that there is no one engine, so none is curbed by itself. The fights
+   they call the best are the ones in which waiting costs something: Bryce, who goes up a step every morning, the Philanthropist, the Angel Investor with
+   his clock, Bryce's Father. Not tried yet, and the first thing I would try: whoever is the boss does what he does from upstairs too, from day 1 on,
+   so that his rule is met before he comes down and each day of waiting has a price. Count it, then play it by hand.
+   Beside it stands the price on the chairs, which "has to hurt more or come back less easily" (F232).
 2. F163, F184: the same boss up to four times in a run, while he sits in one's own row. Five people higher up and three owners lead some thirteen fights
    of acts 2 to 4, so only more bosses would help.
 3. A phone's hand (F106, F186, F203, F208, P95) is the kit's: from seven cards on it shows pictures and names and no words.
@@ -87,6 +91,6 @@ All from `yard/`:
   ("the first boss who asks something new of me"), the Philanthropist, the Investor.
 - The greatest night of a run was over "between two blinks" for as long as it ran ever faster from its first job to its last; each round begins slower
   again now (`fight/pace.ts`).
-- Whoever plays by hand does better than the program that plays as if for the first time: on Regular it wins a third of its runs, and of the three people
-  who took a run there to its last building so far one lost, to the Twelve Founders.
+- Whoever plays by hand does better than the program that plays as if for the first time: on Regular it wins a third of its runs, and nearly
+  everybody who played there to the last building has won.
 - The last page counted all but the last fight, since the kit tells a game's book nothing of it: the hook `last` does (`packages/run/src/book.ts`).
