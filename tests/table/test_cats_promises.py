@@ -31,8 +31,8 @@ def differs(shown, is_, path="") -> list[str]:
         return []
     if isinstance(shown, dict) and isinstance(is_, dict):
         return [d for k in shown if k in is_ and k != "bets" for d in differs(shown[k], is_[k], f"{path}.{k}")]
-    if isinstance(shown, list) and isinstance(is_, list) and {"unsure": True} in shown:  # who may come as well makes it longer: who is named in it is there
-        return [f"{path}: {one} is not in {is_}" for one in shown if one != {"unsure": True} and one not in is_]
+    if isinstance(shown, list) and isinstance(is_, list) and any(isinstance(one, dict) and one.get("unsure") for one in shown):  # who may come as well makes it longer: who is named in it is there
+        return [f"{path}: {one} is not in {is_}" for one in shown if not (isinstance(one, dict) and one.get("unsure")) and one not in is_]
     if isinstance(shown, list) and isinstance(is_, list) and len(shown) == len(is_):
         return [d for i, v in enumerate(shown) for d in differs(v, is_[i], f"{path}.{i}")]
     return [] if shown == is_ else [f"{path}: {shown} is {is_}"]
@@ -139,6 +139,31 @@ def test_a_lead_is_sure_of_what_is_seen():
     found = bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)
     ends = [Table("brigadier sneaky:0", " ".join(answers), later=("", "biscuit")).lead("brigadier", "bowl").answer(key).scores for key in answers]
     assert tuple(found["answered"][who]["points"] for who in WHO) == min(ends, key=lambda end: (end[0] - end[1], *end)) and len(found["rivals"]) == 3
+
+
+# 28: over Princess Mayhem stood +3, sure, and 2 came: three of the four answers in sight were as good for them, and the sign was told by the first of them.
+def test_no_answer_as_good_for_them_brings_less_than_the_sign():
+    split = 0
+    for seed in range(40):
+        h, rng = any_match(seed), random.Random(seed)
+        while h.round < 4 + seed % 6 or h.phase != E.LEAD:
+            E.play(h, rng.choice(E.legal(h)))
+        me, was = h.leader, bets._worth(h, h.leader)
+        h.seen[me] |= sum(1 << c for c in h.hand[1 - me])
+        for lead in E.legal(h):
+            if any(h.cats[c].power.brings is not None for c in (lead >> 2, *h.hand[1 - me])):
+                continue  # what comes out of a deck is not in sight
+            E.play(led := h.copy(), lead)
+            comes = []
+            for answer in E.legal(led):
+                E.play(then := led.copy(), answer)
+                comes.append(tuple(x - y for x, y in zip(bets.ends(then, me)[0], was)))
+            best = min(map(bets.swing, comes))
+            mine, theirs = zip(*((end[0], end[2]) for end in comes if bets.swing(end) == best))
+            split += len(set(mine)) > 1
+            told = bet(h, me, lead >> 2, lead & 3)["answered"]
+            assert (told["you"]["points"], told["foe"]["points"]) == (min(mine), max(theirs))
+    assert split
 
 
 # ── A move and its name ──────────────────────────────────────────────────────

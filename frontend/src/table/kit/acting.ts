@@ -81,7 +81,9 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
   }
   if (hold.source === null && !hold.picked.length) for (const [id, m] of answering(moves)) add(thing(id), m);
   // Where nothing has to be hit, letting go on the open board does what needs no place; or goes to the only place there is.
-  const things = hasThings({ spots });
+  // A thing that would take the card for a use of its own (`game.moves` gives it once more) does not close the board to it (2026-12-28: with The Broken Auction
+  // on the table every card of the hand had to be played by a button).
+  const lent = (m: Move) => moves.some((o) => o !== m && o.id === m.id), things = hasThings({ spots: new Map([...spots].filter(([, by]) => !whole.length || !by.every(lent))) });
   if (whole.length && !things && hold.source !== null) spots.set(TABLE, whole);
   else if (!whole.length && spots.size === 1 && !things) spots.set(TABLE, [...spots.values()][0]);
   return { spots, whole, itself };
@@ -95,6 +97,13 @@ export function yesOf(moves: readonly Move[], ask: string | null, pass: Move | u
   const own = moves.filter((m) => can(m) && m !== pass);
   return own.length === 1 && (own[0].source !== null || own[0].targets.length > 0) ? own[0] : undefined;
 }
+
+/** What the big button says that makes the move a finger's first touch has shown, by its kind. One that is not here is made by a second touch. */
+const DOES: Readonly<Record<string, string>> = {
+  play: 'Play', cast: 'Cast', land: 'Play', summon: 'Summon', call: 'Summon', set: 'Set', attack: 'Attack', strike: 'Strike', hit: 'Strike', fire: 'Fire', burn: 'Burn', launch: 'Launch',
+  weld: 'Weld', yard: 'Weld', build: 'Build', block: 'Block', energy: 'Attach', evolve: 'Evolve', craft: 'Craft', mine: 'Mine', use: 'Use', act: 'Use', ability: 'Use',
+};
+export const doesOf = (move: Move): string | undefined => (move.source === null ? undefined : DOES[move.kind]);
 
 /** Decisions that a move of the other side waits for. */
 const WAITS = /^(respond|block)$/;

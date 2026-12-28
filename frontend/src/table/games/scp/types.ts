@@ -103,6 +103,8 @@ export interface Lie {
 export interface Run {
   place: string;
   office: boolean;
+  /** The guards can close no more doors this time (The Broken Curfew). */
+  dark?: boolean;
   at: number;
   met: number;
   path: string[];
@@ -144,6 +146,8 @@ export interface Scp extends Board {
   office: Cell & { open_to_run: boolean };
   cells: Cell[];
   unseen: Unseen;
+  /** To thieves whose turn it is: the most cards the guards can burn in their own next turn, and with which of the cards not seen yet. */
+  night?: { burns: number; by: string[] } | null;
   run: Run | null;
   /** `left`: how many times it asks from here on, when it asks you. */
   question: { who: Who; kind: string; card: string; cards: string[]; left?: number | null } | null;
