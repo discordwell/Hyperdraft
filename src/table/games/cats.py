@@ -90,7 +90,8 @@ class Cats(TableGame):
         Sides read "you" and "foe"; a cat led unseen is not named. ``moves`` and ``leaves`` name the cat whose doing it is
         (``sent_by``), and what it does (``does``: "drives"). ``set`` holds what each changed on the board.
         ``gains`` are the points of a house that rose by ``COUNTED`` or more, by the cats they come from; from several cats
-        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``.
+        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``; where a
+        cat is paid by each of several, it stands for that beat and names it (``paid``).
         A bowl that gets too full is told in three: ``fills``, the cat that did it, wherever it lies; ``sick``; and ``falls``,
         what each cat there costs the house now. Until then nobody at it is sick, and it is worth what it was.
         ``works``: the cats whose doing in the other house has just begun, or grown.
@@ -110,7 +111,7 @@ class Cats(TableGame):
             beat = {k: v for k, v in event.items() if k not in ("then", "among")}
             hidden = beat["kind"] == "leads" and beat["unseen"] and beat["side"] != me and not after.seen[me] >> beat["cat"] & 1
             for key, value in event.items():
-                if key in ("cat", "lead", "answer", "sent_by") and value is not None:
+                if key in ("cat", "lead", "answer", "sent_by", "hushed") and value is not None:
                     beat[key] = None if hidden else cat_id(value)
                 elif key in ("side", "to_side", "winner"):
                     beat[key] = WHO[value != me]
@@ -146,7 +147,7 @@ class Cats(TableGame):
                 counts = {"kind": "counts", "side": max(gains, key=lambda who: sum(n for _, parts in gains[who] for n in parts.values())),
                           "gains": gains, "set": {k: v for k, v in beat["set"].items() if k in numbers}}
                 beat["set"] = {k: v for k, v in beat["set"].items() if k not in numbers}
-                out += [counts] if beat["kind"] == "points" else [beat, counts]
+                out += [counts | {"paid": beat["cat"], "points": beat["points"]}] if beat["kind"] == "points" else [beat, counts]
             ends += [(event["kind"], stood)] * (len(out) - len(ends))
         out = _at_once(out, ends, before, me)
         if out and before.phase in (E.ANSWER, E.PLACE, E.CHOOSE) and action is not None:
@@ -167,7 +168,7 @@ class Cats(TableGame):
         def face(cat: int, side: int) -> dict[str, Any]:
             """A cat as it works for ``side``: across the table its words are told the other way round, "you" is who reads."""
             spec = h.cats[cat]
-            says = spec.power.says if side == me else spec.power.theirs or spec.power.says
+            says = spec.power.told(h.heads[side], side == me)
             return {"name": spec.name, "kind": "cat", "key": spec.key, "number": spec.number, "breed": spec.breed,
                     "text": E.plain(says), "says": says, "breed_text": BREED_TEXT[spec.breed],
                     "flavor": spec.flavor, "owner": WHO[cat // E.SIDE != me]}
@@ -184,7 +185,7 @@ class Cats(TableGame):
                                     "says": says, "flavor": head.flavor}
             if h.next[side]:
                 cards[f"{who}_next"] = {"name": f"{your} next cat: +{h.next[side]}", "kind": "sign", "key": "next",
-                                        "text": f"It is {h.next[side]} better, in the next trick alone."}
+                                        "text": f"It is {h.next[side]} better, in the next round alone."}
             for place, (worth, text) in zip((*E.PLACES, "points"), (*_says(h, side, me), (_signed(E.score(h, side)), _sum(h, side)))):
                 cards[f"{who}_{place}"] = {"name": f"{your} {place}: {worth}", "kind": "place", "key": place, "text": text}
             cards[f"{who}_points"]["number"] = E.score(h, side)
@@ -440,14 +441,26 @@ def _works(was: E.House, now: E.House) -> list[tuple[int, int, int]]:
 def _stake(h: E.House, me: int) -> tuple[str, str]:
     """What the signs between the two cats say, in words, for who points at them."""
     if h.phase == E.LEAD:
-        return ("You lead", "Take a cat to one of your places. They answer it, and the winner takes both cats home to that place."
-                ) if h.leader == me else ("They lead", "They take a cat to a place, and you answer it.")
+        return ("You lead", f"Take a cat to one of your places. They answer it, and the winner takes both cats home to that place.{_then(h, me)}"
+                ) if h.leader == me else ("They lead", f"They take a cat to a place, and you answer it.{_then(h, me)}")
     if h.phase == E.PLACE:
         return "Any place", "The winner says where both cats lie down."
     hidden, t = covered(h, me), h.trick
     number = "smaller" if not hidden and t.lead is not None and E.low_wins(h, t.lead) else "bigger"
     place = "a place you are not told" if hidden and h.cats[t.lead].power.hides_place or t.place is None else f"the {E.PLACES[t.place]}"
-    return f"The {number} number wins", f"The winner takes both cats home to {place}. On a tie the cat that led wins."
+    return f"The {number} number wins", f"The winner takes both cats home to {place}. On a tie the cat that led wins.{_then(h, me)}"
+
+
+def _then(h: E.House, me: int) -> str:
+    """Who leads the next round, as far as it is known (a player looked for it on the page and in the wiki, 2026-12-27)."""
+    if h.round >= E.ROUNDS:
+        return ""
+    lead = h.trick.lead if h.trick.lead is not None and not covered(h, me) else None
+    keeps = lead is not None and h.cats[lead].power.again  # when she wins; what comes then her own words say
+    after = {E.next_leader(h, winner) for winner in ((1 - h.leader,) if keeps else (0, 1))}
+    if len(after) == 2:
+        return " Whoever loses leads the next round."
+    return f" {'You lead' if after == {me} else 'They lead'} the next round{f' unless {h.cats[lead].name} wins' if keeps else ''}."
 
 
 def _signed(n: int) -> str:
@@ -480,7 +493,7 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
         jealous = next((h.cats[c].name for c, _ in E.cats_at(h, 1 - side) if h.cats[c].power.adds.hush), None)
         soft = [f", {h.cats[c].name} {head.couch_gives + more}" for c in h.lie[side][E.COUCH] if (more := h.cats[c].power.adds.couch_better)]
         says = [f"{whose.capitalize()} couch helps nobody while {jealous} lies in {across} house." if jealous
-                else f"Each cat on {whose} couch makes {whose} cats {head.couch_gives} better in a trick{''.join(soft)}."]
+                else f"Each cat on {whose} couch makes {whose} cats {head.couch_gives} better{''.join(soft)}."]
         if each:
             worth, says = f"{worth}, {_points(p['couch'])}", [*says, f"Each is worth {_points(each)} as well."]
         return worth, " ".join(says + (odd(E.COUCH) if each or not jealous else []))

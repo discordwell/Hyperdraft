@@ -46,3 +46,21 @@ Which card can I do without? Everything in the hand is a card to play or a light
 - What each card in the hand gives when it is fed, readable without opening the card.
 - Whether you have fed this turn, whether you can step back and what it costs.
 - The place, both decks and used piles, and the number of cards in their hand.
+
+## For whoever builds on
+
+- **What the quick player never does, Hard hardly ever thinks of.** Hard makes up its turns with the rules of thumb in `src/ai/kindling/quick.py` and then plays them on. If it plays oddly, or never uses a new card well, look in `pick`, `_use` and `_rest` first, and not at its effort: mending them there won it 61.5 of 100 at the same effort (400 matches).
+- **No script in the repository makes `src/ai/kindling/worths.json`,** what a position is worth. It was fitted on who won some thousand matches of Hard with itself; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/kindling/`. A creature that is not in the file counts by its size, its lights and its health alone.
+- **Regular misses wins of several moves, and that is meant:** it looks for a sure win of one move only, and plays on one turn where Hard plays on two.
+- **Hard keeps small creatures in its hand when few candles are left, and is right:** a small one on the bench is a candle that its own Grand Finale puts out (79 wins of 150 with them kept, 52 with them laid).
+- **Small creatures attack for free, so that a turn seldom ends without a blow:** 3.6 such turns a match, before 6.9, and the match is no shorter.
+- **Sparkwright stings only from the front.** From the bench she was the engine of Storm in a Jar: 72 of 100, and 56 since.
+- **Behind Acornguard the bench is not offered as a target, for a charm either.** A card let go there goes back to the hand without a word: no fault, only the sentence is missing.
+
+**Tried, and did not work**
+
+- More thinking for Hard: four turns ahead and not two, 50.5 of 100 (400 matches); one that sees every hidden card, 41 (120). After a turn little can be known.
+- A cure for the circle Orchard beats Tent beats Thieves beats Orchard: some 100 cards and 40 numbers changed by lot, 121,000 matches. Thieves against Fen and Storm against Thieves add up to about 122 whatever one does, so 61 to 39 each is the best with these cards. It takes a new kind of card.
+- Counting decks with Regular: the Orchard is the strongest deck there (62) and the weakest on Hard (43). A Hard with `turns=24, deals=4, again=16` takes a fifth of the time and gives nearly Hard's table.
+- A blow that takes the ghost in place of the candles, and a ghost that helps the front as long as it lies there: never right the one, only more to read the other (720 matches each).
+- Dust in the light: nobody saw it, and without a graphics card it cost half the pictures a second.

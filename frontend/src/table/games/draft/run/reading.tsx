@@ -1,6 +1,6 @@
 /** A card of the draft's own pages held up to be read: under the mouse, or by a finger, whose next tap on it does the usual thing. */
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Strip } from '../../../kit/Inspect';
+import { Strip, hasWords } from '../../../kit/Inspect';
 import { amongOf, besideOf } from '../../../kit/read';
 import { termsIn } from '../../../kit/Words';
 import { MagicFace, TERMS, magic } from '../../../magic';
@@ -18,8 +18,9 @@ const LEAST = 176;
 const TALL = 1.3934;
 const LOW = 500; // px: a window as low as that is a phone on its side
 
-export function Reading({ card, at, way, told: tells, does, onClose, onBeside, onPress }: {
+export function Reading({ card, why, at, way, told: tells, does, onClose, onBeside, onPress }: {
   card: PackCard;
+  why?: string;
   at: HTMLElement;
   way: 'rests' | 'pinned' | 'finger';
   told?: boolean;
@@ -32,8 +33,8 @@ export function Reading({ card, at, way, told: tells, does, onClose, onBeside, o
     const about = magic.about!(card, card.name, null as never);
     return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS)])];
   }, [card]);
-  const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ means }), [means]);
-  if (way === 'finger') return <Raised card={card} at={at} told={tells && told.means.length ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
+  const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ why, means }), [why, means]);
+  if (way === 'finger') return <Raised card={card} at={at} told={(tells && told.means.length) || why ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
   return <Beside card={card} at={at} told={told} pinned={way === 'pinned'} onClose={onClose} />;
 }
 type Told = Parameters<typeof Strip>[0]['told'];
@@ -56,13 +57,13 @@ function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLE
     Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
     if (to.side) box.dataset.side = to.side;
   }, [at, up, told]);
-  if (!up && !told.means.length) return null;
+  if (!up && !hasWords(told)) return null;
   return (
     <>
       {pinned && <div className="t-shade" onPointerDown={(e) => { e.stopPropagation(); onClose(); }} />}
       <div ref={own} className="t-read" data-way="row" data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role="tooltip" aria-label={card.name}>
         {up && <div className="t-read-face"><MagicFace id={card.name} card={card} size="large" /></div>}
-        {told.means.length > 0 && <Strip told={told} draw={(text) => text} />}
+        {hasWords(told) && <Strip told={told} draw={(text) => text} />}
       </div>
     </>
   );

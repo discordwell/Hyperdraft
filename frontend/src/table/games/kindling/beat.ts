@@ -146,10 +146,11 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'draw':
     case 'take':
     case 'regain': {
-      // Cards drawn together come together.
-      if (after?.kind === b.kind && after.who === b.who) return null;
+      // Cards drawn together come together, and one that somebody gives comes by itself: a third at the start of a turn went by unseen (2026-12-27).
+      const along = (x?: Told) => x?.kind === b.kind && x.who === b.who && x.gave === b.gave && x.lost === b.lost;
+      if (along(after)) return null;
       let first = at;
-      while (first > 0 && all[first - 1].kind === b.kind && all[first - 1].who === b.who) first--;
+      while (along(all[first - 1])) first--;
       const came = all.slice(first, at + 1);
       set[`${who}.hand_size`] = me.hand_size + came.length;
       if (b.kind === 'draw') set[`${who}.deck`] = Math.max(0, me.deck - came.length);
@@ -162,7 +163,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         // The one there was to find comes by itself, and went by like any card that is drawn (2026-12-24): it is held up on its way, and goes on into the hand.
         if (step.kind === 'alone' && b.kind === 'take' && !after) return { ...raw, kind: 'take', shows: id, glance: true, set: { [`cards.${id}`]: later } };
       }
-      return { ...raw, kind: b.kind, came: came.length, set };
+      return { ...raw, kind: b.kind, came: came.length, set, ...(b.gave && step.kind !== 'power' && { stirs: b.gave }) }; // a power that is used has shown its sign
     }
     case 'lay': {
       if (!id || me.front === id || me.bench.includes(id)) return null; // it was told to come to the front already

@@ -28,6 +28,11 @@ export const asCard = (name: string, called = name) => ({ 'data-card': name, 'da
 /** One of those the tutorial means has a light round it. `how`: "cost", and round what it costs. */
 export const asMeant = (lit: readonly string[], name: string, how = '') => ({ 'data-meant': lit.includes(name) ? how : undefined });
 const isCard = () => true;
+/** It lies in a list that goes on below. */
+const inRoll = (at: HTMLElement): boolean => {
+  for (let el = at.parentElement; el && !el.matches('.dr'); el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+  return false;
+};
 const nothing = () => undefined;
 
 interface Read {
@@ -59,12 +64,14 @@ const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
 
-export function Cards({ cards, came = '', does = () => null, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
+export function Cards({ cards, came = '', does = () => null, why = () => undefined, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
   cards: Record<string, PackCard>;
   /** Another word whenever all of it is laid out anew (the next pack): for a moment nothing of that is taken. */
   came?: string;
   /** What pressing a card does: it comes to what is yours, or goes from it. Null: it is only wanted closer. */
   does?: (name: string) => Does;
+  /** Said of a card that is held up: why it lies there pale. */
+  why?: (name: string) => string | undefined;
   onTap?: (name: string) => void;
   onDrop?: (name: string, place: string) => void;
   /** The card a finger holds up, before it does anything with it. */
@@ -85,7 +92,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
   const looks = useRef<{ hold: unknown; looking: Look | null }>({ hold: null, looking: null });
   looks.current = { hold: read ?? carried, looking: sign };
   useLayoutEffect(() => setPage(root.current), []);
-  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing });
+  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing, taps: true });
   const shown = read?.way === 'finger' ? read.name : null;
   useEffect(() => onShow?.(shown), [shown, onShow]);
   /** Where a tap has just moved a card, and in which row: what lies there now has only come under the finger. */
@@ -101,7 +108,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
     /** `shown`: the card held up, where it is that one which is pressed. `kept`: so long that it is held up now, under the finger. `held`: a button
      *  of its own, which only shows its card to a finger that stays. */
 
-    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; leafs: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
+    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; leafs: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leans: HTMLElement | null = null; // the card the pointer lies on
     let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
@@ -143,7 +150,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
     const stop = () => {
       clearTimeout(timer);
       const card = held();
-      if (pressed && live.current.carried) home(pressed.el, card?.getBoundingClientRect(), card);
+      if (pressed?.el.dataset.lifted !== undefined) home(pressed.el, card?.getBoundingClientRect(), card);
       pressed = null;
       empty();
       setCarried(null);
@@ -164,7 +171,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
       pressedLong = false;
       if (!at) return;
       const touch = e.pointerType !== 'mouse';
-      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, leafs: touch && !shown && at.closest('[data-leaf]') !== null, deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
+      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, leafs: touch && !shown && at.closest('[data-leaf]') !== null, rolls: touch && !shown && inRoll(at), deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
       if (touch) {
         timer = setTimeout(() => {
           if (!pressed) return;
@@ -217,7 +224,8 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
         if (far <= (pressed.kept ? PULL : SLACK)) return;
         clearTimeout(timer);
         if (pressed.held) return;
-        if (pressed.leafs && !pressed.kept && Math.abs(e.clientX - pressed.x) > (e.clientY - pressed.y) * 0.9) { // the finger leafs through the pack
+        const aside = Math.abs(e.clientX - pressed.x), down = e.clientY - pressed.y;
+        if (!pressed.kept && ((pressed.leafs && aside > down * 0.9) || (pressed.rolls && Math.abs(down) > aside * 0.9))) { // the finger leafs through the pack, or pushes the list up
           pressed = null;
           return;
         }
@@ -342,7 +350,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
     <Carry.Provider value={carried}>
       <div ref={root} className={`dr ${className ?? ''}`} data-carrying={carried ? '' : undefined}>{children}<Air /></div>
       <div ref={copy} className="dr-carried" aria-hidden />
-      {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
+      {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} why={why(read.name)} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
       {sign?.at && !read && !carried && <Meaning at={sign.at} finger={sign.pinned ? pointer.current : null} onClose={() => setSign(null)} />}
     </Carry.Provider>
   );

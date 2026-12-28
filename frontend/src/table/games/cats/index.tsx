@@ -1,6 +1,7 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
+import { covered } from './bets';
 import { Board } from './Board';
 import { CatPicture, HousePicture, TrickPicture, doorAhead } from './Door';
 import { DoorPicture } from './door/Home';
@@ -19,11 +20,15 @@ import './cats.css';
 import './read.css';
 import './lesson.css';
 
-const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last trick' };
+const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last round' };
 
 /** What the number of a cat is made of now, where the board knows it. */
 function madeOf(id: string, board: CatsBoard): string | null {
   const { trick, marks } = board;
+  if (id.startsWith('~')) { // a face beside the blanket
+    const number = covered(board)?.find(([key]) => key === id.slice(1))?.[1];
+    return number == null ? null : `Now ${number}.`;
+  }
   if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;
@@ -77,7 +82,7 @@ export default defineGame<CatsBoard>({
   plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
   calmDeck: true,
   intro: [
-    { title: 'Play a cat for a place', text: 'One of you plays a cat and says for which place. The other answers with a cat. The bigger number wins, and both cats go to live at that place in the winner’s house.', picture: <TrickPicture /> },
+    { title: 'Play a cat for a place', text: 'One of you plays a cat and says for which place. The other answers with a cat. The bigger number wins, and both cats go to live at that place in the winner’s house. In the next round the other one plays first.', picture: <TrickPicture /> },
     { title: 'What each place is good for', text: `Cats on your couch make your other cats better. A cat in the sunbeam gives you ${rules.sunbeam} points, a cat at the bowl ${rules.bowl}. But the bowl feeds only ${rules.holds}: with one more, all of them are sick and cost you points.`, picture: <HousePicture /> },
   ],
   lesson,

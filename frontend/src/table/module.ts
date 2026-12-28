@@ -295,8 +295,9 @@ export interface GameModule<B extends Board = Board> {
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
    * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
-   * button then says ("Put back 2"). */
-  gathers?: { kind: string; word: (n: number) => string };
+   * button then says ("Put back 2"). `most`: so many must go and no more, and there is no move of its own ("Throw away 2" at the end of a turn);
+   * until as many are marked the button says how many are (`word(1, 2)`). Where it is one, it is pointed out and given like anything else. */
+  gathers?: { kind: string; word: (n: number, most: number) => string; most?: (board: B) => number };
   /** A question that comes again and again for the same things ("put 6 damage counters on their Bench"), or null. It is laid out
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
@@ -319,6 +320,9 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Who a press on a place takes up while nothing is held, and the place it is then aimed at: on a rock whoever digs there (Minecraft, 27 December
+   * 2026: "pressing a block does nothing and says nothing"). A second press there does it. Or why nobody can, which is said. Default: nothing. */
+  comesFor?: (place: string, moves: readonly Move[], board: B) => { id: string; to: string } | { why: string } | null;
   /** Moves that a press on a thing makes at once, one after another, in place of taking it up: while one of yours is held for an attack, the
    * next one pressed goes along with it (Finance, 2026-12-24). `held`: what is held already, by its own hand and with nothing chosen yet.
    * What is held can go to the pressed thing itself: that comes first, and this is not asked. Whoever would go along with what is held keeps the

@@ -11,7 +11,7 @@ import type { Beat, Move, Step, Who } from '../types';
 import { aboutOf, type BoardProps } from '../module';
 import { useSeasoned } from '../seasoned';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, useArrival, usePlay, Words, type Preview } from '../kit';
-import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
+import { changeAt, diesByDefault, fatesOf, goesHome } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
 import { standsBeside } from './beside';
@@ -60,7 +60,10 @@ function useSoon(): Play<MagicBoard> {
       const fates = fatesOf(board, then.board, game.dies ?? diesByDefault), same = then.board.turn === board.turn;
       setSoon({ from: board, preview: {
         move, board: then.board, sure: then.sure, fate: (id) => fates.get(id) ?? null,
-        change: (path) => (same && TOLD.test(path) && fates.get(path.split('.')[0])?.kind !== 'dies' ? changeAt(board, then.board, path) : null),
+        change: (path) => {
+          const fate = fates.get(path.split('.')[0]);
+          return same && TOLD.test(path) && fate?.kind !== 'dies' && !goesHome(fate) ? changeAt(board, then.board, path) : null;
+        },
       } });
     });
     return () => {
@@ -114,7 +117,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       <Under of={id} />
       <span ref={body} className="mx-unit-in">
         <Painting art={art} width={250} focus="50% 28%" />
-        <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
+        <b className="mx-name" style={lengthOf(card?.name)}>{card?.name}</b>
         <Signs card={is} waits={fresh} />
         {(card?.power !== undefined || (ghost && has(card, 'Creature'))) && (
           <span className="mx-pt">
@@ -136,6 +139,9 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   );
 }
 
+/** By these a name is as large as there is room for all of it, and for its longest word on one line. */
+const lengthOf = (name = '') => ({ '--chars': name.length || 1, '--word': Math.max(1, ...name.split(' ').map((w) => w.length)) }) as CSSProperties;
+
 /** An aura or a weapon on a creature: a tab over its top edge. */
 function Attached({ id }: { id: string }) {
   const card = usePlay<MagicBoard>().card(id);
@@ -148,7 +154,7 @@ function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   return (
     <Thing id={id} ghost={ghost} className="mx-other" data-crosses={crosses ?? undefined} data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
       <Under of={id} />
-      <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} />
+      <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name" style={lengthOf(card?.name)}>{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} />
         {card?.power !== undefined && <span className="mx-pt mx-once" data-say="Its power and toughness while it is a creature.">{card.power}<i>/</i>{card.toughness}</span>}</span>
       {falls && <Rip />}
       {away && <Gone says={away} />}
@@ -191,7 +197,7 @@ function Horizon({ who }: { who: Who }) {
 function Mana({ who }: { who: Who }) {
   const { board, preview } = usePlay<MagicBoard>();
   const mana = board[who].mana;
-  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => mana[c] || then?.[c]); // what a land that is held will give stands beside how much it will be
+  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => (then ?? mana)[c]); // the colours of as much as stands there: what a land that is held will give, and none that is spent by then
   if (!board[who].lands.length && !preview) return null;
   return (
     <div className="mx-mana" aria-label={`${mana.total} mana`} title="Mana still to be had">

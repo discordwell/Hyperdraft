@@ -130,9 +130,12 @@ const fuller = (sign: HTMLElement): HTMLElement => {
 /** The sign about a point, where none is drawn right there: of several, the smallest. */
 function signAbout(root: Element, top: Element, x: number, y: number, touch: boolean, isCard: IsCard): HTMLElement | null {
   const panel = top.closest(PANEL), button = top.closest('button, a'), itself = !!button && speaks(button);
+  // Whoever stands uppermost there with a sentence of its own is meant, however large: not the smaller ground behind it.
+  const stands = top.closest<HTMLElement>('[data-thing]'), figure = stands && saidOf(stands) && !vast(stands) && !cardOf(stands, isCard) ? stands : null;
   let best: { el: HTMLElement; area: number } | null = null;
   for (const el of root.querySelectorAll<HTMLElement>(`[data-say], [title], [${HUSHED}], [aria-label], svg`)) {
     const said = saidOf(el);
+    if (figure && !figure.contains(el)) continue;
     if (button && !button.contains(el) && !(itself ? el === button.parentElement : el.contains(button))) continue;
     if (itself && !said) continue; // its word is on it: only what somebody says about it, on it, in it or right round it
     if (!tells(el, touch) || el.closest(PANEL) !== panel || el.closest('.t-read, .t-note') || cardOf(el, isCard)) continue;
@@ -161,6 +164,12 @@ export function toldAt(root: Element, x: number, y: number, touch: boolean, isCa
   }
   const sign = signAbout(root, top, x, y, touch, isCard);
   return sign && { sign: fuller(sign) };
+}
+
+/** What a finger's tap asks for where it does nothing else: the card or the sign right under it. */
+export function tappedAt(root: Element, x: number, y: number, isCard: IsCard): Asked | null {
+  const it = toldAt(root, x, y, true, isCard), box = it && boxOf('sign' in it ? it.sign : it.on);
+  return box && within(box, x, y) ? it : null;
 }
 
 /** The sign on a card that was pointed at, if it says what it means. */

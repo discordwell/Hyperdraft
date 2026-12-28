@@ -52,3 +52,21 @@ What can I do without? The card you burn is gone from your hand for good reason 
 ## How each deck is played
 
 One page a deck in `src/table/guides/hearthstone/`: the plan, what to keep, the lines, the traps, what beats it. An AI that sits down with the deck reads the same pages.
+
+## For whoever builds on
+
+- **A new card has three other places beside its class's file.** `CHOOSY` in `src/ai/hearthstone/win.py`, if what it does hangs on the card that is chosen for it: left out, Hard may call a win sure that rests on a card it has not seen. `COUNTS` and `MAKES` in `src/table/games/hearthstone.py`, if it counts something or asks for a stone or a card: left out, its number is missing on the page.
+- **`worth=` on a card does nothing any more.** What a card is worth is learned and lies in `src/ai/hearthstone/judge.json`; one that is not in there counts by its Attack, health and cost alone.
+- **That a stone gets 1 cheaper each turn (`MELLOW`) is what makes burning a choice.** Without it, and without Ember, Glow and Trap, a bot that chose what to burn won 45 of 100 against one that burned the cheapest; with them 66. On Hard one that burns by lot wins 20.
+- **The opening hands, 4 and 6 cards and 1 more mana for the second, are counted.** With 3 and 6 the one who begins won 39 of 100 on Hard, now 48 to 54 (1,000 matches a count).
+- **Smoke Drinker is 1/3 and Twin Knives deals 2 on purpose.** At 1/4 a first hand with him won 5.7 more of 100 than its deck does; at 3 damage the Rogue won 10 more.
+- **Hard and a visiting AI weigh a position with two files, and that is meant:** `judge.json` and `guide.json`. The decks were evened with the first. Hard with the second won 366 of 720 against Hard as it is.
+- **The red number at your hero leaves your own face-down traps out,** since a trap may not spring. It is too high about once in 40 positions, and that is no fault.
+
+**Tried, and did not work**
+
+- More thinking for Hard: five times the positions, deeper looks at the answer, a small search instead of the quick player, 49 to 52 of 100 each; a Hard that sees every hidden card, 48. What limits it is how it judges a position, not how far it looks.
+- Fitting `judge.json` again on who won, after cards had changed: 47 of 100 against the old file (1,000 matches), and 38 (294) although it foretold the winners better. Let a new one play the old one before it goes in.
+- Counting decks with a quicker Hard: a third of its tries gave the Rogue 52 where the real one gave 72. What a changed card is worth carries over from Regular to about 0.8 of its size, so look for changes with Regular and count the table with Hard.
+- More swaps to even the decks: Priest and Paladin win 44 and 46 on Hard and 56 and 58 on Regular, so what helps on one level hurts on the other. They need a class card that only a strong player uses well.
+- Mending one pairing by one card: The Last Fire as a minion that stands a turn first cost the Warlock 20 of 100 against everybody, The Moon Queen for 10 mana cost 9, most where the Mage needs help.
