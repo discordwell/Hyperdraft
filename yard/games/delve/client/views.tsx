@@ -1261,7 +1261,7 @@ function Ending(props: Props) {
           {!phone && <LastRuns />}
         </div>
       </div>
-      <BestWork o={o} size={phone ? 30 : 44} />
+      <BestWork o={o} size={phone ? 30 : 44} named={!phone || !laid} />
       {dealt && (phone ? <DealInBar deal={store.deal()!} /> : <RunDeal />)}
     </div>
   );

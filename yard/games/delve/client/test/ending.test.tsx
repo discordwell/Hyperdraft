@@ -34,7 +34,7 @@ import { CONTROL, FRAME, KEY, foeFigure } from "../shape.tsx";
 import { Boss } from "../skin/boss.ts";
 import { climbUp } from "../skin/climb.ts";
 import { takeBeds } from "../skin/quiet.ts";
-import { FORMS, boxOf, draw, frame, frames, html, pageOf, storeAt } from "./drawn.tsx";
+import { FORMS, boxOf, draw, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
 import type { Form } from "./drawn.tsx";
 
 vi.mock("../skin/alive.ts", async (real) => ({ ...(await real<typeof import("../skin/alive.ts")>()), live: () => () => {} }));
@@ -101,6 +101,11 @@ describe("the page after a run", () => {
     won.send({ kind: "local", msg: { t: "credits" } });
     expect(pageOf(won)).toContain('data-ending="credits"');
     expect(has(won)).toEqual([CONTROL.toTitle, "again"]);
+  });
+
+  // Regression (a player by finger, 2026-12-28): a hammer and "1257" beside its words, and nobody could tell what was counted.
+  it("names the number beside the hammer, the biggest Work of the run", () => {
+    for (const form of FORMS) expect(words(draw(frame("ending-won-deals"), form).split('data-region="best-work"')[1]!.split("data-region=")[0]!), form).toMatch(/\d+\s*biggest Work/);
   });
 
   // Regression (a reader, 2026-12-28): she stood by her house, and the lamp on the scale of how deep she is hung at the bottom still.
