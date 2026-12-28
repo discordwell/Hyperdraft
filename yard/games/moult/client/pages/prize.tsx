@@ -9,6 +9,7 @@ import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { INK } from "../inks.ts";
 import { LINE, Slip } from "./entry.tsx";
 import { painted } from "./figures.tsx";
@@ -108,6 +109,7 @@ function ThingEntry(props: { readonly of: Thing; readonly gone: boolean; readonl
       <span className="m-thing-art" data-goes={`relic:${id}`}><Art artKey={`relic/${id}`} w={200} h={200} fit="contain" /></span>
       <b>{name}</b>
       <span data-words="rules" style={{ minHeight: `${props.lines * LINE}em` }}><Marked text={says} /></span>
+      <WorksWith thing={{ name, text: says }} />
     </ActionButton>
   );
 }

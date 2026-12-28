@@ -48,7 +48,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
     // What a boss sinks to is Augie's last blow on him.
     const blow = blowOf(d);
     if (blow !== undefined) dir.hit(unit(e.unit), weighs(e), 0, attackerOf(dir, false, unit(e.unit), d), t, dur, blow.fells);
-    dir.hp(unit(e.unit), e.cause, e.after, t, e.by?.src === "step");
+    dir.hp(unit(e.unit), e.cause === "late" ? "bleeding" : e.cause, e.after, t, e.by?.src === "step");
   },
   block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.from === undefined ? t : t + SHIELD_FLIGHT),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
@@ -80,6 +80,8 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   countsTwice: null,
   hunch: null,
   floor: null,
+  matched: null,
+  late: null,
   // He sets out for the step as its first symbol leaves (encounter/model.ts `augieOf`), and works as each comes home.
   placed: (e) => (e.optional ? null : (dir, t, dur) => dir.placed(homecomings(e.n, dur).map((x) => t + x.home), e.after)),
   unplaced: null,

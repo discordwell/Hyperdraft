@@ -90,6 +90,6 @@ it("says the opening's words and shows its painting before the script is here", 
     const page = pages[n]!, words = /<div data-scene-lines="" style="([^"]*)"/.exec(page)![1]!, painting = /<div style="([^"]*)"><img[^>]*data-art=/.exec(page)![1]!;
     expect(words).not.toContain("opacity:0");
     expect(painting).toContain("opacity:1");
-    for (const { text } of lines) expect(plain(page.replace(/<[^>]*>/g, ""))).toContain(plain(text));
+    for (const line of lines) expect(plain(page.replace(/<[^>]*>/g, ""))).toContain(plain(typeof line === "string" ? line : line.text));
   }
 });

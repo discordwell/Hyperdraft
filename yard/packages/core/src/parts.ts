@@ -28,8 +28,8 @@ import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
 import type { Calls } from "./engine/waves.ts";
 import { calledDo, calledWaves, waveSlots } from "./engine/waves.ts";
-import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
-import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
+import { computeHit, factorsOf, isAttack } from "./engine/damage.ts";
+import { actorOf, evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
 import { cardSaid, kindSaid } from "./engine/label.ts";
 import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
@@ -204,7 +204,7 @@ function hisParts(at: PartsAt, op: PlaysYoursOp): PartView[] {
   const { es, ctx } = at;
   if (at.after === true) return [{ part: "plays", n: op.n }];
   const actor = actorStatuses(es, ctx);
-  const lands = (n: number): number => computeHit(n, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const lands = (n: number): number => computeHit(n, actor, es.enc.player.statuses, true, factorsOf(es, actorOf(ctx)), statusTableOf(es.game));
   return hisCards(es, op.n).flatMap((uid): PartView[] => {
     if (at.now !== null && !known(at.now, uid)) return [{ part: "hit", how: at.how, hits: 1, perHit: 0, byThen: [], more: { least: 0, each: "what a card you have not seen does", unseen: true } }];
     const card = cardSaid(es.game, es.run, uid);
@@ -260,7 +260,7 @@ function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
 function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean, counting = false): Extract<PartView, { part: "hit" }> {
   const { es, how } = at;
   if (hits === 0 && !counting) return { part: "hit", how, hits, perHit: 0, byThen: [] };
-  const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, factorsOf(es, actorOf(at.ctx)), statusTableOf(es.game));
   return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack), ...(counting ? { counting: true } : {}) };
 }
 
@@ -416,7 +416,7 @@ function harm(at: PartsAt, amount: Amount, times: number | Amount, target: SelOf
   const [first] = selectEnemies(es, target, ctx);
   const struck = first === undefined ? null : enemyByUid(es, first);
   const attack = isAttack(ctx.source, "damage", target);
-  const hit = struck === null ? 0 : computeHit(evalAmount(es, amount, ctx), actorStatuses(es, ctx), struck.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const hit = struck === null ? 0 : computeHit(evalAmount(es, amount, ctx), actorStatuses(es, ctx), struck.statuses, attack, factorsOf(es, actorOf(ctx)), statusTableOf(es.game));
   return { part: "harm", enemy, name: cast ?? enemyDef(es.game.content, enemy).name, amount: hit * Math.max(0, evalAmount(es, times, ctx)), ...(attack && at.how !== null ? { how: at.how } : {}) };
 }
 

@@ -10,7 +10,8 @@ import {
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { BACK, keptOf, tornBy } from "./beasts.ts";
+import { BACK, eaten, keptOf, tornBy } from "./beasts.ts";
+import type { S } from "./beasts/own.ts";
 import { holdsIn, kindOf, swellsBy } from "./shells.ts";
 import { TUNING, answered, fightOf, gets, getsOf, holdsRule, hurlsOf, limbsOf, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
@@ -359,7 +360,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** Why a card that only gives Shell cannot be played with the Wallfish's Tongue, or with the Camp Bed after a moult, where nothing answers a card like it. */
   function bared(es: EncSim, s: Json, card: CardUid, { effect }: CardFace): string | null {
     const rasps = has(es, "rasp") && !isFavor(es.run, card), left = rasps ? noShell(effect) : has(es, "bed") ? noShell(effect, abed(es, s) ? "moulted" : "bed") : effect;
-    if (effect.length === 0 || left.length > 0 || answered(es, "skill")) return null;
+    if (effect.length === 0 || left.length > 0 || answered(es, "skill") || eaten(es, s as unknown as S)) return null;
     // By its name: a player read "Gain 0 Shell" all evening and found the relic it came from after fifteen others (player 11, 2026-12-24).
     return `${relicDef(es.game.content, relicId(rasps ? "rasp" : "bed")).name}: no Shell.`;
   }
@@ -560,7 +561,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       text: inner.ownOp!.text,
     },
-    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : inner.counter!(es, s, name, ctx)),
+    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : name === ("mightAtThree" satisfies CountOf) ? eased(es, () => inner.counter!(es, s, name, ctx)) : inner.counter!(es, s, name, ctx)),
     offersRelic: (_game, run, relic) => {
       const { emptiedBy = [] } = wears.asks[relic] ?? {};
       const { left } = carried(run.mech?.[MOULT] ?? null);
@@ -586,13 +587,15 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
+      const set = fight !== null && holdsRule(fight, "noShell");
       const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns")) ||
         // Don't Let It Set: Borrowed Door+ and Layer on Layer+ still promised Shell beside it (2026-12-25).
-        (card.type !== "habit" && fight !== null && holdsRule(fight, "noShell"));
-      const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/gain back half the Shell you shed, \d+ at least/, "gain 0 Shell") : said;
+        (card.type !== "habit" && set);
+      const dry = none ? reword(said, RASPED) : said, words = on("grease") ? reword(said, GREASY) : on("bed") || set ? reword(dry, UNSET) : dry;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
-      return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;
+      const health = face !== null && slipsOut(fight, face) ? shoeHealth(fight) : 0;
+      return `${words}${health > 0 ? ` Costs ${health} health.` : ""}${face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? " Costs a limb." : ""}`;
     },
     face: (run, card, face, uid) => {
       const as = inner.face?.(run, card, face, uid) ?? face;
@@ -824,6 +827,11 @@ const RASPED: typeof GREASY = [
   [/Gain (?:\d+ Shell|Shell equal to (?:twice )?the damage coming at you(?: \(\d+\))?)/g, "Gain 0 Shell"],
   [/\d+ more Shell(?= (?:for|and))/g, "0 more Shell"],
   [/(?<=Gain 0 Shell\.) Might (?:adds to it|counts twice)\./g, ""],
+];
+/** What comes straight after a moult, where a moult is followed by none (the Tongue leaves it: it is not the card that gives it). */
+const UNSET: typeof GREASY = [
+  [/gain \d+ Shell straight after/g, "gain 0 Shell"],
+  [/gain back half the Shell you shed, \d+ at least/g, "gain 0 Shell"],
 ];
 const reword = (words: string, by: typeof GREASY): string => by.reduce((w, [from, to]) => w.replace(from, to), words);
 

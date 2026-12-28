@@ -7,7 +7,9 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { offerTip } from "../mechanics/cage/pay-words.ts";
-import { ThingPicture } from "./history.tsx";
+import { HEAD } from "./corners.ts";
+import { BAR_H } from "./phone/rect.tsx";
+import { ThingPicture } from "./thing-picture.tsx";
 import type { BeastObs, CageView, PlayPreview } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -16,6 +18,8 @@ export type CageOffer = NonNullable<CageView["offer"]>;
 
 /** A card of the fan, and the fan's most turn either way, in degrees. */
 const FAN = { desk: { w: 30, h: 42, disc: 28, px: 19 }, phone: { w: 14, h: 20, disc: 16, px: 12 } } as const;
+/** How far down the page's own rows reach. */
+const ROWS_END = { desk: HEAD, phone: BAR_H } as const;
 const TURN = 34;
 const STEP = 17;
 
@@ -51,24 +55,28 @@ function Fan(props: { readonly offer: CageOffer; readonly sure: number; readonly
 
 /**
  * Where a cell wears its fan: on the open cage's gate, out of the way of what is in it and no higher than its top, where
- * the caged things' signs stand; or over a shut cell's price (pay.tsx `CellPay`).
+ * the caged things' signs stand; or over a shut cell's price (pay.tsx `CellPay`), and beside it where the cell is so tall that the fan
+ * would stand over `top`, the page's own rows. Regression (a player, 2026-12-28): over O5's guard it lay on his health and his Block.
  */
-const wornAt = (on: CageOffer["on"], r: Rect, f: (typeof FAN)[keyof typeof FAN]): { readonly x: number; readonly y: number } =>
-  on === "cage" ? { x: r.x + r.w * 0.9, y: r.y + f.h + f.disc * 0.2 } : { x: r.x + r.w / 2, y: r.y + r.h * 0.05 - f.disc };
+function wornAt(on: CageOffer["on"], r: Rect, f: (typeof FAN)[keyof typeof FAN], top: number): { readonly x: number; readonly y: number } {
+  const up = f.h + f.disc * 0.2, over = r.y + r.h * 0.05 - f.disc;
+  if (on === "cage") return { x: r.x + r.w * 0.9, y: r.y + up };
+  return over - up >= top ? { x: r.x + r.w / 2, y: over } : { x: r.x + r.w / 2 + 2 * f.w, y: top + up };
+}
 
 /**
  * The fan on the cell that wears it. A card held shows what it would make of it: more cards on the same cell, or the fan
  * gone from a shut cell to a fuller open cage. `boxOf`: a cell's box on the stage, or null for one not drawn.
  */
 export function OfferFan(props: { readonly offer: CageOffer | undefined; readonly preview: PlayPreview | null; readonly boxOf: (on: CageOffer["on"]) => Rect | null }) {
-  const f = FAN[useForm() === "phone" ? "phone" : "desk"];
+  const form = useForm() === "phone" ? "phone" : "desk", f = FAN[form];
   const now = props.offer;
   if (now === undefined) return null;
   const then = props.preview?.offer ?? now;
   const moves = then.on !== now.on;
   const fan = (o: CageOffer, sure: number, going: boolean): ReactNode => {
     const r = props.boxOf(o.on);
-    return r === null ? null : <Fan key={String(o.on)} offer={o} sure={sure} going={going} f={f} at={wornAt(o.on, r, f)} />;
+    return r === null ? null : <Fan key={String(o.on)} offer={o} sure={sure} going={going} f={f} at={wornAt(o.on, r, f, ROWS_END[form])} />;
   };
   return (
     <>
@@ -87,11 +95,11 @@ export function OfferFan(props: { readonly offer: CageOffer | undefined; readonl
  */
 export function shutInOf(o: BeastObs | null): readonly (readonly string[])[] {
   if (o === null || o.paid === undefined || o.paid.cells.length === 0 || o.screen.view !== "reward" || o.screen.choice.choice !== "card") return [];
-  return o.block.slice(-o.paid.cells.length).map((c) => c.kinds);
+  return o.block.slice(-o.paid.cells.length).map((c) => [...(c.with === undefined ? [] : [c.with]), ...c.kinds]);
 }
 /** Which of its kind each of them is, cell by cell, by the look it had in the fight; null for a fight saved before the cells said so. */
 export const cameOf = (o: BeastObs | null): readonly (readonly number[])[] | null => {
-  const cells = o?.paid === undefined ? [] : o.block.slice(-o.paid.cells.length).map((c) => c.came);
+  const cells = o?.paid === undefined ? [] : o.block.slice(-o.paid.cells.length).map((c) => (c.with === undefined || c.came === undefined ? c.came : [0, ...c.came]));
   return cells.length === 0 || cells.includes(undefined) ? null : (cells as readonly (readonly number[])[]);
 };
 

@@ -170,6 +170,8 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "Stunt Double does High Five again for whoever comes up": { at: "a2-first-swarm", plays: ["stunt_double", "kickflip", "salad_grind", "smith", "high_five"], foes: () => ({ hp: 1 }) },
   "a plain card's points in what stays of a landing": { at: "a1-first-boots", plays: ["five_o", "lean_on_it", "run_it_back"], foes: () => hp(900), ends: "land:" },
   // What a card in her hand says it comes to, or costs her.
+  "No Brakes counts a card up, but for its coin": { at: "a1-first-boots", opts: { parts: ["no_brakes"] }, plays: ["kickflip", "lunch_money", "three_sixty"], hand: ["kickflip", "lunch_money", "laser_flip", "three_sixty"], foes: () => hp(900) },
+  "and its Block, but for the health it gives": { at: "a1-first-boots", opts: { parts: ["no_brakes"] }, plays: ["fifty_fifty", "smith"], hand: ["fifty_fifty", "salad_grind", "smith"], foes: () => hp(900) },
   "a price tag, and Block that does not stop it": { at: "a3-review", hand: ["kickflip", "fifty_fifty", "tail_grab", "three_sixty"], then: ({ enc }) => void (enc.player.block = 50) },
   "a price tag already paid for one kind": { at: "a3-review", plays: ["kickflip", "fifty_fifty"], hand: ["kickflip", "fifty_fifty", "tail_grab", "three_sixty"] },
   "the Masks' third trick scores nothing": { at: "a3-masks", hand: ["kickflip"], line: [[9, "spin"]], then: (_, line) => void (Object.assign(line.cards[0]!, { nth: 4 }), (line.tricksThisTurn = 2)) },

@@ -187,6 +187,26 @@ describe("a find of the road", () => {
   });
 });
 
+// Only Skating, 2026-12-28: a rare part lay before 23 runs of 100 in their first act and a common one before 12, for one of three always suits
+// the deck and that one suited nearly every deck; and where no boss's part suited, a boss's page had an ordinary one.
+it("what suits the run says who comes of a rarity, and never how often the rarity comes or whose page it is", () => {
+  const odds = withEconomy(game, { relicOdds: { common: 6, uncommon: 3, rare: 1 } });
+  const [rare] = Object.values(game.content.relics).filter((r) => r.rarity === "rare" && r.place === undefined).map((r) => r.id);
+  const suiting = withModule(odds, { relicSuits: () => (r: RelicId) => r === rare });
+  const lie = (g: Game, choice: "eliteRelic" | "bossRelic", n: number): readonly RelicId[] => {
+    const s = press(g, rewards(g, n, [{ choice: "bossRelic", options: [] }], () => {}, [{ choice, key: rngKeys.relic("x" as never) }]), "leaveRelic").s.screen;
+    return s.screen === "reward" && s.queue[0]?.choice === choice ? s.queue[0].options : [];
+  };
+  const seeds = Array.from({ length: 300 }, (_, n) => n + 1), rarity = (r: RelicId) => game.content.relics[r]!.rarity;
+  for (const laid of [(g: Game, n: number) => lie(g, "eliteRelic", n), (g: Game, n: number) => rollFenceStock(g, start(g, n).run).relics.map((r) => r.relic)]) {
+    const [plain, suited] = [odds, suiting].map((g) => seeds.flatMap((n) => laid(g, n)));
+    const rares = (of: readonly RelicId[]): number => of.filter((r) => rarity(r) === "rare").length, it = (of: readonly RelicId[]): number => of.filter((r) => r === rare).length;
+    expect(rares(suited!)).toBeLessThan(rares(plain!) * 1.5);
+    expect(it(suited!)).toBeGreaterThan(it(plain!) * 1.5);
+  }
+  for (const n of SEEDS) expect(lie(suiting, "bossRelic", n).map(rarity), `seed ${n}`).toEqual(["boss", "boss", "boss"]);
+});
+
 // 2026-12-22: things unlike one another, of which one is taken: work on the deck can be looked at and left.
 it("work on the deck among other things can be looked at and left, and is the one taken once a card is worked on", () => {
   const s = rewards(game, 2, [{ choice: "thing", options: [{ gives: "gold", n: 50 }, { gives: "deck", does: "upgrade", n: 2 }] }]);

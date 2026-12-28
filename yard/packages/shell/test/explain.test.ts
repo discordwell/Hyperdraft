@@ -84,6 +84,8 @@ describe("a held explanation", () => {
     const word = (left: number, y: number) => ({ getClientRects: () => [{ left, right: left + 40, top: y - 14, bottom: y + 16 + 14 }] });
     const ore = word(100, 40), foe = word(90, 60);
     expect([wordTapped([foe, ore], 110, 48), wordTapped([foe, ore], 110, 68)]).toEqual([ore, foe]);
+    // 2026-12-28, a player by hand: a finger that rests between the two is reading, and opened the nearest one's note.
+    expect([wordTapped([foe, ore], 110, 57, 700), wordTapped([foe, ore], 110, 48, 700)]).toEqual([null, ore]);
   });
 });
 

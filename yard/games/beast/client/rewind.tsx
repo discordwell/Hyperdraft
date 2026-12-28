@@ -277,10 +277,15 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
 }
 
 /** What is pinned over the picture falls into it with his cell, from over its upper edge (2026-12-23, as asked: "it comes in as the other things of that page do"). */
-const FALLS_IN = "260ms cubic-bezier(.5, 0, .9, .5)";
+const LANDS_MS = 260, FALLS_IN = `${LANDS_MS}ms cubic-bezier(.5, 0, .9, .5)`;
 const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%); } to { transform: none; } } @keyframes beast-pinned-falls { from { transform: translateY(calc(-100% - 130px)); } } [data-tape-over] :is([data-region="ending-run"], [data-region="ending-block"]) { animation: beast-pinned-falls ${FALLS_IN}; } [data-tape-hall] > div { animation: none !important; }`;
 
 /** What the tape moves is a layer of its own from the start, painted under the copy of the blow while the picture stands, and not as it begins to run. */
+/**
+ * What is said there is said of him in his cell, so it stands there once that is down over him. Regression (a new reader, 2026-12-27): "back in its
+ * cell" and "Who locked this?" stood for two seconds under him as he lay on the floor of the room he fell in, with nothing locked.
+ */
+const SAID_LOCKED = `[data-under-tape="the tape"] [data-scene-lines] { opacity: 0; } [data-under-tape="his cell"] [data-scene-lines] { animation: beast-said-locked 180ms ease-out ${LANDS_MS}ms both; } @keyframes beast-said-locked { from { opacity: 0; } to { opacity: 1; } }`;
 const TO_MOVE = `[data-region="stage"] { will-change: transform; }`;
 
 /** The shell's own stage on the page: what of it there is to move with the tape. */
@@ -473,7 +478,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
   );
   return (
     <div data-region="scene" data-tape={tape.at} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", boxSizing: "border-box" }}>
-      <style>{tape.at === "back" && speed !== null ? STYLES + TO_MOVE + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES + TO_MOVE}</style>
+      <style>{SAID_LOCKED + (tape.at === "back" && speed !== null ? STYLES + TO_MOVE + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES + TO_MOVE)}</style>
       {/* The room's floor goes on under the words to the window's foot, as it does under the hand in a fight. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: top + h - MELTS, bottom: 0, zIndex: 1, background: `linear-gradient(transparent, ${floor.near} ${MELTS}px, ${floor.far})` }} />
       <div data-region="scene-picture" style={{ position: "absolute", left: 0, right: 0, top: 0, height: props.h, overflow: "hidden" }}>
@@ -502,9 +507,10 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
           {!halted && (box.form === "phone" || tape.at === "back") && <Sign on={tape.at} at={box.form === "phone" ? { left: 14, top: 14 } : { left: 24, top: HEAD }} />}
           {!halted && parts !== undefined && <PhoneLine parts={parts} />}
         </div>
-        {halted && <div data-tape-over="" style={{ display: "contents" }}>{props.over}</div>}
+        {/* What beat him stands past his cell, which lay over its name (2026-12-27). */}
+        {halted && <div data-tape-over="" style={{ display: "contents", ...(hero === null || box.form === "phone" ? {} : { "--past-his-cell": `${Math.ceil(hero.feet.x - at.x + (CELL.bars.at(-1)! + CELL.side) * hero.height + 18)}px` }) } as CSSProperties}>{props.over}</div>}
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: props.h, bottom: 0 }}>{props.children}</div>
+      <div data-under-tape={halted ? "his cell" : "the tape"} style={{ position: "absolute", left: 0, right: 0, top: props.h, bottom: 0 }}>{props.children}</div>
     </div>
   );
 }

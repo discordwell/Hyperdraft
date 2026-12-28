@@ -18,7 +18,7 @@ import { onMap } from "./map.ts";
 import { shopped } from "./met.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard, RewardRarity } from "./rewards.ts";
-import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, ofUse, offerTier, relicPool, relicWeight, rewardCards, roadRelics, rollRarity, shopOnlyCards, showRelics } from "./rewards.ts";
+import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, ofUse, offerTier, relicPool, relicWeight, rewardCards, roadRelics, rollRarity, rollSuited, shopOnlyCards, showRelics } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawWeighted):
@@ -145,10 +145,10 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     // The cheap one (content `Fence.cheapRelic`), while a common is left to sell.
     const cheap = eco.fence.cheapRelic !== undefined && j === always ? anyRelic.filter((r) => relicDef(game.content, r).rarity === "common") : [];
     const from = cheap.length > 0 ? cheap : relicChoices;
-    // The first of the ordinary ones is drawn from those that suit what the run holds, where the game says which do.
-    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic)) ? from.filter(suits) : [];
+    // The first of the ordinary ones is one that suits what the run holds, where the game says which do.
+    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic));
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
-    const relic = drawWeighted(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : from, (r) => r, (r) => relicWeight(game, run, r));
+    const relic = suited ? rollSuited(game, run, key, from, suits, RELIC_ROLLS + j) : drawWeighted(run.seed, key, RELIC_ROLLS + j, from, (r) => r, (r) => relicWeight(game, run, r));
     if (relic === undefined) break;
     relicChoices.splice(relicChoices.indexOf(relic), 1);
     relics.push({ relic, price: off(cheap.length > 0 ? eco.fence.cheapRelic! : relicPrice(game.content, relicDef(game.content, relic).rarity)), sold: false });

@@ -19,7 +19,7 @@ import type { ScriptRoom } from "./script-stage.tsx";
 import { Bubble, scriptSpots } from "./script-stage.tsx";
 import { HERO, thingFigure } from "./shape.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
-import { nameBox } from "./name-sign.tsx";
+import { filmedIn, nameBox } from "./name-sign.tsx";
 import { ruthIsThere, ruthStand } from "./ruth-there.ts";
 import { says } from "./skin/saying.ts";
 import { INTENT_REACH, INTENT_ROOM, cageOf, cagedOf, encounterOf, pageObs, signNow, standing } from "./table.tsx";
@@ -204,7 +204,7 @@ export function TalkAt(props: { readonly lines: readonly Said[]; readonly room: 
     return { ...spots.him, w, y: her === null ? spots.him.y : Math.max(room.y + 4, Math.min(spots.him.y, her.feet.y - her.height - tall)), h: tall };
   };
   // Nor on a boss's name over the door (2026-12-28): short of it, and where there is no room for them there, under it.
-  const kase = encounterOf(pageObs(m))?.case.id as string | undefined, hung = kase === undefined ? null : signNow(m, kase), at = hung === null ? null : nameBox(hung, { l, kase: kase! }), name: Rect | null = at === null ? null : { x: at.x - 6, y: at.y - 6, w: at.w + 12, h: at.h + 12 };
+  const kase = encounterOf(pageObs(m))?.case.id as string | undefined, hung = kase === undefined ? null : signNow(m, kase), at = hung === null ? null : nameBox(hung, { l, kase: kase!, filmed: filmedIn(m) }), name: Rect | null = at === null ? null : { x: at.x - 6, y: at.y - 6, w: at.w + 12, h: at.h + 12 };
   const first = columnOf(Math.max(least, Math.min(spots.him.w, ...short))), lies = (c: Rect): boolean => name !== null && under(c, name) > 0;
   const beside = lies(first) ? columnOf(Math.max(least, Math.min(first.w, name!.x - first.x))) : first;
   const column = lies(beside) ? { ...beside, y: name!.y + name!.h } : beside;
