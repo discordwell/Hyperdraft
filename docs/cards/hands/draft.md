@@ -8,12 +8,13 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D14 WRONG: Smuggler's Copter drew a card for me without asking, though its text says "you may"
+### D14 WRONG: Smuggler's Copter drew a card for me without asking, though its text says "you may"  (also P28)
 where: match 2 of the draft (Cleo), turn 4, pictures 107-1 and 107
 did: pulled the crewed Copter to the middle and pressed the attack button
 expected: a question whether I want to draw, because the card says "you may draw a card. If you do, discard a card."
 saw: the card was drawn already (my library went from 28 to 27) and the page said "Discard a card."; there was no way to say no, and "Undo" was grey
 **looked up:** meant so: "you may draw, then discard" is never worse than not, so it is done without a question as long as there are cards enough to draw
+**looked up:** P28: meant so: drawing is never worse than not drawing while the deck lasts, so it is done without a question; met twice, so the wiki answers it now (bb1e3ff769)
 
 ### W5 WRONG: "Pass to Cleo" did not pass the cards on; the page says the server does not answer
 where: match 1, draft, second pack, second two cards, picture 034
@@ -24,33 +25,6 @@ later (picture 036): a second press on the button passed them on, and the count 
 later (picture 040): after the page was loaded anew both cards have their pictures
 **looked up:** the lead: the players' server was started anew at 23:04:07, that second; a deploy does the same on the site. The refusal and its words are right. What stands: a picture that could not be fetched once stays a grey tile until the page is loaded anew. Ask for it again after a moment (shared: every game's pictures), with a test. P5 is probably the same (look at the time).
 **looked up:** the server was started anew that second (23:04:07); its words were right, and pressing again worked. The grey tiles in its picture: P5.
-
-### W11 WRONG: The extra card for winning costs me a card again at the end of my first turn
-where: second match of the first draft, against Cleo, turn 1, pictures 119, 122 and 123
-did: kept a hand of seven and the won Walking Ballista, drew, played my land and pressed "End turn"
-expected: to be a card ahead, because the page said "You start the next one with an extra card" and the deck page showed "+1"
-saw: "Discard down to seven"; with the card drawn for going second I had nine, a land leaves eight, and I had nothing to cast with one land; nothing before "End turn" had said that a card would go
-
-### P25 WRONG: the extra card I won cost me a card again at the end of my first turn
-where: match 1 (Bruno), turn 1, picture 167
-did: played a land, the only thing one land allowed, and pressed "End turn"
-expected: to keep what "+1" gave me
-saw: "Discard down to seven": eight cards at the start, one drawn, one land played, one to throw away; nothing before said so
-**looked up:** not mended, written into draft.balance.md: an eighth card makes you discard on turn 1 if you draw; the card says so beforehand now (P22)
-
-### P27 WRONG: the "Crew" button lies over Bruno's creature and its numbers
-where: match 1 (Bruno), turn 4, picture 180
-did: tapped Smuggler's Copter
-expected: the button in the free middle or below, where the Ooze's button had been
-saw: "Crew" in a red ring over Cemetery Reaper, its 2/2 hidden; the red ring looked at first as if it meant the Reaper
-
-(to 17: this time the box with the question lies at the bottom left over my hand, not over the creatures I choose from, picture 181)
-
-### P28 WRONG: the Copter drew for me without asking, though its card says "you may draw a card"
-where: match 1 (Bruno), turn 4, picture 183
-did: attacked with Smuggler's Copter
-expected: a question whether I want to draw and then discard
-saw: the card was already drawn, "Discard a card." and "Undo" grey
 
 
 ## CANNOT TELL
@@ -108,6 +82,12 @@ saw: a red arrow from the card to her and a crack over her picture; the only big
 
 (to 15: a second tap on the target sent it off, picture 121)
 **looked up:** h-yugioh mends it for all: the big button says and does what the second touch does
+
+### P29 CANNOT TELL: why the same crew choice needs one press on one turn and two on another
+where: match 1 (Bruno), turn 6, picture 193, against turn 4, picture 182
+did: pressed "Crew", then the Overseer, on both turns
+expected: the Copter to be manned at the one press, as on turn 4
+saw: this time a red tick and "This one" to press as well
 
 
 ## UNFINISHED
@@ -284,7 +264,16 @@ where: second draft, before pack 1, picture 200
 did: pressed "Hard" on the first page
 expected: the word "Hard" somewhere, as "Regular" stood at the top right during the matches
 saw: the same page as on Regular, with "Draft", "1/3" and "0" at the top and no word about the strength
+
+   added to 27: the strength stands at the top right only once the first match is open: "Graveyard v Ada, Hard" (picture 230).
 **looked up:** mended in d68d325a10: "Regular" or "Hard" stands at the top right, as in a match
+
+### ~~D28 UNFINISHED: between the deck page and the match the whole page is empty~~
+where: second draft, on the way to the match against Ada, picture 229
+did: pressed "Play Ada"
+expected: the table, or something that says it is coming, as on the first draft where the table followed at once
+saw: a blank cream-coloured page without a word or a sign of waiting; on the next look the table was there. The machine was slow at that time
+**looked up:** mended in 7ac1b4db9f, for every page of the site: the server had been put up anew since that page was opened (00:57, new at 01:16), so the match was loaded as a whole new page, and that was empty and cream until its scripts came. Now the dark ground of a table and a wheel stand there from the first moment
 
 ### ~~W1 WRONG: On the wiki's Hints page the cards lie on one another, so the cost, name and text of all but the last are cut off~~
 where: before match 1, wiki, Hints, picture 007
@@ -340,6 +329,18 @@ to 4, later (after match 1 against Ada, picture 117): the first round now reads 
 
 to 6, later (deck page after match 1, picture 119): button and head no longer lie on the two cards; now both are cut off below their picture and their text is not there at all
 **looked up:** mended in 19428d88d4: each of them has its own numbers, where it is seen
+
+### ~~W11 WRONG: The extra card for winning costs me a card again at the end of my first turn~~  (also P25)
+where: second match of the first draft, against Cleo, turn 1, pictures 119, 122 and 123
+did: kept a hand of seven and the won Walking Ballista, drew, played my land and pressed "End turn"
+expected: to be a card ahead, because the page said "You start the next one with an extra card" and the deck page showed "+1"
+saw: "Discard down to seven"; with the card drawn for going second I had nine, a land leaves eight, and I had nothing to cast with one land; nothing before "End turn" had said that a card would go
+
+to 8, later (match against Cleo, turn 4, picture 134): the small card at the bottom left now shows "1" and a white sun, the cost I would pay
+
+to 9, later (match against Cleo, turn 6, picture 144): the tick now stands beside the counters, which read "2 4" (now and then)
+**looked up:** mended in bb1e3ff769: the rule stays (a hand holds seven at the end of your turn), but "End turn" now carries a red card with how many you discard, before you press; the card won for a match is told so too (P22). What the eighth card does to the first turn stands in draft.balance.md
+**looked up:** P25: the same: "End turn" shows it before you press (bb1e3ff769)
 
 ### ~~P1 WRONG: the white Wiki button lies over the top edges of two of the small landscape pictures~~
 where: before match 1, first page, picture 002
@@ -530,6 +531,15 @@ saw: "Bruno" and a white box "1" touching the o
 (to 11: in this game "Luminarch Aspirant" stands whole at the top of its picture, picture 169; "Bonesplitt" is still cut at the edge)
 **looked up:** mended in d68d325a10
 
+### ~~P27 WRONG: the "Crew" button lies over Bruno's creature and its numbers~~
+where: match 1 (Bruno), turn 4, picture 180
+did: tapped Smuggler's Copter
+expected: the button in the free middle or below, where the Ooze's button had been
+saw: "Crew" in a red ring over Cemetery Reaper, its 2/2 hidden; the red ring looked at first as if it meant the Reaper
+
+(to 17: this time the box with the question lies at the bottom left over my hand, not over the creatures I choose from, picture 181)
+**looked up:** mended in bb1e3ff769: "Crew" goes under its own card where over it stands a creature of theirs
+
 
 ## After each fight
 
@@ -581,6 +591,18 @@ saw: "Bruno" and a white box "1" touching the o
 - turns with nothing to decide: turn 1 (land and Figure of Destiny)
 - my best turn: turn 8. Travel Preparations from the hand and once more from the graveyard on Selfless Spirit and Hangarback Walker: 2/1 and 1/1 became 4/3 and 3/3, and 7 damage went through (17 to 10). It took two creatures already lying there, one green and three other mana, and her Ghast being tapped
 - her best turn: turn 9. She attacked with Shambling Ghast and Gorging Vulture, exchanged the unblocked Ghast for Ingenious Infiltrator, hit me for 4, drew a card, played a land and cast the Ghast again. On my turn the Ghast blocked, died, and killed my Angel of Invention, which was 2/1 because I had taken two Servos in place of its counters
+
+## Match 2: Hard, against Cleo (second of the three people of the same draft)
+- my deck: the same white and green one, with Walking Ballista won from Ada as an extra card in the first hand; hers: red and green, small quick creatures, Smuggler's Copter, Hellrider, Glorybringer
+- won on turn 7, 27 life to -3
+- what it asked of me: what to kill before it could man the Copter, whether to put everything on one creature while she had no mana left to answer
+- how I stood: 20 at the start with four lands, but had to throw away Deadbridge Goliath at the end of turn 1; lowest 12 life, after her attack in turn 5; 27 at the end
+- knew the end from turn 6: she had 1 life against my 22, and my 8/8 with trample and a 4/5 flyer stood against her board
+- card I did not want by then: Angel of Invention, in my hand from the first hand to the last turn; it wants two white and I had one Plains. Banisher Priest the same from turn 6
+- turns with nothing to decide: turn 1 (one land, nothing to cast), apart from which card to throw away
+- my best turn: turn 6. No land in hand: Kor Skyfisher took back the Plains that had paid for it, I laid it again and paid with it for Travel Preparations from the graveyard. Conclave Mentor went from 6/6 to 8/8, Skyfisher from 2/3 to 4/5, and the attack took her from 9 to 1 and me from 14 to 22. It took the Mentor (one more counter each time), Armadillo Cloak on it, and Travel Preparations already used once
+- my second best: turn 4. Travel Preparations and Epic Confrontation on the Mentor killed Hellrider and hit for 5, because she had tapped everything
+- her best turn: turn 4. Hellrider came and attacked at once: 19 to 15
 
 ### P
 

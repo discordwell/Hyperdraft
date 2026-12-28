@@ -5,51 +5,37 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - D = cats-desk: knows card games, at a desk, Regular and then Hard
 - W = cats-wiki: reads the wiki first and plays to win, Hard and then Regular
 - P = cats-phone: on a phone held sideways, Regular and then Hard
+- E = cats2-desk: knows card games, at a desk, Regular and then Hard
+- X = cats2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = cats2-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
-
-### P3 WRONG: the line that says what the other side does is cut off
-where: match 1, round 1 and round 2, pictures 022-2 and 022-3
-did: let go of The Prima Donna on my couch and watched the answer
-expected: to read the name of the cat and the place at the top
-saw: "Snack Rush answers with Maximum Ca…" and "Snack Rush leads The Landlord for the …"; the place, the very end of the sentence, is what is missing
-**looked up:** h-kindling mends it for all games
 
 
 ## CANNOT TELL
 
-### W3 CANNOT TELL: what the button "+ Hold" under a card in the wiki does
-where: before match 1, wiki, Cards, picture 013
-did: rolled the page down; the pointer lay over Sergeant Snuggles
-expected: words that say what is held and what for
-saw: a red button "+ Hold" under the card, no further word
-**looked up:** h-scp mends it for all games
+### Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts
+where: before match 1, first page, picture 005
+did: pressed Greg's Diary in the row of baskets, Naptime Tyrants in the window
+expected: a line I understand without having played; the line above it says only that both play a cat and the bigger number wins
+saw: "Lose a round with a cat that is good at losing. You lead the next one, 2 better."
 
-### W9 CANNOT TELL: what the pink paw at the top right of the first page is  (also D11)
-where: after match 1, first page, pictures 051 to 054
-did: let the pointer rest on it, then pressed it
-expected: words, or a page that opens; it was not there before I had won
-saw: nothing happened and no word came. A small paw also stands on the basket of Couch Empire, so perhaps both say that I won with it
-cleared up: after match 2 (picture 094) two paws stood there, a big one and a small one, one for each match I had won; see point 14
-**looked up:** h-clankers mends it for all games
-**looked up:** D11: the same
+### Q2 CANNOT TELL: the board opens with signs only, and no word says what they mean or what I have to do
+where: match 1, round 1, picture 006
+did: pressed Regular
+expected: at the first turn some word on what a turn is, since the first page says only "Each round you both play a cat"
+saw: "Your turn"; a cat with 7 and an arrow and "+5", two dashed rings, a couch with a gold 0, a bowl with a blue 0 and four small rings, a frame with a torn rosette, an arrow and "+2"
 
-### W10 CANNOT TELL: the wiki words two cats otherwise than it did before match 1
-where: after match 1, wiki, Naptime Tyrants, picture 056, against pictures 011 and 013
-did: opened the deck's page
-expected: the words I had read before
-saw: Sir Reginald Loafington II first "once 4 cats lie there, each is worth 3.", now "once 4 cats lie there, each is worth 1 more."; Mister Whiskers first "When he wins, you pick the place.", now "When he wins, you pick where both cats go." I cannot tell whether the cats themselves changed
-**looked up:** meant so: only the words changed while you played (D2, D3), the cats did not
+### Q3 CANNOT TELL: the signs under the cats in my hand are pale and lie on the patterned blanket, so I cannot read them
+where: match 1, round 1, picture 006
+did: looked at my hand
+expected: to read what each cat does
+saw: half-faded small pictures under the numbers (rosette, paw, "+4", a house) which run into the blanket's pattern
+
+added under 3: resting a finger on a cat opens a card with words (picture 007). Nothing on the board said that this can be done.
 
 
 ## UNFINISHED
-
-### W4 UNFINISHED: the wiki page of a deck says the same two passages twice, one under the other
-where: before match 1, wiki, Decks, Couch Empire, picture 022
-did: pressed the deck
-expected: the "Small questions" to tell more than the words above them
-saw: "Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds. ..." and "Each cat on their couch makes their others 2 better, so fight for it from the first round. ..." stand twice, word for word
-**looked up:** h-scp mends it for all games
 
 
 ## Mended, or meant so
@@ -219,6 +205,20 @@ expected: a picture or card left of the words, as with the other hints
 saw: nothing there, a wide empty field
 **looked up:** mended in 90704e499a: the hint names Hairball and shows him
 
+### ~~W3 CANNOT TELL: what the button "+ Hold" under a card in the wiki does~~
+where: before match 1, wiki, Cards, picture 013
+did: rolled the page down; the pointer lay over Sergeant Snuggles
+expected: words that say what is held and what for
+saw: a red button "+ Hold" under the card, no further word
+**looked up:** mended for all games in 0b54aec756 (h-scp); looked at in Cats: the button is gone
+
+### ~~W4 UNFINISHED: the wiki page of a deck says the same two passages twice, one under the other~~
+where: before match 1, wiki, Decks, Couch Empire, picture 022
+did: pressed the deck
+expected: the "Small questions" to tell more than the words above them
+saw: "Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds. ..." and "Each cat on their couch makes their others 2 better, so fight for it from the first round. ..." stand twice, word for word
+**looked up:** mended for all games in 0b54aec756 (h-scp); looked at in Cats: nothing stands there twice
+
 ### ~~W5 WRONG: the wiki says the winning cat's power comes before the cats lie down, but Duchess Velvet asked after both had lain down~~
 where: match 1, turn 5, picture 036
 did: answered Jealous Delilah with Duchess Velvet for the bowl and won
@@ -240,6 +240,22 @@ expected: that Empress Pomf brought 6 points in round 10 and that The Brigadier 
 saw: only "Empress Pomf (12) beats Eclipse (8)", "Eclipse lies down: your sunbeam", "Empress Pomf lies down: your sunbeam"; no word of the 6 points, and none in round 8 of the power that was stopped
 **looked up:** mended in fa3b1df690: points a cat brings, whose power was stopped, and what each cat brought when several were counted
 **looked up:** D9: the same
+
+### ~~W9 CANNOT TELL: what the pink paw at the top right of the first page is~~  (also D11)
+where: after match 1, first page, pictures 051 to 054
+did: let the pointer rest on it, then pressed it
+expected: words, or a page that opens; it was not there before I had won
+saw: nothing happened and no word came. A small paw also stands on the basket of Couch Empire, so perhaps both say that I won with it
+cleared up: after match 2 (picture 094) two paws stood there, a big one and a small one, one for each match I had won; see point 14
+**looked up:** mended for all games in faca312e9b (h-clankers); looked at in Cats: pointing at the paw says "Lost on Hard."
+**looked up:** D11: the same
+
+### ~~W10 CANNOT TELL: the wiki words two cats otherwise than it did before match 1~~
+where: after match 1, wiki, Naptime Tyrants, picture 056, against pictures 011 and 013
+did: opened the deck's page
+expected: the words I had read before
+saw: Sir Reginald Loafington II first "once 4 cats lie there, each is worth 3.", now "once 4 cats lie there, each is worth 1 more."; Mister Whiskers first "When he wins, you pick the place.", now "When he wins, you pick where both cats go." I cannot tell whether the cats themselves changed
+**looked up:** meant so: only the words changed while you played (D2, D3), the cats did not
 
 ### ~~W11 WRONG: a visit to the wiki throws away the decks I had chosen~~
 where: before match 2, first page, pictures 054, 059 and 060
@@ -275,6 +291,13 @@ did: held the finger on my couch
 expected: the same word as at the top of the page, "Round 1 of 10"
 saw: "Each cat on your couch makes your cats 2 better in a trick." I guess trick and round are the same.
 **looked up:** mended in 90704e499a: a round is a round everywhere, "trick" is gone from cards, table, wiki and guides
+
+### ~~P3 WRONG: the line that says what the other side does is cut off~~
+where: match 1, round 1 and round 2, pictures 022-2 and 022-3
+did: let go of The Prima Donna on my couch and watched the answer
+expected: to read the name of the cat and the place at the top
+saw: "Snack Rush answers with Maximum Ca…" and "Snack Rush leads The Landlord for the …"; the place, the very end of the sentence, is what is missing
+**looked up:** mended for all games in 6f489e35b8 (h-kindling)
 
 ### ~~P4 CANNOT TELL: the number 9 with a "+2" beside it does not say whether the 2 is already in the 9~~
 where: match 1, rounds 1 and 2, pictures 004, 010, 022
@@ -472,4 +495,16 @@ saw: The Landlord 8 and Eclipse 9, although my couch still says "+4"
 - My best round: round 7. The Cat Burglar for the bowl showed 6/6, won, brought 3 points at the bowl, and took a cat out of their sunbeam (Sir Reginald Loafington II, I think, the one with "+1 a cat"): from 4 to 13 up to 9 to 7. It needed him lying among their five cats there, and my couch at +4.
 - Round 9 beside it: Midnight Pancake won and let me take Eclipse back out of my sunbeam, 7 to 11.
 - Their best round: round 8. Princess Mayhem the Fourth led for the sunbeam with a 6, the smaller number won, and she traded both sunbeams: from 9 to 7 for me to 7 to 15. It needed my couch, which made every cat of mine 5 better and so too big, and my three cats in the sunbeam against their four with Eclipse among them, whom I had given them in round 2.
+
+### E
+
+
+
+### X
+
+
+
+### Q
+
+
 
