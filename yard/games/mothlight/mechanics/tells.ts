@@ -19,11 +19,10 @@ export type Waits = { readonly line: string; readonly sums: readonly Sum[]; read
 export function standing(w: WickView | null): readonly Waits[] {
   if (w === null) return [];
   const sign = (of: Sum[0], n: number): Sum => (n > 1 ? [of, `\u00d7${n}`] : [of]);
-  const { twice, third, wave, lured, misses, missing, raft, called, cork, wall, takes, due } = w, missed = Object.entries(missing);
+  const { twice, third, wave, lured, misses, missing, raft, called, cork, wall, takes } = w, missed = Object.entries(missing);
   const all: readonly (Waits | false)[] = [
     twice > 0 && { line: twice === 1 ? "Your next card happens twice" : `Your next ${twice} cards happen twice`, sums: [["hand", `${twice}`], ["twice", "\u00d72"]] },
     third > 0 && { line: `${third === 1 ? "The next card" : third === 2 ? "The second card from now" : "The third card from now"} happens twice`, sums: [["hand", ["1st", "2nd", "3rd"][third - 1]!], ["twice", "\u00d72"]] },
-    due > 0 && { line: `${due === 1 ? "One more card comes" : `${due} more cards come`} as your hand has room`, sums: [["draw", `+${due}`]] },
     wave > 0 && { line: `Foes take ${wave === 1 ? "" : wave === 2 ? "twice " : `${wave} times `}what your Block stops`, sums: [["guard"], sign("foe", wave)] },
     lured !== null && { line: "Foes hit whoever has the most Flame, you or one of them", sums: [["hit"], ["flame"]], whom: `that is ${lured.map((x) => (x === "you" ? x : called[x]!)).join(", then ")}` },
     misses > 0 && { line: misses === 1 ? "The next hit on you misses" : `The next ${misses} hits on you miss`, sums: [["hit"], ["dark", `\u00d7${misses}`]], ...(missed.length === 0 ? {} : { whom: missed.map(([uid, n]) => `${called[Number(uid)]!} misses ${times(n)}`).join(" and ") }) },
@@ -72,8 +71,12 @@ function winsSaid({ wins }: WickView): readonly string[] {
   return [`Win with ${lights} left once your card is done: ${one}. Win with ${not}: ${none}.`];
 }
 
+/** The cards of a spent light the hand had no room for: on the page the plate over the full hand says it (client/lantern.tsx). */
+export const dueSaid = (due: number): string => `${due === 1 ? "One more card comes" : `${due} more cards come`} as you play.`;
+
 /** The fight in lines, for whoever reads it as text. */
 export const fightLines = (w: WickView): string[] => [
+  ...(w.due > 0 ? [`Now: ${dueSaid(w.due)}`] : []),
   ...standing(w).map(({ line, whom }) => `Now: ${line}.${whom === undefined ? "" : ` As it stands, ${whom}.`}`),
   ...(w.top.length === 0 ? [] : [drawsNext(w.top, w.takes)]),
   ...winsSaid(w),

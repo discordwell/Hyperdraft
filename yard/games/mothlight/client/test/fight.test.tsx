@@ -273,17 +273,19 @@ it.each(["normal", "fast"] as const)("lets each of three that come in together b
 
 // KEEP 81 (2026-12-28): on trial.
 it("the press under Pip's lantern says how much energy and how many cards its lights are, and so much comes; only the trial has it", () => {
+  const full = (html: string): string => text(/data-region="hand-full".*?<\/div>/.exec(html)?.[0].replace(/^[^>]*>/, "") ?? "").trim(), cap = game.content.economy.handCap;
   const button = (html: string): string => text(/<button[^>]*data-control="spend-lights".*?<\/button>/.exec(html)?.[0] ?? "");
   const cards = (html: string): number => new Set([...html.matchAll(/data-card-uid="(\d+)"/g)].map(([, uid]) => uid)).size;
   for (const on of FORMS) {
-    for (const lit of [1, 3, 5]) {
+    for (const lit of [1, 3, 5, 7]) {
       const s = fight(["beam", "fold", "fold", "fold", ...Array<string>(12).fill("wake")], { room: "1_quay", lit }), { energy, cards: more } = spendGives(lit);
       expect(button(onPage(s).html(on))).toBe("");
       const p = onPage({ ...s, run: { ...s.run, tuning: LIGHT_TRIAL } }), was = p.html(on);
       expect(button(was).match(/\+\d+/g)).toEqual([`+${energy}`, `+${more}`]);
       p.press("mech:wick:spend");
-      const is = p.html(on);
-      expect([energyOn(is) - energyOn(was), cards(is) - cards(was), button(is), /data-on="win"/.test(is)]).toEqual([energy, more, "", false]);
+      const is = p.html(on), waits = Math.max(0, cards(was) + more - cap);
+      expect([energyOn(is) - energyOn(was), cards(is) - cards(was), button(is), /data-on="win"/.test(is)]).toEqual([energy, more - waits, "", false]);
+      expect(full(is)).toBe(waits > 0 ? `${cap}/${cap} +${waits}` : cards(is) === cap ? `${cap}/${cap}` : "");
     }
   }
 });
