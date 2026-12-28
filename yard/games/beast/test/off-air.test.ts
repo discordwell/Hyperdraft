@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import type { CardUid, EncSim } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
+import { nameShare } from "../mechanics/cage/off-air.ts";
 import { act, read } from "./helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, moveOf, playIn, viewOf } from "./helpers/foe-fight.ts";
@@ -11,7 +12,10 @@ import { asShown, foeFight, lineOf, moveOf, playIn, viewOf } from "./helpers/foe
 /** What one Surprise! gives a thing alone in the room. */
 const ONE = lineOf(playIn(foeFight(["director"], ["surprise"]), 0, 0), 0).fright;
 /** Whoever stands first has so much nerve that so many of them on him put his name out. */
-const nameOf = (cards: number) => ({ enc }: EncSim): void => void Object.assign(enc.enemies[0]!, { hp: 3 * cards * ONE, maxHp: 3 * cards * ONE });
+const nameOf = (cards: number) => ({ enc, game }: EncSim): void => {
+  const nerve = Math.floor((cards * ONE * 10000) / nameShare(game, enc.enemies[0]!.enemy));
+  Object.assign(enc.enemies[0]!, { hp: nerve, maxHp: nerve });
+};
 const S = "surprise", PILE = Array.from({ length: 10 }, () => S) as readonly (typeof S)[];
 const boss = (row: readonly ThingPut[], hand: number, needs: number, opts: FoeFightOpts = {}): FoeFight => foeFight(row, PILE.slice(0, hand), { before: nameOf(needs), pile: PILE, ...opts });
 /** The first card of the hand he holds now, played on whoever stands first. */
