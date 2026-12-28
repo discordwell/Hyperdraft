@@ -1,5 +1,5 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type RefObject } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
@@ -7,6 +7,7 @@ import { between } from './gives';
 import { Chosen, Tray, inTray } from './lay';
 import { Bead, Counters } from './signs';
 import { Scan } from './Mon';
+import { still } from './strikes';
 import type { Card, PokemonBoard, Question } from './types';
 
 const GROUPS: [string, (c: Card) => boolean][] = [
@@ -15,8 +16,8 @@ const GROUPS: [string, (c: Card) => boolean][] = [
   ['Energy', (c) => c.kind === 'Energy'],
 ];
 
-/** The Energy cards of the tray that have gone to a Pokémon already: whichever was carried there, else the next. */
-function useGone(cards: readonly string[], n: number): readonly string[] {
+/** The Energy cards of the tray that have gone to a Pokémon already: whichever was carried or pressed there (`held`), else the next. */
+function useGone(cards: readonly string[], n: number): [readonly string[], MutableRefObject<string | null>] {
   const { hold } = usePlay<PokemonBoard>(), gone = useRef<string[]>([]), held = useRef<string | null>(null);
   if (hold?.source && cards.includes(hold.source)) held.current = hold.source;
   gone.current = gone.current.filter((id) => cards.includes(id)).slice(0, n);
@@ -24,7 +25,7 @@ function useGone(cards: readonly string[], n: number): readonly string[] {
     gone.current.push(held.current && !gone.current.includes(held.current) ? held.current : cards.find((id) => !gone.current.includes(id))!);
     held.current = null;
   }
-  return gone.current;
+  return [gone.current, held];
 }
 
 /** The tray: every question that takes cards, or lays them on your Pokémon, asks here, and the cards lie in it. */
@@ -35,7 +36,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
   if (!sent && !laying?.going) kept.current = { ...is, marked: now, laid: all };
   const { ask, stop, marked, laid } = kept.current; // your choice stands until it is answered
   const of = ask.lay?.of, gives = ask.lay?.cards, has = (id: string) => laid.has(id) || ask.picked.includes(id);
-  const gone = useGone(gives ?? NONE, gives ? [...laid.values()].reduce((sum, n) => sum + n, 0) : 0);
+  const [gone, held] = useGone(gives ?? NONE, gives ? [...laid.values()].reduce((sum, n) => sum + n, 0) : 0);
   useEffect(() => { // how many of cards all alike: all that can be, and a press takes one off
     if (ask.lay?.counted) of![ask.options[0]].forEach((id) => !all.has(id) && lay(id));
   }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -43,17 +44,21 @@ function Spread(is: { ask: Question; stop?: Move }) {
   const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.lay?.cards ?? ask.options.flatMap((o) => ask.lay?.of?.[o] ?? [o]), ...ask.looked_at])], [ask]);
-  /** Of cards alike in the pile, as many lie side by side as can be taken, and the last of them stands for the rest. */
-  const heap = (id: string) => (ask.looked_at.length ? 1 : (card(id)!.copies_here ?? 1) - Object.values(of ?? {}).reduce((n, alike) => (!alike.includes(id) ? n : alike[alike.length - 1] === id ? alike.length - 1 : Infinity), 0));
+  /** Of cards alike in the pile, as many lie in a fan as can be taken. What is left of them in the pile is counted once, on the last that is not taken. */
+  const alike = (id: string) => Object.values(of ?? {}).find((all) => all.includes(id)) ?? [id];
+  const heap = (id: string) => {
+    const left = alike(id).filter((one) => !has(one));
+    return ask.looked_at.length || left[left.length - 1] !== id ? 1 : (card(id)!.copies_here ?? 1) - alike(id).length + left.length;
+  };
   useEffect(() => setAside(false), [ask.source, ask.where]);
   useLayoutEffect(() => { // out of the pile they lie in, and back into it (Lands.tsx, closes)
     const pile = el(ask.where === 'hand' ? 'pk:hand:you' : `zone:you.${gives ? 'deck' : ask.where}`)?.getBoundingClientRect(), r = own.current?.getBoundingClientRect();
     if (pile?.width && r?.width) own.current!.style.setProperty('--pile', `translate(${pile.left + pile.width / 2 - r.left - r.width / 2}px, ${pile.top + pile.height / 2 - r.top - r.height / 2}px) scale(${pile.width / r.width})`);
   }, [ask.where, gives, el]);
-  const cards = useRef<HTMLDivElement>(null), [more, setMore] = useState(false);
+  const cards = useRef<HTMLDivElement>(null), [more, setMore] = useState(0); // which way: 1 on, -1 back
   const beyond = () => { // by where each lies, not by `scrollWidth`: they are still on their way from the hand, far outside
-    const c = cards.current;
-    setMore(!!c && [...c.children].some((e) => (e as HTMLElement).offsetLeft + (e as HTMLElement).offsetWidth > c.scrollLeft + c.clientWidth + 8));
+    const c = cards.current, on = !!c && [...c.children].some((e) => (e as HTMLElement).offsetLeft + (e as HTMLElement).offsetWidth > c.scrollLeft + c.clientWidth + 8);
+    setMore(on ? 1 : c && c.scrollLeft > 8 ? -1 : 0);
   };
   useLayoutEffect(beyond, [ids, aside]);
   const groups = GROUPS.map(([name, fits]) => [name, ids.filter((id) => card(id) && fits(card(id)!))] as const).filter(([, g]) => g.length);
@@ -62,7 +67,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
   const open = (id: string) => has(id) || (gives ? gone.length < ask.lay!.many && gives.includes(id) && !gone.includes(id) : ask.options.includes(id) || laying?.as?.has(id));
   const n = ids.length, rows = n > ONE_ROW ? 2 : 1;
   return (
-    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked || laid.size ? '' : undefined} data-lays={of || gives ? '' : undefined} data-stops={(of || gives) && ask.may_stop !== null ? '' : undefined} data-gives={gives ? '' : undefined} data-more={more && !aside ? '' : undefined} data-n={n < 5 ? 'few' : n < 9 ? 'some' : 'many'} data-rows={rows} style={{ '--cols': Math.ceil(n / rows) } as CSSProperties} data-beside=".pk-front">
+    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked || laid.size ? '' : undefined} data-lays={of || gives ? '' : undefined} data-stops={(of || gives) && ask.may_stop !== null ? '' : undefined} data-gives={gives ? '' : undefined} data-more={more > 0 && !aside ? '' : undefined} data-n={n < 5 ? 'few' : n < 9 ? 'some' : 'many'} data-rows={rows} style={{ '--cols': Math.ceil(n / rows) } as CSSProperties} data-beside=".pk-front">
       <div className="pk-spread-head">
         {by && <span className="pk-spread-by" data-look={by}><Scan card={board.cards[by]} width={150} /></span>}
         <span><small>{from}</small><strong>{askedFor(ask)}</strong></span>
@@ -73,9 +78,9 @@ function Spread(is: { ask: Question; stop?: Move }) {
         {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked)}</button>}
       </div>
       {!aside && (
-        <div ref={cards} className="pk-spread-cards" onScroll={beyond}>
+        <div ref={cards} className="pk-spread-cards" onScroll={beyond} onPointerDown={(e) => { held.current = (e.target as Element).closest<HTMLElement>('[data-thing]')?.dataset.thing ?? null; }}>
           {groups.flatMap(([, g], k) => g.map((id, i) => (
-            <Thing key={id} id={id} className="pk-spread-card" data-small="" data-other={k && !i ? '' : undefined} data-chosen={chosen(id) || has(id) ? '' : undefined} data-no={open(id) || gone.includes(id) ? undefined : ''} data-gone={gone.includes(id) ? '' : undefined}>
+            <Thing key={id} id={id} className="pk-spread-card" data-small="" data-other={k && !i ? '' : undefined} data-fan={alike(id).length > 1 ? (alike(id)[0] === id ? 'first' : 'next') : undefined} data-chosen={chosen(id) || has(id) ? '' : undefined} data-no={open(id) || gone.includes(id) ? undefined : ''} data-gone={gone.includes(id) ? '' : undefined}>
               <Scan card={card(id)!} width={200} />
               {heap(id) > 1 && <b className="pk-heap">×{heap(id)}</b>}
               {has(id) && <Chosen />}
@@ -84,7 +89,8 @@ function Spread(is: { ask: Question; stop?: Move }) {
           {!ids.length && <p>Nothing here fits.</p>}
         </div>
       )}
-      {more && !aside && <i className="pk-spread-more" aria-hidden />}
+      {more !== 0 && !aside && <button type="button" className="pk-spread-more" data-back={more < 0 ? '' : undefined} aria-label={more > 0 ? 'More cards' : 'Back'}
+        onClick={() => cards.current!.scrollBy({ left: more * cards.current!.clientWidth * 0.8, behavior: still() ? 'auto' : 'smooth' })} /> /* a press went through it and took the card below (2026-12-28) */}
     </div>
   );
 }

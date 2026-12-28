@@ -529,7 +529,7 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
-    _deck("Couch Empire", "Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds.", "karen",
+    _deck("Couch Empire", "Get cats onto your couch first. Each one there adds 2 to the number of your other cats, so you win more rounds.", "karen",
           "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf twin inkblot duchess burglar bartholomew"),
     _deck("Naptime Tyrants", "Fill the sunbeam: 2 points for each cat, and there your cats come home even when they lose.", "reginald",
           "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha crumpet snuggles knives delilah"),
@@ -537,7 +537,7 @@ DECKS: dict[str, CatDeck] = {d.name: d for d in (
           "snuggles cinnamon dinners kevin mayhem pomf landlord earl whiskers brigadier carnage delilah toby eclipse"),
     _deck("Shadow Cats", "You see their hand, so you know which rounds you can win. Your cats steal, hide and come back.", "gary",
           "unobserved landlord twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo doctor"),
-    _deck("Greg's Diary", "Lose a round with a cat that is good at losing. You lead the next one, 2 better.", "greg",
+    _deck("Greg's Diary", "Lose a round with a cat that is good at losing. In the next one you play first, and your number is 2 higher.", "greg",
           "tufts phantom knives crumpet cinnamon brigadier inkblot loafington pillow kevin burglar tabitha mayhem garyjunior"),
     _deck("Naptime Denial", "Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points.", "zoomies",
           "eclipse hairball earl kevin inkblot landlord dinners phantom snuggles mayhem shadowloaf whispertoes stranger doctor"),

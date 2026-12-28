@@ -164,6 +164,16 @@ def test_a_card_that_left_the_table_is_a_new_one(to):
     assert forest.zone == ZoneType.GRAVEYARD, "what brought it back was laid on the land that it was"
 
 
+def test_a_land_made_a_creature_gets_what_all_your_creatures_get():
+    """A Forest made a 0/0 with a counter stayed 1/1 under Fecund Greenshell, which had been there first: what it became
+    was said after the +2/+2 and wiped it out (2026-12-28)."""
+    game, you, _ = lay({"board": ["Fecund Greenshell", *["Forest"] * 10]}, {})
+    _, forest, *_ = on_table(game, you)
+    assert earthbend(forest, game.state, 1) == []
+    game.submit_choice(game.state.pending_choice.id, you, [forest.id])
+    assert (get_power(forest, game.state), get_toughness(forest, game.state)) == (3, 3)
+
+
 def test_no_card_does_from_the_library_the_hand_or_the_graveyard_what_it_does_in_play(made):
     """Bonuses were given, and costs lowered, by cards that still lay in the library (2026-12-13)."""
     def seen(**elsewhere):

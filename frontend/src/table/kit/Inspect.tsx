@@ -24,7 +24,10 @@ const HOME_MS = 150;
 const WIDER = 1.3; // so much wider than the card its words may be
 const ALONE = 1.6; // and words without a card, than they are where there is room
 const BESIDE = 1.6; // and words that stand beside their card, than it
+const SMALLER = 0.84; // so small a card may be beside its words, rather than that they are cut off
 const LEAST_WIDE = 230, LEAST_HIGH = 90; // px: beside a finger, less than this is no room
+/** In a window as low as a phone on its side its words go beside its face too where that makes the face so much larger: one card was large and the next one two thirds of it, with room beside it (Magic, 2026-12-28). */
+const LOW = 500, LARGER = 1.2;
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
 const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
@@ -95,15 +98,20 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   }
   const over = Math.max(0, tall() - height - 1);
   words?.style.removeProperty('flex');
-  if (up && face && words && over > 0) {
-    const was = [it.style.width, it.style.getPropertyValue('--fit')], one = face.offsetHeight / face.offsetWidth, high = Math.min(own, height / one), both = Math.min(width, high + own * BESIDE);
-    if (both - high >= LEAST_WIDE) {
+  if (up && face && words) {
+    const was = [it.style.width, it.style.getPropertyValue('--fit')], one = face.offsetHeight / face.offsetWidth, high = Math.min(own, height / one, width - LEAST_WIDE), both = Math.min(width, high + own * BESIDE);
+    if (over > 0 ? high >= face.offsetWidth : window.innerHeight < LOW && high > face.offsetWidth * LARGER) {
       it.dataset.abreast = '';
-      it.style.width = `${both}px`;
-      it.style.setProperty('--fit', String(high / both));
-      const still_ = Math.max(0, words.scrollHeight - height - 1);
+      // Words that do not fit beside it so are set wider, and then its face a little smaller: held by a finger a card of many words lost its picture (Magic's Vivien Reid, 2026-12-28).
+      let still_ = 0;
+      for (const [w, h] of [[both, high], [Math.min(width, high + own * BESIDE * 1.5), high], [Math.min(width, high + own * BESIDE * 1.5), high * SMALLER]]) {
+        it.style.width = `${w}px`;
+        it.style.setProperty('--fit', String(h / w));
+        still_ = Math.max(0, words.scrollHeight - height - 1);
+        if (still_ < 1) break;
+      }
       words.scrollTop = rolled;
-      if (still_ < over) return { face: face.offsetWidth, over: still_ };
+      if (still_ < Math.max(1, over)) return { face: face.offsetWidth, over: still_ };
       delete it.dataset.abreast;
       it.style.width = was[0];
       it.style.setProperty('--fit', was[1]);
@@ -170,8 +178,8 @@ export function Inspect() {
     if (!about || !card || id === null) return null;
     const alone = !!touched && !mark && !!tellOf(touched).text;
     const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), lead = !mark && on ? tellOf(on).text : '', first = lead && ![card.name, ...(alone ? [] : [about.line, about.text, about.now])].some((one) => one && saidIn(lead, one)) ? lead : null, words = [mark?.name, first, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
-    const worn = mark || !at ? { lines: [], terms: [] } : wornBy(at, [card.name, about.line, ...words, ...[...of, ...termsIn(words.join('\n'), spoken)].flatMap((t) => [t, own[t] ?? spoken[t]])], own), has = [...of, ...worn.terms];
-    const text = (alone ? [first] : [first, said.includes('text') ? null : about.text, about.now, ...worn.lines]).filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken);
+    const worn = mark || !at ? { lines: [], terms: [] } : wornBy(at, [card.name, about.line, ...words, ...[...of, ...termsIn(words.join('\n'), spoken, card.name)].flatMap((t) => [t, own[t] ?? spoken[t]])], own), has = [...of, ...worn.terms];
+    const text = (alone ? [first] : [first, said.includes('text') ? null : about.text, about.now, ...worn.lines]).filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken, card.name);
     // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
     const means = (t: string) => (has.includes(t) ? own[t] : spoken[t]);
     const listed = (mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))))
@@ -222,6 +230,7 @@ export function Inspect() {
     }
     const room = roomFor(it, whole);
     if (!room) return null;
+    it.toggleAttribute('data-cut', cut.current); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
     if (way !== 'hand') {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
@@ -278,8 +287,9 @@ export function Inspect() {
   useEffect(() => {
     if (!pinned || !at) return;
     const lift = () => cut.current && setPressed((was) => ({ at, bare: was.at === at && was.bare, lifted: true }));
-    window.addEventListener('pointerup', lift);
-    return () => window.removeEventListener('pointerup', lift);
+    const ends = ['pointerup', 'pointercancel'] as const; // however it ends: without this no X would come
+    for (const end of ends) window.addEventListener(end, lift);
+    return () => { for (const end of ends) window.removeEventListener(end, lift); };
   }, [pinned, at]);
   // Held open, or with one more of its words explained, it is another size.
   useLayoutEffect(() => {
@@ -302,7 +312,7 @@ export function Inspect() {
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face" onClick={pinned ? (e) => { touch(signNear(e.currentTarget, e.clientX, e.clientY)); setAsked([]); } : undefined}><Face id={id} card={card} size="large" /></div>}
           {close && <div className="t-read-close">{close}</div>}
-          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={unsaid} draw={game.signs} onTerm={pinned ? ask : undefined} />} />}
+          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={unsaid} name={card.name} draw={game.signs} onTerm={pinned ? ask : undefined} />} />}
         </div>
       )}
     </>

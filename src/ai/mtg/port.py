@@ -1502,6 +1502,8 @@ class MTGPort:
         for e in game.state.event_log[before:]:
             if e.type == EventType.LOOK_AT_HAND:
                 _note(game, e.payload["player"], game.state.zones[f"hand_{e.payload['target']}"].objects)
+            elif e.type == EventType.LIBSEARCH_REVEAL:      # found in a library and shown before it goes to the hand
+                _note(game, _other(game, e.payload["player"]), [e.payload["object_id"]])
         follow()
         if cur["rush"] is None:
             _forget_moved(game)

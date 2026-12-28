@@ -10,7 +10,7 @@
 .dp-end-why p:not(.dp-end-told) { flex: 1; min-width: 7em; font-size: calc(38px * var(--k)); }
 .dp-end-told { flex-basis: 100%; font-size: calc(24px * var(--k)); }
 /* The boat that struck, as crews paint them on a tower. */
-.dp-end-mark { flex: none; height: calc(82px * var(--k)); max-width: calc(240px * var(--k)); background: var(--paint); mask: var(--of) center / contain no-repeat; -webkit-mask: var(--of) center / contain no-repeat; }
+.dp-end-mark { flex: none; height: calc(82px * var(--k)); max-width: calc(240px * var(--k)); background: var(--of) center / contain no-repeat, var(--paint); background-blend-mode: luminosity; filter: brightness(1.9) contrast(1.15); mask: var(--of) center / contain no-repeat; -webkit-mask: var(--of) center / contain no-repeat; }
 .dp-end-mark[data-theirs] { scale: -1 1; }
 .dp-end-card { --t-card-w: calc(100px * var(--k)); flex: none; width: calc(100px * var(--k)); }
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }

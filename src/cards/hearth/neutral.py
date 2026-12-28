@@ -16,7 +16,7 @@ minion(N, "temple_guardian", "Temple Guardian", 4, 2, 7, "Taunt. Ember: Gain 3 A
        across="Taunt. Ember: They gain 3 Armor.")
 
 minion(N, "stone_breaker", "Stone Breaker", 4, 4, 3, "When played: Melt a stone in the enemy's hearth.",
-       "kamigawa/bushido_drill", target="foe:stone", play=lambda g, me, m, t: g.melt(1 - me, t), worth=1.5,
+       "kamigawa/bushido_drill", target="foe:stone", play=lambda g, me, m, t: g.melt(1 - me, t, me), worth=1.5,
        across="When played: They melt a stone in your hearth.")
 
 

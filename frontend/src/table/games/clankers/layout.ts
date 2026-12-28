@@ -447,8 +447,17 @@ export interface Lying {
   r: number;
 }
 
-/** The yard: what came off lies on the yellow line; during a fight it is swept up to the wall. */
-export function yardOf(hall: Hall, n: number, fight: boolean): Lying[] {
+/** The middle of a row as near to the middle of the hall as it can lie without anybody of `there` in it. */
+function besideThem(mid: number, half: number, there: readonly { from: number; to: number }[]): number {
+  const covered = (x: number) => there.reduce((sum, { from, to }) => sum + Math.max(0, Math.min(x + half, to) - Math.max(x - half, from)), 0);
+  const spots = [mid, ...there.flatMap(({ from, to }) => [from - half, to + half])].filter((x) => Math.abs(x - mid) + half < 600);
+  return spots.sort((a, b) => Math.round(covered(a)) - Math.round(covered(b)) || Math.abs(a - mid) - Math.abs(b - mid))[0] ?? mid;
+}
+
+const WALL_ROW = 306;
+/** The yard: what came off lies on the yellow line; during a fight it is swept up to the wall, beside those of `robots` who stand there (on a phone held
+ * sideways it lay on their robot, and one price on the next one's sign: 2026-12-28). */
+export function yardOf(hall: Hall, n: number, fight: boolean, robots: readonly { x: number; w: number; top: number }[] = []): Lying[] {
   if (hall.phone) {
     const top = hall.wall + (fight ? -4 : 44), low = fight ? hall.wall + 14 : hall.bench - 34, w = fight ? 38 : n > 5 ? 52 : 64;
     return Array.from({ length: n }, (_, i) => (fight
@@ -456,8 +465,9 @@ export function yardOf(hall: Hall, n: number, fight: boolean): Lying[] {
       : { x: hall.mid + (n > 5 ? (i % 2 ? 17 : -17) : 0), y: n === 1 ? (top + low) / 2 : top + ((low - top) * i) / (n - 1), w, r: 7.6 }));
   }
   if (fight) {
-    const wide = Math.min(96, 460 / Math.max(1, n));
-    return Array.from({ length: n }, (_, i) => ({ x: hall.mid + (i - (n - 1) / 2) * wide, y: 306, w: 78, r: 10.5 }));
+    const grown = hall.s < 0.6 ? 1.3 : 1, wide = Math.min(96, 460 / Math.max(1, n)) * grown;
+    const mid = besideThem(hall.mid, (n * wide) / 2, robots.filter((r) => r.top < WALL_ROW).map((r) => ({ from: r.x - r.w / 2, to: r.x + r.w / 2 })));
+    return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * wide, y: WALL_ROW, w: 78 * grown, r: 10.5 * grown }));
   }
   const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), top = rows > 3 ? 366 : 440, low = 672;
   const w = rows > 3 ? 112 : 138;

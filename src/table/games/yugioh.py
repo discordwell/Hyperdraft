@@ -48,6 +48,11 @@ def _own_chain(d: Duel, me: int) -> bool:
     return d.over is None and d.ask is not None and d.ask.kind == "respond" and d.ask.seat == me and any(link[1] == me for link in d.chain)
 
 
+def _pays_first(d: Duel, me: int) -> bool:
+    """Whether ``me`` is asked which card it throws away for something that is done after that, whichever it is."""
+    return d.over is None and d.ask is not None and d.ask.seat == me and d.ask.kind == "choice" and d.ask.about[2] in ("virus_spreads", "armed_strikes", "pay_card")
+
+
 def _let_be(d: Duel, me: int, chain: bool = False) -> bool:
     """The other side lets everything happen, and with ``chain`` ``me`` adds nothing to its own. Whether the other side was not asked."""
     sure, shown = True, d.shown
@@ -169,7 +174,7 @@ def _printed(d: Duel, cid: str, me: int, side: Optional[int] = None) -> dict[str
     if me != (d.owner[cid] if side is None else side) and told_across(c.text) != c.text:
         out["told"] = told_across(c.text)
     if c.kind == Y.MONSTER:
-        out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": Y.tributes(c), "flips": c.sub == "flip"}
+        out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": 0 if c.sub == "fusion" else Y.tributes(c), "flips": c.sub == "flip"}
     return out
 
 
@@ -210,6 +215,14 @@ class Yugioh(TableGame):
             game.settled = d.copy()
             game.settled.shown = d.shown
             sure = _let_be(game.settled, me, chain=True) and sure
+        elif _pays_first(d, me):
+            game.settled, held = d.copy(), list(d.hand[me])
+            paid = Y.moves(game.settled)[0]
+            Y.take(game.settled, paid, me)
+            sure = _let_be(game.settled, me, chain=True) and sure
+            if paid[2][0] in game.settled.grave[me]:  # which one goes is still to be said: none is shown to
+                game.settled.grave[me].remove(paid[2][0])
+                game.settled.hand[me] = held + [c for c in game.settled.hand[me] if c not in held]
         return result, sure
 
     def forced(self, game: Any, decision: Decision, moves: list[Action]) -> Optional[Action]:

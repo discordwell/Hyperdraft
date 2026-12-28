@@ -34,7 +34,7 @@ MANUAL = (
     ("round", "A round", (
         "One of you leads: a cat, and the place it is played for. The other answers with a cat. The bigger number wins.",
         "The winner takes both cats home. They lie down at that place in the winner's house, and work for that house from now on.",
-        "Then the other one leads. After {ROUNDS} rounds the house with more points wins.",
+        "Then the other one leads, whoever won. After {ROUNDS} rounds the house with more points wins.",
     ), (
         ("What if both numbers are the same?", "The cat that led wins."),
         ("Can I refuse to answer?", "No. But you may answer with a cat that loses."),
@@ -229,7 +229,7 @@ MANUAL = (
 _ROUND, _PLACES, _BOWL, _BREEDS, _POWERS, _HAND, _HEADS, _SIGNS = (_RULES + section[4] for section in MANUAL)
 # term, sentence, the test that plays it
 GLOSSARY = (
-    ("Lead", "Play the first cat of a round, and say for which place. You take turns at it.", _ROUND),
+    ("Lead", "Play the first cat of a round, and say for which place. You take turns at it, whoever won.", _ROUND),
     ("Answer", "Play the second cat of a round. The place is already known.", _ROUND),
     ("Round", "Each of you plays one cat. The winner takes both home.", _ROUND),
     ("Couch", "Each cat on it makes your cats {COUCH} better. No points.", _PLACES),

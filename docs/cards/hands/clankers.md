@@ -5,35 +5,45 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - D = clankers-desk: knows card games, at a desk, Regular and then Hard
 - W = clankers-wiki: reads the wiki first and plays to win, Hard and then Regular
 - P = clankers-phone: on a phone held sideways, Regular and then Hard
+- E = clankers2-desk: knows card games, at a desk, Regular and then Hard
+- X = clankers2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = clankers2-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
+
+### X5 WRONG: the ringed number at my workshop said "≤14" and I was left with 15
+where: match 1, turn 6 (their attack), pictures 069, 070-1, 070-2 and 070
+did: put my second Bulwark Frame in the way of their Counterweight Walker and pressed "Fight it out" (noted after the match, when I looked at the pictures again)
+expected: 14 or less when my turn came, because "≤14" stood in a ring beside my 26
+saw: 10 came through (26 to 16), their Mortar Lieutenant then fired at my robot and was exhausted, 1 more was lost at the end of their turn, and I stood at 15. It looks as if the number had counted 1 for the Lieutenant, as though it would stay ready
+
+### X7 WRONG: the record says my robot took 3, but it took nothing
+where: match 1, turn 6, read after the end, pictures 076, 077, 069 and 070
+did: pressed "Look back" after the win and read "What happened"
+expected: no damage in the record, because the Logic Buffer on that robot says "The first hit on its robot each turn does nothing."
+saw: "Bulwark uses Mortar Lieutenant on Bulwark Frame / Bulwark Frame takes 3", while the Frame had 12 before the shot and 12 after it
 
 
 ## CANNOT TELL
 
-### W12 CANNOT TELL: whether the card "Bulwark Frame" belongs to the deck Bulwark
-where: wiki, Decks, Ethos and Bulwark, pictures 064, 067 and 068
-did: read the two decks one after the other
-expected: a card called Bulwark Frame in the deck called Bulwark
-saw: it stands three times in Ethos, and is not in what I saw of the deck Bulwark, where a "Bastion Frame" stands
+### E7 CANNOT TELL: my workshop is to lose 5 although both their attackers are blocked
+where: match 2, turn 5 of the other side, picture 093
+did: put Embankment before Subroutine Core (11) and Vault Chassis before Bulwark Frame
+expected: no damage to the workshop, as in turn 3, where both were blocked and it stayed at 35
+saw: a dashed line runs on from Embankment to my workshop, 26 to 21. I take it that what is left over after my chassis breaks (11 less its 6) goes on; no word at that place says so
 
-(to 5: in match 2 the dial again said "next turn 3" before the first turn, the other side began, and I did get 3, pictures 069 and 071. So the number is right for whoever goes second, and in match 1, where I went first, it was not.)
-**looked up:** open: a name. Bulwark Frame is a card of Ethos; a new name touches its picture, the matches that are kept and the bots
+### X6 CANNOT TELL: a small sign with a face "[^_^]" came down from above in their turn
+where: match 1, turn 6, picture 070-2
+did: nothing, I looked at the pictures of their turn
+expected: a word about what it stands for
+saw: "[^_^]" on a green sign at the top while "Bulwark ends the turn" stood above; no word whether it is only a mood or tells me something
 
-### W15 CANNOT TELL: whether the ring over my own workshop warns me when I send all, for this time it was not there
-where: match 2, turn 5, picture 101 (compare turn 4, picture 095)
-did: pressed "Send all" with four robots, my workshop at 20, nobody left at home
-expected: a broken ring over my workshop as in turn 4 ("≤27") or a "?" as in match 1, since what their answer could cost me was larger than before
-saw: no ring and no word over my workshop; their next attack did 23 and ended the match
-
-### W16 CANNOT TELL: what "Vault Chassis did 18 damage to your workshop" counts
-where: match 2, end, picture 104
-did: ended turn 5 and lost
-expected: the blow that ended it; the last attack was the Counterweight Walker with 16 and the Vault Chassis with 7
-saw: "Vault Chassis did 18 damage to your workshop"; its power was 7. It fits only if its three attacks are added up (7, 7 and the last 4), which the line does not say
-
-(to 11: half cleared up at the end of match 2, picture 105: the gears on the result say, with the pointer on them, "The newest at the end: Won on Hard, Lost on Regular". So a yellow gear is a win. On the first page the gear gives no such word when pointed at.)
-(to 16: the history, picture 106, names the last attack: "Counterweight Walker hits your workshop for 16", "Vault Chassis hits your workshop for 7", and then again "You lost. Vault Chassis did 18 damage to your workshop".)
+### X8 CANNOT TELL: my robot was still exhausted in my own turn, although its card says that ends when my turn begins
+where: match 2, turn 2, pictures 089, 092, 090 and 093
+did: ended turn 1 with a fresh Bastion Frame; when turn 2 began it was grey, and I rested the pointer on it
+expected: a ready robot, or a word on it why it is not: its card says "exhausted: It can neither attack nor block until its owner's next turn begins", and my turn had begun
+saw: "Exhausted" and that same sentence, nothing about how long or by what
+cleared up: "What happened" says "Ethos runs Diagnostic Sweep on Bastion Frame", and resting on their pile of used programs shows "It stays exhausted next turn". I had to look in two other places for it
 
 
 ## UNFINISHED
@@ -212,12 +222,52 @@ expected: a number as before ("≤36"), or an entry for "?" among the signs in t
 saw: "?" with a small sign over it that in the wiki stands for "It can attack in the turn it is built"; the list in the wiki has no "?"
 **looked up:** mended in 86a7704ec5: the question mark is drawn in the wiki, with what it means
 
-### ~~W14 CANNOT TELL: which part of a robot is the outermost, from its picture~~
+### ~~W12 CANNOT TELL: whether the card "Bulwark Frame" belongs to the deck Bulwark~~  (also E1, X2, Q11)
+where: wiki, Decks, Ethos and Bulwark, pictures 064, 067 and 068
+did: read the two decks one after the other
+expected: a card called Bulwark Frame in the deck called Bulwark
+saw: it stands three times in Ethos, and is not in what I saw of the deck Bulwark, where a "Bastion Frame" stands
+
+(to 5: in match 2 the dial again said "next turn 3" before the first turn, the other side began, and I did get 3, pictures 069 and 071. So the number is right for whoever goes second, and in match 1, where I went first, it was not.)
+**looked up:** open: a name. Bulwark Frame is a card of Ethos; a new name touches its picture, the matches that are kept and the bots
+**looked up:** mended in 79fd050db6: Ethos's card is called Maintenance Frame (it repairs itself); three of six had looked for it on Bulwark's side; matches that were kept go on
+**looked up:** E1: the same name
+**looked up:** X2: the same name
+**looked up:** Q11: the same name
+
+### ~~W14 CANNOT TELL: which part of a robot is the outermost, from its picture~~  (also P28)
 where: match 2, their attack before turn 4, pictures 090 and 091
 did: put my Sentry (1 power) in the way of their Vault Chassis, which carries the Logic Lance (body 1) at the top and the Riot Baton (body 2) under it
 expected: the Lance to come off, since it sits at the top, furthest from the chassis
 saw: the ring said 8 to 7 and nothing was shown as coming off, so I took the block back; that the Baton lies outside I could only guess from the order in which they had welded
 **looked up:** mended in 13c0d633b7: the body of the part that is hit first has a yellow rim, and a foreseen hit shows at that part what is left of it
+**looked up:** P28: the same: a yellow rim on the part that is hit first
+
+### ~~W15 CANNOT TELL: whether the ring over my own workshop warns me when I send all, for this time it was not there~~
+where: match 2, turn 5, picture 101 (compare turn 4, picture 095)
+did: pressed "Send all" with four robots, my workshop at 20, nobody left at home
+expected: a broken ring over my workshop as in turn 4 ("≤27") or a "?" as in match 1, since what their answer could cost me was larger than before
+saw: no ring and no word over my workshop; their next attack did 23 and ended the match
+**looked up:** mended in 2e06cc6c7c, a real one, with a test: while somebody can still block, an attack that would win shows what comes back over your own workshop (there it says "7 or less")
+
+### ~~W16 CANNOT TELL: what "Vault Chassis did 18 damage to your workshop" counts~~
+where: match 2, end, picture 104
+did: ended turn 5 and lost
+expected: the blow that ended it; the last attack was the Counterweight Walker with 16 and the Vault Chassis with 7
+saw: "Vault Chassis did 18 damage to your workshop"; its power was 7. It fits only if its three attacks are added up (7, 7 and the last 4), which the line does not say
+
+(to 11: half cleared up at the end of match 2, picture 105: the gears on the result say, with the pointer on them, "The newest at the end: Won on Hard, Lost on Regular". So a yellow gear is a win. On the first page the gear gives no such word when pointed at.)
+(to 16: the history, picture 106, names the last attack: "Counterweight Walker hits your workshop for 16", "Vault Chassis hits your workshop for 7", and then again "You lost. Vault Chassis did 18 damage to your workshop".)
+
+(to 11: on the first page after match 2, picture 107, a small rusty gear stands beside the yellow one at the upper right: the lost match. Still no word there.)
+**looked up:** mended in 2e06cc6c7c: "did the most damage to your workshop, 18 in all"
+
+### ~~W18 CANNOT TELL: why the two decks are described in other words than before the match~~
+where: first page before and after match 2, pictures 063 and 107
+did: pressed "Other decks" after the loss, with the same two decks chosen
+expected: the same text as before
+saw: before "Stay at home and block. As your turn ends, your ready robots repair themselves or fire at their workshop.", now "Stays at home and blocks. As its turn ends, its ready robots repair themselves or fire at the other workshop."; and with Ethos likewise "Run several programs in one turn" and now "Runs several programs in one turn"
+**looked up:** the words were changed between the two looks: that is the mend of P18
 
 ### ~~P1 WRONG: the small line on the first hanging sign has its words run together~~
 where: match 1, before the first turn, picture 004
@@ -251,7 +301,7 @@ saw: "0" and "next turn 3" (on the way it said "next turn 2"); a card's plate sp
 (added to 3: the same with the Lugnut Cradle, picture 014. It seems to be so whenever the plate also explains a word below, "yard" or "mounts".)
 **looked up:** meant so: a held finger on the dial says it, as the player found
 
-### ~~P6 WRONG: on my robot the +1 sign lies over the topmost of the three mount dots~~  (also P12)
+### ~~P6 WRONG: on my robot the +1 sign lies over the topmost of the three mount dots~~  (also P12, W17)
 where: match 1, turn 1, picture 017
 did: built the Smelter Frame
 expected: three free little six-sided dots, "Chassis · 3 mounts"
@@ -260,6 +310,7 @@ saw: two whole dots and a sliver of the third under the "+1" sign; I counted two
 (added to 1: again on the way of match 1, turn 2, picture 018-1: "Theyattack".)
 **looked up:** mended in 86a7704ec5: the sign of a robot stands over all its mounts
 **looked up:** P12: the same
+**looked up:** W17: the same: the sign lay over the uppermost mounts; mended in 86a7704ec5
 
 ### ~~P7 CANNOT TELL: the head line says "Your turn" while three of theirs are attacking me and it is still turn 2, theirs~~
 where: match 1, turn 2, picture 018
@@ -398,7 +449,169 @@ where: match 2, turn 6, pictures 111-1 and 111-2 (Repair Subroutine)
 did: ended my turn and looked at what they ran
 expected: the wide sign as for their other cards
 saw: a very narrow slanted card, one to three words to a line, "Subroutine" half outside it, dark letters on the dark robot; it reaches down over my own cards
+
+(added to 13: the same in match 2, turn 7, picture 121: take 935,575 at the leg of my Recursive Sentinel, over 680,360, gave the plate of the Heuristic Lance, which is drawn well above that place.)
 **looked up:** mended in 13c0d633b7: on a phone held sideways their program is a wide sheet, its picture beside its words
+
+### ~~P29 CANNOT TELL: their workshop lost 2 though my only attacker was blocked~~
+where: match 2, turn 7, pictures 122 and 123
+did: attacked with the Recursive Sentinel (12) alone; their Vault Chassis blocked it and broke
+expected: 13 stays 13, as in turn 4, when the block kept everything off
+saw: 11; perhaps what is more than the blocker's life goes on to the workshop; no word before or after says so
+
+(added to 27: the same in match 2, turn 7, picture 124-1: "Containment Recall" half outside its card, over my robots.)
+(added to 19: again in match 2, turn 7, picture 124-2: "Bulwark welds Riot Baton from the yard on Bastion F...")
+(added to 7: again in match 2, turn 7, picture 124: "Your turn" stands above while they attack me and I am asked who blocks.)
+**looked up:** mended in b3b11f523f: the lance goes past the parts, so the 2 body of the Baton stopped nothing; What happened says "past its parts" now
+
+### ~~P30 WRONG: I pressed the sign for old programs on my Loop Engine and it went forward to attack instead~~
+where: match 2, turn 9, pictures 136 and 137
+did: pressed 1395,592 (the round arrow on the Loop Engine, the very place that opened the programs one turn earlier, picture 132), then twice where the Sweep comes up
+expected: the three old programs, as in turns 5, 6 and 8; the only difference is that a Decoder Spike is now welded on it
+saw: no programs; the Loop Engine stands in the middle as an attacker, the button says "Attack"
+
+(added to 30: my first thought was wrong. The sign does open the programs, picture 141; there were four this time and not three, so they stood elsewhere, and my next two presses fell into the gap between the second and the third. What stays: a press into that gap, a finger's breadth beside a program, sends the robot to attack. The fourth, Scrap Salvo, was not shown in turns 5, 6 and 8 although I had already run it; nothing said that it was left out, perhaps for its price.)
+**looked up:** mended in e6a6b6d02f: the gap between two old programs lets no press through
+
+### ~~P31 CANNOT TELL: before I press "This one" nothing shows which robot "this one" is~~
+where: match 2, turn 9, picture 144 (also 096 and 133)
+did: pressed their Vault Chassis as the one the old program runs on
+expected: a mark on the chosen robot that the others have not
+saw: all five of theirs lit with the same white edge
+
+(added to 20: the plate does say it, picture 155: "While it is outermost, that robot cannot attack or block. It can still shoot." I had quoted it without its first and last words; the point was my own oversight. It also clears up 24: the robot under the Lattice may still fire.)
+**looked up:** mended in e6a6b6d02f: yellow edge = this one is meant, white = can be chosen
+
+### ~~P32 CANNOT TELL: that my Containment Lattice had stopped working on their Embankment~~
+where: match 2, turn 9, pictures 153, 154-2 and 155
+did: counted their blockers before my last attack and left out the Embankment, as my Lattice was on it
+expected: two blockers; the forecast showed -17 with the crossed-out shield, and nothing at the Embankment
+saw: three blockers, the Embankment among them; their workshop stood at 1 after it. They had welded a Vault Bracer over the Lattice in turn 4, so it was no longer outermost. The only sign of it was that the little lock on the Lattice had turned from yellow to grey (089); I took that for the colour of an exhausted thing.
+(added to 25: the crossed-out shield does mean "if nobody blocks": -17 was forecast, three blocked, 1 was left.)
+
+(added to 15: the same after the lost match 2, picture 158: "workshop" lies on the yellow stripe, "Other decks" runs across my last card and its price, "Look back" across the compute round.)
+
+(added to 18: back on the first page after match 2, picture 160, the words under "Against Bulwark" are others: "Stays at home and blocks. As its turn ends, its ready robots repair themselves or fire at the other workshop." I had not touched anything there; so read, it is clear.)
+(added to 16: a second, brown and broken cog stands beside the yellow one at the top right since my loss, picture 160; on the end page of the lost match both stood too.)
+**looked up:** mended in 79fd050db6: a Lattice that lies under another part shows an open grey lock, and says that its robot can attack and block again
+
+### ~~E2 CANNOT TELL: my workshop lost 1 and nothing I could see said why~~  (also Q2, X3)
+where: match 1, turn 1 of the other side, pictures 018-1 and 018
+did: ended my turn; they built Containment Sergeant, "Each time a part comes off any robot, your workshop loses 1."
+expected: 40, no part had come off
+saw: 39. I had to open "What happened": "Containment Sergeant for BULWARK-9 takes 1 off your workshop". That BULWARK-9 is the workshop itself I had to guess.
+**looked up:** mended in 79fd050db6: what the AI of a workshop does stands as a sign beside its number, lights up when it fires, and What happened names it ("which the AI BULWARK-9 lets fire")
+**looked up:** Q2: the same: the 1 that BULWARK-9 takes
+**looked up:** X3: the same: the 1 that BULWARK-9 takes
+
+### ~~E3 WRONG: the last page counts two Containment Scribes, I had one~~
+where: match 1, the end, picture 052
+did: won on turn 5
+expected: the one Containment Scribe I built on turn 2 to be named; it stood there from then to the end and no second one was ever built (the other two robots were Bulwark Frame and Subroutine Core)
+saw: "2 Containment Scribes did the most damage to Bulwark's workshop, 18 in all"
+**looked up:** mended in 5b8fc6f256, a real one, with a test: what a robot does by its own rule and what it does by attacking counted for two robots
+
+### ~~E4 UNFINISHED: a lone 6 and half a sign of my robots stick out from behind the last page~~
+where: match 1, the end, pictures 052 and 054
+did: won
+expected: my robots either whole with their numbers or without them
+saw: to the right of the "YOU WON" crate stands one blue 6 with no red number to it, and above the crate the cut-off top of another robot's sign; the fourth robot's numbers are covered
+**looked up:** mended in 5b8fc6f256: behind the last page the robots have no numbers
+
+### ~~E5 CANNOT TELL: after the win a button with a yellow cogwheel stood on the first page~~  (also Q10, Q12)
+where: first page after match 1, pictures 055 to 057
+did: pressed the cogwheel at the top right
+expected: settings, as cogwheels mean elsewhere
+saw: nothing opens; resting on it says "Won on Regular." It is a token for the win, and the small one on Ethos too
+**looked up:** mended in 5b8fc6f256: the mark of a match is a robot's head, lit when won and dented when lost, and no cogwheel
+**looked up:** Q10: the same mark
+**looked up:** Q12: the same mark
+
+### ~~E6 WRONG: a card I am no longer pointing at stays raised and larger while I mark others~~
+where: match 2, before the first turn, picture 065; the same in match 1, picture 012
+did: rested the pointer on the sixth card, then pressed the fourth and the fifth to mark them
+expected: only the card under the pointer to stand out
+saw: the sixth card stands higher and bigger than the rest, as if it were chosen for something
+
+Cleared up for 2 (match 2, picture 072): BULWARK-9 is the deck's workshop, which has an effect of its own: "At the end of your turn, each of your robots that is ready repairs 2. One with no damage fires instead: their workshop loses 1." It can be read only by resting the pointer on the workshop; nothing stands on it.
+**looked up:** mended with a test, for every game: a card of the hand that was read goes down when another one is pressed
+
+### ~~X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards~~
+where: before match 1, wiki, page Hints, picture 010
+did: read the hints
+expected: that the words say whether the match begins with these cards in hand, or whether I should play them first
+saw: "Begins with Embankment, Bastion Frame, Mortar Lieutenant, Riot Mortar."; under "Use their guns" even "Begins with Scrap Salvo, Mortar Lieutenant, Carbon-Steel Drudge, Foundryman.", which belong to three different decks
+**looked up:** mended in 79fd050db6, for every game: the Hints no longer say "Begins with" the cards that lie beside them; looked at in Clankers, Pokémon and Cats
+
+### ~~X4 WRONG: the wiki counts turns differently from the table~~
+where: match 1, turn 1 to 2, pictures 023, 035-1 and 035
+did: read "Winning, and overtime" in the wiki, then watched the number above on the left
+expected: turn 2 in their first turn, because the wiki says "Whose turns are counted? Both. The first player has the odd ones." and overtime comes "From turn 25 of the match on"
+saw: "Turn 1" stood there in my first turn and also in theirs, "Turn 2" in my second. So I do not know at which number on the table overtime begins
+**looked up:** mended in 79fd050db6: the wiki counts turns as the table does, overtime comes from turn 13
+
+### ~~Q1 WRONG: the two deck panels lie on the lower corners of the title sign~~
+where: first page, picture 006
+did: looked at the first page
+expected: the green sign with its cream frame to stand free, since the frame goes all the way round it
+saw: the panels "Against Bulwark" and "You play Ethos" cover the sign's lower left and lower right corner
+**looked up:** mended in 79fd050db6: on a phone held sideways the sign on the door stands free of the two panels
+
+### ~~Q3 CANNOT TELL: whose workshop is meant by "your workshop" on the other side's robot~~
+where: match 1, turn 2, picture 024
+did: rested the finger on the other side's Containment Sergeant
+expected: a sentence that says which of the two workshops loses
+saw: "Each time a part comes off any robot, your workshop loses 1." On my own cards "you" is me; on this one it could be me or the one who owns it
+
+(added to 2, turn 3, pictures 029 and 031: cleared up. The finger on the other side's workshop shows its rule: "One with no damage fires instead: your workshop loses 1.", and the list "What happened" says "Embankment for BULWARK-9 takes 1 off your workshop".)
+(added to 3, turn 3, picture 031: the sheet of their workshop says "their" for them and "your workshop" for mine, so I take it that the reader is always "you".)
+**looked up:** answered: the player found it out himself; on a card "you" is always who reads it, on theirs as well
+
+### ~~Q4 CANNOT TELL: two sentences on a sheet that seem to belong to the card but explain a word that is not there~~
+where: match 1, turn 5, picture 049
+did: rested the finger on the Stunner Arm on the other side's robot
+expected: only what the arm does, as on the other sheets, where an explanation begins with its word in yellow ("outermost: The part that was welded on last. It is hit first.")
+saw: "A robot it trades hits with stays exhausted next turn. The part that was welded on last. It is hit first." The second and third sentence stand in white as if they were a rule of the arm, with no "outermost" before them
+**looked up:** mended in 79fd050db6: "outermost" stands in front of what it means
+
+### ~~Q5 CANNOT TELL: what "the yard" is, and how the other side took my two weapons from it~~
+where: match 1, end of turn 5, pictures 054-2 and 056
+did: ended my turn; my Subroutine Core lost its Cipher Rotor and its Logic Lance to a shot, and a moment later both sat on the other side's Bastion Frame
+expected: that a part that is shot off is gone, or lies somewhere I can see and reach it too
+saw: "Bulwark welds Cipher Rotor from the yard on Bastion Frame", "Bulwark welds Logic Lance from the yard on Bastion Frame". Nothing on the picture is called a yard, and nothing shows what lies in it, whether I may take from it as well, or what it costs
+
+(added to 5, turn 6, pictures 058 and 063: cleared up by typing "yard" into the search behind the book sign and by reading "How to play": "What comes off a robot falls into the yard between the two workshops, as good as new.", "either side can weld it on in its own turn for 1 compute". On the table itself I still saw no word of it.)
+**looked up:** mended in 79fd050db6: "welds X on Y, out of the yard between you"
+
+### ~~Q6 UNFINISHED: the list of further pages stands crooked~~
+where: match 1, turn 6, the book, end of "How to play", picture 063
+did: pulled "How to play" down to its end
+expected: the entries under "The rest of it" to stand in even rows, since they are laid out in four columns
+saw: "The yard" stands higher than "Robots and parts" beside it, "Drones" lower again; "Attacking and blocking" lies between two rows
+**looked up:** mended in 5b8fc6f256, for every game: the wiki's further pages stand in rows; looked at in Clankers, Pokémon and Kindling
+
+### ~~Q7 WRONG: the programs the Loop Engine offers cannot be pulled onto a robot~~
+where: match 1, turn 6, picture 066
+did: pressed my Loop Engine; three earlier programs came up at the top; pulled "Diagnostic Sweep" from there onto the other side's Containment Sergeant
+expected: that it goes onto the robot, since the same card is pulled out of the hand onto a robot and these look and are priced the same
+saw: nothing; it stayed where it was and the Sergeant did not light up
+**looked up:** mended in 5b8fc6f256, with a test: an old program is pulled onto a robot like a card of the hand, by mouse and by finger
+
+### ~~Q8 CANNOT TELL: how a robot that has been sent to attack comes back home~~
+where: match 1, turn 6, pictures 071 and 072
+did: pressed "Send all", then the Loop Engine at the yellow line to call it back, then the button "Put back"
+expected: that "Put back" takes it back to its place at home, because while it was picked up the numbers had already changed to an attack without it (3 instead of 0 on the left, 6 or less instead of -1 on the right)
+saw: it stood in the attack again, at the yellow line, and the numbers were 0 and -1 again; no word says what brings it home
+
+(added to 5, turn 7, picture 075: cleared up on the table too. What nobody picked up now lies on the yellow line in the middle, each piece with a 1 beside it. In turn 5 the other side had taken everything before I could see it there.)
+**looked up:** mended in 5b8fc6f256: with a robot under the finger the big button says "Call back" (or "Send it") and does it, and an arrow points home
+
+### ~~Q9 WRONG: the parts in the yard lie on the other side's robot and on one another's signs~~
+where: match 1, turn 7, picture 079
+did: sent my Subroutine Core to attack; the three parts on the yellow line moved up and shrank to make room
+expected: each part to stay free, with its price and its sign to be read, as before the attack
+saw: the Logic Buffer lies on the Bastion Frame, just above the Containment Lattice there; its price 1 covers its sign, so that only a "0" can be read, and the price of the third part covers the sign before its "-2"
+**looked up:** mended in 5b8fc6f256: during an attack the parts of the yard lie beside whoever stands at the wall, further apart, each price beside its sign
 
 
 ## After each fight
@@ -442,7 +655,7 @@ saw: a very narrow slanted card, one to three words to a line, "Subroutine" half
 - How I stood: began 40 to 40, they went first; four of six cards put back (Cascade, Logic Buffer, Containment Lattice, Diagnostic Sweep). Before my turns: 39 to 40, 36 to 40, 35 to 23, 28 to 19, 20 to 12. Lowest was the end: 0 to 2.
 - When I knew: only in their last turn. After my turn 5 (20 to 2) I held it for won: any one program with the Scribe standing would have ended it. I had reckoned their most at 18 to 23 and took the risk; it was 23.
 - What decided it: in turn 5 I sent all four robots and had nobody ready to block. In turns 4 and 5 I also let the Vault Chassis through (7 each time), though a robot of mine could have stood in the way.
-- Card I did not want by then: the second and third Bulwark Frame (2 power, 2 mounts free) and the Riot Mortar I had taken from them: at 3 it never fitted beside what I played. After turn 2 I drew no program any more, up to the end.
+- Card I did not want by then: the second and third Bulwark Frame (2 power, no parts at hand to weld on it that were worth the turn) and the Riot Mortar I had taken from them: at 3 it never fitted beside what I played. After turn 2 I drew no program any more, up to the end.
 - Turns with nothing to decide: none. In turn 1 the Scribe for 3 was nearly a matter of course.
 - My best turn: turn 2, with 4 compute. Bulwark Frame (2), Reroute Power on it (1), Garbage Collector (1) took their Riot Mortar, Heuristic Loop as third program (0) drew 3, second Garbage Collector (0) took the Riot Baton, two Scrap Salvo (0 each) broke the Embankment. Six programs, the Scribe took 2 workshop for each: 12, and 5 more by attacking an empty floor. 40 to 23. What had to be there: the Scribe from turn 1, one program for 1 to begin with, the Heuristic Loop held until third.
 - Their best turn: turn 6, with 7 compute. Riot Mortar (3) and Stunner Arm (2) on the Counterweight Walker, Repair Subroutine (2) on it: from 3 power to 16. With the Vault Chassis (7) 23 against my 20. What had to be there: the Walker with two mounts free, exactly these three cards, all my robots exhausted.
@@ -458,4 +671,64 @@ saw: a very narrow slanted card, one to three words to a line, "Subroutine" half
 - Turns with nothing to decide: turn 1 (3 to spend, one robot for 3) and turn 4 (attack and it is over).
 - Best turn, mine: turn 3. Tungsten Carapace and Reactor Shell for 2 each, robot from 9/11 to 14/24, attack for 16. It needed the Smelter Frame (+1/+1 for each part), the Anvil Drone (+2 for each attack), the Lugnut Cradle for the room, and the workshop's 1 less from the third part on.
 - Best turn, theirs: turn 4. A robot that gives the others +1, a Scout Drone, and all six attacked for 18 while my one robot was exhausted. It needed five robots standing already.
+
+# Match 2: Hard, I with Ethos against Bulwark: lost, turn 9 (in their 9th turn), they had 1 left
+
+- What it asked of me: which of their robots to shut out each turn (Lattice, Sweep), whether a program goes before or after the attack, which old program to run again, and in turn 9 whether to send all or keep somebody at home.
+- How I stood (mine first): as turn 4 began, 36 to 27; turn 7, 26 to 13; turn 8, 12 to 11; turn 9, 7 to 9. At the end 0 to 1; that was my lowest.
+- From when I knew: not before the blocks of my last attack, turn 9. I had counted on two blockers and at least 9 getting through against 5. A third stood in the way, the Embankment, on which my Lattice was no longer outermost; 4 got through, 1 was left. All of mine were exhausted then, so nobody could block their Bastion Frame and Mortar Lieutenant.
+- What I had thrown away before: Reroute Power in turn 3, run after the attack instead of before it.
+- Cards I did not want by then: the second Recursive Sentinel (5), in hand from turn 7 on: each turn two or three cheaper things did more. The Soft-Cycle Ridge in turn 9: no compute left for it.
+- Turns with nothing to decide: turn 1 and turn 2 (one robot that fitted the compute each time).
+- Best turn, mine: turn 9. Decoder Spike, the old Diagnostic Sweep through the Loop Engine, the card drawn for it was Garbage Collector, run for 1, then two Cipher Rotors; their workshop from 9 to 5 by programs and to 1 by the attack. It needed the Containment Scribe (2 off their workshop for each program) and the Loop Engine from the turn before, and 10 compute.
+- Best turn, theirs: turn 7. Containment Recall sent my Loop Engine back to my hand, then they welded parts out of the yard onto the Bastion Frame for 1 each, two of them mine (Logic Lance, Soft-Cycle Ridge); it hit for 11, and with what they fire at the end of the turn I went from 26 to 12. It needed the parts that had fallen in my own attack just before.
+
+### E
+
+# Match 1: Regular, I played Ethos against Bulwark. WON on turn 5.
+
+- What it asked of me: to order the programs so that each made the next cheaper, to hold back three programs on turn 2 until two chassis stood that count them, and to choose which attack to let through.
+- How I stood: 40 to 40 at the start; my lowest 23 (after their turn 4); at the end 23 to 0.
+- I knew how it would end from turn 3 on: Bulwark went from 40 to 16 in that turn and had no robot left. It was certain when their only robot attacked on turn 4 and could not block on turn 5.
+- Card I did not want by then: Loop Engine (4). At 4 it was as much as everything else I wanted to do in a turn; it stayed in my hand from the opening to the end. Containment Lattice went back before the first turn.
+- Turns with nothing to decide: turn 1 (one chassis for 2 or a card draw for 1, chassis was plain), turn 5 (send all). Both times their attack came I had one robot able to block, and blocking would have cost me my best one.
+- Best turn, mine: turn 3 with 4 compute. Subroutine Core (3), Heuristic Loop (1, drew a second Scrap Salvo), Reroute Power on the fresh Core (0), Scrap Salvo twice on Containment Sergeant (0 and 0, destroyed), then all three robots attacked an empty side. Containment Scribe took 8 by the programs, the attack took 16. What had to be there: Scribe since turn 2, three programs saved up, the Loop drawing a fourth, and the Sergeant tired from its own attack.
+- Best turn, theirs: turn 4 with 5 compute. Riot Mortar (3) and my own fallen Logic Lance (1) both on Vault Chassis, then it attacked for 9: 32 to 23. What had to be there: my Lance lying on the floor from their block the turn before, and my other two robots tired.
+
+### X
+
+# Fights
+
+## Match 1: Hard, my Ethos against Bulwark, won in turn 7 (the number on the table; I went first)
+
+- What it asked of me: getting past robots that stand in the way, and keeping one robot whole while a mortar shot at one of mine every turn from turn 3 on.
+- How I stood: 40 to 40 at the beginning. My lowest was 15, at the start of turn 7, and I ended there. They went 40, 29 (turn 3), 20 (turn 5), 16 (turn 6), 0 (turn 7).
+- When I knew: in turn 7, when I held two Lattices and only two of their four robots were ready. Before that it was open: they had a Walker with 15 to 16 power and I had 15 left.
+- The card I did not want by then: the Riot Mortar I had taken from them. It costs 3, and in each turn those 3 were worth more elsewhere. I never welded it. Garbage Collector also lay in my hand from turn 4 to the end, after the first one had been used.
+- Turns with nothing to decide: turn 1 (one program I could pay for) and turn 2 (one robot I could pay for).
+- My best turn: turn 7. Heuristic Loop, then the Loop Engine ran Reroute Power again on the Bulwark Frame (11, 13, 17 power), and the two Lattices exhausted Embankment and the Sergeant. Nobody could stand in the way, and 20 came against 16. For it there had to be: two lances and the Logic Buffer on the Frame since turn 5, the Loop Engine alive since turn 6, Reroute Power among the used programs, both Lattices in hand, 8 to pay with, and their Walker and Lieutenant exhausted from their own turn.
+- Their best turn: turn 6. Riot Mortar, Reactive Shielding and Coolant Cradle on the Counterweight Walker built the turn before, which then attacked with 16 power and 24 hull at once. It broke my second Frame and took 10 off my workshop. For it there had to be: the Walker left alone for one turn with its three mounts free, and three parts in hand.
+
+### Q
+
+# Fights
+
+## Match 1: Regular, I played Ethos against Bulwark, won, 7 turns
+- What it asked of me: to count power against what is left of the other workshop, to see which of their robots can still block, and to choose between building a second robot and arming the first. From turn 5 on also to think of what falls off and who picks it up.
+- How I stood (mine : theirs): 40 : 40 at the beginning; 37 : 40 before my first attack in turn 3; 33 : 19 after turn 4; 12 : 13 as turn 6 began; at my lowest 3 : 13 as turn 7 began; 3 : 0 at the end.
+- When I knew the end: only in turn 7, my last. With 8 compute I could lock the Bastion Frame (their only robot that could still block) and bring the Subroutine Core to 14 power against 13. Before I counted that I expected to lose, from the end of turn 6 on, when I stood at 3.
+- The card I did not want by then: the second Loop Engine (4). It lay in my hand to the end; a robot that cannot attack before the next turn did not help, and every turn a weapon on the Core did more.
+- Turns with nothing to decide: turn 2 (3 compute, the Subroutine Core for 3).
+- My best turn: turn 7. Containment Lattice on the Bastion Frame (it cannot block), Cipher Rotor and Logic Lance on the Subroutine Core, then Heuristic Loop (a program, so the Core got +2): 14 through to the workshop. It needed the Core still standing with two free mounts, 8 compute, and the Rotor, Lance and Lattice in my hand; those had come back to my hand in the attack of turn 6.
+- Their best turn: turn 5. The Mortar Lieutenant shot the Rotor and the Lance off my Core, Bulwark welded both on its Bastion Frame for 1 each, over my Containment Lattice, which then no longer held it, and attacked with 10: I went from 25 to 12. It needed my two weapons with little body on the outside, a free mount or two on the Bastion Frame, and 2 compute left.
+
+## Match 2: Hard, I played Bulwark against Ethos, lost, 3 turns
+- What it asked of me: turn 1 and 2 a cheap robot and a weapon that fires at the end of the turn; in turn 3 to guess how much would come and to put as much body in the way as 4 compute buy. In the attack itself one question, which of two attackers the one robot blocks.
+- How I stood (mine : theirs): 40 : 40 at the beginning; 40 : 36 after my turn 2; 15 : 36 as turn 3 began; 0 : 35 at the end, which was also my lowest.
+- When I knew the end: in turn 3, when their attack stood there. With my one robot blocking the 24, the ring at my workshop read -4: 24 against a body of 9 let 15 through, and the second robot brought 4 more; I had 15. Not blocking it read -13. From their turn 2 on (25 in one attack) I expected it.
+- The card I did not want by then: the two further Riot Mortars (3 each). The first had been shot off and welded onto their Subroutine Core, where it brought them 4 power in both attacks.
+- Turns with nothing to decide: turn 1 (2 compute, the Embankment for 1 was the only thing I could build). The block in turn 3 no longer changed the end either.
+- My best turn: turn 2. Riot Mortar on the Embankment: 3 off their workshop at the end of the turn, without an attack. It needed the Embankment from turn 1, undamaged and ready.
+- Their best turn: turn 2. Heuristic Lance on the Subroutine Core built the turn before, then Diagnostic Sweep, Heuristic Loop, Scrap Salvo (my Riot Mortar came off), that Mortar from the yard onto the Core, and Subroutine Cascade twice (the first broke my Embankment, the second had nothing left to hit but still counted as a program): the Core went from 3 to 25 power and all of it hit my workshop. It needed the Core still standing from turn 1, five programs in one turn that each made the next cheaper, a card drawn on the way, and my one small robot with a weapon on it.
+- Their turn 3 was nearly the same again: Garbage Collector took my Vault Bracer off the Bastion Frame (13 body to 9) just before they attacked with 24 and 4.
 
