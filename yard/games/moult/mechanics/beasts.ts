@@ -14,7 +14,7 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, MORE_HITS, OPEN, isLoy, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, might, nameOf, ordered, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, comesThen, might, nameOf, ordered, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn, otherwiseIn } from "./beasts/wood.ts";
 import type { CountOf } from "./kinds.ts";
@@ -472,6 +472,12 @@ function smellsNow(a: At): readonly FoeTrait[] {
   return [{ id: SMELLS, name: smells.name, says, ...(now ? {} : { rests: true as const }) }];
 }
 const rulesAt = (a: At, are: (rule: RuleOf<Rule>, r: Rule) => boolean): readonly Rule[] => dataOf(a.es, a.e.enemy).rules.filter((r) => are(answers(r), r));
+/** The second of the two moves she lets it make this turn, until it has made the first. */
+function second(a: At): readonly FoeTrait[] {
+  if (a.s.both?.some((b) => b.foe === a.e.uid && b.made === 0) !== true || a.e.intent === null || a.e.intent.hesitate) return [];
+  const move = a.next(), { all, each } = a.hits(move);
+  return [comesThen(enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!.name, all === 0 ? [] : each)];
+}
 /** What it carries of its own rule now, beside the rule itself, and its rules that rest. */
 function marks(a: At): FoeTrait[] {
   const out: FoeTrait[] = [...smellsNow(a), ...rulesAt(a, (rule, r) => rule.rests?.(a, r) === true && rule.over?.(a, r) !== true).flatMap((r) => traitsOf([r]).map((t): Resting => ({ ...t, rests: true })))];
@@ -480,7 +486,7 @@ function marks(a: At): FoeTrait[] {
   // A move that draws its blow back says which it is and what each hit of it is: one blow is told once, whatever else would tell it.
   const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
   // One that makes its next move this turn too makes none in the next, whichever rule tells it (a Courser's run stood there, 2026-12-28).
-  if (a.s.unwound?.includes(a.e.uid) === true || a.s.both?.some((b) => b.foe === a.e.uid) === true) return out.filter((t) => t.id !== "next");
+  if (a.s.unwound?.includes(a.e.uid) === true || a.s.both?.some((b) => b.foe === a.e.uid) === true) return [...out.filter((t) => t.id !== "next"), ...second(a)];
   if (move === undefined || !opsIn(move.effect).some((o) => o.op === "mech" && isDeed(o.ev) && deedOf(o.ev).next === true)) return out;
   const { each, all } = a.hitsNext(), after = a.next();
   return all === 0 ? out : [...out.filter((t) => t.id !== "next"), comesNext(def.pattern.actions.find((x) => (x.id as string) === after)!.name, each)];

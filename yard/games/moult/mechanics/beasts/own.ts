@@ -241,6 +241,8 @@ export const pastSays = (blow: Pick<Blow, "past">): string => (blow.past === tru
  */
 export type NextBlow = FoeTrait & { readonly what: string; readonly hits: readonly Blow[] };
 export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ id: "next", name: "Next turn", n: hits.reduce((sum, { n, times }) => sum + n * times, 0), what, hits, says: `${what}: ${hits.map((hit) => `${hit.n} damage${hit.times > 1 ? `, ${hit.times} times` : ""}${pastSays(hit)}`).join(" and ")}.` });
+/** The second of two moves it makes this turn: End turn counted it, and the signs over its head left it out (2026-12-28). */
+export const comesThen = (what: string, hits: readonly Blow[]): NextBlow => ({ ...comesNext(what, hits), id: "then", name: "And then", says: `Then ${hits.length === 0 ? `${what}.` : comesNext(what, hits).says}` });
 /**
  * A blow that comes next turn whatever she does, told a turn before it. The Doorhead's and the Master Gunner's came on one turn, 99 of
  * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
