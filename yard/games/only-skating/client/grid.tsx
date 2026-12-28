@@ -1201,7 +1201,8 @@ function useAsStop({ stop: s, word, reads, here }: SignOf): { readonly attrs: Re
 function TrickTag(props: SignOf & { readonly shade: Shade; readonly trick: string; readonly came: boolean; readonly x: number; readonly y: number; readonly px: number }) {
   const answers = useAsStop(props), row = rowOf(props.trick), all = (row?.pays ?? []).filter((p) => payMark(p).glyphs.length > 0);
   // Ahead of her it is a glance: the place's thing, and one pay or two. Four of them are in the stop's words.
-  const pays = props.came || all.length <= 2 ? all : [];
+  // What is paid for each of something she had is another sum each time, and nobody has kept it: the ring says it was done.
+  const pays = props.came ? all.filter((p) => p.pays !== "coin" || p.each === undefined) : all.length <= 2 ? all : [];
   return (
     <span aria-hidden="true" {...{ [TIP_SPARE]: "stops" }} {...answers.attrs} {...props.shade} data-trick-of={props.stop.id} data-trick={props.trick} {...(props.came ? { "data-came": "" } : {})} style={{ ...tagAt(props.x, props.y, props.px), ...answers.style }}>
       <Deed h={deedOf(props.px)} {...(props.came ? { rim: "var(--game-brass)" } : {})}>
