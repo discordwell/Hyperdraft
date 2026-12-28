@@ -608,6 +608,7 @@
 .yg[data-phone] .yg-controls .t-end { width: 92px; height: 100%; padding: 0 6px; font-size: 18px; box-shadow: 0 6px 0 #131f52, 0 10px 10px rgb(20 20 50 / .4); }
 .yg[data-phone] .yg-controls .t-end[data-quiet] { box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
 .yg[data-phone] .yg-controls .t-undo { width: 50px; padding: 4px; font-size: 13px; box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
+.yg[data-phone] .yg-corner .t-undo[data-back] { flex-flow: column; font-size: 12px; line-height: 1; }
 .yg[data-phone] .yg-corner .yg-controls { height: 100%; gap: 8px; }
 .yg[data-phone] .yg-pile[data-side=foe] > .t-pile .yg-count { bottom: 6%; } /* clear of the monster before it */
 .yg[data-phone] :is(.yg-danger, .yg-spared), .yg[data-phone] .yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { left: 0; top: auto; bottom: -16px; font-size: 20px; }

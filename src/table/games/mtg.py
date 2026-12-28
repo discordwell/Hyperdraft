@@ -237,7 +237,7 @@ class MagicTable(TableGame):
     passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
+        return [Deck(key, name, line, art=view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
         return "mono_red_netdeck", "sc32_2026_02_03_4th_izzet_lessons_netdeck"  # Regular's red wins 35 of 40, against Golgari 17

@@ -40,6 +40,19 @@ describe('one target', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 28, Clankers: an old program was touched, and nobody was asked yet what it runs on; the red line to it looked as if one were aiming already.
+  it('on a phone the first touch does it where the game asks on only after it', async () => {
+    plays({ Board: () => <><Thing id="imp" data-asks="next" /><Thing id="orc" /><Hand /></> });
+    two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    press(el('orc'), 'touch', 300, 80);
+    await waitFor(() => expect(looked()).toContain('other'));
+    expect(made()).toEqual([]);
+    press(el('imp'), 'touch', 200, 80);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it('keeps the place it had before what is foreseen moved it', async () => {
     await sit();

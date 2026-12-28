@@ -140,7 +140,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       head: { x: X(572), y: 104, u: 0.62 },
       shelf: { x: X(572), y: 104, w: 108 },
       score: { x: X(664), y: 78, h: 56 },
-      next: [X(664), 123],
+      next: [X(488), 84], // on the free side of the head: under the number it lay over it on a phone (a player, 2026-12-28)
       rule: { x: X(812), y: 42, w: 236, h: 60 },
       signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(774), y: 147 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
@@ -153,7 +153,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     },
     lap: { y: lap, amp: 20, mid: X(864), len: 420, folds: [[X(290), 90, 0.3], [X(1390), 110, 0.3], [X(820), 60, 0.14]], stitch: [10.8, 8.4] },
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
-    ears: { x: X(633), y: 298, w: 700, u: 0.56 },
+    ears: { x: X(633), y: 298, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },

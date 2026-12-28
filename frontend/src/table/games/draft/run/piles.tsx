@@ -56,8 +56,10 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
 }
 
 /** Whether these lands pay for it. Of two colours in one sign either will do, and life pays for a Phyrexian one. */
-export const pays = (card: PackCard | undefined, lands: Lists['lands']): boolean =>
-  [...(card?.cost ?? '').matchAll(/\{([^}]+)\}/g)].every(([, sign]) => sign.split('/').some((of) => lands[of as Colour] || !COLOURS.includes(of as Colour)));
+export const pays = (card: PackCard | undefined, lands: Lists['lands']): boolean => !unpaid(card, lands).length;
+/** The colours of its cost that none of these lands gives. */
+export const unpaid = (card: PackCard | undefined, lands: Lists['lands']): Colour[] =>
+  [...new Set([...(card?.cost ?? '').matchAll(/\{([^}]+)\}/g)].map(([, sign]) => sign.split('/')).filter((signs) => !signs.some((of) => lands[of as Colour] || !COLOURS.includes(of as Colour))).flat())] as Colour[];
 
 /** What cards cost, in order, and of one cost by sight. */
 export const byCost = (cards: Record<string, PackCard>) => (a: string, b: string): number => costColumn(cards[a]) - costColumn(cards[b]) || bySight(cards)(a, b);
