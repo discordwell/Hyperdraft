@@ -169,7 +169,8 @@ function picksFrom(def: EnemyDef, all: readonly (readonly Turn[])[], sure: numbe
     seen.push(now);
   }
   const moves = [...new Set(seen.map((m) => m.name))].flatMap((name) => ((its): Turn[] => ((one) => (one === null ? its : [one]))(oneTurn(its)))(seen.filter((m) => m.name === name)));
-  if (then.kind !== "pick") return { line: sure === 0 ? "It is luck which of these it begins with." : "After that it is luck which of these comes.", moves };
+  // Regression (a player with the wiki, 2026-12-27): "which of these" stood over one move, and over none.
+  if (then.kind !== "pick") return { line: moves.length === 1 ? "It is luck on which turns it does this." : sure === 0 ? "It is luck which of these it begins with." : "After that it is luck which of these comes.", moves };
   const share = pickOdds(then.options).later;
   const chance = (name: string | undefined): number => then.options.reduce((n, o, i) => (actions.find((a) => a.id === o.action)?.name === name ? n + share[i]! : n), 0);
   return {
@@ -180,7 +181,9 @@ function picksFrom(def: EnemyDef, all: readonly (readonly Turn[])[], sure: numbe
 
 function courseOf(def: EnemyDef, all: readonly (readonly Turn[])[]): Course {
   const turns = sureTurns(def, all);
-  return turns.length === Math.min(...all.map((x) => x.length)) ? { turns } : { turns, then: picksFrom(def, all, turns.length) };
+  if (turns.length === Math.min(...all.map((x) => x.length))) return { turns };
+  const then = picksFrom(def, all, turns.length);
+  return then.moves.length === 0 ? { turns } : { turns, then };
 }
 
 /** How many of a kind come in later before they are told as one: they would fill a table with the same line. */
