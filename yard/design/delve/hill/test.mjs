@@ -278,7 +278,8 @@ function knocking(s) {
       const said = sign(s, den).cost, r = step(s, `d${to}`), m = r.events.find((e) => e.e === "meets");
       s = r.state;
       if (!den.cells.includes(to)) continue;
-      if (m?.cost !== said || !s.bear.hers) bad.push([how.seed, m?.cost, said]);
+      // Where the stones that fall lay ore open, that is hers first, and the bear may take less than said.
+      if (r.events.some((e) => e.e === "takes") ? m?.cost > said : m?.cost !== said || !s.bear.hers) bad.push([how.seed, m?.cost, said]);
       if (r.events.filter((e) => e.e === "struck").length > 1) two++;
       break;
     }
