@@ -136,10 +136,13 @@ export function Held() {
     <>
       <div ref={box} className="t-held" data-card={source ?? undefined} data-aimed={aim ? '' : undefined} data-falls={sent ? '' : undefined} hidden={!carried} />
       {lines && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
-        to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
+        to={() => (aim && aim !== TABLE ? meant(el(aim)) : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );
 }
+
+/** Where a line to a thing ends: at the part of it that a game marks as meant (`data-meant`: the number on a flag, whose cloth does not fill its corners), else at its edge. */
+const meant = (e: Element | null | undefined): DOMRect | null => (e?.querySelector('[data-meant]') ?? e)?.getBoundingClientRect() ?? null;
 
 /** A line that swells from its start and ends in a point; it follows the pointer until it has an end. `under`: the parts of the card held up
  * that it comes from; it begins at their edge and lies under them. */
@@ -211,7 +214,7 @@ function Line({ from, to, under, follow = false, sure = false, good = false, qui
 /** A lasting line between two things of the board: who blocks whom, what a spell on the way is aimed at. Draw it in the `Board`. */
 export function Arrow({ from, to, good }: { from: string; to: string; good?: boolean }) {
   const { el } = usePlay();
-  const at = (id: string) => () => el(thing(id))?.getBoundingClientRect() ?? null;
+  const at = (id: string) => () => meant(el(thing(id)));
   return <Line quiet sure good={good} from={at(from)} to={at(to)} />;
 }
 
@@ -378,7 +381,7 @@ export function Announce() {
         </div>
       )}
       {lines.map((spot) => (
-        <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null}
+        <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => meant(el(spot))} from={() => origin()?.getBoundingClientRect() ?? null}
           under={() => (card.current && origin() === card.current ? partsOf(box.current) : [])} />
       ))}
       {beat?.words && table.beatMs >= READ_MS && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}

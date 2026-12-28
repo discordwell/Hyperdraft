@@ -377,6 +377,9 @@ class Pokemon(TableGame):
             beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
                 beat["seat"] = "you" if b["seat"] == me else "foe"
+            if what == "counters" and out and all(out[-1].get(k) == beat.get(k) for k in ("kind", "on", "by")):
+                out[-1] |= {"n": out[-1]["n"] + beat["n"], "left": beat["left"]}  # laid one by one, and all on the only one there is
+                continue
             if what == "damage":
                 beat["type"] = TYPES[self._face(before, after, b["by"]).type]
             elif what == "look":

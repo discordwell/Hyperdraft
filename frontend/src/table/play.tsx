@@ -730,11 +730,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     }
     if (id !== null && id === usedAt.current.id && at - usedAt.current.at <= TWICE_MS) return; // the second of two quick ones
     if (gather(id)) return;
-    if (laysOn(id)) {
+    const places = !s.laying || laysOn(id) ? [id] : [...new Set(s.moves.filter((m) => can(m) && m.source === id && m.targets.length === 1).map((m) => m.targets[0]))];
+    const onto = places.length === 1 ? places[0] : null; // a card of the question that can lie in one place only goes there (Pokémon's Energy, 2026-12-28)
+    if (laysOn(onto)) {
       const twice = !!s.laying?.once && id === laidAt.current.id && at - laidAt.current.at <= TWICE_MS; // a double click chooses it, and does not take it back
       if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
         laidAt.current = { id, at };
-        lay(id);
+        lay(onto);
         if (s.hold) drop();
       }
       return;
