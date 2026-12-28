@@ -33,6 +33,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { KEEPSAKE_POOL } from "../content/pool/skeleton.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { NONE_BEFORE } from "../mechanics/course/foes/hound.ts";
 import { signText } from "../mechanics/course/foes/words.ts";
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
@@ -1088,7 +1089,7 @@ function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after"
   // next turn before he commits a card." Its head there, drawn faint behind the row, lay under the block's other marks.
   for (const s of turn.after.signs) {
     if (s.kind !== "nears" || !("block" in s.on)) continue;
-    const next: MarkNote = { glyph: "bitten", lead: "→", title: SIGN.nears.title, line: `${signText(s, names.foe(s.foe), names.thing, names.foe)} It bites there next turn.`, signed: true };
+    const next: MarkNote = { glyph: "bitten", lead: "→", title: SIGN.nears.title, line: `${signText(s, names.foe(s.foe), names.thing, names.foe)} It bites there next turn.${s.on.block === 0 ? ` ${NONE_BEFORE}` : ""}`, signed: true };
     out.set(s.on.block, [...(out.get(s.on.block) ?? []), next]);
   }
   return out;

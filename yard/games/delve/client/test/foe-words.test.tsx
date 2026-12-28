@@ -8,7 +8,7 @@ import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
-import { foeFight, headOf } from "../../test/helpers/foe-fight.ts";
+import { foeFight, headOf, press } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
@@ -18,6 +18,7 @@ import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, VALUE, foeFigure } from "../shape.tsx";
 import { calledOf } from "../../mechanics/course/foes/called.ts";
 import { NOTCHED, notchNext, notchTold } from "../../mechanics/course/foes/counts.ts";
+import { NONE_BEFORE } from "../../mechanics/course/foes/hound.ts";
 import { rowOf } from "../../mechanics/course/row.ts";
 import { courseLines } from "../../mechanics/course/words.ts";
 import type { NoiseFight } from "../../mechanics/noise/index.ts";
@@ -358,5 +359,23 @@ describe("the next notch of a bar", () => {
       expect(line, ask).toMatch(new RegExp(`^${next.who.He} ${next.does}\\b`));
     }
     expect(notchTold(notchNext("kinggold", 900, 900)!).line).toMatch(/^He closes: his number is full again/);
+  });
+});
+
+describe("a Stone Hound over block 1", () => {
+  // Regression (a player on Hard, 2026-12-28): a Rampart, a Brace and a Double Shift laid on block 1 changed nothing of its bite, it felled
+  // her, and the turn before the page had only said that it comes there.
+  it("is met by no card laid there, by a wall that stood there, and the turn before the page says so", () => {
+    const over = (at: number, row: Parameters<typeof foeFight>[1]) => {
+      const f = foeFight([{ key: "hound", stilled: true }], row, { hard: true });
+      return { ...f, s: edit(f.s, (es, c) => { Object.values(c.foes!)[0]!.at = at; for (const e of es.enc.enemies) Object.assign(e, { intent: { ...e.intent!, hesitate: false } }); }) };
+    };
+    const lost = (row: Parameters<typeof foeFight>[1]) => ((f) => f.s.run.hp - press(f).next.run.hp)(over(0, row));
+    const bare = lost([null]);
+    expect(bare).toBeGreaterThan(0);
+    expect([lost(["rampart"]), lost(["brace"]), lost(["doubleshift"])]).toEqual([bare, bare, bare]);
+    expect(lost([{ stands: { kind: "rampart", health: 99 } }])).toBe(0);
+    for (const form of FORMS)
+      for (const at of [1, 2]) expect(draw({ inner: over(at, [null]).s, row: [] }, form).includes(NONE_BEFORE), `${form}, over block ${at + 1}`).toBe(at === 1);
   });
 });
