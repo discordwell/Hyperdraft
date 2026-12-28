@@ -263,6 +263,7 @@ it('the number beside a workshop is what the fight, or their whole turn, leaves 
   // Parts came off, and nothing had said whether the Sergeant beside them takes anything off the workshop of who attacked (28).
   const answered = attacked('foe', 'blocks', { attack: { own_workshop_after: 8 } });
   expect([foresee(answered, null).shop, now(answered, 'theirs')]).toEqual([{ you: 4, foe: 8 }, expect.stringMatching(/down to 8\.$/)]);
+  expect(aboutOf(clankers, robot({ called: 'Tinkerling 2' }) as unknown as Card, 'a', answered).name).toBe('Tinkerling 2');
   const run = { ...theirs, attack: null, foe: { ...theirs.foe, workshop: 0, workshop_below: -3 } } as Clankers;
   expect(foresee({ ...theirs, attack: null } as Clankers, { board: run, move: { kind: 'run' }, fate: () => null } as unknown as Preview).shop.foe).toBe(-3);
 });

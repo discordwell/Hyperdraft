@@ -29,7 +29,7 @@ UNSAID = frozenset({
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
 #: What a number of a workshop that lies ahead hangs on, in the words of the page (`said.json`) and of who asks in text.
 AHEAD = {"open": "If nobody blocks, this workshop {left}.",
-         "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
+         "back": "If all of them attack next turn and your ready robots block, this workshop {left}. What they play first is not counted.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
          "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
          "stands": "As the attack stands, {what}.",
