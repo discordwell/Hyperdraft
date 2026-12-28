@@ -1,7 +1,7 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 70 of 151 so far.
+Crossed out is mended, with its commit. 75 of 151 so far.
 
 - D1 the ships drawn beside the first two circles on the map say nothing when I point at them: with the new map and loot
 - D2 the name "The Winch" runs into the edge of the planet: with the new map and loot
@@ -23,7 +23,7 @@ Crossed out is mended, with its commit. 70 of 151 so far.
 - D18 how the Keelhaul drags what it holds
 - D19 the ship on the page of the second act is not my ship
 - D21 the little box "A fight 2" hides the picture of the person beside that stop
-- D23 the hand in the Great Shoulder does not act twice after a throw
+- ~~D23 the hand in the Great Shoulder does not act twice after a throw~~ f423278cc5
 - ~~D24 a Chain Stopper and two Twin Lances that hold a wreck are drawn as plain hands~~ 68319426b0, with D6
 - ~~D25 the Heavy Lid on the Swift does not stop its largest blow~~ 05ffd4e4ca
 - ~~D26 the Swift's "Can't be caught" is crossed by its own wing~~ e7087ecea8
@@ -59,7 +59,7 @@ Crossed out is mended, with its commit. 70 of 151 so far.
 - ~~H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands~~ e7087ecea8
 - H14 the panel about the captain's head shows an empty room
 - H15 words on the chart lie on a way
-- H16 the wiki says twice what the Eider does, with two different numbers
+- ~~H16 the wiki says twice what the Eider does, with two different numbers~~ bf05e98712
 - H17 the picture shows other ships than the words, and a ship with fewer arms than mine
 - H18 the chart says another number than the ship: with the new map and loot
 - H19 no way to refuse the old part when a part gets better
@@ -81,13 +81,13 @@ Crossed out is mended, with its commit. 70 of 151 so far.
 - H35 names lie on the lamps of the city on the last page: with the comic of the run
 - P1 the words on the opening story page are too small to read on the phone
 - P2 the sound and Skip buttons lie on a speech bubble of the story
-- P3 "Drag the hand onto the ship" and two numbers on the attacker nobody explains
+- ~~P3 "Drag the hand onto the ship" and two numbers on the attacker nobody explains~~ f423278cc5
 - P4 the attacking ship is a blurred picture beside my sharply drawn one: LEFT, a machine without a graphics card
-- P5 "It took 3 off the hull, and is 1 weaker now" does not say who took it off whose hull
+- ~~P5 "It took 3 off the hull, and is 1 weaker now" does not say who took it off whose hull~~ f423278cc5
 - P6 the same blow is written twice, so I first counted five blows instead of three
 - ~~P7 the small round "6 NEXT" is too small to read on the phone~~ 5ce194b7b8
 - P8 a wreck at the right edge with a hammer, 6 and "AFTER NEXT"
-- P9 the thrown ship stands free again
+- ~~P9 the thrown ship stands free again~~ f423278cc5
 - ~~P10 the help page explains keys and a pointer to somebody holding a phone~~ 5ce194b7b8
 - P11 a tap on another stop only shuts the open plate: with the new map and loot
 - ~~P12 the Lurker's plate says one sentence three times over~~ 68319426b0

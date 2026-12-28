@@ -145,7 +145,7 @@ const thickOn = (turn: number, n: { readonly most: number; readonly least: numbe
 export const leastSaid = foe({
   act: 2, hull: 103, pull: 20, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, hit: 5, wide: 3, bays: 2, graze: 3 },
   text: "Caught or not, it burns you for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
-  hard: { even: 0.725, hull: 123, pull: 23, n: { hit: 6.9, graze: 5.2 } },
+  hard: { even: 0.725, hull: 123, pull: 23, n: { hit: 6.9, graze: 5 } },
   plan: (_f, turn, roll, n) => [...row(roll, turn % 2 === 1 ? n.bays : n.wide, n.hit), { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
   on: {

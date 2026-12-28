@@ -212,7 +212,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     if (to[0] === "r" && rules.hauls(f, a as unknown as Hand)) return no("Catch the ship first. Then this hand can drag it along your bays.");
     // By name: of two that lie over each other it must be plain which is meant (asked for so by the lead, 2026-12-22).
     const it = called(a);
-    if (a.limp) return else_(`${it} is done for this turn.`);
+    // A hand lets go too when another throws what both held: why it may do nothing more was not said (a player, 2026-12-28, of one in the Great Shoulder).
+    if (a.limp) return else_(a.on === null && !a.acted ? `${it} let go this turn, and is done until the next.` : `${it} is done for this turn.`);
     if ((a.out ?? 0) > 0) return else_(`${it} is ${outFor(a as unknown as Hand)}.`);
     if (a.acted && a.on === null) return else_(`${it} has had its act this turn.`);
     if (a.on !== null) {
