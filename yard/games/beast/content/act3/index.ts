@@ -216,7 +216,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_parking", scene: "a3-parking", kind: "odd", things: ["hut", "goat"], hitFirst: 1, hardDoor: ["hut"], people: [RUTH_BEHIND] },
   // Low Tide, whom to aim at: each heap that pops frightens the rest, and the dog fetches every card that is not for it.
   { key: "a3_marquee", scene: "a3-marquee", kind: "fight", things: ["balloons", "corgi", "balloons"], waits: [0, 2, 1], hardDoor: ["corgi", "scrap"], people: [RUTH_BEHIND] },
-  // Loose Change, what flies first or the lizards: they get heavier every turn, and it takes half of the bars for them.
+  // Coins Only, what flies first or the lizards: they get heavier every turn, and it takes half of the bars for them.
   { key: "a3_cash", scene: "a3-cash", kind: "fight", things: ["lizard", "lizard", "scrap"], waits: [0, 2, 1], hardDoor: ["scrap"], people: [RUTH_BEHIND] },
   // It's Been Raining, two doors in two turns: the alligators break together, and the puddle runs in with tomorrow's first card.
   { key: "a3_raining", scene: "a3-raining", kind: "odd", things: ["gator", "squonk", "gator"], waits: [0, 2, 1], people: [RUTH_BEHIND] },

@@ -396,7 +396,7 @@ const act3: Scene[] = [
   // 2026-12-25: four more, of whom there are several.
   room("a3-parking", 3, 2, "Visitor Parking"),
   room("a3-marquee", 3, 2, "Low Tide"),
-  room("a3-cash", 3, 3, "Loose Change"),
+  room("a3-cash", 3, 3, "Coins Only"),
   room("a3-raining", 3, 3, "It's Been Raining"),
   // Who got out (2026-12-25), as Act 1's.
   room("a3-out-173", 3, 2, "Not Where I Left It"),
