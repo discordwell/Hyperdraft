@@ -240,6 +240,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F217. Hard: "with him sitting the last night costs 0. In all four fights of this act the winning OVERTIME cost me nothing." (desk7, act 2)
 - F218. The six calls that a Networker had left on the table made of Quick Call+ ten works in place of four: "a fine surprise, but the 6 is the palest thing in the room". (desk7 0343)
 - F219. ~~"The price itself is a bare red number and has no joke in it." (desk7)~~ mended: pointed at, each has their own reason, "Costs you 2 patience a fight: films you eating."
+- F220. ~~A night of 1,304 h in three rounds was over in two seconds, and the green bar after it stood longer. (desk7 0428; desk6 0606 and others before)~~ mended: each round of a night begins slower again than the last one ended; a night of six rounds takes 7.3 s in place of 5.4
+- F221. ~~The noise of a boss lay on the sum that flew to them. (desk7 0428)~~ mended: it is quiet while a turn is played
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)

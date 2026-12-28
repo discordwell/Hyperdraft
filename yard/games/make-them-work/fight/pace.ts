@@ -10,6 +10,8 @@ const EASY = 4200;
 export const CLOCK_STANDS = 1500;
 /** What of a night is a great job: such a share of all its hours, and at the least so many. Each is looked at for so long, in ms: the greatest night of a run went by "between two blinks" (a player by hand, 2026-12-28). */
 const GREAT = { share: 0.08, least: 60, looks: 220 } as const;
+/** Each round of a night begins slower again than the last one ended, by such a share of the jobs before it: 1,304 hours in three rounds were over in a second and a half (two players by hand, 2026-12-28). */
+const BREATH = 0.5;
 /** How long it is looked at when somebody starts again or is taken back, or the boss comes down, the clock and the sum of a night stand, and the quiet after a won fight. */
 const SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LOST = 1200;
 
@@ -50,7 +52,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "home": hold += 500; break;
       case "sleep": t += 60; break;
       case "night": night = true; t += 420; break;
-      case "round": t += Math.max(60, 200 - 14 * e.r); break;
+      case "round": i = Math.floor(i * BREATH); t += Math.max(60, 200 - 14 * e.r); break;
       case "theirs": t += 380; night = false; i = Math.min(i, 3); break;
       case "morning": hold += hits > 0 ? 350 : 0; t += 120; break;
     }
