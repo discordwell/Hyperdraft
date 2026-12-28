@@ -104,10 +104,10 @@ function barsOf(s: LineState): readonly Bar[] {
  * each hand trick and what their words gave, what they have put on the multiplier, and what holds while they lie there.
  */
 function lineWith(s: LineState, bars: readonly Bar[], n: number): LineState {
-  const cards = s.cards.slice(0, n), rest = s.cards.slice(n), gave = { ...s.gave };
+  const cards = s.cards.slice(0, n), rest = s.cards.slice(n), gave = { ...s.gave }, there = new Set(cards.map((c) => c.uid));
   let { mult } = s;
   for (const { uid } of rest) {
-    if (cards.some((c) => c.uid === uid)) continue;
+    if (there.has(uid)) continue;
     mult -= gave[String(uid)] ?? 0;
     delete gave[String(uid)];
   }
