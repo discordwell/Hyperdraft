@@ -82,7 +82,8 @@
  * Now:
  * - `cinders`: Cinders in your hand and in your discard pile. `hand`: cards in your hand (a card being played has left it).
  * - `cars`: loaded carriages, those with a card laid this turn among them. `full`: 1 if every carriage is loaded, one with
- *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `wallCars`: coupled carriages
+ *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `empty`: carriages with no card on them, coupled or
+ *   laid this turn, an empty boxcar too. `wallCars`: coupled carriages
  *   whose Couple side makes Block. `colours`: the different paints among the coupled carriages.
  * - `cows`: the cows aboard the train. `cowCars`: carriages with one aboard. `cowsThere`: the cows aboard the very carriage
  *   the act is putting cows on. `ownCows`: what the cows come to on this carriage: each of them counts as often as it adds
@@ -106,7 +107,7 @@ export type Tally =
   | "heatRun" | "heatCars" | "otherHeatCars" | "aheadHeat" | "hitCars" | "blockCars"
   | "repeatsTurn" | "repeatsSince" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
   | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits" | "worked"
-  | "cinders" | "hand" | "cars" | "full" | "atBack" | "wallCars" | "colours"
+  | "cinders" | "hand" | "cars" | "full" | "atBack" | "empty" | "wallCars" | "colours"
   | "cows" | "cowCars" | "cowsThere" | "ownCows" | "blockLeft" | "blow" | "named" | "flagged" | "goesForTrain"
   | "heat" | "block" | "energy" | "health" | "scrip"
   | "ownRepeats" | "frontRepeats" | "itsFires"
@@ -246,7 +247,8 @@ export type Which = {
  * carriages named work as if upgraded [any]. `mirror`: this one does what the one ahead of it does, n times [add].
  * `deadMirror`: each dead carriage (a Cinder, an Ear Tag, a boxcar) does what the one ahead of it does, so a row of them all
  * do what the last that works does; with `better`, as if that one were upgraded [any].
- * `hitsMore`: a hit a carriage lands deals n more [add]. `sharedHerd`: every cow counts as aboard every carriage [any].
+ * `hitsMore`: a hit a carriage lands deals n more [add]. `spills`: what a hit on one foe has left over as he falls goes on to the
+ * foe the train aims at then, and so on [any]. `sharedHerd`: every cow counts as aboard every carriage [any].
  * `cowsCount`: each cow counts n times [times]. `cowsGive`: the cows aboard every carriage, or only the one `ahead`, add to
  * the Heat and the cards its Couple side prints as they do to its damage and Block, but to no Heat that comes `back` and no
  * energy [any]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
@@ -277,7 +279,7 @@ export type Standing =
   | { readonly what: "deadMirror"; readonly better?: true }
   | { readonly what: "cowsGive"; readonly who?: "ahead" }
   | { readonly what: "moves"; readonly activate?: number }
-  | { readonly what: "keepHand" | "keepEnergy" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "freeCinders" | "noHand" }
+  | { readonly what: "keepHand" | "keepEnergy" | "spills" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "freeCinders" | "noHand" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "bothLines" | "alightTimes" | "burnLate" | "spareFires" | "startPasses" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }
   | { readonly what: "lastStand" | "restUpgrades" | "pickMore"; readonly n: number }

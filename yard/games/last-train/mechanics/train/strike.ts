@@ -14,7 +14,7 @@ import { allBut1, singsOn } from "./foe-words/sings.ts";
 import { foeOwn, kinFell, makesRoom } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { fallsAs } from "./hire.ts";
-import { holding } from "./holds.ts";
+import { holding, holdsNow } from "./holds.ts";
 
 /** Whether a foe stands on the board now. */
 export function standing(ctx: TrainCtx, foe: number): boolean {
@@ -59,7 +59,7 @@ export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
   if (felled && act.fells !== undefined) doAll(ctx, act.fells, d);
 }
 
-/** A hit of n on one foe (a car's carries on under `overflow: "carry"`). Returns whether it felled one. */
+/** A hit of n on one foe; what it has left over as he falls goes on where something holds that it `spills` (a car's always does under `overflow: "carry"`). Returns whether it felled one. */
 function hitOne(ctx: TrainCtx, d: Doing, n: number): boolean {
   let left = n;
   let felled = false;
@@ -70,7 +70,7 @@ function hitOne(ctx: TrainCtx, d: Doing, n: number): boolean {
     const took = strike(ctx, d, foe, left, true);
     if (standing(ctx, foe)) break;
     felled = true;
-    if (d.at.face !== "coupled" || ctx.t.overflow !== "carry") break;
+    if ((d.at.face !== "coupled" || ctx.t.overflow !== "carry") && !holdsNow(ctx, "spills")) break;
     left -= took;
     past.push(foe);
   }

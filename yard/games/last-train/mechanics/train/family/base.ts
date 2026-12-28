@@ -97,7 +97,7 @@ function answersOften(a: Listen, v: Pricing): number {
 
 const above0 = (r: Readonly<Record<string, number>>): number => Object.values(r).filter((n) => n > 0).length;
 
-export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "tookCost" | "heard", "dealt" | "hits", "hitsMore"> = {
+export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "tookCost" | "heard", "dealt" | "hits", "hitsMore" | "spills"> = {
   acts: {
     hit: { does: hit, says: hitSays, worth: hitWorth },
     if: { does: ask, says: ifSays, worth: (a, v) => v.either(v.found(a.when), a.then, a.else) },
@@ -124,6 +124,7 @@ export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "t
     hits: { says: (which) => `${aCarriage(which.who)} hits a foe`, opens: (which) => (which.first === undefined ? `each time ${aCarriage(which.who)} hits a foe` : null), often: 2, grows: SCALE_COUNTS.hits },
   },
   holds: {
+    spills: { stack: "any", says: () => alone("what a hit has left over when a foe falls hits the next one"), worth: () => FELLS * 6 },
     hitsMore: { stack: "add", says: (a) => clause(`${a.till === undefined ? "" : `${LASTS[a.till]}, `}your carriages' hits deal ${a.n} more`), worth: (a) => a.n * 2 },
   },
 };
