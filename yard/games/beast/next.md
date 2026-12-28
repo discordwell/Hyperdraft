@@ -22,7 +22,9 @@ Last changed: 27 December 2026, 23:20 UTC.
 2. New players: one who reads the wiki and plays Hard, one on a phone held sideways with a finger. Few have seen Act 3 and the last fight on Hard.
 3. What gives something for nothing: [free-cards-2026-12-27.md](../../runs/beast/notes/free-cards-2026-12-27.md). Just a Rehearsal first (one card back for each thing in the
    cage, and only on a boss's page), then Nowhere to Hide and The Eye Pods. Count each by itself before it is changed.
-4. WHAT'S THE VIDEO?, from the first video to six or so.
+4. WHAT'S THE VIDEO? has three videos. A next one needs one rule of 22 words that is felt in the first turn and seen in the room, a forecast that knows it, a thumbnail, and a goal that counts one thing ([videos/index.ts](videos/index.ts) says which files).
+   Six were thought of: $1 CAGE VS $1,000,000 CAGE (bars you are short of cost prize money), 24 HOURS (after turn three the loose walk off), I TRADED A PAPERCLIP FOR A HOUSE (each full door trades it up), THE QUIETEST PRISON, THE LOUDEST PRISON, and I LOCKED MYSELF IN (the door has to hold him too).
+   With more than three, those he has not shot come first and then those shot longest ago: that is built (`videosOffered`), and nobody has tried it across several runs.
 5. Hard is too easy for a very strong player (12 of 20 won, the aim is 4 to 6) and a little kind to a first run (5 of 40, the aim 1 to 3). Regular is kind (22 of 40, the aim 12).
 
 ## Tried, and it did not work

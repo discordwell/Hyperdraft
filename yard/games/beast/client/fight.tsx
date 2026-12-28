@@ -2818,7 +2818,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
                     {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
-                    {o.video?.marked === h.uid && choice === null && <Marked name={cardLabel(h)} goes={card !== null && card !== h.uid} aside={wish !== null || again !== null || cage?.seen?.includes(h.uid) === true} />}
+                    {o.video?.marked === h.uid && choice === null && <Marked name={cardLabel(h)} goes={card !== null && card !== h.uid} aside={wish !== null || again !== null || spare !== null || cage?.seen?.includes(h.uid) === true} />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>
                   {fitsSlip(would) && <FitsMark name={cardLabel(h)} />}

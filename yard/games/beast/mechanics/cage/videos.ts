@@ -91,13 +91,13 @@ export function startVideos(run: Pick<RunState, "flags" | "act">): Pick<CageRun,
 /** The video shot in the act he is in, or undefined. */
 export const shootingIn = (video: VideoRun | undefined, act: number): Shooting | undefined => (video?.now?.act === act ? video.now : undefined);
 
-/** Three to pick from: those never shot first, then those shot longest ago, none shot in this run, and no two that ask the same of him. */
+/** Three to pick from: those never shot first, then those shot longest ago, none shot in this run, and no two that ask the same of him. Where only one is left, the first he shot in this run is there again, so he has a choice. */
 export function videosOffered({ before, shot }: Pick<VideoRun, "before" | "shot">): readonly string[] {
   const left = Object.keys(VIDEOS).filter((id) => !shot.includes(id));
   const inTurn = [...left.filter((id) => !before.includes(id)), ...before.filter((id) => left.includes(id))];
   const out: string[] = [];
   for (const id of inTurn) if (out.length < 3 && !out.some((x) => VIDEOS[x]!.asks === VIDEOS[id]!.asks)) out.push(id);
-  return out;
+  return out.length === 1 ? [...out, ...shot.slice(0, 1)] : out;
 }
 
 /** What the board's act that shoots a video is called: `mech:cage:shoot-<id>`. */
