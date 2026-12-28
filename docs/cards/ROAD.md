@@ -28,10 +28,11 @@ one of the person's own side that it has robbed. That one lies open.
 
 ## The page
 
-There is nothing to write: once `way` is set, the door has its button and every page of the road stands. Look at these, since your game's
+There is nothing to write as a rule: once `way` is set, the door has its button and every page of the road stands. Look at these, since your game's
 own styles reach them:
 
 - The door has one button more, and "Continue the road". Regular, Hard, Road and Tutorial stand whole at every size.
+- Decks without a painting (`art`): give your module `RoadDeck`, which draws one small in a circle and large behind the words.
 - `Face` is drawn with no match around it (`useHere()` gives null), in the sizes `hand` and smaller, down to 34 px wide.
 - Pointing at a card or holding it shows its words, without a match.
 

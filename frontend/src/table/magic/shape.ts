@@ -71,6 +71,8 @@ export interface Side {
   /** Made and not spent yet. */
   pool?: Partial<Record<Colour | 'C', number>>;
   land_drop: boolean;
+  /** So many cards the end of this turn takes out of the hand. */
+  throws?: number;
   /** 0 for none, 4 at most. */
   speed?: number;
   [key: string]: unknown;

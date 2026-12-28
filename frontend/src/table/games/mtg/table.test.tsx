@@ -2,7 +2,8 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../../here';
-import { spent, type Card, type MagicBoard } from '../../magic';
+import { spent, type Card, type Combat, type MagicBoard } from '../../magic';
+import { hangsOnBlocks } from '../../magic/says';
 import { loadGame } from '../../module';
 import { PACE_MS, tellingOf } from '../../pace';
 import type { Deck, Move, Step } from '../../types';
@@ -96,6 +97,16 @@ it('the card of the hand that is pointed out is marked, and what a creature has 
     <Plate id="claw" spot={{ x: 0, y: 0, k: 1, z: 1 }} ghost={false} fall={null} then={null} count={1} mine /></Here.Provider>);
   expect(['shock', 'rev'].map((id) => container.querySelector(`#${id}`)!.childElementCount)).toEqual([1, 0]);
   expect([...container.querySelectorAll('.ty-pt > b')].map((n) => [n.textContent, n.getAttribute('data-way')])).toEqual([['2', 'grown'], ['2', 'hurt']]);
+});
+
+// 2026-12-28, by hand: "if nobody blocks" stood under a skull that a Hired Claw brings as it attacks, whoever blocks it.
+it('what an attack leaves of them hangs on nobody blocking only where a block could save something', () => {
+  const fight = (through: number[], blockers: string[]) => ({ lanes: through.map((n, i) => ({ attacker: `a${i}`, through: n })), could: blockers.flatMap((blocker) => through.map((_, i) => ({ blocker, attacker: `a${i}` }))) }) as unknown as Combat;
+  expect(hangsOnBlocks(fight([0], ['wall']), 1)).toBe(false); // they are at 0 before a blow falls
+  expect(hangsOnBlocks(fight([3, 3], ['wall']), 3)).toBe(false); // one of the two always comes through
+  expect(hangsOnBlocks(fight([3, 3], ['wall', 'gate']), 3)).toBe(true);
+  expect(hangsOnBlocks(fight([1], ['wall']), 20)).toBe(true);
+  expect(hangsOnBlocks(fight([1], []), 20)).toBe(false);
 });
 
 // The promise (2026-12-24): one sees which of one's creatures a card would tap to pay, before it is cast.

@@ -11,8 +11,8 @@ import { Plain } from '../LoadGame';
 import type { GameModule } from '../module';
 import { useOpening, type Opening } from '../opening';
 import { BookSign } from '../kit/icons';
-import { Painting } from '../kit/face';
 import { beatenOf, dropRoad, handed, keepRoad, roads, type Road } from './api';
+import { DeckArt } from './Cards';
 import { Meet } from './Meet';
 import { onRoad } from './Laid';
 import { Over } from './Over';
@@ -62,7 +62,7 @@ function Head({ game, road, wrong, onAgain, children }: { game: GameModule; road
   return (
     <header className="t-strip rd-head" data-said="">
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
-      {road && <Track road={road} />}
+      {road && <Track road={road} game={game} />}
       <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (road && SAYS[road.phase]?.(road))}</span>
       {wrong && onAgain && <button type="button" className="t-button" onClick={onAgain}>Try again</button>}
       {children}
@@ -72,14 +72,14 @@ function Head({ game, road, wrong, onAgain, children }: { game: GameModule; road
 }
 
 /** Six places, with those that were beaten in them, and the matches that may be lost. */
-function Track({ road }: { road: Road }) {
+function Track({ road, game }: { road: Road; game: GameModule }) {
   const beaten = beatenOf(road), [won, lost] = road.record;
   return (
     <span className="rd-track">
       <span className="rd-stops" role="img" aria-label={`${won} of ${road.matches} decks beaten`} data-say={`${won} of ${road.matches} decks beaten`}>
         {Array.from({ length: road.matches }, (_, i) => {
           const deck = beaten[i] && road.decks[beaten[i].offer.deck];
-          return <i key={i} data-is={deck ? 'beaten' : i === won && road.phase !== 'over' ? 'now' : undefined}>{deck && <Painting art={deck.art} width={60}><b>{deck.name.charAt(0)}</b></Painting>}</i>;
+          return <i key={i} data-is={deck ? 'beaten' : i === won && road.phase !== 'over' ? 'now' : undefined}>{deck && <DeckArt deck={deck} game={game} />}</i>;
         })}
       </span>
       <span className="rd-lost" role="img" aria-label={`${lost} of ${road.losses} matches lost`} data-say={`${lost} of ${road.losses} matches lost. With the ${road.losses === 2 ? 'second' : 'last'} the road is over.`}>
