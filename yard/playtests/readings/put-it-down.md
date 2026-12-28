@@ -1,4 +1,4 @@
-# Put It Down with its second act (live 8853192147 since 02:39 UTC on 28 December 2026; its rules are those of 35538cea22), counted by its own lead on 28 December 2026
+# Put It Down with its second act (live 37914c22a9 on 28 December 2026; its rules are those of 35538cea22), counted by its own lead on 28 December 2026
 
 - **On Hard a first run is won about seven times in 100,** by somebody who knows such games: 200 runs, 8 of 100 past the broken lift and 7 past the corner. The aim is about 4.
 - **On Regular it is 43 of 100** (240 runs), 48 of them past the lift. The aim is about 30, and anything up to 45 will do. With one act alone it was 90.

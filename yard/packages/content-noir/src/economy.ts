@@ -4,13 +4,16 @@ import type { Economy, Tuning } from "@yard/core";
 import { cardId } from "@yard/core";
 import { HARD } from "./level.ts";
 
+const NO_TOP = Number.MAX_SAFE_INTEGER;
+
 export const economy: Economy = {
   maxHp: 70,
   startGold: 99,
   energy: 3,
   handCap: 10,
-  // 2026-12-03 maintainer's ruling on loops: "You can play at most 30 cards in one turn", shown on screen only from the 20th play.
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // As many as he can pay for. A turn stopped at 30 cards from 3 to 28 December 2026: the longest of 128 runs had 19, and the search for
+  // turns without end (packages/sim/src/loops.ts) finds none.
+  playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // 2026-12-06, the owner (BRIEF 5.11), asked why the economy step had cut healing: "heal after a case was strong
   // because the rest power was kind of weak in comparison." The cuts are withdrawn to what the owner played (5 and 75%,
   // Hard 3 and 50%); healing is then set on Hard, and if Rest is too weak beside it, Rest is what grows.

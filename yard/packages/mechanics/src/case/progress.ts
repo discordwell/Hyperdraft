@@ -2,16 +2,17 @@
 // Unit: case track (U3).
 
 import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, StepGrowth, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { beatenHere, enemyByUid, lifeLeft, lying, progressSteps, rewrittenTo, stepAt, stepSize, stepStart } from "@yard/core";
+import { beatenHere, called, enemyByUid, lifeLeft, lying, progressSteps, rewrittenTo, stepAt, stepSize, stepStart, strangersTo } from "@yard/core";
 import { settle } from "./steps.ts";
 
 /**
  * The case's beats (rule 183), each step with rules 141 and 193's start (core run/kit.ts stepStart: per set flag, a
  * group's flags up to its cap, a piece the kit holds; capped at the step's size); the optional step; the rival meter.
  */
-export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress {
+export function initCase(game: Game, def: CaseDef, run: RunState): CaseProgress {
+  const strangers = strangersTo(game.content, run, def.id);
   const stepState = (s: CaseStepDef): StepState => {
-    const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress, ...(s.payroll === undefined ? {} : { payroll: s.payroll }), ...(s.life === undefined ? {} : { life: s.life }) };
+    const stepDef: StepDef = { name: called(strangers, s.name), goals: s.goals, onFill: s.onFill, startProgress: s.startProgress, ...(s.payroll === undefined ? {} : { payroll: s.payroll }), ...(s.life === undefined ? {} : { life: s.life }) };
     // Rule 141: symbols on a symbol step; a step with no symbol way starts with none.
     const { placed, startedBy } = stepStart(s, run, stepSize(stepDef) ?? 0);
     return { key: s.key, def: stepDef, placed, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };

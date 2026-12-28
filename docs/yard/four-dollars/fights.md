@@ -996,7 +996,7 @@ Night session, Courtroom One · a room of its own, `case/pruitt_against_the_ashw
 
 - **Says:** "Each lit window mends him 10 a turn. Swear a witness, and one goes dark."
 - **Who:** Corwin Ashworth, 311, *gets up* until everybody has spoken. In turn: *Cross-Examines*, 17 twice; *Objects*, 28, *answer: book* ("Overruled"). From his third swing he gains 3 Grit with each. Each time a witness swears, a Masked Guest (46, 12, *gets up*) comes for him, never more than two up. With all five lit he mends 50.
-- **Asks:** five witnesses, in any order, 3 symbols apiece: Nell Pacek boot, Doc Hennessy lens, Rosa Quill lips, Abe Sorkin key, Ida Pruitt book. Each says what they saw, and the window over their place in the row goes dark. The kit piece of their symbol starts one at 1, and so does a paper of theirs you kept. Then *Swear yourself*, lips or book 5, and beat Ashworth.
+- **Asks:** five witnesses, in any order, 3 symbols apiece: Nell Pacek boot, Doc Hennessy lens, Rosa Quill lips, Abe Sorkin key, Ida Pruitt book. Each says what they saw, and the window over their place in the row goes dark. A witness this run has not met is called by what he is: a miner's wife, a doctor, a barkeeper, a pawnbroker. The kit piece of their symbol starts one at 1, and so does a paper of theirs you kept. Then *Swear yourself*, lips or book 5, and beat Ashworth.
 - **Pays:** the ending the story has: the notes void, Ida at the table, dust and gloves.
 - **Asks you:** what did you do for people? Whoever owes you one can be thrown tonight or spent on a witness (section 8). With nobody behind you he mends 50 a turn and you are doing it all yourself.
 - **Breaks:** racing.
@@ -1009,7 +1009,7 @@ Inside the last cable car up Crown Hill · a room of its own, `case/the_midnight
 
 *He has as many lives as he has sleepers, and it comes out of them.*
 
-Served with papers, Ashworth waits for the last car home. Five people he has collected are asleep on their feet along the wall, and they are people this run has met.
+Served with papers, Ashworth waits for the last car home. Five people he has collected are asleep on their feet along the wall. One this run has not met is called by what he is and not by his name.
 
 - **Says:** "The first 350 you deal him comes out of the sleepers, 70 each. Name one, and he loses that 70 instead."
 - **Who:**
@@ -1745,7 +1745,7 @@ Trays, red light, one good chair. *"I can print anything twice. Even you."*
 
 #### The Company Doctor's Tonic
 A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign here, and here."*
-- **Drink it, and sign:** heal fully, 8 max health, and a Signed Statement in your deck: it does nothing there, and the last boss asks 1 more for it.
+- **Drink it, and sign:** heal fully, 8 max health, and a Signed Statement in your deck: it does nothing there, and the last case asks for 1 more symbol.
 - **Show the bottle to another doctor:** an exhibit. It counts on Ashworth.
 - **Pour it out in front of him:** remove a card. Your next hard case has a Torpedo more.
 - **The doubt:** you feel wonderful. **Wrong:** signing twice, once here and once for Royce.
@@ -1753,7 +1753,7 @@ A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign
 #### The Headline
 June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you one."*
 - **"Name and picture":** your next three cases pay twice the gold, and everybody in them has 1 Grit as you walk in.
-- **"Keep me out of it":** nobody joins the fight in your next case but the man you're after.
+- **"Keep me out of it":** in your next case, nobody else comes in but the man you're after.
 - **"Print what the mayor charges," 30 gold:** you start your next boss with 3 filled.
 - **The doubt:** being known pays, and costs. **Wrong:** the picture, for a deck that cannot stop three small swings.
 
@@ -1763,7 +1763,7 @@ June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you o
 
 #### Old Tuesday on Crown Hill (day 1)
 *"There's somebody in every mirror up here, Sloane."* Old Tuesday.
-- **Cover the mirrors:** in every case, the first people to join the fight come a turn late.
+- **Cover the mirrors:** in every case, you get one more turn before anybody else comes in.
 - **Pawn the good coat:** 90 gold. 6 max health gone.
 - **"Show me the marks":** Tuesday's chalk for the kit, and a dead card in your deck.
 - **The doubt:** all three help you at different ends of the act. **Wrong:** the coat, when the Fence has nothing left for you.
@@ -1802,7 +1802,7 @@ He is standing very straight, and he is frightened. *"There's a man in my window
 #### The Lit Window
 Somebody is sitting in it with your hat on. *"Don't get up. I only want to see how you do it."*
 - **Watch him back:** take two cards out of your deck. 8 max health.
-- **Put your light out:** in your next case nobody joins the fight but the one you came for, and you can't see what anybody means to do.
+- **Put your light out:** in your next case nobody else comes in but the one you came for, and you can't see what anybody means to do.
 - **Go over there:** you fight the Other Mr. Sloane now. No day used, and the full prize.
 - **Pull down the blind:** heal 8.
 - **The doubt:** you feel him counting. **Wrong:** going over there with a deck of thirty-damage hits.

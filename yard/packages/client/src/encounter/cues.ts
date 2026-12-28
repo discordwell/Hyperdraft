@@ -55,7 +55,7 @@ export type FxRequest =
   /** A card came into the deck: a dead one is said, by its name. */
   | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
-  | { readonly fx: "light"; readonly on: readonly string[] };
+  | { readonly fx: "light"; readonly on: readonly string[]; /** The relic that does it, for a page that shows them as one sign. */ readonly relic?: string };
 
 const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: number }): string => (u.unit === "player" ? "[data-region=player-plate]" : `[data-enemy-uid="${u.uid}"]`);
 
@@ -107,7 +107,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
     e.by.src === "habit"
       ? { fx: "light", on: [`[data-region=in-play] [data-card-uid="${e.by.card}"]`, "[data-region=in-play] button"] }
       : e.by.src === "relic"
-        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"] }
+        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"], relic: e.by.relic }
         : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),

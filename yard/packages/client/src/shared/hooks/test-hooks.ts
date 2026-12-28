@@ -141,8 +141,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     if (s.view === "encounter") {
       if (s.pending !== null) return o.legal[0]?.key ?? null;
       const plays = legalOf(o, "play");
-      const played = s.plays?.played ?? 0;
-      if (plays.length > 0 && s.hand.length > 2 && played < 10) return plays[0]!.key;
+      if (plays.length > 0 && s.hand.length > 2) return plays[0]!.key;
       const ends = legalOf(o, "endTurn");
       const most = Math.max(...ends.map((l) => parseSpendPayload(l.action.payload)!.spend.length));
       return ends.find((l) => parseSpendPayload(l.action.payload)!.spend.length === most && !parseSpendPayload(l.action.payload)!.optionalFirst)?.key ?? ends[0]?.key ?? null;

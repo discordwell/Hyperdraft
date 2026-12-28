@@ -19,6 +19,7 @@ goes (docs/yard/TESTS.md). How the page looks (sizes, places, colours, time) is 
 - 2026-12-23: the plan that curls the Giant Isopod up never said so. Played, 2026-12-24: the Brisinga's sign told of strikes that never came. hunters
 - A stranger, 2026-12-23: what strikes and eats goes in the order it is told, not the order it joined. turn
 - The lead, 2026-12-24: the food a kin's strike drops was counted and not shown. A stranger, 2026-12-24: what a keepsake heals was counted and not shown. hunters
+- The page of what breaks the game, 2026-12-28: what a strike let through will do is shown exactly before it is let through; so are the cards it brings. hunters
 - A stranger, 2026-12-24: the light of an inked Glow lay on a strike that missed already, and leapt to another when she guarded. hunters
 - By finger, 2026-12-24: the Fire Body broke in two and the page showed another fight than the game's own. hunters
 - The join, 2026-12-21: what a step tells, laid on the state before it, is the state after it. turn
