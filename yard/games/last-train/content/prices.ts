@@ -57,4 +57,6 @@ export const FITTING_PRICES: Readonly<Record<FittingKey, number>> = {
   breakfast_shovel: 5.1, knuckle_coupler: 4.6,
   // Read again on 26 December 2026, when Cinders came to cost energy: an Ash deck and one of no kind with them and without.
   asbestos_gloves: 5.2, ash_pan: 5.6,
+  // New on 28 December 2026 and not read yet: a middling one's of its rarity.
+  old_tarp: 4, leftovers: 4, loop_line: 6,
 };

@@ -31,6 +31,7 @@ import { PageCard } from "./pick.tsx";
 import { Strip } from "./cost.tsx";
 import { ROUND, Slip } from "./slip.tsx";
 import { copyOf } from "./takings.tsx";
+import { cornerSizes, underCorner } from "./margins.ts";
 import { u, unit, unitOf } from "./unit.ts";
 import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
 
@@ -71,7 +72,7 @@ export const LETTER: CSSProperties = { fontFamily: "var(--font-display)", letter
 const ASPECT = PAGE_CARD.h / PAGE_CARD.w;
 /** How high a card stands, how wide a gift of the gods' is, and the strip of paper under them that says what neither does. */
 const DESK = { card: 440, thing: 560, says: 46, gap: 18 } as const;
-const HAND = { card: 320, thing: 470, says: 30, gap: 8 } as const;
+const HAND = { card: 320, thing: 600, says: 30, gap: 8 } as const;
 
 /** What is seen of it: its picture, or its card. */
 const PICTURE = "[data-card], [data-art]";
@@ -115,15 +116,21 @@ export function overIt(up: Span, tapped: Span, room: Span): number {
  * right end. Regression (played by thumb at 844 by 390, 2026-12-24): it came up in the page's middle, and the second tap on
  * the same card, beside it now, put it back with nothing fixed.
  */
-function useUnderThumb(box: { readonly current: HTMLElement | null }, name: string, on: boolean, /** What the tail takes of the page's right end. */ kept: number): void {
+function useUnderThumb(box: { readonly current: HTMLElement | null }, name: string, on: boolean, /** What the tail takes of the page's right end. */ kept: number, /** Where its room begins. */ head: number): void {
   useLayoutEffect(() => {
     const over = box.current, row = over?.querySelector<HTMLElement>('[data-region="closer-row"]'), from = document.querySelector<HTMLElement>(`[data-control="${CSS.escape(name)}"]`);
     if (!on || over === null || row == null || from === null) return;
     const all = [...row.children].map(designRect), home = designRect(over), tapped = designRect(from), pad = PHONE.edge;
     const x = overIt({ from: Math.min(...all.map((r) => r.x)), to: Math.max(...all.map((r) => r.x + r.w)) }, { from: tapped.x, to: tapped.x + tapped.w }, { from: home.x + pad, to: home.x + home.w - kept - 2 * pad });
-    const y = overIt({ from: Math.min(...all.map((r) => r.y)), to: Math.max(...all.map((r) => r.y + r.h)) }, { from: tapped.y, to: tapped.y + tapped.h }, { from: home.y + pad, to: home.y + home.h - pad });
+    const y = overIt({ from: Math.min(...all.map((r) => r.y)), to: Math.max(...all.map((r) => r.y + r.h)) }, { from: tapped.y, to: tapped.y + tapped.h }, { from: home.y + head, to: home.y + home.h - pad });
     row.style.translate = `${x}px ${y}px`;
-  }, [box, kept, name, on]);
+  }, [box, head, kept, name, on]);
+}
+
+/** Where on the page what was tapped ends, across; 0 where nothing of that name is on it. */
+function endsAt(name: string): number {
+  const it = typeof document === "undefined" ? null : document.querySelector(`[data-control="${CSS.escape(name)}"]`);
+  return it === null ? 0 : (({ x, w }) => x + w)(designRect(it));
 }
 
 /** How it goes: put down, or taken. */
@@ -148,7 +155,10 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const pad = phone ? PHONE.edge : 32, beyond = phone && page !== null ? tailW(page) : 0;
   const box = useRef<HTMLDivElement>(null);
   const again = up.key !== null;
-  useUnderThumb(box, props.name, again, page === null ? 0 : tailW(page));
+  // On a phone the five signs of the page's corner lie over its right end: what comes up there, over what was tapped, begins
+  // under them. Regression (played by thumb, 2026-12-28): a gift's frame ran through the deck's sign and the map's.
+  const [under] = useState(() => (phone && again && page !== null && endsAt(props.name) > cornerSizes(page.size.w, true).x ? underCorner(page.size.w, true) : 0)), head = Math.max(pad, under);
+  useUnderThumb(box, props.name, again, page === null ? 0 : tailW(page), head);
   useComesUp(box, props.name, leaves, paceOf(useSnap().shell.settings));
   // What stays up once it is taken does so until the page turns.
   const back = useCallback(() => (taken || leaves !== null ? undefined : onLeave("back")), [leaves, onLeave, taken]);
@@ -159,7 +169,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   }, []);
   const take = useCallback(() => (up.stays === undefined && up.rest === undefined ? onLeave("taken") : setTaken(true)), [onLeave, up.rest, up.stays]);
   const tip = useTip({ title: "Back", line: "Nothing is spent." });
-  const h = props.room.h - foot - 2 * pad - (up.says === undefined ? 0 : (at.says + at.gap) * k), room = { w: props.room.w - 2 * pad - beyond, h: Math.min(at.card, h) };
+  const h = props.room.h - foot - head - pad - (up.says === undefined ? 0 : (at.says + at.gap) * k), room = { w: props.room.w - 2 * pad - beyond, h: Math.min(at.card, h) };
   const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER, pointerEvents: leaves === null ? "auto" : "none" };
   // What stands round its picture comes and goes with the dark over the page.
   const fades: CSSProperties = { animation: "closer-comes var(--way) linear", ...(leaves === null ? {} : { opacity: 0, transition: "opacity var(--let-go) linear" }) };
@@ -194,7 +204,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
       <style>{`@keyframes closer-comes { from { opacity: 0; } }`}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", ...fades }} />
-      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: u(at.gap), padding: pad, paddingRight: pad + beyond, boxSizing: "border-box", ...unit(k), ...fades }}>
+      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: u(at.gap), padding: pad, paddingTop: head, paddingRight: pad + beyond, boxSizing: "border-box", ...unit(k), ...fades }}>
         {!again ? shown : (
           <Again box={box} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>{shown}</Again>
         )}
@@ -373,7 +383,7 @@ function Thing(props: { readonly picture: ReactNode; readonly name: string; read
       </div>
     );
   return (
-    <div data-region="closer-thing" style={{ flex: "0 1 auto", width: props.w, zoom: phone ? 1 : GODS_LARGE * k, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 16, padding: phone ? 14 : 28, ...props.look }}>
+    <div data-region="closer-thing" style={{ flex: "0 1 auto", width: props.w, zoom: phone ? 1 : GODS_LARGE * k, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 6 : 16, padding: phone ? 12 : 28, ...props.look }}>
       <div style={{ display: "flex", alignItems: "center", gap: phone ? 14 : 24 }}>
         {props.picture}
         <div style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 8, minWidth: 0 }}>
