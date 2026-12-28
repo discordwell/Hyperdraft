@@ -29,7 +29,7 @@ export function countedIn(f: Fight): readonly Counted[] {
 export function heldIn(f: Fight): readonly Counted[] {
   const { heavy, racket, across } = f.stay, next = racket * (f.made.music + 1 + f.rules["beat"]!), on = (id: string): string => `${words.name(id)} holds for this fight`;
   return [
-    ...(heavy > 0 ? [{ what: "heavy", n: heavy > 1 ? heavy - 1 : null, glyph: "heavy", title: on("heavier"), line: `A hit counts as many times as the one who hits weighs${heavy > 1 ? ", and once more" : ""}.` } as const] : []),
+    ...(heavy > 0 ? [{ what: "heavy", n: heavy > 1 ? heavy - 1 : null, glyph: "heavy", title: on("heavier"), line: `Every hit is multiplied by the weight of the one who hits${heavy > 1 ? ", plus 1" : ""}.` } as const] : []),
     ...(racket > 0 ? [{ what: "racket", n: next, glyph: "racket", title: on("racket"), line: `The next crate that falls off takes ${next} off everybody on the piano, and each one after it more.` } as const] : []),
     ...(across > 0 ? [{ what: "across", n: null, glyph: "walksround", title: on("otherside"), line: `Whoever fell off gets on again at the other end${across > 1 ? ", as soon as it is level" : ""}.` } as const] : []),
   ];

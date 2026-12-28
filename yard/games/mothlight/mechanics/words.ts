@@ -209,12 +209,14 @@ function lands(now: Now, n: number, on: Now["ctx"]["target"], whole = false): nu
 /**
  * " (halved)" where the foe's own rule takes half of a hit. Regression (a stranger, 2026-12-23): First Light said 8 against a
  * shut clam. "I could not make 8 out of 10 + 2 halved. The card face never says that the number is already halved."
+ * A hide that takes 4 off a hit of 8 leaves half of it by chance: a hit of another size tells the two apart (a new player, 2026-12-28).
  */
 function halved(now: Now, a: Amount, foe: Now["ctx"]["target"]): string {
   // What the card does first may have felled it.
   if (foe === null || now.later === true || now.es.enc.enemies.every((e) => e.uid !== foe)) return "";
   const n = evalAmount(now.es, a, { ...now.ctx, target: foe }), whole = lands(now, n, foe, true);
-  return whole > 1 && lands(now, n, foe) === Math.ceil(whole / 2) ? " (halved)" : "";
+  const half = (x: number): boolean => lands(now, x, foe) === Math.ceil(lands(now, x, foe, true) / 2);
+  return whole > 1 && half(n) && half(n + 6) ? " (halved)" : "";
 }
 
 const FLAME_THEN = " plus your Flame then";
