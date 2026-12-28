@@ -284,6 +284,17 @@ describe("the last moments", () => {
     expect([typed.length > Math.max(...timed(linesAt(PREPARES, true)).map((x) => x.upto)) / FRAME - 3, typed.every((p) => !p.limb)]).toEqual([true, true]);
     expect(drawn.find((p) => p.limb)!.at).toBeGreaterThan(typed.at(-1)!.at);
   });
+
+  // Regression (two players, 2026-12-28): nothing said how long that fight lasts, nor on its last turn that only its end was left to press.
+  it.each(FORMS)("are counted on the terminal, turn by turn to the one that wins, on a %s", (form) => {
+    const said: string[] = [];
+    let s = press(caughtPart(), "endTurn:press");
+    for (const _ of [...FIGHT_TURNS, "the last"]) {
+      s = edit(press(s, "endTurn:press"), (es) => { es.run.hp = es.run.maxHp; }, game) as BeastState;
+      said.push(...tagged(pageOf(storeAt(s), form), "data-tip-line").flatMap((x) => (x.v.includes("Ruth's at the keyboard") ? [x.v.split(" Ruth's")[0]!] : [])));
+    }
+    expect(said).toEqual([...[5, 4, 3, 2, 1].map((n) => `Hold out for this turn and ${n} more, and you win.`), "You win as this turn ends."]);
+  });
 });
 
 // As asked, 2026-12-24: the door that shuts the Doorman in for good is the loudest and the stillest of all, and he goes with what he fought by. It fell like any other: no dark, nothing held,
