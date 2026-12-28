@@ -179,6 +179,8 @@ type ThingHub = HubActs & { readonly shelf: (game: Game, run: RunState) => reado
 /** The jars out at the shop she stands in, the ones she cannot buy too. */
 export const jarShelf = (game: Game, run: RunState): readonly JarOnShelf[] => (modulesOf(game).find((m) => m.id === MOULT)?.hub as Partial<ThingHub> | undefined)?.shelf?.(game, run) ?? [];
 
+/** A press that takes a relic back from whoever wears it, and no moult. */
+const isBack = (payload: string): boolean => payload.startsWith(BACK);
 const sum = (es: EncSim, of: ThingRule | Rule): number => numbersOf(es, of).reduce((n, x) => n + x, 0);
 const has = (es: EncSim, of: ThingRule | Rule): boolean => numbersOf(es, of).length > 0;
 /** The same between fights, where only relics count. */
@@ -529,12 +531,14 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     hub: shop,
     acts: {
       ...inner.acts!,
-      menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
+      // A relic taken back from the Porter is no moult: with the Shoehorn it put 10 Shell on her, and cost what a moult costs (a player, 2026-12-28).
+      menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : inner.acts!.menu(es, s).filter(isBack)),
       // What a relic lends or adds counts: it said "0 Shell for 0 Might" in the Shoehorn, and Might came (2026-12-25).
       // Of the moult alone: each relic The Porter gives back was called one too (the page beside its text, 2026-12-26).
-      name: (es, s, payload) => (payload.startsWith(BACK) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView)),
-      problem: (es, s, payload) => dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
+      name: (es, s, payload) => (isBack(payload) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView)),
+      problem: (es, s, payload) => isBack(payload) ? inner.acts!.problem(es, s, payload) : dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
+        if (isBack(payload)) return inner.acts!.apply(es, s, payload);
         const at = of(s);
         if (free(es)) es.enc.player.energy += moultCost(es);
         if (bareMoult(es)) unshod(es, pressHealth(es, s), () => inner.acts!.apply(es, s, payload));

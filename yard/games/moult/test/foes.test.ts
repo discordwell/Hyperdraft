@@ -237,3 +237,17 @@ it("a relic The Porter owes her is offered by its name, and that is the one she 
   expect(back.map(({ gave }) => gave)).toEqual(relics.map((r) => [r]));
   for (const { name, gave } of back) expect(name).toContain(game.content.relics[gave[0] as never]!.name);
 });
+
+// 28: Soft and with the Shoehorn on again, she took the Chained Collars back, and 10 Shell came onto her: what stands round the moult stood round that too.
+it("a relic taken back from The Porter is no moult: neither Shell, energy, Might nor health changes by it, whichever she has on by then", () => {
+  const relics = ["shoehorn", "jack", "stone", "steel"], count = (x: GameState): readonly number[] => [enc(x).player.block, enc(x).player.energy, enc(x).player.statuses.grit, x.run.hp];
+  const backs = (x: GameState): readonly string[] => legalActions(game, x).map((l) => l.key as string).filter((k) => k.startsWith("mech:moult:back:"));
+  let s = play(fight("a2_porter", "cut", { relics, might: 60, shell: 0 }), "cut");
+  for (const relic of ["shoehorn", "jack"]) {
+    const key = `mech:moult:back:${relic}`;
+    expect(backs(s)).toContain(key);
+    const then = does(s, (l) => l.key === key);
+    expect(count(then), relic).toEqual(count(s));
+    s = then;
+  }
+});
