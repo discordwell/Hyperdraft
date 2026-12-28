@@ -5,12 +5,13 @@
 // word for one thing (LN450). No blessing is named Grip and none says Hold, so the count beside the bar keeps its word,
 // and the energy blessing is Frenzy, not Speed (LN637). Each says its numbers as the game's tuning plays them.
 
+import type { Name } from "../line/names.ts";
 import type { BlessingId, DebtTuning, Kind } from "../types.ts";
 import { BLESSINGS } from "../types.ts";
 import { DEBT_TUNING } from "./tuning.ts";
 
-/** One blessing: its name, its god, its words at the game's numbers, and the module that acts on it. */
-export type BlessingDef = { readonly id: BlessingId; readonly name: string; readonly god: Kind; readonly says: string; readonly by: "line" | "debt" };
+/** One blessing: its name, its god, its words at the game's numbers, the module that acts on it, and the kind of card its words name, where they name one (line/names.ts). */
+export type BlessingDef = { readonly id: BlessingId; readonly name: string; readonly god: Kind; readonly says: string; readonly by: "line" | "debt"; readonly names?: Name };
 
 /** A blessing's numbers, by what each does (`DebtTuning.blessings[id]`). */
 type Numbers = Readonly<Record<string, number>>;
@@ -28,19 +29,19 @@ function share(x: number): string {
 const cards = (n: number): string => (n === 1 ? "1 more card" : `${n} more cards`);
 
 /** One blessing's words and data at its numbers. */
-type Spec = { readonly name: string; readonly god: Kind; readonly by: "line" | "debt"; readonly says: (n: Numbers) => string };
+type Spec = { readonly name: string; readonly god: Kind; readonly by: "line" | "debt"; readonly names?: Name; readonly says: (n: Numbers) => string };
 
 /** The twelve, three a god. */
 const SPECS: Readonly<Record<BlessingId, Spec>> = {
   frenzy: { name: "Frenzy", god: "spin", by: "debt", says: (n) => `${n["energy"]} more energy every turn.` },
-  edge: { name: "Edge", god: "spin", by: "line", says: (n) => `Each landing counts ${n["spins"]} more spin. Your spins don't decay.` },
+  edge: { name: "Edge", god: "spin", by: "line", names: "spin", says: (n) => `Each landing counts ${n["spins"]} more spin. Your spins don't decay.` },
   bloodIn: { name: "Blood In", god: "spin", by: "line", says: (n) => `Your landings hit ${share(n["share"]!)} harder. Each landing costs you ${n["hp"]} health.` },
   callus: { name: "Callus", god: "grind", by: "debt", says: (n) => `Start every turn with ${n["block"]} Block.` },
   overgrowth: { name: "Overgrowth", god: "grind", by: "debt", says: (n) => `Your Block stays between turns. Start every fight with ${n["block"]} Block.` },
   regrowth: { name: "Regrowth", god: "grind", by: "debt", says: (n) => `Raise your most health by ${n["maxHp"]}. Heal ${n["heal"]} after every fight.` },
   more: { name: "More", god: "flip", by: "debt", says: (n) => `Draw ${cards(n["cards"]!)} every turn.` },
   again: { name: "Again", god: "flip", by: "line", says: () => "Your first trick each turn puts its symbols on the bar twice." },
-  afterglow: { name: "Afterglow", god: "flip", by: "line", says: (n) => `Ride: each flip keeps ${n["saves"]} more symbol. ${n["energy"]} more energy on turn 1 and after riding.` },
+  afterglow: { name: "Afterglow", god: "flip", by: "line", names: "flip", says: (n) => `Ride: each flip keeps ${n["saves"]} more symbol. ${n["energy"]} more energy on turn 1 and after riding.` },
   foresight: { name: "On Guard", god: "hands", by: "line", says: (n) => `Start every turn with ${n["grip"]} Grip. End it with ${n["block"]} Block for each Grip you have.` },
   loophole: { name: "Loophole", god: "hands", by: "line", says: (n) => `They start closing in ${n["late"]} turns late. Bailiffs start hitting ${n["bailiffs"] === 1 ? "a turn" : `${n["bailiffs"]} turns`} late.` },
   upTheSleeve: { name: "Up the Sleeve", god: "hands", by: "debt", says: (n) => `The first card you play each turn costs ${n["less"]} less.` },
@@ -55,5 +56,5 @@ export const blessingsOf = (t: DebtTuning = DEBT_TUNING): readonly BlessingDef[]
 /** One blessing's data. */
 export function blessingDef(id: BlessingId, t: DebtTuning = DEBT_TUNING): BlessingDef {
   const spec = SPECS[id];
-  return { id, name: spec.name, god: spec.god, says: spec.says(blessingNumbers(id, t)), by: spec.by };
+  return { id, name: spec.name, god: spec.god, says: spec.says(blessingNumbers(id, t)), by: spec.by, ...(spec.names === undefined ? {} : { names: spec.names }) };
 }
