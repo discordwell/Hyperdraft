@@ -27,6 +27,7 @@ import { KINDS } from "./cards.ts";
 import type { Kind } from "./cards.ts";
 import { ruleCtx } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
+import { harderTimes, riledOn } from "./ops/marks.ts";
 import { cagePort, viewOf } from "./port.ts";
 import { cagePush, corneredStacks, frightOf, spookedOn } from "./rules.ts";
 import type { CageView } from "./words.ts";
@@ -111,7 +112,7 @@ function setPush(es: EncSim, s: CageState, n: number): void {
 
 /** A thing's Cornered set to n times it got out, its stacks sized from its shown hit as a burst sizes them. */
 function setCornered(es: EncSim, s: CageState, e: EnemyState, n: number): void {
-  const to = whole(n);
+  const to = Math.max(0, whole(n) - riledOn(s, e.uid));
   if (to === 0) delete s.cornered[key(e.uid)];
   else s.cornered[key(e.uid)] = to;
   cagePort(es, null).corner(e.uid, corneredStacks(viewOf(es, e), to, ruleCtx(es)));
@@ -216,7 +217,7 @@ export function cageCounts(): readonly CountDef[] {
       on: "foe",
       read: (es, s) => {
         const c = stateOf(s);
-        return onEach(es, (e) => c.cornered[key(e.uid)] ?? 0);
+        return onEach(es, (e) => harderTimes(c, e.uid));
       },
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);

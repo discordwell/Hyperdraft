@@ -80,6 +80,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
   if ("topdeck" in o) return { op: "topdeck", n: o.topdeck } as Op;
   if ("scry" in o) return { op: "scry", n: o.scry } as Op;
   if ("giveAway" in o) return { op: "exhaustFromHand", n: o.giveAway } as Op;
+  if ("off" in o) return { op: "scry", id: CAGE, ev: o.off, n: 0 } as unknown as Op;
   if ("bet" in o) return { op: "mech", id: DARE, ev: o.as, n: o.bet } as Op;
   const needsTarget = aimed && AIMED_EVS.includes(o.cage);
   return { op: "mech", id: CAGE, ev: o.cage, n: o.n, ...(needsTarget ? { target: chosen } : {}) } as Op;
@@ -115,5 +116,6 @@ export function cardDefOf(key: KindKey): ActionCardDef {
     mech: { [CAGE]: data },
     ...(k.kept === true ? { kept: true as const } : {}),
     ...(k.fenceOnly === true ? { fenceOnly: true as const } : {}),
+    ...(k.onlyOne === true ? { onlyOne: true as const } : {}),
   } as ActionCardDef;
 }

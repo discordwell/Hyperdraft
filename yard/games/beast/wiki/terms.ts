@@ -152,6 +152,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   // The pool's words (mechanics/types.ts POOL_WORDS), by family.
   jitter: { makes: [T.jittery] },
   jitterLoose: { makes: [T.jittery] },
+  rile: { makes: [T.cornered] },
   scareByStar: scare(T.starstruck),
   unstar: { reads: [T.starstruck] },
   uncount: { reads: [T.cornered, T.counted] },
@@ -223,6 +224,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   // Never past its nerve, so no panic; it lands as the turn ends, if the cage bursts.
   stampede: { later: [T.fright], reads: [T.push] },
   payIn: { reads: [T.fright, T.money] },
+  giveMoney: { reads: [T.money] },
   letIn: { reads: [T.money] },
   letInByHeads: { reads: [T.cage, T.money] },
   stepBack: { reads: [T.push], clears: [T.panic] },
@@ -278,6 +280,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   quietTwice: NONE,
   trade: NONE,
   drawTraded: NONE,
+  barsByTraded: BARS,
+  drawFewer: NONE,
   leftBack: NONE,
   takeBack: { reads: [T.loud] },
   takeBetter: { reads: [T.loud] },
@@ -298,10 +302,12 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   pickUsed: { reads: [T.used] },
   pickNew: NONE,
   pickNewBetter: NONE,
+  backByHeads: { reads: [T.loud, T.guest] },
+  betterByHeads: { reads: [T.loud, T.guest] },
 };
 
 /** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, name the cards to use up, pick one from a page. */
-const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "clearName", "pickDraw", "pickUsed", "pickNew", "pickNewBetter"]);
+const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "clearName", "pickDraw", "pickUsed", "pickNew", "pickNewBetter", "backByHeads", "betterByHeads"]);
 const asksOf = (o: { readonly op: string; readonly ev?: string }): boolean => CHOICES.has(o.op === "mech" ? (o.ev ?? "") : o.op);
 
 /** When a card makes a term: in its play before any choice it asks, after that choice (the act's end, its own use-up), or later in the fight (a power). */

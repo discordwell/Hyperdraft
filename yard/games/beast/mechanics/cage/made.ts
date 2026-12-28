@@ -5,7 +5,7 @@
 // gone is used up.
 
 import type { CardDef, CardFace, CardUid, EncSim, Json, Op, RunState } from "../../../../packages/core/src/index.ts";
-import { cardOf, createCard, gainPlace, toDiscard, toExhausted, topTier } from "../../../../packages/core/src/index.ts";
+import { cardOf, createCard, gainPlace, oneOfAKind, toDiscard, toExhausted, topTier } from "../../../../packages/core/src/index.ts";
 import type { CageRun, MadeCard, PoolCardEv, Remade } from "../types.ts";
 import { CAGE } from "../types.ts";
 
@@ -22,7 +22,7 @@ const halfOf = (n: number, times: number): number => {
 };
 
 /** The words whose number is not halved: a price, which would then be a gift, and the three cards of a page that says three. */
-const WHOLE: ReadonlySet<string> = new Set<PoolCardEv>(["pickDraw", "pickNew", "pickNewBetter"]);
+const WHOLE: ReadonlySet<string> = new Set<PoolCardEv>(["pickDraw", "pickNew", "pickNewBetter", "backByHeads", "betterByHeads", "drawFewer", "giveMoney"]);
 
 function madeOp(op: Op, { halved = 0, louder = 0 }: MadeCard): Op {
   if (op.op === "mech") {
@@ -67,6 +67,8 @@ export function remake(es: EncSim, uid: CardUid, to: Remade, n: number): boolean
   } else if (to === "half") {
     now(uid, { ...was, halved: (was.halved ?? 0) + 1, ...(was.louder === undefined ? {} : { louder: Math.ceil(was.louder / 2) }) });
   } else {
+    // Of a card of which he holds one there is no second (2026-12-27).
+    if (oneOfAKind(es.game, card.card)) return false;
     const louder = (was.louder ?? 0) + n;
     now(uid, { ...was, louder });
     const { was: _was, ...same } = was;

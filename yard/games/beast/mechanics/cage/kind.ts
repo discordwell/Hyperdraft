@@ -38,7 +38,9 @@ export type KindOp =
   // A3 r1 (synthesis 12.2): core's look at the top of the draw pile, and a give-away (core `exhaustFromHand`: up to n
   // cards of the hand used up for the fight).
   | { readonly scry: number }
-  | { readonly giveAway: number };
+  | { readonly giveAway: number }
+  // The place of a word that only a measuring tuning puts in the face (variants/free.ts): it goes out with them.
+  | { readonly off: CageCardEv };
 
 /** One face: what it does, and its Loud number (0: quiet). `again`: on a used-up card, this face is not used up as it is played (Squeeze In's better one, which its own word uses up on its second play). */
 export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number; readonly again?: true };
@@ -48,7 +50,7 @@ export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number;
  * `usedUp`: it leaves the deck for the fight when played (core `exhaust`). `power`: its act lasts the fight (used up too).
  * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Echo, Going Live).
  * `kept`: the Shop never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `fenceOnly`: only the Shop's own
- * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `group` is its
+ * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `onlyOne`: a run holds one of it at the most (core `onlyOne`; 2026-12-27). `group` is its
  * archetype tag and `route` and `role` its route's.
  */
 export type Kind = {
@@ -62,6 +64,7 @@ export type Kind = {
   readonly pocket?: true;
   readonly kept?: true;
   readonly fenceOnly?: true;
+  readonly onlyOne?: true;
   readonly rarity: Exclude<Rarity, "special">;
   readonly base: KindFace;
   readonly upgraded: KindFace;

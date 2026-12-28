@@ -29,7 +29,7 @@ import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
 import { applyHub, hubAtOf, hubOffers, mechEarned, mechLikelier, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
-import { dealRule } from "../content.ts";
+import { dealRule, mayGain } from "../content.ts";
 import { inPurse } from "../engine/energy.ts";
 import { favorsOf, gainFavor, nextToOwe, rackOf } from "../engine/favors.ts";
 import { restHealOf, topTier, workable } from "./off-duty.ts";
@@ -772,7 +772,7 @@ function ownShown(game: Game, run: RunState, key: RngKey, n: number): CardInstan
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" | "leavePiece" }>): RewardChoice {
   if (roll.choice === "draft") return draftPage(game, run, roll);
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
-  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: roll.tier ?? prizeTier(game, run, roll.key, i) })) };
+  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id) && mayGain(game, run, c)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: roll.tier ?? prizeTier(game, run, roll.key, i) })) };
   if (roll.choice === "card" && game.content.carves !== undefined) {
     const own = ownShown(game, run, roll.key, game.content.carves.shows);
     return { choice: "card", options: own.length < 2 ? [] : own.map(({ card, tier }) => ({ card, tier })), own: own.map((c) => c.uid), ...(roll.take === true ? { take: true as const } : {}) };

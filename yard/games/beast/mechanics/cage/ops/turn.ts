@@ -12,7 +12,8 @@
 // - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It). `quietTwice`, read
 //   from the card's face: a quiet card counts twice for both.
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
-//   (New Plan).
+//   (New Plan). `barsByTraded n`: n bars for each of them (its better face, 2026-12-27).
+// - `drawFewer n`: his next turn deals n cards fewer, once more for each time it is played (Sneak Peek's price, 2026-12-27).
 // - `hypeByLeft n`, `blockByLeft n`: as his turn ends, n Hype and n Block for each card left in his hand; `leftBack`: those
 //   cards wait in the box and come back as his next turn starts (Wait For It). It is used up: with Block for the cards
 //   held back, two copies that came round held O5 off for ever (2026-12-22).
@@ -60,6 +61,9 @@ export type TurnState = {
   kept: number;
   /** Cards discarded for the trade being made. */
   traded: number;
+  /** Cards fewer his next turn deals, and those this turn's deal was short by. Absent: none. */
+  fewer?: number;
+  short?: number;
 };
 
 const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, guards: 0, back: false, box: [], kept: 0, traded: 0 });
@@ -72,6 +76,10 @@ export const withPlays = (s: CageState, n: number): CageState => ({ ...s, fam: {
 
 /** Every bar still to come from cards played (the leaf counts them with the bars that stand). */
 export const barsComing = (s: CageState): number => peek(s).coming.reduce((a, b) => a + b, 0);
+
+/** How many cards fewer this turn deals (`Mechanic.draw`), and how many fewer the next will. */
+export const dealtShort = (s: CageState): number => peek(s).short ?? 0;
+export const fewerNext = (s: CageState): number => peek(s).fewer ?? 0;
 
 /** The Block core keeps as his turn starts (`Mechanic.keepsBlock`). */
 export const blockKept = (es: EncSim, s: CageState): number => (peek(s).keep === null ? 0 : es.enc.player.block);
@@ -133,6 +141,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "trade":
       t.traded = 0;
       port.askHand(ev, n === 0 ? port.handSize() : n);
+      return;
+    case "barsByTraded":
+      return kit.addBars(n * t.traded);
+    case "drawFewer":
+      if (n <= 0) return;
+      t.fewer = (t.fewer ?? 0) + n;
+      port.emit("turn:fewer", t.fewer);
       return;
     case "drawTraded":
       kit.draw(t.traded + n);
@@ -255,7 +270,10 @@ const at: Points = {
       kit.addBars(t.coming[0]);
     }
     if (t.box.length > 0) port.fromBox(t.box, t.kept);
-    Object.assign(t, { ...fresh(), turn, coming: [t.coming[1], 0] } satisfies TurnState);
+    const short = t.fewer;
+    delete t.fewer;
+    delete t.short;
+    Object.assign(t, { ...fresh(), turn, coming: [t.coming[1], 0], ...(short === undefined ? {} : { short }) } satisfies TurnState);
   },
   frightened: ({ s, port, th, creeped }) => {
     if (creeped === true || port.card() === null) return;
@@ -323,7 +341,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "trade":
       return k === 0 ? "discard any number of cards" : `discard ${k === 1 ? "a card" : `as many as ${num} cards`}`;
     case "drawTraded":
-      return `draw as many, +${num}`;
+      return `draw as many${alsoDraws(k, num)}`;
+    case "barsByTraded":
+      return `put up ${q(barsNoun)} for each`;
+    case "drawFewer":
+      return `next turn, draw ${k === 1 ? "one" : num} fewer`;
     case "leftAlone":
       return "this turn, what you do not frighten does not hit you";
     case "hypeByLeft":
@@ -345,6 +367,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   }
 }
 
+/** What a trade draws past as many as it discarded, where it does. */
+const alsoDraws = (k: number, num: string): string => (k === 0 ? "" : `, +${num}`);
+
 /** What a word adds to the floor before it: "frighten a thing 6" and "4 more for each turn before this one". */
 const MORE: Partial<Readonly<Record<PoolCardEv, { readonly floor: string; readonly each: string }>>> = {
   scareByTurns: { floor: "scare", each: "for each turn before this one" },
@@ -364,7 +389,10 @@ function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said)
     case "blockByPlays barsByPlays":
       return `${last.text.replace(` ${PLAYED}`, "")} and ${q(barsNoun)} ${PLAYED}`;
     case "trade drawTraded":
-      return `${last.text}. Draw as many, +${q(() => "")}`;
+    case "barsByTraded drawTraded":
+      return `${last.text}. Draw as many${alsoDraws(k, q(() => ""))}`;
+    case "trade barsByTraded":
+      return `${last.text}. Put up ${q(barsNoun)} for each`;
     case "hypeByLeft blockByLeft":
       return bothLeft(last.text, text(ev, k, q, "it", said));
     // One sentence, so it opens as no card does whose Block goes (page.look-alike).
@@ -394,6 +422,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return "This turn, what you do not frighten does not hit you.";
     case "turn:boxed":
       return "A card goes in the box until your next turn.";
+    case "turn:fewer":
+      return `Your next turn deals ${n === 1 ? "1 card" : `${n} cards`} fewer.`;
     case "turn:unboxed":
       return "A card comes back out of the box.";
     case "turn:back":
@@ -452,6 +482,10 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return SWAP * (n === 0 ? MET.liked : Math.min(n, MET.traded));
     case "drawTraded":
       return n * CARD;
+    case "barsByTraded":
+      return bars(n * MET.traded);
+    case "drawFewer":
+      return -n * CARD * MET.next;
     case "leftAlone":
       return BLOCK * HITS * NOT_SCARED;
     case "hypeByLeft":
@@ -476,7 +510,7 @@ function value(es: EncSim, s: CageState): number {
   const t = peek(s);
   if (es.enc.enemies.every((e) => s.inCage.includes(e.uid))) return 0;
   const kept = blockKept(es, s);
-  return BLOCK * kept + BOXED * t.box.reduce((v, uid) => v + worthOf(es, uid), 0);
+  return BLOCK * kept + BOXED * t.box.reduce((v, uid) => v + worthOf(es, uid), 0) - CARD * fewerNext(s);
 }
 
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
@@ -493,7 +527,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
 };
 
 /** Why Just a Rehearsal is refused: nothing he has played this turn lies where it takes from. */
-const NOTHING_BACK = "no card you played this turn is in your discard pile";
+export const NOTHING_BACK = "no card you played this turn is in your discard pile";
 
 export const turn: Family = {
   id: "turn",
@@ -516,6 +550,6 @@ export const turn: Family = {
     const t = peek(s);
     const soon: readonly (readonly [PoolCardEv, number])[] = [["barsNext", t.coming[0]], ["barsAfter", t.coming[1]]];
     const waits = t.waits > 0 ? [`keep your hand for next turn: ${keptPays(bothLeft(say("hypeByLeft", t.waits), say("blockByLeft", t.guards)))}`] : [];
-    return { fight: [], turn: [...(s.leftAlone === true ? [say("leftAlone", 0)] : []), ...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...waits] };
+    return { fight: [], turn: [...(s.leftAlone === true ? [say("leftAlone", 0)] : []), ...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...(fewerNext(s) > 0 ? [say("drawFewer", fewerNext(s))] : []), ...waits] };
   },
 };

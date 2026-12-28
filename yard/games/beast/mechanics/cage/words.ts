@@ -72,7 +72,7 @@ import type { HoldRefused } from "./rules.ts";
 import { NOBODY_TO_SHUT, handAtDoor, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, chainNext, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, hypeHeld, inCage, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, onceIn, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf, caged, headsOf, besideBars, besideOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, offerGrows, paysOf } from "./pays.ts";
-import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
+import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, harder, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
 
@@ -496,6 +496,9 @@ export const holdsNoise = (face: CardFace): "one" | "others" | null =>
 /** A card's face with the numbers its words say, for the signs of a narrow face. */
 export const shownFace = (game: Game, face: CardFace, held?: readonly string[]): CardFace => ({ ...face, effect: shownOps(game, face, saidIn(game, held)) });
 
+/** The place of a word that a measuring tuning took out of the face (variants/free.ts): it goes out with them. */
+const isOff = (op: Op): boolean => op.op === "scry" && op.n === 0;
+
 /** A face's words; `now`, the numbers that stand in the place of those it prints, by operation. Null for a card the cage does not word. */
 function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly string[], now: ReadonlyMap<number, number> = new Map()): Worded | null {
   if (card.type === "junk") return null;
@@ -522,7 +525,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     named = true;
   }
   for (const [i, op] of shown.entries()) {
-    if (i < (hits?.end ?? 0)) continue;
+    if (i < (hits?.end ?? 0) || isOff(op)) continue;
     if (op.op !== "mech") {
       // A3 r2 (judge-true-text TT-6): Gift Card's draw and Block are one sentence, so it does not open "Draw a card." as
       // Encore and Check the Locks do, which stay (page.look-alike).
@@ -868,8 +871,7 @@ export const GONE_FOR_GOOD = "Gone for good.";
 /** The cage's words that draw, or count what the card has drawn. */
 const DRAWS: ReadonlySet<string> = new Set([...DRAWING, "barsByDrew", "barsByDrawn"]);
 
-/** A share in basis points as a person says it of how hard a thing hits: "half again as hard", "25% harder". */
-export const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : bps === 10000 ? "twice as hard" : `${bps / 100}% harder`);
+export { harder };
 
 // ---- the rules, one an entry, as section 2 says them -------------------------------------------------------------
 
