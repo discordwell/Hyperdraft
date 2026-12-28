@@ -32,18 +32,18 @@ const SIGNS: Readonly<Record<StopKind, ReactNode>> = {
 export const isStop = (kind: string): kind is StopKind => Object.hasOwn(SIGNS, kind);
 const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 
-/** One ship from too far off to say whose or what it is, its bow to the left as they all come, about its middle. */
-const ONE = '<path d="M-33 1L-18-6.5L12-8.5L20-5V6L12 9L-18 7Z" fill="#8b8593"/><path d="M-33 1L-18 7L12 9L20 6V1Z" fill="#6c6676"/><path d="M20-6.5L32-8.5V-1L20 0ZM20 1.5L32 1V8.5L20 7Z" fill="#a7a1ad"/><path d="M-33 1L-18-6.5L12-8.5L20-5V6L12 9L-18 7ZM20-6.5L32-8.5V-1L20 0M20 1.5L32 1V8.5L20 7M-18-6.5V7M-33 1H20" fill="none" stroke="#1d1722" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-/** Where so many of them lie: one behind the other from the upper left on, as far as there is room. */
-const LIE: readonly (readonly (readonly [x: number, y: number])[])[] = [[], [[0, 0]], [[-16, -13], [16, 13]], [[-22, -21], [0, 0], [22, 21]], [[-21, -22], [21, -12], [-21, 8], [21, 18]]];
+/** One ship from too far off to say whose or what it is, its bow to the left as they all come, about its middle, and clear of what lies under it. */
+const HULL_ = "M-33 1L-18-6.5L12-8.5L20-5V6L12 9L-18 7Z", BELLS = "M20-6.5L32-8.5V-1L20 0ZM20 1.5L32 1V8.5L20 7Z", ONE = `<path d="${HULL_}${BELLS}" fill="#fbf0dc" stroke="#fbf0dc" stroke-width="6.4" stroke-linejoin="round"/><path d="${BELLS}" fill="#b3adb8"/><path d="${HULL_}" fill="#96909d"/><path d="M-33 1L-18 7L12 9L20 6V1Z" fill="#736d7d"/><path d="${HULL_}${BELLS}M-18-6.5V7M-33 1H20" fill="none" stroke="#1d1722" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+/** Where so many of them lie: one after the other from the upper left on, as far as there is room, and each to be counted. */
+const LIE: readonly { readonly k: number; readonly at: readonly (readonly [x: number, y: number])[] }[] = [{ k: 1, at: [] }, { k: 1, at: [[0, 0]] }, { k: 1, at: [[-14, -12], [14, 12]] }, { k: 0.94, at: [[-24, -21], [0, 0], [24, 21]] }, { k: 0.8, at: [[-28, -25.5], [-9.5, -8.5], [9.5, 8.5], [28, 25.5]] }];
 /** So many ships, all of one shape, for the chart tells of a fight how many wait there and not which (the owner, 2026-12-28). In a box of `FLEET` about its middle, as text, for the lines of the way back too (`way.ts`). */
-export const fleet = (n: number): string => (LIE[Math.min(n, LIE.length - 1)] ?? []).map(([x, y]) => `<g transform="translate(${x} ${y})">${ONE}</g>`).join("");
+export const fleet = (n: number): string => { const { k, at } = LIE[Math.min(n, LIE.length - 1)]!; return at.map(([x, y]) => `<g transform="translate(${x} ${y}) scale(${k})">${ONE}</g>`).join(""); };
 /** What the chart fetches before it is seen. */
 export const STOP_PICTURES: readonly string[] = Object.keys(PAINTED).map((kind) => `stop-${kind}`);
 /** A stop, `size` across, on the chart and wherever the wiki shows one. `whose`: its rim has the colour of a people; `ships`: how many wait there. A painted one goes out over both sides by `--over`. */
 export function Node({ kind, size, whose, ships = 3, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly ships?: number; readonly className?: string | undefined }) {
   const paint = PAINTED[kind], [src] = useSoftly(paint === undefined ? [] : [url(`stop-${kind}`)]);
-  if (kind === "fight") return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", "--over": `${(((FLEET[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><g transform="translate(32 32)" dangerouslySetInnerHTML={{ __html: fleet(ships) }} /></svg>;
+  if (kind === "fight") return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", overflow: "visible", "--over": `${(((FLEET[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><g transform="translate(32 32)" dangerouslySetInnerHTML={{ __html: fleet(ships) }} /></svg>;
   if (paint !== undefined) return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", "--over": `${Math.max(0, ((paint[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><image href={src} x={32 - paint[0] / 2} y={32 - paint[1] / 2} width={paint[0]} height={paint[1]} /></svg>;
   return (
     <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", ...(FOUGHT.has(kind) ? FOUGHT_IN : ELSE_IN) }}>
