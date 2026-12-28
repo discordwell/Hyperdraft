@@ -40,6 +40,7 @@ import { DIRECTOR, PIZZA_BOX, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts"
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
+import { placeIn, roomPhoto } from "./skin/photo-files.ts";
 import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn, withPainting } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
@@ -893,6 +894,8 @@ function actPlateOf(caseId: string): string | null {
 
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
+/** A room as it was filmed, by its backdrop's key (skin/photo-files.ts): in the wiki and where the 3D cannot be as on the 3D stage. */
+const filmed = (key: string): string | null => (key.startsWith("bg/") ? (roomPhoto(placeIn(key))?.url ?? null) : null);
 /** The title's hall by its lamps alone, where a page has neither the picture nor its small copy. */
 const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#4a4d42"/><stop offset="1" stop-color="#141510"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
 const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleDusk : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
@@ -922,7 +925,7 @@ const TITLE_GROUND: Readonly<Record<string, string | undefined>> = { [ART.titleG
 
 /** The art table with these pages painted whole: the game's own has every one there is a file of. */
 export const artWith = (wholes: Wholes): ArtTable => ({
-  picture: (key) => TITLES[key] ?? (wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => TITLES[key] ?? (wholes[key] !== undefined ? null : (filmed(key) ?? FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
   // The 3D cast draws the figures, and where a page has none of it their outlines stand (`standIn`).
   figure: () => null,
   hero: HERO_ART,
@@ -950,7 +953,7 @@ export const stage: StageTable = {
   // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here. Nor does SCP-173, for nobody sees it move (2026-12-25).
   looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(NEVER_WALKS.has(unstanced(key)[0]) ? { enters: "stands", goes: "at once" } as const : {}) }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
-  backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
+  backdrop: (key) => (filmed(key) !== null ? { picture: key } : FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
   // The fight's picture stays standing under what a won fight pays (room-behind.tsx), and as a lost run ends (rewind.tsx).
