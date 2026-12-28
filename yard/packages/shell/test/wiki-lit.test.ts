@@ -146,7 +146,7 @@ describe("the page under the wiki", () => {
 
   it("is lit where its things stand, a card that was held up in its row again, and what is gone nowhere", () => {
     const page = { left: 100, top: 50, width: 800 };
-    expect(standsAt({ parts: [[el(300, 150, 200, 200)], [el(320, 340, 160, 40)], [el(380, 120, 40, 20)]] }, page, 1600)).toEqual({ x: 400, y: 140, w: 400, h: 520, seam: 580, signs: [box(440, 580, 320, 80), box(560, 140, 80, 40)] });
+    expect(standsAt({ parts: [[el(300, 150, 200, 200)], [el(320, 340, 160, 40)], [el(380, 120, 40, 20)]] }, page, 1600)).toEqual({ x: 400, y: 140, w: 400, h: 520, seam: 580, signs: [box(440, 580, 320, 80), box(560, 140, 80, 40)], main: box(400, 200, 400, 400) });
     expect(standsAt({ parts: [[el(0, 0, 9, 9, false), el(300, 150, 100, 130)]] }, page, 800)).toEqual({ x: 200, y: 100, w: 100, h: 130 });
     expect(standsAt({ parts: [[el(0, 0, 9, 9, false)]] }, page, 800)).toBeNull();
     // The numbers in a thing's box are its own.

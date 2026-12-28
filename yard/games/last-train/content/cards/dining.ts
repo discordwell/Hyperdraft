@@ -13,7 +13,7 @@ export const DINING_CARDS = {
   // 2026-12-13, LN217: the owner's Dining Car, its Couple side "Whenever you draw your third card this turn, gain 1 energy.": the opening draw counts.
   dining_car: {
     name: "Dining Car", rarity: "uncommon", cost: [1, 1], paint: "jade", route: "dining", owner: "LN217",
-    played: [[{ do: "draw", n: 1 }, { do: "energy", n: 1, per: "drawn", every: 3 }], [{ do: "draw", n: 2 }, { do: "energy", n: 1, per: "drawn", every: 3 }]],
+    played: [[{ do: "draw", n: 1 }, { do: "next", what: "energy", n: 1, per: "drawn", every: 3 }], [{ do: "draw", n: 2 }, { do: "next", what: "energy", n: 1, per: "drawn", every: 3 }]],
     coupled: [[{ do: "on", hears: "drawn", nth: [3], then: [{ do: "energy", n: 1 }] }], [{ do: "on", hears: "drawn", nth: [3, 9], then: [{ do: "energy", n: 1 }] }]],
   },
   whistle_stop: { name: "Whistle Stop", rarity: "uncommon", cost: [1, 1], paint: "azure", route: "dining", played: [[{ do: "hit", n: 9, per: "drawnPast" }], [{ do: "hit", n: 13, per: "drawnPast" }]], coupled: [[{ do: "hit", n: 8, per: "drawnPast" }], [{ do: "hit", n: 12, per: "drawnPast" }]] },
@@ -92,8 +92,8 @@ export const DINING_CARDS = {
   dine_and_dash: {
     name: "Dine and Dash", rarity: "uncommon", cost: [0, 0], paint: "jade",
     played: [
-      [{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
-      [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
+      [{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }, { do: "away" }],
+      [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }, { do: "away" }],
     ],
     coupled: [
       [{ do: "while", what: "oweHealth", n: 2 }],

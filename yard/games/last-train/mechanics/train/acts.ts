@@ -49,10 +49,10 @@ export const byOf = ({ at }: Pick<Doing, "at">): By => (at.face === "bolted" ? (
 
 /**
  * One side's acts under way: where, in which chain, what they answer; the health their hits took, and what the last act
- * that takes something took. `gone`: the carriages its last `destroy` took off. `there`: the card of the carriage a `cows`
+ * that takes something took. `gone`: the carriages its last `destroy` took off, `tookCost` the energy their cards cost. `there`: the card of the carriage a `cows`
  * act is putting cows on now. `fell`: the foes its last hit felled.
  */
-export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; gone?: readonly Lines[]; readonly there?: number; fell?: Fell[] };
+export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; tookCost?: number; gone?: readonly Lines[]; readonly there?: number; fell?: Fell[] };
 
 /** A card whose Play line a carriage does: the card, the flatcar it is laid on or stood on, and the tier it does it at. `by`: the card of the carriage that does another card's, which stands on that flatcar. */
 export type Lines = { readonly card: number; readonly flatcar: number; readonly tier: 0 | 1; readonly by?: number };

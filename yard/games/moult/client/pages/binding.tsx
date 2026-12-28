@@ -175,10 +175,13 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly size
 }
 /** What a badge takes of a phone's margin, where they begin there, under her jars, and how much farther her relics stand from what waits than from each other; from there to the way back they have the room. */
 const CELL = 45;
-/** What is between the things in a phone's margin, how high her purse and her jars are there, and where what is under them begins; and the same on a low page, where they stood under the way back. */
-const HIGH = { gap: 5, purse: 44, jars: 44, under: 175 }, LOW = { gap: 2, purse: 36, jars: 28, under: 142 };
+/** What is between the things in a phone's margin, and how high her purse and her jars are there; and the same on a low page, where they stood under the way back. Her purse is never lower than its pearl over its number. */
+const HIGH = { gap: 5, purse: 44, jars: 44 }, LOW = { gap: 2, purse: 42, jars: 28 };
+/** Where her health ends there (edges.ts). */
+const HEART_ENDS = 75;
 const setOn = (f: Frame): typeof HIGH => (isLow(f) ? LOW : HIGH);
-const freeOn = (f: Frame): number => f.tabs.undo.top - setOn(f).under + 1;
+/** From under her jars to the way back. */
+const freeOn = (f: Frame): number => (({ gap, purse, jars }) => f.tabs.undo.top - HEART_ENDS - purse - jars - 3 * gap + 1)(setOn(f));
 /** How many of them there is room for: on a phone's page one under the other. */
 const roomIn = (f: Frame, both: boolean): number => (f.phone ? Math.floor((freeOn(f) - (both ? setOn(f).gap - 1 : 0)) / CELL) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
 
