@@ -20,8 +20,6 @@ ann and cleo have played on `a31fca0b` from the first page to the last. What the
   10, the 9 was whole and 5 health went. Nobody had touched anything. The 2 lost at Carrier Crab, turn 3, look like the same. (in work)
 - **F186** Carmine, turn 3, all six places full. Moray, let go in the middle of the water, threw out the 47/49 Greenland Shark that stood on guard there. No question came, as
   it does for a ghost, and no warning. (in work)
-- **F154** Act 3, the map at 2500 m, phone. Of two ways on only one was lit. The treasure was as grey as what can't be reached, with no path, and a tap went there all the
-  same. (in work)
 - **F188** Carmine, end of turn 3. The page promised 137 to 83 and he stood at 25. Moray sank, Bit of Amber let her join again, and the shark struck for 57 more. His bar read
   "25 → 83" for a moment, as if he healed. (in work)
 - **F181** Carmine, turn 1. His next strikes stood there as 15, 14 and 8 and came as 11, 10 and 4. (in work)
@@ -37,6 +35,8 @@ ann and cleo have played on `a31fca0b` from the first page to the last. What the
   Megamouth was one mana short. (in work)
 - **D67** Act 2, The Flasher, turn 1. She darkens "the colour you spend most on". Two Glow and one Drift were spent, and her box counted Glow 1, Drift 2: it goes by the card's
   price, not by the mana given. (in work)
+- ~~**F154** Act 3, the map at 2500 m, phone. Of two ways on only one was lit. The treasure was as grey as what can't be reached, with no path, and a tap went there
+  all the same.~~ `583b0853` What she can go to stays lit. A mouse that only lay there had pointed at the other stop.
 - ~~**F92** Act 2, first fight, turn 1. A Wreckfish for 3 of any colour took both Glow and left a Drift, so Whisk, who costs 1 Glow, could not be played.~~ `f16806e5` The same as D7: what is left pays for the next card.
 - ~~**F105, F106** Act 2, fight at 465 m. Turn 2: a press on the 7, to halve that strike instead of the 5, did nothing. Turn 3: while a ghost was held to the 11, the halving
   jumped there by itself.~~ `a7cbad62` A press on the other strike's number moves it, and its box says so; the star can be dragged.
@@ -57,8 +57,6 @@ ann and cleo have played on `a31fca0b` from the first page to the last. What the
 
 ## Nobody could tell
 
-- **D78, D101, F136, F180** Act 3. "The First Ones There will be beside you against Carmine." Neither player knew who they are, who Carmine is, or what they had done for it.
-  In the last fight small strangers fill the places (D: all six) and nothing says who they are. (in work)
 - **D74, D84** Act 3, Lizardfish and Goosebeak. Ink halved the 11 and not the 18, the 12 and not the 14. It seems to take the strike that costs the most health just then, so
   ink before guards ends otherwise than guards before ink. Nothing says so, nor that it can be moved. (in work)
 - **F112, F113, F173, F175, F176, F177** Act 2, Cold Squid, and Act 3, Hairy Crab. "Whose place does the ghost take?" No way to say none but UNDO, and the circle with the
@@ -124,12 +122,15 @@ ann and cleo have played on `a31fca0b` from the first page to the last. What the
 - **D57** Gizzard Stone, "at least 1. Strikers gulp first.": whether strikers that have no Gulp of their own gulp now too. They do not: 30 food lay there in a later fight
   (D65).
 - **D51** Act 2, Daggertooth, turn 3. A ghost marked 0/3 let 3 of a 7 through, not 4. The hunter's rule takes 1 off, and the ghost wears no sign for it. (in work)
-- **F140** Act 3, The Warm Water. WARM UP (+8 health) is lit green at 80 of 80, where it gives nothing. (in work)
 - **F140** The same stop, LEAVE ONE, TAKE ONE. The three followers on offer have no names, and whether one may choose among them is not said.
 - **D100** Act 3, Sea Pigs. One of three choices pays 30 catch, and no shop is left before the end of the act. The page does not say so.
 - **F196** After the run, OPEN RUN, the deck. The cards that had stayed home stand among the others with nothing to mark them.
 - **W4** Act 1, page after Tiger Shark. A grey ring with teeth lay in the water beside the three cards. It was gone when pointed at.
 - **W2** The wiki. "+ Hold" under a card, and nothing says what it holds or for what.
+- ~~**F140** Act 3, The Warm Water. WARM UP (+8 health) is lit green at 80 of 80, where it gives nothing.~~ `9f8ec164` It says +0, and its box why.
+- ~~**D78, D101, F136, F180** Act 3. "The First Ones There will be beside you against Carmine." Neither player knew who they are, who Carmine is, or what they had done
+  for it. In the last fight small strangers fill the places (D: all six) and nothing says who they are.~~ `ed38813d` the news names them and Carmine, with their
+  picture; `6b3c4a89` in the last fight "They came to help you" stands over them.
 - ~~**D40, D44, D77, F164** Every fight. The "+10" at the top left looked like health, for two acts and more, and is catch. When Spawn and Die sank Bosun, nothing said that
   his 10 goes too.~~ `c776a589` The mark of catch stands before the number, and P has it so.
 - ~~**F91, F103, D73, F133** Acts 2 and 3, first fight, turn 1. "YOUR MANA STONE" over three stones, and END TURN grey. Not said: how many must be picked, for how long, and
@@ -172,47 +173,53 @@ ann and cleo have played on `a31fca0b` from the first page to the last. What the
 
 ## Looks unfinished
 
-- **F153, F160** Act 3, phone, keepsake and reward page. The mound with the news covers the last line of Twin Pearl, the lower half of all three cards and PASS, and its lines
-  stick out beyond it. They chose without reading. Look again: since `e2f6d51c` the news waits till the reward is taken. (in work)
-- **F169, F171, W5** Hairy Crab and Jelly. With many small ones and many strikes the numbers lie on the crabs and on each other's "2/5". Two dazzled Threads lie on each other
-  and on the "+1" sign. (in work)
-- **W8, F141** Act 1, Man o' War, and Act 3, Carrier Crab, turn 1. The box with the hunter's rule covers the upper half of the Brood, and the Sponge with its 0/9 as it blocks:
-  just what one has to strike.
-- **W7** Act 1, Lancetfish and Snake Mackerel. The three inks to pick from lie on the followers set to strike and hide their numbers, and one picks between them by just those
-  numbers. D5 met the same.
-- **F172, D72, F161** Act 3, hand, deck page and Whisk's choice. The price runs into "35/37" and "43/45" on Greenland Shark+, numbers push against the frame, and the grown
-  shark lies over the card beside it and over the heading. (in work)
-- **F157, F162** Act 3, phone. UNDO: "Greenland Shark+" sticks out at the left and the strike sign lies on the arrow; "Take Greenland Shark (practised)" runs out above and
-  below. Look again: `e2f6d51c`, `0cc6a688`. (in work)
-- **D90** Act 3, Giant Isopod, end of turn 2. "SPEND 6 CARDS" does not count down, and lies with BACK over the numbers of those that eat. The cards slide as one lifts, so
-  Megamouth went for a source. (in work)
-- **F145, F165, F190, D97** The big number of a blow (-26, -17, -59, -4) flies up behind the round buttons. (in work)
+- **F169, F171, W5** Hairy Crab and Jelly. With many small ones and many strikes the numbers lie on the crabs and on each other's "2/5". Two dazzled Threads lie on
+  each other and on the "+1" sign. Look again: `fdee3ff8` keeps the numbers off the crabs and those that rest apart. The two dazzled Threads nobody has seen since.
 - **P1** Act 1, the deck page, phone. Wreckfish at the foot of the list cannot stay home, and the second line of the reason, "Act 1 needs 10 cards.", is cut through by the
   edge of its box.
 - **P2** Act 1, first fight, turn 2, phone. While Rockfish is held over the food, "→ 4/4" lies on "2 → 0", what is left of the food.
-- **D10, D14, P4** Act 1, Gannets and Jelly. At the right edge birds and threads with numbers (4, 3, 2) are cut off, lie over the health bar or run behind the box of words.
-  Pointed at, they say nothing. P4 met the birds whole and still could not tell what 4, 3, 2 count. (in work)
+- **D10, D14, P4** Act 1, Gannets and Jelly. At the right edge birds and threads with numbers (4, 3, 2) are cut off, lie over the health bar or run behind the box of
+  words. Pointed at, they say nothing. P4 met the birds whole and still could not tell what 4, 3, 2 count. Look again: at `1d4a169e` the birds and the threads are
+  whole and clear of the bar.
 - **D97** Act 3, Hairy Crab, start of turn 3, with Nine Brains. As the cards came its bar read "67 → 73" in green, as if it healed, while it lost 1 a card, and the -1s fell
   over each other. In D88 the small cards of that chain hid the hand.
 - **F129** Act 2, The Fire Body, the last blow. The front half, dead for a turn, has its eye and lights again, and the back half is gone in the next picture. Look again:
   `e2699982` keeps down what is down, `8394817f` gives a late fall its full time.
 - **F132** Act 3, the map, phone. The news that two sharks grew lies over the lowest fifth and stays while one scrolls, at the end over the row that explains the signs.
-- **F179, F140** Phone. On the map of Act 3 UNDO hides the word beside the blue shell, and at The Warm Water it lies on the corner of LEAVE ONE, TAKE ONE. (in work)
 - **F189** Carmine, turn 4, phone, three cards in the ink. Their signs lie over one another, "Glow Source" reads "ource / our", and the first card covers a number of the shark
   ("7/61").
 - **F190** Carmine, the last blow. The shark's place among the followers stayed an empty grey shadow while the shark hung in the middle of the water.
 - **F166** Act 3, page after Hagfish Knot. Three "+1" signs hung alone in the water before the cards they belong to came up.
-- **F73** Act 1, treasure at 165 m. The shell with Bit of Amber's four lines cuts through Maren's eyes. (in work)
-- **D49** Act 2, Cold Squid, the end. It sank with half its body beyond the right edge, and the last blows (-9, -8) stood under the round buttons. (in work)
+- **D49** Act 2, Cold Squid, the end. It sank with half its body beyond the right edge, and the last blows (-9, -8) stood under the round buttons. Look again: since
+  `6f63f3cf` the numbers stop under the buttons. The body has not been looked at.
 - **F72, F89, F131** One page fading into the next. Two UNDO buttons one above the other after PASS. After the boss a card still hung over the picture, and UNDO lay on
-  CONTINUE, after Act 2 too. (in work)
-- **F66** Act 1, treasure at 115 m. The round buttons lie over the head of the big pale octopus. (in work)
-- **F111** Act 2, shop at 535 m, on a phone. The price 150 on Spiny Shell is light green on pale stone and can hardly be read. THE CLEANERS looks like a button and only names
-  who sells here. (in work)
-- **F43** On a phone Maren's health bar lies over the back of whoever eats. (in work)
+  CONTINUE, after Act 2 too.
+- **F66** Act 1, treasure at 115 m. The round buttons lie over the head of the big pale octopus. Look again: at `1d4a169e` its head is clear.
+- **F43** On a phone Maren's health bar lies over the back of whoever eats. Look again: at `1d4a169e` whoever eats is clear of it.
 - **F27** Act 1, first reward. Marine Snow's last line touches the frame of its card. A "+2" sticks out at Humboldt Squid's corner, and nothing says what it gives.
 - **F52** Act 1, Thresher, turn 3. The raised tail, which is its rule, was behind the round buttons. Look again: `e2f6d51c` brings it lower.
 - **W1** The wiki, Plan. The map opens a few px down, its first row half under the bar, when Decks had been rolled down before. The shell's own, told to yardkit.
+- ~~**F111** Act 2, shop at 535 m, on a phone. The price 150 on Spiny Shell is light green on pale stone and can hardly be read. THE CLEANERS looks like a button and
+  only names who sells here.~~ `cc28d612` THE CLEANERS has no plate any more; the prices are dark.
+- ~~**F179, F140** Phone. On the map of Act 3 UNDO hides the word beside the blue shell, and at The Warm Water it lies on the corner of LEAVE ONE, TAKE ONE.~~
+  `9f8ec164`
+- ~~**F73** Act 1, treasure at 165 m. The shell with Bit of Amber's four lines cuts through Maren's eyes.~~ On a phone they lie 12 px higher.
+- ~~**F145, F165, F190, D97** The big number of a blow (-26, -17, -59, -4) flies up behind the round buttons.~~ `6f63f3cf` They stop under the buttons.
+- ~~**D90** Act 3, Giant Isopod, end of turn 2. "SPEND 6 CARDS" does not count down, and lies with BACK over the numbers of those that eat. The cards slide as one
+  lifts, so Megamouth went for a source.~~ `00eb3522` It counts down to "THESE 6 GO" and keeps clear of the numbers. That the cards go aside is D104.
+- ~~**F157, F162** Act 3, phone. UNDO: "Greenland Shark+" sticks out at the left and the strike sign lies on the arrow; "Take Greenland Shark (practised)" runs out
+  above and below.~~ `e2f6d51c`, `b4164e37`
+- ~~**F172, D72, F161** Act 3, hand, deck page and Whisk's choice. The price runs into "35/37" and "43/45" on Greenland Shark+, numbers push against the frame, and the
+  grown shark lies over the card beside it and over the heading.~~ `7718d5ff`, `7814a8b7`
+- ~~**W7** Act 1, Lancetfish and Snake Mackerel. The three inks to pick from lie on the followers set to strike and hide their numbers, and one picks between them by
+  just those numbers. D5 met the same.~~ `7d6d392a` They stand lower where somebody strikes. With four strikers and three guards in the water one number is still half
+  under them.
+- ~~**W8, F141** Act 1, Man o' War, and Act 3, Carrier Crab, turn 1. The box with the hunter's rule covers the upper half of the Brood, and the Sponge with its 0/9 as
+  it blocks: just what one has to strike.~~ `fdee3ff8` the Brood hangs under the rule, drawn smaller for it; `5b5d1188` on a phone the rule in words goes once one of
+  hers strikes, and its signs stay.
+- ~~**F153, F160** Act 3, phone, keepsake and reward page. The mound with the news covers the last line of Twin Pearl, the lower half of all three cards and PASS, and
+  its lines stick out beyond it. They chose without reading.~~ `e2f6d51c` The news waits till the reward is taken; on a desk it stands clear of the cards since
+  `ed38813d`.
 - ~~**D41, F4, F43** Whoever eats is half covered. On a phone Maren's health bar cuts its back and the Marine Snow sign hides its head. On a desk, with three eating, the
   middle one's numbers lie under the edge of the sand.~~ `67e3b6cf` The numbers go over the neighbour's where there is no room under them. Seen again as D52.
 - ~~**F193, F194, F197** The last page. Green "+" stood still while the fish swam away from under them, and lay on Rockfish and Wreckfish, never practised, and on none of the
