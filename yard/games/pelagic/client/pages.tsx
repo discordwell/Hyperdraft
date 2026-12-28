@@ -73,7 +73,7 @@ function Run(props: Dressed) {
       {Rehearsed !== undefined && laid.length > 0 && <Rehearsed cards={laid} box={props.box} />}
       <RunBar m={props.model} box={props.box} send={props.send} {...(answer !== null ? { her: herThen(props.box, answer.took.piece) } : layer.map === undefined ? {} : { her: null })} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
-        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} {...(props.box.form === "phone" ? {} : { plate: (at) => <HerPlate hp={hp} max={now.run.maxHp} at={{ x: at.x, y: at.y + 34 }} small /> })} />}
+        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} {...(props.box.form === "phone" ? {} : { plate: (at) => <HerPlate healed={props.model.local.went?.healed} hp={hp} max={now.run.maxHp} at={{ x: at.x, y: at.y + 34 }} small /> })} />}
       </div>
       <Slept m={props.model} o={o} box={props.box} />
       {answer !== null && <Answer m={props.model} o={o} box={props.box} now={answer} end={end} />}

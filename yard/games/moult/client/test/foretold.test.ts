@@ -100,7 +100,8 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
         if (JSON.stringify(plates(enc, null)) !== JSON.stringify(plates(next, null))) meets("looked");
       } else if (does_ === "play" && was.tries![does] !== undefined) {
         meets("cards");
-        for (const [id, hp] of now.foes) if (foe === undefined || id === foe) said(`${id} is left with`, now.left.get(id) ?? hp, then.foes.get(id) ?? 0);
+        // One that goes on without its head has no health on the page.
+        for (const [id, hp] of now.foes) if ((foe === undefined || id === foe) && (then.foes.has(id) || !then.over.has(id))) said(`${id} is left with`, now.left.get(id) ?? hp, then.foes.get(id) ?? 0);
         // Where it hangs on whom the card goes to, the page says it once she holds it over him. What a shell too tight costs her stands at her feet.
         if (now.went !== null) meets("struck");
         const attack = enc.hand.find((c) => c.uid === Number(card))?.type === "attack";
