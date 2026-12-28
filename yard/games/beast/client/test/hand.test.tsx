@@ -560,6 +560,21 @@ describe("the hand's row", () => {
   });
 });
 
+describe("what a hand is read at", () => {
+  // B7, B12. Regression (a player, 2026-12-28): in a window 1500 wide Encore+ had its picture and its Loud in a hand of seven, and lost both as another was played.
+  it("lets a card keep its picture and its Loud as the others are played", async () => {
+    const f = foeFight(["moth"], [["encore", 1], "duck", "duck", "duck", "duck", "duck", "duck"]), store = storeAt(f.s), page = await stand(store, boxAt("desk", { w: 1500, h: 811 }));
+    const encore = (): readonly unknown[] => (({ face, w, h, reads }) => [w, (reads as Sizes).words, pictureHigh(saidBy(face), w, h, (reads as Sizes).words, (reads as Sizes).name)! > 0])((drawn as Drawn[]).findLast((c) => c.zone === "hand" && c.face.title.startsWith("Encore"))!);
+    const seven = encore();
+    expect(seven[2]).toBe(true);
+    for (const uid of f.hand.slice(1, 4)) {
+      await page.after(() => store.send({ kind: "act", key: `play:${uid}` as ActionKey }));
+      await page.after(() => store.settleNow());
+      expect(encore()).toEqual(seven);
+    }
+  });
+});
+
 describe("the numbers on a card", () => {
   // B7 (as asked, 2026-12-24).
   const CARDS = ["surprise", "selfie", "hello", "put_up_bars", "unboxing"] as const satisfies readonly KindKey[];
