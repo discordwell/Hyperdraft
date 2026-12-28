@@ -10,6 +10,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Delivered } from "../../../../packages/shell/src/game.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { soundOf } from "../../audio/cues.ts";
 import { RISEN } from "../../content/act3/index.ts";
 import { AFTER_FIVE, CLOSING, FIGHT_TURNS, ON_ENTER, PREPARES, RUTH_COMES, SCRIPT, type ScriptLine } from "../../content/act3/script.ts";
@@ -19,6 +20,7 @@ import { game } from "../../content/index.ts";
 import { CAGE, DARE, type DareState, GATE_WAYS, type GateWay } from "../../mechanics/types.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { atAct, BOSSES_LATER, comesBy } from "../acts.ts";
+import { AfterTheDoorman } from "../after.tsx";
 import { audio } from "../audio.ts";
 import { DRESS } from "../dress.tsx";
 import { engine, goesOn } from "../engine.tsx";
@@ -39,7 +41,7 @@ import { BAR_H, meets, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE } from "../phone/re
 import { cagedOf, DESK as TERMINAL_DESK, encounterOf, fightLayout, pageObs, sceneWith, type Stand, standing, wonByThisStep } from "../table.tsx";
 import { cageBursts, caught, caughtPart, press } from "./rooms.ts";
 import { boxAt, FORMS, inPage, pageOf, plain, plainly, storeAt, tagged } from "./page.tsx";
-import { stand } from "./stand.tsx";
+import { mouse, stand } from "./stand.tsx";
 
 const DESK = boxAt("desk", { w: 1728, h: 934 }), PHONE = boxAt("phone");
 const TURNS = Object.keys(SCRIPT).map(Number);
@@ -53,6 +55,30 @@ function replayed(from: BeastState, every: number) {
   const model = (): Model => store.getSnapshot().model as unknown as Model;
   return { clock, store, model, send: () => void store.send({ kind: "act", key: "endTurn:press" as never }), every };
 }
+
+describe("the choice after the Doorman", () => {
+  // Regression (a player, 2026-12-28): the two ways come by themselves, "Take the W" where CONTINUE had been; a press on its way to CONTINUE marked it, and one more ended the run.
+  it.each(FORMS)("a press that was for CONTINUE marks neither way, and the next one marks its own, on a %s", async (form) => {
+    let now = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    vi.spyOn(Knot.prototype, "getBoundingClientRect").mockReturnValue({ left: 1330, top: 730, right: 1460, bottom: 780, x: 1330, y: 730, width: 130, height: 50 });
+    const onContinue = { x: 1390, y: 760 }, beside = { x: 900, y: 640 }, facts = { maxHp: 70, cards: 25, inThere: "", enter: null, leave: "leave" as never };
+    for (const [at, marks] of [[onContinue, [[], ["leave"]]], [beside, [["leave"], ["leave"]]]] as const) {
+      const store = storeAt(null), page = await stand(store, boxAt(form), createElement(AfterTheDoorman, { box: boxAt(form), n: 3, facts, send: (() => undefined) as never }));
+      await page.press("data-control", "scene-continue", mouse(at));
+      for (const ms of [20, 20_000]) await page.after(() => (store.clock as ManualClock).advance(ms));
+      const pressed = [];
+      for (let i = 0; i < 2; i++) {
+        now += 400;
+        await page.clickOn("data-after-way", "leave", at);
+        pressed.push(page.having("data-marked").map((k) => k.attrs.get("data-after-way")));
+      }
+      expect(pressed).toEqual(marks);
+      await page.away();
+    }
+    vi.restoreAllMocks();
+  });
+});
 
 describe("the script's lines", () => {
   const at = (id: string, x: number, height: number): Stand => ({ id, feet: { x, y: 560 }, height, intent: { x, y: 560 - height } }) as Stand;
