@@ -817,7 +817,8 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   const numbered: string[] = [];
   for (const b of body) {
     const numbers = beside([b.op, ...(b.also ?? []).map((c) => c.op)]);
-    const text = `${b.text}${numbers.length === 0 ? "" : ` (${numbers.join(" and ")} now)`}${b.tail ?? ""}`;
+    const counts = numbers.length === 0 ? "" : b.ev === "calm" ? `: ${numbers[0]} less push now` : ` (${numbers.join(" and ")} now)`;
+    const text = `${b.text}${counts}${b.tail ?? ""}`;
     numbered.push(b.joined === true ? `${numbered.pop()!}, and ${text}` : text);
   }
   const sentences = [...lead, ...numbered].map(sentence);
