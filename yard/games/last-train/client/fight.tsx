@@ -1174,12 +1174,17 @@ export function Fight(props: Props) {
     // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.
     return { ...face, answer, says: choiceSays(h.uid, answer), tip: { title: cardLabel(h), line: answer === null ? CHOOSE_LINE.no : CHOOSE_LINE[kind === "touch" ? "tap" : "press"] } };
   });
+  /**
+   * Whether a foe a held card hits wears the skull beside that hit's number: one that acts before it falls has it behind its
+   * move, and there alone, as with no card up (`asItFalls`; found by the foretelling's test, 2026-12-28).
+   */
+  const skullOn = (plate: { readonly intent: { readonly chips: readonly { readonly glyph: string }[] } | null }, uid: number): boolean => fells(turn, uid) && !fallsInRow(plate.intent?.chips ?? []);
   /** How large the number of a blow is: of the size of what else is said of a foe there. */
   const hitOf = phone === null ? 1 : PHONE.u;
   /** The number a card up would do to a foe, where a key has chosen him: its arrow points at him from under it. */
   const told = (place: string): Rect | null => {
-    const f = l.foes.find((x) => DROP.foe(x.uid) === place);
-    return f === undefined ? null : nowHitRect(f.box, now?.foes[String(f.uid)], fells(turn, f.uid), hitU(hitOf, tx));
+    const f = l.foes.find((x) => DROP.foe(x.uid) === place), e = f === undefined ? undefined : foes.get(f.uid);
+    return f === undefined ? null : nowHitRect(f.box, now?.foes[String(f.uid)], e !== undefined && skullOn(plateOf(e, f.place), f.uid), hitU(hitOf, tx));
   };
   const inHand = held.hand.find((h) => h.uid === heldUid);
   const places = placesOf(l, { name: inHand === undefined ? "the card" : cardLabel(inHand), lays: heldUid === null ? [] : laysOf(m.legal, heldUid), ground: heldUid !== null && playsOf(m.legal, heldUid).some((x) => x.target === null) }, new Map(cars.flatMap((f) => { const on = f.coupled ?? f.marked; return on === null ? [] : [[f.flatcar, on.name] as const]; })), nameOfFoe, fight?.took).map((p) => { const at = told(p.name); return at === null ? p : { ...p, told: at }; });
@@ -1409,7 +1414,7 @@ export function Fight(props: Props) {
             {!beaten && sighted === f.uid && sightsAt.has(f.uid) && <Sight fell={sighted !== fight?.aim} plate={plateAt} x={sightsAt.get(f.uid)!} line={SIGHT_LINE[phone === null ? "mouse" : "touch"]} leaves={rests?.on === "foe" && rests.sight === true} press={phone === null ? SIGHT : PHONE.tap} />}
             {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: { x: f.intent.x, y: f.intent.y - PHONE_INTENT.h * (byOf(f) - 1) }, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then.length > 0 })} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
-            {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={fells(turn, f.uid)} over={f.box} mark={markOf(l, { name: DROP.foe(f.uid) })!} aimed={over === f.uid} wide={l.stage.w} u={hitOf} />}
+            {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={skullOn(plate, f.uid)} over={f.box} mark={markOf(l, { name: DROP.foe(f.uid) })!} aimed={over === f.uid} wide={l.stage.w} u={hitOf} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
             <span style={{ display: "contents" }} {...(sightKey === null ? {} : { onPointerEnter: () => setRest({ on: "foe", uid: f.uid, sight: true }), onPointerLeave: () => setRest({ on: "foe", uid: f.uid }), onClick: () => taught.tell("sight") })}>
                 <Plate plate={sightKey === null ? barred : { ...barred, tip: `${plate.tip}\n${AIM_HERE.mouse}` }} name={e.name} extra={foeSays(e, f.place).extra} rect={plateAt} hung actionKey={key ?? sightKey} acts={phone === null && aims.size > 0 && sighted === f.uid ? true : undefined} style={beaten ? { ...layer, ...plateFalls(paceOf(m.shell)) } : layer} u={foesU} />

@@ -154,7 +154,11 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
       continue;
     }
     if (f.sure) expect(`${where}: foe ${uid} ${hp} ${d.felled.get(Number(uid)) ?? "stands"}`).toBe(`${where}: foe ${uid} ${f.n} ${f.falls ?? "stands"}`);
-    else expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
+    else {
+      expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
+      // A player by hand, 28 December: "≤0" on a foe's plate, and no skull.
+      expect(f.n, `${where}: foe ${uid} has none left and is not said to fall`).toBeGreaterThan(0);
+    }
     sure &&= f.sure;
   }
   // One draw's number, or the least of what the draws played come to.

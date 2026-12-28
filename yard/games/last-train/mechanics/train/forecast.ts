@@ -390,6 +390,8 @@ type Read = {
   readonly blinded: (Moment & { readonly acted: boolean }) | null;
   /** The discard pile went into the draw pile with a Cinder in it: whether it comes up again is a chance the few draws played need not show. */
   readonly mixed: boolean;
+  /** The next hand takes more than the draw pile holds: it is shuffled whatever comes up. */
+  readonly empties: boolean;
   readonly gone: readonly Omit<Gone, "sure">[];
   /** What each carriage that activated as the next turn started did then. */
   readonly opening: Works;
@@ -478,6 +480,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let own = 0;
   /** The cards that come up before anything a drawn card does. */
   let opens = 0;
+  let empties = false;
   let keeps = false;
   let lit = 0;
   /** The Cinders the lever's Highball drops, and whether the last event told of that Highball: its Cinders are the next. */
@@ -850,6 +853,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         givenAway = s.next.noHand === "card";
         opens = mechDraw(es, game.content.tuning.draw);
         own = opens - s.next.draw;
+        empties = !mixed && es.enc.piles.window.length + es.enc.piles.unseen.length < opens;
         break;
       default:
         break;
@@ -940,6 +944,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     unseen,
     blinded,
     mixed,
+    empties,
     gone,
     opening,
   };
@@ -1006,13 +1011,13 @@ const givesPlayLines = (a: Act): boolean => a.do === "playLine" || (a.do === "wh
  * there by then, for a draw that shuffles takes them all in. A card that comes up and couples does nothing in any reading (types.ts `blind`), and every other car does the
  * same whatever is drawn. `played`: a card played first, which may bring up Cinders that burn as the turn ends: what turns
  * on their burning is a chance then too. `later`: `state` is a copy whose hand came up already, and whose end is read: the
- * Cinders in that hand are a chance, and what turns on their burning.
+ * Cinders in that hand are a chance, and what turns on their burning. `empties`: as `Read.empties`, so what hears the shuffle hears it for certain.
  *
  * "draws": nothing turns on it but how many cards come up. Regression (a player, 2026-12-27): with Clinker's Cap on, which
  * draws a card for a Cinder, HIGHBALL said "?" for the 3 its one gun would deal, and the foe's plate 15 for the 12 it was
  * left with, in every fight from the first Cinder on.
  */
-function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played = null, later = false }: { readonly played?: number | null; readonly later?: boolean } = {}): false | "draws" | "all" {
+function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played = null, later = false, empties = false }: { readonly played?: number | null; readonly later?: boolean; readonly empties?: boolean } = {}): false | "draws" | "all" {
   if (state.screen.screen !== "encounter") return false;
   const { enc } = state.screen;
   const { deck } = state.run;
@@ -1040,7 +1045,7 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played 
   const burns = (later || played !== null) && acts.some(readsBurned);
   if (!burns && !acts.some(readsCinders)) return false;
   if (!throws && ![...(later ? enc.piles.hand.map((h) => h.uid) : []), ...(cars as CardUid[])].some((uid) => isCinder(state, uid)) && !cinderLies(state)) return false;
-  return burns || acts.some((a) => (readsCinders(a) && !drawsFor(a)) || readsDrawn(a)) ? "all" : "draws";
+  return burns || acts.some((a) => (readsCinders(a) && !drawsFor(a)) || (readsDrawn(a) && !(empties && a.do === "on" && hearsOf(a).every((h) => h === "shuffled")))) ? "all" : "draws";
 }
 
 /** Whether a Cinder lies in a pile a draw may bring up. */
@@ -1128,7 +1133,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
   const es = encSim({ game, state, log: createLog(false) });
   if (payloadsOf(game).problem(es, payload) !== null) return null;
   const r = readOn(game, state, payload, 0, before);
-  const turns = r.drew && turnsOnTheDraw(game, state, payload);
+  const turns = r.drew && turnsOnTheDraw(game, state, payload, { empties: r.empties });
   const onDraw = turns !== false;
   const all = onDraw || r.later?.onDraw === true ? [r, ...DRAWS.map((d) => readOn(game, state, payload, d, before))] : [r];
   /** The draws this turn's own numbers are held to: this one alone, where only the next turn's hang on what comes up. */
@@ -1161,7 +1166,9 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     if (won && ways.length > 0 && [...reads, ...ways].every((x) => of(x) === 0)) return { n: 0, sure: true };
     const known = [...(r.unseen && r.beforeActs.hp.get(uid) !== 0 ? [r.beforeActs] : []), ...(r.blinded !== null && r.blinded.hp.get(uid) !== 0 ? [r.blinded] : []), ...(same(of) ? [] : [r.beforeDraw])];
     if (known.length === 0) return { n: of(r)!, sure: true };
-    return { n: Math.max(full.get(uid) ?? 0, ...known.map((x) => x.hp.get(uid) ?? r.beforeDraw.hp.get(uid) ?? of(r)!)), sure: false };
+    const n = Math.max(full.get(uid) ?? 0, ...known.map((x) => x.hp.get(uid) ?? r.beforeDraw.hp.get(uid) ?? of(r)!));
+    // With none left before anything is a chance, it has fallen. Regression (a player by hand, 2026-12-28): "≤0", and no skull.
+    return { n, sure: n === 0 };
   };
   /**
    * Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where

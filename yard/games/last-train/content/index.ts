@@ -44,7 +44,8 @@ const economy: Economy = {
   startGold: 20,
   energy: 3,
   handCap: 10,
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // No top (2026-12-28): counted over 32 runs the longest turn was 14 cards, and a turn without end needs a deck of ten.
+  playsPerTurn: { limit: Number.MAX_SAFE_INTEGER, shownFrom: Number.MAX_SAFE_INTEGER },
   // Health carries from fight to fight; a station heals (section 11). Between acts the heal is full on Regular (the story's
   // seams). On Hard it is six tenths of what was lost: at nine every run began its next act all but whole, so what the fights
   // of Acts 1 and 2 cost it never counted (2026-12-25).
