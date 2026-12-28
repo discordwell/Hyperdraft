@@ -57,7 +57,11 @@ export const stateOf = (of: object): GameState => ("session" in of ? stateOf(of.
 export function goesOn(page: Store<Shape>): void {
   page.settleNow();
   const now = () => page.getSnapshot().model;
-  for (let n = 0; n < 40 && client.views.over(now()) !== null; n++) page.send({ kind: "local", msg: now().rest === null ? { t: "scene" } : { t: "restSeen" } });
+  for (let n = 0; n < 40; n++) {
+    const over = client.views.over(now());
+    if (over === null) return;
+    page.send({ kind: "local", msg: over.name === "rested" ? { t: "restSeen" } : { t: "scene" } });
+  }
 }
 /** What a browser keeps that has a run saved at this state. */
 export function savedIn(state: GameState, more: object = {}): ReturnType<typeof memoryStore> {
