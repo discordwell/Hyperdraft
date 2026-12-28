@@ -878,8 +878,13 @@ def their_answer(s: State) -> State:
     """What the board foretells: a copy in which the turn has ended, the next one has begun and everybody over there has attacked in
     it, met as in ``blow_back``. By the rules' own turns, with all that fires between the two; what a card asks over there as the
     turn begins (Sentinel Crane) is answered so that the blow is the hardest. ``blow_back`` is what the bot weighs, thousands of
-    times a turn, and leaves that out."""
-    c = forecast(s) if s.sent else clone(s)
+    times a turn, and leaves that out. As long as somebody can stand in the way of an attack it has not won, and the match goes on."""
+    c = clone(s)
+    if s.sent:
+        fight(c)
+        if c.phase == "block":
+            c.seats[1 - s.active].life += 99 * WORKSHOP
+            hold(c)
     if c.phase == "over":
         return c
     c.asks, c.sent, c.blocks, c.log = [], [], {}, None

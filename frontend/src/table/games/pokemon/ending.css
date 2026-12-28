@@ -14,7 +14,7 @@
 .pk-screen-did .pk-scan { box-shadow: 0 0 0 calc(4 * var(--u)) rgb(255 255 255 / .9), 0 0 calc(40 * var(--u)) color-mix(in srgb, var(--lamp) 70%, transparent); }
 .pk-screen-says { display: grid; gap: calc(12 * var(--u)); min-width: 0; }
 .pk-screen h2 { font-size: calc(136 * var(--u)); font-weight: 900; line-height: .95; letter-spacing: -.02em; color: transparent; background: radial-gradient(circle, var(--lit) 50%, color-mix(in srgb, var(--lamp) 62%, var(--night)) 72%) 0 0 / calc(7 * var(--u)) calc(7 * var(--u)); background-clip: text; filter: drop-shadow(0 0 calc(16 * var(--u)) color-mix(in srgb, var(--lamp) 60%, transparent)); padding-bottom: .06em; }
-.pk-final[data-mood=lost] .pk-screen h2:not([data-long]) { font-size: calc(124 * var(--u)); } /* the score stands beside it: below it, what is told of the last blow ran out of the screen */
+.pk-final:not([data-mood=none]) .pk-screen h2:not([data-long]) { font-size: calc(118 * var(--u)); } /* the score stands beside it: below it, what is told of the last blow ran out of the screen (2026-12-28) */
 .pk-screen h2[data-long] { font-size: calc(92 * var(--u)); }
 .pk-screen-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(34 * var(--u)); }
 .pk-screen-glass[data-alone] .pk-screen-head { justify-content: center; }
