@@ -15,7 +15,7 @@ import { laidRungs } from "./phone.ts";
 import { HUE, INK } from "./skin.tsx";
 
 /** How large what a rung does is written: whole beside three dots across, however many go home by it. */
-const big = (is: Outcome): number => Math.min(18, 92 / (is.home + 0.58 * `-${is.off}`.length));
+const big = (is: Outcome): number => Math.min(18, 92 / (is.home + (is.wakes === undefined ? 0 : 1) + 0.58 * `-${is.off}`.length));
 
 export function Rungs(props: { readonly f: Fight; readonly e: End; readonly size: Size; readonly legal: ReadonlySet<string>; readonly close: () => void }) {
   const { f, e, close } = props;

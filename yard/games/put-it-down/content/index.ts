@@ -54,7 +54,7 @@ export const book: Book<Mine> = {
     rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0 },
     foeHits: { regular: 0.45, hard: 1.2 },
     // The two sit down against it before they go on: so much of what is broken is whole again on floor 14.
-    mend: { regular: 0.75, hard: 0.5 },
+    mend: { regular: 1, hard: 0.75 },
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
   own: () => ({ late: false, floor: 0 }),

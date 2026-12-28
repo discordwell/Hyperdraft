@@ -1,12 +1,12 @@
 // What a pull to each rung would do, worked out before anything is held: the ladders say it, rung by rung (board.tsx `Ladder`, ../client/rungs.tsx).
 // One had to pull an end to each of its rungs in turn, hold it there, and compare them from memory (12-24).
 
-import { type Body, ENDS, type Fight, TOP, isThing, lit, signOf, slope } from "./beam.ts";
+import { type Body, ENDS, type Fight, type Shown, TOP, isThing, lit, signOf, slope } from "./beam.ts";
 import { door } from "./door.ts";
 import { slidesAt } from "./means.ts";
 
 /** What it takes off all of them together, and how many go home by it. By the lift only weight counts: `fills`, so many of its squares are lit then, of so many, or it is so much too full. */
-export type Outcome = { readonly off: number; readonly home: number; readonly fills?: readonly [number, number] };
+export type Outcome = { readonly off: number; readonly home: number; readonly fills?: readonly [number, number]; /** So many sleepers wake by it and are cross, which is not in `off`. */ readonly wakes?: number };
 /** Who does not slide, and what is in his way. */
 export type Stuck = { readonly uid: string; readonly by: Body };
 /** `at`: by the end and the rung, "0=3", those that do anything. `blocked`: who would slide that way at some rung and at every one of them is in somebody's way, or in that of a crate. */
@@ -30,13 +30,14 @@ export function outcomesOf(f: Fight): Outcomes {
   for (const e of ENDS) for (let h = 0; h <= TOP; h++) {
     const act = door.read(f, `lift:${e}=${h}`);
     if (act === null) continue;
-    const then = door.step(f, act).state, people = f.who.filter((w) => !isThing(w)), left = people.map((w) => then.who.find((x) => x.uid === w.uid)?.want ?? 0);
-    const off = people.reduce((n, w, i) => n + w.want - left[i]!, 0);
+    const done = door.step(f, act), then = done.state, people = f.who.filter((w) => !isThing(w)), left = people.map((w) => then.who.find((x) => x.uid === w.uid)?.want ?? 0);
+    const cross = (done.events as readonly Shown[]).flatMap(({ ev }) => (ev?.t === "wakes" ? Object.values(ev.more) : []));
+    const off = people.reduce((n, w, i) => n + w.want - left[i]!, 0) + cross.reduce((n, x) => n + x, 0);
     if (f.lift !== null) {
       const of = signOf(f), now = then.lift?.gone === f.lift.gone && f.lift.here ? lit(then) : of;
       // Also where it takes somebody out of the sum: a rung that sent home whom the lift needed stood there bare.
       if (f.lift.here && (now !== lit(f) || (e === 1 && off !== 0))) at.set(`${e}=${h}`, { off: 0, home: 0, fills: [now, of] });
-    } else if (off !== 0) at.set(`${e}=${h}`, { off, home: left.filter((n) => n === 0).length });
+    } else if (off !== 0) at.set(`${e}=${h}`, { off, home: left.filter((n) => n === 0).length, ...(cross.length > 0 && { wakes: cross.length }) });
     // By the lift one asks who falls into it: "the boy is in his way" said of a slide to the other end was read as that he stays out.
     if (slope(then) === 0 || (f.lift !== null && way(then) < 0)) continue;
     const stuck = stuckIn(f, then);

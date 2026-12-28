@@ -100,9 +100,14 @@ export const UPPER = 8;
 export const upper = (floor: number): boolean => floor >= UPPER;
 /** From this floor on, counted from 0, it is the second act; and there they want it so many times what they want on the last floors of the first, and with every floor so much more. */
 export const NOON = 13;
-export const AFTER = { hard: { from: 0.9, each: 0.04 }, regular: { from: 0.9, each: 0.04 } } as const;
-/** And from this one on the stairs are wet. */
+export const AFTER = { from: 0.5, each: 0.02 } as const;
+/** How much more the piano weighs at each end from the first turn on: on the last floors of the morning 1, and in the afternoon 2, on Hard 3. */
+export const tiredOn = (floor: number, hard: boolean): number => (floor >= NOON ? (hard ? 3 : 2) : upper(floor) ? 1 : 0);
+/** And from this one on the stairs have been washed: everybody lets go one rung sooner. Before it some lie asleep on the lid as they come, by the group and by their places in it. */
 export const WET = 20;
+export const NAPS: Readonly<Record<string, readonly number[]>> = { winks: [0], lullaby: [0], whisper: [0], hammock: [0], tired: [0], visit: [0], needs: [0], tiptoe: [0, 2], naptime: [0, 2] };
+/** Whoever is woken wants it so much more, as a share of what he wanted at first. */
+export const CROSS = 0.25;
 /** How many of them there are on a floor: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
 export const laterOn = (floor: number): number => (floor < 1 ? 0 : floor < 5 ? 1 : upper(floor) ? 3 : 2);
 /**

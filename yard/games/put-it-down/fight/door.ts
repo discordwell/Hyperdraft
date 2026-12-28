@@ -4,9 +4,9 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, ridesFrom, signOf, sing, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, PLAYS, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, playsIn, prop, pull, put, rewind, ridesFrom, signOf, sing, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
-import { AFTER, CAGE, KINDS, MILD_TILL, NOON, STEEPER, TRIPS, behind, upper } from "./foes.ts";
+import { AFTER, CAGE, KINDS, MILD_TILL, NAPS, NOON, STEEPER, TRIPS, WET, behind, tiredOn, upper } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
 
@@ -269,6 +269,8 @@ export const readKey = (key: string): { readonly end: End; readonly to: number }
   return uid === undefined ? null : { uid, aim: aim ?? null };
 };
 
+/** Somebody on the lid costs them so much besides what he wants, and so much while he does nothing there. */
+const ASLEEP = 1;
 /** What the cake is worth to the test players as long as it stands: two rungs. */
 const CAKE = 14;
 /** What one of each that holds for the whole fight is worth to the test players, in points of health; of what counts, for each it counts and the next two. */
@@ -317,7 +319,7 @@ const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 12 * f.cage!.li
  * from the seventh on (a stranger with a deck of one kind lost nothing any more from the ninth). The lift's people are their own measure.
  * Set so that on Hard a player who thinks each turn through wins 79 of 100 whole runs with the keys he picks and 30 with keys taken by chance (100 each, 12-24); three strangers with one way to win lost next to nothing from the ninth floor on.
  */
-export const wants = (floor: number, hard: boolean): number => ((f) => (1 + 0.26 * f + 0.1 * Math.max(0, f - 5) ** 2) * (hard ? 1 : 1 + STEEPER * Math.max(0, f - MILD_TILL)))(Math.min(11, floor)) * (floor < NOON ? 1 : (({ from, each }) => from + each * (floor - NOON))(AFTER[hard ? "hard" : "regular"]));
+export const wants = (floor: number, hard: boolean): number => ((f) => (1 + 0.26 * f + 0.1 * Math.max(0, f - 5) ** 2) * (hard ? 1 : 1 + STEEPER * Math.max(0, f - MILD_TILL)))(Math.min(11, floor)) * (floor < NOON ? 1 : AFTER.from + AFTER.each * (floor - NOON));
 export const door: FightDoor<Fight> = {
   start({ seed, rank, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
@@ -339,7 +341,8 @@ export const door: FightDoor<Fight> = {
     }
     for (const e of ENDS) for (let i = 0; i < rules["brings"]!; i++) put(f, e, null);
     const floor = mine?.floor ?? 0, hard = milder(f) === "hard", high = upper(floor);
-    begin(Object.assign(f, { crowd: people(f).length + (high && rank === "hard" ? 1 : 0), ...(high && { tired: 1 }), waits: behind(group, floor, hard).map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
+    if (floor >= NOON && floor < WET) for (const i of NAPS[group] ?? []) f.who[i]!.nap = "lies";
+    begin(Object.assign(f, { ...(floor >= NOON && { loud: Math.round(PLAYS * more) }), ...(floor >= WET && rank !== "boss" && { wet: 1 }), crowd: people(f).length + (high && rank === "hard" ? 1 : 0), ...(high && { tired: tiredOn(floor, hard) }), waits: behind(group, floor, hard).map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
     return f;
   },
   legal(f) {
@@ -380,7 +383,10 @@ export const door: FightDoor<Fight> = {
   over,
   health: (f) => ({ you: health(f), youMax: f.healthMax, ...(f.cage !== undefined ? { foes: CAGE.squares - f.cage.lit, foesMax: CAGE.squares } : f.lift === null ? { foes: [...people(f), ...f.waits].reduce((n, w) => n + w.want, 0), foesMax: [...people(f).map((w) => w.max), ...f.waits.map((w) => w.want)].reduce((n, w) => n + w, 0) } : { foes: TRIPS.length - f.lift.gone, foesMax: TRIPS.length }) }),
   value(f) {
-    if (f.down !== null) return -1000;
+    // Worse than any fight that goes on: with 1000 taken off, the test players let the piano fall on purpose where many want it much (12-28).
+    if (f.down !== null) return -1e6;
+    // What somebody wants counts by what everybody wants on such a floor: of the second act a hundredth is a hundredth too, and a rung a rung.
+    const each = (0.32 * PLAYS) / playsIn(f);
     let v = 5 * health(f);
     // What the next turn opens with: strength that is not needed to carry them is what a throw is made of, and what keys are paid with.
     const next = clone(f);
@@ -390,8 +396,8 @@ export const door: FightDoor<Fight> = {
     if (f.lift !== null) v += fills(next);
     else if (f.cage !== undefined) v += climbed(f);
     else {
-      for (const w of f.who) v -= isThing(w) ? 0.5 : 5 + leftOf(w) * 0.32;
-      for (const w of f.waits) v -= 5 + w.want * 0.32;
+      for (const w of f.who) v -= isThing(w) ? 0.5 : (w.nap !== undefined ? ASLEEP : 5) + leftOf(w) * each;
+      for (const w of f.waits) v -= 5 + w.want * each;
     }
     if (f.lid.includes("cake")) v += CAKE;
     for (const e of ENDS) v += 4 * Math.min(3, f.prop[e]) - 1.5 * f.owe[e];
@@ -399,7 +405,7 @@ export const door: FightDoor<Fight> = {
     const reads = readers(f);
     for (const c of Object.keys(reads) as Count[]) v += AHEAD * reads[c] * f.made[c];
     // What pays by the numbers over heads is worth as much as there is left of them, and nothing by the lift, where only weight counts.
-    const left = f.lift !== null ? 0 : f.cage !== undefined ? 0.6 : Math.min(1, [...f.who, ...f.waits].reduce((n, w) => n + w.want, 0) / 220);
+    const left = f.lift !== null ? 0 : f.cage !== undefined ? 0.6 : Math.min(1, [...f.who, ...f.waits].reduce((n, w) => n + w.want, 0) * each / 70.4);
     return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what] * (what === "straps" || what === "round" ? 1 : left), 0);
   },
   guess: (f, seed) => ({ ...clone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),
