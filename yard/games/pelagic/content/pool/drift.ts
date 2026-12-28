@@ -175,7 +175,7 @@ export const DRIFT: Cards = {
   }),
 
   chum: trick({
-    name: "Chum", rarity: "common", step: 6, builds: ["gulp", "vent"],
+    name: "Chum", rarity: "common", step: 6, builds: ["wounds", "gulp", "vent"],
     cost: cost(1, "drift"),
     plain: {
       text: "This fight: as your turn starts, drop 1 food for each health Maren lost last turn.",
@@ -375,15 +375,15 @@ export const DRIFT: Cards = {
   }),
 
   remora: follower({
-    name: "Remora", animal: "remora", rarity: "uncommon", step: 4, builds: ["gulp", "ink"],
+    name: "Remora", animal: "remora", rarity: "uncommon", step: 4, builds: ["wounds", "gulp", "ink"],
     cost: cost(0, "drift"), body: [1, 1], keywords: ["Guest"],
     plain: {
-      text: "Guest. When its host hurts the hunter, draw a card.",
-      rule: ["hurts host if it is hunter: draw(1)"],
+      text: "Guest. When its host hurts the hunter, or the hunter hurts Maren, draw a card.",
+      rule: ["hurts host if it is hunter: draw(1)", "reached if it is hunter: draw(1)"],
     },
     practised: {
-      text: "Guest. When its host hurts the hunter, draw a card for every 3 damage, at least one.",
-      rule: ["hurts host if it is hunter: draw(max(1,n//3))"],
+      text: "Guest. When its host hurts the hunter, or the hunter hurts Maren, draw a card for every 3 damage, at least one.",
+      rule: ["hurts host if it is hunter: draw(max(1,n//3))", "reached if it is hunter: draw(max(1,n//3))"],
     },
     fact: "The fin on its head is a sucker. It rides bigger animals for food and cover.",
   }),

@@ -192,6 +192,17 @@ describe("what a turn's sum is made of is on the page", () => {
     for (const l of each) expect(html).toContain(`data-bait="${b.bait.each * l.reaches}" data-bait-of="${l.ref}"`);
   });
 
+  it("the cards a strike let through will bring, on its own arm, and so many come (the owner's page, 2026-12-28)", () => {
+    const w = new Water({ hunt: "a2-blackfish", floor: ["rockfish"], hand: ["remora"], health: 300 });
+    const alone = w.hand.length - 1;
+    w.board("rockfish", "remora");
+    const lanes = boardIn(stateOf(w)).lanes, html = drawn(storeOf(stateOf(w)));
+    expect(lanes.map((l) => l.brings)).toEqual([1, 1]);
+    for (const l of lanes) expect(html).toContain(`data-brings="1" data-brings-of="${l.ref}"`);
+    const bare = new Water({ hunt: "a2-blackfish", floor: ["rockfish"], hand: [], health: 300 }).end();
+    expect(w.end().hand.length - bare.hand.length - alone).toBe(2);
+  });
+
   it("what a keepsake heals as her turn ends, less for each mana she spends (a stranger, 2026-12-24)", () => {
     const w = new Water({ hunt: "a1-tiger", hand: ["krill"], keepsakes: ["sailors-ledger"], mana: { any: 5 } });
     w.state.run.hp -= 30;
