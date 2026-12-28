@@ -126,10 +126,11 @@ function Group({ fight, row, blow, children, ...tip }: Seen & Partial<ReturnType
     </span>
   );
 }
-/** A fight that says what it was, pointed at, and leads to whom it was with. Its title is not their name: by that the wiki took each for a foe on the page and wrote the name over it, on a phone over the next ones too (2026-12-28). */
+/** A fight that says what it was, pointed at, and leads to whom it was with. Its title is not their name: by that the wiki took each for a foe on the page and wrote the name over it, on a phone over the next ones too (2026-12-28): so low a row has no room for a name, and leads nowhere. */
+const NAMED = 90;
 function Told({ of, line, ...seen }: Seen & { readonly of: string; readonly line: string }) {
   const words: TipWords = { title: `Beaten: ${of}`, line };
-  return <Group {...seen} {...useTip(words, { page: thingPageNamed(of) })} role="img" aria-label={`${words.title}. ${line}`} />;
+  return <Group {...seen} {...useTip(words, seen.row < NAMED ? {} : { page: thingPageNamed(of) })} role="img" aria-label={`${words.title}. ${line}`} />;
 }
 
 /** The ground of a row, `w` long: a line of the pen with a tuft here and there. */

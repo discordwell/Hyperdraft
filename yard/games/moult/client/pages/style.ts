@@ -309,7 +309,7 @@ const DECK = `
 .m-ask { margin: auto 0 0; } .m-ask + nav, .m-why + nav { margin-top: 0; }
 .m-why, .m-ask .m-way { font-size: ${grown("max(16px, calc(26 * var(--u)))")}; }
 .m-end-side > .m-why { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--u)); padding-top: calc(12 * var(--u)); border-top: 1px solid ${INK.horn}; line-height: 1.3; }
-.m-end-side[data-asked] :is(.m-sum, .m-end-deck) { display: none; }
+.m-end-side.m-end-side.m-end-side[data-asked] :is(.m-sum, .m-end-deck) { display: none; }
 .m-why > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .m-why p { margin: 0; text-align: left !important; } .m-why p + p { margin-top: calc(6 * var(--u)); }
 .m-why > .m-way { flex: none; } .m-why-now { width: 100%; } .m-why-now progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: ${MANNER.book.initial.skill}; }
 .m-end-side:not([data-more]) [data-scroll-more="why"] { display: none; } .m-why > [data-scroll-more] { align-self: stretch; margin-bottom: calc(-10 * var(--u)); }

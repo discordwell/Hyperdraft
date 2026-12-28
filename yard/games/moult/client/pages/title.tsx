@@ -82,7 +82,7 @@ const Goes = ({ way: w }: { readonly way: Way }) => (
 );
 /** The last page of a run that is over, seen again. "SEE THE ENDING" was taken for the end of the story where the run was lost, and pushed its row over the picture on a phone (2026-12-28). */
 function LastRun({ way: w }: { readonly way: Way }) {
-  const tip = useTip({ title: "Your last run", line: "Shows its last page again." });
+  const tip = useTip({ title: "Your last run", line: "Shows how it ended." });
   return <button {...w.button} {...tip} className="m-way">Your last run</button>;
 }
 

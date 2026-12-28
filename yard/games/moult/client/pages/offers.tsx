@@ -80,8 +80,8 @@ const isHis = (relic: string): boolean => game.content.relics?.[relic as never]?
 
 /**
  * What she has been paid. A jar stands there as its picture alone, and says itself where it is pointed at: the owner, 2026-12-23,
- * "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki". Its name is said once, at its
- * place on the bar (goes.tsx `useJars`).
+ * "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki". Its name is said once,
+ * beside it, as it comes to its place on the bar (goes.tsx `useJars`).
  */
 function PaidOut(props: { readonly paid: Paid | null }) {
   if (props.paid === null) return null;
