@@ -596,6 +596,12 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     expect(lineOf(then, 1)).toMatchObject({ fright: lineOf(then, 1).nerve - 1, inCage: false });
     return [[f, null, { "data-at-door-on": on.map(will), "data-at-door-n": gave.map(will), "data-door-gives": [gave[0]!] }], [short, null, { "data-at-door-on": [], "data-door-gives[data-count]": [] }]];
   },
+  "what END TURN takes once a card has left the hand Oven Mitts counts": () => {
+    const [f, g] = [["oven_mitts"], []].map((trophies) => foeFight(["security", "eyes"], ["put_up_bars", "duck"], { trophies: trophies as TrophyKey[] })), takes = (x: FoeFight) => turnOf(x.game, x.s)!.ends[0]!.costs;
+    expect(turnOf(f!.game, f!.s)!.previews[`play:${f!.hand[0]}`]!.ends!.map((o) => o.costs)).toEqual([takes(playIn(f!, 0))]);
+    expect(takes(playIn(f!, 0))).toBeGreaterThan(takes(f!));
+    return [[f!, null, { "data-costs": ["press"] }], [f!, 0, { "data-costs": [will("press")] }], [g!, 0, { "data-costs": ["press"] }]];
+  },
   "the cards Top Hat draws for the last card of a hand": () => {
     const f = foeFight(["security"], ["duck", "surprise"], { trophies: ["top_hat"], pile: ["duck", "duck", "duck"] }), g = playIn(f, 0);
     return [[f, null, { "data-hat-draws": [] }], [g, null, { "data-hat-draws": [will(read(playIn(g, 1, 0).s, game).enc.piles.hand.length)] }]];

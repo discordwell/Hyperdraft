@@ -103,7 +103,7 @@ const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]), END
  * 2026-12-24); those that pay or give Hype by it; and every end of one that changes what the door does, or who runs in as the turn ends, or puts him in the cage;
  * in a room one hand long every end of every card, since the button there says what the turn's end is (cage.tsx `endWords`);
  * and of one whose own door judges a dare that lies there (`judged`).
- * `moved`: what the door gives what is loose is another then (2026-12-28).
+ * `moved`: what the door gives what is loose is another then, or each card that leaves his hand is Block he will not have (Oven Mitts, 2026-12-28).
  * `open`: the dares that lie there now. With one on an empty hand among them every card changes the ends, and what that dare's own sign says.
  */
 function endsAfter(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }, open: DareView["open"], next: Ahead, moved: boolean): Pick<PlayPreview, "ends" | "dares"> {
@@ -482,8 +482,8 @@ function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[],
   const fight = state.screen.screen === "encounter" ? state.screen.enc.key : null;
   const open = daresIn(observe(game, state));
   const es = encSim({ game, state, log: createLog(false) }), was = cageStateOf(state);
-  // Newton's Cradle sends every card's spare Fright on; Top Hat draws for the play that leaves his hand empty.
-  const cradle = ruleCtx(es).r.newton, hat = was !== null && hatWaits(es, was);
+  // Newton's Cradle sends every card's spare Fright on; Top Hat draws for the play that leaves his hand empty; Oven Mitts counts the hand as the turn ends.
+  const { newton: cradle, oven_mitts: mitts } = ruleCtx(es).r, hat = was !== null && hatWaits(es, was);
   /** What a sign draws of a move, or of why it is lost: its words' reasons (`byThen`, `burst`) change with no number of it changing. */
   const drawn = (i: EnemyView["intent"] | ReturnType<typeof lostBy>): string => JSON.stringify(i, (k, v: unknown) => (k === "byThen" || k === "text" || k === "burst" ? undefined : v));
   for (const l of legal) {
@@ -526,7 +526,7 @@ function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[],
       ...(opens ? { opens: true as const, hype: cageStateOf(state)?.hype ?? null } : {}),
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
       ...(hatDraws === undefined ? {} : { hat: hatDraws }),
-      ...endsAfter(game, state, l.action.card, r, open, next, JSON.stringify(next.doorGives) !== JSON.stringify(now.doorGives)),
+      ...endsAfter(game, state, l.action.card, r, open, next, mitts || JSON.stringify(next.doorGives) !== JSON.stringify(now.doorGives)),
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !wasIn.has(u)),
       // Whoever is off the board then, but the one that moves out (`moves`), and the pins that fall over as the ball runs in (mechanics/cage/foes/king.ts).
       shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => u !== moves.moves?.uid && !cage.things.some((t) => t.uid === u) && !does.some((s) => s.kind === "topples" && "thing" in s.on && s.on.thing === u)),

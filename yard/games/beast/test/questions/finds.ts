@@ -9,7 +9,7 @@ import { fightId, trophyId } from "../../content/keys.ts";
 import { THINGS } from "../../content/things.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import type { Proofs, Step } from "../helpers/proof.ts";
-import { HP, board, card, cells, end, hand, hp, many, now, play, push, roomId, thing } from "../helpers/proof.ts";
+import { HP, board, card, cells, choose, end, hand, hp, many, now, play, push, roomId, thing } from "../helpers/proof.ts";
 
 const inRoom = (room: ExampleSetup["case"], enemies: Readonly<Record<string, number>>) => (k: TrophyKey | null, deck: readonly DeckEntry[]): ExampleSetup =>
   ({ case: room, difficulty: "regular", hp: HP, gold: 0, deck, relics: k === null ? [] : [trophyId(k)], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies });
@@ -50,8 +50,8 @@ export const PROOFS: Proofs = {
   },
   "hat-card-done": {
     says: "fact",
-    shows: "Head Count, the last of the hand, draws a card, and that is all there is. Once that one is played too, two come.",
-    plays: [{ setup: ONE("top_hat", [card("Count", "head_count"), ...DUCKS]), script: [...plays(...ducks(1, 4), "Count"), now(hand("Duck5")), ...plays("Duck5"), now(hand(...ducks(6, 7)))] }],
+    shows: "Just a Rehearsal, the last of the hand, takes two back, and they are all there is. Once those are played too, two come.",
+    plays: [{ setup: ONE("top_hat", [card("Again", "just_a_rehearsal"), ...DUCKS]), script: [...plays(...ducks(1, 4), "Again"), choose("Duck1"), choose("Duck2"), now(hand("Duck1", "Duck2")), ...plays("Duck1", "Duck2"), now(hand(...ducks(5, 6)))] }],
   },
   "cradle-whom": {
     says: "fact",
