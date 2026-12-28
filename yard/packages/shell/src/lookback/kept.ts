@@ -8,6 +8,7 @@ import type { ActionKey, Engine, GameShape, StateOf } from "../engine.ts";
 import type { UndoHistory } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import { seenIn } from "../session/seen.ts";
+import { TOLD_WORDS } from "../kept/words.ts";
 import type { Told } from "./talk.ts";
 
 /** A fight behind the run: its name, and the health it cost. */
@@ -110,9 +111,12 @@ export function keptOn<G extends GameShape>(engine: Reads<G>, saved: FightsKept<
   const end = statesOf(engine, saved.now)?.at(-1);
   if (end !== undefined && stateHash(end) === stateHash(state)) return saved;
   const from = keptFrom(engine, state, undo).now;
-  if (from === null) return { now: null, before: saved.before };
+  if (from === null) return { now: saved.now.lost === true ? unasked(saved.now, state) : null, before: saved.before };
   return { now: { ...from, name: saved.now.name, hp: saved.now.hp, before: saved.now.before }, before: saved.before };
 }
+
+/** A lost fight that this build cannot begin again, and nobody had asked about: his last page says so where it would ask. `now`: the state the run ended in. */
+const unasked = <G extends GameShape>(fight: FightKept<G>, now: StateOf<G>): FightKept<G> => ({ ...fight, base: now, keys: [], whole: false, told: { lines: [TOLD_WORDS.why], end: "cannot" } });
 
 const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);
 const textOf = (x: unknown): string | null => (typeof x === "string" ? x : null);
@@ -126,7 +130,7 @@ function foughtOf(x: unknown): readonly Fought[] | null {
 
 /** A fight of a save another build wrote, on what this one makes of the state it began in (`base`, null for nothing); null where it cannot be begun again and nothing was told of it. */
 export function fightCarried<G extends GameShape>(fight: FightKept<G>, base: StateOf<G> | null, now: StateOf<G>): FightKept<G> | null {
-  if (fight.told === undefined) return base === null ? null : { ...fight, base };
+  if (fight.told === undefined) return base !== null ? { ...fight, base } : fight.lost === true ? unasked(fight, now) : null;
   const { show: _, ...told } = fight.told;
   return { ...fight, ...(base === null ? { base: now, keys: [], whole: false } : { base }), told };
 }

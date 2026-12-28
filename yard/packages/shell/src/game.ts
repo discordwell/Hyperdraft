@@ -26,7 +26,8 @@ import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { RunLook } from "./kept/look.ts";
-import type { StopSaid } from "./kept/story.ts";
+import type { StopSaid, Tale } from "./kept/story.ts";
+import { taleIn } from "./kept/story.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { Past, RunKept, RunSaid } from "./session/past.ts";
@@ -125,6 +126,11 @@ export type Envelope<G extends GameShape> = {
   readonly at?: string;
   /** The fight the run stands in or was lost in, to be begun again (lookback/kept.ts); kept on this device alone, for a game that has `lookback`. */
   readonly fights?: FightsKept<G>;
+  /**
+   * The run's story so far, each step told by the build that played it (kept/tale.ts), so that a run that goes through several
+   * builds is told whole. Absent: a save of a build that told none, or one with no room for it.
+   */
+  readonly tale?: Tale;
 };
 
 /**
@@ -138,6 +144,7 @@ export type Envelope<G extends GameShape> = {
  * `stops`: where each fight and each stop of the way began, after so many of the keys: its state, and the run's fights until
  * then, told by the one before it (session/delta.ts), the first by `base`'s. A newer build that plays a key otherwise goes
  * back by them. Regression (2026-12-24): a run carried into one kept its last 24 steps alone, inside the fight it stood in.
+ * `tale`: the run's story at `base`, and at `near`, told by the one where it stands now (session/delta.ts).
  * `ahead`'s end is known by its hash (`end`). `carried`: never written; the oldest state as the build that wrote this had it,
  * which `stops` are told by, and that build's content hash.
  */
@@ -147,7 +154,8 @@ export type UndoHistory<G extends GameShape> = {
   readonly ahead?: readonly string[];
   readonly turn?: string;
   readonly from?: number;
-  readonly near?: { readonly at: number; readonly state: StateOf<G> };
+  readonly near?: { readonly at: number; readonly state: StateOf<G>; readonly tale?: Delta };
+  readonly tale?: Delta;
   readonly profile?: unknown;
   readonly stops?: readonly { readonly at: number; readonly is: Delta }[];
   readonly end?: string;
@@ -170,6 +178,7 @@ function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
     ...(isKeys(u.ahead) ? { ahead: u.ahead } : {}),
     ...(typeof u.turn === "string" ? { turn: u.turn, ...(isCount(u.from) ? { from: u.from } : {}) } : {}),
     ...(near === undefined ? {} : { near }),
+    ...(u.tale === undefined ? {} : { tale: u.tale }),
     ...(u.profile === undefined ? {} : { profile: u.profile }),
     ...(Array.isArray(u.stops) && u.stops.every((x) => typeof x === "object" && x !== null && isCount(x.at)) ? { stops: u.stops } : {}),
     ...(typeof u.end === "string" ? { end: u.end } : {}),
@@ -187,7 +196,7 @@ function undoCarried<G extends GameShape>(undo: UndoHistory<G>, by: string, move
     ...undo,
     base,
     carried: { base: undo.base, by },
-    ...(undo.near === undefined ? {} : { near: { at: undo.near.at, state: near! } }),
+    ...(undo.near === undefined ? {} : { near: { ...undo.near, state: near! } }),
     ...(began === null ? {} : { fights: { ...undo.fights!, now: { ...fight!, base: { state: began } } } }),
   };
 }
@@ -273,7 +282,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: it is of this build's schema and content, or the game carried it over.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "stop" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "stop" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)), ...((tale) => (tale === null ? {} : { tale }))(taleIn(e.tale)) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -2706,13 +2715,13 @@ export type GameClient<G extends GameShape> = {
    * The page of a run its player kept (kept/; docs/yard/shell/kept-runs.md). `map`: which way an act goes on its map there, on a
    * desk, as on the game's own: up where this says nothing; a phone's goes across, from the right for "back". `look`: what a state of the run shows, for a
    * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
-   * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
-   * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
+   * `tells` and `own`: a game that writes its runs down itself, for a run that `RunLook` has no words for, and the part of its script
+   * that draws the page of one, fetched as the first is opened; `map`, `look` and `stop` are not asked then.
    * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
    * to it (null); null where that says nothing of it. `answers`: whether a step answers somebody, which is told though it changed no number.
    * `out`: for a game that leaves cards of the deck out of a fight, which of them, by `uid`, were in none as the run ended, and the word they stand under in its list.
    */
-  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean; readonly out?: { readonly says: string; readonly of: (obs: ObsOf<G>) => readonly number[] } };
+  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly tells?: KeptTells<G>; readonly own?: Later<KeptOwn>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean; readonly out?: { readonly says: string; readonly of: (obs: ObsOf<G>) => readonly number[] } };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
@@ -2748,17 +2757,24 @@ export type GameClient<G extends GameShape> = {
 };
 
 /**
- * A game's own telling of a run (`GameClient.kept`). `tells` begins one on the run's first page: `step` is each action's, in
- * order, with the log it wrote; `story`, once the last is told, is what lies in the browser from then on (kept/story.ts
- * `KeptStory.own`). It is data alone, and names whole all that it names: a later build of the game draws it, which may not
- * know the card any more. `Page` draws one, whoever wrote it, in the room under the head of the shell's page (kept/Kept.tsx),
- * which has the run's difficulty, how it ended and when, the other kept runs, the file, Delete and the way out.
+ * A game's own telling of a run (`GameClient.kept`), while it is played: `begins` on its first page, or on the page a build finds
+ * it on that nothing was told before; `step` is each action's, in order, with the log it wrote, and gives the telling with it.
+ * A telling is data alone, never changed in place: every moment that UNDO goes back to holds its own, and it lies in the run's
+ * save, where the next build of the game goes on from it. So a field that is added to it may be missing in one an older build
+ * began. `story` is what lies in the browser once the run is kept (kept/story.ts `KeptStory.own`): it names whole all that it
+ * names, for a later build of the game draws it, which may not know the card any more.
  */
-export type KeptOwn<G extends GameShape = GameShape> = {
-  readonly tells: (first: ObsOf<G>) => { readonly step: (key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, log: Log<EventOf<G>>) => void; readonly story: (last: ObsOf<G>) => unknown };
-  readonly Page: ComponentType<KeptOwnProps>;
+export type KeptTells<G extends GameShape = GameShape, T = unknown> = {
+  begins(first: ObsOf<G>): T;
+  step(told: T, key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, log: Log<EventOf<G>>): T;
+  story(told: T, last: ObsOf<G>): unknown;
 };
-/** `note`: what the page has to say of a run this build could not step to its end, or null. */
+/**
+ * `Page` draws such a story, whoever wrote it, in the room under the head of the shell's page (kept/Kept.tsx), which has the
+ * run's difficulty, how it ended and when, the other kept runs, the file, Delete and the way out.
+ */
+export type KeptOwn = { readonly Page: ComponentType<KeptOwnProps> };
+/** `note`: what the page has to say of a run that is not told whole, or null. */
 export type KeptOwnProps = { readonly story: unknown; readonly won: boolean; readonly room: Size; readonly phone: boolean; readonly note: string | null };
 
 /** What a game that draws the lines of the way back is handed for each: the line, the page it leads to, and the step that was taken from there, by its key (null: none was yet). */

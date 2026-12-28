@@ -1248,7 +1248,7 @@ export class Store {
     if (s === null || s.mode !== "run" || s.obs().screen.view !== "over") return null;
     const lines = s.recordLines(), end = lines?.at(-1), run = lines === null ? null : keptRunOf(lines);
     if (lines === null || run === null || end?.t !== "end") return null;
-    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run, lines };
+    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run, lines, tale: s.storyNow() };
     return this.endedNow;
   }
 

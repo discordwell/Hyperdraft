@@ -15,7 +15,7 @@ import type { MapFacts } from "../page.ts";
 import { askingOf } from "../lookback/asking.ts";
 import type { FightKept } from "../lookback/kept.ts";
 import { ASK, ASKS, FAILED, LOOKING, Looking } from "../lookback/WhyLost.tsx";
-import { DIFFICULTIES, levelName, whenOf } from "../session/past.ts";
+import { DIFFICULTIES, levelName, pastRunWords, whenOf } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
 import { CardsBeside } from "../ui/CardsBeside.tsx";
@@ -73,7 +73,9 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const act = picked ?? (run.result === "lost" ? acts.at(-1) : acts[0]) ?? "deck";
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
-  const note = told === undefined ? null : told === null ? TOLD_WORDS.noLines : told.from === "summed" ? TOLD_WORDS.old : told.story.whole ? null : TOLD_WORDS.part;
+  const note = told === undefined ? null : told === null ? TOLD_WORDS.noLines : told.from === "summed" ? TOLD_WORDS.old : told.story.whole ? null : told.story.late === undefined ? TOLD_WORDS.part : TOLD_WORDS.late;
+  // Of a run of which nothing else is known his row of last runs still says how far it got, and what beat it.
+  const mark = store.past.last.find((r) => r.run === run.runId);
   const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{far === null ? TOLD_WORDS.coming : `${TOLD_WORDS.coming}: ${far}%`}</Looking></div>;
   return (
     <>
@@ -85,6 +87,7 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
       ) : story === null || (acts.length === 0 && story.end === null) ? (
         <p data-kept-note="" style={{ margin: "auto", maxWidth: "34em", textAlign: "center", textWrap: "balance" }}>
           {note}
+          {mark !== undefined && ` ${pastRunWords(mark).line}`}
         </p>
       ) : act === "deck" ? (
         <Deck story={story} room={body} phone={phone} tabs={tabs} />
@@ -248,14 +251,12 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
       <div className="col" style={{ flex: "1 1 0", minWidth: 0, minHeight: 0, gap: 0 }}>
         {map === null && tabs}
         <div ref={list} data-region="kept-stops" tabIndex={0} onScroll={reading} style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", outline: "none", display: "flex", flexDirection: "column", gap: phone ? 10 : 14, padding: "2px 2px 8px" }}>
+          {/* What is not told of a run lies before the act it was picked up in, or after all that is told. */}
+          {story.late !== undefined && act <= story.late && <Note says={note} />}
           {stops.map((s, i) => (
             <Stop key={i} first={i === 0} stop={s} story={story} map={map} phone={phone} />
           ))}
-          {note !== null && (
-            <p data-kept-note="" className="small" style={{ margin: 0, textWrap: "balance" }}>
-              {note}
-            </p>
-          )}
+          {story.late === undefined && <Note says={note} />}
           {props.foot}
         </div>
         <ScrollMore list={list} name="the stops" bare />
@@ -263,6 +264,13 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
     </div>
   );
 }
+
+const Note = ({ says }: { readonly says: string | null }) =>
+  says !== null && (
+    <p data-kept-note="" className="small" style={{ margin: 0, textWrap: "balance" }}>
+      {says}
+    </p>
+  );
 
 function Stop({ stop, story, map, phone, first }: { readonly first: boolean; readonly stop: StopTold; readonly story: KeptStory; readonly map: MapFacts | null; readonly phone: boolean }) {
   const { game } = useStore();
@@ -493,25 +501,30 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
   );
 }
 
-/** "Why did I lose?" of a kept run: its answer as it lies beside the run, or asked now, in the build that played it. */
+/** "Why did I lose?" of a kept run: its answer as it lies beside the run, or asked now, in a build that can begin its last fight again: the one that played it. */
 function WhyKept({ run, story, lost, phone }: { readonly run: KeptRun; readonly story: KeptStory; readonly lost: FightKept | null; readonly phone: boolean }) {
   const store = useShell(), asking = askingOf(store);
-  const [fight, setFight] = useState<FightKept | null>(() => lost ?? asking?.askedOf(run.runId) ?? null), [asked, setAsked] = useState<"read" | "none" | null>(null);
+  const again = story.lost?.by === store.game.engine.contentHash(run.tuning ?? null) ? (story.lost?.fight ?? null) : null;
+  const [fight, setFight] = useState<FightKept | null>(() => lost ?? asking?.askedOf(run.runId) ?? (store.endedRun()?.run.runId === run.runId ? store.lostFight() : null) ?? again), [asked, setAsked] = useState<"read" | "none" | null>(null);
   const [, drawn] = useReducer((n: number) => n + 1, 0);
   const answer = fight === null || asking === null ? null : asking.of(fight);
   useEffect(() => (fight === null ? undefined : asking?.read(fight, drawn)), [asking, fight]);
   const whole = answer?.told?.end != null ? answer.told.lines : null;
   // The answer goes beside the run, so that it stands there in every later build.
-  useEffect(() => void (whole !== null && story.why === undefined && store.shelf.tell(run.runId, { ...story, why: whole })), [whole !== null]);
+  useEffect(() => {
+    const { lost: _, ...rest } = story;
+    if (whole !== null && story.why === undefined) store.shelf.tell(run.runId, { ...rest, why: whole });
+  }, [whole !== null]);
   const lines = story.why ?? answer?.told?.lines ?? [], thinking = answer?.thinking ?? null;
   const [can] = useState(() => {
     const log = asking === null ? null : logOf(store, run.runId);
-    return log !== null && sameBuild(store.game, log.header);
+    return fight !== null || (log !== null && sameBuild(store.game, log.header));
   });
   // Its lines come under what the list shows.
   const says = useRef<HTMLElement>(null);
   useLayoutEffect(() => void (asked !== null && says.current?.scrollIntoView({ block: "nearest" })), [asked, lines.length]);
-  if (asked === "none" || (lines.length === 0 && !can)) return null;
+  if (asking === null || asked === "none") return null;
+  if (lines.length === 0 && !can) return story.stops.flatMap((s) => s.parts).findLast((p) => p.t === "fight")?.result === "lost" && <Note says={TOLD_WORDS.why} />;
   const ask = async (): Promise<void> => {
     // The run is stepped to that fight first, which takes a moment too.
     setAsked("read");

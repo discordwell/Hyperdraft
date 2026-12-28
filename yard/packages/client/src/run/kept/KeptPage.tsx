@@ -66,7 +66,7 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
   const [picked, pick] = useState<number | null>(null);
   // A lost run lies open at the act it was lost in, any other where it began.
   const act = picked ?? (run.result === "lost" ? acts.at(-1) : acts[0]) ?? null;
-  const note = told === undefined ? null : told === null ? KEPT.told.noLines : told.from === "summed" ? KEPT.told.old : told.story.whole ? null : KEPT.told.part;
+  const note = told === undefined ? null : told === null ? KEPT.told.noLines : told.from === "summed" ? KEPT.told.old : told.story.whole ? null : told.story.late === undefined ? KEPT.told.part : KEPT.told.late;
   const [at, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const days = story?.stops.filter((s) => s.act === act).map(placed) ?? [];
@@ -81,6 +81,11 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
     const next = requestAnimationFrame(lay);
     return () => cancelAnimationFrame(next);
   }, [act, story === null]);
+  const says = note !== null && (
+    <p className="serif" data-kept-note="">
+      {note}
+    </p>
+  );
   const goTo = (i: number): void => list.current?.querySelector(`[data-kept-day="${i}"]`)?.scrollIntoView({ block: "start" });
   const ends = story?.end == null ? null : <Ends story={story} act={(acts.at(-1) ?? 1) as ActNo} />;
   return (
@@ -108,14 +113,11 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
           </div>
           <div className="kept-side">
             <div ref={list} className="kept-days" data-region="kept-days" tabIndex={0}>
+              {story.late !== undefined && act <= story.late && says}
               {days.map((s, i) => (
                 <Day key={i} nth={i} stop={s} story={story} point={point} />
               ))}
-              {note !== null && (
-                <p className="serif" data-kept-note="">
-                  {note}
-                </p>
-              )}
+              {story.late === undefined && says}
               {phone && act === acts.at(-1) && ends}
             </div>
             <ScrollMore list={list} name="the days" />

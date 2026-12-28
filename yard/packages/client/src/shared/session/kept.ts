@@ -7,14 +7,15 @@ import type { ActNo, CaseId, Game, GameState, LeadId, Observation, Profile, View
 import { SCHEMA, contentHash, gameForRun, legalAction, newRun, observe, step } from "@yard/core";
 import type { BuildingId } from "@yard/content-noir";
 import { centroid, dayOffBuilding, noirCity, whereOf } from "@yard/content-noir";
-import type { RunLogLine } from "@yard/protocol";
+import type { RecorderState, RunLogLine } from "@yard/protocol";
 import { coreMarks, coreOpening, setupOf, spokenName } from "@yard/protocol";
 import type { ActionKey, CardFace } from "../../../../shell/src/game.ts";
-import { namespaceOf } from "../../../../shell/src/game.ts";
+import { KEY, namespaceOf, storageKey } from "../../../../shell/src/game.ts";
 import type { KeptRun } from "../../../../shell/src/kept/shelf.ts";
-import { Shelf, keptDrawer, keptIn, keptRunOf } from "../../../../shell/src/kept/shelf.ts";
-import type { StopSaid } from "../../../../shell/src/kept/story.ts";
-import type { Told } from "../../../../shell/src/kept/tell.ts";
+import { Shelf, keptDrawer, keptIn, keptRunOf, roomFor } from "../../../../shell/src/kept/shelf.ts";
+import type { StopNow, StopSaid, Tale } from "../../../../shell/src/kept/story.ts";
+import type { Told } from "../../../../shell/src/kept/tale.ts";
+import { taleFrom, taleOf, toldOn } from "../../../../shell/src/kept/tale.ts";
 import type { Keeps } from "../../../../shell/src/kept/telling.ts";
 import { plainFace } from "../../../../shell/src/ui/sort.ts";
 import { castFigure } from "../assets/resolve.ts";
@@ -26,8 +27,8 @@ export { keptDrawer, keptIn, keptRunOf };
 /** This game's name in the browser's storage (keys.ts STORAGE_PREFIX). */
 const NS = namespaceOf("noir");
 
-/** The run on the page once it has ended, as he may keep it. */
-export type EndedRun = { readonly run: KeptRun; readonly lines: readonly RunLogLine[] };
+/** The run on the page once it has ended, as he may keep it: `tale`, its story as it was told on the way. */
+export type EndedRun = { readonly run: KeptRun; readonly lines: readonly RunLogLine[]; readonly tale: Tale | null };
 
 type Noir = { readonly state: GameState; readonly obs: Observation; readonly action: unknown; readonly event: { readonly e: string }; readonly view: View; readonly profile: Profile; readonly model: null; readonly local: null; readonly msg: never; readonly place: never };
 
@@ -111,8 +112,30 @@ function told(game: Game): Told<Noir> {
   };
 }
 
+const tells = new WeakMap<Game, Told<Noir>>();
+const tellsOf = (game: Game): Told<Noir> => {
+  const has = tells.get(game) ?? told(game);
+  tells.set(game, has);
+  return has;
+};
+const noModel = (): null => null;
+
+/** The run's story while it is played (the shell's kept/tale.ts): on its first page, with each step, and for a run that an older build began and told nothing of, from here on, with the cases its record has closed. */
+export const taleBegins = (game: Game, first: Observation): Tale => taleOf(tellsOf(game), first, noModel);
+export function taleGoesOn(game: Game, tale: Tale, key: string, before: Observation, after: Observation, events: readonly unknown[]): Tale {
+  const by = tellsOf(game), log = events as never;
+  return toldOn(by, tale, key as ActionKey, before, after, by.engine.marks!(log, before, after), log, noModel);
+}
+export const talePickedUp = (game: Game, at: Observation, rec: RecorderState | null): Tale =>
+  taleFrom(tellsOf(game), at, noModel, {
+    before: (rec?.tally.lines ?? []).map((c): StopNow => ({ act: c.act, day: c.day, at: null, kind: null, name: null, said: { day: c.day, ...caseSaid(game, c.case as CaseId) }, parts: [{ t: "fight", id: c.case, name: c.name, foes: [], cost: c.hpLost, took: c.turns, result: c.how === "lost" ? "lost" : c.how === "open" ? null : "won", turns: [] }] })),
+  });
+
 /** What the shell's parts that keep and tell a run are given of this page. */
 export const keepsOf = (game: Game, storage: KeyValueStore | null): Keeps => {
   const shelf = new Shelf(NS, storage), now = { model: null };
-  return { shelf, game: told(game) as unknown as Keeps["game"], getSnapshot: () => now };
+  return { shelf, game: tellsOf(game) as unknown as Keeps["game"], getSnapshot: () => now };
 };
+
+/** Whether the run's story may lie in its save: only while another game's save would find room beside it. */
+export const storyFits = (storage: KeyValueStore): boolean => roomFor(storage, storageKey(NS, KEY.room));

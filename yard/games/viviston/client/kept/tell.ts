@@ -1,12 +1,13 @@
-// Writes a run down as it is stepped once more (packages/shell/src/kept/tell.ts), stop by stop: what lay there, what she took of
-// it, and what each fight took from her turn by turn. Pure: it reads what the player saw and what each step said, and no page.
+// Writes a run down while it is played (packages/shell/src/kept/tale.ts), stop by stop: what lay there, what she took of
+// it, and what each fight took from her turn by turn. What is written so far is data (`Telling`) and lies in the run's save, so
+// that the next build of the game writes on. Pure: it reads what the player saw and what each step said, and no page.
 
-import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, KeptTells, Log } from "../../../../packages/shell/src/game.ts";
 import { tongue } from "../../content/game.ts";
 import type { State as Fighting } from "../../fight/types.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { CardInDeck, CardOffer, Deal, Fate, RunEvent } from "../../rules/types.ts";
-import type { Fought, PageEvent } from "../engine.ts";
+import type { Fought, PageEvent, Shape } from "../engine.ts";
 import { FIGHT, engine, groupName, groupSaid } from "../engine.ts";
 import { faceOf } from "../face.ts";
 import { bledOf, signalWords } from "../say.ts";
@@ -18,6 +19,14 @@ const keyOf = ({ id, way, both }: Any): CardKey => `${id}${way === null ? "" : `
 type Open<T> = { -readonly [K in keyof T]: T[K] };
 type Stop = Omit<Open<StopTold>, "parts"> & { readonly parts: Open<PartTold>[] };
 type Act = Omit<Open<ActTold>, "ways"> & { readonly ways: (readonly string[])[] };
+/** What is written so far. `pages`: which part of the stop she is at tells of which page; `fight`: the one that goes on, by its part there; `lost`: why she was lost, in lines. */
+export type Telling = {
+  readonly acts: readonly ActTold[]; readonly stops: readonly StopTold[]; readonly cards: Readonly<Record<CardKey, CardTold>>; readonly names: Story["names"];
+  readonly pages: Readonly<Record<string, number>>;
+  readonly fight: { readonly part: number; readonly turns: readonly TurnTold[]; readonly ships: readonly ShipTold[] } | null;
+  readonly lost: readonly string[];
+};
+const NOTHING: Telling = { acts: [], stops: [], cards: {}, names: {}, pages: {}, fight: null, lost: [] };
 /** A fight as it goes on. */
 type Fight = { readonly part: Open<FightTold & { got: Got }>; readonly turns: Map<number, { did: string[]; cost: number; by: Map<string, number> }>; readonly ships: Map<string, { n: number; cost: number }> };
 
@@ -55,10 +64,18 @@ function added(a: Got, b: Got): Got {
   return out as Got;
 }
 
-/** Tells a run from its first page on (`KeptOwn.tells`). */
-export function tells(first: Observation): { readonly step: (key: ActionKey, a: Observation, b: Observation, log: Log<PageEvent>) => void; readonly story: (last: Observation) => Story } {
-  const cards: Record<CardKey, CardTold> = {}, names: Record<string, { name: string; line: string }> = {}, acts: Act[] = [], stops: Stop[] = [];
-  let fight: Fight | null = null, /** What is told of the pages of the stop she is at. */ pages = new Map<string, Open<PartTold>>(), lost: readonly string[] = [];
+/** Writes on, on a copy of what can still change: the last stop and the fight in it. */
+function writing(from: Telling) {
+  const cards: Record<CardKey, CardTold> = { ...from.cards }, names: Record<string, { name: string; line: string }> = { ...from.names }, acts: Act[] = from.acts.map((a) => ({ ...a, ways: [...a.ways] }));
+  const stops: Stop[] = from.stops.map((s, i, all) => ({ ...s, parts: i < all.length - 1 ? (s.parts as Open<PartTold>[]) : s.parts.map((p) => ({ ...p })) })), open = stops.at(-1)?.parts ?? [];
+  const on = from.fight === null ? undefined : (open[from.fight.part] as Fight["part"] | undefined);
+  let fight: Fight | null = on === undefined ? null : { part: on, turns: new Map(from.fight!.turns.map(({ n, did, cost, by }) => [n, { did: [...did], cost, by: new Map(by) }])), ships: new Map(from.fight!.ships.map(({ id, n, cost }) => [id, { n, cost }])) };
+  let /** What is told of the pages of the stop she is at. */ pages = new Map(Object.entries(from.pages).flatMap(([page, i]) => (open[i] === undefined ? [] : [[page, open[i]] as const]))), lost = from.lost;
+  /** It as data again. */
+  const written = (): Telling => {
+    const { parts } = stops.at(-1)!;
+    return { acts, stops, cards, names, pages: Object.fromEntries([...pages].map(([page, part]) => [page, parts.indexOf(part)])), fight: fight === null ? null : { part: parts.indexOf(fight.part), turns: turnsOf(fight), ships: shipsOf(fight) }, lost };
+  };
   const card = (c: Any): CardKey => {
     const key = keyOf(c), { name, grip, text } = faceOf({ ...c, way: c.way });
     cards[key] ??= { id: c.id, way: c.way, ...(c.both === true ? { both: true as const } : {}), name, grip, text: tongue.card(c.id, c.both === true ? "both" : c.way).text || text };
@@ -120,9 +137,7 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
   };
   const close = (): void => {
     if (fight === null) return;
-    const { part, turns, ships } = fight; fight = null;
-    part.turns = [...turns].map(([n, { did, cost, by }]): TurnTold => ({ n, did, cost, by: [...by] }));
-    part.ships = [...ships].map(([id, { n, cost }]): ShipTold => ({ id, n, cost }));
+    fight.part.turns = turnsOf(fight); fight.part.ships = shipsOf(fight); fight = null;
   };
 
   /** What she took of what lay there; what it gave besides goes with it. */
@@ -159,9 +174,10 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
     return joined === undefined || joined.length === 0 ? rest : { ...rest, joined };
   };
 
-  actOf(first); comes(first, 0, {}); begins(first);
   return {
-    step(k, a, b, log) {
+    written,
+    first(obs: Observation): void { actOf(obs); comes(obs, 0, {}); begins(obs); },
+    step(k: ActionKey, a: Observation, b: Observation, log: Log<PageEvent>): void {
       const key: string = k, all = events(log), sailed = all.find((e): e is Extract<RunEvent, { e: "sailed" }> => e.e === "sailed");
       if (fightIn(a) !== null && key.startsWith(FIGHT)) fights(key, a, b, all);
       else if (sailed !== undefined) { actOf(a).ways.push(sailed.way); const { days: _, ...got } = gotOf(a, b, card); comes(b, sailed.days, got); }
@@ -169,7 +185,7 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
       if (b.act !== a.act) comes(b, 0, {});
       if (fight === null && fightIn(b) !== null) begins(b);
     },
-    story(last) {
+    story(last: Observation): Story {
       close();
       const { page } = last, deck = new Map<CardKey, number>(); for (const c of last.deck) { const key = card(c); deck.set(key, (deck.get(key) ?? 0) + 1); }
       for (const { id } of last.people) person(id); for (const id of last.arms) person(id);
@@ -180,6 +196,16 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
     },
   };
 }
+
+const turnsOf = ({ turns }: Fight): readonly TurnTold[] => [...turns].map(([n, { did, cost, by }]): TurnTold => ({ n, did: [...did], cost, by: [...by] }));
+const shipsOf = ({ ships }: Fight): readonly ShipTold[] => [...ships].map(([id, { n, cost }]): ShipTold => ({ id, n, cost }));
+
+/** How the shell has a run of ours told (`GameClient.kept.tells`). */
+export const TELLS: KeptTells<Shape, Telling> = {
+  begins(first) { const w = writing(NOTHING); w.first(first); return w.written(); },
+  step(told, key, a, b, log) { const w = writing(told); w.step(key, a, b, log); return w.written(); },
+  story(told, last) { return writing(told).story(last); },
+};
 
 type Blow = { readonly t: string; readonly id?: string; readonly kind?: string; readonly by?: string; readonly rib?: number | null; readonly n?: number; readonly of?: string };
 /** The blood she lost in the last step of a fight, and to which ships: a wound's to the one that opened it, any other to the one that did something last. */
