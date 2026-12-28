@@ -41,9 +41,9 @@ const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly M
   // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.
   "panel/a1_mid": { villain: [{ at: [0.385, 0.2], side: "left", most: 0.2 }, { at: [0.48, 0.56], side: "above", grows: "right", most: 0.22 }], player: { at: [0.708, 0.525], side: "below", grows: "left" } },
   "panel/a1_late": { stoker: { at: [0.875, 0.49], side: "below", grows: "left" }, ox: { at: [0.33, 0.3], side: "below", grows: "right" }, player: { at: [0.79, 0.59], side: "below", grows: "left" } },
-  // He asks past her, from beside his hat; and whoever hides behind her answers from under his own knees, so that the question
+  // He asks past her, from beside his hat; and whoever hides behind her answers from behind his shovel, so that the question
   // is over the answer (two who played it by hand, 2026-12-27: the answer stood left of the question, which lay on his hat).
-  "panel/a1_close": { villain: { at: [0.718, 0.13], side: "right", most: 0.5 }, stoker: { at: [0.405, 0.6], side: "above", grows: "right" } },
+  "panel/a1_close": { villain: { at: [0.718, 0.13], side: "right", most: 0.5 }, stoker: { at: [0.432, 0.46], side: "left", most: 0.2 } },
   "panel/a2_open": { ox: { at: [0.445, 0.515], side: "below", grows: "right", named: true }, stoker: { at: [0.275, 0.57], side: "below", grows: "left" } },
   // The same two without the Town, for a run with another boss at the act's end.
   "panel/a2_open_land": { ox: { at: [0.445, 0.515], side: "below", grows: "right", named: true }, stoker: { at: [0.275, 0.57], side: "below", grows: "left" } },
