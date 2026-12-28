@@ -5,7 +5,8 @@
 // that what the game makes from it is shared under the same licence. Beside them, as research/licence.md section 5 asks:
 // one line for the setting, the SCP Wiki and its authors under CC BY-SA 3.0 with the licence's page, and one that the
 // wiki does not endorse the game. Then the music, a bed a line made from the audio table's beds (audio/credits.ts), and
-// a line that every effect is synthesized. The game has no picture from elsewhere, so it credits none.
+// a line that every effect is synthesized. The Foundation's logo, on its walls in act 3 (2026-12-28), is the one picture from
+// elsewhere: the wiki's licensing guide gives the sentence for it.
 
 import type { CreditLine, Credits } from "../../../packages/protocol/src/credits.ts";
 import { shareAlike } from "../../../packages/protocol/src/credits.ts";
@@ -31,6 +32,7 @@ export const CREDITS: Credits = [
     title: "Story",
     lines: [
       { line: `The game's setting and the things in it come from the SCP Wiki and the many authors who write it, under CC BY-SA 3.0. ${SHARED}`, page: BY_SA },
+      { line: "Content relating to the SCP Foundation, including the SCP Foundation logo, is licensed under Creative Commons Sharealike 3.0 and all concepts originate from https://scpwiki.com/ and its authors.", page: `${WIKI}/licensing-guide` },
       ...BIBLE_CREDITS,
       { line: "The SCP Wiki and its authors have not endorsed this game.", page: null },
     ],
