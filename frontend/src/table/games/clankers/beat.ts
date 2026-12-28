@@ -278,7 +278,7 @@ export const sideOf = (board: Clankers, id: string): Who | null => (board.you.ro
 
 /** It was there when the move began, and stands no longer. */
 /** Who takes something off a workshop: the card that does it, and where that is a workshop's AI, the robot that fires for it. */
-const firedBy = (board: Clankers, { cause, fires }: Told): string => (fires && board.cards[fires] && (['you', 'foe'] as const).some((who) => board.cards[board[who].core]?.name === cause) ? `${name(board, fires)} for ${cause}` : cause!);
+const firedBy = (board: Clankers, { cause, fires }: Told): string => (fires && board.cards[fires] && (['you', 'foe'] as const).some((who) => board.cards[board[who].core]?.name === cause) ? `${name(board, fires)}, which the AI ${cause} lets fire,` : cause!);
 
 const isGone = (board: Clankers, id: string): boolean => id in board.cards && !(['you', 'foe'] as const).some((who) => board[who].robots.some((r) => r === id || (board.cards[r] as Robot).parts?.includes(id)));
 

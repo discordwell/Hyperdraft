@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
-import { atMost, Does, Hangs, Left, Wards, doingOf, type Ahead } from './does';
+import { atMost, Does, doesWide, Hangs, Left, Wards, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
@@ -182,10 +182,11 @@ export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!card || !cut) return null;
+  const plate = doesWide(card), aside = plate && Math.min(0, w * 0.55 + at.r * ((card.power ? 2.4 : 1.3) - plate - 1.05)); // a sign wider than its part has the price beside it
   return (
     <Thing id={id} className="clk-lying" data-taken={taken ? '' : undefined} style={{ left: (at.x - w / 2) * s, top: (at.y - h) * s, width: w * s, height: h * s, '--row': Math.round(at.y) } as CSSProperties}>
       <span ref={fig} className="clk-fig"><Cutout card={card} /></span>
-      <span ref={marks} className="clk-marks">
+      <span ref={marks} className="clk-marks" style={{ '--aside': `${aside * s}px` } as CSSProperties}>
         <span className="clk-duo" style={{ left: '55%', top: '64%', fontSize: at.r * s }}><Duo card={card} /></span>
         {board.phase === 'building' || board.phase === 'attacking' || board.phase === 'attacked'
           ? <Price n={costs} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} size={`${at.r * (phone ? 1.05 : 1.12) * s}px`} /> : null}
@@ -236,6 +237,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
+        <span className="clk-rule" data-fires={blow?.fires?.some((f) => !f.lob) && blow.side !== who ? '' : undefined}><span style={{ fontSize: phone ? 8.5 : Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
     </Thing>
   );
@@ -349,7 +351,7 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
     return (
       <div className="clk-line" style={{ top: (hall.girder + (board.question ? 110 : phone ? 8 : -34)) * s }}>{/* over the heads of those at the back, unless a question hangs there */}
         {chosen.map((id) => (
-          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : undefined} style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
+          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : 'whole'} style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
             <Photo card={board.cards[id]} does />
             {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
           </Thing>
@@ -374,21 +376,28 @@ export const Photo = memo(function Photo({ card, small, does }: { card: Card; sm
 });
 
 /** The chalk on the floor: who goes at whom, and where what is left of it goes. */
-export function Chalk({ hall, places, seen, cores, goes }: {
+export function Chalk({ hall, places, seen, cores, goes, comes }: {
   hall: Hall; places: Map<string, Spot>; seen: Foreseen; cores: Record<Who, { x: number; y: number }>;
   /** A robot of yours that is held and could be sent. */
   goes: string | null;
+  /** One that has been sent, is held and can be called back. */
+  comes: string | null;
 }) {
   const { attack } = seen, { phone, s } = hall;
   const lines = useMemo(() => {
     const held = goes ? places.get(goes) : undefined;
-    const way = held ? { d: `M${held.x - held.h * 0.45} ${held.y - (phone ? 10 : 26)}L${hall.mid - (phone ? 40 : 110)} ${held.y - (phone ? 10 : 26)}`, end: [hall.mid - (phone ? 40 : 110), held.y - (phone ? 10 : 26), 180] as [number, number, number] } : null;
-    if (!attack) return way ? [way] : [];
+    const way = held ? { d: `M${held.x - held.h * 0.45} ${held.y - (phone ? 10 : 26)}L${hall.mid - (phone ? 40 : 110)} ${held.y - (phone ? 10 : 26)}`, end: [hall.mid - (phone ? 40 : 110), held.y - (phone ? 10 : 26), 180] as [number, number, number] } : null, ways: { d: string; end: [number, number, number] }[] = way ? [way] : [];
+    const back = comes ? places.get(comes) : undefined;
+    if (back) {
+      const from = back.x + back.h * 0.45, y = back.y - (phone ? 10 : 26), to = Math.min(from + (phone ? 70 : 230), hall.w - 20);
+      ways.push({ d: `M${from} ${y}L${to} ${y}`, end: [to, y, 0] });
+    }
+    if (!attack) return ways;
     const to = attack.by === 'you' ? 'foe' : 'you', nut = cores[to], dir = attack.by === 'you' ? -1 : 1;
     // A crowd draws one line for all that nobody stops, from whoever of them stands nearest.
     const crowd = inPack(hall, attack) ? attack.lanes.filter((l) => l.through && !l.blocker).map((l) => ({ l, at: places.get(l.attacker) })).filter((o) => o.at)
       .sort((a, b) => b.at!.y - a.at!.y || (a.at!.x - b.at!.x) * -dir)[0]?.l : undefined;
-    return [...(way ? [way] : []), ...attack.lanes.flatMap((lane) => {
+    return [...ways, ...attack.lanes.flatMap((lane) => {
       const a = places.get(lane.attacker), b = lane.blocker ? places.get(lane.blocker) : undefined;
       if (!a) return [];
       const y = a.y - (phone ? 10 : 26), out: { d: string; end: [number, number, number] }[] = [];
@@ -405,7 +414,7 @@ export function Chalk({ hall, places, seen, cores, goes }: {
       }
       return out;
     })];
-  }, [attack, places, cores, phone, goes, hall]);
+  }, [attack, places, cores, phone, goes, comes, hall]);
   if (!lines.length) return null;
   const size = phone ? 7 : 16;
   return (

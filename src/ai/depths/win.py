@@ -287,7 +287,7 @@ def _likeness(sea: Sea, id_: Any) -> Any:
     if boat is None:
         return id_
     return (boat.side, boat.card.name, boat.depth, boat.damage, boat.found, boat.loaded, boat.moved, boat.fresh,
-            boat.extra)
+            boat.extra, boat.called)
 
 
 def different(sea: Sea, listed: list[Move]) -> list[Move]:
@@ -369,9 +369,9 @@ def most(sea: Sea) -> int:
     sight = seen or side.sonar >= sea.price(flag) - jammers or any([name in hand for name in SHOWS_IT])
 
     order, blow, dark = hand.count("Dive Order"), hand.count("Emergency Blow"), "Whisper Below" in hand
-    loads, admirals = hand.count("Quick Reload") + blow, hand.count("Wolf Admiral")
-    leaders, doctrine = ours.count("Pack Leader"), force.count("Wolfpack Doctrine")
-    late = side.shots * hand.count("Wolfpack Doctrine")  # it counts the shots before it too
+    loads = hand.count("Quick Reload") + blow
+    admirals = len([b for b in boats if b.card.name == "Wolf Admiral" and _may_fire(b) and not b.called])  # each loads all the others once
+    leaders, doctrine = ours.count("Pack Leader"), sea.standing(me, "all pack") - side.pending
     wing = ours.count("Fleet Carrier") + (sea.light + hand.count("Dawn Sortie")) * ours.count("Fleet Admiral")
     crush, demon = force.count("Crush-Depth Doctrine"), 3 + 3 * force.count("Twin Screws")  # what a dive does
     launched = len([c for c in cards if c.kind == BOAT])
@@ -379,6 +379,7 @@ def most(sea: Sea) -> int:
 
     shots: list[tuple[int, bool]] = []  # what each torpedo does to the Flagship (less than 0: it cannot reach it), and whether it is a Pack's
     empty = [(NONE, False)]  # the same of the boats that would have to be loaded first
+    flagship: list[tuple[int, bool]] = []  # the same of the Flagship, which no order loads
     kills = 0  # shots of The Ace at others
     lit = sea.lit
     if "Nightfall" in hand or "Cold Layer" in hand:
@@ -398,24 +399,27 @@ def most(sea: Sea) -> int:
         hit = _strongest(sea, boat, depths, flag.depth, dark) + more if sight else 2 if card.name == "Triton" else NONE
         if "ram" in card.keys:  # what is left over after a kill hits the Flagship wherever it is
             hit = max(hit, sea.power(boat) + more)
-        times = admirals + int(boat.loaded) + int(card.name == "Shadow Vector" and moving)
+        times = admirals - int(card.name == "Wolf Admiral" and not boat.called) + int(boat.loaded) + int(card.name == "Shadow Vector" and moving)
         if card.name == "The Ace":
             kills += (times + loads) * (len(sea.boats) - len(boats))
-        (shots if times else empty).extend([(hit, "pack" in card.keys)] * max(1, times))
+        if boat.is_flag:
+            flagship = [(hit, "pack" in card.keys)] * times
+        else:
+            (shots if times else empty).extend([(hit, "pack" in card.keys)] * max(1, times))
     sea.lit = lit
     if sight:
         for c in cards:
             if "quick" in c.keys:
-                shots += [(c.power + leaders + side.shots * (1 + doctrine), "pack" in c.keys)] * (1 + admirals - int(c.name == "Wolf Admiral"))
+                shots += [(c.power + leaders + side.shots * (1 + doctrine), "pack" in c.keys)] * (1 + admirals)
         shots += [(1 + wing, False)] * (3 * hand.count("Drone Swarm") + 2 * hand.count("Fleet Carrier"))
         total += 4 * hand.count("Heavy Torpedo") + 4 * hand.count("Ditching Run")
     again = max(shots + empty)[0], any([pack for _, pack in shots + empty])
-    shots += [again] * loads
+    shots += [again] * loads + flagship
     fired = len(shots) + kills
     for hit, pack in sorted(shots, key=lambda s: (not s[1], -s[0])):
         fired -= 1
         if hit >= 0:
-            total += hit + late + fired * (doctrine + int(pack))
+            total += hit + fired * (doctrine + int(pack))
     if not seen:
         total += 2 * ours.count("Hunter-Killer")
     if flag.depth > SURFACE:

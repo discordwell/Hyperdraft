@@ -1,6 +1,6 @@
 # What whole matches say about the balance
 
-Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it or because of it.
+Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there).
 Each game's own page has two lines of this in its last part.
 
 **Regular beats Hard** stands for how much playing well is worth: Regular is the first-timer who knows such games, Hard (here with nobody waiting for it) the strongest there is. Every pairing of two different decks is played
@@ -9,6 +9,7 @@ at all four seatings as often as each other. `40 ±7`: 40 of 100, between 33 and
 ## Where the balance most needs a hand
 
 1. **Depths.** 31 ±7 of 100 matches with the Wolfpack end in one turn that takes 15 or more of 25 hull, for three or four Torpedoes and one or two cards, on Regular as on Hard. It is two thirds of all the Wolfpack's wins, and yet that fleet wins least: either the turn comes, or it loses. 27 ±9 of 100 matches are won in one turn by a side that stood under 50, against 3 to 16 in the other eleven games, and playing well pays little (Regular beats Hard in 36 ±8).
+   *Since then (28 December):* the turn asks for more, and no number was touched. Wolf Admiral has to lie in the water for a turn before it loads the others, Wolfpack Doctrine counts from the next turn on, Quick Reload is not for the Flagship. On the same 165 deals, the Wolfpack against the other three: 29 one-turn ends of 100 before, 20 after; 45 wins before, 41 after. The table below is of the time before.
 2. **Pokémon.** Decided early and played on: over after turn 8 of 12, in 21 ±6 of 100 by turn 4. The decks stand far apart (Dragapult 58 ±7, Gardevoir 40 ±7), and Regular beats Hard in 35 ±6. The cards are printed ones; the choice of the six decks is ours.
 3. **Magic.** The only game with more than one pairing surely beyond 60 to 40: Dimir over Golgari 83 ±21, Mono-Red over Dimir 81 ±19, Dimir over Azorius 80 ±20. Regular beats Hard in 35 ±7, and who begins wins 58 ±5.
 
@@ -43,6 +44,24 @@ How to read it:
 - **Cats: does one round overturn a won match?** In 19 ±3 of 100 matches (609) some round moves the difference of the scores by 15 or more, a third of them by Princess Mayhem the Fourth. A lead of 20 or more at the start of round 9 or 10 was never lost (101 such rounds), one of 10 to 14 before the last round in 6 ±4 of 100. Whoever was hit so had mostly been ahead in points, but gave itself only 40 of 100 before the round: the score deceives, the position does not.
 
 The answers on Depths and Cats were read out of the same files, from what stood on the board before and after each turn (`was`, `is`). For Clankers 876 further matches were played by a program that is not kept, which wrote down how much each robot took.
+
+## Does one turn win at once?
+
+The owner's rule (28 December 2026): "It's fun to hit big combos and chunk through enemies but you have to earn it", and never "one trick that's dominant".
+So this was asked of every game in which a side has a life: how many of its matches does a deck end in one turn, while the other side stood at 60 of 100 of its life or better
+(`scripts/table/one_turn.py`)?
+
+| Deck | of 100 of its matches | by its own 4th turn | What the other side could see |
+|---|---|---|---|
+| Depths, Wolfpack | 29 (47 of 163) | 21 of the 47 | nothing: boats move into place, are launched and loaded a second time in the turn that wins |
+| Magic, Simic | 26 (23 of 87) | 2 of the 23 | a table of creatures that has grown for seven turns |
+| Nine Fires, Warrior and Warlock | 23 and 21 (30 of 132, 25 of 119) | 3 of the 55 | the cards that lie in the hearth, open, and grow cheaper there; three and more of them are needed |
+| Clankers, Mirth | 22 (110 of 490) | 32 of the 110 | the robots, most of which have stood there since the turn before; what makes them strong comes out of the hand |
+| Clankers, Forge | 8 (39 of 478) | 14 of the 39 | the one robot that carries everything |
+
+Every other deck of these eight games stays under 18. **Only the Wolfpack breaks the rule**, and only it was changed. Mirth is the next to look at: a third of such turns come early.
+New players named the same one: of the turns they called their best, only the Wolfpack's took everything out of nothing. In Finance two of three won early with Bull Run (To the Moon on
+the Bull Calf, on a day when borrowing costs nothing); in the count that deck ends 2 of 100 so.
 
 ## What not to trust
 
