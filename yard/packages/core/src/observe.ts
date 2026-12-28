@@ -34,7 +34,7 @@ import { everybodyRises, fallEnds, getsUpOf, getsUpSays, lying, mayGetUp, sooner
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
-import { leadLifespan } from "./run/difficulty.ts";
+import { asked, leadLifespan } from "./run/difficulty.ts";
 import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
@@ -1796,7 +1796,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       return {
         key: s.key,
         name: s.def.name,
-        ...(began === undefined || began.name === s.def.name ? {} : { was: `“${began.name}”: ${game.rules.goals.describeStep(game, began, 0)}` }),
+        ...(began === undefined || began.name === s.def.name ? {} : { was: `“${began.name}”: ${game.rules.goals.describeStep(game, asked(game, began, es.run.difficulty), 0)}` }),
         text: game.rules.goals.describeStep(game, s.def, s.placed),
         goals: goalsOf(es, s.def, s.deeds?.times),
         at: spot.at,
