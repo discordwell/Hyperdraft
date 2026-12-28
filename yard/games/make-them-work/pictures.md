@@ -122,7 +122,7 @@ At the left third of the page on a desk: **the middle 202 x 255 dots are seen**,
 | No. | Name | What | After a choice |
 |---|---|---|---|
 | 80, done | `elevator/accounts` Somebody from Accounts | The elevator stops between two floors. The man beside you has a spreadsheet, and now he has time. | `hear`: "And that was only the first tab," he says. The doors open.<br>`yours`: He shuts the spreadsheet. He asks how the hammock is hung. |
-| 81 | `elevator/mirror` The Mirrored Elevator | All four walls are mirrors. Somebody has left a coat bag on the rail. | `bag`: It is a vest. In the mirrors, four of you try it on.<br>`speech`: Four of you say "sure". One of them means it. |
+| 81, done | `elevator/mirror` The Mirrored Elevator | All four walls are mirrors. Somebody has left a coat bag on the rail. | `bag`: It is a vest. In the mirrors, four of you try it on.<br>`speech`: Four of you say "sure". One of them means it. |
 | 82, done | `elevator/movers` Forty Boxes | A woman is taking forty boxes down by herself. This is the second. | `carry`: "Keep the jacket," she says. "It was in box nine."<br>`sort`: She tapes it shut and writes MISC on it. |
 | 83, done | `elevator/clipboard` The Girl with the Clipboard | It is Bring Your Daughter to Work Day. She is nine, she has a clipboard, and she runs the elevator. | `form`: She reads it twice. Then she gives you her pen.<br>`rules`: "Everybody does one thing," she says. "At the same time. I say when." |
 | 84, done | `elevator/voice` The Voice in the Elevator | "Somebody will be with you in two hours," says the voice. A courier on the floor says that it said so two hours ago. | `sleep`: It was for somebody on the ninth floor. It is very good.<br>`climb`: Up there are cables, and somebody's driving gloves. |
@@ -157,7 +157,7 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 | 101, done | `kitchen` | the fridge with THIS WEEKEND on it, he takes the list and goes out | the first minute | whole |
 | 102, done | `shop` | a closing-down sale, a clerk at the door, ALL MUST GO | once or twice an act, behind ten cards: quiet in the middle | whole |
 | 102a, done | `closet` | where he dresses: an old mirror, bare hangers, the chair with all he has ever taken off | what he has found, and what he puts on: quiet in the middle | whole |
-| 103 | `neighbour` | somebody holds a list out of the window; asleep once he has given it | after every fight, beside the cards: eight people, four in a wooden house and four in a tower | 132 x 140 each, awake and asleep |
+| 103, done | `neighbour` | somebody holds a list out of the window; asleep once he has given it | after every fight, beside the cards: eight people, four in a wooden house and four in a tower | 132 x 140 each, awake and asleep |
 | 104 | `bus` | the stop, the skyline and the road; the bus and whoever is in it are the module's | after acts 1 to 3 | 844 x 360 |
 | 105 | `bushome` | the same by night, nobody at the stop | the end | 844 x 360 |
 | 106 | `givenin`, acts 2, 3 and 4 | five in the morning, he is up; whoever beat him is glad for him outside the window | a lost run | whole |

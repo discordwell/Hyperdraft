@@ -343,6 +343,12 @@ function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: 
 }
 /** Between which two floors it hangs. */
 const between = (p: Pen, him: Today): void => ((says) => (p.box(173 - Math.ceil(wide(says, 2) / 2), 0, wide(says, 2) + 10, 15, G.dark, G.line), p.text(says, 178 - Math.ceil(wide(says, 2) / 2), 3, G.lit, 2)))(floors(him.far));
+/** In the painted mirrors he stands behind himself, smaller and smaller, once from the front and once from behind. After the speech one of them means it; the bag had a vest in it. */
+function inDepth(p: Pen, t: number, him: Today, chosen: string | null): void {
+  const gear = chosen === "bag" ? { ...him.gear, torso: "fleece" } : him.gear;
+  for (const [x, foot, zoom, yaw] of [[168, 93, 0.31, 40], [175, 106, 0.47, 150], [190, 126, 0.72, 40], [213, 158, 1.1, 150]] as const)
+    p.put(person("doug", { day: him.far, gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: chosen === "speech" && zoom === 0.72 ? "thumb" : "stand", t: 1 + (t % 6), sign: false, zoom, yaw: chosen === "speech" && zoom === 0.72 ? -40 : yaw }), x, foot);
+}
 /** In every wall he sees himself, from the side he does not know. */
 function inMirrors(p: Pen, t: number, him: Today): void {
   for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
@@ -531,12 +537,14 @@ export function paintInGivesIn(canvas: HTMLCanvasElement, t: number, w: number, 
 export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
   if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);
 }
+/** Where the painted grass is one meadow, and no path goes through it to a door. */
+const MEADOWS: ReadonlySet<string> = new Set(["sanfrancisco", "raleigh", "washington", "saltlake", "boston", "binghamton", "yakima", "lincoln", "mobile", "pueblo", "altoona"]);
 /** Over a painted street, where every garden is still wild: the lawns that are mown by now, each as wide as its plot and with its path left free. Before the plot nobody has built on stands the town's one true thing, and it stays. */
 function mown(p: Pen, at: Scenery): void {
   for (const n of PLOTS.filter((n) => n !== FREE).slice(0, at.mown)) {
     const x = -44 + n * PLOT;
     lawn(p, x + 2, FOOT, PLOT - 3, 24, true, n + 20);
-    p.to.clearRect(x + 40 + p.x, FOOT + p.y, 14, 24);
+    if (!MEADOWS.has(at.city)) p.to.clearRect(x + 40 + p.x, FOOT + p.y, 14, 24);
   }
   if (at.city === "akron" && at.mown > 0) lawn(p, ALL.x0, FOOT + 36, W, 7, true, 77);
 }
@@ -558,7 +566,7 @@ export function paintInElevator(canvas: HTMLCanvasElement, t: number, w: number,
   if (!stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) return;
   const p = sheet(canvas, w, h, PLACE), climbs = HE_THEN[`${holds} ${chosen}`] === "climbs";
   p.to.clearRect(0, 0, w, h);
-  if (holds === "mirror") (inMirrors(p, t, him), p.to.clearRect(0, 132 + p.y, w, h));
+  if (holds === "mirror") inDepth(p, t, him, chosen);
   between(p, him);
   inElevator(p, t, holds, chosen, him, 1.6);
   // Whatever of him is over the ceiling is not seen.
