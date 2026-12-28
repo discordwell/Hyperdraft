@@ -8,7 +8,8 @@ import type { NamedAction } from "./names.ts";
 import { hubName, idOf, settingLine } from "./names.ts";
 import { only, some } from "./only.ts";
 import { cardOf, owedFor, sentence } from "./page-fight.ts";
-import type { ActMap, Board, Extra, Lead, Offer, Over, Place, Reward, Road, Setting, Shop, Stop, Work } from "./page.ts";
+import type { PageOptions } from "./page-of.ts";
+import type { ActMap, Board, Extra, Lead, Offer, Over, Place, Reward, Road, Setting, Shop, Stop, Thing, Work } from "./page.ts";
 
 // Laid over the build of a live game (players screen.ts), whose core may be older: Pelagic's has no such line.
 const { healsFromHere }: Partial<Pick<typeof core, "healsFromHere">> = core;
@@ -25,11 +26,11 @@ export function cardIn(deck: Deck): (line: string) => string | undefined {
 }
 
 /** The modules' acts between fights, each by its action's own name, so that it can be typed as it reads (X4b). Only a game with a hub has them (delve's forge). */
-function extrasOf(hub: readonly HubView[] | undefined, deck: Deck): readonly Extra[] | undefined {
-  const card = cardIn(deck);
+function extrasOf(hub: readonly HubView[] | undefined, deck: Deck, { works, takes }: Pick<PageOptions, "works" | "takes"> = {}): readonly Extra[] | undefined {
+  const card = cardIn(deck), goes = (taken: CardFaceView | undefined): string | undefined => (taken === undefined ? undefined : works?.(taken));
   return some((hub ?? []).map((h) => {
     const says = hubName(h);
-    return only<Extra>({ act: idOf(h.key), says, gives: h.gives, instead: h.instead, card: card(`${says}${h.gives === undefined ? "" : `: ${h.gives}`}`) });
+    return only<Extra>({ act: idOf(h.key), says, gives: h.gives, instead: h.instead, card: card(`${says}${h.gives === undefined ? "" : `: ${h.gives}`}`), works: goes(takes?.get(h.key)) });
   }));
 }
 
@@ -120,7 +121,7 @@ function shutHere(hub: readonly HubView[], m: MapView): readonly string[] | unde
   return told.some(open) ? some(told.filter((l) => !open(l))) : undefined;
 }
 
-const roadOf = (m: MapView, v: BoardView, deck: Deck): Road => only<Road>({ place: "map", extras: extrasOf(v.hub, deck), shut: shutHere(v.hub ?? [], m), settings: settingsOf(v.settings) });
+const roadOf = (m: MapView, v: BoardView, deck: Deck, o: Pick<PageOptions, "works" | "takes">): Road => only<Road>({ place: "map", extras: extrasOf(v.hub, deck, o), shut: shutHere(v.hub ?? [], m), settings: settingsOf(v.settings) });
 
 // ---------------------------------------------------------------------------
 // The leads
@@ -223,8 +224,11 @@ function boardOf(v: BoardView, w: Words, deck: Deck): Board {
 type ActFor = (takes: (a: Action) => boolean) => string | undefined;
 const actFor = (named: readonly NamedAction[]): ActFor => (takes) => ((all) => (all.length === 1 ? idOf(all[0]!.legal.key) : undefined))(named.filter((n) => takes(n.legal.action)));
 
-/** How a card on offer is told: with its rarity, and in "all" with what it can become. */
-type Shows = { readonly rarity: true; readonly better: boolean; readonly kinds: Words["kinds"] };
+/** How a card on offer is told: with its rarity, with the cards that interact with it, and in "all" with what it can become. */
+type Shows = { readonly rarity: true; readonly better: boolean; readonly kinds: Words["kinds"]; readonly works: PageOptions["works"] };
+
+/** A relic or an exhibit on offer. */
+const thingOf = (name: string, x: { readonly name: string; readonly text: string }, works: PageOptions["works"], says = x.text): Thing => only<Thing>({ name, says, works: works?.(x) });
 
 /** A card on offer; one that comes with a partner (content `FirstChoice.partners`) has it with it, and what the two do together. */
 const cardOffer = (c: OfferedFaceView, act: string | undefined, shows: Shows): Offer => only<Offer>({ card: cardOf(c, shows), act, with: c.partner === undefined ? undefined : cardOf(c.partner, shows), together: c.says } as Offer);
@@ -240,7 +244,7 @@ function thingOffer(o: ThingView, w: Words, act: string | undefined, shows: Show
       return only<Offer>({ says: `The next lead to come: ${o.lead.title}. Pays ${o.lead.reward}.`, act } as Offer);
     case "relic":
     case "exhibit":
-      return only<Offer>({ thing: { name: capitalize(o.name), says: `${o.text}${o.gives === "exhibit" ? ` ${exhibitSaid(o)}` : ""}` }, act } as Offer);
+      return only<Offer>({ thing: thingOf(capitalize(o.name), o, shows.works, `${o.text}${o.gives === "exhibit" ? ` ${exhibitSaid(o)}` : ""}`), act } as Offer);
   }
 }
 
@@ -260,7 +264,7 @@ function rewardOf(v: RewardView, w: Words, deck: Deck, act: ActFor, shows: Shows
     offers:
       c.choice === "card" ? c.options.map((x) => cardOffer(x, act((a) => a.t === "takeCard" && a.card === x.card), shows))
       : c.choice === "thing" ? c.options.map((x, i) => thingOffer(x, w, act((a) => a.t === "takeThing" && a.at === i), shows))
-      : c.options.map((x) => only<Offer>({ thing: { name: x.name, says: x.text }, act: act((a) => a.t === "takeRelic" && a.relic === x.relic) } as Offer)),
+      : c.options.map((x) => only<Offer>({ thing: thingOf(x.name, x, shows.works), act: act((a) => a.t === "takeRelic" && a.relic === x.relic) } as Offer)),
     // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
     extras: extrasOf(v.hub, deck),
     settings: settingsOf(v.settings),
@@ -285,16 +289,18 @@ function neverOut(deck: Deck, may: ReadonlySet<number>, kept: readonly string[],
 }
 
 function shopOf(v: FenceView, w: Words, deck: Deck, act: ActFor, named: readonly NamedAction[], shows: Shows): Shop {
-  const { trade } = v, tray = (c: { readonly with?: CardFaceView }): Offer["with"] => (c.with === undefined ? undefined : cardOf(c.with, shows));
+  // What is sold is no longer on offer, and the page has no sign on it.
+  const on = (c: { readonly sold: boolean }): Shows => (c.sold ? { ...shows, works: undefined } : shows);
+  const { trade } = v, tray = (c: { readonly sold: boolean; readonly with?: CardFaceView }): Offer["with"] => (c.with === undefined ? undefined : cardOf(c.with, on(c)));
   // What is at half price says so: the page shows both, and the text had the half alone (Santa Claude and the Beast, 2026-12-26).
   const priced = ({ price, full }: { readonly price: number; readonly full?: number }): string => `${sumSaid(w, price)}${full === undefined ? "" : Math.abs(full - 2 * price) < 2 ? `, half of ${full}` : `, down from ${full}`}`;
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
   const cards = cardsForSale(v).map(({ slot: c, shelf }) => {
     const traded = trade !== undefined && shelf === "first";
-    return only<Offer>({ card: cardOf(c.card, shows), act: act((a) => (a.t === "buyCard" || a.t === "tradeCard") && a.card === c.card.card), with: tray(c), price: c.sold ? undefined : traded ? "for a card of yours" : priced(c), sold: c.sold ? (traded ? "traded" : "sold") : undefined, onlyHere: shelf === "second" ? true : undefined } as Offer);
+    return only<Offer>({ card: cardOf(c.card, on(c)), act: act((a) => (a.t === "buyCard" || a.t === "tradeCard") && a.card === c.card.card), with: tray(c), price: c.sold ? undefined : traded ? "for a card of yours" : priced(c), sold: c.sold ? (traded ? "traded" : "sold") : undefined, onlyHere: shelf === "second" ? true : undefined } as Offer);
   });
-  const relics = v.relics.map((r) => only<Offer>({ thing: { name: r.name, says: r.text }, act: act((a) => a.t === "buyRelic" && a.relic === r.relic), with: tray(r), price: r.sold ? undefined : priced(r), sold: r.sold ? "sold" : undefined } as Offer));
+  const relics = v.relics.map((r) => only<Offer>({ thing: thingOf(r.name, r, on(r).works), act: act((a) => a.t === "buyRelic" && a.relic === r.relic), with: tray(r), price: r.sold ? undefined : priced(r), sold: r.sold ? "sold" : undefined } as Offer));
   return only<Shop>({
     place: "shop",
     name: w.dayOffName.fence,
@@ -344,12 +350,12 @@ function overOf(s: Extract<Observation["screen"], { view: "over" }>, pictures: b
 }
 
 /** Where a run stands that is in no fight. */
-export function betweenOf(obs: Observation, w: Words, named: readonly NamedAction[], { pictures, better }: { readonly pictures: boolean; readonly better: boolean }): Exclude<Place, { readonly place: "fight" }> {
-  const { screen: s, run: r } = obs, act = actFor(named), shows: Shows = { rarity: true, better, kinds: w.kinds };
+export function betweenOf(obs: Observation, w: Words, named: readonly NamedAction[], { pictures, better, works, takes }: { readonly pictures: boolean; readonly better: boolean } & Pick<PageOptions, "works" | "takes">): Exclude<Place, { readonly place: "fight" }> {
+  const { screen: s, run: r } = obs, act = actFor(named), shows: Shows = { rarity: true, better, kinds: w.kinds, works };
   switch (s.view) {
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      return r.map === undefined ? boardOf(s, w, r.deck) : roadOf(r.map, s, r.deck);
+      return r.map === undefined ? boardOf(s, w, r.deck) : roadOf(r.map, s, r.deck, { works, takes });
     case "reward":
       return rewardOf(s, w, r.deck, act, shows);
     case "fence":

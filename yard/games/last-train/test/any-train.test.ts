@@ -5,6 +5,7 @@
 //   TRAINS=20000 FROM=5000 node_modules/.bin/vitest run games/last-train/test/any-train.test.ts
 
 import { expect, it } from "vitest";
+import { RIDERS } from "../content/riders.ts";
 import type { Act } from "../mechanics/types.ts";
 import { countsOf, flatActs, hearsOf } from "../mechanics/types.ts";
 import type { AnyTrain } from "./helpers/any-train.ts";
@@ -13,9 +14,9 @@ import { WORDS, anyTrain, drawn, runTrain, smallest } from "./helpers/any-train.
 const TRAINS = Number(process.env["TRAINS"] ?? 150);
 const FROM = Number(process.env["FROM"] ?? 1);
 
-/** Every word a train says. */
+/** Every word a train says, its riders' carriages too. */
 const wordsOf = (t: AnyTrain): string[] =>
-  flatActs([...t.cards.flatMap((c) => [...c.played.flat(), ...c.coupled.flat()]), ...t.fittings.flat()] as Act[]).flatMap((a) => [a.do, ...countsOf(a), ...(a.do === "on" ? hearsOf(a) : []), ...(a.do === "while" ? [a.what] : []), ..."who" in a && typeof a.who === "string" ? [a.who] : []]);
+  flatActs([...t.cards.flatMap((c) => [...c.played.flat(), ...c.coupled.flat()]), ...t.fittings.flat(), ...Object.values(t.riders).flatMap((k) => RIDERS[k].carriage?.rules ?? [])] as Act[]).flatMap((a) => [a.do, ...countsOf(a), ...(a.do === "on" ? hearsOf(a) : []), ...(a.do === "while" ? [a.what] : []), ..."who" in a && typeof a.who === "string" ? [a.who] : []]);
 
 /** So many trains, drawn and not played, say every word there is. */
 const DRAWN = 500;

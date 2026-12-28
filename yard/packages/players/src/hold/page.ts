@@ -29,10 +29,8 @@ export type HoldRun = Pick<Run, "act" | "day" | "difficulty" | "health"> & {
   /** How many acts there are, and what this one is called. */
   readonly acts: number;
   readonly actName: string;
-  /** The lights of Viviston: one goes out each day. */
+  /** The lights of Viviston: one goes out each day. Less than 0: so many are black, and each day one more turns so. */
   readonly lights: number;
-  /** What each day costs in blood, now that no light is left. */
-  readonly dayCosts?: number;
   /** By how much each ship's first blow of a turn is larger now, and with how many lights left it will be larger still. The numbers of the blows (`Blow.damage`, and in `says`) have it in them. */
   readonly larger: number;
   readonly largerAt?: { readonly lights: number; readonly larger: number };
@@ -61,13 +59,17 @@ export type Part = Partial<Face> & {
   readonly id?: string;
   readonly name: string;
   readonly rarity?: "common" | "uncommon" | "rare";
-  /** What it would be made better, your own way and the metal's; absent where it can't be, or has been. */
+  /** What it would be made better, one way and the other; absent where it can't be, or has been. */
   readonly better?: { readonly own: Face; readonly metal: Face };
   /** It joined you on the way and takes a cubicle. */
   readonly cubicle?: true;
 };
-/** `grip`: how hard it holds, and for how many turns. `places`: how many it takes, where that is not one. */
-export type Face = { readonly grip: number; readonly places?: number; readonly says?: string };
+/**
+ * `grip`: how hard it holds, and for how many turns. `grown`: how it came to that, for one that has gone on getting stronger ("5, +1 for 12 days").
+ * `places`: how many it takes, where that is not one. `way`: what the way is called in which it was made better. `word`: what the first word of `says`
+ * means, which is that of the people it was taken from.
+ */
+export type Face = { readonly grip: number; readonly grown?: string; readonly places?: number; readonly way?: string; readonly says?: string; readonly word?: string };
 
 // ---------------------------------------------------------------------------
 // A fight
@@ -75,8 +77,8 @@ export type Face = { readonly grip: number; readonly places?: number; readonly s
 export type HoldFight = Pick<Fight, "place" | "name" | "turn"> & {
   /** "a fight", "a hard fight, at a prison ship", "the fight at the way out" or "the last fight". */
   readonly kind: string;
-  /** What the city's lights take off the last ship, or off the one with the most hull, at the end of each turn. */
-  readonly cityFires?: number;
+  /** The last fight is a battle over the city's lights. */
+  readonly battle?: Battle;
   /** A light goes out as this turn ends. */
   readonly lightGoes?: true;
   /** From left to right, as they stand: "the next ship to the right" is the next one here, and after the last the first. */
@@ -111,10 +113,18 @@ export type HoldFight = Pick<Fight, "place" | "name" | "turn"> & {
   readonly endNow: EndNow;
   /**
    * Ending the turn wins the fight, and this is yours then: also the wreck of a ship that breaks as it ends, and containers that
-   * come back. `kept`: wrecks that somebody aboard keeps. `follows`: another ship comes at once, in a new fight.
+   * come back. `kept`: wrecks that somebody aboard keeps. `behind`: containers for which no cubicle is free. `follows`: another ship
+   * comes at once, in a new fight. `run`: it was the last fight, and the run is won with it.
    */
-  readonly wins?: { readonly keeps: readonly string[]; readonly kept?: readonly { readonly name: string; readonly by: string }[]; readonly follows?: true };
+  readonly wins?: { readonly keeps: readonly string[]; readonly kept?: readonly { readonly name: string; readonly by: string }[]; readonly behind?: number; readonly follows?: true; readonly run?: true };
 };
+
+/**
+ * All lights lit: you have won. All black: the city has fallen. `swarmers`: how many fight for you now, or less than 0 so many against
+ * you. `sent`: the ship, the wound or "her" (you) they are sent to; `at`: how many of them go where. `lightsThen`: the lights as
+ * this turn ends. `says`: how either side wins, and what the lights and the Swarmers do.
+ */
+export type Battle = { readonly swarmers: number; readonly sent?: It; readonly at?: readonly (It & { readonly n: number })[]; readonly lightsThen: number; readonly says: readonly string[] };
 
 /** A thing of the board by its number, and by the name that has the number in it. */
 export type It = { readonly id: string; readonly name: string };
@@ -129,9 +139,8 @@ export type Ship = It & {
   readonly next?: ShipMove;
   /** With so much grip on it, it is caught. Absent: no grip catches it. */
   readonly pull?: number;
-  /** The grip on it, all in all, and whose. */
-  /** What holds it: hands, and a line one of them left on it. `grip` is the two together. */
-  readonly held?: { readonly grip: number; readonly by: Holds; readonly line?: number };
+  /** What holds it: hands, a line one of them left on it, and Swarmers. `grip` is all of them together. */
+  readonly held?: { readonly grip: number; readonly by: Holds; readonly line?: number; readonly swarmers?: number };
   /** By that grip, or by the words of a hand. */
   readonly caught?: true;
   /** It was caught when the last turn ended too, and from then on it can be thrown: at another ship, by hands that can still act. `acts` has it if one can now. */
@@ -140,6 +149,8 @@ export type Ship = It & {
   readonly loosens?: string;
   /** What it took from you in this run, and what you get back when it breaks. */
   readonly owes?: string;
+  /** What else stands at it now, and no other sentence here has. */
+  readonly signs?: readonly string[];
   /** The bay it stands before. */
   readonly bay?: number;
   /** Out of reach now, by its own rules or another ship's: "hands": no hand can take hold of it. "throws": nothing thrown hits it. */
@@ -206,8 +217,10 @@ export type Moved = It & {
 /** Up to where you can act again: what a ship had put off to the next turn is done by then, and new hands have not come yet. */
 export type EndNow = {
   readonly happens: readonly string[];
-  /** It kills you. */
+  /** It ends the run: it kills you, or the city falls. */
   readonly dies?: true;
+  /** That, or how it wins, in the words at the button. */
+  readonly says?: string;
   /** Your blood after it, and the hull of the ships that are left. Who comes in stands in `later`. */
   readonly health?: Count;
   readonly foes?: readonly (It & { readonly hull: number })[];
@@ -229,8 +242,6 @@ export type Chart = {
   readonly been?: readonly string[];
   /** The stops ahead, from the way in to the way out. You can go to one now if `acts` has it ("go:s3"). */
   readonly stops: readonly Stop[];
-  /** What the parts do that ships at the stops you can go to now may carry, where the stops have only their names. */
-  readonly parts?: readonly Part[];
 };
 export type Way = { readonly to: string; readonly days: number };
 
@@ -241,42 +252,36 @@ export type Stop = {
   readonly id: string;
   /** "A fight", "A prison ship", "A dock", "The way out" and so on. */
   readonly kind: string;
-  /** Who stands there. */
+  /** Who lies across the end of the act. Who waits anywhere else nobody is told. */
   readonly name?: string;
   /** Days from where you are, and the stop on the way that you must make first. */
   readonly days: number;
   readonly halts?: string;
-  /** As you come there. `relit`: lights that come on again for the containers you carry. `costs`: blood, for want of lights. */
-  readonly then: Then & { readonly relit?: number; readonly costs?: number };
+  /** As you come there. `relit`: lights that come on for the containers you carry. `falls`: the city has fallen by then, and the run is lost. */
+  readonly then: Then & { readonly relit?: number; readonly falls?: true };
   readonly ways: readonly Way[];
   /** Who has come back and waits there. */
   readonly returns?: string;
-  /** What one can do there. */
-  readonly says?: string;
+  /** What one can do there, and what else the chart says of it. */
+  readonly says?: readonly string[];
   /** The blood that a day there gives; `lacks`: what you lack of yours as you come there, where that is less. */
   readonly heals?: { readonly blood: number; readonly lacks?: number };
   readonly fight?: StopFight;
-  /** What was told of it before you came: deals, finds or people. */
-  readonly offers?: readonly Offer[];
 };
 
 export type StopFight = {
-  /** What it will about cost you, and what if it goes badly: reckoned by playing it some times with dice that are not the run's. Only for a stop that no other lies before. In a fight: as it was before that began. */
-  readonly cost?: Cost;
-  /** What is said of it as long as that is not reckoned. */
-  readonly warns?: string;
-  /** Each ship. `comes`: the turn in which it comes in. `asks`: what it asks of your hands, told once for its kind; `pull`: the grip that catches it, where that is what it asks. */
-  readonly ships: readonly { readonly name: string; readonly comes?: number; readonly asks?: string; readonly pull?: number }[];
+  /** How many ships wait there, by the people whose they are; "" where that is not known. Absent at a prison ship, of which nothing is told. */
+  readonly ships?: readonly { readonly people: string; readonly n: number }[];
+  /** The ships at the end of an act by name, where they are not the one that `Stop.name` has. */
+  readonly named?: readonly { readonly name: string; readonly n: number }[];
   /** Who comes back there, with how much of the blood it took from you. */
   readonly back?: readonly { readonly name: string; readonly blood?: number }[];
-  /** The last fight: the hull of its ship, what the lights take off it every turn if you go now, and whether another one lies behind it. */
-  readonly last?: { readonly hull?: number; readonly lights: number; readonly follows?: true };
+  /** The last fight: the hull of its ship, and the lights with which the battle begins if you go now. */
+  readonly last?: { readonly hull?: number; readonly says: string };
   readonly pays?: Pays;
   /** What holds there because of what you did before. */
   readonly begins?: string;
 };
-/** `dies`: it may kill you. */
-export type Cost = { readonly dies: true } | { readonly blood: number; readonly badly?: number | "dies" };
 
 /** `leaves`: one wreck alone, and somebody aboard keeps it, so nothing is paid. */
 export type Pays = { readonly leaves: "one"; readonly keptBy: string; readonly arm?: true; readonly prisoner?: Prisoner } | {
@@ -290,8 +295,6 @@ export type Pays = { readonly leaves: "one"; readonly keptBy: string; readonly a
   /** You grow another arm. */
   readonly arm?: true;
   readonly prisoner?: Prisoner;
-  /** The parts that its ships may carry. */
-  readonly carry?: readonly Part[];
 };
 /** Who asks to come aboard, somebody nobody knows yet, or containers that lie there instead. */
 export type Prisoner = Named | { readonly unknown: true } | { readonly containers: number };

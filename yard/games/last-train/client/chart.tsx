@@ -390,7 +390,7 @@ const LIGHTS = `
 @keyframes lt-sign-lights { 0% { opacity: 0; scale: .8 } 12% { opacity: 1; scale: 1.16 } 45% { opacity: 1; scale: 1 } 100% { opacity: 0; scale: 1 } }
 @keyframes lt-sign-lit { 0%, 99% { opacity: 1 } 100% { opacity: 0 } }
 .lt-sign-lights { position: absolute; left: 50%; top: 50%; width: ${FITTING}px; height: ${FITTING}px; margin: ${-FITTING / 2}px; border-radius: 50%; opacity: 0; pointer-events: none; box-shadow: 0 0 0 3px ${INKS.white}, 0 0 14px 6px ${INKS.lemon}, inset 0 0 12px 3px ${INKS.lemon}; animation: lt-sign-lights ${LIT_MS}ms ease-out; }`;
-const Lights = (props: { readonly of: string; readonly still: boolean }) => <span aria-hidden="true" data-sign-lights={props.of} className="lt-sign-lights" style={props.still ? { animationName: "lt-sign-lit" } : undefined}><style>{LIGHTS}</style></span>;
+export const SignLights = (props: { readonly of: string; readonly still: boolean; /** How large the sign is, where it is no fitting's. */ readonly size?: number }) => <span aria-hidden="true" data-sign-lights={props.of} className="lt-sign-lights" style={{ ...(props.still ? { animationName: "lt-sign-lit" } : {}), ...(props.size === undefined ? {} : { width: props.size, height: props.size, margin: -props.size / 2 }) }}><style>{LIGHTS}</style></span>;
 
 /** Between two signs of the bar; and the least one is drawn at. */
 const HELD_GAP = 4, FITTING_LEAST = 22;
@@ -415,7 +415,7 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
       {props.things.map((thing) => (
         <span key={thing.picture} style={{ position: "relative", display: "flex", justifyContent: "center", flex: "1 1 0", minWidth: 0 }}>
           <ThingHeld thing={thing} size={size} />
-          {props.lit?.[thing.picture] !== undefined && <Lights key={props.lit[thing.picture]} of={thing.picture} still={props.still === true} />}
+          {props.lit?.[thing.picture] !== undefined && <SignLights key={props.lit[thing.picture]} of={thing.picture} still={props.still === true} />}
         </span>
       ))}
     </span>

@@ -10,7 +10,7 @@ import { ART } from "./shape.tsx";
 /** One of his bills of sale: its picture's name. */
 export const BILL = "bill";
 
-/** Where a rider sits: on the cowcatcher, the tender or the caboose for those whose own lines say so, else on a carriage's roof. */
+/** Where a rider sits: on the cowcatcher, the tender or the caboose for those whose own lines say so, else on a carriage's roof. Where the riders have carriages of their own each sits on hers between fights. */
 const SEATS: Readonly<Partial<Record<RiderKey, "front" | "tender" | "back">>> = { cow_on_the_line: "front", old_milkers: "tender", ezra: "back" };
 export type Seat = "front" | "tender" | "back" | number;
 export type Seated = { readonly key: RiderKey; readonly seat: Seat };
@@ -31,22 +31,24 @@ export type DrawnTrain = { readonly cars: readonly string[]; readonly bills: rea
 export function drawnTrain(t: RunTrain): DrawnTrain {
   const n = Math.max(1, t.cars.length);
   let next = 0;
+  /** Whose carriage is not there, on a short train, is on the caboose. */
+  const seatOf = (key: RiderKey): Seat => (t.own !== undefined ? (t.own[key] ?? SEATS[key] ?? "back") : (SEATS[key] ?? (next++ % n) + 1));
   return {
     cars: t.cars.map(({ kind }) => (kind === null || !hasOwnCar(kind) ? ART.empty : ART.car(kind))),
     bills: t.cars.flatMap((c, i) => (c.billed ? [i + 1] : [])),
-    seated: t.riders.map((key) => ({ key, seat: SEATS[key] ?? (next++ % n) + 1 })),
+    seated: t.riders.map((key) => ({ key, seat: seatOf(key) })),
   };
 }
 
 /**
  * The same train while it fights: its carriages stand bare until a card is coupled on, so a bill is nailed to the ones
  * whose card has one (`coupled`: each carriage's card, by its uid), and whoever sat on a carriage's roof sits on the
- * caboose's, since the roofs are where the cards stand and the foes climb aboard.
+ * caboose's, or where her own line has her, since the roofs are where the cards stand and the foes climb aboard.
  */
 export function trainInFight(o: LtObs, coupled: readonly { readonly flatcar: number; readonly card: number | null }[]): Pick<DrawnTrain, "bills" | "seated"> {
   return {
     bills: coupled.flatMap((c) => (c.card !== null && o.billed?.includes(c.card) === true ? [c.flatcar] : [])),
-    seated: trainNow(o).seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: "back" } : s)),
+    seated: trainNow(o).seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: SEATS[s.key] ?? "back" } : s)),
   };
 }
 

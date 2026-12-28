@@ -31,11 +31,14 @@ const keyOf = (c: CardLook): CardKey => (tierOf(c) === 0 ? c.card : `${c.card}+$
 
 /**
  * A card's face at `tier`: the printed one, or one of those above it (`GameClient.upgradesOf`). A game's cards may start at a
- * tier of their own, which the printed face says, and they are counted from there; null where the game has no face that high.
+ * tier of their own, which the printed face says, and one raise may lift a card by two: a face that says its tier is found by
+ * it, and those that say none are counted from the printed one. Null where the game has no face of that tier.
  */
 function faceAt(printed: CardFace, tier: number, above: () => readonly CardFace[] | null | undefined): CardFace | null {
   const raises = tier - (printed.tier ?? 0);
-  return raises <= 0 ? printed : (above()?.[raises - 1] ?? null);
+  if (raises <= 0) return printed;
+  const faces = above() ?? [];
+  return faces.find((f) => f.tier === tier) ?? (faces.some((f) => f.tier !== undefined) ? null : (faces[raises - 1] ?? null));
 }
 
 /** A deck by what tells its cards apart: each its number, and where it has none, the how manieth of its kind it is. */

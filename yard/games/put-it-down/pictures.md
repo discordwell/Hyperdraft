@@ -61,7 +61,7 @@ Cut out, one sheet for each, its poses side by side with air between them. Round
 |---|---|---|---|
 | E1 | `foe.pegs` | 176 | The woman with the pegs: about fifty, broad, headscarf of tangerine orange, light blue dress, an apron pocket full of wooden pegs, three more in her mouth. `puts`: leaning forward, arms out, a big peg open in one hand and a loop of line in the other |
 | E2 | `foe.dog` | 92 | The dog: a stocky short-legged street dog, white with a brown saddle, one ear up, tongue out, no collar. `stands`: tail up. `walks`: at full run, all four off the ground. `sits`: sitting, head tilted, looking at where somebody fell. No `puts`, no `climbs`: a `jumps` with its front legs stretched upwards |
-| E3 | `foe.pupil` | 150 | The student with the trumpet: a grown man of about twenty, who practises for the conservatory; thin, short curls, wine-red waistcoat over a white shirt with the sleeves rolled up, cheeks like balloons, a brass trumpet as long as his arm. `stands`: trumpet under his arm. `puts`: blowing with all his might, eyes shut, bent back |
+| E3 | `foe.pupil` | 184 | The student with the trumpet: a grown man of about twenty, who practises for the conservatory; thin, short curls, wine-red waistcoat over a white shirt with the sleeves rolled up, cheeks like balloons, a brass trumpet as long as his arm. `stands`: trumpet under his arm. `puts`: blowing with all his might, eyes shut, bent back |
 | E4 | `foe.painter` | 190 | The painter: thin and tall, white overalls with splashes of turquoise, a hat folded of newspaper, moustache, a pot in one hand and a wide brush in the other. `puts`: bent low, drawing the brush along the ground before his feet, very content |
 | E5 | `foe.beater` | 180 | The woman beating a carpet: short, forearms like a boxer, coral-red dress, hair in a net, a cane carpet beater over her shoulder. `stands`: the rolled carpet under the other arm. `empty`: the same without the carpet. `puts`: on one knee, unrolling it |
 
@@ -94,6 +94,10 @@ It stands at the piano's right end, where the lift stands at floor 13, and whoev
 | G3 | `water.runs` | 1920 x 200 | A strip of running water from the side, with foam, whose left and right edges fit each other so that it can go round. Cut out at its upper edge |
 | G4 | `water.falls` | 480 x 240 | Water that comes down five steps. Cut out |
 | G5 | `map.pipe` | 198 x 236 | What stands at floor 26 on the map: the pipe with the red wheel, and water out of it |
+
+## What is there
+
+A to D whole. Of E the least that will do, and E6 to E8. Of the rest of E, of F and of G nothing.
 
 ## If only a few can be painted
 

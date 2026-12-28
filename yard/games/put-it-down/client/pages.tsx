@@ -183,6 +183,8 @@ const Painting = ({ picture, g }: { readonly picture: string; readonly g: Ground
     <Alive picture={picture} w={g.wide} h={g.tall} style={{ top: g.foot }} />
   </>
 ))(whole(picture.replaceAll("/", ".")));
+/** Where they come out who got it round the corner: a strip three times as wide as high, with its floor under their feet. */
+const Round = ({ url, g }: { readonly url: string; readonly g: Ground }) => ((high) => <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: g.l.floor + SEAT - high, width: g.wide, height: high, maxWidth: "none", objectFit: "cover", objectPosition: "50% 100%" }} />)(Math.max(g.wide / 3, g.top / g.k));
 /** The piano on the floor with what is on it; `room`: so much of its length there is for that. */
 function Lies({ l, lid, room = 1 }: { readonly l: Ground["l"]; readonly lid: readonly string[]; readonly room?: number }) {
   const long = l.x[1] - l.x[0];
@@ -249,20 +251,20 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
   );
 }
 
-/** The landing on which an act or the run ended (12-27): won, the lift as the last fight left it, and the two; lost, everybody who was `left` with the piano. The terrace in the evening, `bg/won`, waits for floor 40. */
+/** The landing on which an act or the run ended (12-27): won, the lift as the last fight left it, or the landing beyond the corner, and the two; lost, everybody who was `left` with the piano. The terrace in the evening, `bg/won`, waits for floor 40. */
 function Ends({ model: { obs: o }, size, left }: { readonly model: Model; readonly size: Size; readonly left: Seen["left"] | null }) {
   const phone = useForm() === "phone", pace = usePace(1);
   if (o === null) return null;
   const g = groundOf(size, phone, "end"), { l, k } = g, won = left === null, stop = o.chart.stops.find((s) => s.id === o.chart.at)?.kind;
   /** By the one way the lift took the piano in: the two sit back to back before it. */
-  const inside = won && o.chart.boss === "step";
+  const inside = won && o.chart.boss === "step", beyond = won && stop === "boss" && o.act === 2 ? whole("bg.corner.round") : null;
   /** The note at the red door says why it stays (../fight/doors.tsx): under what stands at the top of this page. */
   const note = painted("note.house"), hangs = noteAt({ floor: l.floor, wide: g.wide, under: 76 / k - g.up, q: 1, stand: 0 }, note === null ? 1 : note.w / note.h);
   return (
     <div aria-hidden="true" data-ends={won ? "won" : "lost"} className={pace === 0 ? undefined : IDLE.on} style={{ position: "absolute", left: 0, top: 0, width: size.w, height: size.h, overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: g.wide, height: size.h / k, transformOrigin: "0 0", transform: `scale(${k})` }}>
         <div style={{ position: "absolute", inset: 0, translate: `0 ${g.up}px` }}>
-          <Painting picture={landingNow(o)} g={g} />
+          {beyond === null ? <Painting picture={landingNow(o)} g={g} /> : <Round url={beyond} g={g} />}
           {stop === "boss" && o.act === 1 && <After l={l} is={won ? "stuck" : "goes"} />}
           {!inside && <Lies l={l} lid={o.artifacts.map((a) => a.id)} />}
           {won && <Rest l={inside ? { ...l, x: [l.x[1] - 70, l.x[1] - 50] } : l} />}

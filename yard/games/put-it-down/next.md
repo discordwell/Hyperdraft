@@ -31,7 +31,7 @@ balance is changed until the owner's page about it has come**, and Hard's first 
 1. **New players for floors 14 to 26:** one on Regular, one with a phone, one on Hard. They need a run that gets there; a save that stands before floor 14 is
    made by `players/upstairs.ts keep`, and `yard/tools/hands` begins from it (`KEPT`).
 2. **New faces.** The five of `under.md` for the afternoon (the student with the trumpet, a grown man of about twenty; the woman with the pegs; the man with
-   the dog; the painter; the one with the carpet) are not begun, neither as rules nor behind a switch. The trumpet and the pegs first: these two change
+   the dog; the painter; the one with the carpet) are painted, and not begun as rules nor behind a switch. The trumpet and the pegs first: these two change
    where people stand, which is what the game is about. Whoever comes up a third time will miss a new face before anything else.
 3. **A second and a third end of the act:** the wardrobe and the burst pipe. With the corner alone a run can be built for it from floor 1.
 4. **Pieces that are simply good for anybody** and change what a deck wants, without naming a kind of key: strength not spent this turn is there next turn; black
@@ -45,9 +45,10 @@ balance is changed until the owner's page about it has come**, and Hard's first 
 
 ## Pictures
 
-`pictures.md` has the list. All of the siesta, washing day and the corner is there, and a whole floor in the heat. Still to come, on the branch `pid/pictures`:
-`map.far.noon` (the view beside the stairs at noon), `bg.corner.round` (the last page after the corner; the corner itself stands in) and the five new people.
-Each is taken up by its key as soon as it lies in `art/`; look at it once in a fight on a desk and on a phone. The old man in yellow is at the broken lift; at
+`pictures.md` has the list. All of the siesta, washing day and the corner is there, a whole floor in the heat, the view beside the stairs in the afternoon (`map.far.noon`), and the landing
+beyond the corner on the last page (`bg.corner.round`; on a phone his lit window is above the page's edge). The five new people are painted as far as `stands`, `puts` and `slides` go
+(the dog: `stands`, `walks`, `sits`, `jumps`), with what they leave on the lid (`lid.peg`, `lid.paint`, `lid.rug`). No rule knows them, so nobody meets them: whoever writes one finds the pictures
+by their keys. They were looked at in a fight at the places of others, on a desk and on a phone; what lies on the lid only laid over it by program, where the turquoise paint is the weakest on the blue. Not painted: their `falls`, `struck`, `lands`, `climbs`, `walks` and `stands.waits`, and all of the wardrobe and the pipe. The old man in yellow is at the broken lift; at
 the corner's rail he is not drawn.
 
 ## What is weak

@@ -11,7 +11,7 @@
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import type { FightKey, Kin, Turn } from "../content/foes.ts";
 import type { OwnWord } from "../mechanics/types.ts";
-import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, easierOf, isBoss, kinKey, kinMoves, onHard } from "../content/foes.ts";
+import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, easierOf, hasMore, kinKey, kinMoves, onHard } from "../content/foes.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS, KIN, hunterOf } from "../content/keys.ts";
 import { KINDS } from "../content/map.ts";
@@ -111,7 +111,7 @@ const given = <T>(of: Readonly<Record<string, T | undefined>>, key: string): T =
   return x;
 };
 const huntOf = (key: FightKey) => given(HUNTER_SPECS, key);
-/** The same as it is at a difficulty: a boss has turns of its own on Hard. */
+/** The same as it is at a difficulty: a boss and a plain hunt of Act 3 have turns of their own on Hard. */
 const huntAt = (key: FightKey, hard: boolean) => (hard ? onHard(key) : huntOf(key));
 /** Who comes to a fight, one by one, and the turn each comes on. */
 const kinOf = (key: FightKey): readonly { readonly turn: number; readonly kin: Kin }[] => Object.entries({ ...given(FIGHT_SPECS, key).kin, ...(({ every }) => (every === undefined ? {} : { 2: every }))(given(FIGHT_SPECS, key)) }).flatMap(([turn, kin]) => [kin].flat().map((k) => ({ turn: Number(turn), kin: k as Kin })));
@@ -222,8 +222,8 @@ function huntParts(key: FightKey, hard: boolean): readonly HuntPart[] {
 function turnLines(key: FightKey): string[] {
   // None is less than 1 on Regular.
   const { strike } = easierOf(key);
-  // A boss's are other turns there, so they are told one by one.
-  if (isBoss(key)) return [...huntParts(key, false).map((p) => p.said), ...huntParts(key, true).slice(1).map((p) => `On Hard, ${p.said.charAt(0).toLowerCase()}${p.said.slice(1)}`)];
+  // Of these they are other turns there, so they are told one by one.
+  if (hasMore(key)) return [...huntParts(key, false).map((p) => p.said), ...huntParts(key, true).slice(1).map((p) => `On Hard, ${p.said.charAt(0).toLowerCase()}${p.said.slice(1)}`)];
   const same = huntOf(key).turns.flatMap((t, i) => (t.some((m) => m.does === "strike" && m.n <= strike) ? [i + 1] : []));
   const hard = `On Hard each strike is ${strike} stronger${same.length === 0 ? "" : `, but ${strike === 1 ? "not" : "less"} on turn${same.length === 1 ? "" : "s"} ${and(same.map(String))}`}.`;
   return [...huntParts(key, false).map((p) => p.said), hard];
