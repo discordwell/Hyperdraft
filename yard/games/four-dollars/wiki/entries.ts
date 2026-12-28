@@ -530,6 +530,10 @@ function whoStands({ def }: CaseFacts): readonly string[] {
   return n.size === 0 ? [] : [`There from the start: ${listed([...n].map(([name, many]) => (many === 1 ? name : `${name} (${many})`)))}.`];
 }
 
+/** What a case pays that pays by how it ends, each way by the name it has on the lead. */
+const howItPays = ({ def, pays: ways }: CaseFacts): readonly string[] =>
+  (def.pays?.length ?? 0) < 2 ? [] : [`What it pays depends on how it ends. ${ways.replace(/ \(rules? .*\)$/, "").split("; ").slice(0, def.pays!.length).join("; ")}.`];
+
 /** A case as an event with a way for each step: what it asks for, what it does as it fills, and what comes then. A press on a step of the fight leads to its own here. */
 function caseEntry(f: CaseFacts): EventEntry {
   const { def, steps, optional } = f, at = new Map(steps.map((s) => [s.key as string, s]));
@@ -537,7 +541,7 @@ function caseEntry(f: CaseFacts): EventEntry {
   const odd = oddRule(def.id), more = def.hardBeats ?? [];
   const text = [
     ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you(, \d+ on Hard)?\./, "$1 hits you for $2 every turn$3.")),
-    ...whoStands(f), ...(empty ? [] : redTrack(f)),
+    ...whoStands(f), ...(empty ? [] : redTrack(f)), ...howItPays(f),
   ].join(" ");
   const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
     const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), hard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill);
