@@ -18,7 +18,7 @@
 .dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
 .t-play[data-holding] .dp-depth:is([data-can], [data-poor]) .dp-depth-name { opacity: .75; }
-.t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; } .t-play[data-holding] .dp-depth .dp-depth-name[data-under] { opacity: 0; } /* on the boat in the hand only the depth that it goes to is named */
+.t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; } .t-play[data-holding] .dp:has(.dp-boat[data-spot][data-aimed]) .dp-depth-name { opacity: 0; } /* it fires, and goes nowhere */ .t-play[data-holding] .dp-depth .dp-depth-name[data-under] { opacity: 0; } /* on the boat in the hand only the depth that it goes to is named */
 .dp-mark { position: absolute; width: 34px; height: 54px; margin: -28px 0 0 -6px; }
 .dp-step { position: absolute; z-index: 7; /* over the boats: one stood on the held boat itself, whose hull took the tap and was put back (2026-12-27) */ width: 74px; height: 74px; margin: -37px 0 0 -37px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(rgb(12 34 42 / .8), rgb(12 34 42 / 0) 70%); animation: t-in .15s; }
 .dp-step svg { width: 38px; fill: none; stroke: var(--dp-salt); stroke-width: 5; }
@@ -82,7 +82,8 @@
 .dp-boat[data-usable] { cursor: grab; }
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
 .dp-boat[data-spot] { cursor: crosshair; }
-.t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]) { pointer-events: none; }
+.t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]), .t-play[data-holding] .dp-boat[data-gives] { pointer-events: none; }
+.dp-core { position: absolute; top: 0; bottom: -14px; /* and its numbers */ pointer-events: auto; }
 .t-play[data-holding] .dp[data-held=boat] .dp-boat[data-side=foe]:not([data-gives]) { pointer-events: auto; } /* what it cannot fire at says why; where it can go, the water has it (critic-14e, 2026-12-24) */
 .dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: opacity .2s, transform .18s; white-space: nowrap; }
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
@@ -251,6 +252,7 @@
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
 
 .dp-hint { position: absolute; z-index: 19; right: 28px; bottom: 158px; max-width: 270px; margin: 0; font: 400 23px/1.08 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-align: right; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; animation: t-in .25s; pointer-events: none; }
+.t-table:has(.t-choice-one) .dp-hint { left: 420px; right: 300px; bottom: 70px; max-width: none; text-align: center; } /* where the hand has gone down: the discs of the question lay on it (X3, 2026-12-28) */
 
 /* ---- what the frame would draw of a boat is drawn in the water */
 .t-table[data-game=depths] .t-held:has(.dp-boat), .t-table[data-game=depths] .t-moving .dp-boat { display: none; }
@@ -320,7 +322,7 @@
 /* In the wiki a sign lies on a little of the water it is made for. */
 .dp-chip { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 34px; height: 38px; margin: 2px .4em 2px 0; padding: 0 5px; border-radius: 4px; background: linear-gradient(#1d5560, #0e3341); color: #f1ead3; }
 .dp-chip > svg:not([class]) { height: 26px; width: auto; } .dp-chip .dp-pennant { height: 34px; width: auto; } .dp-chip .dp-disc { width: 26px; height: 26px; margin: 0 4px; font-size: 14px; } .dp-chip .dp-chart { height: 28px; width: auto; }
-.dp-chip .dp-again { width: 32px; height: 32px; } .dp-chip .dp-reach { position: static; gap: 3px; translate: 0 -4px; } .dp-chip .dp-reach i { width: 13px; height: 6px; border-radius: 2px; }
+.dp-chip .dp-again { width: 32px; height: 32px; } .dp-chip .dp-reach { position: static; gap: 3px; translate: 0 -4px; } .dp-chip .dp-reach i { width: 13px; height: 6px; border-radius: 2px; translate: 0 calc(2px * var(--at, 0)); } .dp-chip .dp-reach i:nth-child(2) { --at: 1; } .dp-chip .dp-reach i:nth-child(3) { --at: 2; } .dp-chip .dp-reach i:nth-child(4) { --at: 3; } .dp-chip .dp-reach i:nth-child(5) { --at: 4; }
 .dp-chip { --s: 28px !important; --s0: 28px; }
 .dp-wiki-price, .dp-chip { --s: 30px; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; --dp-ink: #0d1a20; }
 

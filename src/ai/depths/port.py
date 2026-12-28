@@ -61,6 +61,15 @@ def named(sea: Sea, boat: Boat, viewer: int) -> str:
     return f"{'your' if mine else 'their'} {name}"
 
 
+def _all_loaded(sea: Sea, me: int) -> str:
+    """Why nothing can be loaded now. One launched this turn has its torpedo, and looked as if it had none (E1, 2026-12-28)."""
+    others = [b for b in sea.of(me) if b.card.kind == C.BOAT and not b.is_flag]
+    if not others:
+        return "It is not for the Flagship, and you have no other boat"
+    waits = any(b.fresh and not b.has("quick") for b in others)
+    return "It is not for the Flagship, and your other boats have their torpedoes" + (". One launched this turn waits with its own until your next turn" if waits else "")
+
+
 def _capital(text: str) -> str:
     return text[:1].upper() + text[1:]
 
@@ -260,7 +269,7 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
             why = card.idle(sea, me)
         else:
             why = {"dark enemy": "The enemy has no dark boat", "seen enemy": "You see no enemy boat",
-                   "enemy depth below": "The enemy has no boat below the Surface", "own empty boat": "It is not for the Flagship, and all your other boats are loaded",
+                   "enemy depth below": "The enemy has no boat below the Surface", "own empty boat": _all_loaded(sea, me),
                    "own boat below or empty": "It is not for the Flagship, and no other boat of yours could rise or load",
                    "own boat at Crush": "You have no boat at Crush" + (" but the Flagship" if sea.flagship(me).depth == C.CRUSH else "")}.get(card.aim, "It needs a boat of yours and an enemy you can see")
         out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
