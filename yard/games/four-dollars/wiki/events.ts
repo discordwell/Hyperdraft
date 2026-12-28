@@ -42,7 +42,7 @@ function backBy(c: CallerDef, w: CallerWay): readonly Address[] {
 const LAST_RELIC = ["the relic you got last", "the last relic you got that no caller gave you"] as const;
 
 function wayOf(c: CallerDef, w: CallerWay): Way {
-  const { pays, gets } = wayWords(noir, null, w);
+  const { pays, gets } = wayWords(noir, null, c.id, w);
   const leads = [...new Set([...[...(w.pays ?? []), ...w.gets].flatMap(about), ...backBy(c, w)])];
   return { name: w.label, ...(pays === "" ? {} : { asks: cap(pays.replace(...LAST_RELIC)) }), gives: [sentence(gets), w.later ?? ""].filter((s) => s !== "").join(" ") || "Nothing.", ...(leads.length === 0 ? {} : { leads }) };
 }
@@ -91,7 +91,7 @@ function onlyWhen({ sells }: DoorDef): readonly string[] {
 
 function doorEntry(d: DoorDef): EventEntry {
   const { sells } = d, leads = "suits" in sells ? [] : about(sells);
-  const gives = !("suits" in sells) ? sentence(giftWords(noir, null, sells)) : sells.suits === "card" ? "A card you don't have yet, upgraded. It suits the kind of deck you have." : "A relic.";
+  const gives = !("suits" in sells) ? sentence(giftWords(noir, null, sells, d.id)) : sells.suits === "card" ? "A card you don't have yet, upgraded. It suits the kind of deck you have." : "A relic.";
   const acts = d.acts === undefined ? [] : [`In Act ${d.acts.join(" or Act ")}.`];
   const note = [...acts, ...onlyWhen(d)].join(" ");
   return { id: `door_${d.id}`, name: d.name, kind: "door", pic: d.by, ...said(d.by, d.says), ways: [{ name: "Buy it", asks: priceOf(d), gives, ...(leads.length === 0 ? {} : { leads }) }], ...(note === "" ? {} : { note }) };

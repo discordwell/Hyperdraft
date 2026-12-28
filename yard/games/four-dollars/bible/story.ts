@@ -15,6 +15,21 @@
 // - The intro is one spine scene: its four panels play once a profile, until a run has shown the last of them.
 //
 // Section numbers below are STORY.md's.
+//
+// What is one thing on every page, painted or written:
+// - Ida's paper: one lilac sheet in three folds, a line to each: "One girl, on account", "X Ida Pruitt", "Witness: A.
+//   Sloane". On the Ragman's stove in 1921 it is flat, and the place after "Witness:" is empty while the pen is held out.
+//   Sloane has it from the first page; at the start of Act 3 the court's clerk takes it in, and Ida has it back at the end.
+// - The court papers are others: white sheets under a red ribbon, the summons the clerk gives for hers. Sloane serves them
+//   on Mr. Ashworth.
+// - The Ragman's book: red-brown, on a chain. Sloane takes it off him, reads it and burns it that night, so that nobody
+//   can collect on what he signed. Ida's paper is no part of it, and the suit hangs on that.
+// - The money is Mr. Ashworth's from the start, and the Ragman collects it: the man in gray with the pen is Ashworth, and
+//   Ida says so. He is dead when the last case closes; the Ledger prints it, and the court sits after.
+// - Dot asks Sloane for work when Act 2 begins, over the miners' papers.
+// - Sloane's office is one room: the map of Harrow, the calendar, the cot under the window, the green lamp and a
+//   candlestick telephone on the desk.
+// - Sloane's tie is red. The mayor's hands are bare. The gray gloves are Ashworth's.
 
 import type { Bible, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 import { told } from "./told.ts";
@@ -47,13 +62,13 @@ const cast: Bible["cast"] = [
     id: "augie", name: "Augie Sloane", role: "detective", born: 1890,
     want: "One honest act that counts in Harrow: Dot home, and his name off her mother's note.",
     fear: "That nothing he does sticks, and that Ida learns whose name is under her mark.",
-    voice: ["I signed the Ragman's papers for two years and never read one.", "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books."],
+    voice: ["I burned it so nobody could collect on what I'd signed.", "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books."],
   },
   {
     id: "dot", name: "Dot Pruitt", role: "ally", born: 1912,
     want: "The note that put her on account voided, and nobody else on account; then it written down where nobody can burn it.",
     fear: "Paper with her name on it, and being owned again.",
-    voice: ["Half the miners at Number Nine signed one of these, mister. They're still paying on them.", "We can sue the Ashworth Trust over Ma's paper. You're the witness.", "They've come to burn the books. Don't let them near the table.", "Nothing now, Ma."],
+    voice: ["The book's burned, and half the miners at Number Nine still pay on these. Hire me, mister.", "We can sue the Ashworth Trust over Ma's paper. You're the witness.", "They've come to burn the books. Don't let them near the table.", "Nothing now, Ma."],
   },
   {
     id: "ida", name: "Ida Pruitt", role: "ally", born: 1885,
@@ -564,12 +579,12 @@ const pictures: Bible["pictures"] = [
 // ---- 2.5, 7 and 11. Words a player reads outside the scenes' lines: set on a picture, after a run, or off the game ----
 
 const strings: Bible["strings"] = [
-        { path: "panel.intro.desk: Ida's paper", text: "One girl, on account · X Ida Pruitt", story: true },
-        { path: "panel.intro.stove: the note's foot", text: "OCT. 1921 · X · Ida Pruitt, her mark · Witness: A. Sloane, Fourth Pct.", story: true },
+        { path: "panel.intro.desk and panel.a3.carbon: Ida's paper", text: "One girl, on account · X Ida Pruitt · Witness: A. Sloane", story: true },
+        { path: "panel.intro.stove: Ida's paper before he signed", text: "One girl, on account · X Ida Pruitt · Witness:", story: true },
   { path: "panel.a1.pages: the witness column, every row", text: "A. Sloane", story: true },
   { path: "panel.ledger: Act 2's closing headline", text: "MAYOR LOST IN MINE FLOOD", story: true },
     { path: "panel.a3.paper: the paper's band", text: "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE", story: true },
-    { path: "panel.ledger: the ending's headline", text: "ASHWORTH TRUST CLOSES ITS DOORS", story: true },
+    { path: "panel.ledger: the ending's headline", text: "ALDERMAN ASHWORTH DEAD", story: true },
     { path: "client/src/run/Room9.tsx: From the Top (from-the-top)", text: "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.", story: true },
     { path: "client/src/run/Room9.tsx: Where It Says Witness (strands-pen)", text: "Sign it where it says witness.", story: true },
   { path: "client/src/run/Over.tsx: the lost run's button", text: "AGAIN, FROM THE TOP", story: true },
