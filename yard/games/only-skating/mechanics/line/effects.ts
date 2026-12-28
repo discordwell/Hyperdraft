@@ -431,13 +431,19 @@ export function hurtable(es: EncSim, uid: EnemyUid): number {
 }
 
 /**
+ * Whether a card lies in one of her two piles. A card of her line is in the discard until that is shuffled into the draw pile, which a long turn may do.
+ * Regression (played by hand, 2026-12-28): Long Game had shuffled Blur away, and the 720 it was landed with did not bring it back.
+ */
+export const inAPile = ({ enc: { piles } }: EncSim): ((uid: CardUid) => boolean) => ((lies) => (uid: CardUid) => lies.has(uid))(new Set<CardUid>([...piles.discard, ...piles.window, ...piles.unseen]));
+
+/**
  * The cards that landed and can go on top of her draw pile, each once, in the order played: one that lies in the discard or
  * is in the draw pile already. Not one that is used up, that stayed in the line, or that is in her hand or comes back to it.
  */
 function goesBack({ es, s, landed }: At): readonly CardUid[] {
-  const { discard, window, unseen } = es.enc.piles, lies = new Set<CardUid>([...discard, ...window, ...unseen]);
+  const lies = inAPile(es);
   const toHand = (uid: CardUid): boolean => s.next.back.includes(uid) || clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
-  return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => lies.has(uid) && !s.cards.some((c) => c.uid === (uid as number)) && !toHand(uid));
+  return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => lies(uid) && !s.cards.some((c) => c.uid === (uid as number)) && !toHand(uid));
 }
 
 /** On top of her draw pile. One that lies further down in it is a card of the line she has before her and none she has yet to see, so what comes after this can still be told. */
@@ -588,8 +594,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   top: {
     apply: (at) => {
-      if (isPart(at.by) || !at.es.enc.piles.discard.includes(at.by)) return false;
-      toDrawTop(at.es, at.by);
+      if (isPart(at.by) || !inAPile(at.es)(at.by)) return false;
+      putOnTop(at.es, at.by);
       return true;
     },
     say: () => "put this on top of your draw pile",
@@ -623,7 +629,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     apply: (at) => {
       // As it is played it goes back by itself (`playedBack`).
       if (at.es.enc.piles.resolving === at.by) return true;
-      if (isPart(at.by) || !at.es.enc.piles.discard.includes(at.by) || at.s.next.back.includes(at.by)) return false;
+      if (isPart(at.by) || !inAPile(at.es)(at.by) || at.s.next.back.includes(at.by)) return false;
       at.s.next.back.push(at.by);
       return true;
     },

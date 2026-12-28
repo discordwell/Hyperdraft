@@ -364,8 +364,7 @@ export function SpotThing(props: { /** The thing and her line as the ride she po
   // The numbers stand on the thing, so they wait for the thing to be drawn.
   const id = spotOfFight(trick.key);
   const drawn = id !== null && setDrawn(id);
-  const under = UNDER_THE_RULE + (props.line.next.length > 0 ? NEXT_IN : 0);
-  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, under), props.l.kerb.y - OVER_KERB) } : to;
+  const p = props.phone === true ? stripAt(props.l, to, props.line) : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.price !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) {
     const size = THING[props.phone === true ? "phone" : "desk"], strip = props.phone === true ? "phone" : "wide", landed = { size: strip, parts: 1, energy: true, k: grownBy(strip, text) } as const;
@@ -444,6 +443,17 @@ const UNDER_THE_RULE = 88;
 const NEXT_IN = 38;
 /** And the button's middle stands this far over the kerb, which covers the foot of the stage. */
 const OVER_KERB = 24;
+/** So there on a phone it stands, about the thing `to`. */
+const stripAt = (l: Pick<FightLayout, "kerb">, to: Point, line: Pick<LineView, "next">): Point => ({ x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_RULE + (line.next.length > 0 ? NEXT_IN : 0)), l.kerb.y - OVER_KERB) });
+/** What the button lies on there: LAND, what it is landed on with how many of them it hits and how much of the line it takes, and its price (land.tsx `ThingMark`). */
+const STRIP = { w: 264, h: 36, right: 112 } as const;
+/** That, for whatever else comes to stand beside her on a phone, or null where a place has no thing of its own to land on. The Styles in play lay under the button on the pots (2026-12-28). */
+export function thingStrip(l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb" | "u">, line: LineView): Rect | null {
+  const { trick } = line.spot;
+  if (trick === null || rowOf(trick.key)?.thing === undefined) return null;
+  const { at, own } = thingAt(l, trick.key), p = stripAt(l, at, line), w = STRIP.w * l.u, h = STRIP.h * l.u;
+  return own ? { x: p.x + STRIP.right * l.u - w, y: p.y - h / 2, w, h } : null;
+}
 
 // ---- done ----------------------------------------------------------------------------------------------------------------------
 

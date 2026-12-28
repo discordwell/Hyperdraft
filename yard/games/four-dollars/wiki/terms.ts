@@ -553,6 +553,7 @@ export const terms: GameTerms = {
       page: [
         "Drag a card you won't play into one of the slots. It costs no energy.",
         `You have ${tune.spendLimit} slots a turn unless a card or relic changes that.`,
+        "A card in a slot still counts as one in your hand until you end your turn.",
         "Spending a card does none of its text, except what it says after Spent:.",
         "Let a card go on a step and its symbols go there. Press a step and everything goes there first, until it is full or you press it again. The rest goes where it finishes the most steps.",
         "Symbols that no open step can use go to the optional step if it takes them, and are lost if not. They are saved only when all that is left in the open steps is somebody to beat.",

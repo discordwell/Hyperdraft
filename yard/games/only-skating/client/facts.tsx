@@ -104,7 +104,7 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view === "board") t[VALUE.restHeal] = o.screen.restHeals;
     if (o.screen.view !== "encounter") return t;
     const e = o.screen;
-    Object.assign(t, { [valueField.block(FIG.hero)]: e.block, [VALUE.energy]: e.energy, [VALUE.draw]: e.unseenCount, [VALUE.discard]: e.discard.length });
+    Object.assign(t, { [valueField.block(FIG.hero)]: e.block, [VALUE.energy]: e.energy, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.discard]: e.discard.length });
     if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
     for (const x of e.enemies) Object.assign(t, { [valueField.hp(FIG.foe(x.uid))]: x.hp, [valueField.maxHp(FIG.foe(x.uid))]: x.maxHp, [valueField.block(FIG.foe(x.uid))]: x.block });
     const mech = mechOf(o);
