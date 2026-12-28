@@ -116,6 +116,8 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
             now = now.less(len(g.grave[me]))
         if now.value != c.cost.value:
             out.update(cost=words_of(now), printed=c.printed_cost)
+    elif (how := "flashback" if o.zone == "grave" and c.flashback is not None else "free" if (o.id, me, g.turn) in g.free and not c.land else None):
+        out.update(cost=words_of(D.cost_of(g, me, o.id, how)), printed=c.printed_cost)
     if o.zone in ("hand", "grave", "exile"):
         found = ways(g, o.id, here)
         if len(found) > 1:
