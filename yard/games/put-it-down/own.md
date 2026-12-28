@@ -171,13 +171,47 @@ No payoff begins at nothing: the first ten hold one key that throws once more an
 |---|---|
 | Where one is | The house itself, thirteen floors to an act, with stairs that part and meet again. The number of the floor is painted on the wall |
 | What a won floor gives | One key of three, or none. No money |
-| What one spends | The day. It has five hours, and every turn of a fight and every stop takes some of it. After noon people are home, and every floor has one more of them |
+| What one spends | The day. The morning has five hours and so has the afternoon, and every turn of a fight and every stop takes some of it. When they are used up people are home, and every floor has one more of them |
 | What is for sale | An open door: what is on her table costs minutes |
 | How a key is got rid of | At an open door, for minutes; or the dentist pulls it |
 | How a thing for the lid comes | From somebody on the stairs, from a hard floor, or at an open door; on a landing and after a hard floor one of two is taken. It helps, and it never weighs |
 | What a hard floor has that no other does | They are all of one mind, and one of two things for the lid afterwards |
 | How rungs come back | A floor where nobody is home: the only place to put it down and mean nothing by it. For minutes |
 | Who is met on the stairs | Nine people, each a trade between rungs, minutes and keys, and what he gives is what he would do to a piano: the dentist pulls a key, the echo gives one back twice |
+
+## The second act, floors 14 to 26
+
+A run is two acts. With its last load the lift really breaks, the two sit down against the piano, what was broken is whole again (on Hard three rungs of four), and there are five more hours, till five. It is won round the corner on floor 26. Nothing is kept back for this act: no key and no thing is found there that is not to be found in the first act.
+
+Its people are the seven of the first act. What is new is where they are met, and each of the three rules is in the picture before it is read:
+
+| Floors | What is different | How it is seen |
+|---|---|---|
+| 14 to 20, siesta | One or two of them lie asleep on the lid. A sleeper weighs and does nothing. Whatever takes something off him wakes him, and he wants it a quarter more; music does not wake. When only sleepers are left they wake by themselves, and not cross | The shutters are closed, he lies there, and an eye stands on each rung that would wake somebody |
+| 21 to 25, washing day | The stairs are wet: everybody lets go one rung sooner. That helps him who throws and spoils what somebody was put there for | Water on the lid and on the floor, drops that fall, and a drop beside each one's dots |
+| 26, the corner | The stairs are too narrow to turn, so one end always hangs two rungs lower, and whoever can't hold on is there when the turn ends | It hangs aslant while nobody pulls |
+
+**The corner** has two ways to be won. Bring each end down once to its mark, rung 3, over as many turns as it takes, and the piano comes round a bit and lies the other way; after four bits, five on Hard, it is round, whoever sits on it. Or send everybody home. An end that is only tried and taken up again counts for nothing. While its people still wanted a quarter more than now (on Regular), 38 of 100 came round, in five turns and for two rungs, 52 sent everybody home, in three turns and for five rungs, and 10 lost.
+
+**What makes it harder is weight.** From floor 14 on the piano weighs 2 more at each end from the first turn, on Hard 3, and 1 less at the corner. How much people want it begins lower than it left off (the man with his lunch 423 on floor 14 after 673 on floor 11, on Regular) and rises again to 630 on floor 25. That was chosen by count: with twice as much want and the same weight 77 of 100 runs past the lift came through where 86 do now (57 runs each, so the difference may be chance), and the corner took 6.6 turns where it takes 3.8. Whoever wants people to want it more up here than on floor 11 has room for it on Regular: `AFTER` in `fight/foes.ts`.
+
+**Counted** (12-28) with `genre`, somebody in his first run who knows such games, whole runs from the first floor on seeds nobody had looked at:
+
+| | Runs | Past the lift | Round the corner | Of those past the lift |
+|---|---|---|---|---|
+| Regular | 240 | 116 (48%) | 102 (43%) | 88% |
+| Hard | 200 | 15 (8%) | 14 (7%) | 14 of 15 |
+
+With 240 runs the 43 may as well be 37 or 49. On Hard fewer win than was meant (about 20 of 100), and the second act is not why: the first lets 8 of 100 through. A fight costs a rung on average, a whole floor two to three, the corner four. Six of ten ordinary fights cost nothing: that is easy for a deck that has beaten the lift.
+
+By what a deck is about, 24 fights each at the corner, played by `near` (counted before the last easing of the corner, so it may be a little low):
+
+| | Plain | Rock | Crates | Music | Middle seat | Deep pull | Low |
+|---|---|---|---|---|---|---|---|
+| Regular | 17% | 88% | 100% | 71% | 50% | 96% | 100% |
+| Hard | 0 | 79% | 100% | 50% | 4% | 67% | 100% |
+
+`node games/put-it-down/players/floors.ts 90 genre regular 1101` counts whole runs, and `players/upstairs.ts` the second act alone, from runs kept at the lift.
 
 ## How it is shown
 
