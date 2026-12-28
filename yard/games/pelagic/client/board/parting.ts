@@ -4,6 +4,7 @@
 // already, and does the first half of it her own way (holdfast.ts). State and motion only; what it looks like is
 // skin-parting.ts's.
 
+import { figureOf } from "../../skin/roster.ts";
 import { endMs } from "../ends.ts";
 import type { Figure } from "./cast.ts";
 import type { Pt } from "./measure.ts";
@@ -15,6 +16,8 @@ export const costsArm = (hunt: string): boolean => /^(?:hunter_)?boss[-_]2/.test
 
 /** In seconds after the last blow at Normal: her arm sets out, is in there, it shuts, and she is free of it. */
 export const REACHES = { from: 0.3, there: 0.7, shuts: 0.78, till: 1.36 } as const;
+/** Whisk as he is drawn, by the card he is. */
+export const WHISK = figureOf("follower", "goatfish");
 /** How long the arm takes from her to where it stays, and Whisk from there to Maren. */
 const WHIPS = 0.5;
 const COMES = 1.05;
@@ -27,9 +30,9 @@ export const paceOf = (secs: number): number => (secs * 1000) / endMs("boss");
 
 /** Where each has hold of the arm, off its own middle, in its widths and heights as it looks to the left; and which way the arm lies there, from its cut end. */
 const GRIPS: Readonly<Record<string, Pt & { readonly rot: number }>> = {
-  glim: { x: -0.24, y: 0.17, rot: 0.5 },
+  glim: { x: -0.24, y: 0.19, rot: 0.34 },
   holdfast: { x: -0.2, y: 0.2, rot: 0.9 },
-  flasher: { x: -0.33, y: 0.12, rot: 0.42 },
+  flasher: { x: -0.3, y: 0.1, rot: -0.3 },
   fire_body: { x: -0.4, y: 0.34, rot: 0.3 },
 };
 export type Grip = Pt & { readonly rot: number };
@@ -40,7 +43,7 @@ export function gripOn(art: string, a: Pick<Actor, "x" | "y" | "w" | "h" | "rot"
 }
 
 /** How long the arm is once it is off her, and how much of it sticks out on the side of its cut end. */
-const LONG = 172;
+const LONG = 250;
 const OUT = 0.6;
 /** The arm where it stays: across the grip, the cut end up and its tip rolled in, `n` steps of it from the cut end. */
 export function restsIn(grip: Grip, clock: number, n: number): Pt[] {
@@ -49,9 +52,9 @@ export function restsIn(grip: Grip, clock: number, n: number): Pt[] {
   for (let i = 0; i <= n; i++) {
     const u = i / n;
     pts.push({ x, y });
-    rot += (0.2 + 4.6 * smooth(0.5, 1, u) ** 1.3 * (1 + 0.06 * Math.sin(clock * 2.3))) / (n * 0.42);
-    x += Math.cos(rot) * step * (1 - 0.45 * u);
-    y += Math.sin(rot) * step * (1 - 0.45 * u);
+    rot += (0.55 + 15 * smooth(0.42, 1, u) ** 1.5 * (1 + 0.05 * Math.sin(clock * 2.3))) / n;
+    x += Math.cos(rot) * step * (1 - 0.5 * u);
+    y += Math.sin(rot) * step * (1 - 0.5 * u);
   }
   const mid = pts[Math.round(n * OUT * 0.6)]!, [c, s] = [Math.cos(grip.rot), Math.sin(grip.rot)];
   return pts.map((q) => ({ x: grip.x + (q.x - mid.x) * c - (q.y - mid.y) * s, y: grip.y + (q.x - mid.x) * s + (q.y - mid.y) * c }));
@@ -75,7 +78,7 @@ export function whiskAt(s: Pick<Scene, "clock" | "calm">, p: Parting, grip: Pt, 
   if (!p.whisk || t < 0) return null;
   const u = clamp(t / COMES), to = ridesOn(her), clock = s.calm ? 0 : s.clock;
   return {
-    id: "freed", art: "whisk", h: RIDER * lerp(0.8, 1, u), f: 1, roll: 0, pale: 0, glass: 0, dark: 0, light: 1,
+    id: "freed", art: WHISK, h: RIDER * lerp(0.8, 1, u), f: 1, roll: 0, pale: 0, glass: 0, dark: 0, light: 1,
     x: lerp(grip.x, to.x, smooth(0, 1, u)), y: lerp(grip.y, to.y, u * u) - 130 * Math.sin(Math.PI * u), rot: -TAU * (1 - u) ** 2,
     motion: { t: clock, breath: s.calm ? 0 : Math.sin(clock * 2.4), strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 },
   };

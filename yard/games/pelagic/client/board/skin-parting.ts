@@ -18,7 +18,7 @@ import { armRoot } from "./works.ts";
 
 const N = 46;
 /** How thick it is on her and where it stays. */
-const THICK = 1.25;
+const THICK = 1.12;
 
 /** The end it came off by. */
 function cut(g: G, act: Act, pts: readonly Pt[]): void {
@@ -29,7 +29,7 @@ function cut(g: G, act: Act, pts: readonly Pt[]): void {
   for (const [k, c] of [[1.28, outline[act]], [1, hers.pale], [0.45, hers.ring]] as const) {
     g.fillStyle = c;
     g.beginPath();
-    g.ellipse(0, 0, 7 * k, 14.5 * k, 0, 0, TAU);
+    g.ellipse(0, 0, 6.2 * k, 13 * k, 0, 0, TAU);
     g.fill();
   }
   g.restore();

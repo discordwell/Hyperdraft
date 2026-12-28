@@ -32,7 +32,7 @@ import { armRoot, isHeld, newWorks, stepWorks, stings, works } from "./works.ts"
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import type { Parting } from "./parting.ts";
-import { REACHES, costsArm, gripOn, paceOf } from "./parting.ts";
+import { REACHES, WHISK as FREED, costsArm, gripOn, paceOf } from "./parting.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, holdsPiece, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
@@ -2603,7 +2603,7 @@ export class Scene {
   private gives(a: Actor, secs: number): void {
     const M = this.actor(FIG.hero), k = this.calm ? 1 : paceOf(secs);
     if (M === undefined) return;
-    const p: Parting = { at: this.clock, k, torn: null, whisk: ![...this.actors.values()].some((q) => q.side === "hers" && q.art === "whisk" && !q.gone) };
+    const p: Parting = { at: this.clock, k, torn: null, whisk: ![...this.actors.values()].some((q) => q.side === "hers" && q.art === FREED && !q.gone) };
     this.boss.parting = p;
     // The arm that goes out is the one she will be without: she is drawn without it from here on.
     this.after(this.calm ? 0 : REACHES.from * k, () => {

@@ -22,7 +22,7 @@ import type { Beaten, Solid } from "./board/left.ts";
 import { lainIn, lying, takes } from "./board/left.ts";
 import type { Measure, Pt } from "./board/measure.ts";
 import { clamp, lerp } from "./board/measure.ts";
-import { RIDER, costsArm, gripOn, ridesOn } from "./board/parting.ts";
+import { RIDER, WHISK, costsArm, gripOn, ridesOn } from "./board/parting.ts";
 import type { Moving } from "./board/scene.ts";
 import { LATE, follow } from "./board/scene.ts";
 import { eyeAt, sizeOf } from "./board/size.ts";
@@ -177,7 +177,7 @@ export function Stilled(props: StilledProps) {
         ...(calm ? [] : (had?.kin ?? []).flatMap((f) => away(f, t / pace, u.W) ?? [])),
         { id: FIG.hero, art: cost ? LATE : "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up), given: calm ? 0 : (was?.motion.given ?? 0) * (1 - clamp((t / pace - 0.8 * BACK) / (0.4 * BACK))) } },
         ...(lain === null ? [] : [{ ...lain.figure, light: lain.figure.light * (1 - SHADE.by * (calm ? 1 : clamp(t / pace / SHADE.secs))) }]),
-        ...(rider ? [{ id: "freed", art: "whisk", ...ridesOn({ x: her.x, y: her.y, h: size.h }), h: RIDER, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 2.4), strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 } }] : []),
+        ...(rider ? [{ id: "freed", art: WHISK, ...ridesOn({ x: her.x, y: her.y, h: size.h }), h: RIDER, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 2.4), strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 } }] : []),
         ...(calm ? [] : (had?.held ?? []).flatMap((f) => away(f, t / pace, 0) ?? [])),
       ], p.u);
       // Her plate goes with her.
