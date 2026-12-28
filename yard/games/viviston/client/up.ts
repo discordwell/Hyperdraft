@@ -23,4 +23,4 @@ export function inHands(obs: Observation, won: boolean, keeps: readonly (string 
   return all.map((n) => kept.get(n) ?? (room-- > 0 ? (left.shift() ?? null) : null));
 }
 /** The same as the comic writes it down: the id of each part, "" for none. */
-export const armsOf = (obs: Observation, keeps: readonly string[] | null = null): readonly string[] => inHands(obs, true, keeps).map((p) => p?.card.id ?? "");
+export const armsOf = (obs: Observation, /** What was in them as the fight ended: without those that were there for that fight only, and one that was out of it has nothing. */ keeps: readonly string[] | null = null): readonly string[] => inHands(obs, true, keeps === null ? null : obs.arms.map((_, i) => keeps[i] ?? null)).map((p) => p?.card.id ?? "");
