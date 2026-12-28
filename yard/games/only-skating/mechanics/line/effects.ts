@@ -1415,7 +1415,7 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
   const most = t.parts.timesMost + t.parts.timesRide * ridesOf(s);
   const over = holds(es, "training_wheels") ? timesOf(timesParts(t, bar, spins, spotPays(s, "spin"), more)) - most : 0;
-  return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;
+  return over > 0 ? [...more, { what: "most", n: most, ...ofPart("training_wheels", -over) }] : more;
 }
 
 /** Spends `n` Grip, and each one spent is heard; `now`, in the middle of her turn, where what it draws comes at once. */
