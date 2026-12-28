@@ -561,7 +561,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       text: inner.ownOp!.text,
     },
-    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : inner.counter!(es, s, name, ctx)),
+    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : name === ("mightAtThree" satisfies CountOf) ? eased(es, () => inner.counter!(es, s, name, ctx)) : inner.counter!(es, s, name, ctx)),
     offersRelic: (_game, run, relic) => {
       const { emptiedBy = [] } = wears.asks[relic] ?? {};
       const { left } = carried(run.mech?.[MOULT] ?? null);
@@ -593,7 +593,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/gain back half the Shell you shed, \d+ at least/, "gain 0 Shell") : said;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
-      return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;
+      const health = face !== null && slipsOut(fight, face) ? shoeHealth(fight) : 0;
+      return `${words}${health > 0 ? ` Costs ${health} health.` : ""}${face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? " Costs a limb." : ""}`;
     },
     face: (run, card, face, uid) => {
       const as = inner.face?.(run, card, face, uid) ?? face;
