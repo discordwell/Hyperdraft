@@ -101,6 +101,8 @@ const mostHeld = (c: HeldCard, h: Held): boolean => putsNow(h.kinds[0]!)(c) || (
 /** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
 const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && isPlainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
+/** What the one hit that somebody takes for her is of all they hit her for in a turn. */
+const TOWED_TAKES = 0.6;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
@@ -621,6 +623,20 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     // Two cards behind the first in a landing, each lifted by about five.
     worth: (w) => w.landings * 10 * w.times * w.foe,
     reads: ["line"],
+  },
+  magazine_shin_guards: {
+    says: () => "Block you lose is added to the line.",
+    did: plus,
+    // About a card's Block on every other turn, multiplied as she lands.
+    worth: (w) => w.turns * 3 * w.times * w.foe,
+    reads: ["block"],
+  },
+  tow_rope: {
+    says: () => "The last foe you felled takes the next hit for you.",
+    did: (n) => `takes ${n}`,
+    // Of those who fall in a fight, two do so with somebody left to hit her.
+    worth: (w) => 2 * TOWED_TAKES * w.hits,
+    reads: ["closing-in"],
   },
   hand_me_downs: {
     says: () => "When you land, the symbols in your hand count too.",

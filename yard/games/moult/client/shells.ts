@@ -5,6 +5,7 @@
 import type { Game, GameState, Observation, Profile } from "../../../packages/core/src/index.ts";
 import { dealNamed, dealsOf, gameForRun } from "../../../packages/core/src/index.ts";
 import type { Deal, DealTable } from "../../../packages/shell/src/engine.ts";
+import type { ShellState } from "../../../packages/shell/src/game.ts";
 import { namespaceOf, storageKey } from "../../../packages/shell/src/game.ts";
 import type { KeyValueStore } from "../../../packages/shell/src/session/save.ts";
 import { readReached, readStood } from "../../../packages/shell/src/wiki/reached.ts";
@@ -71,3 +72,5 @@ export const shells: DealTable<Shape> = {
 export const gameIn = (run: Observation["run"]): Game => gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name });
 /** The shell a run is in, or null for her own. */
 export const shellOf = (run: Observation["run"] | undefined): Deal | null => dealNamed(game, run?.tuning?.name);
+/** And the one a run that waits on the title is in. */
+export const shellWaiting = (save: ShellState["save"]): Deal | null => (save.kind !== "ok" || save.won === true || save.lost === true ? null : dealNamed(game, save.variant ?? undefined));

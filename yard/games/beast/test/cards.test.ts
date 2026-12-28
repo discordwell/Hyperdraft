@@ -67,7 +67,7 @@ function gives(f: FoeFight, on: number, give = 0): Gives | null {
   return { marked: is.marks !== was.marks, Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, used: is.used - was.used, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };
 }
 
-const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+) cards?/, chills: /Give (?:a thing|a loose thing|every loose thing|all loose things) (\d+) Chills?/ } as const;
+const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+)(?: cards?|, keep)/, chills: /Give (?:a thing|a loose thing|every loose thing|loose things) (\d+) Chills?/ } as const;
 /** What the words say it gives of one thing, all their sentences together. Null where they say none, or leave it to what it finds. */
 function said(text: string, what: keyof typeof GAIN): number | null {
   let sum: number | null = null;
@@ -81,7 +81,7 @@ function said(text: string, what: keyof typeof GAIN): number | null {
     const both = /\((\d+) and (\d+) now\)/.exec(s), now = both?.[what === "bars" ? 2 : 1] ?? /\((\d+) now\)/.exec(s)?.[1];
     // With no number now, a count found nothing: the floor before it is all the card gives. One with no floor leaves it to what it finds, and one by each thing's own Fright to the thing.
     if (now === undefined && (/its Fright/.test(s) || (/for (each|every)/.test(s) && !/plus|, \+/.test(s)))) return null;
-    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/keep one for next turn/.test(s) ? 1 : 0);
+    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/keep (?:one|1) for next turn/.test(s) ? 1 : 0);
   }
   return sum;
 }
