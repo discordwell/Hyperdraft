@@ -1370,7 +1370,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
           )}
         </ActionButton>
       </Peekable>
-      <PriceOrBuy price={props.price} stock={stock} claims={costs} says={{ title: f.said.title, line: props.line }} buys={up ? props.k : null} />
+      <PriceOrBuy price={props.price} stock={stock} claims={costs} says={phone && stock === "short" ? { title: f.said.title, line: props.line } : null} buys={up ? props.k : null} />
     </span>
   );
 }
@@ -1389,18 +1389,20 @@ export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "va
  * A ware's price under it, on its tag: the gold glyph and the price. A ware the gold does not reach says so by its face,
  * dimmed and no control, and its tooltip; its price reads as any other's. A ware bought keeps its price's room, so nothing
  * in her row moves (B5.13). Regression (ADDENDUM-15 item 1): a price out of reach stood in the removal's dark rose at
- * three quarters, 1.2 to 1 on the page. As asked (2026-12-23), it answers the pointer with what the ware takes (`says`).
+ * three quarters, 1.2 to 1 on the page. As asked (2026-12-23), it answers the pointer with what the ware takes (`says`), or, under a card on
+ * a desk, the card does that stands large as the pointer comes to its tag; a finger's press on the tag of a ware in reach takes the ware up.
+ * Regressions (players, 2026-12-28): the tag's words lay over the large card and said what stood under it; by finger they said "Buy it for 90
+ * gold.", and nothing there bought it.
  */
-export function WarePrice(props: PriceTagProps & { readonly says: TipWords }) {
-  return <PriceTag {...props} tip={useTip(props.says, { focusable: false })} />;
-}
+export const WarePrice = ({ says, ...tag }: PriceTagProps & { readonly says: TipWords | null }) => (says === null ? <PriceTag {...tag} /> : <TellingPrice {...tag} says={says} />);
+const TellingPrice = ({ says, ...tag }: PriceTagProps & { readonly says: TipWords }) => <PriceTag {...tag} tip={useTip(says, { focusable: false })} />;
 
 /**
  * A ware's price where it hangs, and once the ware is taken up the button that buys it, in the tag's place. As asked,
  * 2026-12-24: "one press on the goods shows the thing large with its price and a button that says what it does ("BUY 90"); only
  * that button ... pays". `buys`: its action, while it is up.
  */
-export function PriceOrBuy(props: PriceTagProps & { readonly says: TipWords; readonly buys: ActionKey | null }) {
+export function PriceOrBuy(props: PriceTagProps & { readonly says: TipWords | null; readonly buys: ActionKey | null }) {
   const { buys, ...tag } = props, phone = useForm() === "phone";
   return (
     <span style={{ position: "relative", display: "inline-flex", justifyContent: "center" }}>
@@ -1421,7 +1423,7 @@ const THING_LIT: CSSProperties = { filter: "drop-shadow(0 0 3px var(--game-lit))
 type PriceTagProps = { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> };
 
 /** The tag itself, for a ware it stands on, whose own words the pointer gets there (the crusher's). */
-export function PriceTag(props: PriceTagProps & { readonly tip?: ReturnType<typeof useTip> }) {
+export function PriceTag(props: PriceTagProps & { readonly tip?: ReturnType<typeof useTip> | undefined }) {
   return (
     <span {...props.tip} className="display" data-price-tag="" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />

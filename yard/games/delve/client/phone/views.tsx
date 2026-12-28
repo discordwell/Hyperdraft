@@ -578,7 +578,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
         )}
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} buys={props.up ? props.k : null} />
+        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={stock === "short" ? { title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") } : null} buys={props.up ? props.k : null} />
       </span>
     </>
   );
