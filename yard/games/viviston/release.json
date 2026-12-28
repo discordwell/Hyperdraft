@@ -1,14 +1,14 @@
 {
- "commit": "d3c22d876d3f319975f44dac0d32085354a97479",
+ "commit": "eb097506757664c0227c51eac685adc86f03e0ea",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T10:02:31Z",
+ "moved": "2026-12-28T11:14:23Z",
  "news": {
-  "said": "When you win, as many lamps burn over Viviston as you held, and a ship you can't reach yet says so.",
-  "at": "2026-12-28T10:02:31Z"
+  "said": "A run you keep now shows every stop, every fight and every turn, even if the game was updated while you were playing it.",
+  "at": "2026-12-28T11:14:23Z"
  }
 }
