@@ -97,10 +97,9 @@ export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ rea
     const at = (x: number, y: number) => ({ x, y, dx: x - own.left, dy: y - own.top });
     const ys = [0.5, 0.35, 0.65, 0.2, 0.8].map((f) => r.top + r.height * f), middle = r.left + r.width / 2;
     const first = (ok: (x: number, y: number) => boolean) => {
-      for (const y of ys) {
-        if (ok(middle, y)) return at(middle, y);
-        for (let x = r.left + 3; x < r.right - 2; x += 4) if (ok(x, y)) return at(x, y);
-      }
+      // Its middle at any height before its edge at one: beside its edge a browser gives a finger's tap to what lies next to it.
+      for (const y of ys) if (ok(middle, y)) return at(middle, y);
+      for (const y of ys) for (let x = r.left + 3; x < r.right - 2; x += 4) if (ok(x, y)) return at(x, y);
       return null;
     };
     const beside = (x: number, y: number) => {
@@ -221,6 +220,8 @@ async function until(page: Page, ok: () => Promise<boolean>, ms: number): Promis
 
 /** Whether a tap acts on it, where it says so itself (ui/Tip.tsx). */
 const ACTS = "data-tip-acts";
+/** The press itself, in the words a first tap opened (ui/Tip.tsx `goes`): on a phone's map those may lie all over their stop, and a finger goes on there. */
+const GOES = "[data-tip-goes]";
 
 /** How long a card has lain where it is before a finger comes down on it, ms, and the longest that is waited for. */
 const LAIN = { ms: 300, most: 3000 } as const;
@@ -269,7 +270,7 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
     await tap(by.finger, p);
     if (reads) {
       if (!(await until(page, async () => (await control.getAttribute(ACTS)) !== "false", ACT_MS))) throw new Error(`${what} ${s} was tapped and still says that a tap does nothing`);
-      const again = await seenPoint(page, s, nth);
+      const again = (await seenPoint(page, s, nth)) ?? (await seenPoint(page, GOES));
       if (again === null) throw new Error(`${what} ${s} was tapped, and what that opened lies all over it: no second tap can come to it`);
       await tap(by.finger, again);
     }
