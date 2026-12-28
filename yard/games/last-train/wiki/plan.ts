@@ -17,7 +17,7 @@ import { ROAD_ACT, stopNow } from "../mechanics/road/stops.ts";
 import { relicRules } from "../mechanics/train/bolted.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { offersSaid, ridersSaid, unknownsSaid, wreckSaid } from "./road.ts";
+import { OWN, offersSaid, ridersSaid, unknownsSaid, wreckSaid } from "./road.ts";
 import { runParts } from "./parts.ts";
 
 const t = trainTuning(game);
@@ -100,7 +100,7 @@ export const own: OwnPlan = {
     shop: { gives: ["Buys one card from you a visit, at half its price, but none you started with."] },
     pickup: {
       instead: true,
-      gives: ["Two riders, and you stop for one of them. She brings one more carriage and her help, for the rest of the run.", "The one you leave stands at the act's next Pick-up.", `With ${numberWord(t.cap)} carriages you get ${t.pickUpAtCap} ${money} in place of the carriage.`],
+      gives: [OWN ? "Two riders, and you stop for one of them. She brings one more carriage, with a rule of its own for the card on it." : "Two riders, and you stop for one of them. She brings one more carriage and her help, for the rest of the run.", "The one you leave stands at the act's next Pick-up.", OWN ? `With ${numberWord(t.cap)} carriages hers takes the place of a plain one, and you get ${t.pickUpAtCap} ${money}.` : `With ${numberWord(t.cap)} carriages you get ${t.pickUpAtCap} ${money} in place of the carriage.`],
       hidden: [{ title: "Who the riders are", lines: ridersSaid() }],
     },
     find: { instead: true, gives: wreckSaid(), offers: [{ how: "choose", draws }] },

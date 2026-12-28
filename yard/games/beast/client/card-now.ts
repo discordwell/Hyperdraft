@@ -45,8 +45,15 @@ export const madeHere = (o: Pick<Observation, "run"> | null, uid: number | undef
 
 export const heldBy = (o: Pick<Observation, "run">): readonly string[] => o.run.relics.map((r) => r.relic as string);
 
+/**
+ * A card's words, about the thing he points at where its number is that one's (`BeastObs.onThis`). Regression (two players, 2026-12-28): "Frighten a
+ * thing 26" was the goat's alone, on which the pointer lay, and the corgi got 23.
+ */
+export const aboutThis = (o: object, uid: number | undefined, text: string): string => ((o as Partial<BeastObs>).onThis?.includes(String(uid)) === true ? text.replace(/\ba thing\b/, "this thing") : text);
+
 /** A card's words with these numbers in them (mechanics/cage/words.ts `cardWith`); null for one the cage does not word. */
 export function wordsNow(o: Pick<Observation, "run">, c: OfCard, numbers: readonly AmountNow[]): string | null {
   const def = defOf(o, c.card as string);
-  return def === null ? null : cardWith(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, heldBy(o), numbers);
+  const text = def === null ? null : cardWith(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, heldBy(o), numbers);
+  return text === null ? null : aboutThis(o, c.uid, text);
 }

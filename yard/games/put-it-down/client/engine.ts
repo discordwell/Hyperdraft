@@ -10,7 +10,7 @@ import type { Mine } from "../content/index.ts";
 import { MEETS, TURN_MINUTES, book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { BOOK } from "../content/house.ts";
-import { KEYS, RESTS, floorOf } from "../content/says.ts";
+import { KEYS, RESTS, floorOf, minutes } from "../content/says.ts";
 import { GROUP_NAMES, rungs, stopIn, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { arrives } from "../fight/beam.ts";
@@ -219,7 +219,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
 function told(e: PageEvent): string | null {
   switch (e.e) {
     case "gold":
-      return e.n < 0 ? `It takes ${-e.n} minutes.` : `You save ${e.n} minutes.`;
+      return e.n < 0 ? `It takes ${minutes(-e.n)}.` : `You save ${minutes(e.n)}.`;
     case "health":
       return e.n < 0 ? `You lose ${rungs(-e.n)}.` : `You get ${rungs(e.n)} back.`;
     case "card":

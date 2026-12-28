@@ -53,7 +53,7 @@ import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { asWho } from "./who.ts";
 import type { OfCard } from "./card-now.ts";
-import { cageOf, defOf, encounterOf, heldBy, madeHere, wordsNow } from "./card-now.ts";
+import { aboutThis, cageOf, defOf, encounterOf, heldBy, madeHere, wordsNow } from "./card-now.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
@@ -1732,7 +1732,7 @@ export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: 
 function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {
   const all = o === null ? undefined : (o as Partial<BeastObs>).numbers, def = defOf(o, c.card as string);
   if (o === null || all === undefined || def === null || c.uid === undefined || encounterOf(o as BeastObs)?.hand.every((h) => h.uid !== c.uid) !== false) return {};
-  const numbers = all[String(c.uid)] ?? [], text = cardPrinted(gameAt(o), def, c.tier, heldBy(o), numbers);
+  const numbers = all[String(c.uid)] ?? [], prints = cardPrinted(gameAt(o), def, c.tier, heldBy(o), numbers), text = prints === null ? null : aboutThis(o, c.uid, prints);
   // The deck's page says the same card's rule, not what it gives now.
   if (text === null || text === c.text || wordsNow(o, c, numbers) !== c.text) return {};
   const printed = loudSaid(gameAt(o), def, c.tier);
