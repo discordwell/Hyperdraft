@@ -114,7 +114,9 @@ export const facts: FactsTable<Shape> = {
     // The multiplier raises the tricks' points; the plain cards' are written after it, on their own.
     if (showsTricks(sumOf(l))) t[VALUE.line] = l.points.tricks;
     if (l.points.plain > 0) t[VALUE.linePlain] = l.points.plain;
-    for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
+    // As the multiplier counts them: with the Halo's, and those in her hand under Hand-Me-Downs.
+    const counted = l.times.parts.find((p) => p.what === "tricks")?.of ?? l.bar;
+    for (const k of KINDS) t[VALUE.bar(k)] = counted[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
     if (l.thing !== null) t[VALUE.landsThing] = l.thing.each;
     return t;

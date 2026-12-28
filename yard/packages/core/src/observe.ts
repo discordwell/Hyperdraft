@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AnswerDoes, AugiePose, CardType, Difficulty, EnemySlot, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
+import type { ActNo, AnswerDoes, AugiePose, CardType, Difficulty, EnemySlot, Facing, Line, Mark, PassPay, Place, Rarity, RelicDef, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
@@ -1005,8 +1005,8 @@ export type RunView = {
   readonly hp: number;
   readonly maxHp: number;
   readonly gold: number;
-  /** `off`: somebody has tagged it, and it does nothing in this fight. */
-  readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly off?: true }[];
+  /** `off`: somebody has tagged it, and it does nothing in this fight. `waits`: so many symbols lie with it that fitted nothing, until another does (`misfitsMatch`). */
+  readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly off?: true; readonly waits?: number }[];
   readonly deck: readonly CardView[];
   readonly flags: readonly FlagId[];
   /** How many ordinary cases the run has closed with its fists (RunState `byFists`); absent for none. */
@@ -1999,6 +1999,12 @@ export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: 
   return { relic, name: def.name, text: relicText({ game, combat: null }, def, (run?.relics.includes(relic) === true ? fightsLeft(game, run, relic) : null) ?? undefined, run) };
 }
 
+/** What this fight has made of one of your things: it is off, or symbols lie with it. */
+function ofFight(enc: EncounterState, def: RelicDef): { readonly off?: true; readonly waits?: number } {
+  if (enc.tagged?.includes(def.id) === true) return { off: true };
+  return enc.misfits !== undefined && def.passives.statics.some((s) => s.mod === "misfitsMatch") ? { waits: enc.misfits } : {};
+}
+
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
 /**
  * An elite's take named by its case (teeth, gameplay-client-asks.md): the last one it asks to be beaten ("Big Sal's
@@ -2192,7 +2198,7 @@ export function observe(game: Game, state: GameState): Observation {
       hp: run.hp,
       maxHp: run.maxHp,
       gold: run.gold,
-      relics: run.relics.map((r) => ({ ...relicView(game, r, run), ...(state.screen.screen === "encounter" && state.screen.enc.tagged?.includes(r) === true ? { off: true as const } : {}) })),
+      relics: run.relics.map((r) => ({ ...relicView(game, r, run), ...(state.screen.screen === "encounter" ? ofFight(state.screen.enc, relicDef(game.content, r)) : {}) })),
       deck: deckOnScreen(state).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       ...(run.byFists === undefined ? {} : { byFists: run.byFists }),

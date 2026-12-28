@@ -7,7 +7,7 @@ import type { CardUid } from "../ids.ts";
 import type { Effect, PlaysYoursOp } from "../ops.ts";
 import type { EncSim, OpModule } from "../rules.ts";
 import type { EffectCtx } from "../state.ts";
-import { addBlock, computeHit, dealHit, hitFactors } from "../engine/damage.ts";
+import { addBlock, computeHit, dealHit, factorsOf } from "../engine/damage.ts";
 import { evalAmount, evalCondition } from "../engine/interpreter.ts";
 import { cardSaid } from "../engine/label.ts";
 import { enemyByUid, defOf, faceOf } from "../engine/lookup.ts";
@@ -54,7 +54,7 @@ export const playsYours: OpModule<"playsYours"> = {
   execute(op, ctx, es) {
     if (ctx.source.src !== "enemy") return;
     const him = { unit: "enemy", uid: ctx.source.enemy } as const;
-    const lands = (n: number): number => computeHit(n, enemyByUid(es, him.uid)?.statuses ?? null, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+    const lands = (n: number): number => computeHit(n, enemyByUid(es, him.uid)?.statuses ?? null, es.enc.player.statuses, true, factorsOf(es, him), statusTableOf(es.game));
     // All of them are read before the first is played, as his intent shows them: some count the cards that lie about.
     for (const { card, does } of hisCards(es, op.n).map((uid) => ({ card: uid, does: turned(es, uid, op.throws, lands) }))) {
       toDiscard(es, card);
