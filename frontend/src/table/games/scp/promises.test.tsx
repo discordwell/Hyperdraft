@@ -23,10 +23,11 @@ import { Story } from './Story';
 import { Suspects, Taken } from './Suspects';
 import { Torn } from './Torn';
 import type { Card, Scp } from './types';
+import { useCarry } from './useCarry';
 import { useLeaving } from './useLeaving';
 import { usesOf } from './Uses';
 import uses from './uses.json';
-import { SAYS, aboutCard, beat, cameBack, sayWay, span, spanOf, type Shown } from './words';
+import { SAYS, aboutCard, beat, cameBack, sayWay, span, spanOf, stakeOf, type Shown } from './words';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -151,6 +152,16 @@ it('a number is said with what it rests on', () => {
   expect(SAYS.closed('Chief Sato', 5, 2)).toMatch(/for 5 money, and they have 2/);
 });
 
+// 27: The Broken Curfew was held over a cell, and the stake counted it among the five cards that could burn. The Counterfeit Oracle is told by its own break-in.
+it('the stake of a break-in with a card is what that break-in would take, from the cards that are left then', () => {
+  const lie = (most: number) => ({ takes: { burns: [0, most], money: [0, 0] } }), before = board(['a', 'b', 'c', 'd', 'x']), there = { ...before.cells[0], ...lie(4) } as Scp['cells'][0];
+  const then = (place: string, most: number) => board(['a', 'b', 'c', 'd'], { run: { place, door: null, ...lie(most) } });
+  expect(stakeOf(there, before, false)).toMatchObject({ burns: [0, 4], hand: 5 });
+  expect(stakeOf(there, before, false, then('cell/1', 4))).toMatchObject({ burns: [0, 4], hand: 4 });
+  expect(stakeOf(there, before, false, then('cell/1', 2))).toMatchObject({ burns: [0, 2], hand: 4 });
+  expect(stakeOf(there, before, false, then('cell/2', 2))).toMatchObject({ burns: [0, 4], hand: 5 });
+});
+
 // 23: "If it is a lie: 1" stood over a curtain that could take all four cards. 24: "0" stood there, and their last card burned. What opening it can take is a
 // range, with a skull where it may be the end; and a monster that lies there twice is counted twice.
 it('at a curtain stand the least and the most it can take, and whether it may be the end', () => {
@@ -207,6 +218,25 @@ it('a press on a cell and a card let go do what stands ready there', () => {
   const sales = (why_not: string | null) => ['mon', 'lie'].map((card) => move(card, 'use', { source: 'auction', targets: [card], why_not }));
   expect(moves(sales(null), thieves).slice(2).map((m) => [m.source, m.targets])).toEqual([['mon', ['auction']], ['lie', ['auction']]]);
   expect(moves(sales('Once a turn'), thieves)).toHaveLength(2);
+});
+
+// 27, a phone: whoever let the finger rest on the lamp was told what it is, and from then on it stayed where it was however far the finger went.
+it('a lamp comes along when the finger that has rested on it pulls', () => {
+  const heat = { id: 'heat' } as Move, make = vi.fn(), none = () => undefined;
+  const Lamp = () => {
+    const { at, take } = useCarry(() => heat);
+    return <i data-testid="lamp" data-at={at ? '' : undefined} onPointerDown={take} />;
+  };
+  const { getByTestId } = render(<Here.Provider value={{ table: { yours: true }, sent: false, rest: none, look: none, drop: none, make } as unknown as Play}><Lamp /></Here.Provider>);
+  const lamp = getByTestId('lamp'), finger = (type: string, x: number, on: Element | Window = window) => act(() => void on.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 300 }), { pointerId: 1, pointerType: 'touch' })));
+  lamp.hasPointerCapture = () => false;
+  document.elementFromPoint = () => lamp;
+  finger('pointerdown', 40, lamp);
+  finger('pointercancel', 40, lamp); // told what it is: `reading.ts`
+  finger('pointermove', 90);
+  expect(lamp.dataset.at).toBe('');
+  finger('pointerup', 90);
+  expect(make).toHaveBeenCalledWith(heat);
 });
 
 // 24: The Archive Sprint said "Choose one", twice. Six of the seventeen cards of The Last Shepherd were doubles, and after the first the others slid along

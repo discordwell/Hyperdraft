@@ -17,7 +17,7 @@ from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action
 from src.table import patience
 from src.table.game import Setup, table_game
-from src.table.match import UNSURE, Match, agreed
+from src.table.match import MAYBE, UNSURE, Match, agreed
 from src.table.patience import Patience
 from tests.table.matches import GAMES, _Random, begin, enabled, setup, theirs, walk
 
@@ -234,7 +234,7 @@ def test_a_bots_move_that_is_not_on_the_list_is_not_made(monkeypatch):
 # 24: every card of the hand had a question mark on it while an Ability was held that may bring one more.
 def test_only_what_the_deals_disagree_about_is_unsure():
     fewer, more = ({"hand": hand, "life": 20, "words": words, "cards": {"a": {}, "b": {}, "c": {}}} for hand, words in ((["a", "b"], "x"), (["a", "b", "c"], "y")))
-    assert agreed([fewer, more]) == {"hand": ["a", "b", UNSURE], "life": 20, "words": UNSURE, "cards": fewer["cards"]}
+    assert agreed([fewer, more]) == {"hand": ["a", "b", MAYBE], "life": 20, "words": UNSURE, "cards": fewer["cards"]}
 
 
 # 22: the search bots sat at the table for a day without the clock that holds them to a second or three.

@@ -33,7 +33,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
   };
   return (
     <div className="cats-story">
-      <div className="cats-story-rounds" onPointerDown={slides} onPointerMove={slides}>
+      <div className="cats-story-rounds" data-beside=".cats-story" onPointerDown={slides} onPointerMove={slides}>
         {rounds.map((r, i) => (
           <button
             key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-did={r.swing ? undefined : deedOf(r)?.who} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}

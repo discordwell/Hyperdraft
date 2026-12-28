@@ -6,7 +6,7 @@ import { Face } from './Face';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, unit, type Rect, type Row, type Site } from './plan';
-import { SAYS } from './words';
+import { SAYS, span } from './words';
 import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
 
@@ -46,7 +46,7 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
   return (
     <>
       <div
-        ref={play.bind('zone:tokens')} className="scp-tokens" data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
+        ref={play.bind('zone:tokens')} className="scp-tokens" data-asks="" /* what is told of the money lay over what it costs */ data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
         style={{ ...box(row.tokens), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={next ? what : `Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
@@ -62,7 +62,7 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
 
 function Purse({ at }: { at: Rect }) {
   const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
-  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money)}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
+  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money, move && Number(/\d+/.exec(move.label)?.[0]))}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
   return (
     <div className="scp-purse" style={box(at)} data-move={move?.id}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}
@@ -94,7 +94,8 @@ function PlayIt({ id }: { id: string }) {
 
 /** On a card of the hand that the move you mean takes out of it: what for. It is sold, burnt or thrown away (2026-12-24: an arrow that says "back" stood on it). */
 function Fated({ id }: { id: string }) {
-  const { preview, board } = usePlay<Scp>(), move = preview?.move;
+  const { preview, board, gathered } = usePlay<Scp>(), move = preview?.move;
+  if (gathered.has(id)) return <span className="scp-fated" data-is="gone"><Sign is="gone" /></span>;
   if (!preview || !move || move.source === id || !preview.fate(id)?.to?.endsWith('.graveyard')) return null;
   const is = move.kind === 'use' ? 'coin' : move.kind === 'drop' ? 'gone' : 'burn', to = preview.change('you.money')?.to;
   return <span className="scp-fated" data-is={is}><Sign is={is} />{is === 'coin' && typeof to === 'number' && `+${to - board.you.money}`}</span>;
@@ -104,6 +105,12 @@ function Fated({ id }: { id: string }) {
 function Late() {
   const { board, table } = usePlay<Scp>(), rounds = board.last_turn - board.turn;
   return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="glass" />{rounds}</span> : null;
+}
+
+/** The guards can burn cards in their own turn too, and more than you hold: said where you end yours (2026-12-27: two of three new players lost by it unwarned). */
+function Night() {
+  const { board, table } = usePlay<Scp>(), { night, you } = board;
+  return table.yours && night && night.burns > you.hand_size ? <span className="scp-night" data-say={SAYS.night(night.burns, night.by, you.hand_size)}><Sign is="burn" />{span([0, night.burns])}<em><Sign is="skull" />?</em></span> : null;
 }
 
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
@@ -121,7 +128,7 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
         {!away && (
           <div className="scp-controls" data-waits={board.run || over ? '' : undefined} style={box(row.controls)}>
             <Controls />
-            <Late />
+            <div className="scp-by-end"><Late /><Night /></div>
           </div>
         )}
       </div>

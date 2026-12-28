@@ -78,7 +78,14 @@ export interface Picked {
 /** What was played last at a game's door. */
 export const lastPicked = (game: string): Picked | undefined => read<Record<string, Picked>>(PICKED, {})[game];
 export const anyPicked = (): boolean => Object.keys(read<Record<string, Picked>>(PICKED, {})).length > 0;
-export const keepPicked = (game: string, picked: Picked): void => write(PICKED, { ...read<Record<string, Picked>>(PICKED, {}), [game]: picked });
+export const keepPicked = (game: string, picked: Picked): void => {
+  choosing.delete(game);
+  write(PICKED, { ...read<Record<string, Picked>>(PICKED, {}), [game]: picked });
+};
+/** What is chosen at a door and not played yet. It outlives a look at the wiki, after which the match began with the decks played last (2026-12-27). */
+const choosing = new Map<string, Pick<Picked, 'you' | 'foe'>>();
+export const chosenAt = (game: string): Pick<Picked, 'you' | 'foe'> | undefined => choosing.get(game);
+export const keepChosen = (game: string, decks: Pick<Picked, 'you' | 'foe'>): void => void choosing.set(game, decks);
 
 export const readPace = (): Pace => {
   const kept = read<string>(PACE, 'normal');

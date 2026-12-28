@@ -73,6 +73,8 @@ export interface Card {
 
 export interface Robot extends Card {
   called: string;
+  /** While the move is still told in which it climbed out of that wreck: it stands where that one stood. */
+  out_of?: string;
   side: Who;
   power: number;
   body: number;
