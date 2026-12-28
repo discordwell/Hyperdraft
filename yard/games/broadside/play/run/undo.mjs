@@ -21,6 +21,7 @@ export const undoNames = (R, words, bays = []) => (s, key) => {
   if (s.place === 'fight') { if (what === 'his') return HIS; if (what === 'end') return 'the turn'; const all = R.legal(s), k = all.find((q) => q.key === key) ?? all.find((q) => q.ship && q.ship === id) /* the page makes the key of a ship that is sent */; return k?.undo ?? k?.text ?? 'the last order' }
   const { here: h, want: w } = s, stop = (at) => { const q = s.chart.rows[at]?.[id]; return q ? (q.kind === 'captain' && R.lineup(q.id)?.name) || STOPS[q.kind] : 'the stop' }, does = (d) => { const [on, q] = d.split(':'); return { mend: 'Mend', clear: 'Clear a Jammed card', refit: `${card(q)}, refitted`, strip: `${card(q)}, broken up` }[on] }
   switch (what) {
+    case 'ship': return words.ships?.[id]?.name ?? 'The ship'
     case 'card': return id === 'none' ? 'No card' : card(h.offer[id])
     case 'part': return part(h.one.parts[id])
     case 'crew': return 'His crew'

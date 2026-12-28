@@ -23,7 +23,7 @@ import client from "../index.tsx";
 import { heldPlaces } from "../held-places.tsx";
 import type { CourseTurn, DelveState, Model } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
-import { cellAt, courseOf, layoutOfModel, letGo } from "../table.tsx";
+import { cellAt, courseOf, layoutOfModel, letGo, sentOff } from "../table.tsx";
 import type { Form } from "./drawn.tsx";
 import { boxOf, frame, frames, storeAt } from "./drawn.tsx";
 
@@ -343,6 +343,14 @@ describe("where a card lies as it is let go", () => {
     const some = turnOf(1, [spot(7, 0), spot(7, 1), no("Block 3 is frozen."), no("Block 4 is frozen."), no("Block 5 is frozen.")]), none = turnOf(1, [no("Block 1 is frozen."), no("Block 2 is frozen.")]);
     for (const over of [DROP.block(4), DROP.near(4), DROP.block(2), DROP.block(1)]) expect(letGo(some, held(over)), over).toEqual(spot(7, 1));
     expect([letGo(none, held(DROP.block(1))), letGo(none, held(DROP.near(0)))]).toEqual([{ why: "Block 2 is frozen.", at: 1 }, { why: "Block 1 is frozen.", at: 0 }]);
+  });
+
+  // Regression (a player, 2026-12-28): let go over a Cairn on block 1 a wall went to block 5, and nothing said why.
+  it("says what kept it from the block it was let go on, where it goes further off than beside that", () => {
+    const f = foeFight([{ key: "wolf" }], [{ stands: "digin" }, { stands: "wall" }, { stands: "wall" }, null, null, "wall"], { len: 6, meadow: true }), { spots, moves, widths, onThing } = engine.observe({ inner: f.s, row: [] }).turn!, uid = Number(f.uids[5]);
+    const over = (at: number) => sentOff({ spots, moves, widths, onThing }, { uid, over: DROP.block(at), on: { x: 500, w: 100 }, x: 550 });
+    expect([over(0), over(1)]).toEqual([{ why: "Hunker Down is on block 1", at: 0 }, { why: "Drystone Wall is on block 2", at: 1 }]);
+    expect([over(2), over(3)]).toEqual([null, null]);
   });
 });
 

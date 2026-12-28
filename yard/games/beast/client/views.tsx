@@ -1270,10 +1270,13 @@ export function useStudyPlaces(cards: readonly Offered[], o: Observation | null)
   return studyPlaces(first, cards, o);
 }
 
+/** How far over its card's edge the mark begins: its lower side ends over the letters of the name. Regression (a player, 2026-12-28): at -10 it lay on them. */
+export const MADE_TOP = -16;
+
 /** The mark on a card made better on this visit: the torn end of the black strip that lay on it (black-bar.tsx; the coordinator, 2026-12-23). */
 export function MadeMark(props: { readonly h?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: MADE_TOP, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
       <StripEnd h={props.h ?? 24} />
     </span>
   );
@@ -1714,6 +1717,8 @@ function Ending(props: Dressed) {
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
+      {/* Where no stage draws the room he fell in, a lost run's picture is his cell, and no act's name belongs over that. */}
+      {!won && tape === null && <style>{"[data-chapter] { visibility: hidden; }"}</style>}
       {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : belowPicture) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
       {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}

@@ -105,6 +105,18 @@ describe("a card a click of the mouse takes up", () => {
     expect(h.page.styles("data-raised")).toEqual([]);
   });
 
+  // Regression (a new player at a desk, 2026-12-28): the line stood over the card's place in the row, and the card at the mouse hid it.
+  it("has what to do next over it, clear of it wherever the mouse holds it over the row", async () => {
+    const h = await hand("skill"), top = (attr: string) => Number.parseFloat(`${h.page.styles(attr)[0]?.["top"]}`);
+    await h.takes();
+    for (const y of [610, 700, 780]) {
+      await h.moves({ x: 356, y });
+      expect(top("data-where-it-goes") + 24, `the mouse at ${y}`).toBeLessThan(top("data-drag-ghost"));
+    }
+    await h.moves(OPEN);
+    expect(h.page.styles("data-where-it-goes")).toEqual([]);
+  });
+
   it("is over a place as a dragged card is, says the same of it there, and a click there plays it", async () => {
     const h = await hand("attack");
     await h.takes();

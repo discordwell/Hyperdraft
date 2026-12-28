@@ -308,9 +308,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-air": {
     beside: true,
-    says: "While both stand, land four tricks, each worth more: nobody else comes.",
+    says: "While both stand, land four tricks in a row, each worth more: nobody comes.",
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
-    more: "In a row, and each has to be worth more points than the one before it. Plain cards between them don't count.",
+    more: "One worth no more points than the last starts the count again. Plain cards between them don't count.",
     name: "Four up",
     thing: "floater",
     sign: (_, at) => figure(`${at === null ? 0 : Math.min(rising(at.s), FLOATER)}/${FLOATER}`, [NOBODY]),
