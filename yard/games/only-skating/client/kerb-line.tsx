@@ -586,9 +586,10 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const loose = looseOn(KINDS.some((x) => bar[x] === UNSURE) ? v.bar : (bar as Bar), cards);
   // A card on its way there has its place at the end, where nothing of it is seen yet.
   const waits = gets !== null && gets.open && !cards.some((c) => c.uid === gets.uid), bare = then === null && v.cards.length === 0;
-  // The cards end before the total and before the sum that stands over it.
+  // The cards end before the total and before the sum that stands over it: on a phone that is on the iron, over them too.
+  // Regression (played by thumb, 2026-12-28): ×13.25 took all the room of a line of six, and what was left of it lay on her Block.
   const comesTo = totalOf(then?.total ?? tally.total, stars, ground, as), had = then === null ? null : hadOf(tally.total, then.total);
-  const sums = Math.max(comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = sums + 12;
+  const totals = comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sums = Math.max(totals, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = (phone ? totals : sums) + 12;
   const hop = onItsHead(props.up ?? null, { x: lies.x + lies.w - sums * k, w: sums * k, foot: lies.y + lies.h });
   const lay = lineLies(loose, cards, long, ground, takes, waits), { pile, rest, n } = lay, piles = pile.length > 0 ? 1 : 0;
   const terms = useTerms(), best = turn?.ends.find((e) => e.longest !== undefined)?.longest, words = lineWords(v, cards, tally, ends.size > 0, phone, best === undefined ? 0 : (handAt(lineTuning(game), best)?.coin ?? 0)), paged = terms?.byId.has(TERM.line) === true;
@@ -736,13 +737,13 @@ const heldLine = (): DragState | null => { const d = drags.get(); return d?.from
 const lineGoesHome = (): DragBack | null => { const b = drags.getBack(); return b?.from === ZONE.line ? b : null; };
 
 /** One card on it, with its words. */
-/** Round one that the card she looks at does something with: the multiplier's gold. */
+/** Round one that the card she looks at does something with: the multiplier's gold. On a phone that alone tells it: raised, one lay over her coin (by thumb, 2026-12-28). */
 const LIT: CSSProperties = { boxShadow: "0 0 0 2px var(--game-spin), 0 0 9px 2px var(--game-spin)" };
 function CardOn(props: { readonly card: LineChip; readonly words: TipWords; readonly phone: boolean; readonly up: boolean; readonly room: number; readonly stays: boolean; readonly style: CSSProperties; readonly drawn: CSSProperties }) {
   const { card: t, up } = props;
   return (
     <Told off={props.phone} words={props.words} attrs={{ role: "img", "aria-label": `${t.name}: ${addsWords(t)}`, "data-stuck": t.uid, ...(t.stale === undefined ? {} : { "data-worn": String(t.stale) }), ...(up ? { "data-same": "" } : {}), ...(t.comes === true ? { "data-comes": "" } : {}), ...(t.lit === true ? { "data-lit": "" } : {}) }} style={props.style}>
-      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || t.lit === true ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} stays={props.stays} /></span>
+      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || (t.lit === true && !props.phone) ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} stays={props.stays} /></span>
     </Told>
   );
 }
