@@ -29,10 +29,11 @@ export interface Places {
   /** Numbers stand no lower than this: under it lie the buttons. */
   floor: number;
   node(who: Who, lane: number): P3;
-  home(who: Who): P3;
+  /** `aside`, here and in `out`: a step farther out, on a wide screen, because something stands on the square behind them. */
+  home(who: Who, aside?: boolean): P3;
   /** Where a player stands who mines a lane, or has struck down it: at its outer edge, beside the ore, so that the mobs have the rest of it; seen from behind,
    * with mobs before them, at the gate, so far below their numbers that a finger takes the one it is meant for. */
-  out(who: Who, lane: number, mobs?: number): P3;
+  out(who: Who, lane: number, mobs?: number, aside?: boolean): P3;
   torch(lane: number): P3;
   /** Where the sun or the moon stands when `station` turns of its half day are gone, and how large it is. */
   sun(station: number): { x: number; y: number; r: number };
@@ -77,7 +78,7 @@ function paintedBox(w: number, h: number, px: number): Box {
 }
 
 /** Board and all: a phone on its side. Numbers are smaller there (minecraft.css, at 500 px of the whole window). */
-const LOW = 460;
+export const LOW = 460;
 /** From the right edge, on a wide screen: the other player's heart, and beside it on the sky what they hold (.mc-foe in minecraft.css, small and lower). */
 const HELD = (w: number, h: number) => 124 + (h <= LOW ? 256 : w <= 1360 || h <= 760 ? 372 : 438);
 /** A window this narrow is seen from behind your own base. */
@@ -123,8 +124,8 @@ export function placesOf(w: number, h: number, px = unit(w, h)): Places {
     foot,
     floor: phone ? h - 192 : h,
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
-    home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
-    out: (who, lane, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, 9), 0.8)),
+    home: (who, aside = false) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, aside ? 7 : 2), 0.8)),
+    out: (who, lane, mobs = 0, aside = false) => (phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, aside ? 14 : 9), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;

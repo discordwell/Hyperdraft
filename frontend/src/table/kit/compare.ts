@@ -18,7 +18,7 @@ export function valueAt(board: Board | null | undefined, path: string): Value {
     here = (here as Record<string, unknown>)[key];
   }
   if (isUnsure(here)) return UNKNOWN;
-  if (Array.isArray(here)) return here.length;
+  if (Array.isArray(here)) return here.some((card) => isUnsure(card) && card.maybe) ? UNKNOWN : here.length; // "7" stood red over a pile that a lie would go to, and told that it was one (2026-12-28, SCP)
   return typeof here === 'object' && here !== null ? undefined : (here as Value);
 }
 
@@ -125,6 +125,9 @@ function holdsUnsure(board: Board, path: string): boolean {
   }
   return isUnsure(here) || (Array.isArray(here) && here.some(isUnsure));
 }
+
+/** It goes back to a hand or a deck, or away altogether: what it is there says nothing of a change to it here. */
+export const goesHome = (fate: Fate | null | undefined): boolean => !!fate && (fate.kind === 'moves' || fate.kind === 'leaves') && !/\.hand$/.test(fate.from ?? '') && (fate.to === null || /\.(hand|deck|library)$/.test(fate.to));
 
 export function fatesOf(before: Board, after: Board, dies: Dies = diesByDefault): Map<string, Fate> {
   const was = zonesOf(before);

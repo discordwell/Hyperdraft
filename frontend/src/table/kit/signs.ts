@@ -166,6 +166,12 @@ export function toldAt(root: Element, x: number, y: number, touch: boolean, isCa
   return sign && { sign: fuller(sign) };
 }
 
+/** What a finger's tap asks for where it does nothing else: the card or the sign right under it. */
+export function tappedAt(root: Element, x: number, y: number, isCard: IsCard): Asked | null {
+  const it = toldAt(root, x, y, true, isCard), box = it && boxOf('sign' in it ? it.sign : it.on);
+  return box && within(box, x, y) ? it : null;
+}
+
 /** The sign on a card that was pointed at, if it says what it means. */
 export function signOn({ at, on }: Card & { on: Element }): Element | null {
   for (let el: Element | null = on; el && el !== at; el = el.parentElement) if (saidOf(el)) return el;

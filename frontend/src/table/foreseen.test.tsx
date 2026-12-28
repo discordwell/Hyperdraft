@@ -1,7 +1,7 @@
 /** What the page foretells is what happens, and nobody sees it go back and forth in between. Every test names what went wrong, and when (December 2026). */
 import { fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { usePlay } from './kit';
+import { Stat, usePlay } from './kit';
 import type { Board, Page } from './types';
 import { beats, board, button, can, cleared, drag, eachPicture, el, END, HIT, laid, later, letGo, looked, made, move, page, place, plays, point, press, pull, server, sit, Small, step, thing, under } from '../test/table';
 
@@ -106,6 +106,20 @@ it('that nobody can know yet reads "?" wherever a board draws it, and the page s
   pull(el('bolt'), el('imp'));
   await waitFor(() => expect([document.querySelector('.mana')!.textContent, document.querySelector<HTMLElement>('.mana')!.title]).toEqual(['?', '?']));
   expect(document.querySelector('.foe-life .t-then')).toHaveTextContent('?');
+});
+
+// 28, SCP: the guards' thrown-away cards read "6 7" before a break-in: so it was a lie that lay there, for only lies go to that pile.
+it('of a pile that may get a card says "?", and of one that surely gets one how many it has then', async () => {
+  const pile = (last: object) => ({ ...board({}, { discard: ['orc', last] }) }) as unknown as Board;
+  plays({ Board: () => <><Small /><b className="pile"><Stat of="foe.discard" /></b></> });
+  server.match = page([step(0, board({}, { discard: ['orc'] }))]);
+  for (const [last, reads] of [[{ unsure: true, maybe: true }, '?'], [{ unsure: true }, '2']] as const) {
+    server.preview = { ok: true, sure: false, board: pile(last) };
+    const { unmount } = await sit();
+    pull(el('bolt'), el('imp'));
+    await waitFor(() => expect(document.querySelector('.pile .t-then')).toHaveTextContent(reads));
+    unmount();
+  }
 });
 
 // 22, Nine Fires: an answer was given with the big button; "End turn" came up under the still pointer, and the board showed the end of the turn: no mana,

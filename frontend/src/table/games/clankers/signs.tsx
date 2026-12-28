@@ -166,6 +166,8 @@ export interface SignProps {
   went?: boolean;
   /** That waits for the next turn, and is none of what the move at hand does: it is grey, as whoever must wait is, and its ring broken. */
   later?: boolean;
+  /** It may still come otherwise: its ring is broken, as that of what is `later`. */
+  maybe?: boolean;
   /** What it is about to be is the most there will be of it. */
   atMost?: boolean;
   off?: boolean;
@@ -187,7 +189,7 @@ export interface SignProps {
 const CHALK = <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />;
 const written = (v: unknown): Number_ => (isUnsure(v) ? '?' : typeof v === 'number' || typeof v === 'string' ? v : '?');
 
-export function Sign({ kind, n, next, gone = false, below, went = false, later = false, atMost = false, off, poor, turns, side = 1, size, className = '', style, label, children }: SignProps) {
+export function Sign({ kind, n, next, gone = false, below, went = false, later = false, maybe = false, atMost = false, off, poor, turns, side = 1, size, className = '', style, label, children }: SignProps) {
   const changes = next !== undefined && (gone || isUnsure(next) || next !== n), most = atMost && !went;
   return (
     <span
@@ -200,7 +202,7 @@ export function Sign({ kind, n, next, gone = false, below, went = false, later =
           <Plain kind={kind} n={most ? `≤${written(next)}` : written(next)} gone={gone} off={later} />
           {gone && below && <svg className="clk-below" viewBox={VIEW}><Digits n={written(next)} high={1.12} ink={CREAM} thick={1.8} edge={{ ink: '#1c1a22', wide: 1.1 }} /></svg>}
           <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
-            {later ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
+            {later || maybe ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
               : CHALK}
           </svg>
         </span>
