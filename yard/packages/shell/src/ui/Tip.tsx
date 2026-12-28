@@ -7,7 +7,8 @@
 // keyword, a count) opens on a tap; one that acts when tapped (a button, a card,
 // a map stop) opens on a 400 ms hold, and its tap acts. The innermost anchor
 // under the finger takes the press, and a finger that moves past a slop holds
-// nothing. What a finger opens is pinned: it can be touched, has a close mark and
+// nothing. A tap on an underlined word of something on offer is the word's
+// (asked.ts). What a finger opens is pinned: it can be touched, has a close mark and
 // the words' way on (`more`), and the next tap anywhere else closes it and
 // presses nothing. A page that changes under a mouse that has not moved opens
 // none. A mouse's press closes what is open and what waits, until the mouse moves
@@ -26,7 +27,8 @@
 
 import type { ContextType, CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PopoutTerms, Words } from "./Words.tsx";
+import { PopoutTerms, Words, termWords } from "./Words.tsx";
+import { offeredAt, wordAsked } from "./asked.ts";
 import { looked, tipLook } from "../app/looks.ts";
 import { isGuarded, pressAtLift, swallowReleaseClick } from "./click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, eventNow, whenHeld } from "./hold.ts";
@@ -37,7 +39,7 @@ import type { CardFace, Namespace, Skin } from "../game.ts";
 import { storageKey } from "../game.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { findTerms } from "../../../wiki/src/registry.ts";
-import { useTerms } from "../wiki/terms.ts";
+import { termPage, useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
@@ -106,6 +108,9 @@ export type Open = { readonly id: number; readonly words: TipWords; readonly el:
 
 /** What opens an explanation held, or one inside a held one: its id, words, anchor and page. */
 export type Held = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly from: HTMLElement; readonly page: string | null };
+
+/** What a word of the page says when it is asked, and its page in the wiki. */
+export type Meaning = { readonly words: TipWords; readonly page: string | null };
 
 /** Where an explanation's own way to the wiki goes (wiki/store.ts hands it in, so this file does not import the panel). */
 type WikiOpener = (page: string) => void;
@@ -255,6 +260,8 @@ export class Tips {
   private wikiOpener: WikiOpener | null = null;
   /** Whether an action, by its key, puts something down in a fight and could be taken back (`setPutsDown`). */
   private putsDown: (key: string) => boolean = () => false;
+  /** What a word of the page means, by its mark on it (`setMeaning`): on a phone's card it may have no handlers of its own. */
+  private meaning: (word: Element) => Meaning | null = () => null;
   /** The finger down now, and the finger whose press opened the explanation open now (its release clicks nothing). */
   private fingerDown: number | null = null;
   /** Since when a finger stands still on a control with no words, and which finger: no anchor claimed its press. */
@@ -289,6 +296,10 @@ export class Tips {
   /** How a slow press learns whether the action under it puts a card down and can be taken back (`TipLayer` hands in the store's own answer). */
   setPutsDown(f: (key: string) => boolean): void {
     this.putsDown = f;
+  }
+  /** How a finger's tap learns what the word under it means (`TipLayer` hands in the game's terms). */
+  setMeaning(f: (word: Element) => Meaning | null): void {
+    this.meaning = f;
   }
   /**
    * Opens the wiki at `page`, where the build holds it or may (wiki/pages.ts `opensPage`); the chain closes as the panel opens. False, and
@@ -501,9 +512,11 @@ export class Tips {
    * - On open ground nothing: it is swallowed, its click too (touch rule 1).
    * - On another anchor that only explains it opens that one's words: reading the statuses of a row is a tap each.
    * - On a button it is the button's, and so is a hold (UNDO's opens its list).
-   * - On a thing that a press takes, buys or enters (`THING`) it opens that one's words, if it has any, and the next one takes
-   *   it: nothing is taken unread. One whose press can be taken back a page marks `data-tip-through` (a card of the hand, which a tap
-   *   only picks up), and it is pressed at once; so is one whose own words these were.
+   * - On a thing that a press takes, buys or enters (`THING`, `offeredAt`) it opens that one's words, and the next one takes it:
+   *   nothing is taken unread. One with no words of its own it leaves alone, and so it does the thing whose word was open: nothing is
+   *   taken by the tap that shuts an explanation (asked.ts). One whose press can be taken back a page marks `data-tip-through` (a
+   *   card of the hand, which a tap only picks up), and it is pressed at once; so is one whose own words these were.
+   * - On an underlined word of something on offer it opens that word's; a second one on the same word ends there.
    *
    * Regression (players of five games by finger, 2026-12-26 to 28): a tap on any control only closed the words, so END TURN, a
    * ware and a stop of the map seemed dead. It was the answer to a popout that let a press through to what lay under it, so
@@ -522,6 +535,10 @@ export class Tips {
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
+    const asked = mouse ? null : (this.asked(e as unknown as PointerAt)?.word ?? null);
+    // Its lift opens what it means (`asksWord`).
+    if (asked !== null && asked !== open?.from) return;
+    if (!mouse && (asked !== null || this.readOn(open, t))) return this.shuts(e);
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     // A finger's second tap on what a tap only explains ends there: it would open the same words anew.
@@ -532,7 +549,7 @@ export class Tips {
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
     // The words of the very control under the finger: it has read what the control does, and presses it.
     if (!mouse && again && actsOf(anchor)) return;
-    const control = mouse || again ? null : (t?.closest(ACTING) ?? null), thing = control !== null && anchor !== null && control.contains(anchor) && isThing(control);
+    const control = mouse || again ? null : (t?.closest(ACTING) ?? null), thing = control !== null && (isThing(control) || offeredAt(control) !== null);
     if (control !== null && !thing && actsOf(control)) return;
     e.preventDefault();
     e.stopPropagation();
@@ -542,10 +559,44 @@ export class Tips {
     const has = (this.on.doc as Partial<Document> | null)?.activeElement as HTMLElement | null | undefined;
     if (has != null && open?.from?.closest?.(ACTING)?.contains(has) === true) has.blur();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
-    if (!mouse && !again) this.onlyReads(thing);
+    if (!mouse && !again) this.onlyReads(thing && anchor !== null && control!.contains(anchor));
     // A finger's second tap on a word whose explanation is open: its page (rule 4 by finger), where it stands in nothing
     // that acts and the build holds one.
     if (!mouse && again && open !== null && anchor.hasAttribute("data-term") && anchor.parentElement?.closest(PRESSED_BY) == null) this.wiki(pageOfOpen(open));
+  }
+  /** The press under way has shut an explanation, and that was all of it: held, it still reads what is under it. */
+  private shuts(e: Event): void {
+    e.preventDefault();
+    e.stopPropagation();
+    if (this.on.win !== null) swallowReleaseClick(this.on.win);
+    this.onlyReads();
+    this.holdOnly();
+  }
+  /** Whether what `open` explained was a word of the thing on offer that `t` stands in. */
+  private readOn(open: Open | null, t: Element | null): boolean {
+    const word = open?.from;
+    return t !== null && word?.getAttribute?.("data-term") != null && offeredAt(word)?.contains(t) === true;
+  }
+  /** The word of something on offer that a finger at `at` asks for, and what it means (asked.ts). */
+  private asked(at: Pick<PointerAt, "clientX" | "clientY" | "target">): { readonly word: HTMLElement; readonly says: Meaning } | null {
+    // Some browsers send a disabled button's press to what it stands in.
+    const under = (this.on.doc as Partial<Document> | null)?.elementFromPoint?.(at.clientX, at.clientY) ?? elementOf(at.target ?? null);
+    const word = wordAsked(under, at.clientX, at.clientY), says = word === null ? null : this.meaning(word);
+    return word === null || says === null ? null : { word, says };
+  }
+  /** A finger's tap on such a word opens what it means, and is no press on the thing. True where it was one: a hold there is the thing's. */
+  private asksWord(e: TouchAt): boolean {
+    const { down } = this;
+    if (down === null || down.pointerId !== e.pointerId || !this.tapsOpen || this.pressTaken) return false;
+    const at = down.timeStamp ?? eventNow();
+    if ((e.timeStamp ?? eventNow()) - at >= TIP_PRESS_MS || Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > TIP_SLOP || isGuarded({ x: down.clientX, y: down.clientY, at })) return false;
+    const asked = this.asked(down);
+    if (asked === null) return false;
+    this.down = null;
+    this.dropPress();
+    // Its click goes nowhere (`released`).
+    this.show(this.id(), asked.says.words, asked.word, true, asked.word, { page: asked.says.page, by: "touch" });
+    return true;
   }
   /**
    * Whether a hold on `p` opens nothing and its lift is the control's press: the control puts something down in a fight,
@@ -637,7 +688,8 @@ export class Tips {
    * words and began no run.
    */
   touchUp(e: TouchAt): void {
-    if (this.untell(e)) return;
+    const untold = this.untell(e);
+    if (this.asksWord(e) || untold) return;
     if (this.told?.pointerId === e.pointerId) this.told = null;
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
@@ -667,6 +719,7 @@ export class Tips {
   }
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
+    if (this.down?.pointerId === e.pointerId) this.down = null;
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
     this.untell(e);
     if (this.told?.pointerId === e.pointerId) this.told = null;
@@ -708,6 +761,7 @@ export class Tips {
    * back they stayed pinned, and the next tap on END TURN only closed them.
    */
   lifted(pointerId: number): void {
+    if (this.down?.pointerId === pointerId) this.down = null;
     if (this.pressing?.pointerId === pointerId) this.dropPress();
     if (this.told?.pointerId === pointerId) this.told = null;
     // Its release click goes to no anchor now (ui/drag.ts swallows a lifted press's click). Regression (shell-touch
@@ -2184,6 +2238,10 @@ export function TipLayer() {
   useEffect(() => settling?.whenRefused(() => tips.onlyReads()), [settling]);
   useEffect(() => tips.setPutsDown((key) => store?.putsDown(key) ?? false), [store]);
   const terms = useTerms();
+  useEffect(() => tips.setMeaning((word) => {
+    const term = terms?.byId.get(word.getAttribute("data-term") ?? "");
+    return term === undefined ? null : { words: termWords(term, store?.skin.card), page: termPage(term.id) };
+  }), [terms, store]);
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
   // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.

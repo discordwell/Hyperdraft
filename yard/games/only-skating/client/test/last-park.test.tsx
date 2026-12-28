@@ -1,7 +1,8 @@
 // What a run knows of the Last Park, and when, and who is seen there once it is won.
 
 import { expect, it } from "vitest";
-import type { ActionKey, GameState } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { foe } from "../../content/keys.ts";
 import { edit } from "../../test/helpers/fight.ts";

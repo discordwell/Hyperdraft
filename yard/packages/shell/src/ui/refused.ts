@@ -9,6 +9,7 @@
 // scrolled nothing.
 
 import { ATTR } from "../page.ts";
+import { wordAsked } from "./asked.ts";
 
 export { shortOf } from "./short.ts";
 
@@ -74,7 +75,9 @@ export function watchRefused(world: RefusedWorld, doc: Document = document): () 
   const up = (e: PointerEvent): void => {
     const was = tap;
     tap = null;
-    if (was?.id === e.pointerId && Math.hypot(e.clientX - was.x, e.clientY - was.y) <= TAP.px && e.timeStamp - was.at < TAP.ms) refuse(e);
+    if (was?.id !== e.pointerId || Math.hypot(e.clientX - was.x, e.clientY - was.y) > TAP.px || e.timeStamp - was.at >= TAP.ms) return;
+    // On one of its words the tap asks for that word (ui/Tip.tsx).
+    if (wordAsked(doc.elementFromPoint(was.x, was.y), was.x, was.y) === null) refuse(e);
   };
   const lost = (): void => void (tap = null);
   const over = (e: AnimationEvent): void => {
