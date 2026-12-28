@@ -485,6 +485,9 @@ function opText(tc: TextCtx, op: Op): string {
 /** Why an operation does less now than is printed, from its own module (`OpModule.less`). */
 export const opLess = (tc: TextCtx, op: Op): string | null => (tc.game.rules.ops[op.op] as { readonly less?: (op: Op, tc: TextCtx) => string | null }).less?.(op, tc) ?? null;
 
+/** The reasons of all its parts, each once, or null with none. */
+export const allLess = (each: readonly (string | null)[]): string | null => [...new Set(each.filter((s) => s !== null))].join(" ") || null;
+
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives, run?: RunState): string {
   // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
@@ -679,6 +682,14 @@ export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string 
       return "Whoever goes down stays down.";
     case "symbolTwice":
       return `Each ${mod.symbol} on your cards counts twice.`;
+    case "newestInHand":
+      return `You start every ${encounterWord(wordsOf(tc.game))} with your newest card in hand.`;
+    case "hurtHitHalf":
+      return "Enemies with half their health or less hit half as hard.";
+    case "misfitsMatch":
+      return "Two symbols that fit nothing make one that does.";
+    case "blowsLate":
+      return "You feel every blow a turn late.";
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";
@@ -755,7 +766,12 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
       return `You may take ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} ${w.dayOff}`, `${delta < 0 ? "fewer" : "more"} ${w.daysOff}`)} in each act.${worth}`;
     }
     case "healAfterCase":
-      if (mod.set === 0) return `You heal no HP when you ${w.winFight}.`;
+      if (mod.set === 0) {
+        // Regression (Harrow, a new player, 2026-12-28): Head Start was left lying for this price as Act 1 ended, and the page
+        // after it said that nobody heals there any more.
+        const none = run === undefined ? undefined : healsNoneFrom(tc.game.content, run.difficulty);
+        return `You heal no HP when you ${w.winFight}${none === undefined ? "" : `, as always from Act ${none} on`}.`;
+      }
       if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;
       return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you ${w.winFight}.`;
     case "restHeal": {

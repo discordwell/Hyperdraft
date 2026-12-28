@@ -9,7 +9,7 @@ import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { blessingDef } from "../debt/blessings.ts";
 import { debtRunOf, lineRunOf } from "../state.ts";
-import type { BlessingId, Kind, LineState, LineTuning } from "../types.ts";
+import type { BlessingId, Kind, LineState, LineTuning, Reader } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { holds } from "./bar.ts";
 import { POOL } from "./cards.ts";
@@ -34,7 +34,7 @@ export function heldOf(deck: readonly InDeck[], more: Partial<Omit<Held, "cards"
   });
   // As the offers count them, whose word the No Skating Sign has.
   const many = (k: Kind): number => cards.filter(filedAs(k)).length;
-  return { cards, size: deck.length, kinds: [...KINDS].sort((a, b) => many(b) - many(a)), coin: 0, debts: 0, blessings: [], parts: [], startKinds: 0, ...more };
+  return { cards, size: deck.length, kinds: [...KINDS].sort((a, b) => many(b) - many(a)), coin: 0, debts: 0, letGo: 0, blessings: [], parts: [], startKinds: 0, ...more };
 }
 
 /** A strip's order: the kinds in theirs, the plain cards last. */
@@ -60,8 +60,16 @@ export function fitOf(relic: string, held: Held, t: LineTuning): Fit | null {
 /** The same of a card offered at its tier, and of a gift of the gods'. */
 export function cardFit(card: string, tier: number, held: Held): Fit | null {
   const it = (POOL as Readonly<Record<string, (typeof POOL)[CardKey] | undefined>>)[card];
-  const name = it === undefined ? null : namedBy(it, tier > 0 ? 1 : 0);
-  return name === null ? null : counted(name, held);
+  if (it === undefined) return null;
+  const at = tier > 0 ? 1 : 0, name = namedBy(it, at), now = countsOf(it.reader, at, held);
+  return name === null && now === null ? null : { ...(name === null ? { named: null, each: [], lit: 0 } : counted(name, held)), now };
+}
+/** What a card that counts her blessings, or the debts she has let go, would add as she stands. Regression (played by thumb, 2026-12-28): Count Your Blessings in a shop said nowhere how many she has. */
+function countsOf(reader: Reader | undefined, at: 0 | 1, held: Held): Fit["now"] {
+  const of = reader?.count === "blessings" ? { n: held.blessings.length, what: "blessings" } : reader?.count === "debtsLetGo" ? { n: held.letGo, what: "debts let go" } : null;
+  if (reader === undefined || of === null || reader.pays !== "points") return null;
+  const adds = of.n * reader.per[at];
+  return { mark: "trick", shown: `+${adds}`, says: `You have ${of.n === 0 ? "no" : of.n} ${of.n === 1 ? of.what.replace(/s\b/, "") : of.what}: ${adds === 0 ? "it would add nothing" : `${adds} more to the line`}.` };
 }
 export function giftFit(id: BlessingId, held: Held): Fit | null {
   const { names } = blessingDef(id);
@@ -96,6 +104,7 @@ export function heldBy(run: RunState): Held {
   return heldOf(deck.map(([uid, c]) => ({ card: c.card, upgraded: c.tier > 0, free: free.has(Number(uid)) })), {
     coin: run.gold,
     debts: debt?.owed.length ?? 0,
+    letGo: debt?.letGo.length ?? 0,
     blessings: debt?.blessings.map((b) => b.id) ?? [],
     parts: run.relics,
     startKinds: KINDS.filter((k) => starts[k] > 0).length,

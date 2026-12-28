@@ -16,7 +16,7 @@
 // An intent is a glyph by the party's want or its act and a number; a status a chip under its owner; sentences sit
 // behind a hover (L74). Every chip's words are its own part's.
 
-import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardUid, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel, opsIn } from "../../../packages/core/src/index.ts";
 import type { Manners } from "../../../packages/shell/src/cinema/figure/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -912,12 +912,14 @@ type Presented = { readonly obs: Observation | null; readonly shown: Observation
 /** The cards of her deck, by their uids. */
 const facesOf = (m: Presented): Map<number, CardFaceView & { readonly uid: number }> => new Map(((m.obs ?? m.shown)?.run.deck ?? []).map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
 
+/** Her draw pile: what a Scry left on top of it, and the rest. Regression (played by hand, 2026-12-28): ten cards kept in a Scry were in no pile, neither in its number nor in what it opened. */
+const drawPile = (v: Pick<NonNullable<View["encounter"]>, "window" | "unseen">): readonly CardUid[] => [...v.window, ...v.unseen];
 /** The cards of a pile beside her hand as the replay has folded it, as many as its number says; none before the fight has dealt. Not in their order: the draw pile's is hidden, and the page has none (core `foldPlayerEvents`). */
 export function pileOf(m: Presented, pile: "draw" | "discard"): readonly CardFace[] {
   const v = m.view?.encounter ?? null;
   if (v === null || v.turn === 0) return [];
   const faces = facesOf(m);
-  return (pile === "draw" ? v.unseen : v.discard).flatMap((uid) => {
+  return (pile === "draw" ? drawPile(v) : v.discard).flatMap((uid) => {
     const c = faces.get(uid as unknown as number);
     return c === undefined ? [] : [faceOf(c)];
   });
@@ -961,7 +963,7 @@ export function presentedHand(m: Presented): { readonly hand: readonly HandCard[
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, last: null, inPlay };
   const last = faces.get(v.discard.at(-1) as unknown as number);
-  return { hand, draw: v.unseen.length, discard: v.discard.length, last: smallCard(last), inPlay };
+  return { hand, draw: drawPile(v).length, discard: v.discard.length, last: smallCard(last), inPlay };
 }
 
 /**
@@ -1197,16 +1199,18 @@ export function bailiffGod(enemy: string): Kind | null {
 }
 
 /** A Bailiff's Dues chip on a phone, its god said in its words (`foePlate`'s `phone`). */
-function phoneDues(chips: StatusChip[], god: Kind | null): StatusChip[] {
+function phoneDues(chips: StatusChip[], god: Kind | null, owed: boolean): StatusChip[] {
   if (god === null) return chips;
-  return chips.map((c) => (c.glyph === "dues" ? { ...c, tip: `${c.tip} ${collectsFor(god)}` } : c));
+  return chips.map((c) => (c.glyph === "dues" ? { ...c, tip: `${c.tip} ${collectsFor(god, owed)}` } : c));
 }
 
 /**
  * Whose debt a Bailiff collects, said under his god's mark: "The Carver. He collects for the Carver." said nothing
  * (T7 r5 p1, first-timer 18; the cold read: "nobody says it this way").
  */
-export const collectsFor = (god: Kind): string => `This Bailiff collects your debt to ${godName(god)}.`;
+export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `This Bailiff collects your debt to ${godName(god)}.` : `This Bailiff is ${godName(god)}'s, and no debt of yours brought him.`);
+/** Whether he came for a debt of hers. Regression (played by thumb, 2026-12-28): the Bailiff a room of Act 3 has of its own "collects your debt to the Scab", and she owed nobody. */
+const forDebt = (mech: FightMech | null, uid: number): boolean => mech?.debt.owed.some((d) => d.stands === uid) ?? false;
 
 /** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
 export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
@@ -1228,7 +1232,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(held.length === 0 ? [] : [{ glyph: "kept", n: held.length, tip: held[0]!.aTurn === true ? `Has ${held.map((x) => x.card).join(", ")} from your last landing. ${held.length === 1 ? "It is" : "They are"} yours again as this turn ends.` : `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
-    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
+    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god, forDebt(mech, e.uid as number)) }]),
   ];
 }
 
@@ -1585,7 +1589,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null),
+    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null, forDebt(mech, e.uid as number)),
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),

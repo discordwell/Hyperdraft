@@ -25,6 +25,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import { Coins, kerbH } from "./kerb.tsx";
@@ -70,7 +71,7 @@ import { usePageCovered } from "./over-page.ts";
 import { PAD, under } from "./over.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { offTo } from "./ways.ts";
-import { OnPaper, OnTail, OverTail, Tail, tailH, tailW } from "./way-on.tsx";
+import { OnPaper, OnTail, OverTail, Tail, tailH, tailOver, tailW } from "./way-on.tsx";
 import { WRITTEN } from "./paper-map.tsx";
 import { Wall } from "./wall.tsx";
 import { WHEELS_BROAD, WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
@@ -413,7 +414,7 @@ function Felled(props: { readonly enemy: string; readonly gods: readonly Kind[] 
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
         <span style={{ display: "block", position: "relative", width: "max-content", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.round(px * 0.022)}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }}>
-          <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall - 2 * Math.round(px * 0.022), width: "auto", maxWidth: "none" }} />
+          <Img src={painted} style={{ display: "block", height: tall - 2 * Math.round(px * 0.022), width: "auto", maxWidth: "none" }} />
           <Given picture={fell!.key} gods={props.gods} w={tall * 1.8} h={tall} fit="fill" />
         </span>
       </span>
@@ -422,7 +423,7 @@ function Felled(props: { readonly enemy: string; readonly gods: readonly Kind[] 
   if (painted !== null)
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
-        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
+        <Img src={painted} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
       </span>
     );
   const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
@@ -534,7 +535,7 @@ function Fix(props: Props) {
           <Body region="study" rect={r}>
             {study !== null && <WorkAsked study={study} paid={m.place ?? null} />}
             {study !== null && <FixNotes o={o!} />}
-            {study !== null && <CardList zone={ZONE.fix} room={{ w: r.w, h: r.h }} onLook={look} cards={fixList(o!, study)} />}
+            {study !== null && <CardList zone={ZONE.fix} room={{ w: r.w, h: r.h }} tail={tailOver(props.box, props.box.size.h - r.y - r.h)} onLook={look} cards={fixList(o!, study)} />}
           </Body>
           {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
           <Actions legal={legal} except={(l) => isWork(l) || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
@@ -586,7 +587,9 @@ export function fixList(o: Observation, study: StudyView): readonly Listed[] {
   const does = workOf(study);
   return study.upgrades.map((c) => {
     const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === c.uid) : undefined, face = faceOf(c, c.uid), at = fixName(c.uid, does);
-    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: asItGoes(faceOf(was), face), at, tip: fixWords(was, c) };
+    if (was === undefined) return { uid: c.uid, face, at };
+    const now = faceOf(was), same = now.cost === face.cost && now.text === face.text && now.pinned === face.pinned;
+    return { uid: c.uid, face: fixedFrom(now, face), now: asItGoes(now, face), at, tip: fixWords(was, c), ...(same ? { same } : {}) };
   });
 }
 
@@ -616,7 +619,7 @@ export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | 
   if (was === null) return { title, line: `It becomes ${cardLabel(now)}: ${now.text}` };
   const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
   const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
-  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}, and nothing on it changes.` };
 }
 
 /** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */

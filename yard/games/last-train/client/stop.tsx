@@ -115,12 +115,6 @@ export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: 
   return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail, cars };
 }
 
-/** Her train as it is now on an act's land, as wide as a window: what a scene with no picture of its own yet is told over. */
-export function trainOnLand(o: LtObs, act: number): Staging {
-  const at = { x: 0.06, w: 0.88, feet: ON_RAIL, h: 0.17 };
-  return { picture: backdropOf(act), low: STOP_LOW.desk, focus: 0.5, stood: trainWith(trainNow(o), at).map((f): Stood => ({ ...f, goes: "in" })) };
-}
-
 /** The stop's own picture for what one of its choices is told, by its scene's id (`<the stop>/<the choice>`); null for a scene that is no stop's. */
 export function stopPicture(o: LtObs, id: string): Staging | null {
   const picture = STOP_SCENES[id] === undefined ? null : paintedStop(o.inner.run.act, id.split("/")[0]!);

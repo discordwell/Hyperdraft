@@ -125,11 +125,7 @@ const CSS = `
 [data-form="phone"].wk-root .wk-ph > em { left: 6px; top: 6px; width: 32px; height: 32px; font-size: 20px; }
 [data-form="phone"].wk-root .m-eyes > span { width: 32px; height: 32px; }
 
-/* The cards a way to win begins with stand side by side: laid over each other, each hid the ends of its neighbour's lines. A phone's are too small for their words. */
-.wk .wk-begin { gap: 8px; width: auto !important; }
-.wk .wk-begin > * + * { margin-left: 0; }
-[data-form="desk"].wk-root .wk-abouts { grid-template-columns: minmax(0, 1fr); }
-.wk .wk-aboutc > :last-child { max-width: 860px; }
+/* On a phone the cards a way to win begins with are too small for their words: they were cut off at the foot. */
 [data-form="phone"].wk-root .wk-aboutc { align-items: start; }
 [data-form="phone"].wk-root .wk-begin .card-text { display: none !important; }
 `;

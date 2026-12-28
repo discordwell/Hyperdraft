@@ -13,6 +13,7 @@
 
 import type { CardId, CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
+import { weighingTold } from "./cards-now.ts";
 import { cardData, courseOf, dataFn, rowView, workRules } from "./data.ts";
 import { blocksBack } from "./foes/holds.ts";
 import { atPoint, startReads, withHeld } from "./keepsakes.ts";
@@ -111,7 +112,7 @@ export type Preview = {
   /** The two cards beside one that has them go again for being the same (2026-12-24, Both Hands), by all three uids. */
   readonly pairs: readonly Pair[];
   readonly blockGave: readonly BlockGave[];
-  /** The cards on the blocks left and right of a thing that weighs the row (2026-12-24, Rocking Stone), as its last fire found them, by its uid. */
+  /** The cards on the blocks left and right of a thing that weighs the row (2026-12-24, Rocking Stone), by its uid (`weighingTold`). */
   readonly weighed: Readonly<Record<number, readonly [number, number]>>;
   readonly dug: readonly Dug[];
   /**
@@ -241,7 +242,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times: 1, guards: true });
       },
-      weighs: (by, left, right) => void (weighed[by] = [left, right]),
+      weighs: (by, left, right) => void (weighed[by] = weighingTold(weighed[by], left, right)),
       guardHits: (_by, deal) => {
         ofGuard = true;
         deal();

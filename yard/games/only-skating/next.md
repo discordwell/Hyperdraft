@@ -3,35 +3,42 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 03:06 UTC.
+Last changed: 28 December 2026, 04:46 UTC.
 
 ## Where it stands
 
 - **The trunk is `yard-trunk`;** `skate/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play.
-- **In work:** new players carry whole runs through by hand (a desk on Regular, a wiki reader on Hard, a phone held sideways), and one builder mends what they write down while they play
-  (branch `skate/hands`). Beside it the one large thing for somebody's tenth run is being built (branches `skate/round` for the rule, `skate/lap` for its moment on the page).
-- **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card is made weaker, and one find is added that lets a line
-  go round. How hard Regular and Hard shall be, the owner has not said yet; those numbers rest.
+- **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
+  what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
+  this part is done.
+- **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card was made weaker, and one find was added that lets a line
+  go round (No Brakes). How hard Regular and Hard shall be, the owner has not said yet; those numbers rest.
 
 ## What is open, in this order
 
 1. The points in [hands.md](hands.md) that are not struck out: what is wrong, then what nobody can tell, then what looks unfinished.
-2. The one large thing: one rare find, to be met from the first offer on, with which one kind of trick does not fade, neither its points nor the cards and energy it gives. With two more finds the line goes round without end, which
-   nobody had to earn when commons did it. The stop at 30 cards a turn goes with it. Meant: together in at most one run of ten by the end of Act 1, in a third to a half by the Last Park, among players who go for it.
-   Its rule and its moment: docs/yard/only-skating/round.md. Counted before anything was built: nothing goes round without it, no card does it alone, three finds and a deck of about nine do. It must also pay for somebody with a deck
-   of twenty who never goes round; the first way of saying it did next to nothing there.
-   After it: the first boss falls while he has cost two health. His blows change, not his health. Scout stays as it is: three of them from the start win 8 of 40 runs, without them 11 of 40. Mixtape is not counted yet.
-3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is, its price and what it asks
-   ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). Next: somebody new tries to break the first act.
-4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"). Four are chosen, each one plain sentence, being built on `skate/cream` in this order: Jammed Scoreboard,
-   Hand-Me-Downs, Tow Rope, Magazine Shin Guards. (A fifth, Walk It Off, was left out: Harrow gets that idea.) The count under an offer says only which kind of card the piece's own words name
-   (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one of these four goes with. Then somebody new plays with them and is asked nothing about them.
+2. **No Brakes**, the one large thing of 28 December, is in the game: a rare part with which the kind of trick a turn begins with does not go stale that turn, the second of that kind counts twice, the third three times. Its rule, its
+   words, what was counted and each picture of its show, built or not, stand in [round.md](../../../docs/yard/only-skating/round.md). It is the only thing with which a line goes round for good, and only in a deck of eight to eleven cards
+   with two or three free tricks of one kind that draw; 70,000 small decks without it were tried and none goes round. Not known yet: how often people who go for it have it going by the end of Act 1 (meant: at most one run in ten) and by
+   the Last Park (a third to a half). Count that first, then somebody new plays with it by hand.
+   After it: **the first boss falls while he has cost two health.** His blows change, not his health; chosen as the next piece on 28 December and not begun. Scout stays as it is: three of them from the start win 8 of 40 runs, without
+   them 11 of 40. Mixtape is not counted yet.
+3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is and what it asks
+   ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). A boss's part that a deck is built round lies on a hard fight's table about once in five runs before the first boss, never in a shop. Somebody new
+   tried to break the first act with all of it and found no pair that locks runs often. Three parts help little when they come early ([later.md](../../../docs/yard/only-skating/later.md)).
+4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): Jammed Scoreboard, Hand-Me-Downs, Tow Rope, Magazine Shin Guards, each one plain sentence. (A fifth, Walk It
+   Off, was left out: Harrow has that idea.) The count under an offer says only which kind of card the piece's own words name (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one
+   of these four goes with; it stays so. Next, somebody new plays with them and is asked nothing about them.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
+   Counted again on 28 December, forty first runs on Hard after nothing waited for a later act any more (c1fbf923a9, the same starts): 5 won, as before, though five other ones. Where they end has moved to the back: 1 in Act 1, 11 in
+   Act 2 (17 before), 13 in Act 3 (11), 10 in the Last Park (6). Of fifteen who came to the Last Park ten lost there; they came with 51 health on average and it takes 42. Four took a boss's part on the road and none of the four won, so
+   early luck is no free win. The dearest fights after it: Gravy (36 health) and Suet the Cook (30).
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.
 7. The painting of Hung Up, the last of the cards without one.
-8. Once, a click on a stop of the map was not taken (the automatic player, 28 December: seed 507, Act 1 on Regular at 1440x900, `--fidget 507`, action 12): the window had been made smaller and as it was again half a second before,
-   the click fell on the right stop, and the run stood still. Played again, the same run went through. If a player writes it down too, look at what `press` in `packages/shell/src/app/store.ts` refuses while a page is laid out anew.
+8. A run is played through by program beside every batch (`pnpm yard full`, a line an action, a picture where the page and the rules part). Read what it says each time: it found the map that did not hear a click after the window had
+   changed its size, which no player wrote down. What is left of that guard is meant (`useAsItStood` in `client/grid.tsx`): when the gods' offer goes and the map moves up, a click on a stop within 0.9 s, where another stop had stood,
+   does nothing, for a fight begun by mistake cannot be taken back. It gives no sign that it did nothing; whether it should is open.
 
 ## Tried, and it did not work
 
@@ -61,6 +68,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 
 ## What surprised us
 
+- **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; about five hours, 16 cards at the end, 17 of 70 health). Each of their great turns had been paid for an act earlier. What did much of the
+  work: Ledge Hog+ after a full bar, Say Your Prayers+ as the first trick, Run It Back with Cannonball, Razor Tail in a thin deck. They never touched the radio, HARD, or the arrow beside UNDO.
 - **By the tenth run nearly everything has been seen** (111 runs in six series, each dealt by the profile the last one left): of about 15 fights one or two are new, of some 55 cards on offer two or three; bosses, blessings,
   foes and parts are as good as all met after nine runs. No stop is an event with a story and a choice. In more than half of all runs one meets Brother Many, the Huntsman, Old No. That is where the next large thing lies.
 - **A lost run tells late:** on Regular 22 of 34 lost runs came to their last fight with half their health or more.

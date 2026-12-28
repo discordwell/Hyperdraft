@@ -79,17 +79,17 @@ export const HEAT: Cards = {
   }),
 
   "trench-amphipod": follower({
-    name: "Trench Amphipod", animal: "trench amphipod", rarity: "common", step: 3, builds: ["vent", "gulp", "ink"],
+    name: "Trench Amphipod", animal: "trench amphipod", rarity: "common", step: 3, builds: ["wounds", "vent", "gulp", "ink"], starts: true,
     cost: cost(0, "heat"), body: [1, 1],
     plain: {
-      text: "When you lay a source, its power doubles this turn.",
-      rule: ["lays: double(me)"],
+      text: "When you lay a source, its power doubles this turn. When a strike reaches Maren, it grows 1.",
+      rule: ["lays: double(me)", "reached: grow(me,1)"],
     },
     practised: {
-      text: "When you lay a source, it grows 1 and its power doubles this turn.",
-      rule: ["lays: grow(me,1); double(me)"],
+      text: "When you lay a source, it grows 1 and its power doubles this turn. When a strike reaches Maren, it grows 2.",
+      rule: ["lays: grow(me,1); double(me)", "reached: grow(me,2)"],
     },
-    fact: "Wears a coat of aluminium in the deepest trench there is.",
+    fact: "Wears a coat of aluminium in the deepest trench there is, and smells a meal from far off.",
   }),
 
   "kitefin-shark": follower({
@@ -452,7 +452,7 @@ export const HEAT: Cards = {
   }),
 
   stargazer: follower({
-    name: "Stargazer", animal: "stargazer", rarity: "rare", step: 6, builds: ["sting", "shoal"],
+    name: "Stargazer", animal: "stargazer", rarity: "rare", step: 6, builds: ["wounds", "sting", "shoal"],
     cost: cost(3, "heat"), body: [3, 4],
     plain: {
       text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe.",

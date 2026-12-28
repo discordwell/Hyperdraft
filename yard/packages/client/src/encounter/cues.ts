@@ -55,7 +55,7 @@ export type FxRequest =
   /** A card came into the deck: a dead one is said, by its name. */
   | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
-  | { readonly fx: "light"; readonly on: readonly string[] };
+  | { readonly fx: "light"; readonly on: readonly string[]; /** The relic that does it, for a page that shows them as one sign. */ readonly relic?: string };
 
 const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: number }): string => (u.unit === "player" ? "[data-region=player-plate]" : `[data-enemy-uid="${u.uid}"]`);
 
@@ -82,6 +82,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   // Only what got through is the number. What Block took is counted down on the shield, and a blow it took whole stands there.
   hit: (e, d) => {
     const through = Math.max(0, e.amount - e.absorbed);
+    // Felt late, the number is no loss yet (`late`).
+    if (e.late === true) return null;
     const blow = d.cue.t === "event" ? d.cue.blow : undefined;
     return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: blow?.nth ?? 0, ...(blow?.ends === true ? { as: weighs(e, blow) } : {}) };
   },
@@ -105,7 +107,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
     e.by.src === "habit"
       ? { fx: "light", on: [`[data-region=in-play] [data-card-uid="${e.by.card}"]`, "[data-region=in-play] button"] }
       : e.by.src === "relic"
-        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"] }
+        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"], relic: e.by.relic }
         : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
@@ -116,6 +118,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : e.bribe === true ? "PAID OFF" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
+  late: (e) => ({ fx: "pop", target: unitTarget({ unit: "player" }), text: `${e.n} LATER`, dir: "up" }),
+  matched: (e) => (e.wilds === 0 ? null : { fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after, symbols: [...(e.symbols ?? []), ...Array.from({ length: e.wilds ?? 0 }, () => "wild" as const)] }),
   unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),

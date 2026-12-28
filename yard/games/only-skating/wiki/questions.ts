@@ -1729,13 +1729,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "get-parts",
       q: "How do I get more parts?",
-      a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin. Now and then a hard fight or a shop has one that otherwise only a boss leaves.`,
+      a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin. Now and then a hard fight has one that otherwise only a boss leaves.`,
       also: ["How do I get a part?", "How do I get parts?", "Where do I get parts?", "Where do I find parts?", "Where can I get parts?", "When do I get a part?", "When do I get another part?", "When do I get parts?", "Where do parts come from?", "Can I buy parts?", "Do fights give parts?", "Can I get a boss's part before the boss?", "Which parts are rare?"],
     },
     {
       id: "a-part-i-left",
       q: "Will a part I left be offered again?",
-      a: "Not in this act. From the next one on it can turn up at any offer or shop again. Only one you own is never offered again.",
+      a: "Not in this act, unless a foe you still meet always has it. From the next one on it can turn up at any offer or shop again. Only one you own is never offered again.",
       also: ["Will a part I refused come back?", "Do parts I skip come back?", "Can I get a part I skipped later?", "Why am I offered the same part again?", "Why do I keep seeing the same parts?"],
     },
     {
@@ -1753,6 +1753,35 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Twin Tail double a grind that Wax made free?", "If something makes my trick cost 0 does it happen twice?", "Does a card made free count as costing 0?"],
     },
   ],
+  "r:no_brakes": [
+    {
+      id: "no-brakes-wheel",
+      q: "What is the wheel at the end of my line?",
+      a: `That's ${PARTS.no_brakes.name}. The first trick you play in a turn says which kind. The second of that kind counts twice, the third three times, and so on, and the wheel shows how often the next one counts.`,
+      also: [
+        "What does the wheel in my line mean?", "What does the \u00d73 on my card mean?", "What does the \u00d72 on my card mean?", "What does the little wheel on my card mean?", "Why does my card count three times?", "Why does my card count twice?", "Why is my card worth more now?",
+        "Why doesn't my trick go stale?", "How does No Brakes work?", "What does No Brakes do?", "Does it have to be the same card for No Brakes?", "Which kind does No Brakes work on?",
+      ],
+    },
+    {
+      id: "no-brakes-next-turn",
+      q: `Does ${PARTS.no_brakes.name} go on counting after I ride on?`,
+      a: "No. It starts again at one every turn, and your first trick says which kind. What lies in your line keeps what it counted, and a landing in the middle of a turn changes nothing.",
+      also: ["Does No Brakes start over every turn?", "When does No Brakes start again?", "Can I change the kind of No Brakes?", "Does No Brakes start again when I land?", "Does No Brakes work with Stomp?", "Why is my wheel still?", "Why is my wheel bare?"],
+    },
+    {
+      id: "no-brakes-coin",
+      q: `Do coin and health count up with ${PARTS.no_brakes.name} too?`,
+      a: "No. Coin, health and a Fix never count more than once, and from a card you play again they get less, as they always do.",
+      also: ["Can I get endless coin with No Brakes?", "Can I heal again and again with No Brakes?", "Why do I get less coin with No Brakes?", "Does Salad Grind heal more with No Brakes?", "Does Lunch Money give more with No Brakes?"],
+    },
+    {
+      id: "no-brakes-no-end",
+      q: "How many cards can I play in one turn?",
+      a: "As many as you can draw and pay for. Nothing stops a turn for being long, but it hits nobody until you land.",
+      also: ["Is there a limit to the cards I play in a turn?", "Can I play cards for ever?", "Can a turn go on for ever?", "Is there a limit to No Brakes?", "How often can I go round?", "Can I go round for ever?"],
+    },
+  ],
   "r:razor_tail": [
     {
       id: "razor-tail-costs",
@@ -1767,6 +1796,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `Does the hand ${PARTS.hand_me_downs.name} counts give me Grip or Block too?`,
       a: `No. The tricks in your hand count as you land, and for nothing else. They give no Grip and no Block, and none of them stays on the bar when you ride on.`,
       also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go on the bar?", "Are the pale symbols beside my line on the bar?", "What are the pale symbols beside my line?"],
+    },
+  ],
+  "r:magazine_shin_guards": [
+    {
+      id: "shins-which-block",
+      q: `Which Block counts for ${PARTS.magazine_shin_guards.name}?`,
+      a: `Any that you lose and didn't spend, a point each. Block a hit eats, Block that falls off as your next turn starts and Block they take from you all go on your line. Block you spend on a card of your own doesn't.`,
+      also: ["Why are there points on my line and no card?", `Does Block I spend count for ${PARTS.magazine_shin_guards.name}?`, "Where do the points on my empty line come from?", "Does Block that falls off count?"],
+    },
+  ],
+  "r:tow_rope": [
+    {
+      id: "tow-which-hit",
+      q: `Which hit does the foe on my ${PARTS.tow_rope.name} take?`,
+      a: `The very next one, all of it, before your Block. Of a blow that hits three times it's only the first, and a closing-in hit counts too. Then he's gone, and the next foe you fell takes his place. There is never more than one.`,
+      also: [`Why did ${PARTS.tow_rope.name} only stop one hit?`, `I felled two foes, why does ${PARTS.tow_rope.name} stop one hit?`, "Whose head is that on my part?", `Does ${PARTS.tow_rope.name} work on the next fight?`],
     },
   ],
   "r:unbending_plate": [

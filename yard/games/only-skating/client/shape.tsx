@@ -172,6 +172,10 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
+  /** The card of hers that lands the line once more as one of them hits her (Kick Out), by its name: what that does is in `took`. */
+  readonly answered?: string;
+  /** Whoever they call up in their turn after it, by name. */
+  readonly called?: readonly string[];
   /** The cards it puts on top of her draw pile (From the Top), by uid; absent, none. */
   readonly back?: readonly number[];
   /** The tricks a landing makes better for good (High Five), by uid, and what it says of them; absent, none. */
@@ -664,8 +668,8 @@ export const GLYPHS = [
   // who is held to his weakest hit (You're Doing Great)
   "praised",
   "shut",
-  // the same trick again in one line
-  "stale",
+  // the same trick again in one line, and what makes it count for more instead: the wheel of No Brakes
+  "stale", "wheel",
   // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
   "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again

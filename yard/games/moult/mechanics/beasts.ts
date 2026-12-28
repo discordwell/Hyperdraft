@@ -554,6 +554,8 @@ function whose(es: EncSim, s: S, k: Answer, says: (rule: RuleOf<Rule>, r: Rule, 
 }
 /** The foe that has the next card she plays; the one that has grown into her. */
 const eater = (es: EncSim, s: S): EnemyState | null => whose(es, s, "eats", (rule, r, a) => rule.eats?.(a, r));
+/** The card she plays next does nothing: nothing it would do or fail to do keeps it in her hand. */
+export const eaten = (es: EncSim, s: S): boolean => eater(es, s) !== null;
 /** Nobody eats the card she plays next. For its words: they say what it is, and not what becomes of it. */
 export function fed(es: EncSim, s: S, card: CardUid): void {
   for (let by = eater(es, s); by !== null; by = eater(es, s)) { const a = at(es, s, by); ask(a, (rule, r) => rule.ate?.(a, r, card)); }
@@ -587,7 +589,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
   const mechanic: Mechanic<S & Json> = {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
-    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. On Hard all but the bosses do from turn ${DRAGS.hard[1]} in the second act and ${DRAGS.hard[2]} in the third, and Loy does from turn ${DRAGS.loy} and keeps it from one shell to the next. A Young Earwig gains none.` }],
+    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. On Hard all but the bosses do from turn ${DRAGS.hard[1]} in the second act and ${DRAGS.hard[2]} in the third, and the last boss does from turn ${DRAGS.loy}. A Young Earwig gains none.` }],
     init(es, run) {
       if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
       const porter = takenAtTheDoor(es), foes = opensEither(es);
@@ -721,7 +723,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       return [];
     },
     playedTo: (es, s, card) => (s.beasts.eaten === card ? "discard" : (m.playedTo?.(es, s, card) ?? null)),
-    canPlay: (es, s, card, face) => (s.beasts.glued.includes(card) ? "It is glued in your hand until you moult." : isMoult(face.effect) && rooted(es, s) !== null ? IN_YOU : (m.canPlay?.(es, s, card, face) ?? null)),
+    canPlay: (es, s, card, face) => (s.beasts.glued.includes(card) ? "It is glued in your hand until you moult." : isMoult(face.effect) && rooted(es, s) !== null ? IN_YOU : (m.canPlay?.(es, s, card, eaten(es, s) ? { ...face, effect: [] } : face) ?? null)),
     keepsHand: (es, s) => {
       const kept = m.keepsHand?.(es, s) ?? [], hand = es.enc.piles.hand.map((h) => h.uid);
       const held = es.enc.enemies.some((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.some((r) => answers(r).keepsHand?.(a, r) === true); });

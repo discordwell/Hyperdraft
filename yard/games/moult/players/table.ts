@@ -3,7 +3,7 @@
 //   node games/moult/players/table.ts play --pilots knows,keen,blind --seeds 1-60 --minutes 2 > runs.jsonl
 //   node games/moult/players/table.ts read runs.jsonl more.jsonl
 //
-// `--shell stag`: in that boss's shell (deals/). `--starts knows`: beside the runs, how each of that player's stood as an act began, for acts.ts `play`.
+// `--shell stag`: in that boss's shell (deals/). `--regular`: on Regular. `--starts knows`: beside the runs, how each of that player's stood as an act began, for acts.ts `play`.
 //
 // Each act has its own part: of the runs that began it, how many came through, and with what they had then. `play` stops at its time, and a run at the end of the act `--to` names and gives what it has. Files from several machines read as one.
 
@@ -33,7 +33,7 @@ if (mode === "play") {
     const until = performance.now() + minutes * 60_000;
     let i = 0;
     for (let s = from; s <= to; s++) for (const p of pilots) if (i++ % n === k && performance.now() < until) {
-      try { process.stdout.write(`${JSON.stringify(run(p, s, plays, undefined, Number(flag("to", "3")), (state) => { if (flag("starts", "") === p) process.stdout.write(`${JSON.stringify({ seed: s, act: state.run.act, state })}\n`); }))}\n`); } catch (e) { process.stdout.write(`${JSON.stringify({ pilot: p, seed: s, broke: String((e as Error).stack).slice(0, 700) })}\n`); }
+      try { process.stdout.write(`${JSON.stringify(run(p, s, plays, undefined, Number(flag("to", "3")), (state) => { if (flag("starts", "") === p) process.stdout.write(`${JSON.stringify({ seed: s, act: state.run.act, state })}\n`); }, argv.includes("--regular") ? "regular" : "hard"))}\n`); } catch (e) { process.stdout.write(`${JSON.stringify({ pilot: p, seed: s, broke: String((e as Error).stack).slice(0, 700) })}\n`); }
     }
   } else {
     const n = Number(flag("workers", String(availableParallelism())));

@@ -56,11 +56,11 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A finger aims at what it is on (2026-12-24): drag
 - Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
 - A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch
-- A tap closes open words and presses nothing under them (END TURN, 2026-12-19): tip-touch, gfx/tip.touch
+- With words open a tap on open ground only shuts them, on a button it presses, on a thing one takes it reads (five games, 2026-12-28): tip-touch, gfx/tip.touch
 - A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch
 - ... a card that lies in a slot too, which its hold took back unread (2026-12-24): tip-touch
 - A tap on a word of a card in an opened deck picks the card (the Beast's shop, 2026-12-22): tip-touch
-- UNDO's hold opens its list though other words are open, and LAND's look ends with its words (2026-12-24): tip-touch
+- LAND's look ends with its words (2026-12-24): tip-touch
 - A tap on a busy page is still a tap (2026-12-20, 23): tip-touch, click-guard
 - A tap in the foe's turn ends the replay and goes on to its control, never ends the next turn (three games, 2026-12-19 to 23): replay-tap, gfx/replay-tap
 - END TURN pressed twice does not run the foes' turn past him unseen (2026-12-23): replay-tap
@@ -72,6 +72,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A right click on a card shows its upgrade (LN528), on any part of it, and on a phone by a hold: explain, card-part, gfx/explain, gfx/explain.touch
 - A card held on a phone is read once: its note stands beside it and does not say its words again, and the better card in it says that it is what this one becomes (players by hand, 2026-12-27): gfx/explain.touch
 - "Right-click to keep this open" stands until it has been done once (as asked, 2026-12-23): tip-held-once
+- In a held explanation a finger's tap opens the word on whose line it lands (2026-12-23), and one that rests between two lines opens none (a player by hand, 2026-12-28): explain
 - A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/explain.touch
 - The rules are one press away on every page (owner: "I should be able to ask it"): rules-reach
 - A foe stands with its limbs wherever a page shows it at rest: the wiki, the last runs (readers of a game's pages, 2026-12-27): wiki
@@ -82,7 +83,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The text at Largest reaches every page and every card (2026-12-24): text, card-larger, largest
 
 ## Cards and plates
-- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit
+- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit, card-fit-ends
 - A card with no words keeps its picture where the words come first (Only Skating's wiki, 2026-12-25): card-fit
 - A card's name stands whole; no word broken where it fits (shell-mend 2026-12-20, Mothlight 2026-12-25): name-phone
 - A card and a plate say what the engine says, by the page's contract: parts, controls, gfx/contract
@@ -116,7 +117,9 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
+- A card that was out of the last fight stands after the others in a kept run's deck, under the game's word for it (two players by hand, 2026-12-28): kept
 - What "Why did I lose?" found stands on the lost run's last page from then on, a new build between or not (the owner, 2026-12-24; a player by hand, 2026-12-28): lookback
+- What it has found before it is whole stays when its page is left, and it goes on from there for whoever opens it again, the kept run's page and the last page alike (a player by hand, 2026-12-28): lookback. That the whole of it takes a minute and a half at most is kept in packages/lookback/test/asks.test.ts
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
@@ -210,3 +213,4 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A page that comes before the browser has its picture is drawn as itself and not as the one that goes (a fight stood in the dark, 2026-12-27): gfx/turn
 - A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
 - No turn at Instant, with the motion off or in a game that has none; one page takes the place of another in the middle of a turn: turn
+- A card or a thing on offer has the number of your cards its words speak of and says which they are, one your things make better names them, and one whose words name nothing you have shows none (the owner, 2026-12-28, BRIEF 5.237): `works-with.test.tsx`

@@ -61,7 +61,9 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. You see which on the map.";
+const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. Point at him on the map, or at the last house, and it says which.";
+/** Regression (a player with the wiki, 27 December 2026): the table said 26, the fight announced 62, and nothing on the page that this hit grows. */
+const growsWith = (way: "list" | "basket" | "chain", what: string): string => { const { effect, hardEffect = effect } = game.content.enemies[`krampus_${way}` as never]!.pattern.actions[2]!, of = (e: typeof effect) => (e.find((o) => o.op === "attack") as unknown as { readonly amount: { readonly base: number; readonly per: number } }).amount, a = of(effect), b = of(hardEffect); return `On the dry turn he hits for ${a.base}, and for ${a.per} more for each ${what}. On Hard it is ${b.base}, and ${b.per} more for each. The number in the table is only one example. After each clock reset all his hits are harder.`; };
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 /** What `n` votes hit for on the three turns, as the pack has it. */
 const votes = (n: number, hard = false): string => { const [a, b, c] = game.content.enemies["consensus" as never]!.pattern.actions.slice(0, 3).map((m) => { const op = ((hard ? m.hardEffect : undefined) ?? m.effect).find((o) => o.op === "attack") as unknown as { readonly amount: { readonly base: number; readonly per: number } }; return op.amount.base + n * op.amount.per; }); return `${a}, ${b} and ${c}`; };
@@ -126,9 +128,9 @@ const FOES: Readonly<Record<string, Told>> = {
   car: { sign: "line", looks: "car lane queue brake lights" },
   consensus: { sign: "vote", rule: `When 3 of the 5 are dead, you have won. Each turn one of them hits you for all that have a vote: ${votes(4)} with 4 votes, ${votes(3)} with 3, on the full, the middle and the dry turn. On Hard it is ${votes(4, true)}, or ${votes(3, true)}. With fewer than 3 votes nobody hits you.`, looks: "radio mast red lamp" },
 
-  krampus_list: { sign: "names", rule: BRINGS, looks: "krampus horns goat legs grey sweater list" },
-  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
-  krampus_chain: { sign: "links", rule: BRINGS, looks: "krampus horns goat legs grey sweater chain" },
+  krampus_list: { sign: "names", rule: `${growsWith("list", "card on his list")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater list" },
+  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${growsWith("basket", "thing in it")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
+  krampus_chain: { sign: "links", rule: `${growsWith("chain", "link in it")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater chain" },
   basket: { sign: "things", looks: "wicker basket" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;

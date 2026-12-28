@@ -26,7 +26,7 @@ import { debtTuning } from "./tuning.ts";
  * The intent shows his hit with it. The pack states it in its status table (`debtCheck` asks for it).
  */
 export const DUES = "dues";
-export const DUES_STATUS: StatusDef = { id: DUES, behaviour: "hitBonus", ticks: "never", name: "Dues", note: "Dues: what he collects. His hit doubles each turn he stands." };
+export const DUES_STATUS: StatusDef = { id: DUES, behaviour: "hitBonus", ticks: "never", name: "Dues", note: "Dues: what he collects. His hit is harder by this, and doubles each turn he stands." };
 
 /** The god a foe's definition collects for (`mech.debt.god`), or null for a foe that is no god's Bailiff. */
 export function godOf(def: EnemyDef | undefined): Kind | null {
