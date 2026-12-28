@@ -51,20 +51,20 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 21, done | `sauna` The House with the Sauna | a sauna of planks, 90 degrees | 1, a luxury apartment | apartment | Chief Efficiency Officer |
 | 22, done | `phones` The House with the Three Phones | three old phones ringing | 1, a luxury apartment | apartment | Chief of Staff |
 | 23, done | `boxes` The House with the Moving Boxes | a white empty house, the sun throws a window cross over everything; sofa, bed and television are still boxes | 1, a luxury apartment | apartment | Team Lead |
-| 24, done | `lawoffice` The Law Office | shelves of files | 2, a fight | office | Senior Partner |
+| 24, done | `lawoffice` The Law Office | all white, two thousand binders alike; on a pair of scales one sheet of paper weighs more than a mountain of files | 2, a fight | office | Senior Partner |
 | 25, done | `nightdesk` The Night Desk | three clocks, a camp bed under them | 2, a fight | office | Team Lead |
 | 26, done | `garage` The Garage | a roller door, tools, a tyre | 2, a fight | office | Team Lead |
 | 27, done | `longtable` The Long Table | one table with sixteen chairs | 2, a fight | office | Chief of Staff |
-| 28, done | `thesis` The Doctorate Office | a blackboard, towers of paper | 2, a fight | office | Senior Partner |
-| 29, done | `standing` The Standing Desks | three standing desks with treadmills | 2, a fight | office | Chief Efficiency Officer |
+| 28, done | `thesis` The Doctorate Office | the deepest cellar of a library; somebody has lived there for fourteen years, with a Christmas tree that has no needles left | 2, a fight | office | Senior Partner |
+| 29, done | `standing` The Standing Desks | an old school gymnasium; all chairs are pulled up on the climbing ropes, one stands in a glass case | 2, a fight | office | Chief Efficiency Officer |
 | 30, done | `villa` The Retirement Villa | two deck chairs, a parasol, a pool bar | 2, a luxury apartment | terrace | Senior Partner |
 | 31, done | `penthouse` The Penthouse | a grand piano nobody plays | 2, a luxury apartment | apartment | Chief of Staff |
 | 32, done | `triplex` The Triplex | a black house at night; a white staircase that ends at the ceiling, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
 | 33, done | `retreat` The Writing Retreat | a typewriter, crumpled paper | 2, the last building | apartment | Serial Founder |
 | 34, done | `thirteenth` The Thirteenth Car Wash | a car between the brushes, 13 | 2, the last building | office | King of the Car Washes |
 | 35, done | `studio` The Podcast Studio | ON AIR, foam on the wall, two microphones | 3, a fight | office | Brand Coach |
-| 36, done | `glassfloor` The Glass Floor | a floor of glass with the city under it, DO NOT LOOK DOWN | 3, a fight | office | Senior Partner |
-| 37, done | `corridor` The Corridor | five doors, 41 to 45 | 3, a fight | office | Chief of Staff |
+| 36, done | `glassfloor` The Glass Floor | a glass bridge between two skyscrapers, the city under one's shoes; a plant wears a blindfold; DO NOT LOOK DOWN | 3, a fight | office | Senior Partner |
+| 37, done | `corridor` The Corridor | the corridor of a ministry that goes round in a ring; a tree has grown out of a mail trolley on its way | 3, a fight | office | Chief of Staff |
 | 38, done | `boathouse` The Boathouse | two rowing boats on a rack, oars | 3, a fight | office | Team Lead |
 | 39, done | `places` The Kindergarten Office | a slide, letter blocks, small chairs | 3, a fight | office | Chief Efficiency Officer |
 | 40, done | `screens` Eight Screens | eight screens, one chair | 3, a fight | office | Senior Partner |
@@ -73,19 +73,19 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 43, done | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
 | 44, done | `heights` Marina Heights | a white round room of 1967 over a harbour, a pit to sit in; a telescope that looks at a model yacht in a bowl | 3, a luxury apartment | apartment | Passive Income Man |
 | 45, done | `quiet` The Quiet Floor | an old flat with stucco where nothing may make a sound: the clock wears a coat, the door handles wear mittens; SHH | 4, a fight | office | Senior Partner |
-| 46, done | `tower` The Tower | a model of the tower itself | 4, a fight | office | Chief of Staff |
+| 46, done | `tower` The Tower | a skyscraper that is not finished; a whole office hangs on the hook of a crane | 4, a fight | office | Chief of Staff |
 | 47, done | `gala` The Charity Run | FINISH, a cheque of $10,000 | 4, a fight | office | Philanthropist |
 | 48, done | `summit` The Summit | a painted mountain, a lectern | 4, a fight | office | Team Lead |
 | 49, done | `waiting` The Waiting List | a disused station hall; a pot plant has grown along its whole arch; NOW 0012, YOU 9048 | 4, a fight | office | Chief Efficiency Officer |
 | 50, done | `helpline` The Help Line | booths with headsets, WAITING: 9 | 4, a fight | office | Chief of Staff |
-| 51, done | `plunge` The Cold Plunge | a tub full of ice, 2:00 | 4, a fight | office | Brand Coach |
+| 51, done | `plunge` The Cold Plunge | an old swimming bath frozen over, a hole in the ice; four bath robes have frozen stiff and wait their turn; 2:00 | 4, a fight | office | Brand Coach |
 | 52, done | `winewall` The Apartment with the Wine Wall | a wall of bottles | 4, a luxury apartment | apartment | Senior Partner |
 | 53, done | `pool` The Apartment with the Pool | a terrace at night; the pool is empty but for one puddle, and in it a rubber duck; his row sits on the bottom | 4, a luxury apartment | terrace | Passive Income Man |
 | 54, done | `garden` The Garden on the Roof | raised beds with price tags | 4, a luxury apartment | roof lawn | Philanthropist |
 | 55, done | `rooflawn` The Lawn on the Roof | a lawn on a tower, a sprinkler, KEEP OFF | 4, the last building | roof lawn | Bryce's Father |
 | 56, done | `plsfix` Pls Fix | a printer, a drift of paper, V19 FINAL FINAL 2 | 4, the last building | office | Vivian |
 | 57, done | `smalltable` The Very Small Table | a dark old lecture theatre, all its portraits look at one very small table on a stone | 4, the last building | office | The Admissions Lady |
-| 58, done | `posted` Keep Me Posted | a wall of post boxes, most of them lit | 4, the last building | apartment | The Investor |
+| 58, done | `posted` Keep Me Posted | the sorting hall of a post office at night; six chutes, one rack of boxes, all of it for one person | 4, the last building | apartment | The Investor |
 | 59, done | `lighthouse` The House Where the Light Is Always On | a lighthouse in a living room | 4, the last building | apartment | Twelve Founders |
 
 ## 3. The streets (20)
@@ -100,12 +100,12 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 | 63, done | `akron/street` Akron, Ohio | 1 | Bryce mows the devil strip too. |
 | 64, done | `duluth/street` Duluth, Minnesota | 1 | The bridge is up. Bryce runs on the spot in front of it. |
 | 65, done | `syracuse/street` Syracuse, New York | 1 | A traffic light with the green on top. |
-| 66 | `binghamton/street` Binghamton, New York | 1 | A carousel, and a line of people each holding one piece of litter. |
-| 67 | `yakima/street` Yakima, Washington | 1 | A sign: THE PALM SPRINGS OF WASHINGTON. |
-| 68 | `lincoln/street` Lincoln, Nebraska | 1 | The lunch board of the diner: chili with a cinnamon roll. |
-| 69 | `mobile/street` Mobile, Alabama | 1 | Beads in the tree. Bryce is up there getting them out. |
-| 70 | `pueblo/street` Pueblo, Colorado | 1 | A burger in a bowl, somewhere under the chile. |
-| 71 | `altoona/street` Altoona, Pennsylvania | 1 | Square pizza with a slab of yellow cheese on it. They know. |
+| 66, done | `binghamton/street` Binghamton, New York | 1 | A carousel, and a line of people each holding one piece of litter. |
+| 67, done | `yakima/street` Yakima, Washington | 1 | A sign: THE PALM SPRINGS OF WASHINGTON. |
+| 68, done | `lincoln/street` Lincoln, Nebraska | 1 | A storm comes; on the roof of a diner, tied down with ropes, a bowl of chili with a cinnamon roll in it. |
+| 69, done | `mobile/street` Mobile, Alabama | 1 | Beads in the tree. Bryce is up there getting them out. |
+| 70, done | `pueblo/street` Pueblo, Colorado | 1 | A burger in a bowl, somewhere under the chile. |
+| 71, done | `altoona/street` Altoona, Pennsylvania | 1 | Square pizza with a slab of yellow cheese on it. They know. |
 | 72, done | `saltlake/street` Salt Lake City | 2 | Somebody walks down the corridor in ski boots. |
 | 73, done | `raleigh/street` Raleigh | 2 | Somebody is defending his doctorate to the ice machine. |
 | 74, done | `pittsburgh/street` Pittsburgh | 2 | Six alarms next door, four minutes apart. |
