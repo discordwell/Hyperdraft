@@ -109,6 +109,8 @@ def cards(game: str, good: list[Match]) -> Iterator[str]:
         if len(got) >= FEW:
             rows.append((how["played"] / len(got), deck, name, len(got), how, mean(t for _, t in got)))
     rows.sort(key=lambda r: r[0])
+    fuel = [r for r in rows if not r[4]["played"] and r[4]["burned"] >= r[3] / 2]  # stones, traps laid face down, and what nobody wants but to burn
+    rows = [r for r in rows if r not in fuel]
     all_ = Counter(h for got in stays.values() for h, _ in got)
     whole = sum(all_.values())
     yield (f"Of {whole} cards that came to a hand, {100 * all_['played'] / whole:.0f} in 100 were played"
@@ -122,6 +124,9 @@ def cards(game: str, good: list[Match]) -> Iterator[str]:
         yield (f"| {name} ({deck}) | {n} | {100 * share:.0f} ±{100 * margin(yes):.0f} | {100 * how['burned'] / n:.0f} | {100 * (how['given'] + how['lost']) / n:.0f} "
                f"| {100 * how['left'] / n:.0f} | {lay:.1f} |")
     yield ""
+    if fuel:
+        yield "Never played, only burned or fed (of 100 that came to a hand): " + ", ".join(f"{name} ({deck}) {100 * how['burned'] / n:.0f}" for _, deck, name, n, how, _ in fuel) + "."
+        yield ""
     yield ("What goes with winning, and with losing (goes with, not causes: a card for a long match is played in long matches). Points of 100 above or below the deck's own share, "
            "in matches where it was played; behind it the same for matches where it only came to the hand, which is luck alone:")
     yield ""

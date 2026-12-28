@@ -36,6 +36,8 @@ export interface Strike {
   bench_counters?: number;
   /** It strikes any one of theirs. */
   anywhere?: boolean;
+  /** It touches no Pokémon of theirs: no arrow goes to them. */
+  harmless?: boolean;
 }
 
 export interface Card {
@@ -64,7 +66,8 @@ export interface Card {
   printed_hp?: number;
   printed_retreat?: number;
   energy?: { id: string; type: Type }[];
-  tool?: (Card & { id: string }) | null;
+  /** `idle`: why it does nothing for this Pokémon. */
+  tool?: (Card & { id: string; idle?: string | null }) | null;
   conditions?: string[];
   notes?: string[];
   under?: { name: string; art: string }[];
@@ -75,6 +78,8 @@ export interface Card {
   attaches?: string | null;
   /** Yours, and its Ability costs nothing and only finds something: one click on it, and one sees what there is. */
   ability_finds?: boolean;
+  /** Yours, in your turn: why its Ability cannot be used now. */
+  ability_not?: string;
   /** Who takes its Ability away. */
   silenced_by?: string | null;
   ability_silenced?: boolean;
@@ -91,6 +96,8 @@ export interface Side {
   hand: string[];
   hand_size: number;
   prizes_left: number;
+  /** Which they are, once their owner has looked through the deck. */
+  prize_cards_known?: string[] | null;
   prizes_taken: number;
   discard: string[];
   active: string | null;
@@ -192,6 +199,10 @@ export interface PkBeat {
   struck_by?: string;
   /** Of a search that finds nothing: which pile. */
   where?: 'deck' | 'discard';
+  /** And what for: "Arven: take a Tool". Of a card that is looked at: it was the only kind there is, and has been taken. */
+  sought?: string;
+  /** Of the last hand of a side that had no Basic Pokémon: so many cards the other side draws for that. */
+  more?: number;
   /** Of cards off the top of the deck: none of them could be taken. */
   missed?: boolean;
 }

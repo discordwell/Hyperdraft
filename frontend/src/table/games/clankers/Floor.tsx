@@ -22,8 +22,10 @@ const aboutTo = <T,>(seen: ReadonlyMap<string, T>, id: string): T | undefined =>
 /** One that goes at a workshop goes before the numbers of all it passes; one that fights another, behind the other's. */
 const OVER_ALL = 1880, OVER_FIGURES = 990;
 
-export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets, sets, home }: {
+export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck, meets, sets, home }: {
   id: string; board: Clankers; spot: Spot; hall: Hall; seen: Foreseen; ghost?: boolean; who: Who; struck: Struck | null;
+  /** A line of "What happened" is about it. */
+  meant?: boolean;
   /** It strikes, or stands in the way of who does: where it is at the contact, and how large. */
   meets?: Meets;
   /** It is one of a crowd, and sets out for its blow while others still strike. */
@@ -138,11 +140,11 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   return (
     <Thing
       id={id} ghost={ghost} label={robot.called} className="clk-robot" data-own-way={home ? '' : undefined} data-side={who} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
-      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-gone={gone ? '' : undefined}
+      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-gone={gone ? '' : undefined} data-told-of={meant ? '' : undefined}
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
       <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} part={ghost ? undefined : part} /></span>
-      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - lifts - does * 2.56 : undefined} own={ghost ? undefined : (id) => (handled(id) ? 'thing' : 'look')} /></span>}
+      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - lifts - does * 2.56 : undefined} own={ghost ? undefined : (id) => (handled(id) ? 'thing' : 'look')} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: sums } as CSSProperties}>
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} />
@@ -231,7 +233,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
       </span>
@@ -244,7 +246,7 @@ export const BeforeHand = ({ n, next, open, at, hall }: { n: number; next: unkno
   <div className="clk-before" aria-hidden>
     <span className="clk-core" data-side="foe">
       <span className="clk-shop" style={{ left: at.x * hall.s, top: at.y * hall.s, fontSize: (hall.phone ? 19 : 43) * hall.s }}>
-        <span className="clk-live"><Sign kind="nut" n={n} next={next} gone={isDown(next)} below side={-1} /></span>
+        <span className="clk-live"><Sign kind="nut" n={n} next={next} gone={isDown(next)} below maybe={open === 'open'} side={-1} /></span>
         {open && <Hangs on={open} n={next} />}
       </span>
     </span>
@@ -345,9 +347,9 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
   const { s, phone } = hall;
   if (chosen.length) {
     return (
-      <div className="clk-line" style={{ top: hall.girder * s }}>
+      <div className="clk-line" style={{ top: (hall.girder + (board.question ? 110 : phone ? 8 : -34)) * s }}>{/* over the heads of those at the back, unless a question hangs there */}
         {chosen.map((id) => (
-          <Thing key={id} id={id} className="clk-pinned" style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
+          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : undefined} style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
             <Photo card={board.cards[id]} does />
             {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
           </Thing>

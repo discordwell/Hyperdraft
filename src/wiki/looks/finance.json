@@ -1,6 +1,7 @@
 {
  "signs": {
   "{pin:3}": ["", "the black bomb with a number", "the bomb", "the black ball with a number"],
+  "{lying:3}": ["", "the black bomb on its side", "the bomb that lies down", "the grey bomb"],
   "{patch:3}": ["", "the white square with a number", "the white patch", "the white number on a trader"],
   "{slip}": ["", "the red paper on a trader", "the red paper", "the little red tags", "the red slip", "the red ticket", "the red note"],
   "{slip:6}": ["So many Debts on this Trader.", "the red paper with a number"],

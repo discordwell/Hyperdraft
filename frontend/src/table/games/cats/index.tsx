@@ -1,6 +1,7 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
+import { covered } from './bets';
 import { Board } from './Board';
 import { CatPicture, HousePicture, TrickPicture, doorAhead } from './Door';
 import { DoorPicture } from './door/Home';
@@ -13,7 +14,7 @@ import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
 import { endsMs } from './last-count';
 import { Story } from './Story';
-import type { CatCard, CatsBoard, Part } from './types';
+import { PLACES, type CatCard, type CatsBoard, type Part } from './types';
 import { isLast } from './wait';
 import './cats.css';
 import './read.css';
@@ -24,6 +25,15 @@ const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couc
 /** What the number of a cat is made of now, where the board knows it. */
 function madeOf(id: string, board: CatsBoard): string | null {
   const { trick, marks } = board;
+  if (id.startsWith('~')) { // a face beside the blanket
+    const number = covered(board)?.find(([key]) => key === id.slice(1))?.[1];
+    return number == null ? null : `Now ${number}.`;
+  }
+  const known = board.known?.[id];
+  if (known && !isLast(board)) { // a cat of their hand that you see
+    const by = PLACES.map((p) => known[p]!);
+    return new Set(by).size === 1 ? `Now ${by[0]}.` : `Now ${PLACES.map((p, i) => `${by[i]} for the ${p}`).join(', ')}.`;
+  }
   if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;

@@ -30,6 +30,7 @@ import random
 import sys
 import time
 import traceback
+from collections import Counter as Counts
 from pathlib import Path
 from typing import Any, Iterator, Optional, Sequence
 
@@ -40,6 +41,7 @@ with contextlib.redirect_stdout(io.StringIO()):  # the card sets say how many th
     from src.ai.core.fork import fork_for_seat
     from src.ai.core.port import Action, Decision
     from src.ai.core.seeds import bot_rng, seed_for
+    from src.ai.core.uncollected import uncollected
     from src.engine.faults import raising
     from src.table.game import TableGame, table_game
     from src.table.ids import Counter, counted
@@ -58,6 +60,9 @@ PLAYS = frozenset({"play", "cast", "land", "act", "lay", "door", "launch", "lead
                    "summon", "call", "use", "bench", "energy", "evolve"})
 BURNS = frozenset({"burn", "feed"})  # the card is paid away, for mana or light
 UNNAMED = frozenset({"lay", "door"})  # SCP: the move does not say which card it lays face down
+
+#: Where a card stands that is in play, in the fields of the board.
+TABLE = ("active", "bench", "monsters", "backs", "minions", "creatures", "robots", "boats")
 
 #: What a turn did and what had been saved for it, in the fields of the board that say it: of a list, how much lies in it.
 SHOWN = {"hearthstone": ("life", "stones", "minions", "hand_size"), "draft": ("life", "lands", "creatures", "hand_size"), "kindling": ("candles", "bench", "hand_size"),
@@ -91,6 +96,7 @@ class Book:
         self._hands: tuple[dict, dict] = ({}, {})
         self._did: list[Optional[tuple[Action, list]]] = [None, None]  # by each since its hand was last looked at
         self._begun: list[Optional[str]] = [None, None]  # a card each has begun to play, which lies in the hand until all is chosen
+        self._stood = [Counts(), Counts()]  # names of what each had on the table then
         self._cards: dict[str, Any] = {}
         self._times: dict[tuple, int] = {}
         self._places: set[int] = set()
@@ -175,9 +181,14 @@ class Book:
 
     def _look(self, seat: int, board: dict[str, Any]) -> None:
         hand, mine, did = board["you"].get("hand") or [], self._hands[seat], self._did[seat]
+        stand = Counts(board["cards"][c]["name"] for field in TABLE for c in _listed(board["you"].get(field)) if c in board["cards"])
+        new, self._stood[seat] = stand - self._stood[seat], stand
         for card in [c for c in mine if c not in hand]:
             row = mine.pop(card)
-            row[2:] = [self.own[seat], "played" if card == self._begun[seat] else _left(did and did[0], card)]
+            how = "played" if card == self._begun[seat] else _left(did and did[0], card)
+            if how == "lost" and new[row[0]] > 0:  # another card put it on the table: a Charizard by Rare Candy
+                how, new[row[0]] = "played", new[row[0]] - 1
+            row[2:] = [self.own[seat], how]
             if did and row[3] == "played" and did[1][2] is None:
                 did[1][2:4] = [row[0], 1]
         for card in hand:
@@ -197,6 +208,10 @@ class Book:
         rough = sorted(((self.chance(game, seat, [a], ROUGH, "rough"), n, a) for n, a in enumerate(apart.values())), key=lambda x: (-x[0], x[1]))
         best = sorted((self.chance(game, seat, [a], self.deals, "again") for _, _, a in rough[:BEST]), reverse=True)
         return {"n": len(apart), "best": [round(v, 3) for v in best], "worst": round(min(best[-1], rough[-1][0]), 3)}
+
+
+def _listed(cards: Any) -> list[str]:
+    return [c for c in (cards if isinstance(cards, list) else [cards]) if isinstance(c, str)]
 
 
 def _left(did: Optional[Action], card: str) -> str:
@@ -295,7 +310,6 @@ def play(registry: Any, rules: TableGame, job: dict[str, Any], seed: int, bots: 
 
 
 def _worker(args: argparse.Namespace, registry: Any, rules: TableGame, missing: Sequence[int], turn: Any, until: float, out: Any) -> None:
-    gc.disable()  # the copies a bot throws away are cleared between matches, not during one
     while True:
         while os.getloadavg()[0] > args.load and time.time() < until:
             time.sleep(5)
@@ -304,7 +318,8 @@ def _worker(args: argparse.Namespace, registry: Any, rules: TableGame, missing: 
             turn.value += 1
         if at >= len(missing) or time.time() >= until:
             break
-        out.put(play(registry, rules, job(registry, rules, missing[at], args.seed, args.every), args.seed))
+        with uncollected():  # switched off for a whole match, one of Magic kept 7 GB of thrown-away games (2026-12-28)
+            out.put(play(registry, rules, job(registry, rules, missing[at], args.seed, args.every), args.seed))
         gc.collect()
     out.put(None)
 

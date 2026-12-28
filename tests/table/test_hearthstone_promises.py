@@ -422,6 +422,32 @@ def test_the_next_turn_begins_as_the_board_told():
         assert (s.mana, len(s.hearth), s.life < life) == (told["mana_next_turn"], left - told["next_turn_draw_takes"], told["next_turn_draw_hurts"] > 0)
 
 
+def test_a_card_lost_to_a_full_hand_is_shown():
+    """Ten cards in hand, the pile of gone cards one higher, and nothing had said which card it was or why (player, 27th)."""
+    game, me, foe = table("Mage", "Warrior")
+    make(game, "end")
+    s = game.core.sides[me]
+    hold(game, me, *["old_river"] * 9)
+    lost, before, end = s.deck[-2], Hearth(game.core.clone()), legal(game)["end"]
+    make(game, "end")
+    [beat] = [b for b in GAME.beats(before, game, end, SEATS[me]) if b["kind"] == "full"]
+    assert beat["shows"] == str(lost.id) and lost.d.name in beat["says"] and lost.id in {c.id for c in s.grave}
+    assert not [b for b in GAME.beats(before, game, end, SEATS[foe]) if b["kind"] == "full"]
+
+
+def test_mirror_maiden_is_seen_before_she_is_a_copy():
+    """She came out of their hand as the copy she had become, and nobody could tell where that one was from (player, 28th)."""
+    game, me, foe = table("Mage", "Shaman")
+    make(game, "end")
+    [maiden], other = hold(game, foe, "mirror_maiden"), stand(game, me, "temple_guardian")
+    game.core.sides[foe].mana = 9
+    before, play = Hearth(game.core.clone()), next(a for a in legal(game).values() if a.source == str(maiden) and str(other) in a.targets)
+    make(game, play.id)
+    lands, turns = GAME.beats(before, game, play, SEATS[me])
+    assert (lands["kind"], lands["set"][f"cards.{maiden}"]["name"]) == ("lands", "Mirror Maiden")
+    assert (turns["kind"], turns["set"][f"cards.{maiden}"]["name"], turns["says"]) == ("copy", "Temple Guardian", "Mirror Maiden is now a copy of Temple Guardian")
+
+
 COUNTED = {  # what is there beside the card
     "aimed_shot": lambda game, me, foe: stand(game, me, "hound"),
     "red_cut": lambda game, me, foe: setattr(game.core.sides[me], "played", 1),

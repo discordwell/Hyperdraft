@@ -255,6 +255,43 @@ def test_what_is_worth_a_thought_is_asked():
         assert GAME.only(g) is None and g.asked.options and g.asked.stop
 
 
+def test_the_last_basic_on_the_bench_does_not_begin_the_match():
+    """27 December, two of three new players: with the last Basic Pokemon of the hand on the Bench the match began by itself. Nothing could be taken
+    back, and where "Ready" had stood one of them pressed "End turn" and lost the first turn."""
+    waited = 0
+    for seed in range(12):
+        match = Match("m", Setup("pokemon", ("Miraidon", "Dragapult"), 0, "regular", seed))
+        while match.board()["phase"] == "setup" and (match.foe_step() or [a.id for a in match.legal()] != ["stop"]):
+            if match.legal():
+                match.act(match.legal()[0].id)
+        if match.board()["phase"] == "setup":
+            assert match.undo() is None and match.legal()[0].id != "stop"
+            waited += 1
+    assert waited
+
+
+def test_nothing_of_the_setting_up_is_done_for_who_plays():
+    """28 December, a new player with one Basic in the hand: "Go first" was pressed, and the Pokemon lay in front and it was turn 1."""
+    alone = Counter()
+    for seed in range(40):
+        for g, me in played(("Dragapult", "Miraidon"), seed):
+            if g.phase != "setup":
+                break
+            if g.asked is not None:
+                assert GAME.only(g) is None
+                alone[g.asked.kind] += len(C.moves(g)) == 1
+    assert alone["opening"] and alone["opening_bench"]
+
+
+def test_an_ability_that_is_over_stays_so_while_a_question_is_open():
+    """27 December: Squawk and Seize is for the first turn, and stood there as if it could be used whenever another card asked something."""
+    g = position(["Squawkabilly ex"], ["Miraidon ex"], hand=["Nest Ball"], deck=["Fezandipiti ex", "Iono"])
+    front = g.seats[0].active.id
+    before = GAME.board(g, SEATS[0])["cards"][front].get("ability_not")
+    C.make(g, ("play", g.seats[0].hand[0]))
+    assert g.asked is not None and before and GAME.board(g, SEATS[0])["cards"][front].get("ability_not") == before
+
+
 def test_every_question_that_takes_cards_shows_them_and_takes_them():
     """"2 Miraidon ex / 1 Miraidon ex / None" stood as words over both Actives, and what one had marked first was not what the rules took (24th): whatever
     cards an answer takes, the page is told which they are and how many, and of those marked the rules take each."""

@@ -4,7 +4,7 @@
     python scripts/table/road_learn.py fit GAME OUT... [--to FILE]     src/ai/GAME/road.json
 
 A deck is one of the game's with up to as many cards changed as a road can change, each for any card of any deck. Run both again when cards
-or decks have changed. Compile the cores first (``scripts/compile_cores.py``)."""
+or decks have changed (docs/cards/ROAD.md). Compile the cores first (``scripts/compile_cores.py``)."""
 from __future__ import annotations
 
 import argparse
@@ -27,6 +27,7 @@ from src.table.road import MATCHES  # noqa: E402
 
 
 def mixed(way: Any, decks: list[str], dice: random.Random) -> tuple[str, list[str]]:
+    """One of these decks, changed for cards of the others."""
     deck = dice.choice(decks)
     cards, pool = list(way.list_of(deck)), [c for d in decks for c in way.list_of(d)]
     for at in dice.sample(range(len(cards)), dice.randint(0, min(len(cards), way.takes * (MATCHES - 1)))):
@@ -36,16 +37,17 @@ def mixed(way: Any, decks: list[str], dice: random.Random) -> tuple[str, list[st
     return deck, cards
 
 
-def matches(ask: tuple[str, str, int, float]) -> int:
+def matches(ask: tuple[str, str, int, float, str]) -> int:
     """Play until the time is over, a line for each match."""
-    game, out, worker, until = ask
+    game, out, worker, until, bot = ask
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     rules, registry = table_game(game), importlib.import_module(f"src.ai.{game}.registry")
-    dice, decks, n = random.Random(f"{time.time_ns()} {worker}"), [d.id for d in rules.decks()], 0
+    dice, n = random.Random(f"{time.time_ns()} {worker}"), 0
+    sits = [[d.id for d in rules.decks() if rules.seat_for(d.id) in (None, seat)] for seat in (0, 1)]
     with open(f"{out}.{worker}", "a") as file:
         while time.time() < until:
-            (a, mine), (b, theirs) = mixed(rules.way, decks, dice), mixed(rules.way, decks, dice)
-            bots = [registry.BOTS["regular"](dice.getrandbits(31), deck) for deck in (a, b)]
+            (a, mine), (b, theirs) = (mixed(rules.way, decks, dice) for decks in sits)
+            bots = [registry.BOTS[bot](dice.getrandbits(31), deck) for deck in (a, b)]
             match = registry.build_match(dice.getrandbits(31), a, b, *bots, lists=(tuple(mine), tuple(theirs)))
             played = registry.play(match, registry.CAPS, bench.Meter("ab", defaultdict(list)))
             if played.winner is not None:
@@ -105,13 +107,14 @@ def main() -> None:
     ask.add_argument("game")
     ask.add_argument("files", nargs="+")
     ask.add_argument("--seconds", type=float, default=600)
-    ask.add_argument("--procs", type=int, default=8)
+    ask.add_argument("--procs", type=int, default=3)
+    ask.add_argument("--bot", default="regular", help="which of the game's players: a quicker one where Regular takes a second a match")
     ask.add_argument("--to")
     ask = ask.parse_args()
     if ask.what == "play":
         until = time.time() + ask.seconds
         with Pool(ask.procs) as pool:
-            print(sum(pool.map(matches, [(ask.game, ask.files[0], n, until) for n in range(ask.procs)])), "matches")
+            print(sum(pool.map(matches, [(ask.game, ask.files[0], n, until, ask.bot) for n in range(ask.procs)])), "matches")
         return
     worth, error, n = fit(ask.files)
     to = Path(ask.to or ROOT / "src/ai" / ask.game / "road.json")

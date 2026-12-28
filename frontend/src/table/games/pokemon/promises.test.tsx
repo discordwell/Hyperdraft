@@ -95,6 +95,17 @@ it.each([['mouse', '.pk-power b'], ['touch', '.pk-power'], ['touch', '.pk-scan']
   await makes(`retreat|${benched}|c1`);
 });
 
+// Pulled from the Bench onto the Active nothing happened, and nothing said why (2026-12-28). Pressed there it is read, as before.
+it.each(['mouse', 'touch'])('who waits on the Bench goes in when it is pulled onto the Active, and has no light for it (%s)', async (by) => {
+  const { mine } = await sit('fight'), next = thing(benched, '.pk-bench');
+  expect(next.dataset.can).toBeUndefined();
+  press(next.querySelector('.pk-scan')!, by);
+  await only();
+  expect(mine.dataset.can).not.toBe('spot');
+  pull(next.querySelector('.pk-scan')!, mine, [130, 330], by);
+  await makes(`retreat|${benched}|c1`);
+});
+
 const TWO = { board: { cards: { ...cards, [me]: { ...cards[me], attacks: [...cards[me].attacks, { ...cards[me].attacks[0], name: 'Phantom Dive' }] } } }, moves: [...MOVES, { ...STRIKE, id: 'attack|1', label: 'Phantom Dive: 200' }] };
 
 // "Phantom Dive: 200" pressed again and again did nothing: the choice went with the first look at it (on a phone, 2026-12-24).
@@ -269,6 +280,15 @@ it('the page stands while a preview cannot say what the hand or a number will be
   render(<Here.Provider value={play}><PokemonHand /></Here.Provider>);
   expect(document.querySelectorAll('.t-hand-card')).toHaveLength(1);
   expect(force({ name: 'Photon Blaster', cost: [], text: '', printed: '220', now: unsure, now_most: unsure } as never)?.n).toBe('220');
+});
+
+// Buddy-Buddy Poffin put two of them there, and What happened named one (2026-12-28).
+it('What happened names each Pokémon that a card has put on the Bench', async () => {
+  const { tell } = (await loadGame('pokemon'))!, before = fight as unknown as PokemonBoard, dreepy = { name: 'Dreepy', kind: 'Pokémon', place: 'bench' };
+  const after = { ...before, foe: { ...before.foe, bench: [...before.foe.bench, 'n1', 'n2'] }, cards: { ...before.cards, n1: dreepy, n2: dreepy } };
+  const told = (kind: string, label: string) => tell!({ n: 1, by: 'foe', kind, label, source: null, targets: ['n2'], placement: null, board: after, beats: [], undoes: null } as never, before as never);
+  expect(told('pick', 'Put Dreepy on the Bench')).toBe('puts 2 Dreepy on the Bench');
+  expect(told('stop', 'No more')).toBe('puts 2 Dreepy on the Bench');
 });
 
 // With less motion an animation is over at once: the cards the other side took were never seen (2026-12-23).

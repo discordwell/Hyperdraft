@@ -23,7 +23,7 @@ export const bySight = (cards: Record<string, PackCard>) => (a: string, b: strin
   order(cards[a]) - order(cards[b]) || (cards[a]?.value ?? 0) - (cards[b]?.value ?? 0) || a.localeCompare(b);
 
 /** The stacks. `fresh`: just taken and still to be put back; `ghost`: one that is held over them. */
-export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
+export function Stacks({ names, cards, fresh = [], ghost, width, height, whole = false }: {
   names: string[];
   cards: Record<string, PackCard>;
   fresh?: readonly string[];
@@ -31,11 +31,13 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
   /** Of a card; and of the whole, where the lowest cards may hang over the edge. */
   width: number;
   height: number;
+  /** The lowest cards do not: the whole of them is seen. */
+  whole?: boolean;
 }) {
   const all = ghost && !names.includes(ghost) ? [...names, ghost] : names;
   const columns = COSTS.map((_, k) => all.filter((n) => costColumn(cards[n]) === k).sort(bySight(cards)));
   const most = Math.max(1, ...columns.map((c) => c.length));
-  const step = Math.max(width * 0.1, Math.min(width * (width < 90 ? 0.62 : 0.25), (height - 34 - width * (width < 90 ? 0.9 : 0.2)) / Math.max(1, most - 1)));
+  const step = Math.max(width * 0.1, Math.min(width * (width < 90 ? 0.62 : 0.25), (height - 34 - width * (whole ? 1.42 : width < 90 ? 0.9 : 0.2)) / Math.max(1, most - 1)));
   return (
     <div className="dr-stacks" style={{ '--cw': `${width}px`, '--step': `${step}px` } as CSSProperties}>
       {columns.map((column, k) => (
@@ -56,8 +58,10 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
 }
 
 /** Whether these lands pay for it. Of two colours in one sign either will do, and life pays for a Phyrexian one. */
-export const pays = (card: PackCard | undefined, lands: Lists['lands']): boolean =>
-  [...(card?.cost ?? '').matchAll(/\{([^}]+)\}/g)].every(([, sign]) => sign.split('/').some((of) => lands[of as Colour] || !COLOURS.includes(of as Colour)));
+export const pays = (card: PackCard | undefined, lands: Lists['lands']): boolean => !unpaid(card, lands).length;
+/** The colours of its cost that none of these lands gives. */
+export const unpaid = (card: PackCard | undefined, lands: Lists['lands']): Colour[] =>
+  [...new Set([...(card?.cost ?? '').matchAll(/\{([^}]+)\}/g)].map(([, sign]) => sign.split('/')).filter((signs) => !signs.some((of) => lands[of as Colour] || !COLOURS.includes(of as Colour))).flat())] as Colour[];
 
 /** What cards cost, in order, and of one cost by sight. */
 export const byCost = (cards: Record<string, PackCard>) => (a: string, b: string): number => costColumn(cards[a]) - costColumn(cards[b]) || bySight(cards)(a, b);

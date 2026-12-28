@@ -6,7 +6,7 @@ import { useEffect, type MutableRefObject } from 'react';
 import type { Grip, Look } from './here';
 import { TABLE, type Spot } from './kit/acting';
 import { overRow } from './kit/read';
-import { toldAt, boxOf, hushed, signOn, within, type Asked } from './kit/signs';
+import { toldAt, boxOf, hushed, signOn, tappedAt, within, type Asked } from './kit/signs';
 
 const REST_MS = 24; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
 const SIGN_MS = 260; // a sign is asked, and not only passed over
@@ -57,7 +57,7 @@ const inHand = (el: Element): boolean => {
   return !!hand && !hand.querySelector('.t-hand');
 };
 
-export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop }: {
+export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop, taps }: {
   /** The board, and what lies over it. */
   parts: [HTMLElement | null, HTMLElement | null];
   live: MutableRefObject<{ hold: unknown; by?: Grip | null; aim?: Spot | null; looking: Look | null }>;
@@ -67,6 +67,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
   setLooking: (look: Look | null) => void;
   setRaised: (id: string | null) => void;
   drop: () => void;
+  /** Nothing else hears a tap of a finger there (on a table `play.tsx` does): on a sign it is told what that says. */
+  taps?: boolean;
 }): void {
   useEffect(() => {
     const parts = [mount, panels].filter((p): p is HTMLElement => p !== null);
@@ -256,7 +258,11 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       e.target!.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType }));
     };
     const click = (e: MouseEvent) => {
-      if (!pressed) return;
+      if (!pressed) {
+        const on = e.target as Element, it = taps && pointer.current.touch && !live.current.hold && !live.current.looking && page && !on.closest(`${OWN}, [data-look]`) ? tappedAt(page, e.clientX, e.clientY, isCard) : null;
+        if (it && 'sign' in it) setLooking(lookOf(it, true));
+        return;
+      }
       pressed = false;
       e.preventDefault();
       e.stopPropagation();

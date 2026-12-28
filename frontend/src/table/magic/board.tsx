@@ -11,7 +11,7 @@ import type { Beat, Move, Step, Who } from '../types';
 import { aboutOf, type BoardProps } from '../module';
 import { useSeasoned } from '../seasoned';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, useArrival, usePlay, Words, type Preview } from '../kit';
-import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
+import { changeAt, diesByDefault, fatesOf, goesHome } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
 import { standsBeside } from './beside';
@@ -60,7 +60,10 @@ function useSoon(): Play<MagicBoard> {
       const fates = fatesOf(board, then.board, game.dies ?? diesByDefault), same = then.board.turn === board.turn;
       setSoon({ from: board, preview: {
         move, board: then.board, sure: then.sure, fate: (id) => fates.get(id) ?? null,
-        change: (path) => (same && TOLD.test(path) && fates.get(path.split('.')[0])?.kind !== 'dies' ? changeAt(board, then.board, path) : null),
+        change: (path) => {
+          const fate = fates.get(path.split('.')[0]);
+          return same && TOLD.test(path) && fate?.kind !== 'dies' && !goesHome(fate) ? changeAt(board, then.board, path) : null;
+        },
       } });
     });
     return () => {
@@ -194,7 +197,7 @@ function Horizon({ who }: { who: Who }) {
 function Mana({ who }: { who: Who }) {
   const { board, preview } = usePlay<MagicBoard>();
   const mana = board[who].mana;
-  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => mana[c] || then?.[c]); // what a land that is held will give stands beside how much it will be
+  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => (then ?? mana)[c]); // the colours of as much as stands there: what a land that is held will give, and none that is spent by then
   if (!board[who].lands.length && !preview) return null;
   return (
     <div className="mx-mana" aria-label={`${mana.total} mana`} title="Mana still to be had">

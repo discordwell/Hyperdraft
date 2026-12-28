@@ -90,7 +90,8 @@ class Cats(TableGame):
         Sides read "you" and "foe"; a cat led unseen is not named. ``moves`` and ``leaves`` name the cat whose doing it is
         (``sent_by``), and what it does (``does``: "drives"). ``set`` holds what each changed on the board.
         ``gains`` are the points of a house that rose by ``COUNTED`` or more, by the cats they come from; from several cats
-        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``.
+        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``; where a
+        cat is paid by each of several, it stands for that beat and names it (``paid``).
         A bowl that gets too full is told in three: ``fills``, the cat that did it, wherever it lies; ``sick``; and ``falls``,
         what each cat there costs the house now. Until then nobody at it is sick, and it is worth what it was.
         ``works``: the cats whose doing in the other house has just begun, or grown.
@@ -110,7 +111,7 @@ class Cats(TableGame):
             beat = {k: v for k, v in event.items() if k not in ("then", "among")}
             hidden = beat["kind"] == "leads" and beat["unseen"] and beat["side"] != me and not after.seen[me] >> beat["cat"] & 1
             for key, value in event.items():
-                if key in ("cat", "lead", "answer", "sent_by") and value is not None:
+                if key in ("cat", "lead", "answer", "sent_by", "hushed") and value is not None:
                     beat[key] = None if hidden else cat_id(value)
                 elif key in ("side", "to_side", "winner"):
                     beat[key] = WHO[value != me]
@@ -146,7 +147,7 @@ class Cats(TableGame):
                 counts = {"kind": "counts", "side": max(gains, key=lambda who: sum(n for _, parts in gains[who] for n in parts.values())),
                           "gains": gains, "set": {k: v for k, v in beat["set"].items() if k in numbers}}
                 beat["set"] = {k: v for k, v in beat["set"].items() if k not in numbers}
-                out += [counts] if beat["kind"] == "points" else [beat, counts]
+                out += [counts | {"paid": beat["cat"], "points": beat["points"]}] if beat["kind"] == "points" else [beat, counts]
             ends += [(event["kind"], stood)] * (len(out) - len(ends))
         out = _at_once(out, ends, before, me)
         if out and before.phase in (E.ANSWER, E.PLACE, E.CHOOSE) and action is not None:
@@ -204,8 +205,11 @@ class Cats(TableGame):
                                "text": _still(h, unknown, held), "number": held}
         for key, (name, text) in (("stake", _stake(h, me)), ("basket", _basket(h, me)), ("clock", _clock(h))):
             cards[key] = {"name": name, "kind": "sign", "key": key, "text": text}
+        trick = self._trick(h, me, show)
+        if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
+            cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
         return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
-                "trick": self._trick(h, me, show), "marks": self._marks(h, me), "bets": _bets(h, me) if bet else {},
+                "trick": trick, "marks": self._marks(h, me), "known": self._known(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
 
     def _trick(self, h: E.House, me: int, show: Any) -> Optional[dict[str, Any]]:
@@ -227,6 +231,11 @@ class Cats(TableGame):
         parts = t.parts or ([], [])
         return out | {"answer": show(t.answer, 1 - h.leader), "number": t.numbers[0], "answer_number": t.numbers[1],
                       "winner": WHO[t.winner != me], "why": t.why, "parts": parts[0], "answer_parts": parts[1]}
+
+    def _known(self, h: E.House, me: int) -> dict[str, Any]:
+        """What each cat of their hand that you can see is worth now at each place: as a lead while they lead, else as an answer."""
+        leads = h.phase == E.LEAD and h.leader != me
+        return {cat_id(c): {E.PLACES[p]: E.number(h, c, 1 - me, p, leads) for p in range(3)} for c in h.hand[1 - me] if h.seen[me] >> c & 1}
 
     def _marks(self, h: E.House, me: int) -> dict[str, Any]:
         """For each cat in your hand, what it is worth now. As an answer: both numbers, whether it wins and what
@@ -487,6 +496,12 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
                 out.append(f"{' and '.join(h.cats[c].name for c in cats)} count{'s' * (len(cats) == 1)} {what}.")
         return out
 
+    def sunbeam() -> str:
+        full, t = h.totals[side][E.IN_SUN] >= E.FULL_SUN, h.heads[1 - side]
+        why = [(t.name, t.their_sun)] + [(h.cats[c].name, a.sun_each + (a.sun_full if full else 0)) for c in h.lie[side][E.SUNBEAM] for a in (h.cats[c].power.adds,)]
+        because = ", ".join(f"{name} makes it {abs(n)} {'more' if n > 0 else 'less'}" for name, n in why if n)
+        return " ".join([f"{_points(sun)} for each cat in {whose} sunbeam{': ' + because if because else ''}.", *odd(E.SUNBEAM)])
+
     def couch() -> tuple[str, str]:
         worth, each = f"{E.couch(h, side):+}".replace("+0", "0"), h.totals[side][E.COUCH_EACH]
         jealous = next((h.cats[c].name for c, _ in E.cats_at(h, 1 - side) if h.cats[c].power.adds.hush), None)
@@ -503,7 +518,7 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
         return " ".join([f"{eat} eat at {whose} bowl, and it holds {holds}: all are sick, and each costs {_points(-E.SICK_POINTS)}." if E.sick(h, side)
                          else f"{_points(E.BOWL_POINTS)} for each cat at {whose} bowl. It holds {holds}: with more, all are sick, and each costs {_points(-E.SICK_POINTS)}.", *own, *odd(E.BOWL)])
 
-    return [couch(), (_points(p["sunbeam"]), " ".join([f"{_points(sun)} for each cat in {whose} sunbeam.", *odd(E.SUNBEAM)])), (_points(p["bowl"]), bowl())]
+    return [couch(), (_points(p["sunbeam"]), sunbeam()), (_points(p["bowl"]), bowl())]
 
 
 def _comes(h: E.House, side: int) -> int:

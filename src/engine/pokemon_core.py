@@ -47,6 +47,7 @@ class Attack:
     spread: int = 0  # and in any way on the Bench behind it
     flips: bool = False  # a coin decides how much of ``most`` it does
     anywhere: bool = False  # it may strike a Benched Pokémon as well as the Active
+    harms: bool = True  # not those that touch no Pokémon of theirs
 
     def __post_init__(self) -> None:
         faults.spare(self, self.name, amount=self.damage, most=self.damage)
@@ -733,7 +734,7 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
     """``picks``, one answer further: ``pick`` is "" at the start and None once the seat has stopped."""
     floor = 0
     if pick == "" and not pool and where in ("deck", "discard") and "look" not in dict(more):  # what was looked at is told by itself
-        g.beat("nothing", seat=seat, where=where, name=dict(more).get("source", ""))
+        g.beat("nothing", seat=seat, where=where, name=dict(more).get("source", ""), sought=prompt)
     if pick:
         got += (pick,)
         at = pool.index(pick)

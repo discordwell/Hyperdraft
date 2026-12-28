@@ -52,16 +52,17 @@ function Prizes({ who, side }: { who: Who; side: Side }) {
   const [isNew] = useState(() => !introSeen('pokemon')); // nobody has taught it: neither the lesson nor a match before. It is said until the first turn of one's own is over
   const early = board.turn < 2 || (board.turn === 2 && board.whose_turn === 'you');
   useEffect(() => { if (board.turn) markIntro('pokemon'); }, [board.turn]);
-  const then = preview?.change(`${who}.prizes_left`);
+  const then = preview?.change(`${who}.prizes_left`), known = side.prize_cards_known;
+  const knows = known?.length ? ` You have looked through your deck, so you know what they are: ${counted(known)}.` : '';
   const goes = laying && who === 'you' ? worth(board, fallen(board, laid)) : then && typeof then.to === 'number' ? left - then.to : 0;
   return (
     <div className="pk-prizes" data-who={who} ref={bind(`pk:prizes:${who}`)} aria-label={`${who === 'you' ? 'Your' : 'Their'} Prize cards: ${left}`}
-      data-say={who === 'you' ? 'You take one for each Pokémon of theirs that is Knocked Out, two for a Pokémon ex. Take your last one and you win.' : 'They take one for each Pokémon of yours that is Knocked Out, two for a Pokémon ex. They take the last one and they win.'}>
+      data-say={who === 'you' ? 'You take one for each Pokémon of theirs that is Knocked Out, two for a Pokémon ex. Take your last one and you win.' + knows : 'They take one for each Pokémon of yours that is Knocked Out, two for a Pokémon ex. They take the last one and they win.'}>
       {Array.from({ length: PRIZES }, (_, i) => (
         <span key={i} data-left={i < left ? '' : undefined} data-goes={i < left && i >= left - goes ? '' : undefined}>{i < left && <Back />}</span>
       ))}
       {board.turn > 0 && <b>{left}</b>}
-      {who === 'you' && isNew && early && <em>One for each Pokémon you Knock Out, and six win</em>}
+      {who === 'you' && isNew && early && <em>One for each Knock Out, two for an ex. Six win</em>}
     </div>
   );
 }
@@ -212,7 +213,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
     const soon = mine && theirs ? setTimeout(() => void decksAhead([theirs, mine]), 1500) : undefined;
     return () => clearTimeout(soon);
   }, [mine, theirs]);
-  const won = table.over && !table.lookingBack ? table.over.won : null;
+  const won = table.ended?.won ?? null; // put away, the last page leaves the table as it stood: who had lost lay flat there and could not be read (2026-12-28)
   const toss = useToss();
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
@@ -284,6 +285,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const nothing = beats.some((b) => b.kind === 'nothing') ? ', which finds nothing' : '';
   const held = beats.find((b) => b.held), off = held ? `: ${was(held.held)?.name} lets no damage through` : '';
   const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : off}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
+  const came = before.phase === 'setup' ? [] : step.board.foe.bench.concat(step.board.you.bench).filter((id) => !before.cards[id]?.place).map((id) => step.board.cards[id].name);
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
     case 'bench': return `puts ${name} on the Bench`;
@@ -303,8 +305,8 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
       if (moved) return `moves ${moved}${andFalls}`;
       const paid = /^Discard (.*?) from .*: (\d+ more)$/.exec(step.label);
       if (paid) return `discards ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one
-      const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, ''), fresh = step.board.foe.bench.concat(step.board.you.bench).filter((id) => !before.cards[id]).map((id) => step.board.cards[id].name);
-      if (/^Put .* on the Bench$/.test(did)) return `puts${did.slice(3)}`;
+      const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, ''), fresh = came;
+      if (/^Put .* on the Bench$/.test(did)) return step.kind === 'part' ? '' : `puts ${fresh.length ? counted(fresh) : did.slice(4, -13)} on the Bench`; // all that come with the last answer: one of two was left out (2026-12-28)
       if (step.kind === 'pick' && !at && fresh.length) return `puts ${counted(fresh)} on the Bench`; // several alike, taken at once
       if (/^Evolve /.test(did) && at) return `evolves ${at} into ${card(step.targets[0])?.name}`;
       const given = /^(?:Attach )?(.* Energy) to (.*)$/.exec(did);
@@ -319,13 +321,13 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
       if (send) return `sends in ${send[1]}`;
       return `${(at ? `chooses ${at}` : `chooses: ${step.label}`)}${tail}`;
     }
-    case 'stop': return step.label === 'Ready' ? 'is ready' : /^Strike for \d+$/.test(step.label) ? `strikes${step.label.slice(6)}${andFalls}` : `chooses: ${step.label}`;
+    case 'stop': return step.label === 'Ready' ? 'is ready' : came.length ? `puts ${counted(came)} on the Bench` : /^Strike for \d+$/.test(step.label) ? `strikes${step.label.slice(6)}${andFalls}` : `chooses: ${step.label}`;
     case 'end': return 'ends the turn';
     default: return step.label;
   }
 }
 
-/** What the tray gives (lay.tsx). And an Energy card of the hand goes where an Ability can attach it too, once the turn's own is used (Super Cold): dropped on a Pokémon, it is the Ability that does it. */
+/** What the tray gives (lay.tsx). Who waits on the Bench goes in when it is pulled onto the Active, as the Active goes back when it is pulled onto them: one retreat, from either end (2026-12-28: nothing happened, and nothing said why). And an Energy card of the hand goes where an Ability can attach it too, once the turn's own is used (Super Cold): dropped on a Pokémon, it is the Ability that does it. */
 function moves(every: Move[], board: PokemonBoard): Move[] {
   const all = trayMoves(every, board);
   const own = new Set(all.flatMap((m) => (m.kind === 'energy' && !m.why_not ? [m.source] : []))), said = new Set<string>();
@@ -334,8 +336,15 @@ function moves(every: Move[], board: PokemonBoard): Move[] {
     if (!card || own.has(card) || said.has(way)) return []; // two that have it do the same
     said.add(way);
     return [{ ...m, source: card }];
-  }));
+  }), fromTheBench(all));
 }
+
+/** Not where an Ability of its own goes to the Active: that is what pulling it there does. */
+const fromTheBench = (all: Move[]): Move[] => all.flatMap((m) => {
+  const [goes] = m.targets;
+  return m.kind === 'retreat' && !m.why_not && !all.some((o) => o.kind === 'ability' && !o.why_not && o.source === goes && o.targets.includes(m.source!))
+    ? [{ ...m, source: goes, targets: [m.source!], pulled: true }] : [];
+});
 
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
   <div className="pk-intro">

@@ -13,8 +13,9 @@ import type { Move, Step, Who } from '../../types';
 import { flight } from './beat';
 import { measure } from './figures';
 import { DESK } from './layout';
+import { candlesOf } from './Story';
 import type { KinBoard } from './types';
-import { tell } from './words';
+import { inside, tell } from './words';
 
 declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
 
@@ -194,6 +195,26 @@ it.each([['mouse', false], ['touch', false], ['touch', true]])('a shadow whose c
   styles.remove();
 });
 
+// The same press on a shadow grew one creature at once and only showed another, by how long the mouse had lain there (2026-12-28).
+it('a mouse steps into a shadow with its first press, however soon it comes', async () => {
+  const x0 = creature('Twiglet', 'small', { lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] });
+  await open(position({ x0, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'x0', placement: 'form_twinbough' })]);
+  await waitFor(() => expect($('.kin-form[data-open] .kin-step-in')).toBeTruthy());
+  ahead += 1000; // the button has long been there
+  tap($('.kin-step-in')!, 'mouse');
+  await waitFor(() => expect(sent).toEqual(['grow']));
+});
+
+// What looms behind one of the bench lies over the foot of his shadow on the wall: a finger there, to grow him, took him up instead (2026-12-28).
+it('a press beside one of the bench who can grow is not a press on him', async () => {
+  const styles = document.head.appendChild(document.createElement('style'));
+  styles.textContent = process.getBuiltinModule('fs').readFileSync('src/table/games/kindling/kindling.css', 'utf8');
+  const y00 = creature('Twiglet', 'small', { lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] });
+  await open(position({ y00, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'y00', placement: 'form_twinbough' })]);
+  expect(getComputedStyle($('[data-thing=y00] .kin-looms')!).pointerEvents).toBe('none');
+  styles.remove();
+});
+
 // A Rattle stood in front with all it needed and the wall told of another one; Coinfang on the bench could grow and nothing said so (2026-12-24).
 it('whoever can grow is seen without a pointer, in front and on the bench, yours and theirs', async () => {
   const all = Object.entries(grown as unknown as Record<string, { board: KinBoard; beats: object[]; can: Record<Who, string[]> }>);
@@ -223,6 +244,20 @@ it('a blow is pulled onto whoever it strikes, in front or on the bench', () => {
   expect(pulls([blow('hurt', ['b2'])])).toEqual({ [b2]: 'hurt' });
   expect(pulls([blow('with b1', ['f', 'b1']), blow('with b2', ['f', 'b2'])])).toEqual({ [f]: 'more', [b1]: 'with b1', [b2]: 'with b2' });
   expect(pulls([blow('rain', ['f'])], ['b1', 'b2'])).toEqual({ [f]: 'rain', [b1]: 'rain', [b2]: 'rain' });
+});
+
+// A paw of 5 held a star of 4 over a heart of 4, and one of 6 a star of 8 over somebody who would be healed and go back a size (a new player, 2026-12-28).
+it('the star over whom one is about to strike says what the paw says', async () => {
+  const attacks = [{ name: 'Forget', cost: 0, damage: 6, says: '' }], x0 = creature('Nobody', 'small', { attacks });
+  await open(position({ x0, x1: creature('Leaffall', 'grown', { health: 12, full_health: 12 }) }), [moveOf('attack', 'attack', { source: 'x0', targets: ['x1'], modes: [0] })]);
+  const after = position({ x0, x1: creature('Twiglet', 'small', { health: 4, full_health: 9 }) }), fetched = fetch;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board: after })) : fetched(url, init)));
+  point('pointerdown', $('[data-thing=x0]')!, [300, 400], 'mouse');
+  point('pointermove', $('.kin')!, [500, 400], 'mouse');
+  await waitFor(() => expect(holding()).toBe(true));
+  point('pointermove', $('[data-thing=x1]')!, THERE, 'mouse');
+  await waitFor(() => expect($('[data-thing=x1] .kin-blow')?.textContent).toBe('6'));
+  expect($('[data-thing=x1] .kin-less')).toBeTruthy(); // and the smaller one it would be stands before it
 });
 
 // Nothing said that a strike ends the turn (2026-12-23), and a tap on the lit bell put the attack back (2026-12-24).
@@ -266,6 +301,27 @@ it('the line of an attack names who was hit and who fell, whoever it was sent at
   const said = (...beats: object[]) => tell({ kind: 'attack', by: 'you', source: 'a', targets: ['f'], placement: null, label: '', board, beats: [{ kind: 'attack', id: 'a', on: 'f', n: 0 }, ...beats] } as unknown as Step<KinBoard>, board);
   expect(said(hurt('f', 4), hurt('b1', 2), { kind: 'fall', id: 'b1', side: 'foe' })).toBe('brings down Rattle and deals 4 to Mossling with Skyfork');
   expect(said(hurt('f', 4), { kind: 'turn', who: 'foe' }, hurt('b1', 2, 'me'))).toBe('attacks Mossling with Skyfork for 4'); // what comes after the turn is no part of it
+});
+
+// "Twinbough goes back to It" (a new player, 2026-12-27): no board has a card for what it was before.
+it('a creature that shrinks goes back to one with a name, also when it falls by that', () => {
+  const b = { kind: 'shrink', id: 'x0', form: 'twiglet' }, before = { cards: { x0: { name: 'Twinbough' } } } as unknown as KinBoard;
+  const said = (name: string) => inside(b, { kind: 'play', targets: ['x0'], placement: null, beats: [b], board: { cards: { x0: { name } } } } as unknown as Step<KinBoard>, before).says;
+  expect(said('Twiglet')).toBe('Twinbough goes back to Twiglet');
+  expect(said('Ghost of Twiglet')).toBe('Twinbough goes back to Twiglet');
+});
+
+// "Highsun put out four candles", and it was a Highsun for all six: there had been two (a new player, 2026-12-27).
+it('the last page counts the candles of two creatures of one name together', () => {
+  const half = (front: string, candles: number) => ({ candles, front, bench: [] });
+  const board = (front: string, left: number) => ({ you: half(front, 3), foe: half('y', left), cards: { [front]: { name: 'Highsun', form: 'highsun', kind: 'creature' } } });
+  const blow = (n: number, front: string, out: number, left: number) => ({ n, by: 'you', kind: 'attack', source: front, targets: [], placement: null, undoes: null, board: board(front, left), beats: [{ kind: 'candles', who: 'foe', n: out, left }] });
+  const steps = [{ n: 0, by: null, kind: 'deal', source: null, targets: [], undoes: null, beats: [], board: board('a', 6) }, blow(1, 'a', 2, 4), blow(2, 'a', 2, 2), blow(3, 'b', 0, 2), blow(4, 'b', 2, 0)];
+  expect(candlesOf(steps as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 6 });
+  // One is lit again and another creature puts it out: "six" and the last by somebody else made seven of six (2026-12-28).
+  const lit = { ...blow(3, 'a', 0, 2), by: 'foe', kind: 'play', beats: [{ kind: 'relight', who: 'foe', left: 2 }] }, last = blow(4, 'c', 2, 0);
+  last.board.cards.c = { name: 'Furnace Wyrm', form: 'furnace', kind: 'creature' };
+  expect(candlesOf([...steps.slice(0, 2), blow(2, 'a', 3, 1), lit, last] as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 4 });
 });
 
 // Their creature said "your deck" and meant theirs (2026-12-23).
