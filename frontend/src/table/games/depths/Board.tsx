@@ -409,7 +409,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         const end = d === 4 ? m.band[4] + m.pitch / 2 : m.band[d + 1] - m.pitch / 2;
         const flags = (d ? m.band[d] : m.water + 26) - top, beside = m.lead + (m.phone ? 18 : 34), berth = held ? laid.get(held.id) : undefined;
         const why = mine && hold ? refusedAt(table.moves, hold, `place:depth_${d}`) : null; // it could go there, and has not the Sonar for it
-        const steps = mine && berth && !held.pulled && (why !== null || play.open(`place:depth_${d}`)), down = !!berth && d > berth.depth, price = down ? held!.card.dive ?? 0 : 0;
+        const down = !!berth && d > berth.depth, price = down ? held!.card.dive ?? 0 : 0, steps = mine && berth && !held.pulled && ((why !== null && price > board.you.sonar) || play.open(`place:depth_${d}`));
         return (
           <Place key={d} name={`depth_${d}`} exact className="dp-depth" label={DEPTH_NAMES[d]} data-poor={why === null ? undefined : ''} data-say={m.phone ? depthSays(board, d) : undefined} style={{ top, height: end - top, width: mine ? m.middle : m.W }}>{/* a mouse rests on open water all the time: it has the pennant for that */}
             <span className="dp-mark" style={{ top: (d ? m.band[d] : m.water) - top, left: m.lead }} role="img" aria-label={DEPTH_NAMES[d]} data-say={depthSays(board, d)} />
@@ -632,7 +632,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
         {numbers && (
           <span className="dp-hull" data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
             <Plate is="hull" max={card.hull}>{now}</Plate>
-            {comes !== null && <><To /><Plate is="hull" max={card.hull} then={comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
+            {comes !== null && <><To /><Plate is="hull" max={card.hull} then={comes > (now ?? 0) ? 'more' : comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
             {perhaps && <><To /><span className="dp-maybe" data-say={`If ${perhaps.ours ? 'yours fires back' : 'another boat steps in'}, this one ${perhaps.left === 0 ? 'sinks' : perhaps.left === null ? 'may be hit' : `may be left with ${perhaps.left} hull`}.${perhaps.open && perhaps.left !== null ? ' A dark boat may do worse.' : ''}`}><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></span></>}
           </span>
         )}
@@ -705,12 +705,12 @@ const rounds = (n: number) => (n === 1 ? 'next round' : `in ${n} rounds`);
 /** Where the light stands, and in how many rounds it goes one deeper. */
 function Sun({ board, m }: { board: DepthsBoard; m: Metrics }) {
   const { bind, look } = usePlay<DepthsBoard>();
-  const n = board.light_sinks_in;
+  const n = board.light_sinks_in, by = board.light_by_cards ?? 0;
   const y = Math.min(lightEdge(m, board.light), m.band[4] + 20);
   return (
     <button
       type="button" className="dp-sun" ref={bind('sun')} style={{ left: m.lead, top: y }} onClick={(e) => look('', true, e.currentTarget)} aria-label={`The light: ${DEPTH_NAMES[board.light]}`}
-      data-say={`Everything down to ${depthName(board.light)} lies in the light: both sides see it.${n === null ? '' : `\nThe light goes one depth down ${rounds(n)}.`}`}
+      data-say={`Everything down to ${depthName(board.light)} lies in the light: both sides see it.${n === null ? '' : `\nThe light goes one depth down ${rounds(n)}.`}${by ? `\n${Math.abs(by) > 1 ? 'Cards have' : 'A card has'} taken it ${Math.abs(by)} ${by > 0 ? 'deeper' : 'higher'}.` : ''}`}
     ><Disc>{n}</Disc></button>
   );
 }
