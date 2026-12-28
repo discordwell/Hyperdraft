@@ -116,10 +116,11 @@ function forecastWords(p: Planned): TipWords {
     extra: {
       key: JSON.stringify(rows),
       node: (
-        <div data-region="end-turn-forecast" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
+        // The heads' column is as wide as its longest. Regression (a newcomer, 2026-12-28): UNKNOWN ran into the words beside it.
+        <div data-region="end-turn-forecast" style={{ display: "grid", gridTemplateColumns: "minmax(54px, max-content) 1fr", columnGap: 8, fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
           {rows.map(([head, body]) => (
-            <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
-              <b style={{ width: 54, flex: "none" }}>{head}</b>
+            <div key={head} data-receipt-row={head} style={{ display: "contents" }}>
+              <b>{head}</b>
               <span>
                 <Words text={body} />
               </span>
