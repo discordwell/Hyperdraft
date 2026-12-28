@@ -1264,13 +1264,13 @@ export function workFace(w: number, h: number, phone: boolean): { readonly glyph
 const workWaits = (replay: "own" | "other" | null, step: string | null): boolean => replay === "other" && !isWork(step);
 
 /**
- * Whether the next press beside what is open only shuts it, on Work too: words a finger opened or a right click holds (the shell's Tip.tsx
- * `tapWhilePinned`), but for a finger's on Work's own. Regression (a player on a phone, 2026-12-28): Work stood as yellow as ever
- * beside Wren's sheet, and the press on it did nothing but shut that.
+ * Whether the next press beside what is open only shuts it, on Work too: words a right click holds (the shell's Tip.tsx `tapWhilePinned`).
+ * Beside a finger's a tap on Work works. Regression (a player on a phone, 2026-12-28): Work stood as yellow as ever beside Wren's sheet,
+ * and the press on it did nothing but shut that.
  */
 const shutsFirst = (): boolean => {
   const o = tips.get();
-  return o?.pinned === true && (o.by === "mouse" || (o.from ?? o.el).closest?.(`[data-control="${CONTROL.work}"]`) == null);
+  return o?.pinned === true && o.by === "mouse";
 };
 
 /** `held`: a card is picked up or read by a finger, and a press beside it puts it back. */
