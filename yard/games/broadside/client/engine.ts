@@ -69,7 +69,8 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? CONTENT : null),
   migrateSave(saved) {
     const s = run.migrate(saved as Run);
-    return s !== null && run.legal(s).length > 0 ? s : null;
+    // One that has ended has nothing to choose any more, and its last page is where it is kept.
+    return s !== null && (s.end !== null || run.legal(s).length > 0) ? s : null;
   },
   variants: [],
   variantOf: () => null,
