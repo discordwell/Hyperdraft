@@ -1735,7 +1735,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "a-part-i-left",
       q: "Will a part I left be offered again?",
-      a: "Not in this act. From the next one on it can turn up at any offer or shop again. Only one you own is never offered again.",
+      a: "Not in this act, unless a foe you still meet always has it. From the next one on it can turn up at any offer or shop again. Only one you own is never offered again.",
       also: ["Will a part I refused come back?", "Do parts I skip come back?", "Can I get a part I skipped later?", "Why am I offered the same part again?", "Why do I keep seeing the same parts?"],
     },
     {

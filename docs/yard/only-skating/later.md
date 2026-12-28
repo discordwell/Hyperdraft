@@ -81,8 +81,9 @@ first fight). They were left as they are:
   free cards cost 1. It would be good early if it left cards that cost 0 alone.
 - Double Set alone changes nothing: with three energy nothing is left for the second landing. One card or one energy after the first landing would make it a
   start and not a wait.
-- Marble Bearings and Patchwork Deck do not shorten a fight. They give Block alone, worth about 7 health a fight ([pairs.md](pairs.md), "What was left as it
-  is"), and the Bearings wait for an Ultimate, which a starting deck seldom lands. A plain good card tempts more in Act 1.
+- Marble Bearings and Patchwork Deck do not shorten a fight. They give Block alone: in those 24 acts she lost 3.7 and 3.4 health a fight with them and 4.2
+  without, and over a whole run each is worth about 7 ([pairs.md](pairs.md)). The Bearings wait for an Ultimate, which a starting deck seldom lands. A plain
+  good card tempts more in Act 1.
 
 **What the owner's words of 25 December for all games would ask here** (docs/yard/BRIEF.md 5.177 to 5.179, said over Santa Claude; every card,
 part and term read against them that evening):

@@ -216,14 +216,14 @@ Whole roads dealt with every fight closed as won, for somebody who takes and buy
 
 | | by the third fight | by the first boss | by the end of Act 1, his page with it | by the end of Act 2 |
 |---|---|---|---|---|
-| both halves of any | 15% | 34% | 48% | 85% |
-| one half, and no pair yet | 75% | 65% | 52% | 15% |
-| Bald Grip Tape + On Guard | 9% | 14% | 14% | 26% |
+| both halves of any | 15% | 34% | 50% | 87% |
+| one half, and no pair yet | 75% | 65% | 50% | 13% |
+| Bald Grip Tape + On Guard | 9% | 14% | 14% | 27% |
 | Bald Grip Tape + White Knuckles | 4% | 11% | 11% | 22% |
 | On Guard + Afterglow | 4% | 8% | 8% | 26% |
 | Organ Trucks + Dead Weight | 0% | 5% | 5% | 11% |
-| Sawdust + Powerslide | 0% | 2% | 2% | 8% |
-| Flat Bar + Triple Flip | 0% | 0% | 3% | 9% |
+| Sawdust + Powerslide | 0% | 2% | 2% | 7% |
+| Flat Bar + Triple Flip | 0% | 0% | 3% | 10% |
 | Wood Chipper + 900 | 0% | 0% | 0% | 7% |
 
 What comes together by the third fight is Bald Grip Tape with a gift or a common card. That is a safe ride every turn and a full hand, for three energy: played by hand, its fights took three to six turns. It is a plan for a run, and no fight is won by it alone.
