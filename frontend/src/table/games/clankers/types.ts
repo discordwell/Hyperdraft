@@ -124,6 +124,8 @@ export interface Lane {
   blocker_breaks: boolean;
   blocker_loses: string[];
   blocker_body_after: number | null;
+  /** What is left of each part that is hit and stays on, by its id. */
+  parts_after?: Record<string, number>;
 }
 
 export interface Attack {

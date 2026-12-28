@@ -273,6 +273,7 @@
 .clk-plate p, .clk-bill p { margin: .25em 0 0; white-space: pre-line; text-wrap: pretty; }
 .clk-load > .clk-bill { transition: scale .26s cubic-bezier(.4, 0, .3, 1); }
 .clk-bill .clk-photo { height: auto; aspect-ratio: 5 / 3; margin-bottom: .4em; border: 0; }
+.clk-bill[data-abreast] { display: grid; grid-template: auto 1fr / 76px 1fr; column-gap: .6em; } .clk-bill[data-abreast] > .clk-cut, .clk-bill[data-abreast] > .clk-photo { grid-row: span 2; align-self: start; margin: 0; aspect-ratio: 1; }
 /* one that goes back into a hand is lifted out by the crane (`Taken`) */
 .clk-taken { width: 0; height: 0; z-index: 2108; }
 .clk-taken > div { position: absolute; }

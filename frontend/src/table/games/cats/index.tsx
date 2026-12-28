@@ -14,7 +14,7 @@ import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
 import { endsMs } from './last-count';
 import { Story } from './Story';
-import type { CatCard, CatsBoard, Part } from './types';
+import { PLACES, type CatCard, type CatsBoard, type Part } from './types';
 import { isLast } from './wait';
 import './cats.css';
 import './read.css';
@@ -28,6 +28,11 @@ function madeOf(id: string, board: CatsBoard): string | null {
   if (id.startsWith('~')) { // a face beside the blanket
     const number = covered(board)?.find(([key]) => key === id.slice(1))?.[1];
     return number == null ? null : `Now ${number}.`;
+  }
+  const known = board.known?.[id];
+  if (known && !isLast(board)) { // a cat of their hand that you see
+    const by = PLACES.map((p) => known[p]!);
+    return new Set(by).size === 1 ? `Now ${by[0]}.` : `Now ${PLACES.map((p, i) => `${by[i]} for the ${p}`).join(', ')}.`;
   }
   if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
