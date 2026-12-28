@@ -3,6 +3,7 @@ import type { Beat, Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS, throwsSign } from './signs';
+import { eitherFirst } from '../kit/acting';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
 import { between, lays } from './lay';
@@ -96,7 +97,8 @@ const HURTS = new RegExp([
   /\bexile target (?!card)(?!.*\breturns?\b)/, /\bdoesn.t untap\b/, /\b(put|return) target (?!card|creature card)[^.]*\bowner's (library|hand)/, /\bgain control of target/,
 ].map((r) => r.source).join('|'), 'i');
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+  moves: eitherFirst,
   lays,
   between,
   heads: (zone, { stack }) => {
@@ -136,8 +138,8 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between
   endSign: (move, { you }) => (move.kind === 'end' && you.throws ? throwsSign(you.throws) : null),
   endSays: (move, { combat, you }) => (move.kind === 'end' && you.throws ? `A hand holds seven cards at the end of your turn: you discard ${you.throws}.` : move.kind === 'choose' || KEEPS.test(move.label) ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
-  // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
-  atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))
+  // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it. Only who crews needs no look, on either side's turn.
+  atOnce: (move, { active, ask, you, foe }, touch) => !move.chance && ask?.most === 1 && (/^Crew\b/.test(ask.prompt) || (active === 'you' && !touch))
     && [you, foe].some((s) => [s.id, ...s.creatures, ...s.others, ...s.lands].includes(move.targets[0])),
   asksFirst: ({ kind, source, targets: [at], modes }, { you, cards }) => {
     const card = cards[source ?? ''];

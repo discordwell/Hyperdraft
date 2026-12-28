@@ -56,7 +56,18 @@ Which card can I do without? Everything in the hand is a card to play or a light
 - **Hard keeps small creatures in its hand when few candles are left, and is right:** a small one on the bench is a candle that its own Grand Finale puts out (79 wins of 150 with them kept, 52 with them laid).
 - **Small creatures attack for free, so that a turn seldom ends without a blow:** 3.6 such turns a match, before 6.9, and the match is no shorter.
 - **Sparkwright stings only from the front.** From the bench she was the engine of Storm in a Jar: 72 of 100, and 56 since.
+- **The second and later small creatures are what nobody wants from turn 3 on** (all three new players of 28 December): the bench is full by then, and they are only food, often of the wrong light. Whoever makes new cards begins there.
+- **Regular strikes wherever a blow costs nothing** (28 December). Before, it ended one turn in four with the blow standing there, which looked like a fault; it is no stronger for it, 50.3 of 100 against itself as it was (588 matches).
 - **Behind Acornguard the bench is not offered as a target, for a charm either.** A card let go there goes back to the hand without a word: no fault, only the sentence is missing.
+
+**Open: seen beside the players' points and not mended**
+
+- The red line of an aim stays for a moment, ending in an empty place, when a finger lifts where nothing takes the card (the frame's `Over.tsx`, so every game).
+- "Attacking ends your turn." lies over a part of whom one points at.
+
+**Open: the road** (one deck through six others, [ROAD.md](ROAD.md))
+
+- Single cards make sense here, for a small creature brings its family with it: the larger ones are never in a deck. Whether it can grow is a matter of the lights. Of the sixteen that grow, ten could become vast in one or two of the five other decks and six only grown (counted where a deck gives ten or more of each light it needs); in every other deck it stays small. So one taking should be a creature together with the lights it lacks (its stone), and "Worth taking" has to count by the deck it goes into: one number for a card, whatever deck, would praise what never grows there. That is to be tried before the pages are looked at.
 
 **Tried, and did not work**
 
