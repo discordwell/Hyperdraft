@@ -72,7 +72,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 42, done | `gym` The House with the Gym | dumbbells, a punching ball | 3, a luxury apartment | apartment | Team Lead |
 | 43, done | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
 | 44, done | `heights` Marina Heights | a white round room of 1967 over a harbour, a pit to sit in; a telescope that looks at a model yacht in a bowl | 3, a luxury apartment | apartment | Passive Income Man |
-| 45, done | `quiet` The Quiet Floor | two phone booths, SHH | 4, a fight | office | Senior Partner |
+| 45, done | `quiet` The Quiet Floor | an old flat with stucco where nothing may make a sound: the clock wears a coat, the door handles wear mittens; SHH | 4, a fight | office | Senior Partner |
 | 46, done | `tower` The Tower | a model of the tower itself | 4, a fight | office | Chief of Staff |
 | 47, done | `gala` The Charity Run | FINISH, a cheque of $10,000 | 4, a fight | office | Philanthropist |
 | 48, done | `summit` The Summit | a painted mountain, a lectern | 4, a fight | office | Team Lead |
