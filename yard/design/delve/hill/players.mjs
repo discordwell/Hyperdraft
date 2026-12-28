@@ -5,10 +5,9 @@
 //   near   the nearest ore in each layer, then down
 //   ahead  weighs each thing in sight, and each room, by how the hall would end after it
 
-import { BANDS, H, HALL_Y, HAS, NUM, R, W, bandAt, byWater, dig, forecast, forgeAt, glint, known, reach, risen, shelfAt, sign, way } from "./rules.mjs";
+import { BANDS, H, HALL_Y, HAS, NUM, R, W, bandAt, byWater, deep, dig, forecast, forgeAt, glint, known, reach, risen, shelfAt, sign, way } from "./rules.mjs";
 
-/** The layer she can dig in: the one under the last shelf she has come through. */
-const layerOf = (s) => s.rooms.reduce((b, r) => (r.open ? Math.max(b, r.band + 1) : b), 0);
+const layerOf = deep;
 /** The rooms of the next shelf, or the hall's roof, each with the cell of it that is cheapest to get to. */
 function doors(s, map) {
   const b = layerOf(s);
@@ -17,7 +16,7 @@ function doors(s, map) {
     for (let x = 0; x < W; x++) { const i = HALL_Y * W + x; if (best < 0 || map.cost[i] < map.cost[best]) best = i; }
     return [{ to: best, room: null }];
   }
-  return s.rooms.filter((r) => r.band === b && !r.open).map((r) => ({ to: r.cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), room: r }));
+  return s.rooms.filter((r) => r.band === b && (r.kind !== "den" || r.open)).map((r) => ({ to: r.cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), room: r }));
 }
 
 const straight = (s) => { const map = reach(s), all = doors(s, map).filter((d) => map.cost[d.to] < Infinity).sort((a, b) => map.cost[a.to] - map.cost[b.to]); return way(s, all[0].to, map); };

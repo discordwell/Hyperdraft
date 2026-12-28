@@ -20,9 +20,15 @@ export const NUM = {
   sleep: 12, bread: 12,
   /** So many swings are not heard with moss round the pick; so many noises more the bear sleeps through with wool in its ears. */
   muffled: 5, wool: 10,
+  /** The strongroom: each blow on its iron door makes `iron` noises, `knocks` of them open it, and `vault` ore is in it. */
+  iron: 5, knocks: 3, vault: 9,
+  /** So many thick seams lie in the slate of a hill, each of so many blocks. */
+  seams: 3, thick: 2,
+  /** So many noises the bear sits still when the hill has hit it. */
+  daze: 6,
   // `fight` and `hard` are what a room of each layer takes from her at level 0, `per` what each level takes off that, `ahead` what
-  // each who went on before her adds. `boss`, `bossPer` and `least` are the same for the hall. The bear that sleeps there sleeps
-  // through `breath` noises; the next one wakes it, and then it takes `rises`, and `grows` more for every noise after it.
-  regular: { health: 50, breath: 64, fight: [6, 10, 14, 18, 22], hard: [12, 16, 21, 26, 31], per: 2, ahead: [3, 4, 5, 6, 7, 8], boss: 48, bossPer: 4, least: 4, rises: 5, grows: 1 },
-  hard: { health: 40, breath: 54, fight: [7, 11, 16, 21, 26], hard: [13, 18, 24, 30, 36], per: 2, ahead: [4, 5, 6, 7, 8, 10], boss: 56, bossPer: 4, least: 4, rises: 8, grows: 2 },
+  // each who went on before her adds. `boss`, `bossPer` and `least` are the same for the hall, and for the bear, which is as strong.
+  // The bear sleeps through `breath` noises; the next one wakes it.
+  regular: { health: 50, breath: 64, fight: [6, 10, 14, 18, 22], hard: [12, 16, 21, 26, 31], per: 2, ahead: [3, 4, 5, 6, 7, 8], boss: 48, bossPer: 3, least: 2 },
+  hard: { health: 40, breath: 54, fight: [7, 11, 16, 21, 26], hard: [13, 18, 24, 30, 36], per: 2, ahead: [4, 5, 6, 7, 8, 10], boss: 54, bossPer: 3, least: 2 },
 };

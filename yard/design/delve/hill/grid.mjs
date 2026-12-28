@@ -11,13 +11,13 @@ export const HALL_Y = bandAt(BANDS), HALL_H = 4, H = HALL_Y + HALL_H;
 /** What a cell is. `HOLLOW` is open ground that does not touch hers yet. */
 export const R = { OPEN: 0, EARTH: 1, STONE: 2, SLATE: 3, LOOSE: 4, SPRING: 5, KEG: 6, CART: 7, HOLLOW: 8, ROOM: 9, HALL: 10 };
 /** What is in it. In a room's cells the number is `ROOM_0` and the room's own. */
-export const HAS = { ORE: 1, GOLD: 2, GEODE: 3, MOSS: 4, CHEST: 5, LAMP: 6, ANVIL: 7, HEAP: 8, SLEEPER: 9, MINER: 10 };
+export const HAS = { ORE: 1, GOLD: 2, GEODE: 3, MOSS: 4, CHEST: 5, LAMP: 6, ANVIL: 7, HEAP: 8, SLEEPER: 9, MINER: 10, /** A thick seam, in slate. */ SEAM: 11 };
 export const ROOM_0 = 100;
 /** What is hers as soon as it lies open. */
-export const TAKEN = [HAS.ORE, HAS.GOLD, HAS.GEODE, HAS.MOSS, HAS.CHEST, HAS.LAMP, HAS.ANVIL, HAS.HEAP];
-/** A heap of ore: what a geode holds, what lies beside a sleeper, what a miner carries. */
+export const TAKEN = [HAS.ORE, HAS.GOLD, HAS.GEODE, HAS.MOSS, HAS.CHEST, HAS.LAMP, HAS.ANVIL, HAS.HEAP, HAS.SEAM];
+/** A heap of ore: what a geode or a block of a thick seam holds, what lies beside a sleeper, what a miner carries. */
 export const HEAP = 3;
-export const ORE_IN = { [HAS.ORE]: 1, [HAS.GEODE]: HEAP, [HAS.HEAP]: HEAP };
+export const ORE_IN = { [HAS.ORE]: 1, [HAS.GEODE]: HEAP, [HAS.HEAP]: HEAP, [HAS.SEAM]: HEAP };
 
 /** How far her lamp lights, how far something glints; and that again with the better lamp. */
 export const NEAR = 2, FAR = 4, FARTHER = 6;

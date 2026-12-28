@@ -1,6 +1,7 @@
 // Lays out a hill: its rock, what lies in it, and its rooms. The same seed and the same finds give the same hill.
 
 import { BANDS, H, HALL_Y, HAS, NEAR, R, ROOM_0, ROWS, SHELF, W, bandAt, round, shelfAt, sides } from "./grid.mjs";
+import { NUM } from "./numbers.mjs";
 
 export function dice(seed) {
   let a = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ (seed >>> 13)) >>> 0;
@@ -46,7 +47,42 @@ export function hill(seed, met = {}) {
     break;
   }
   for (let i = HALL_Y * W; i < W * H; i++) g.rock[i] = R.HALL;
+  slate(dice(seed * 31 + 17), g);
   return g;
+}
+
+/**
+ * What lies in the slate between the layers beside the rooms: the bear's den, the strongroom, and thick seams that only the bear gets out.
+ * They are laid last and by dice of their own, so the rest of a hill is what it was before there were any (2026-12-28).
+ */
+function slate(d, g) {
+  const open = (b, x) => { for (let dy = 0; dy < SHELF; dy++) for (let k = -1; k <= 3; k++) if (x + k >= 0 && x + k < W && g.rock[(shelfAt(b) + dy) * W + x + k] !== R.SLATE) return false; return true; };
+  /** Nothing over it or under it that would drown it or fall on it before anybody has done a thing. */
+  const calm = (b, x) => [-1, 0, 1, 2, 3].every((k) => { const c = Math.min(W - 1, Math.max(0, x + k)); return g.rock[(shelfAt(b) - 1) * W + c] !== R.SPRING && g.rock[(shelfAt(b) + SHELF) * W + c] !== R.SPRING; });
+  const room = (kind, shelves, more = {}) => {
+    for (const b of d.mix(shelves)) {
+      const spots = []; for (let x = 0; x <= W - 3; x++) if (open(b, x) && calm(b, x)) spots.push(x);
+      if (spots.length === 0) continue;
+      const x = d.pick(spots), y = shelfAt(b), cells = [];
+      for (let dy = 0; dy < SHELF; dy++) for (let dx = 0; dx < 3; dx++) cells.push((y + dy) * W + x + dx);
+      for (const i of cells) { g.rock[i] = R.ROOM; g.has[i] = ROOM_0 + g.rooms.length; }
+      g.rooms.push({ x, y, band: b, kind, cells, open: false, done: false, gone: false, ...more });
+      return g.rooms.at(-1);
+    }
+    return null;
+  };
+  // Where no shelf has a gap wide enough, it has turned somebody out of a room.
+  const den = room("den", [1, 2, 3]) ?? Object.assign(d.pick(g.rooms.filter((r) => r.band === 2)), { kind: "den" });
+  g.bear = { at: den.y * W + den.x + 1, up: false, hers: false, hurt: 0, daze: 0, stride: 0 };
+  room("vault", [1, 2, 3, 4].filter((b) => b !== den.band), { knocks: NUM.knocks });
+  // The seams: beside a room, where her lamp falls on them as she goes by.
+  for (const b of d.mix([0, 1, 2, 3, 4]).slice(0, NUM.seams)) {
+    const near = []; for (const r of g.rooms) if (r.band === b) for (let dy = 0; dy < SHELF; dy++) for (const dx of [-2, -1, 3, 4]) { const x = r.x + dx, i = (r.y + dy) * W + x; if (x >= 0 && x < W && g.rock[i] === R.SLATE) near.push(i); }
+    const first = near.length > 0 ? d.pick(near) : undefined;
+    if (first === undefined) continue;
+    const more = sides(first).filter((i) => g.rock[i] === R.SLATE && Math.floor(i / W) >= shelfAt(b) && Math.floor(i / W) < shelfAt(b) + SHELF);
+    for (const i of [first, ...d.mix(more).slice(0, NUM.thick - 1)]) g.has[i] = HAS.SEAM;
+  }
 }
 
 function rooms(d, g, b, kinds) {
