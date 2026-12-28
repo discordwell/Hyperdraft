@@ -8,7 +8,7 @@ import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, headOf } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
@@ -195,6 +195,18 @@ it("the ore on the block a stone faces goes from there once the row as laid fell
   const o = engine.observe({ inner: fight([null]).s, row: [] }), e = encounterOf(o.inner)!.enemies[0]!, f = courseOf(o)!.foes[0]!;
   const said = foeSaid(e.name, e.intent, false, false, e.moves, { rule: f.brief ?? f.says ?? "", has: f.has ?? "" }, e.enemy).line.split(/(?<=[.!?])\s+/);
   expect([f.has, new Set(said).size], said.join(" ")).toEqual([f.brief, said.length]);
+});
+
+// Regression (a player by hand, 2026-12-27): what stands would have felled the foe at the next Work, so its move was crossed out over its
+// head. A card laid beside it kept the foe on its feet, its blow came off her health, and the crossed-out sign stayed.
+it("a move that what stands would keep from coming is over the foe's head again once the row laid lets it come", () => {
+  const head = (row: Parameters<typeof foeFight>[1]) => {
+    const f = foeFight([{ key: "wolf", hp: 2, move: "Bite" }], row, { lit: true });
+    return { comes: headOf(f)!.nothing === null, pages: FORMS.map((form) => partOf(draw({ inner: f.s, row: rowOf(f.payload)! }, form), "data-intent-of", f.foes[0]!).match(/data-glyph="(?:void|late)"/) !== null) };
+  };
+  const stone = { stands: "foot" } as const;
+  expect(head([null, null, stone, null, null]), "the stone balances, and fells it").toEqual({ comes: false, pages: [true, true] });
+  expect(head([null, null, stone, null, "brace"]), "a card on one side of it").toEqual({ comes: true, pages: [false, false] });
 });
 
 // Regression (a reader, 2026-12-26): The King's hover said "Call the Rows: it heals 5." beside "Each turn he takes the card that hurt

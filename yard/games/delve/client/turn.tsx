@@ -244,7 +244,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // its mark said "The light in your row won't do that", and the Work's line said it shied).
   const shied = new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "intent" && x.hesitate === true && x.actor !== null ? [x.actor as number] : [])));
   // A move counted from her row reads as the foes' turn after this row lands it (2026-12-22): `after` alone would be
-  // counted again, from a Work with nothing laid.
+  // counted again, from a Work with nothing laid. So does one that comes to nothing while nothing is laid (2026-12-28, a player by
+  // hand: a Pick beside his Rocking Stone kept the foe on its feet, and over its head its move stayed crossed out).
   const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
   // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees), or leaves otherwise.
   const ran = leftIn(game, f);
@@ -271,7 +272,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
-    const counts = countsRow.has(e.uid as number);
+    const counts = countsRow.has(e.uid as number) || (e.intent?.nothing ?? null) !== null;
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
     return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
   });
