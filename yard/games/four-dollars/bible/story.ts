@@ -21,9 +21,13 @@
 //   Sloane". On the Ragman's stove in 1921 it is flat, and the place after "Witness:" is empty while the pen is held out.
 //   Sloane has it from the first page; at the start of Act 3 the court's clerk takes it in, and Ida has it back at the end.
 // - The court papers are others: white sheets under a red ribbon, the summons the clerk gives for hers. Sloane serves them
-//   on Mr. Ashworth.
-// - The Ragman's book: red-brown, on a chain. Sloane takes it off him, reads it and burns it that night, so that nobody
-//   can collect on what he signed. Ida's paper is no part of it, and the suit hangs on that.
+//   on Mr. Ashworth in Act 3's first case, whichever it is; Ashworth takes them and goes on. They are in his coat when he
+//   is dead, however the last case was won, and the Ledger prints that.
+// - The Ragman's book: a red-brown ledger as long as a man's forearm, on a chain, as large at his belt as on Sloane's desk.
+//   Sloane takes it off him, reads it and burns it that night, so that nobody can collect on what he signed. Ida's paper
+//   is no part of it, and the suit hangs on that.
+// - Dot ran from Mr. Ashworth, who owns her. The Ragman's boys caught her at the rail yards the same night: Sloane reads
+//   it in the first office, and the Ragman says it when he is found.
 // - The money is Mr. Ashworth's from the start, and the Ragman collects it: the man in gray with the pen is Ashworth, and
 //   Ida says so. He is dead when the last case closes; the Ledger prints it, and the court sits after.
 // - Dot asks Sloane for work when Act 2 begins, over the miners' papers.
