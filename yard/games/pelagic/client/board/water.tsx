@@ -1325,9 +1325,11 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
   const row = h.fate?.word === "inks" && h.fate.lie.length > 0 ? "His ink takes these" : h.own?.word === "whale" && !h.own.turned ? "He eats of the whale" : undefined;
   // On a phone the numbers of the highest strikes are under the sentence: it is as wide as three lines of it ask, for a
   // fourth lay under them (played, 2026-12-24: the strike of 9 over "until they eat").
+  // Its words give way there once one of hers strikes: they lay on the Sponge held out before it, and on its 0/9 (a player, 2026-12-28).
+  const strikes = folds(b, u) && b.fish.some((f) => f.order.kind === "s");
   const rule = h.own === null || over ? null
     : h.boss ? <OwnRule own={h.own} held={props.hushes} blind={h.blind} line={ruleSaid(h.own, b)} row={row} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
-    : <RuleSign h={h} sign={sign} held={props.hushes} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={folds(b, u) ? Math.max(life.w, Math.min(word * 21, word * (0.27 * h.own.says.length + 4.4))) : life.w} />;
+    : <RuleSign h={h} sign={sign} held={props.hushes} words={h.greets && !strikes} size={letter(u, 16, 11.5)} letter={word} width={folds(b, u) ? Math.max(life.w, Math.min(word * 21, word * (0.27 * h.own.says.length + 4.4))) : life.w} />;
   // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
   const eatsBy = h.eats !== null && sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
   const strong = over ? null : grownSign(eatsBy ? { ...h, eats: null, grown: { now: h.grown.now, then: h.grown.now } } : h);
