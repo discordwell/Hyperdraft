@@ -115,7 +115,7 @@ CARDS = (
     chassis("Loop Engine", 4, 3, 8, 2, "", acts=(
         C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price, lacks=_no_old),)),
     chassis("Recursive Sentinel", 5, 4, 10, 3, "The first program you run each turn runs twice.", on={"twice": True}),
-    chassis("Endurance Frame", 9, 5, 12, 3, "Costs 1 less for each program you have run this match.",
+    chassis("Endurance Frame", 9, 5, 12, 3, "Costs 1 less for each program you have run from your hand this match.",
             on={"price": lambda s, i: -len(s.seats[i].spent)}),
     # weapons
     weapon("Decoder Spike", 1, 2, 2, "The first program you run each turn: draw a card.",
