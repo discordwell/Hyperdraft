@@ -16,8 +16,8 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    It has its rows clear of that line, with CONTINUE beside it too (8a58f63834).
 19. ~~Act 1, stop 2, turn 1: the note on the hollow fist over SCP-3092 was headed "Hits next turn" and said "hits for 11 the turn after next" (H4).~~
    Its head is "Hits later", and its line says which turn (246c29870f).
-17. Act 1, stop 2, on a phone: a finger that rested between two lines of an open note opened the note on the nearest word, elsewhere on the page. The next tap, where the first one's cross had been, met the wiki's book (P8).
-   Open. How a note opens under a resting finger is the shell's, so it is with whoever works on the shell.
+17. ~~Act 1, stop 2, on a phone: a finger that rested between two lines of an open note opened the note on the nearest word, elsewhere on the page. The next tap, where the first one's cross had been, met the wiki's book (P8).~~
+   A finger that rests between two lines opens no other note (e0dfabffc6).
 20. ~~Between Act 1 and Act 2, "YOU HEALED BETWEEN ACTS.": a second key for the sound lay on the health bar, and round the picture stood a strip of the next room (D6).~~
    The key stands on the one in the row at the top, and the picture reaches the window's edges (3a60a7447b).
 21. ~~In every fight: the number on Block's shield was a dark blot (P12).~~
@@ -34,8 +34,8 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    It stands on the card's upper edge (e5d36ab391).
 36. ~~Act 2, asleep in the lift: The Hider's next move lay on the trophies, and under HOLD DOOR a sign of SHUT THE DOOR lay on the prize trophy (D8).~~
    A thing's height counts what it reaches over it (89224fea3f). A trophy beside another prize is its cup alone there (5e1392dc61).
-37. The wiki, searched for "2006": the last line of the hint on SCP-2006 is cut off over SEE IT (H8).
-   Open. The search's answer is the shell's (`yard/packages/shell/src/wiki/frame/Found.tsx`), so it is with whoever works on the shell.
+37. ~~The wiki, searched for "2006": the last line of the hint on SCP-2006 is cut off over SEE IT (H8).~~
+   The line under a found page fades out there (bb7e1e5acf).
 40. ~~SCP-079 and The Architect: Duck said "39 less push now" and the push fell by 29; and Hold Still+ paid more bars than 3/4 of what the push fell by (P37).~~
    Duck says what the push falls by. A calm pays for all the extra push it takes off, whatever a trophy makes of it, and the note on calm says so (6ab24a5b28).
 41. ~~In a window 1500 wide: Encore+ lost its picture and its Loud as soon as another card had been played (D12).~~
@@ -46,7 +46,7 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    A narrow tab shows its second number wherever there is room for it (e3cbee254f).
 44. ~~On a phone with eleven cards in the hand: the last one was cut in two, and nothing said that the row goes on (P35).~~
    At either end a small sign with an arrow says how many cards are not whole in sight there (58b8672006).
-45. ~~Cards to choose from after a fight: the one pointed at cut off its own Loud and its own number (D10, H13).~~
+45. ~~Cards to choose from after a fight: the one pointed at cut off its own Loud and its own number (D10, H13, H17).~~
    Only its picture grows now, and the signs on it stay as they are (e5e1774ff3).
 46. ~~The cards on offer at a shut cage lay on his health and his Block (D9).~~
    Over a cage as tall as that they stand beside its price (466efaa58e).
@@ -54,8 +54,34 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Under a row of prizes the price has a line of the common size (eab8f2f75b).
 48. ~~On a phone, a card that has to stay: the dim TAKE OUT and the button under it could be read through one another (P32).~~
    It has a ground of its own (968fa7f748).
-49. The story between Act 2 and Act 3, on a phone: the top edge cuts through his hair, his horns and the camera (P28).
-   Open. The story pages are made elsewhere, so it is with whoever makes them.
+49. ~~The story between Act 2 and Act 3, on a phone: the top edge cuts through his hair, his horns and the camera (P28).~~
+   On a phone nobody's head is outside a story page (541821008c).
+56. ~~In the hand the cards with the most words had no picture and looked as if they had not loaded: I'll Pay You to Get In, Nothing Up My Sleeve, and in a window up to 1440 wide one face in twelve.~~
+   Every card of the game keeps its picture in a hand of any size, in windows from 1280 to 1920 wide (84408dd94d).
+57. ~~Triple Dog Dare held over the cage: the cage in dashes said nothing of its noise (P38).~~
+   It shows what the noise does, as with every other card (b37a1d0b67).
+58. ~~Under HOLD DOOR stood -15 HEALTH, and its words spoke of losing 10, healing 2 and owing 7 (H12).~~
+   They end on the sum: "That is 15 health in all" (8fbc367c4d).
+59. ~~While New Plan asked which cards go, the cards played this turn were counted as discarded and lay nowhere (D13).~~
+   They stay out beside the pile. A click on either opens the pile's drawer, which lists them and those used up after its own (8b73080f19).
+60. ~~The page of cards to take out: the money lay on the last row of the list (H14, D16).~~
+   While the list is open it stands beside the deck's sign (fccc98c3e6).
+61. ~~After a fight that also healed: SKIP lay on "You gave 6 prize money, and healed 7" (H15).~~
+   What was healed no longer pushes the page down (ab92415c63).
+62. ~~The Doorman's words: "your dares and your cards all count he that way" (P42).~~
+   "Count him" (3e90816b41).
+68. Rest: a press on SLEEP +21 did not sleep, only turned it white with a pink edge, and nothing said that it wants a second one (H18).
+   Open, and meant so: a press takes the bunk up, and SLEEP then sleeps, for that ends the stop. What I would do: until the bunk is taken up its bar names what it heals and is not drawn as a button.
+69. On a phone, after act 3, stop 5: a tap meant for the map fell on a story page that had come up unannounced and took its first lines away, and there is no way back to them (P39).
+   Open. Any tap goes on from it, and none goes back. What I would do: a story takes no tap in its first second, so that one meant for the map takes nothing away.
+70. ~~On a phone, the last fight: the sign of its field lay over UNDO, and Beast Mode's on the number of his Hype (P46, P49).~~
+   The first stands under the bar, the second over his Hype (e94176d3a8).
+71. ~~On a phone, the last fight: neither of those two signs opened anything under a finger (P48).~~
+   Each opens its words (e94176d3a8).
+72. ~~The number of cards an offer interacts with lay on the names of the cards in the shop, and on a phone's page of cards.~~
+   It stands over the name's line (017d2b38c1).
+73. ~~The wiki, searched for "05", as the boss's name looks on the map, found nothing (H20).~~
+   It finds her by that too (313119b727).
 
 ## Can't tell
 
@@ -111,6 +137,30 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Open. The game is right: the 6 on the card is its own 2 and its noise's 4. Only the note on Loud says that a card's number has its noise in it already.
 55. The story between Act 2 and Act 3: Ruth speaks, and the picture shows only a woman in a white coat with glasses (P29).
    Open. The story pages are made elsewhere, so it is with whoever makes them.
+63. ~~A dare is used up as it is played, and its words did not say so.~~
+   "Used up." stands on every card that is (d5aaf86f4c).
+64. ~~The half shut eye on a card SCP-2006 has seen: the pointer on it raised the card, and no words came.~~
+   The card took the sign away from under the pointer. Its words come now, and those of every sign on that edge (01a23932bf).
+65. ~~Stunt Mat: a dare's sign said 3, and nothing said whether the trophy would still halve it.~~
+   "Stunt Mat has halved it already" (92d6b4f55a).
+66. ~~On a phone, the list of the deck: a dotted line under "bars" asked for a tap, and the tap opened the card.~~
+   The words a note explains are bold there, without the line (c84ffe2fd4).
+67. ~~Cards to choose from: with the pointer in the gap between two, the deck's number went up (H16).~~
+   Only a card one can take does that now (512ecc4de7).
+74. On a phone, the list in the shop of cards to take out: an arrow down and none up (P40).
+   Open. The list and its arrows are the shell's (`TakeOut`, `ScrollMore`), so it is with whoever works on the shell: the same arrow at the top once the list has left its first row.
+75. On a phone, the Doorman's door coming back at him, with "+65" on it: a finger on it brings no note (P41).
+   Open. The note is among his signs, where a finger on the shield finds it. What I would do: open that same note from the door too (`own-door.tsx`, `tips`).
+76. The Doorman: 57 bars as the turn ended were 30 as the next began (P43).
+   Open. The 57 were 30 bars and the 27 Block that Brace Yourself+ lets hold the door for this turn. What I would do: draw the Block in the cage's number apart from the bars, which stay.
+77. The shop: Duck+ may not be taken out, for "every deck needs a way to calm", and Hold Still+ calms too (D15).
+   Open, and meant so: every deck keeps its last Duck. What I would do: ask whoever chose the sentence for one that says so.
+78. Act 2, stop 10: "Frighten a thing 18" became 11 while only the pointer moved (H19).
+   Open, and meant so: while a thing is pointed at, a card says what it does to that one. What I would do: mark the number as that thing's while it does.
+79. ~~Put Up Bars+ said "14 now" where one reckoned 13: 6, 3 for each of two, and 1 for Duct Tape (D17).~~
+   Duct Tape adds its 1 to the 6 and to the other 6. It says "each time a card puts up bars" now (555e95c2b7).
+80. The last fight, turn 1: nobody is there to fight, and nothing says that the turn is there to get ready (P47).
+   Open. The first hand comes as that turn ends. What I would do: the arrow that announces whoever comes next, at the hole in the wall.
 
 ## Unfinished
 
@@ -120,6 +170,10 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    The button is as high as its three lines need, with room over and under them (389799e24c).
 24. ~~On a phone, in the Shop: Triple Dog Dare, raised with its tray, had no picture and an empty space for it (P15).~~
    A raised tray is as tall as the page, so the card with the most words has its picture, larger in the others too (285cbfdbca).
+81. The story after act 3, stop 12, "Wait." and "Breathe in. I'm right behind you.": his arm and his shoulder are roughly cut out (P44).
+   Open. The story pages are made elsewhere, so it is with whoever makes them.
+82. The story after the first fight behind the door: a grey hand with skin and hair stands in the cage, and the one caught was bare bone (P45).
+   Open. The story pages are made elsewhere, so it is with whoever makes them.
 
 ## Great turns
 
