@@ -1701,8 +1701,8 @@ The cobbler has forty pairs that nobody came back for. *"Take. They only look at
 
 Built 2026-12-22 (`content-noir/src/act2/callers.ts`). What an answer leaves with you for a case or two is a thing on the run's bar that says what it does and goes by itself; one for your next hard case or boss waits for that one, and is not used up before it.
 
-#### Dot in the Doorway (day 1)
-Dot, in the doorway. *"You slept in your hat, mister. The telephone's been ringing."*
+#### Dot at Your Desk (day 1)
+Dot at his desk behind a pile of papers, rain on the window.
 - **Sleep till noon:** heal fully.
 - **Let Dot go through the files:** pick one favor of five, from people you may not have met.
 - **Answer the telephone:** your next case pays twice the gold, and has one more man in it, a cop on the take.

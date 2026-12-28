@@ -20,7 +20,7 @@ import { pageOfCall } from "../../shared/wiki/pages.ts";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
-/** Whether a heading says who it is already: "Dot in the Doorway" does for Dot Pruitt, and "The Company Doctor's Tonic" for him. */
+/** Whether a heading says who it is already: "Dot at Your Desk" does for Dot Pruitt, and "The Company Doctor's Tonic" for him. */
 const holdsName = (heading: string, who: string): boolean => {
   const words: readonly string[] = heading.toLowerCase().match(/[a-z]+/g) ?? [];
   return who.toLowerCase().split(" ").some((w) => w !== "the" && words.includes(w));
@@ -29,7 +29,7 @@ const holdsName = (heading: string, who: string): boolean => {
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The paintings that have him in his place already: no portrait of him stands before one, and the answers lie below him. */
-const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
+const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/study.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
 /** Those painted for this page: their lower third is dark for the answers already, so what he holds out stays lit. */
 const PAINTED_FOR_IT: ReadonlySet<string> = new Set(CALLER_ART);
 /** Where a hand comes down at the left, his name and his words stand at the right. */
