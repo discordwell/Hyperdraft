@@ -40,7 +40,7 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
               <div className="rd-offer-art" aria-hidden><Painting art={deck.art} width={1280} focus="50% 20%" /></div>
               <header><h2>{deck.name}</h2>{lost && <em>You lost to it</em>}{deck.line && <p>{deck.line}</p>}</header>
               <div className="rd-offer-cards">
-                {!!best[i].length && <div className="rd-best"><h3>Worth taking</h3><div>{best[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} />)}</div></div>}
+                {!!best[i].length && <div className="rd-best"><h3>Worth taking</h3><div>{best[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={offer.lies && road.decks[offer.lies.deck]} />)}</div></div>}
                 {!!took[i].length && <div className="rd-took" data-many={took[i].length > 6 ? '' : undefined}><h3>It took</h3><div>{took[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={road.decks[p.whose!]} />)}</div></div>}
               </div>
               <div className="t-ways">
