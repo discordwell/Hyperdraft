@@ -1,11 +1,11 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, beam, bears, bound, cell, chants, clone, course, dawns, deal, dragged, drawn, fill, drives, flanks, follow, gripped, gunsOf, her, inMass, keeps, lapses, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, sweep, swings, torpedoes, under, wake, went } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, beam, bears, bound, cell, chants, clone, course, dawns, deal, dragged, drawn, fill, drives, flanks, follow, gripped, gunsOf, her, inMass, keeps, lapses, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, sweep, swings, torpedoes, under, wake, went, throttles, spared } from './core.mjs'
 import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, scraps, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 import { rule } from './ends/index.mjs'
-import { reaps } from './arms.mjs'
+import { reaps, sweepsOut } from './arms.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
 const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'slide', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'thrown', 'seam', 'kept', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound', 'call', 'wait', 'salvo']
@@ -103,7 +103,7 @@ export function match(s, weigh) {
   moved(s); both(s, bays); if (judge(s)) return s // out of a tube a torpedo hits at once when their bows touch
   come(s)
   if (gives(s)) return s
-  s.turn++; both(s, keeps); both(s, () => { s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); lapses(s); s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew; if (s.still) s.still--; if (s.grip && !--s.grip) them(s, () => { const p = s.ships.find((q) => q.card === 'claw'); if (p) lose(s, p, 'spent') }); else if (s.grip === CARDS.grapple.turns) them(s, () => rehang(s)) })
+  s.turn++; both(s, keeps); both(s, () => { s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); lapses(s); s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew + spared(s); if (s.still) s.still--; if (s.grip && !--s.grip) them(s, () => { const p = s.ships.find((q) => q.card === 'claw'); if (p) lose(s, p, 'spent') }); else if (s.grip === CARDS.grapple.turns) them(s, () => rehang(s)) })
   dawns(s); both(s, calls)
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && halved(s.him); s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
   if (!s.over) rule(s).turns?.(s)
@@ -170,6 +170,7 @@ function go(s) {
     if (captainOf(s).lights <= 0) return
     fire()
   }
+  chairs(() => sweepsOut(s))
 }
 /** What a ram costs the one who rams, and bow against bow both do. (At 3 each, whoever has 12 hull went bow to bow with everybody lighter: 23 December.) */
 const costs = (h) => (h.parts.includes('ram') ? 0 : RULES.ramCost)
@@ -233,11 +234,11 @@ export function also(s, at) {
   const h = bounded(s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, at), then = { ...h, ...at, dash: 0, slide: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
   for (const { cells } of sure) had.add(key(cells))
   const pull = dragged(s, true, 2), add = (by, go, needs) => { by ||= pull; if (by && !swings(then, by)) return; const cells = footprint(s, then, true, by, go), k = key(cells); if (!had.has(k)) { had.add(k); out.push({ by, go, needs, cells }) } }
-  if (gripped(at)) { then.grip = 0; const { slow, fast } = PARTS.telegraph; if (!at.still) for (const go of h.parts.includes('telegraph') ? [h.speed, h.speed - 1, h.speed + 1] : [h.speed]) if (go === h.speed || (go >= slow && go <= fast)) add(0, go, go === h.speed ? ['free'] : ['free', 'telegraph']); return out } // one hit breaks the Grapple, and then it goes on this very turn; what it has ordered beside that waits
+  if (gripped(at)) { then.grip = 0; const { slow, fast } = PARTS.telegraph; if (!at.still) for (const go of throttles(h) ? [h.speed, h.speed - 1, h.speed + 1] : [h.speed]) if (go === h.speed || (go >= slow && go <= fast)) add(0, go, go === h.speed ? ['free'] : ['free', 'telegraph']); return out } // one hit breaks the Grapple, and then it goes on this very turn; what it has ordered beside that waits
   const over = card('over'), dash = card('ahead'), tugs = h.parts.includes('bowTugs') && !h.tugged, { slow, fast } = PARTS.telegraph
   for (const by of [-1, 1]) if (quick(then, by)) add(by, 0, ['mass'])
   for (const by of [-1, 1]) { if (tugs) add(by, 0, ['bowTugs']); if (over) add(by, 0, [over]) }
-  if (h.parts.includes('telegraph') && !at.still) for (const go of [h.speed - 1, h.speed + 1]) if (go >= slow && go <= fast) { for (const { by } of sure) add(by, go, ['telegraph']); if (over) for (const by of [-1, 1]) add(by, go, ['telegraph', over]) }
+  if (throttles(h) && !at.still) for (const go of [h.speed - 1, h.speed + 1]) if (go >= slow && go <= fast) { for (const { by } of sure) add(by, go, ['telegraph']); if (over) for (const by of [-1, 1]) add(by, go, ['telegraph', over]) }
   if (dash && !at.still) { const { go } = CARDS[dash]; add(0, go, [dash]); if (over) for (const by of [-1, 1]) add(by, go, [dash, over]) }
   return out
 }

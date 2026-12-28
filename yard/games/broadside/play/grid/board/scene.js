@@ -458,6 +458,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         for (const d of a.does) { d.f = at(d).in / span; d.from = at(d).from } for (const c of a.cells.map(flat)) void wait(ball.meets(p, c, clock).in).then(() => live() && ridges.shot([c], [p.at0.x, p.at0.z]))
         does(span); if (a.does.length) await wait(span + 0.15)
       }
+      else if (a.do === 'arm' && p) { ship.swingsOut(p); sound('deep', p); does(0.5); await wait(a.does.length ? 0.9 : 0.6) }
       else if (a.do === 'haul') { // it lies there already where one has pointed: then it only lets go
         const from = flat(a.from), h = coming?.id === a.id && a.id ? coming.h : (() => { const t = load(a.thing, from) ?? load(a.thing, flat(a.at)); return t && hauler.takes(p ?? null, t, from) })(); coming = null; if (h) await hauler.goes(h, flat(a.at), p ? flat(a.to) : null, true)
       }

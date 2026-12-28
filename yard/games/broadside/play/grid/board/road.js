@@ -59,7 +59,7 @@ export function makeRoad(table, toy, words) {
 
   // ------------------------------------------------ words
   /** The words of a card. parts: of whoever has it, for with some a ship goes further. */
-  const card = (id, { parts } = s ?? { parts: [] }) => { const w = words.cards?.[id]; return w ? (w.far && R.isShip(id) ? { ...w, far: toy.goesOf({ parts }, id) } : w) : { name: id, text: '' } }, part = (id, bay = null) => (bay !== null && words.hung?.(id, bay)) || (words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }), fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
+  const card = (id, { parts } = s ?? { parts: [] }) => { const w = words.tuned?.(words.cards?.[id], id, parts) ?? words.cards?.[id]; return w ? (w.far && R.isShip(id) ? { ...w, far: toy.goesOf({ parts }, id) } : w) : { name: id, text: '' } }, part = (id, bay = null) => (bay !== null && words.hung?.(id, bay)) || (words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }), fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
   const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a]))
   const actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
   const partFace = (id, bay) => cardFace(id, { tone: 'var(--bay)', lies: ['part'], ...part(id, bay) }, { cls: ' part' }) // bay: where it hangs, if that is known by now
