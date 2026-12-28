@@ -1,4 +1,4 @@
-// A run's story while the run is played (the owner looks back at a run days later, and most longer runs go through several
+// A run's story while the run is played (one looks back at a run days later, and most longer runs go through several
 // builds): every step is told by the build that plays it, and what is told so far lies in the run's save as plain data
 // (game.ts `Envelope.tale`), so that the next build goes on from there and steps nothing again. Each moment of a run holds the
 // story until then, as it holds its fights (session/session.ts), so UNDO has nothing to take back. What a state shows is a

@@ -76,7 +76,7 @@ async function atOnce(client: GameClient<GameShape>, keys: readonly string[]): P
   return (await kept(page)).story;
 }
 
-// Regression (players of four games and the owner's own runs, 28 December 2026): nearly every longer run went through a release,
+// Regression (players of four games, 28 December 2026): nearly every longer run went through a release,
 // and its page said "How this run went, step by step, can't be told any more." and nothing else.
 describe("a run that went through releases is kept as it was played", () => {
   it.each(shellGameIds().filter((id) => !id.startsWith("bench")))("%s", async (id) => {
