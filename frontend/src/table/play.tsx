@@ -982,6 +982,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
       const id = dataset(target, 'thing'), own = target.closest(OWN);
       const button = !!own?.matches('button[data-move]') && !s.hold && dataset(target, 'hand') === null && usable(id);
+      if (!touch && !s.hold && s.raised !== id) setRaised(null); // read before, it stood there as if it were chosen (Clankers, 2026-12-28)
       if (own && !button) return;
       acting.current = e.pointerId;
       opened = null;

@@ -1,6 +1,6 @@
 { "rounds": 10, "hand": 6, "couch": 1, "sunbeam": 2, "bowl": 3, "holds": 4, "sick": -1, "leads": 2,
   "words": {
-    "Lead": "Play the first cat of a round, and say for which place.",
+    "Lead": "Play the first cat of a round, and say for which place. You take turns at it, whoever won.",
     "Answer": "Play the second cat of a round. The place is already known.",
     "Couch": "Each cat on it makes your cats 1 better. No points.",
     "Sunbeam": "2 points for each cat in it.",

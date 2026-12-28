@@ -466,8 +466,12 @@ def _then(h: E.House, me: int) -> str:
     lead = h.trick.lead if h.trick.lead is not None and not covered(h, me) else None
     keeps = lead is not None and h.cats[lead].power.again  # when she wins; what comes then her own words say
     after = {E.next_leader(h, winner) for winner in ((1 - h.leader,) if keeps else (0, 1))}
-    if len(after) == 2:
-        return " Whoever loses leads the next round."
+    if len(after) == 2:  # by the head of a house, and it says so: a player took it for the rule of the game (2026-12-28)
+        whose = [side for side in (0, 1) if h.heads[side].hits_back]
+        if len(whose) == 2:
+            return f" By the rule of {h.heads[me].name}, whoever loses leads the next round."
+        who, other = ("you", "they") if whose == [me] else ("they", "you")
+        return f" By the rule of {h.heads[whose[0]].name}, {who} lead the next round too if {who} lose. If not, {other} do."
     return f" {'You lead' if after == {me} else 'They lead'} the next round{f' unless {h.cats[lead].name} wins' if keeps else ''}."
 
 
