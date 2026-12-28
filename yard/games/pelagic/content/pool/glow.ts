@@ -157,7 +157,7 @@ export const GLOW: Cards = {
       rule: ["struck if not raked: answer(big_other,it)", "reached: answer(big_other,it)"],
     },
     practised: {
-      text: "Once a turn when a foe strikes a follower, and each time one strikes Maren, your biggest besides the Jelly strikes that foe.",
+      text: "When a foe strikes Maren or, once a turn, a follower, your biggest besides the Jelly strikes back.",
       rule: ["struck yours if not raked once: answer(big_other,it)", "reached: answer(big_other,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
