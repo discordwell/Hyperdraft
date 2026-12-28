@@ -273,7 +273,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = turnIn(game, board!);
   return (
-    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''}>
+    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''} data-ended={end ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
       <span className="t-strip-turn">{turn}</span>
       <span ref={words} className="t-strip-said" aria-live="polite">
