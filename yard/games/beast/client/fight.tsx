@@ -2682,7 +2682,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
       {m.told?.opens !== undefined && <LastOpens which={m.told.opens.on} l={l} u={1} />}
       <ScriptOver m={m} cut={cut} {...talkRoom} />
-      <RoomSays m={m} {...talkRoom} />
+      <RoomSays key={enc.case.id as string} m={m} {...talkRoom} />
       <GateSays m={m} l={l} px={20} w={420} />
       <Lamps m={m} l={l} />
       <Films m={m} />
