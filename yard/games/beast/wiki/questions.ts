@@ -909,7 +909,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "loud-points",
       q: `Does ${cardName("air_horn")} count loud cards or Loud points?`,
       a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing.`,
-      also: ["What does for each Loud this turn mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
+      also: ["What does times this turn's Loud mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
     },
     {
       id: "echo-once",

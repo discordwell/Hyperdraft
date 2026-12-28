@@ -307,7 +307,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
  */
 const MORE: Readonly<Record<string, { readonly floor: string; readonly each: string }>> = {
   scareByHype: { floor: "scare", each: "for each Hype" },
-  scareByNoise: { floor: "scareLoose", each: "for each Loud this turn" },
+  // Regression (2026-12-27): "for each Loud this turn" could count the loud cards.
+  scareByNoise: { floor: "scareLoose", each: "times this turn's Loud" },
   // A3 r1 (the fixer's F2): the probe's readers' floors, said with their readers.
   drawByHeads: { floor: "draw", each: "for each thing in the cage" },
   barsByClasses: { floor: "bars", each: "for each different class in the cage" },
