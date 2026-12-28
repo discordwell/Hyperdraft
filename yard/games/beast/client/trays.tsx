@@ -82,8 +82,8 @@ export function Explained(props: { readonly t: TrayThing; readonly o: Observatio
   return (
     <span {...tip} {...(props.beside === true ? TIP_OFFER : {})} data-moved={t.on} style={{ display: "block", position: "relative", ...props.style }}>
       {props.children}
-      {/* A card drawn whole has its number by itself. */}
-      {t.on === "trophy" ? <WorksWith thing={t} /> : props.bare === true && <CardWorksWith face={faceOf(t.card, t.uid, props.o)} zone="shop" />}
+      {/* A card drawn whole has its number by itself, and higher (skin.tsx `WORKS_UP`): this one's name is at its foot, and over it hangs a price. */}
+      {t.on === "trophy" ? <WorksWith thing={t} /> : props.bare === true && <CardWorksWith face={faceOf(t.card, t.uid, props.o)} zone="shop" style={{ top: -9 }} />}
     </span>
   );
 }

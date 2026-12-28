@@ -766,7 +766,12 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
       return `You may take ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} ${w.dayOff}`, `${delta < 0 ? "fewer" : "more"} ${w.daysOff}`)} in each act.${worth}`;
     }
     case "healAfterCase":
-      if (mod.set === 0) return `You heal no HP when you ${w.winFight}.`;
+      if (mod.set === 0) {
+        // Regression (Harrow, a new player, 2026-12-28): Head Start was left lying for this price as Act 1 ended, and the page
+        // after it said that nobody heals there any more.
+        const none = run === undefined ? undefined : healsNoneFrom(tc.game.content, run.difficulty);
+        return `You heal no HP when you ${w.winFight}${none === undefined ? "" : `, as always from Act ${none} on`}.`;
+      }
       if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;
       return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you ${w.winFight}.`;
     case "restHeal": {

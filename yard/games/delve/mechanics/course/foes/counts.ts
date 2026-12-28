@@ -54,21 +54,24 @@ export const ringsSaid = (n: number): { readonly title: string; readonly line: s
 export const FLEES = { title: "Flees as the boss falls", line: "Fell the boss, and the fight is won." } as const;
 
 /** The foes whose health bar has notches: in how many parts, and what comes at each (their own rules: `stowe`, `kinghouse`, `kinggold`, `badger`, `geode`). */
-export const NOTCHED: { readonly [ask: string]: { readonly parts: number; readonly does: string } | undefined } = {
+export const NOTCHED: { readonly [ask: string]: { readonly parts: number; readonly does: string; /** What that is, in the words his page has for it. */ readonly is?: string } | undefined } = {
   stowe: { parts: KING.parts, does: "calls a Hall Miner in" },
   kinghouse: { parts: HOUSE.parts, does: "loses a piece" },
-  kinggold: { parts: GOLD.parts, does: "closes" },
+  kinggold: { parts: GOLD.parts, does: "closes", is: "his number is full again, and the rest of that hit is lost" },
   badger: { parts: BADGER.parts, does: "digs in" },
   geode: { parts: GEODE.parts, does: "grows one more ore" },
 };
 /** The next of his notches, as the page draws it on his bar: at what health it is and what he does there. Null for one who has none, or none left. */
-export function notchNext(ask: string | undefined, hp: number, max: number): { readonly at: number; readonly who: Called; readonly does: string } | null {
+export function notchNext(ask: string | undefined, hp: number, max: number): { readonly at: number; readonly who: Called; readonly does: string; readonly is?: string } | null {
   const own = ask === undefined ? undefined : NOTCHED[ask];
   if (ask === undefined || own === undefined) return null;
   const left = own.parts - 1 - notchesBehind(hp, max, own.parts);
-  return left <= 0 ? null : { at: Math.floor((max * left) / own.parts), who: calledOf(ask), does: own.does };
+  return left <= 0 ? null : { at: Math.floor((max * left) / own.parts), who: calledOf(ask), does: own.does, ...(own.is === undefined ? {} : { is: own.is }) };
 }
 /** The same after his name, as the text has it: "loses a piece at 1072 health". */
 export const notchSaid = (...of: Parameters<typeof notchNext>): string | null => ((x) => (x === null ? null : `${x.does} at ${x.at} health`))(notchNext(...of));
-/** The same as a line of the list the page has of him: "At 955 health" and what he does there. */
-export const notchTold = (at: NonNullable<ReturnType<typeof notchNext>>): { readonly title: string; readonly line: string } => ({ title: `At ${at.at} health`, line: `${at.who.He} ${at.does}: the next notch of ${at.who.his} bar.` });
+/**
+ * The same as a line of the list the page has of him. Regression (a player, 2026-12-28): "At 1365 health He closes: the next notch of his bar." told
+ * nobody what happens there.
+ */
+export const notchTold = (at: NonNullable<ReturnType<typeof notchNext>>): { readonly title: string; readonly line: string } => ({ title: `The next notch of ${at.who.his} bar, at ${at.at} health`, line: `${at.who.He} ${at.does}${at.is === undefined ? "" : `: ${at.is}`}.` });

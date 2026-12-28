@@ -86,6 +86,15 @@ export function fireAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
 }
 
 /**
+ * What the case pays where the end of the turn closes it: the sum it closes with is the one that is lit. Regression (a new
+ * player at the Bag Man's, 2026-12-28): both his steps were full, the button said CLOSE THE CASE, and the sum without the money stood lit.
+ */
+export function paysAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView {
+  const now = plan.pays === undefined ? undefined : enc.paying?.ways.find((w) => w.says === plan.pays);
+  return now === undefined ? enc : { ...enc, paying: { ways: enc.paying!.ways, now } };
+}
+
+/**
  * The plan as it would be with the card he has in hand let go where it is (places.ts `thenOf`): whoever it fells stands
  * there still, and his move comes to nothing. Where the fight would end with it nobody acts at all. A play whose
  * end cannot be said beforehand leaves the plan as it is.

@@ -1,4 +1,4 @@
-import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyView, EncounterView, GameEvent, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
@@ -112,10 +112,19 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 type Told = { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null };
 /** What tells of a foe while a step is replayed: the page as it was before it, or, of one who came since, the newest. */
 export const tellerOf = (m: Told, uid: number): Observation | null => (encounterOf(m.shown)?.enemies.some((e) => e.uid === uid) === true ? m.shown : m.obs);
+/** Who came and fell within the one play that led to a page, so that no page tells of them: under a great blow the Organ's Eels were an empty sea for three seconds (filmed 2026-12-28). */
+const passers = new WeakMap<Observation, readonly EnemyView[]>();
+export const passed = (o: Observation | null): readonly EnemyView[] => (o === null ? [] : passers.get(o) ?? []);
+/** One who comes in on the way to page `to`, said as the way there is laid out (beats.tsx). */
+export function passes(to: Observation | null, e: Extract<GameEvent, { e: "arrived" }>): void {
+  const stays = to === null || encounterOf(to)?.enemies.some((x) => x.uid === e.enemy) !== false;
+  if (stays || passed(to).some((x) => x.uid === e.enemy)) return;
+  passers.set(to, [...passed(to), { uid: e.enemy, enemy: e.def, name: e.name ?? game.content.enemies[e.def]!.name, cast: e.cast, hp: e.hp, maxHp: e.hp, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 }, intent: null, justIn: false, exposedFresh: false }]);
+}
 /** The foes who stand there now, as far as the replay has come. */
 export function foesOn(m: Told): readonly EnemyView[] {
   const there = m.view?.encounter?.enemies ?? [], page = encounterOf(m.shown)?.enemies ?? [];
-  const came = (encounterOf(m.obs)?.enemies ?? []).filter((e) => !page.some((x) => x.uid === e.uid));
+  const came = [...passed(m.obs), ...(encounterOf(m.obs)?.enemies ?? [])].filter((e) => !page.some((x) => x.uid === e.uid));
   // Whoever is out of an egg stands in its place, and the egg goes from there by itself (beats.tsx).
   const outs = hatched(page, encounterOf(m.obs)?.enemies ?? []).filter(({ out }) => there.some((x) => x.uid === out.uid));
   const row = [...page.map((e) => outs.find(({ egg }) => egg.uid === e.uid)?.out ?? e), ...came.filter((e) => !outs.some(({ out }) => out.uid === e.uid))];

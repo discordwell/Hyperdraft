@@ -21,12 +21,17 @@ export type Hears = {
   readonly failed: (why: string) => void;
 };
 
-type Hand = { readonly worker: WorkerLike; readonly lead: boolean; ready: boolean; at: number | null };
+type Hand = { readonly worker: WorkerLike; readonly lead: boolean; ready: boolean; at: Asked | null };
 
-/** Sets the workers thinking; what it gives back stops them, at any time. */
-export function think(make: () => WorkerLike, fight: FightKept, workers: number, hears: Hears): () => void {
+/** What was played of a fight, by what was asked: whoever thinks it through again is given it at once, and so goes on where he was stopped. */
+export type PlayedOf = Map<string, unknown>;
+
+/** Sets the workers thinking; what it gives back stops them, at any time. `played`: what was played of that fight before, to which what they play is added. */
+export function think(make: () => WorkerLike, fight: FightKept, workers: number, hears: Hears, played: PlayedOf = new Map()): () => void {
   const queue: Asked[] = [];
   let doing = "", n = 0, of = 0, stopped = false;
+  // While the lead goes through what was played before, the page knows all it says but the last of it.
+  let again = played.size > 0, known: Told | null = null;
   const hands: Hand[] = [];
   const stop = (): void => {
     stopped = true;
@@ -38,13 +43,18 @@ export function think(make: () => WorkerLike, fight: FightKept, workers: number,
     hears.failed(why);
   };
   const post = (h: Hand, m: ToWorker): void => h.worker.postMessage(m);
+  const wasPlayed = ({ id, job }: Asked): boolean => {
+    const came = played.get(JSON.stringify(job));
+    if (came !== undefined) post(hands[0]!, { t: "played", id, came });
+    return came !== undefined;
+  };
   const give = (): void => {
     const others = hands.filter((h) => !h.lead && h.ready);
     // The lead plays only while enough waits that the others are busy meanwhile: what comes next hangs on it.
     for (const h of [...others, ...hands.filter((x) => x.lead && x.ready)]) {
       if (h.at !== null || queue.length === 0 || (h.lead && others.length > 0 && queue.length <= others.length)) continue;
       const asked = queue.shift()!;
-      h.at = asked.id;
+      h.at = asked;
       post(h, { t: "play", asked });
     }
   };
@@ -54,13 +64,19 @@ export function think(make: () => WorkerLike, fight: FightKept, workers: number,
       case "ready":
         h.ready = true;
         return give();
-      case "ask":
+      case "ask": {
+        const news = m.asked.filter((a) => !wasPlayed(a));
+        if (news.length === 0) return;
+        if (again && known !== null) hears.told(known);
+        again = false;
         if (m.doing !== doing) [doing, n, of] = [m.doing, 0, 0];
-        queue[m.first === true ? "unshift" : "push"](...m.asked);
+        queue[m.first === true ? "unshift" : "push"](...news);
         of = Math.max(of, m.of, n + queue.length + hands.filter((x) => x.at !== null).length);
         hears.thinking({ doing, n, of });
         return give();
+      }
       case "came":
+        if (h.at !== null) played.set(JSON.stringify(h.at.job), m.came);
         h.at = null;
         n++;
         hears.thinking({ doing, n, of });
@@ -68,6 +84,7 @@ export function think(make: () => WorkerLike, fight: FightKept, workers: number,
         return give();
       case "told":
         if (m.told.end !== null) stop();
+        else if (again) return void (known = m.told);
         return hears.told(m.told);
       case "failed":
         return fail(m.why);
@@ -78,7 +95,7 @@ export function think(make: () => WorkerLike, fight: FightKept, workers: number,
     hands.push(h);
     worker.onmessage = (e) => heard(h, e.data as FromWorker);
     worker.onerror = (e) => fail(e.message || "the worker did not load");
-    post(h, { t: "begin", fight, lead: h.lead });
+    post(h, { t: "begin", fight, lead: h.lead, workers });
   }
   return stop;
 }

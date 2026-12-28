@@ -294,6 +294,17 @@ export function wayPlace(card: CardHeld | null, u: Measure, stage: Rect): Rect |
   return { ...r, x: r.x + stage.x, y: r.y + stage.y };
 }
 
+/**
+ * The round button of a card that takes several (ways.tsx `doneRect`), to the right of those that eat where it would lie on one:
+ * on a phone a Brittle Star at the food could be neither seen nor put back under Jet Away's (a stranger, 2026-12-28).
+ */
+export function doneAt(b: Board, u: Measure, stage: Rect): Rect {
+  const boxes = boxesAt(b, u, false), at = doneRect(u, stage, b.food.pays.each > 0);
+  const eat = b.fish.flatMap((f) => (f.order.kind === "e" ? (boxes.get(f.fig) ?? []) : [])).sort((p, q) => p.x - q.x);
+  const x = eat.reduce((x, r) => (stage.x + r.x < x + at.w && x < stage.x + r.x + r.w && stage.y + r.y + r.h > at.y ? stage.x + r.x + r.w + 4 : x), at.x);
+  return x + at.w <= stage.x + stage.w ? { ...at, x } : at;
+}
+
 /** Where the hunter's own rule is written now (board/sign.tsx, a boss's in board/water.tsx). */
 const ruleRect = (): Rect => designRect(typeof document === "undefined" ? null : document.querySelector('[data-region="own-rule"]'));
 
@@ -381,7 +392,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...(either ? hollows : []),
     ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and has its full body and words once it has eaten ${view?.young?.food ?? 0} food.` })),
     ...(either ? [] : hollows),
-    ...(showsDone(held) ? [{ name: DROP.done, says: "done", rect: doneRect(u, stage, b.food.pays.each > 0), line: `Play ${held.view.name} with ${held.now.marked.length === 0 ? "none" : `the ${held.now.marked.length} you marked`}.` }] : []),
+    ...(showsDone(held) ? [{ name: DROP.done, says: "done", rect: doneAt(b, u, stage), line: `Play ${held.view.name} with ${held.now.marked.length === 0 ? "none" : `the ${held.now.marked.length} you marked`}.` }] : []),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
     // Over the rule it crosses out a card is small and above it, as over all it may name: whole, it lay on the very words (played, 2026-12-24).
     ...(held?.plays.at.has(DROP.rule) === true ? [{ name: DROP.rule, says: "its own rule", rect: ruleRect(), exact: true, near: 14 }] : []),

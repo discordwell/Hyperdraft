@@ -177,7 +177,7 @@ const GROUPS: OwnEntries["groups"] = [
 /** What a card does, by its text, as one looks for it. */
 const DOES: readonly (readonly [string, RegExp])[] = [
   ["damage", /\bdeals? /i], ["everybody", /all enemies|every enemy/i], ["block", /\bgain[^.]*Block|Block equal/i], ["grit", /\bgain[^.]*Grit|Double your Grit/i], ["energy", /\bgain[^.]*energy/i], ["draw", /\bdraws?\b[^.]*cards?/i],
-  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheal/i], ["drink", /\bDrink\b/],
+  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheals?\b/i], ["drink", /\bDrink\b/],
 ];
 
 /** The words that pair cards, what says so over the ones that give it and over the ones that use it. */
@@ -384,6 +384,10 @@ const BESIDE: OwnEntries["beside"] = {
   "e:caspar_lund": "your client", "e:caspar_lund_masked": "in the mask", "e:ashworth": "behind the mirror", "e:ashworth_in_the_chair": "in the barber's chair", "e:ashworth_in_court": "in court", "e:ashworth_at_the_top": "at the top of the incline",
   "e:tuesday_asleep": "asleep", "e:old_tuesday": "on his way home",
 };
+/** The boss relics that can lie on the road (content `RelicDef.found`); the chances on a page are the plan's, which leaves the road out (plan.ts). */
+const SOONER: OwnEntries["relics"] = Object.fromEntries(Object.values(content.relics).filter((r) => r.found === true).map((r) => [r.id, {
+  told: ["Once in a while it lies on a hard case's table, or among the relics a morning's visitor gives. The chances on this page do not count that."],
+}]));
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.entries(RULES).map(([id, rule]) => [id, { rule }]));
 
 // ---- the cases ------------------------------------------------------------------------------------------------------
@@ -570,8 +574,8 @@ const stops: readonly StopEntry[] = [
   stop("hard", "elite", "A hard case", `It has a red ring on the map. It pays ${pays("elite")}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`, "glyph:relic"),
   stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your full health.`, "glyph:heal"),
   stop("study", "study", "Study", `A day off. You upgrade ${eco.studyUpgrades} of your cards.`, "glyph:upgrade"),
-  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, one more of the kind that only bosses leave for ${dollars(eco.fence.counter!)}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
-  stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 relics that only bosses leave.`, "glyph:hat"),
+  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, a boss relic for ${dollars(eco.fence.counter!)}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
+  stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 boss relics.`, "glyph:hat"),
 ];
 
 // ---- the signs ------------------------------------------------------------------------------------------------------
@@ -673,7 +677,7 @@ export const entries: OwnEntries = {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),
     rarities: { fence: "shop" },
-    relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too.", fence: "Only in the shop." },
+    relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Bosses leave them, and the shop keeps one under the counter. A few can come sooner, and their pages say so. Most take something, too.", fence: "Only in the shop." },
     helper: { name: "Augie", pic: "bust/augie" },
     examples: ["what is a wild", "how do I sober up", "why did my attack miss", "how do I beat the Ragman", "18 damage", "hatchet", "how do I get HP back"],
   },
@@ -702,6 +706,8 @@ export const entries: OwnEntries = {
   does: (id) => DOES.filter(([, re]) => re.test(says(id))).map(([what]) => what),
   asks: {
     ...IN_CASES,
+    // By the whole name their case has them under.
+    "e:fingers_farrow": ["Fingers Farrow"], "e:francis_mulcahy": ["Francis Mulcahy"], "e:ray_dolan": ["Ray Dolan"], "e:roy_dolan": ["Roy Dolan"],
     "t:act": ["how many days"],
     "t:block": ["armour", "armor", "shield", "defence"], "t:grit": ["strength", "more damage"], "t:exposed": ["vulnerable"], "t:shaken": ["weak"], "t:bleeding": ["poison", "bleed"], "t:exhaust": ["exile", "remove from the fight"], "t:pocket": ["retain", "keep a card"], "t:energy": ["mana"], "t:habit": ["power"],
     "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins", "how much money do I get", "how do I get money"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
@@ -713,6 +719,7 @@ export const entries: OwnEntries = {
   beside: BESIDE,
   pairsBy: PAIRS,
   foes: FOES,
+  relics: SOONER,
   fightLines,
   toldIn: Object.fromEntries(rooms.map((v) => [v.id, v.id])),
   stops,

@@ -158,6 +158,11 @@ export function actsOf(el: Element, acts?: boolean): boolean {
   return !refuses(el);
 }
 
+/** What is read before it is taken: a card, a trophy, a foe, a stop of the map. A button that carries a rule word's page (WORK) is none. */
+const THING = '[data-card-uid], [data-stop], [data-thing]:not([data-thing^="t:"])';
+/** Whether a control is a thing, or stands round one. */
+const isThing = (control: Element): boolean => control.matches(THING) || control.querySelector(THING) !== null;
+
 /**
  * On a control a finger presses whole: a tap anywhere on it is the control's, on a mark or a word with an explanation of
  * its own too, which opens on a hold. Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the
@@ -492,13 +497,17 @@ export class Tips {
   }
   /**
    * A press while a finger's tooltip is pinned. On the popout itself it is the popout's (its close mark, its way on, a
-   * scroll). Anywhere else it closes the popout, and it is swallowed: it presses nothing under it, not even its click
-   * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
-   * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
-   * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
-   * page marks `data-tip-through`, whose press can be taken back (a card of the hand, which it only picks up); and so does
-   * one on the control whose own words they are. Regression (by finger, 2026-12-24): a control was held to read
-   * it, and the tap that then pressed it only closed the words.
+   * scroll). Anywhere else it closes the popout, and what more it does goes by where it is:
+   * - On open ground nothing: it is swallowed, its click too (touch rule 1).
+   * - On another anchor that only explains it opens that one's words: reading the statuses of a row is a tap each.
+   * - On a button it is the button's, and so is a hold (UNDO's opens its list).
+   * - On a thing that a press takes, buys or enters (`THING`) it opens that one's words, if it has any, and the next one takes
+   *   it: nothing is taken unread. One whose press can be taken back a page marks `data-tip-through` (a card of the hand, which a tap
+   *   only picks up), and it is pressed at once; so is one whose own words these were.
+   *
+   * Regression (players of five games by finger, 2026-12-26 to 28): a tap on any control only closed the words, so END TURN, a
+   * ware and a stop of the map seemed dead. It was the answer to a popout that let a press through to what lay under it, so
+   * that closing a status chip's words pressed END TURN beneath them (DESIGN 1.1); since then it takes its presses itself.
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
@@ -523,12 +532,8 @@ export class Tips {
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
     // The words of the very control under the finger: it has read what the control does, and presses it.
     if (!mouse && again && actsOf(anchor)) return;
-    // UNDO's hold is its own and opens the whole way back (ui/UndoButton.tsx): its press goes on to it, and only the click it
-    // ends in goes nowhere. Regression (by finger, 2026-12-24): held with other words open, it shut them and did no more.
-    if (!mouse && t?.closest('[data-control="undo"]') != null) {
-      if (this.on.win !== null) swallowReleaseClick(this.on.win);
-      return;
-    }
+    const control = mouse || again ? null : (t?.closest(ACTING) ?? null), thing = control !== null && anchor !== null && control.contains(anchor) && isThing(control);
+    if (control !== null && !thing && actsOf(control)) return;
     e.preventDefault();
     e.stopPropagation();
     // A press beside what has the focus takes it away, and this one is swallowed: the control whose words are closed gives it up here.
@@ -537,7 +542,7 @@ export class Tips {
     const has = (this.on.doc as Partial<Document> | null)?.activeElement as HTMLElement | null | undefined;
     if (has != null && open?.from?.closest?.(ACTING)?.contains(has) === true) has.blur();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
-    if (!mouse && !again) this.onlyReads();
+    if (!mouse && !again) this.onlyReads(thing);
     // A finger's second tap on a word whose explanation is open: its page (rule 4 by finger), where it stands in nothing
     // that acts and the build holds one.
     if (!mouse && again && open !== null && anchor.hasAttribute("data-term") && anchor.parentElement?.closest(PRESSED_BY) == null) this.wiki(pageOfOpen(open));
@@ -563,15 +568,15 @@ export class Tips {
   }
   /**
    * The finger's press under way presses nothing, for it only shut other words, or came down on a control that had just come up
-   * under it (ui/settle.ts): no anchor hears it, and held it reads what is under it all the same. Regressions (by finger,
-   * 2026-12-24): with one sign's words open the hold on another only shut them, and a card laid on a carriage and held at
-   * once said nothing, however long the finger stayed.
+   * under it (ui/settle.ts): no anchor hears it, and held it reads what is under it all the same; `tapped` too. Regressions
+   * (by finger, 2026-12-24): with one sign's words open the hold on another only shut them, and a card laid on a carriage and
+   * held at once said nothing, however long the finger stayed.
    */
-  onlyReads(): void {
+  onlyReads(tapped = false): void {
     const { down, under } = this;
     if (down === null || under === null || under.pointerId !== down.pointerId || down.target === null || !under.press.from.contains(down.target as Node)) return;
-    this.touchDown({ ...under.press, only: true }, down);
-    this.holdOnly();
+    this.touchDown({ ...under.press, only: true, acts: under.press.acts && !tapped }, down);
+    if (!tapped) this.holdOnly();
   }
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the

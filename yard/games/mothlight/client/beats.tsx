@@ -13,7 +13,7 @@ import { COMES } from "./skin/rise.ts";
 import { beakOf, throughOf } from "./outcome.tsx";
 import { BURIED_MS, TAKEN_MS } from "./pace.ts";
 import { helpedIn } from "./rises.tsx";
-import { HERO, enemyId, halvesBy, marksOf, weightOf } from "./table.tsx";
+import { HERO, encounterOf, enemyId, halvesBy, marksOf, passed, passes, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -40,33 +40,24 @@ const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : enemyId(u.
 /** Health a foe takes from itself: one that burns down. */
 export const burnsDown = (e: Event<"hp">): boolean => e.unit.unit === "enemy" && e.by?.src === "enemy" && e.by.enemy === e.unit.uid;
 
+/** The foe `who`, from the page before, the page after, or the way between them. */
+const foeAt = (who: FigureId, at: At) => [...[at.before ?? null, at.obs].flatMap((o) => encounterOf(o)?.enemies ?? []), ...passed(at.obs)].find((x) => enemyId(x.uid) === who);
 function weightAt(who: FigureId, at: At) {
-  if (who === HERO) return "medium" as const;
-  for (const o of [at.before, at.obs]) {
-    const e = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who) : undefined;
-    if (e !== undefined) return weightOf(e.enemy);
-  }
-  return "medium" as const;
+  const foe = who === HERO ? undefined : foeAt(who, at);
+  return foe === undefined ? "medium" as const : weightOf(foe.enemy);
 }
 
 /** The share of all its health that `n` is to whom it is taken from. */
 function shareOf(n: number, who: FigureId, at: At): number {
-  for (const o of [at.before, at.obs]) {
-    const most = who === HERO ? o?.run.maxHp : o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who)?.maxHp : undefined;
-    if (most !== undefined && most > 0) return n / most;
-  }
-  return 0;
+  const most = who === HERO ? (at.before ?? at.obs)?.run.maxHp : foeAt(who, at)?.maxHp;
+  return most !== undefined && most > 0 ? n / most : 0;
 }
 
 /** The health `who` has just now, and all it can have. */
 function healthOf(who: FigureId, at: At): { readonly left: number; readonly most: number } {
   if (who === HERO) return { left: at.view.hp, most: (at.before ?? at.obs)?.run.maxHp ?? at.view.hp };
   const left = at.view.encounter?.enemies.find((x) => enemyId(x.uid) === who)?.hp ?? 0;
-  for (const o of [at.before, at.obs]) {
-    const most = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who)?.maxHp : undefined;
-    if (most !== undefined) return { left, most };
-  }
-  return { left, most: left };
+  return { left, most: foeAt(who, at)?.maxHp ?? left };
 }
 
 type Event<K extends GameEvent["e"]> = Extract<GameEvent, { e: K }>;
@@ -171,8 +162,10 @@ function withIt(e: Hit, hits: readonly Hit[]): readonly Hit[] {
 }
 /** The card played goes to every foe by the light of Round She Goes. */
 const goesRound = (play: Block<GameEvent>): boolean => play.children.some((x) => !("children" in x) && x.e === "mech" && x.by === "wick" && x.ev === "beam");
-/** Something of yours goes off by itself: a Power, a relic, a wave. */
-const goes = (x: Entry): boolean => !("children" in x) && (x.e === "triggered" || rolls(x));
+/** What is left of a blow goes on into all who have come for those it felled. */
+const goesOn = (x: Entry): boolean => !("children" in x) && x.e === "mech" && x.by === "foes" && x.ev === "rest";
+/** Something of yours goes off by itself: a Power, a relic, a wave, the rest of a blow. */
+const goes = (x: Entry): boolean => !("children" in x) && (x.e === "triggered" || rolls(x) || goesOn(x));
 /**
  * How much sooner a thing comes that stands at `i` of `log`, for all that has gone off by itself and struck before it: in a
  * chain each step follows the last more closely (a judge of the films, 2026-12-24: every one of them took 570 ms).
@@ -244,6 +237,8 @@ function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
 const SENT_MS = 170;
 /** The same for a wave that goes on from one foe to the others. */
 const ROLLS_MS = 280;
+/** How long who has come stands there before what is left of the blow reaches them. */
+const THERE_MS = 420;
 
 function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
@@ -277,6 +272,7 @@ const inside = (cue: Cue<GameEvent>, kind: Block<GameEvent>["block"]): boolean =
  * and in the middle of one, where it is another's next shape. With motion off it is there at once, as any foe is.
  */
 function comeBeats(comers: readonly Extract<GameEvent, { e: "arrived" }>[], cue: Cue<GameEvent>, at: At): readonly Beat[] {
+  for (const x of comers) passes(at.obs, x);
   const all = comers.map((x): Beat => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" })), keepers = comers.filter((x) => weightOf(x.def) === "boss");
   if (keepers.length === 0 || at.level === "off") return all;
   return [...all, ...keepers.map((x): Beat => ({ beat: "own", move: say.rises, who: enemyId(x.enemy), ms: 0 })), wait(inside(cue, "encounterStart") ? COMES.all : COMES.again, at)];
@@ -342,6 +338,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       }
       // What a Bow Wave has left over rolls on to all who stand there.
       if (rolls(e)) return some({ beat: "pose", who: HERO, pose: say.again("moth_bow", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(ROLLS_MS, at));
+      // Who comes is there before what is left of the blow reaches them.
+      if (goesOn(e)) return [wait(THERE_MS, at)];
       if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];
       if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
       // It is under the earth before he takes his spade to you.

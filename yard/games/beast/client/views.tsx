@@ -76,6 +76,7 @@ import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { KEPT_WHY } from "../mechanics/cage/kept-words.ts";
+import { PILE_TIPS, pileTip } from "../mechanics/cage/pile-words.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
 import { bossOf } from "../mechanics/cage/last-fight.ts";
@@ -127,12 +128,12 @@ import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import { offeredFace } from "./in-deck.ts";
-import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
+import { faceOf, fell, forThisFight, pileCards, presentedHand } from "./table.tsx";
 import { worksOf } from "./trophy-lives.ts";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { ENDING_BUTTON_PX, SAID_TAB, TAP, textW } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PhoneVideos, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PhoneVideos, SaidTab, usedCards, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
 import { GLASS, KEY_FACE, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 
 type Props = ViewProps<Shape>;
@@ -233,6 +234,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
       held={<Held o={o} works={worksOf(props.model.told, null)} />}
+      listed={props.model.removing === true}
       counts={
         <>
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
@@ -976,12 +978,15 @@ function Reward(props: Dressed) {
             <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               <StillLook moves={moves} />
               {cellH > 0 && (
-                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                // What he healed stands under the sum, and the two are higher than the cells: they go up from the cells' foot. Regression (a player,
+                // 2026-12-28): the row grew by it, the page came down by it, and SKIP lay on the bonus he had taken.
+                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, height: cellH, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
                   <CardsCell shut={shut} came={cameOf(o)} of={givenIn(o!, parts.cards.length)} w={cellW} h={cellH} />
                   {aside && pay}
                 </div>
               )}
-              <div onPointerOver={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
+              {/* Regression (a player, 2026-12-28): with the pointer in the gap between two cards the deck's number went up, and no card rose. */}
+              <div onPointerOver={(e) => setOver((e.target as Element).closest("button") !== null)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
                 <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
               </div>
             </div>
@@ -1931,19 +1936,29 @@ function Deck(props: Props) {
   );
 }
 
+/** What stands on a card in the discard pile's drawer that does not lie in that pile, and what is said of it. */
+const LIES = { played: { tag: "PLAYED", line: `${PILE_TIPS.played.title}. ${PILE_TIPS.played.line}` }, used: { tag: "USED UP" } } as const;
+
 /** What a pile's drawer says with no card in it. */
 export const PILE_EMPTY = { draw: "No cards are left to draw.", discard: "No cards are in the discard pile." } as const;
 
 /**
  * A pile of the fight, opened from its count (fight.tsx `Pile`): its cards as the deck drawer draws them, each once with
  * its copies, sorted by name, so the draw pile's order is never read from it (table.tsx `pileCards`). Regression (G2 r1
- * p1, the looker-rules, 2026-12-17): the piles never opened, so a player never saw what was left to draw.
+ * p1, the looker-rules, 2026-12-17): the piles never opened, so a player never saw what was left to draw. After the discard
+ * pile's own come the cards played this turn and those used up, each with a word on it: they lay in no pile he could open (a player, 2026-12-28).
  */
 function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
   // On a phone, as tabs, the cards played this turn and used up under the discard pile's (phone/views.tsx).
   if (props.box.form === "phone") return <PhonePileDrawer model={props.model} pile={props.pile} size={props.box.size} />;
-  const o = props.model.obs;
-  const groups = deckGroups(pileCards(props.model, props.pile), (c) => forThisFight(o, c.uid)?.line);
+  const m = props.model, o = m.obs, also = props.pile === "discard";
+  const out = also ? (presentedHand(m)?.out ?? []) : [], used = also ? usedCards(m) : [];
+  const groups = [pileCards(m, props.pile), out, used].flatMap((cards) => deckGroups<CardFaceView & { readonly uid: number }>(cards, (c) => forThisFight(o, c.uid)?.line));
+  const lies = new Map<number, { readonly tag: string; readonly line: string }>([...out.map((c) => [c.uid, LIES.played] as const), ...used.map((c) => [c.uid, { ...LIES.used, line: pileTip("exhausted", gameAt(o!)).line }] as const)]);
+  const says = (uid: number): ReturnType<typeof forThisFight> => {
+    const here = forThisFight(o, uid), there = lies.get(uid);
+    return there === undefined ? here : { tag: there.tag, line: here === null ? there.line : `${there.line} ${here.line}` };
+  };
   if (groups.length === 0)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
@@ -1952,7 +1967,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
     );
   return (
     <div data-pile-drawer={props.pile}>
-      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} />
+      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} says={says} />
     </div>
   );
 }

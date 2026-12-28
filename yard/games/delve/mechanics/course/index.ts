@@ -790,7 +790,7 @@ export const course: Mechanic = {
       c.atWork = true;
       work(c, laid, { ...port, built, fired }, r);
       delete c.atWork;
-      countWork(c, port.foesAsk?.tally ?? [], cracked);
+      countWork(c, port.foesAsk?.tally ?? [], cracked, es.enc.enemies);
       layFelled(es, c);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
