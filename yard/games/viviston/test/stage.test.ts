@@ -409,6 +409,14 @@ test("containers for which no cubicle is free are told of before the fight is le
   expect([held(1), held(3)].map((s) => rules.behind(seen(s)))).toEqual([0, 2]);
 });
 
+// A hand that had got an order was pulled at its palm: the one that gave the order came, and took it back (a player on a phone, 2026-12-28).
+test.each(phones)("a free hand that another one hangs on is had at its own palm and at its number, and so is the other, on %s", async (_, phone) => {
+  for (const on of ["oneWithButtons", "hatStand", "teaUrn", "palm"]) {
+    const s = board({ hand: ["longNose", "palm", on], foes: ["picket"], things: [{ kind: "wreck", n: 9, in: "a0" }], crates: 3, turn: 3 }), thrown = step(K, s, `throw:${s.arms[0]!.on}:f1`).state, key = "grab:a2:a0"; if (!keysOf(thrown).includes(key)) continue;
+    const now = step(K, thrown, key).state, { stage } = await page(now, { phone }); draw(30); for (const id of ["a0", "a2"]) { expect([on, stage.under(spot(stage.drawn.get(id)!.palm))]).toEqual([on, id]); const n = stage.onWrist(now.arms.find((a) => a.id === id)!); if (n !== null) expect([on, "number", stage.under(n)]).toEqual([on, "number", id]); } stage.dispose();
+  }
+});
+
 // An Override hung on a ship nothing can catch, nothing came of it, and no word said so (found 2026-12-27).
 test.each(phones)("a hand whose rule can do nothing where it is brought says so before it is let go of, and only there, on %s", async (_, phone) => {
   const s = board({ hand: ["captainsChair", "kettleLid"], foes: [{ kind: "picket", pull: 9999 }, "bumboat"], things: [{ kind: "wreck" }], crates: 3, turn: 3 }), { stage, written } = await page(s, { phone }), wreck = s.things.at(-1)!.id;
