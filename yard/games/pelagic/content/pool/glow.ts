@@ -154,11 +154,11 @@ export const GLOW: Cards = {
     cost: cost(1, "glow"), body: [0, 4],
     plain: {
       text: "When a foe strikes it or Maren, your biggest other follower strikes that foe.",
-      rule: ["struck if not raked: answer(big_other,it)", "reached if unguarded: answer(big_other,it)"],
+      rule: ["struck if not raked: answer(big_other,it)", "reached: answer(big_other,it)"],
     },
     practised: {
       text: "Once a turn when a foe strikes a follower, and each time one strikes Maren, your biggest besides the Jelly strikes that foe.",
-      rule: ["struck yours if not raked once: answer(big_other,it)", "reached if unguarded: answer(big_other,it)"],
+      rule: ["struck yours if not raked once: answer(big_other,it)", "reached: answer(big_other,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
   }),

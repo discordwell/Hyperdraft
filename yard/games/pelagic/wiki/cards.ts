@@ -39,7 +39,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "orange-roughy": "A full floor, which Herring Ball and Spawning Run make cheaply. With five fry beside it, each fry strikes for 6.",
   "strawberry-squid": "Cards that draw or make it stronger. After Little Fry and Light Up it strikes three times for 3.",
   "bait-ball": "Big followers, for each of them strikes and then stands before the hunt in the same round. A grown Sea Cucumber or a Wreckfish does both and lives.",
-  "alarm-jelly": "A big follower behind it. Wreckfish strikes back for 4, though it has struck this turn already, and once more for each strike you let past everybody.",
+  "alarm-jelly": "A big follower behind it. Wreckfish strikes back for 4, though it has struck this turn already, and once more for each strike that gets to Maren.",
   "trailing-threads": "A floor full of fry. With six followers it is Stung 6, and that is 21 damage before it has worn off.",
   pilotfish: "A follower that strikes hard and that you want as a guard. Frilled Shark then strikes three times for 2, and takes the hunter's strike with 6 toughness.",
   "anglers-mate": "A host that strikes more than once, such as Frilled Shark. Each of its three strikes brings a fry.",
