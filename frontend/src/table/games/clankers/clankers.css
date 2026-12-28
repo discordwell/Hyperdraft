@@ -117,6 +117,7 @@
 .clk-robot[data-dead] .clk-marks { opacity: 0; }
 .clk-robot[data-can=spot] .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-robot[data-aimed] .clk-whole, .clk-robot[data-held] .clk-whole { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 10px rgb(255 253 244 / .7)); }
+.clk-robot[data-told-of] .clk-whole { filter: drop-shadow(2.5px 0 0 #ffd35c) drop-shadow(-2.5px 0 0 #ffd35c) drop-shadow(0 2.5px 0 #ffd35c) drop-shadow(0 -2.5px 0 #ffd35c) drop-shadow(0 0 10px rgb(255 211 92 / .8)); }
 .clk-robot[data-can] { cursor: pointer; }
 .clk-robot[data-can=no] { cursor: default; }
 @media (hover: hover) { .clk-robot[data-can=use]:hover .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } .clk-robot[data-can=use]:hover .clk-saw { animation-duration: 2s; } }
@@ -229,7 +230,7 @@
 .clk-print b { font: 700 var(--print, 12px)/1 var(--t-display); text-align: center; text-wrap: balance; }
 .clk-run { position: absolute; z-index: 6; }
 .clk-run > span { position: absolute; width: 62em; height: 56em; margin: -28em 0 0 -31em; cursor: help; }
-.clk-line { position: absolute; left: 0; right: 0; z-index: 2060; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: calc(var(--s) * 110px) 8px 0; }
+.clk-line { position: absolute; left: 0; right: 0; z-index: 2060; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 0 8px; }
 .clk-pinned { --print: calc(var(--s) * 12px); cursor: pointer; }
 .clk-pinned > .clk-price { position: absolute; left: 0; top: 0; translate: -34% -34%; }
 .clk-pinned .clk-print-does { font-size: .86em; }
