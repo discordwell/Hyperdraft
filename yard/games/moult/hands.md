@@ -916,6 +916,28 @@ expected: 0 Might, as in its brackets, and no loss of health; the Moult button b
 saw: Might 24 to 30, health 51 to 49. The brackets count only the Shell I wear and leave out the 10 of the Shoehorn, and the 2 health stand nowhere on the card. Taken back with Undo.
 **looked up:** mended: with nothing on, a card that moults counts what the Shoehorn lends and says "Costs 2 health"; a test
 
+### ~~T14 WRONG: the list under Undo says "Before you used a card on Loy in your old shell" where I had used a jar~~
+where: act 3, stop 45, turn 7, the list at the small arrow of Undo ()
+did: used the Pickling Vinegar on him, then Put My Back Out+, took both and the moult back, opened the list
+expected: "Before you used Pickling Vinegar", as the line above it names Put My Back Out+
+saw: "Before you used a card on Loy in your old shell"
+**looked up:** mended: Undo's list names the jar ("Before you used Pickling Vinegar")
+
+### ~~T15 WRONG: Another One Under It still says "gain 12 Shell" while no Shell can come~~
+where: the same turn, two Don't Let It Set out and the Camp Bed's moult done ()
+did: played it and moulted again for 2 health
+expected: either 12 Shell, or a 0 on the card as the Plates and Pad It Out+ show beside it
+saw: the card said 12; after the moult I had 0 Shell and nothing told me why
+**looked up:** mended: the card says "gain 0 Shell" where a moult gives none; a test
+
+### ~~T16 CANNOT TELL: "You die" does not say by how much~~
+where: the same turn, End turn ()
+did: looked for a way to live, with 26 health
+expected: the number, as End turn gives it when I live (-21, -4)
+saw: only "You die". The sign says 5 times 16, which is 80 in all, and counts neither the 7 that Don't Let It Set lets through nor my health; my own sum is four hits of 7, 28 against 26
+   added to 14, 15 and 16: it was turn 8, not 7 (the last page says so).
+**looked up:** mended: pointing at End turn says how much would kill her ("you die: it takes 28 health")
+
 ## After each fight
 
 ### D
@@ -1125,3 +1147,31 @@ Laid out for me: health 67 of 68, 23 pearls, 18 cards (my deck from the end of a
   Card: Leave Him the Arm+, Get My Wind Back, Not Yet+. Took Leave Him the Arm+. 7 pearls.
 - Stop 43, event Spoken For: 10 Shell at every start for 6 health, or a Wooden Arm for two limbs in the next fight. Took the 10 Shell: the first moult is then worth 8 Might, and the night after gives the 6 health back.
 - Stop 44, rest: Sleep +20 or Upgrade a card. Slept, health 73 of 73.
+- Act 3, stop 45: The King (last boss, Loy in four shells). LOST, 8 turns, in his last shell at 93 of 370, the same number as in the first run. Asked: to take what comes down when each shell breaks, and, in every new shell, one move of his before he can be broken. First turn: the King's shell broken (The Old Claw Will Do, a Cut, one paid moult), 8 health at the end of the turn, where the sign had said 55. Second turn: Loy in the open, Claws and Crusher+ down to the quarter. Third: he had all my things; the second Don't Let It Set and Nothing in the Way, 12 health. Fourth: the Porter broken, all things back, three Claws into the open Loy, 21 health. Fifth: On One Knee+, 4 health. Sixth: no Shell on, so his throw did 0. Seventh: Feel It Tomorrow, the Stag broken by its slap, 48 put off to the next turn, Loy from 370 to 93, where he stops until he has moved. Eighth: the moult threw off the 48, but his Cut, Cut, Plate came five times; one missed, each of the others took 7, 28 against my 26. Health 73 at the start, lowest 26, 0 at the end. Did not want by then: Another One Under It (no Shell comes), Pickling Vinegar (he could not go lower), Pick-Me-Up (energy was never short), and in the last hand every attack, since none could kill him that turn.
+  The page after it: "The game could not win it from the start either: it played it 8 times, the cards shuffled anew each time, and won none."
+
+## How it was
+Both runs ended at the same foe, in the same shell, with 93 of his 370 left. The way there was not the same.
+
+**In short.** In the first run I put Shell on, waited, and played Rivet It Shut, after which I never moulted again in that fight. In this one I wore next to nothing and moulted as often as I could pay for. From act 2 to the King I needed 27 turns for 13 fights; the first run needed 42 for 11. In the first run I mostly left a fight with the health I had come with. In this one I spent health in nearly every fight as the price of moults, and got part of it back afterwards from the Clean Shirt and the Moss Bandage.
+
+**Fight by fight, where they differed.**
+- 16, three Victualler's Men: 3 turns and 4. Nearly the same fight, Shell while they wait. Only the last turn was new: moult, Claw, a paid moult, Claw.
+- 17, 18, 20 (Long-legs and Blackbeetle, the two Chuckers-out, Earwig and Blackbeetle): one turn each, against 4, 4 and 5. What these foes do I did not see this time. In the first run I had to find out which claw was real, space my hits for Long-legs, leave the Earwig alone and make room for her young. Here I added up numbers until they were dead. It cost 10, 6 and 12 health, against 0, 2 and 0.
+- 26, Spitter and two Men: 3 turns and 5. The one fight of act 2 where the Claw was not in my first hand, so I had to get through a turn without it. Lowest 35. The first run lost 18 health and two jars here; this one came out with the 47 it went in with.
+- 30, the Porter: 2 turns and 4. Without the Shoehorn I had nothing, so the whole first turn was about getting that one thing back first. In the first run it was about Cracks and one big Crusher+.
+- 31, 32, 34, 37: 2 turns each, against 3, 4, 3 and 4. They went alike: first turn, set up and touch whoever must be touched; second turn, everything dies. The Gentlemen were the only ones who made me change the order, because they take Might from a moult if they were not hit before it. At 32 the Might came out of Shell in one go, at 37 out of paid moults.
+- 39 and 41 are fights the first run did not have; I took the harder way because fights had become short. At 39 I had to think about when to moult, since the moult itself set them off. At 41 I had to think about the order of killing. These two and the King were the fights in which I did not know after the first turn that I would win.
+- The same pair, Vinegaroon and Taster: 2 turns both times. The first run lost no health there. This one went down by 6 and had them back at the end.
+- 45, the King: 8 turns and 7. In the first run I died of too much Shell at the wrong time and no way to take it off. In this one the falls that had frightened me took 8, 21 and nothing, and I died three health short (28 damage, 26 health), on a turn where I held attacks for several hundred and could not use them, because he may not fall before his first move in a new shell.
+
+**What I spent my turns thinking about.** Mostly sums: how many moults, at 2 health each, until the Claw and one big card are enough, and which foe the rest goes over to. Then the order: the Claw before the moult, so that it comes back; the card that costs most right after the moult, because of the Oil; the small hit on whoever halves or misses the first one. Many turns were the same two orders over and over, moult and Claw, four to six times. From stop 37 on I thought less about what the foe would do and more about whether he would live to do it. With the King that turned round: his attacks were all I thought about, and how many of his hits I could stand at 2, then 3, then 6 and 7 health each. Several times I had to look things up or try them and take them back, since the cards did not say it: whether a moult pays under Don't Let It Set, what a second one does, what Split the Back+ costs.
+Cards I seldom wanted in the second half: the Plates, Another One Under It, On Second Thoughts+, Grit in the Joint. With the Camp Bed and Don't Let It Set no Shell comes, and four or five cards of the deck were for Shell.
+
+**What I would do if I sat before the same run again.**
+- Keep the Snail Slime for the King. I spent it at 39 against one blow, thinking that his first three hits cannot miss anyway. By my sum it would have stopped the fourth and fifth hit in the last turn: 21 instead of 28, and I had 26.
+- Hold the second Don't Let It Set back. I played it in his third turn to save 12 health; by the eighth the limit stood at 7 again. Played after the Stag had broken, it would have made the last blow 8. I do not know whether I would have come that far without it in the turns between.
+- Not empty my draw pile on the turn I play Feel It Tomorrow. I stuffed six cards into Pad It Out+ then, drew six new ones, and it was too late for the card to come round again except by luck.
+- Take fewer cards that make the winning turn bigger. From 37 on I took mostly those, and what I lacked at the end was three health or one hit fewer.
+- Pay to have a Plate taken out at the shop at 33 or before, if the pearls allow it, now that I know how little Shell this deck wears.
+- I would play the same way up to stop 44. The Shoehorn and the Claws were what the run was made of, and I saw no reason on the way to leave them.
