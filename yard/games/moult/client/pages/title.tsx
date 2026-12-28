@@ -76,10 +76,15 @@ const Start = ({ way: w }: { readonly way: Way }) => (
   </button>
 );
 
-/** The run that waits, or one that is over, whose ending can be seen again. */
-const Goes = ({ way: w, main }: { readonly way: Way; readonly main?: true }) => (
-  <button {...w.button} className={main ? "m-way m-main" : "m-way"}>{w.word}{w.line !== null && <StartLine way={w} />}</button>
+/** The run that waits. */
+const Goes = ({ way: w }: { readonly way: Way }) => (
+  <button {...w.button} className="m-way m-main">{w.word}{w.line !== null && <StartLine way={w} />}</button>
 );
+/** The last page of a run that is over, seen again. "SEE THE ENDING" was taken for the end of the story where the run was lost, and pushed its row over the picture on a phone (2026-12-28). */
+function LastRun({ way: w }: { readonly way: Way }) {
+  const tip = useTip({ title: "Your last run", line: "Shows its last page again." });
+  return <button {...w.button} {...tip} className="m-way">Your last run</button>;
+}
 
 export function Title({ box, model, send }: Props) {
   const store = useStore(), { words } = store.game, { save } = model.shell, { onward, regular, hard, tutorial, ending } = useStarts();
@@ -89,14 +94,13 @@ export function Title({ box, model, send }: Props) {
     <Front box={box} noted={noted}>
       {words.hook !== null && <p className="m-hook">{words.hook}</p>}
       <nav data-saved={onward === null ? undefined : ""} data-played={store.past.last.length > 0 ? "" : undefined}>
-        {onward !== null && <Goes way={onward} main />}
+        {onward !== null && <Goes way={onward} />}
         <div className="m-starts">
           <Start way={regular} />
           <Start way={hard} />
           {tutorial !== null && <Start way={tutorial} />}
         </div>
         <div className="m-smalls">
-          {ending !== null && <Goes way={ending} />}
           <Trumpet className="m-way" />
           <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
@@ -110,11 +114,12 @@ export function Title({ box, model, send }: Props) {
               The story
             </TipButton>
           )}
+          {ending !== null && <LastRun way={ending} />}
         </div>
       </nav>
       <div className="m-before">
         <StreakLine />
-        <LastRuns />
+        <LastRuns named />
         {store.recordNotice && !noted && <RecordNotice />}
       </div>
       {save.kind === "stale" && <SaveRefused save={save} />}

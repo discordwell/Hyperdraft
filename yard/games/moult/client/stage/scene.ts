@@ -39,8 +39,10 @@ const STATES: Readonly<Record<string, readonly [trait: string, pose: string]>> =
 
 /** So many pairs and Forty-legs is drawn with few. */
 const FEW = 5;
+/** What of a foe its picture goes by. */
+type Waiting = Pick<EnemyView, "enemy" | "block"> & { readonly intent: { readonly action: string } | null; readonly traits?: readonly { readonly id: string; readonly n?: number }[] };
 /** The picture a beast waits in: by the move it shows, and by what is left of it. */
-export function waits(e: EnemyView): string {
+export function waits(e: Waiting): string {
   const live = (id: string): number | undefined => (e.traits ?? []).find((t) => t.id === id)?.n;
   const own = e.intent === null ? undefined : beastOf(e.enemy as string).holds?.[e.intent.action as string];
   if (e.enemy === "corpse_carrier") {
