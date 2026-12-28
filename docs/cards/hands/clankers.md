@@ -11,16 +11,20 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E6 WRONG: a card I am no longer pointing at stays raised and larger while I mark others
-where: match 2, before the first turn, picture 065; the same in match 1, picture 012
-did: rested the pointer on the sixth card, then pressed the fourth and the fifth to mark them
-expected: only the card under the pointer to stand out
-saw: the sixth card stands higher and bigger than the rest, as if it were chosen for something
-
-Cleared up for 2 (match 2, picture 072): BULWARK-9 is the deck's workshop, which has an effect of its own: "At the end of your turn, each of your robots that is ready repairs 2. One with no damage fires instead: their workshop loses 1." It can be read only by resting the pointer on the workshop; nothing stands on it.
+### X5 WRONG: the ringed number at my workshop said "≤14" and I was left with 15
+where: match 1, turn 6 (their attack), pictures 069, 070-1, 070-2 and 070
+did: put my second Bulwark Frame in the way of their Counterweight Walker and pressed "Fight it out" (noted after the match, when I looked at the pictures again)
+expected: 14 or less when my turn came, because "≤14" stood in a ring beside my 26
+saw: 10 came through (26 to 16), their Mortar Lieutenant then fired at my robot and was exhausted, 1 more was lost at the end of their turn, and I stood at 15. It looks as if the number had counted 1 for the Lieutenant, as though it would stay ready
 
 
 ## CANNOT TELL
+
+### X6 CANNOT TELL: a small sign with a face "[^_^]" came down from above in their turn
+where: match 1, turn 6, picture 070-2
+did: nothing, I looked at the pictures of their turn
+expected: a word about what it stands for
+saw: "[^_^]" on a green sign at the top while "Bulwark ends the turn" stood above; no word whether it is only a mood or tells me something
 
 
 ## UNFINISHED
@@ -504,6 +508,15 @@ saw: nothing opens; resting on it says "Won on Regular." It is a token for the w
 **looked up:** Q10: the same mark
 **looked up:** Q12: the same mark
 
+### ~~E6 WRONG: a card I am no longer pointing at stays raised and larger while I mark others~~
+where: match 2, before the first turn, picture 065; the same in match 1, picture 012
+did: rested the pointer on the sixth card, then pressed the fourth and the fifth to mark them
+expected: only the card under the pointer to stand out
+saw: the sixth card stands higher and bigger than the rest, as if it were chosen for something
+
+Cleared up for 2 (match 2, picture 072): BULWARK-9 is the deck's workshop, which has an effect of its own: "At the end of your turn, each of your robots that is ready repairs 2. One with no damage fires instead: their workshop loses 1." It can be read only by resting the pointer on the workshop; nothing stands on it.
+**looked up:** mended with a test, for every game: a card of the hand that was read goes down when another one is pressed
+
 ### ~~X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards~~
 where: before match 1, wiki, page Hints, picture 010
 did: read the hints
@@ -665,7 +678,17 @@ saw: the Logic Buffer lies on the Bastion Frame, just above the Containment Latt
 
 ### X
 
+# Fights
 
+## Match 1: Hard, my Ethos against Bulwark, won in turn 7 (the number on the table; I went first)
+
+- What it asked of me: getting past robots that stand in the way, and keeping one robot whole while a mortar shot at one of mine every turn from turn 3 on.
+- How I stood: 40 to 40 at the beginning. My lowest was 15, at the start of turn 7, and I ended there. They went 40, 29 (turn 3), 20 (turn 5), 16 (turn 6), 0 (turn 7).
+- When I knew: in turn 7, when I held two Lattices and only two of their four robots were ready. Before that it was open: they had a Walker with 15 to 16 power and I had 15 left.
+- The card I did not want by then: the Riot Mortar I had taken from them. It costs 3, and in each turn those 3 were worth more elsewhere. I never welded it. Garbage Collector also lay in my hand from turn 4 to the end, after the first one had been used.
+- Turns with nothing to decide: turn 1 (one program I could pay for) and turn 2 (one robot I could pay for).
+- My best turn: turn 7. Heuristic Loop, then the Loop Engine ran Reroute Power again on the Bulwark Frame (11, 13, 17 power), and the two Lattices exhausted Embankment and the Sergeant. Nobody could stand in the way, and 20 came against 16. For it there had to be: two lances and the Logic Buffer on the Frame since turn 5, the Loop Engine alive since turn 6, Reroute Power among the used programs, both Lattices in hand, 8 to pay with, and their Walker and Lieutenant exhausted from their own turn.
+- Their best turn: turn 6. Riot Mortar, Reactive Shielding and Coolant Cradle on the Counterweight Walker built the turn before, which then attacked with 16 power and 24 hull at once. It broke my second Frame and took 10 off my workshop. For it there had to be: the Walker left alone for one turn with its three mounts free, and three parts in hand.
 
 ### Q
 
