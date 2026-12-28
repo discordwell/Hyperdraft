@@ -19,6 +19,8 @@ export function strewn(roll: Roll, bays: number, n: number, t: "shot" | "lob" = 
  */
 export const asItComes = (f: SeenFoe, turn: number, roll: Roll, n: { readonly bays: number; readonly hit: number }): Act[] =>
   (turn === (f.since ?? 1) ? row(roll, n.bays, n.hit).map((a): Act => ({ ...a, always: true })) : row(roll, 1, n.hit)).map((a) => ({ ...a, blunt: true }));
+/** At how many bays a ship strikes on Regular whose one great blow there gave way to several of those of Hard (`evened`). A fight that began before 28 December 2026 has the one. */
+export const bays = (c: Pick<C, "s">, n: { readonly bays: number; readonly wide: number }): number => (c.s.even === undefined ? n.bays : n.wide);
 /** Wording asked for so, 2026-12-25. */
 export const AS_IT_COMES = "As it comes it strikes {bays:word} bays side by side, caught or not. After that it strikes one.";
 /** For a ship with `pieces`. "It breaks in five pieces" was read as something that falls off it (found 2026-12-25). */
