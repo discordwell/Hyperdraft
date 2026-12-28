@@ -129,6 +129,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
   if (ask) {
     switch (ask.ask) {
       case "wrecks": {
+        if (ask.wrecks.length === 0) return "on";
         const i = ask.wrecks.findIndex((w) => w.fate === null);
         const part = bestPart(s, ask.wrecks[i]?.parts ?? [], h);
         const ways = [
