@@ -31,6 +31,7 @@ import { Bank } from "./bank.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { byHerCards } from "./frame.ts";
 import { called } from "./meant.ts";
+import { STAYED } from "./run-said.ts";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
 
@@ -42,7 +43,7 @@ export const DECK_WORDS = {
   home: "Staying home",
   down: "Going down",
   /** Looked back at from the page a run ends on. */
-  stayed: "Stayed home",
+  stayed: STAYED,
   went: "Went down",
   cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
   /** The act's least, by how many go; and under the pointer what it counts and how many are over it. */
