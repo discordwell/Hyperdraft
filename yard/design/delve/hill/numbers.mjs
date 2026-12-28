@@ -18,11 +18,11 @@ export const NUM = {
   pays: { fight: 1, hard: 4 }, coins: { fight: 1, hard: 2 },
   /** What a night in a bunk gives back, and a loaf. */
   sleep: 12, bread: 12,
-  /** So many swings are not heard with moss round the pick; so many breaths more he has with wool in his ears. */
+  /** So many swings are not heard with moss round the pick; so many noises more the bear sleeps through with wool in its ears. */
   muffled: 5, wool: 10,
   // `fight` and `hard` are what a room of each layer takes from her at level 0, `per` what each level takes off that, `ahead` what
-  // each who went on before her adds. `boss`, `bossPer` and `least` are the same for the hall. The one who sleeps there takes
-  // `rises` once he is up, and `grows` more for every noise after it.
+  // each who went on before her adds. `boss`, `bossPer` and `least` are the same for the hall. The bear that sleeps there sleeps
+  // through `breath` noises; the next one wakes it, and then it takes `rises`, and `grows` more for every noise after it.
   regular: { health: 50, breath: 64, fight: [6, 10, 14, 18, 22], hard: [12, 16, 21, 26, 31], per: 2, ahead: [3, 4, 5, 6, 7, 8], boss: 48, bossPer: 4, least: 4, rises: 5, grows: 1 },
   hard: { health: 40, breath: 54, fight: [7, 11, 16, 21, 26], hard: [13, 18, 24, 30, 36], per: 2, ahead: [4, 5, 6, 7, 8, 10], boss: 56, bossPer: 4, least: 4, rises: 8, grows: 2 },
 };

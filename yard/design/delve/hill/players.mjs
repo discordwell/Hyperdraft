@@ -5,7 +5,7 @@
 //   near   the nearest ore in each layer, then down
 //   ahead  weighs each thing in sight, and each room, by how the hall would end after it
 
-import { BANDS, H, HALL_Y, HAS, NUM, R, W, bandAt, byWater, dig, forecast, forgeAt, glint, known, reach, shelfAt, sign, way } from "./rules.mjs";
+import { BANDS, H, HALL_Y, HAS, NUM, R, W, bandAt, byWater, dig, forecast, forgeAt, glint, known, reach, risen, shelfAt, sign, way } from "./rules.mjs";
 
 /** The layer she can dig in: the one under the last shelf she has come through. */
 const layerOf = (s) => s.rooms.reduce((b, r) => (r.open ? Math.max(b, r.band + 1) : b), 0);
@@ -74,7 +74,7 @@ function worth(s) {
       ore += SHARE[l];
     }
     if (left <= 0) ore += more * 0.3;
-    const boss = Math.max(n.least, n.boss - n.bossPer * (ore / forgeAt)), up = s.breath > 0 && spare >= 0 ? 0 : n.rises + n.grows * (s.breath > 0 ? -spare : s.over - spare);
+    const boss = Math.max(n.least, n.boss - n.bossPer * (ore / forgeAt)), up = !risen(s) && spare >= 0 ? 0 : n.rises + n.grows * (s.over - spare - 1);
     best = Math.max(best, health - boss - up + kit);
   }
   return best;
@@ -84,13 +84,13 @@ export const MIND = { wayDown: 10, onTheWay: 2, aBreath: 0.35, hope: 0.3 };
 /** How often the room she takes in a layer is a fight. */
 const SHARE = [1, 0.7, 1, 0.5, 0.8];
 
-/** What a glint may be worth, less what is known of it. */
-const HOPE = { blue: 1.6, gold: 1.5, eyes: 1.2, odd: 2.2 };
+/** What a glint may be worth, less what is known of it, and a room with a question mark. */
+const HOPE = { blue: 1.6, gold: 1.5, eyes: 1.2, odd: 2.2, ask: 8 };
 
 export function ahead(s) {
   const k = known(s), map = reach(k), b = layerOf(s), plans = [];
   const add = (blocks, hope = 0) => { if (blocks !== null && blocks.length > 0) plans.push({ blocks, hope }); };
-  for (const d of doors(k, map)) if (map.cost[d.to] < Infinity) add(way(k, d.to, map));
+  for (const d of doors(k, map)) if (map.cost[d.to] < Infinity) add(way(k, d.to, map), d.room?.kind === "ask" ? HOPE.ask : 0);
   const lit = [];
   for (let i = bandAt(Math.max(0, b - 1)) * W; i < Math.min(k.rock.length, shelfAt(Math.min(b, BANDS - 1)) * W); i++) {
     if (map.cost[i] === Infinity || map.cost[i] > 14 || k.rock[i] === R.OPEN) continue;

@@ -6,6 +6,7 @@ import { onGrid, tallOf } from "../../../games/delve/client/skin/cast.ts";
 import { held, type Item } from "../../../games/delve/client/skin/held.ts";
 import { furnish } from "../../../games/delve/client/skin/cut.ts";
 import { fir, house as drawHouse } from "../../../games/delve/client/skin/land.ts";
+import { keepsake } from "../../../games/delve/client/skin/keepsakes.ts";
 import { MOTIONS, poseAt } from "../../../games/delve/client/skin/motions.ts";
 import { Model, Raster, noise } from "../../../games/delve/client/skin/voxels.ts";
 import { REST, wren, type Body } from "../../../games/delve/client/skin/wren.ts";
@@ -44,30 +45,40 @@ export const backOf = (place: PlaceName, band: number): string => tone(BACK[plac
 export type RockName = "earth" | "stone" | "slate";
 export const inkOf = (place: PlaceName, rock: RockName, band: number): string => (rock === "earth" ? EARTH[place][Math.min(4, band)]! : rock === "stone" ? tone(STONE[place], -Math.min(3, band)) : tone(SLATE[place], -Math.min(2, Math.floor(band / 2))));
 
-function block(r: Raster, x: number, y: number, ink: string, rock: RockName, seed: number, light = 0) {
+function block(r: Raster, x: number, y: number, ink: string, rock: "earth" | "stone", seed: number, light = 0) {
   if (rock === "earth") {
     r.box(x, y, 0, S, S, DEEP, ink, "leaf", 1 + light, seed);
     for (let i = 0; i < 3; i++) { const n = noise(seed, i, 5); if (n % 3) r.box(x + 2 + (n % 17), y + 2 + ((n >> 5) % 17), -1, 3 + (n % 2), 2 + ((n >> 3) % 2), 2, tone(ink, n % 2 ? 3 : -3), "rock", light, n); }
-  } else if (rock === "stone") {
+  } else {
     // Cut by nobody, but it splits in courses: two lumps over one, or one over two.
     const flip = seed % 2, cut = 9 + (seed % 5), half = 11 + ((seed >> 3) % 4) - 1;
     r.box(x, y, 0, S, S, DEEP, ink, "rock", -2 + light, seed);
     for (const [a, b, w, h] of flip ? [[0, 0, 23, half], [0, half + 1, cut, 22 - half], [cut + 1, half + 1, 22 - cut, 22 - half]] as const : [[0, 0, cut, half], [cut + 1, 0, 22 - cut, half], [0, half + 1, 23, 22 - half]] as const)
       r.box(x + a, y + b, -1, w, h, 2, ink, "rock", light, seed + a + b);
     r.fill(x, y + half, S, 1, tone(ink, -6));
-  } else {
-    // One hard plate that stands out of the wall: light along its top, dark under it, and not a crack in it.
-    r.box(x, y, 0, S, S, DEEP, ink, "rock", -5 + light, seed);
-    r.box(x + 1, y + 2, -2, S - 2, S - 3, 3, ink, "leaf", light, seed);
-    r.fill(x + 1, y + S - 4, S - 2, 3, tone(ink, 4 + light));
-    r.fill(x + 1, y + 4, 2, S - 8, tone(ink, 2 + light));
-    r.fill(x + S - 3, y + 3, 2, S - 7, tone(ink, -4 + light));
-    r.fill(x + 1, y + 2, S - 2, 2, tone(ink, -6 + light));
   }
 }
 
+/**
+ * Slate is one slab, however many blocks of it lie side by side, so nobody takes it for a block to dig (2026-12-28). `on` are
+ * the sides where it goes on: 1 above, 2 right, 4 below, 8 left. Its beds run through all of it; only its rim has an edge.
+ */
+export const slab = (place: PlaceName, band: number, on: number, seed: number): HTMLCanvasElement =>
+  once(`l:${place}:${band}:${on}:${seed % 4}`, () => {
+    const r = new Raster(S, S), ink = inkOf(place, "slate", band), x0 = on & 8 ? -S : 1, x1 = on & 2 ? 2 * S : S - 1, y0 = on & 4 ? -S : 1, y1 = on & 1 ? 2 * S : S - 1;
+    r.box(-S, -S, 0, 3 * S, 3 * S, DEEP, ink, "rock", -7, 2);
+    r.box(x0, y0, -2, x1 - x0, y1 - y0, 3, ink, "leaf", 0, seed % 4);
+    const a = Math.max(0, x0), w = Math.min(S, x1) - a, b = Math.max(0, y0), h = Math.min(S, y1) - b;
+    for (const [y, t] of [[4, -3], [5, 2], [12, -3], [13, 2], [19, -3], [20, 2]] as const) r.fill(a, y, w, 1, tone(ink, t));
+    if (!(on & 4)) r.fill(a, b, w, 2, tone(ink, -6));
+    if (!(on & 2)) r.fill(S - 3, b, 2, h, tone(ink, -4));
+    if (!(on & 8)) r.fill(1, b, 2, h, tone(ink, 3));
+    if (!(on & 1)) r.fill(a, S - 4, w, 3, tone(ink, 5));
+    return r;
+  });
+
 /** A block of rock from the front. */
-export const rock = (place: PlaceName, kind: RockName, band: number, seed: number): HTMLCanvasElement =>
+export const rock = (place: PlaceName, kind: "earth" | "stone", band: number, seed: number): HTMLCanvasElement =>
   once(`r:${place}:${kind}:${band}:${seed % 6}`, () => {
     const r = new Raster(S, S), ink = inkOf(place, kind, band), n = seed % 6;
     block(r, 0, 0, ink, kind, n * 7 + 3);
@@ -219,6 +230,17 @@ export type Blow = keyof typeof BLOWS;
 export const digPose = (at: number, blow: Blow = "side"): Body => poseAt(BLOWS[blow] as never, at);
 /** Anything she can hold, by itself. */
 export const item = (kind: Item["kind"], scale = 1, ink?: string): Pic => figureOf(`i:${kind}:${scale}:${ink}`, () => { const m = new Model(); held(m, ink === undefined ? { kind } : { kind, ink }); return stood(m, true, scale); });
+/** Her cart, with the ore of this hill in it or empty. */
+export const cartOf = (place: PlaceName, full: boolean): HTMLCanvasElement => once(`k:${place}:${full}`, () => {
+  const m = new Model(), b = m.add.bind(m);
+  b(I.oak, -8, -6, -5, 18, 9, 12, "grain");
+  if (full) { b(oreInk(place), -5, 3, -3, 6, 3, 6, "steel"); b(oreInk(place), 2, 3, -2, 6, 2, 6, "steel"); }
+  else b(I.coal, -6, 2.4, -3, 14, 1, 8, "rock", -3);
+  for (const x of [-6, 5]) b(I.iron, x, -10, -6, 5, 5, 2, "steel");
+  return m.stand(true, 1).raster;
+});
+/** A pair of felt boots, as the game draws them. */
+export const boots = (): HTMLCanvasElement => once("boots", () => keepsake("feltboots")!);
 /** One of the game's own foes, so many cells high. */
 export const foe = (key: string, pose: string, cells: number): Pic => figureOf(`f:${key}:${pose}:${cells}`, () => { const r = onGrid(key, pose, cells); return { img: canvasOf(r), x: r.w / 2, y: r.h }; });
 

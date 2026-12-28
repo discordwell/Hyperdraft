@@ -32,7 +32,7 @@ export function makeView(canvas) {
     s: null, place: "fell", canvas, g, dpr: 1, w: 0, h: 0, k: 3, left: 0, cam: 0, camGoal: 0, whole: 0, wholeGoal: 0,
     lum: new Float32Array(W * H), goal: new Float32Array(W * H),
     her: { x: 7, y: 1, right: true, pose: "rest", t: 0, from: null }, bits: [], rings: [], flies: [], says: [], glows: [], shake: 0,
-    way: null, hover: null, wet: new Set(), den: { ear: 0, eye: 0, turn: 0, size: 0, jolt: 0 }, room: null, time: 0, still: false,
+    way: null, /** Whose hearing is shown: the stone men a way comes near, or the one pointed at. */ hear: [], /** Where no word may stand, in points of the canvas. */ solid: [], shut: false, den: { ear: 0, eye: 0, turn: 0, size: 0, jolt: 0 }, room: null, time: 0, still: false,
   };
 
   // ---- the rock ---------------------------------------------------------------------------------------------------------
@@ -45,12 +45,15 @@ export function makeView(canvas) {
     return ROCK[k] ?? null;
   };
   const wall = (i) => (i < 0 || i >= W * H ? "slate" : isOpen(i) && v.s.seen[i] === 2 ? null : face(i) ?? "earth");
+  /** On which sides of a slab the slate goes on; beyond the hill's two sides there is nothing else. */
+  const goesOn = (x, y) => [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]].reduce((n, [a, b], bit) => n + (a < 0 || a >= W || v.s.rock[b * W + a] === R.SLATE ? 1 << bit : 0), 0);
   const at = (x, y) => (x < 0 || x >= W ? "slate" : wall(y * W + x));
 
   function paint(i) {
     const x = i % W, y = Math.floor(i / W), px = x * S, py = y * S, s = v.s, k = s.rock[i], band = bandOf(y), lit = s.seen[i] === 2;
     if (y >= Q.HALL_Y || k === R.ROOM || v.rooms.has(i)) return;
     if (y === 0) { gg.drawImage(A.rock(v.place, "earth", 0, hash(i)), px, py); grass(px, py, i); return; }
+    if (k === R.SLATE) { gg.drawImage(A.slab(v.place, band, goesOn(x, y), hash(i)), px, py); return; }
     if (isOpen(i) && lit) gg.drawImage(A.open(v.place, band, at(x - 1, y), at(x, y + 1), at(x - 1, y + 1), hash(i)), px, py);
     else gg.drawImage(A.rock(v.place, face(i) ?? "earth", band, hash(i)), px, py);
     if (!lit) return;
@@ -76,10 +79,19 @@ export function makeView(canvas) {
     // Who or what is in it, a dark shape until she is.
     const who = r.kind === "fight" || r.kind === "hard" ? who_(r) : null;
     if (who !== null && !r.done) shape(A.foe(who, "idle", r.kind === "hard" ? 40 : 32), x + w / 2 + 4, y + h - 3, open);
-    if (who !== null && r.done) shape(A.foe(who, "defeat", r.kind === "hard" ? 40 : 32), x + w / 2 + 14, y + h - 2, true);
+    if (who !== null && r.done) felled(A.foe(who, "defeat", r.kind === "hard" ? 40 : 32), x + w - 8, y + h - 6);
     if (who === null) { const f = A.furnished(r.kind, w, h); if (open) gg.drawImage(f, x, y); else shape({ img: f, x: w / 2, y: h }, x + w / 2, y + h, false); }
     // Its timbers; and boards over it until it is broken into.
     gg.drawImage(A.frame(w, h, !open), x, y);
+  }
+  /** Whoever has lost a fight lies on the floor of the room, its feet to the wall, and nobody takes it for one still to be fought. */
+  function felled(p, right, floor) {
+    const { width: w, height: h } = p.img;
+    gg.save();
+    gg.filter = "brightness(.62) saturate(.55)";
+    if (w > h * 1.2) gg.drawImage(p.img, right - w, floor - h);
+    else { gg.translate(right, floor); gg.rotate(-Math.PI / 2); gg.drawImage(p.img, 0, -h); }
+    gg.restore();
   }
   const who_ = (r) => `enemy/delve_${A.pickOf(FOES[v.place][r.kind], v.s.seed + v.s.rooms.indexOf(r) * 7)}`;
   v.foeOf = who_;
@@ -113,6 +125,7 @@ export function makeView(canvas) {
     for (let i = 0; i < W * H; i++) {
       const d = far[i], seen = v.s.seen[i];
       v.goal[i] = i < W ? 1 : v.rooms.has(i) || i >= Q.HALL_Y * W ? 0.62 : seen === 2 ? 1 - Math.min(3, d) * 0.11 : seen === 1 ? 0.42 : 0.24;
+      if (v.s.rock[i] === R.SLATE) v.goal[i] = Math.max(0.46, v.goal[i]);
       if (d === 0) v.goal[i] = 0.96;
     }
     for (const r of v.s.rooms) if (r.open) for (const i of r.cells) v.goal[i] = 1;
@@ -186,7 +199,17 @@ export function makeView(canvas) {
   }
 
   /** Whether the hill is on its way to another layer. What is under a pointer then is not what somebody meant to press. */
-  v.moves = () => Math.abs(v.cam - v.camGoal) > 0.03;
+  v.moves = () => Math.abs(v.cam - v.camGoal) > 0.03 || Math.abs(v.whole - v.wholeGoal) > 0.01;
+  /** A block's side on the canvas, near by. */
+  v.side = () => S * v.k;
+  /** Turns the hill to a row, as far as it goes: at once under a finger, else by itself. */
+  v.roll = (y, now = false) => {
+    const rows = v.h / (S * v.k);
+    v.camGoal = clamp(y, rows * 0.42 - 0.9, v.foot());
+    if (now) v.cam = v.camGoal;
+  };
+  /** Where the hill stands when its hall is at the foot of the page. */
+  v.foot = () => H + 0.15 - (v.h / (S * v.k)) * 0.58;
 
   v.frame = (now, dt) => {
     v.time = now;
@@ -210,7 +233,9 @@ export function makeView(canvas) {
     drawBits(dt);
     her(now);
     shade(K);
-    signs();
+    pips(now);
+    if (!v.shut) signs();
+    for (const i of v.hear) rimmed(new Set(Q.round(i, Q.NEAR)), A.I.lamp, 0.07);
     way(now);
     marks(now);
     glints(now);
@@ -227,7 +252,7 @@ export function makeView(canvas) {
     if (beyond === null || beyond.place !== v.place) {
       const c = document.createElement("canvas"), q = c.getContext("2d");
       c.width = c.height = 8 * S;
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) q.drawImage(A.rock(v.place, "slate", 1 + (y >> 2), hash(x * 9 + y * 31)), x * S, y * S);
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) q.drawImage(A.slab(v.place, 1, 15, hash(x * 9 + y * 31)), x * S, y * S);
       q.fillStyle = "rgba(14,32,46,.66)"; q.fillRect(0, 0, c.width, c.height);
       beyond = { place: v.place, pattern: g.createPattern(c, "repeat") };
     }
@@ -272,6 +297,34 @@ export function makeView(canvas) {
       if (s.has[i] === HAS.SLEEPER) put(A.dozer(3 - s.left[i], Math.floor(now / 700) % 2), x + 0.5, y + 0.96);
       else put(A.foe("enemy/delve_hallminer", Math.floor(now / 420) % 2 ? "idle" : "attack", 21), x + 0.5, y + 0.98);
     }
+  }
+  /** Over a stone man, the three noises he sleeps through: those he has heard are lit, those of the way she thinks of go on and off. */
+  function pips(now) {
+    const s = v.s, K = k();
+    for (let i = 0; i < s.has.length; i++) if (s.seen[i] === 2 && s.has[i] === HAS.SLEEPER) {
+      const [a, b] = v.on(i % W, Math.floor(i / W)), will = v.way?.stirs?.get(i) ?? s.left[i];
+      for (let n = 0; n < 3; n++) {
+        const x = a + (4 + n * 6) * K, heard = n < 3 - s.left[i], soon = !heard && n < 3 - will;
+        g.fillStyle = A.I.key; g.fillRect(x - K, b, 6 * K, 6 * K);
+        g.fillStyle = heard || (soon && Math.floor(now / 260) % 2) ? A.I.hit : "#5C7C8E"; g.fillRect(x, b + K, 4 * K, 4 * K);
+      }
+    }
+  }
+  /** One rim round a group of blocks, and a breath of its ink over them. */
+  function rimmed(cells, ink, fill) {
+    const K = k(), c = S * K, rim = Math.max(2, 1.4 * K);
+    g.fillStyle = ink;
+    for (const i of cells) {
+      const [a, b] = v.on(i % W, Math.floor(i / W));
+      g.globalAlpha = fill;
+      g.fillRect(a, b, c, c);
+      g.globalAlpha = 0.9;
+      if (!cells.has(i - W)) g.fillRect(a, b, c, rim);
+      if (!cells.has(i + W)) g.fillRect(a, b + c - rim, c, rim);
+      if (i % W === 0 || !cells.has(i - 1)) g.fillRect(a, b, rim, c);
+      if (i % W === W - 1 || !cells.has(i + 1)) g.fillRect(a + c - rim, b, rim, c);
+    }
+    g.globalAlpha = 1;
   }
 
   function her(now) {
@@ -344,22 +397,10 @@ export function makeView(canvas) {
       for (let q = 0; q < swings; q++) g.fillRect(a + c / 2 - (swings * 5 * K) / 2 + q * 5 * K + K, b + c / 2 - 1.5 * K, 3 * K, 3 * K);
       g.globalAlpha = 1;
     });
-    // What comes of it by itself: what blows open or falls, and where the water runs.
-    const will = new Map(w.changes.map((o) => [o.at, o.wet])), rim = Math.max(2, 1.4 * K);
-    for (const [i, wet] of will) {
-      const [a, b] = v.on(i % W, Math.floor(i / W));
-      g.fillStyle = wet ? A.I.ice : A.I.flame;
-      g.globalAlpha = 0.16 + 0.06 * Math.sin(now / 160);
-      g.fillRect(a, b, c, c);
-      // One rim round all of it.
-      g.globalAlpha = 0.9;
-      const same = (j) => will.get(j) === wet;
-      if (!same(i - W)) g.fillRect(a, b, c, rim);
-      if (!same(i + W)) g.fillRect(a, b + c - rim, c, rim);
-      if (i % W === 0 || !same(i - 1)) g.fillRect(a, b, rim, c);
-      if (i % W === W - 1 || !same(i + 1)) g.fillRect(a + c - rim, b, rim, c);
-      g.globalAlpha = 1;
-    }
+    // What comes of it by itself: what blows open or falls, the rooms with it, and where the water runs.
+    const beats = 0.16 + 0.06 * Math.sin(now / 160);
+    rimmed(new Set(w.changes.filter((o) => o.wet).map((o) => o.at)), A.I.ice, beats);
+    rimmed(new Set([...w.changes.filter((o) => !o.wet).map((o) => o.at), ...w.rooms.filter((o) => o.by).flatMap((o) => v.s.rooms[o.room].cells)]), A.I.flame, beats);
     for (const i of w.sets) {
       // Whom it wakes, or does away with.
       const [a, b] = v.on(i % W, Math.floor(i / W));
@@ -443,7 +484,7 @@ export function makeView(canvas) {
   // ---- the one asleep, and the boss behind him ------------------------------------------------------------------------------
 
   function den(now, dt) {
-    const s = v.s, d = v.den, awake = s.breath <= 0;
+    const s = v.s, d = v.den, awake = s.over > 0;
     d.ear = Math.max(0, d.ear - dt / 420); d.eye = Math.max(0, d.eye - dt / 900); d.jolt = Math.max(0, d.jolt - dt / 260);
     const size = awake ? 38 + Math.min(44, s.over * 1.5) : 0;
     d.size = d.size === 0 || size === 0 ? size : lerp(d.size, size, 1 - Math.exp(-dt / 160));
@@ -488,13 +529,13 @@ export function makeView(canvas) {
       if (u > 1.15) v.cart = null;
       else { const [a, b] = v.on(x, v.cart.y + (Math.floor(now / 45) % 2) * 0.03); g.drawImage(A.cartAlone(v.place).img, Math.round(a), Math.round(b), S * K, S * K); }
     }
-    v.glows = v.glows.filter((o) => now - o.t < (o.new ? 620 : 420));
+    v.glows = v.glows.filter((o) => now - o.t < (o.long ?? (o.new ? 620 : 420)));
     for (const o of v.glows) {
       const [a, b] = v.on((o.at % W) + 0.5, Math.floor(o.at / W) + 0.5);
       if (o.new) {
         // Four corners close on what has just come to light.
-        const u = (now - o.t) / 620, r = (o.lit ? 12 : 8) * K * (1 + 1.6 * (1 - u) ** 3), l = 5 * K;
-        g.strokeStyle = o.lit ? A.I.lamp : A.I.dim ?? A.I.paper; g.lineWidth = Math.max(2, 1.6 * K); g.globalAlpha = u < 0.7 ? 1 : (1 - u) / 0.3;
+        const u = clamp((now - o.t) / 620), out = (now - o.t) / (o.long ?? 620), r = (o.lit ? 12 : 8) * K * (1 + 1.6 * (1 - u) ** 3), l = 5 * K;
+        g.strokeStyle = o.lit ? A.I.lamp : A.I.dim ?? A.I.paper; g.lineWidth = Math.max(2, 1.6 * K); g.globalAlpha = out < 0.7 ? 1 : (1 - out) / 0.3;
         g.beginPath(); for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.moveTo(a + x * r - x * l, b + y * r); g.lineTo(a + x * r, b + y * r); g.lineTo(a + x * r, b + y * r - y * l); } g.stroke(); g.globalAlpha = 1;
       } else {
         const u = (now - o.t) / 420, r = (18 + 60 * Math.sqrt(u)) * K;
@@ -503,38 +544,52 @@ export function makeView(canvas) {
     }
   }
 
-  /** The board on a room that is still shut: what it takes from her and what it gives, as things stand. */
+  /** The board on a room that is still shut, and on the hall: what it takes from her and what it gives, as things stand. */
   function signs() {
     const K = k(), small = v.whole > 0.4;
+    {
+      const [a, b] = v.on(W / 2, Q.HALL_Y + 0.5), f = Q.forecast(v.known), text = `−${v.way?.hall ?? f.boss + f.sleeper + f.ahead}`, u = Math.max(v.dpr * (small ? 0.7 : 1.25), K / 3);
+      if (b > -60 && b < v.h + 60) board(a, b, u, [["heart", text]], "#FFDCC8", 1);
+    }
     for (const r of v.s.rooms) if (!r.open) {
-      // The room she points at says what it will take when she gets there, with the ore she takes on the way.
-      const o = v.way?.fight?.room === v.s.rooms.indexOf(r) ? v.way.fight : Q.sign(v.state ?? v.s, r), [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
+      // A room her way opens says what it will take when she gets there, with the ore she takes on the way; and what was there before her.
+      const n = v.s.rooms.indexOf(r), now = Q.sign(v.known, r), o = { ...now, ...v.way?.rooms.find((x) => x.room === n) }, [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
       if (b < -60 || b > v.h + 60) continue;
-      const parts = r.kind === "fight" || r.kind === "hard" ? [["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${o.heals}`]] : r.kind === "stall" ? [["pick", o.levels > 0 ? `+${o.levels}` : ""], ["coin", `${Q.NUM.price}`]] : [["", "?"]];
+      // A stall she can't pay, and a bed she has no need of, are pale.
+      const pale = (r.kind === "stall" && o.levels === 0) || (r.kind === "bunk" && o.heals === 0), levels = Math.max(1, o.levels ?? 0);
+      const parts = r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
       // In the whole hill on a phone there is only room for what it takes.
       if (small && 3 * S * K < 90 * u) parts.length = 1;
-      const px = Math.round((r.kind === "ask" ? 26 : 19) * u);
+      board(a, b, u, parts, r.kind === "hard" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19);
+    }
+  }
+  function board(a, b, u, parts, ink, strong, size = 19) {
+      const px = Math.round(size * u);
       g.font = `900 ${px}px "Delve Names", sans-serif`; g.textBaseline = "middle"; g.textAlign = "left";
       const wide = parts.map(([pic, text]) => (pic ? 17 * u : 0) + g.measureText(text).width + (pic && text ? 3 * u : 0)), all = wide.reduce((n, w) => n + w, 0) + (parts.length - 1) * 9 * u, x0 = Math.round(a - all / 2 - 7 * u), y0 = Math.round(b - 14 * u);
       g.fillStyle = A.I.key; g.fillRect(x0 - 2 * u, y0 - 2 * u, all + 18 * u, 32 * u);
-      g.fillStyle = r.kind === "hard" ? "#FFDCC8" : A.I.paper; g.fillRect(x0, y0, all + 14 * u, 28 * u);
+      g.fillStyle = ink; g.fillRect(x0, y0, all + 14 * u, 28 * u);
       let x = x0 + 7 * u;
+      g.globalAlpha = strong;
       parts.forEach(([pic, text], n) => {
         if (pic) { const p = SIGN[pic](v.place), z = Math.min((17 * u) / p.width, (20 * u) / p.height); g.drawImage(p, Math.round(x), Math.round(y0 + 14 * u - (p.height * z) / 2), p.width * z, p.height * z); }
         g.fillStyle = A.I.text; g.fillText(text, x + (pic ? 20 * u : 0), y0 + 15 * u);
         x += wide[n] + 9 * u;
       });
-    }
+      g.globalAlpha = 1;
   }
-  const SIGN = { heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
+  const SIGN = { keg: (p) => A.thing("keg", p, 0), loose: (p) => A.thing("loose", p, 0), heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
   // ---- numbers that fly ------------------------------------------------------------------------------------------------------
 
+  /** Out from under every plate and card: down from one at the top of the page, up from one at its foot. */
+  const clear = (a, b, half, px) => { for (const [x, y, p, q] of v.solid) if (a + half > x && a - half < p && b + px / 2 > y && b - px / 2 < q) return y + q < v.h ? q + px * 0.6 : y - px * 0.6; return b; };
   v.say = (x, y, text, ink, big = 1) => v.says.push({ x, y, text, ink, t: v.time, big });
   function says(now) {
     v.says = v.says.filter((o) => now - o.t < 1250);
     for (const o of v.says) {
-      const u = (now - o.t) / 1250, [a, b] = v.on(o.x, o.y - 0.9 * (1 - (1 - u) ** 3)), px = Math.round(15 * v.dpr * o.big * (u < 0.1 ? 0.7 + u * 5 : 1.2 - Math.min(0.2, (u - 0.1))));
+      const u = (now - o.t) / 1250, [a, y] = v.on(o.x, o.y - 0.9 * (1 - (1 - u) ** 3)), px = Math.round(15 * v.dpr * o.big * (u < 0.1 ? 0.7 + u * 5 : 1.2 - Math.min(0.2, (u - 0.1))));
       g.font = `900 ${px}px "Delve Names", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      const b = clear(a, y, g.measureText(o.text).width / 2, px);
       g.globalAlpha = clamp((1 - u) * 3); g.lineWidth = px / 4; g.lineJoin = "round"; g.strokeStyle = A.I.key; g.strokeText(o.text, a, b); g.fillStyle = o.ink; g.fillText(o.text, a, b); g.globalAlpha = 1;
     }
   }

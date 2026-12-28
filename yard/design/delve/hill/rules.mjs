@@ -19,7 +19,7 @@ export function start({ seed = 1, hard = false, met = {} } = {}) {
   const s = {
     seed, hard, ...g, wet: new Array(W * H).fill(0), seen: new Array(W * H).fill(0),
     health: n.health, most: n.health, ore: 0, gold: 0, level: 0, breath: n.breath, over: 0,
-    ahead: 0, carried: 0, moss: 0, lamp: false, kept: [], swings: 0, short: 0, end: null,
+    ahead: 0, carried: 0, moss: 0, lamp: false, kept: [], swings: 0, short: 0, end: null, /** The layer of the room she fell in. */ fell: null,
   };
   s.rock.forEach((k, i) => { if (k === R.OPEN) light(s, [], i); });
   return s;
@@ -74,21 +74,26 @@ export const isGreat = (events) => { const b = brings(events); return b.quiet &&
 // ---- the end, and what the page says of it all the time ----------------------------------------------------------------
 
 const num = (s) => NUM[s.hard ? "hard" : "regular"];
-/** Whether the one who sleeps in the hall is on his feet. */
-export const risen = (s) => s.breath <= 0;
+/** Whether the bear in the hall is on its feet. `breath` are the noises it still sleeps through; the first one after that, and `over` counts those, wakes it (2026-12-28, as asked: the number is what is still safe). */
+export const risen = (s) => s.over > 0;
 /** How the hall would end if she stood in it now, with what she carries. The fight in the hall is this function. */
 export function forecast(s) {
   const n = num(s), level = s.level + Math.floor(s.ore / forgeAt);
-  const boss = Math.max(n.least, n.boss - n.bossPer * level), sleeper = risen(s) ? n.rises + n.grows * s.over : 0, ahead = s.ahead * n.ahead[BANDS];
+  const boss = Math.max(n.least, n.boss - n.bossPer * level), sleeper = risen(s) ? n.rises + n.grows * (s.over - 1) : 0, ahead = s.ahead * n.ahead[BANDS];
   const health = s.health - boss - sleeper - ahead;
   return { boss, sleeper, ahead, health: Math.max(0, health), short: Math.max(0, -health) };
 }
+/** A loose stone lies on this room: it falls in as soon as somebody opens it, and the fight is over before she comes. */
+const under = (s, r) => !r.open && r.cells.some((i) => s.rock[i - W] === R.LOOSE);
 /** What a room does to her health now, and what it gives. */
 export function sign(s, r) {
   const n = num(s), level = s.level + Math.floor(s.ore / forgeAt);
-  if (r.kind === "fight" || r.kind === "hard") return { cost: r.gone ? 0 : Math.max(1, n[r.kind][r.band] - n.per * level) + s.ahead * n.ahead[r.band], ore: NUM.pays[r.kind] + s.carried, gold: NUM.coins[r.kind] };
+  if (r.kind === "fight" || r.kind === "hard") {
+    const by = under(s, r) ? "loose" : null;
+    return { cost: (r.gone || by ? 0 : Math.max(1, n[r.kind][r.band] - n.per * level)) + s.ahead * n.ahead[r.band], ore: NUM.pays[r.kind] + s.carried, gold: NUM.coins[r.kind], by };
+  }
   if (r.kind === "bunk") return { heals: Math.min(NUM.sleep, s.most - s.health) };
-  if (r.kind === "stall") return { levels: Math.floor(s.gold / NUM.price), pays: Math.floor(s.gold / NUM.price) * NUM.price };
+  if (r.kind === "stall") { const levels = Math.floor(s.gold / NUM.price); return { levels, pays: levels * NUM.price }; }
   return {};
 }
 
@@ -109,7 +114,7 @@ function plays(s, ev, r) {
     s.health -= o.cost;
     ev.push({ e: "fight", cost: o.cost, ahead: s.ahead, gone: r.gone, ore: o.ore, gold: o.gold });
     s.ahead = s.carried = 0;
-    if (s.health <= 0) { s.short = -s.health; s.health = 0; s.end = "lost"; ev.push({ e: "over", won: false, where: "room" }); return; }
+    if (s.health <= 0) { s.short = -s.health; s.health = 0; s.end = "lost"; s.fell = r.band; ev.push({ e: "over", won: false, where: "room" }); return; }
     s.ore += o.ore;
     s.gold += o.gold;
   } else if (r.kind === "bunk") { s.health += o.heals; ev.push({ e: "sleeps", heals: o.heals }); }
@@ -117,7 +122,7 @@ function plays(s, ev, r) {
   else asks(s, ev, r.asks);
   forge(s, ev, "room");
 }
-/** What was behind a question mark. */
+/** What was behind a question mark. In the hill as she knows it that is nothing yet. */
 function asks(s, ev, what) {
   if (what === "chest") keepsake(s, ev, s.chests[s.chests.length - 1]);
   if (what === "moss") s.moss += NUM.muffled;
@@ -153,10 +158,10 @@ function noise(s, ev, i, n, quiet) {
     else { s.has[j] = 0; s.ahead++; ev.push({ e: "wakes", at: j }); }
   }
   // The one in the hall hears all of it.
-  const slept = Math.min(s.breath, n), rest = n - slept, was = s.breath;
+  const slept = Math.min(s.breath, n), rest = n - slept, asleep = !risen(s);
   s.breath -= slept;
   s.over += rest;
-  ev.push({ e: "hears", breath: s.breath, over: s.over, rises: was > 0 && s.breath === 0 });
+  ev.push({ e: "hears", breath: s.breath, over: s.over, rises: asleep && risen(s) });
 }
 
 // ---- what a broken block sets off ---------------------------------------------------------------------------------------
@@ -261,21 +266,25 @@ function runs(s, ev, q, i) {
     else if (k === R.HOLLOW) { take(s, ev, j); q.push(j); }
   }
 }
-/** A loose stone comes down as far as it can. */
+/** A loose stone comes down as far as it can. On the floor of a room it goes to bits, so nothing stands in her way there. */
 function falls(s, ev, q, i) {
-  let to = i;
-  while (to + W < s.rock.length && (s.rock[to + W] === R.OPEN || s.rock[to + W] === R.HOLLOW)) {
+  let to = i, bits = false;
+  while (!bits && to + W < s.rock.length && (s.rock[to + W] === R.OPEN || s.rock[to + W] === R.HOLLOW)) {
     to += W;
     gone(s, ev, to, "stone");
-    for (const r of s.rooms) if (!r.done && r.open && !r.gone && r.cells.includes(to) && (r.kind === "fight" || r.kind === "hard")) { r.gone = true; ev.push({ e: "gone", at: to, who: "room", by: "stone" }); }
+    const r = s.rooms.find((x) => x.cells.includes(to));
+    if (r === undefined) continue;
+    bits = !r.cells.includes(to + W);
+    if (!r.done && !r.gone && (r.kind === "fight" || r.kind === "hard")) { r.gone = true; ev.push({ e: "gone", at: to, who: "room", by: "stone" }); }
   }
-  ev.push({ e: "falls", from: i, to });
+  ev.push({ e: "falls", from: i, to, bits });
   s.rock[i] = R.HOLLOW;
   s.left[i] = 0;
+  q.push(i);
+  if (bits) return;
   s.rock[to] = R.LOOSE;
   s.left[to] = 1;
   s.wet[to] = 0;
-  q.push(i);
   if (s.rock[to + W] === R.KEG) bang(s, ev, q, to + W, byWater(s, to + W) ? "water" : null);
 }
 
@@ -335,6 +344,7 @@ export function known(s) {
     else if (k === R.KEG || k === R.CART || k === R.HOLLOW) [t.rock[i], t.left[i]] = [R.EARTH, 1];
     t.has[i] = 0;
   }
+  for (const r of t.rooms) if (!r.open && r.kind === "ask") r.asks = null;
   return t;
 }
 

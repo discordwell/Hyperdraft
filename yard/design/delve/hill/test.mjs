@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, W, dig, forecast, isGreat, known, legal, reach, sides, sign, start, step, way } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, W, dig, forecast, isGreat, known, legal, reach, risen, sides, sign, start, step, way } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -81,14 +81,37 @@ function wander(how, each) {
   holds("the hall ends as the page said it would", bad);
 }
 {
-  const bad = [];
+  // 2026-12-28: a stone that fell on a foe lay in his room, where nobody could see it, and her way out cost a noise more than it showed.
+  const bad = []; let fell = 0;
+  for (const how of hills) wander(how, (s, key) => {
+    const r = step(s, key);
+    fell += r.events.filter((e) => e.e === "falls" && e.bits).length;
+    for (const x of r.state.rooms) if (x.open) for (const i of x.cells) if (r.state.rock[i] !== R.OPEN) bad.push([how.seed, key, i]);
+  });
+  holds(`nothing stands in a room she has opened (${fell} stones fell into one)`, fell > 20 ? bad : ["too few stones to say so"]);
+}
+{
+  // 2026-12-28: as long as the number at the bear is not used up, it sleeps; a way of just that many noises is safe.
+  const bad = []; let woken = 0;
+  for (const how of hills) wander(how, (s, key) => {
+    const r = step(s, key), heard = r.events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0);
+    if (risen(s) || r.events.some((e) => e.e === "keepsake")) return;
+    if (risen(r.state)) woken++;
+    if (risen(r.state) !== heard > s.breath) bad.push([how.seed, key, heard, s.breath]);
+  });
+  holds(`the bear sleeps through as many noises as the page says (${woken} woken)`, woken > 20 ? bad : ["too few woken to say so"]);
+}
+{
+  const bad = []; let fell = 0;
   for (const how of hills) wander(how, (s, key) => {
     const i = Number(key.slice(1));
     if (s.rock[i] !== R.ROOM) return;
     const r = s.rooms.find((x) => x.cells.includes(i)), a = step(s, key), fight = a.events.find((e) => e.e === "fight" && a.events.find((x) => x.e === "room")?.room === s.rooms.indexOf(r));
-    if (fight !== undefined && !fight.gone && a.events.every((e) => e.e !== "wakes" && e.e !== "flees" && e.e !== "takes") && fight.cost !== sign(s, r).cost) bad.push([how.seed, key, fight.cost, sign(s, r).cost]);
+    if (fight?.gone) fell++;
+    if (fight !== undefined && a.events.every((e) => e.e !== "wakes" && e.e !== "flees" && e.e !== "takes") && fight.cost !== sign(s, r).cost) bad.push([how.seed, key, fight.cost, sign(s, r).cost]);
   });
-  holds("a room takes what its sign says", bad);
+  // 2026-12-28: with a loose stone on it, its sign said what the fight takes, and it took nothing.
+  holds(`a room takes what its sign says, with a loose stone on it too (${fell})`, fell > 5 ? bad : ["too few stones to say so"]);
 }
 {
   const bad = [];

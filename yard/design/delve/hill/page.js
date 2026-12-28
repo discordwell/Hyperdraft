@@ -23,10 +23,13 @@ const params = new URLSearchParams(location.hash.slice(1));
 
 // ---- the hill being played ----------------------------------------------------------------------------------------------
 
-/** `s` is the state the rules are in; `past` what UNDO goes back to; `todo` the blocks still to dig, and `asked` the block that was asked for meanwhile. */
-let s, past = [], todo = [], asked = null, digging = false, pace = Number(params.get("pace") ?? 1), held = false, pointer = null, preview = null, found = new Set(), over = false, watching = null;
+/** How fast everything goes; UNDO hurries what it breaks off. */
+const PACE = Number(params.get("pace") ?? 1);
+/** `s` is the state the rules are in; `past` what UNDO goes back to, one entry a way; `todo` the blocks still to dig, and `asked` the block that was asked for meanwhile. */
+let s, past = [], todo = [], asked = null, digging = false, undoing = false, pace = PACE, held = false, pointer = null, preview = null, found = new Set(), over = false, watching = null;
 
 function begin(seed, how = {}) {
+  opening?.();
   kept.seed = seed;
   keep();
   s = Q.start({ seed, hard: kept.hard, met: how.met ?? { ...kept.met } });
@@ -36,12 +39,32 @@ function begin(seed, how = {}) {
   v.breathAll = s.breath;
   best = { ore: 0, quiet: false };
   v.den.fell = false;
+  el("end").style.display = "none";
   lay();
   Object.assign(v.her, { x: 7, y: 1, right: false, pose: "rest" });
   v.follow(1, true);
   undoes();
-  el("end").style.display = "none";
   teach.start();
+}
+/**
+ * As the page opens: the hall at the very bottom, where all of this goes, and from there up to her. It says what she is after
+ * (2026-12-28, as asked: one short line as the page opens). A press hurries it, and `opening` is that press while it lasts.
+ */
+let opening = null;
+function arrive() {
+  const home = v.camGoal, foot = v.foot(), t0 = performance.now(), e = el("goal"), stays = 1500 * PACE, glides = 2300 * PACE;
+  let ends = false;
+  opening = () => { ends = true; v.camGoal = home; opening = null; e.style.display = "none"; teach.show(); };
+  e.style.display = "block";
+  el("teach").style.display = "none";
+  v.cam = v.camGoal = foot;
+  const go = (now) => {
+    if (ends) return;
+    const u = Math.max(0, Math.min(1, (now - t0 - stays) / glides));
+    v.cam = v.camGoal = foot + (home - foot) * u * u * (3 - 2 * u);
+    if (u === 1) opening(); else requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
 }
 let begun = null;
 /** The most ore one swing has brought on this hill, and whether anybody heard it. */
@@ -56,12 +79,11 @@ const EAR = (n) => `<svg viewBox="0 0 16 14" width="27" height="24" shape-render
 const ZED = `<svg viewBox="0 0 12 12" width="100%" height="100%" shape-rendering="crispEdges"><path fill="#13293B" d="M0 0h8v5H6v1H5v1h7v5H4V9H0V4h2V3H0z"/><path fill="#ECF6F5" d="M1 1h6v2H6v1H5v1H4v1H1V5h2V4h1V3h1V3H1zM5 8h6v1H9v1h2v1H5v-1h2V9H5z"/></svg>`;
 const pics = {};
 function dress() {
-  pics.coin = A.item("coin", 1).img; pics.cart = A.item("cart", 1).img; pics.pick = A.item("pick", 1).img;
+  pics.coin = A.item("coin", 1).img; pics.pick = A.item("pick", 1).img;
   el("health").firstElementChild.innerHTML = HEART;
   el("level").firstElementChild.innerHTML = img(pics.pick);
   el("gold").firstElementChild.innerHTML = img(pics.coin);
   el("moss").firstElementChild.innerHTML = img(A.thing("moss", "fell", 0));
-  el("cart").firstElementChild.src = url(pics.cart);
   el("breath").firstElementChild.innerHTML = `<div style="width:.8em;height:.8em">${ZED}</div>`;
   el("ends").querySelector(".heart").innerHTML = HEART;
   el("ends").firstElementChild.innerHTML = img(A.her("face", A.REST, true, 1).img);
@@ -93,35 +115,46 @@ function draw() {
   el("moss").children[1].textContent = n.moss;
   el("moss").style.display = n.moss > 0 ? "" : "none";
   el("cart").children[1].textContent = n.ore;
+  const full = `${v.place}${n.ore > 0}`, per = Q.NUM[s.hard ? "hard" : "regular"];
+  if (el("cart").dataset.full !== full) { el("cart").dataset.full = full; el("cart").firstElementChild.src = url(A.cartOf(v.place, n.ore > 0)); }
+  el("cart").dataset.says = `Her ore: ${n.ore}. ${Q.forgeAt} of it make a level at the next anvil, and every room has one`;
+  el("level").dataset.says = `Her pick, level ${n.level}. Each level takes ${per.per} off every fight and ${per.bossPer} off the hall.${to > 0 ? ` The +${to} is ore for the next anvil, and the signs count it already` : ""}`;
   const b = el("breath");
-  el("den").dataset.says = n.breath > 0 ? "So many noises more, and he gets up" : "He is up. Each noise makes him bigger";
-  b.children[1].textContent = n.breath > 0 ? n.breath : `+${n.over}`;
-  b.classList.toggle("up", n.breath <= 0);
-  b.firstElementChild.style.display = n.breath > 0 ? "" : "none";
-  el("ahead").innerHTML = Array.from({ length: n.ahead }, () => img(A.dozer(2, 0).img)).join("");
+  el("den").dataset.says = n.over > 0 ? "The bear is up. Each noise makes it bigger" : n.breath > 0 ? `The bear by the hall. It sleeps through ${noises(n.breath)} more, and the next one wakes it` : "The bear by the hall. The next noise wakes it";
+  b.children[1].textContent = n.over > 0 ? `+${n.over}` : n.breath;
+  b.classList.toggle("up", n.over > 0);
+  b.firstElementChild.style.display = n.over > 0 ? "none" : "";
+  el("ahead").innerHTML = Array.from({ length: n.ahead }, () => `<span data-says="Awake, and waiting in her next fight">${img(A.dozer(2, 0).img)}</span>`).join("");
   el("kept").innerHTML = [...n.kept.map((k) => `<span class="pic" data-says="${SAYS[k]}">${img(KEEP[k]())}</span>`), ...(n.lamp ? [`<span class="pic" data-says="Her lamp lights four blocks round">${img(A.thing("lamp", "fell", 0))}</span>`] : [])].join("");
   ends();
+  retell();
 }
-const KEEP = { steel: () => A.item("pick", 1, "#FFFFFF").img, boots: () => A.item("cloth", 1).img, wool: () => A.item("sack", 1).img, bread: () => A.item("bread", 1).img };
-const SAYS = { steel: "Steel pick: stone breaks at the first swing", boots: "Felt boots: nobody who sleeps in the rock hears her", wool: "Wool: he has ten breaths more", bread: "Bread: twelve health back" };
-/** How the hall would end: now, and, with a way in sight, after it. */
+const noises = (n) => `${n} ${n === 1 ? "noise" : "noises"}`;
+const KEEP = { steel: () => A.item("pick", 1, "#FFFFFF").img, boots: A.boots, wool: () => A.item("sack", 1).img, bread: () => A.item("bread", 1).img };
+const SAYS = { steel: "Steel pick: stone breaks at the first swing", boots: "Felt boots: no stone man hears her", wool: `Wool: the bear sleeps for ${Q.NUM.wool} noises more`, bread: `Bread: ${Q.NUM.bread} health back` };
+/**
+ * How the hall would end: now, and, with a way in sight, after it. It is one number, what she has left, and below nought it is
+ * what she would have needed (2026-12-28, as asked). At nought she falls, and the plate says so and shows her lying.
+ */
 function ends() {
   const after = preview?.after ?? null;
   // Once it is over there is nothing more to foretell: the plate keeps how it went.
-  const tells = (x) => (x.end ? { health: x.health, short: x.short } : Q.forecast(x)), f = tells(s), g = after === null ? f : tells(after), e = el("ends");
-  const good = (x) => x.health > 0, much = (x) => (good(x) ? x.health : x.short), [, says, was, , now] = e.querySelectorAll("span");
-  says.textContent = s.end ? (good(g) ? "Left the hall with" : "Was short by") : good(g) ? "Leaves the hall with" : after?.end === "lost" && !after.rooms.some((r) => r.band === Q.BANDS - 1 && r.done) ? "Short in that room by" : "Short in the hall by";
-  was.textContent = after !== null && (much(f) !== much(g) || good(f) !== good(g)) ? `${much(f)} →` : "";
-  was.classList.toggle("bad", !good(f));
-  now.textContent = much(g);
-  e.classList.toggle("bad", !good(g));
+  const left = (x) => { const f = x.end ? x : Q.forecast(x); return f.health > 0 ? f.health : -f.short; }, f = left(s), at = after ?? s, g = left(at), e = el("ends"), tells = (n) => (n < 0 ? `−${-n}` : `${n}`);
+  const [, says, was, , now] = e.querySelectorAll("span");
+  says.textContent = g > 0 ? "Wren after the hall" : `Wren ${s.end ? "fell" : "falls"} in ${at.fell === null ? "the hall" : "that room"}`;
+  // What is left in a room is no more or less of what is left in the hall.
+  was.textContent = f !== g && at.fell === s.fell ? `${tells(f)} →` : "";
+  was.classList.toggle("bad", f <= 0);
+  now.textContent = tells(g);
+  e.classList.toggle("bad", g <= 0);
 }
-/** Whether UNDO has something to go back to; and if not, why. */
-const undoable = () => past.length > 0 && !digging && watching === null && s.end === null;
+/** Whether UNDO has something to go back to; and if not, why. What she did last can always be taken back (2026-12-28, as asked), what she did before that only as long as nothing had come to light. */
+const undoable = () => past.length > 0 && watching === null && !undoing;
 function undoes() {
   const e = el("undo");
   e.classList.toggle("off", !undoable());
-  e.dataset.says = undoable() ? "Takes back her last way" : s.end ? "It is over" : s.swings === 0 ? "Nothing to take back yet" : "Her lamp showed something new. No way back";
+  e.dataset.says = undoable() ? "Takes back her last way" : s.swings === 0 ? "Nothing to take back yet" : "What she saw before that stays seen";
+  retell();
 }
 
 // ---- a swing, as it is seen and heard ------------------------------------------------------------------------------------
@@ -197,7 +230,7 @@ function sync(after) {
   v.s.wet = after.wet.slice();
   after.rooms.forEach((r, n) => { if (r.open !== v.s.rooms[n].open || r.done !== v.s.rooms[n].done) { v.s.rooms[n] = structuredClone(r); v.paintRoom(v.s.rooms[n]); } });
   v.relight();
-  v.state = after;
+  v.known = Q.known(after);
   bars(after);
 }
 const opened = (i) => { v.s.rock[i] = R.OPEN; v.s.left[i] = 0; v.repaint(i); };
@@ -228,7 +261,7 @@ const SEEN = {
     if (has === HAS.LAMP) sound("heals");
     if (has === HAS.ANVIL) { sound("anvil"); v.say(at % W + 0.5, Math.floor(at / W), "+1", A.I.moss, 1.7); }
   },
-  keepsake({ what }) { sound("heals"); v.says.push({ x: v.her.x + 0.5, y: v.her.y - 0.4, text: { steel: "Steel pick", boots: "Felt boots", wool: "Wool", bread: "Bread" }[what], ink: A.I.flame, t: v.time, big: 1.5 }); },
+  keepsake({ what }) { sound("heals"); v.say(v.her.x + 0.5, v.her.y - 0.4, { steel: "Steel pick", boots: "Felt boots", wool: "Wool", bread: "Bread" }[what], A.I.flame, 1.5); },
   noise({ at, n, quiet }) {
     v.ring(at, n, quiet);
     if (n > 1 && v.s.rock[at] !== R.KEG) sound("bell", { soft: quiet !== null });
@@ -238,17 +271,13 @@ const SEEN = {
     setTimeout(() => {
       if (of !== round) return;
       shown.breath = breath; shown.over = more; v.s.breath = breath; v.s.over = more;
-      v.den.ear = 1; v.den.jolt = breath === 0 ? 1 : 0.35;
-      const b = el("breath");
-      b.children[1].textContent = breath > 0 ? breath : `+${more}`;
-      b.classList.toggle("up", breath <= 0);
-      b.firstElementChild.style.display = breath > 0 ? "" : "none";
-      if (breath > 0) { sound("ear", { near: 1 - breath / v.breathAll }); if (breath % 10 === 0 || breath === 5) { v.den.eye = 1; sound("turns"); } }
-      ends();
+      v.den.ear = 1; v.den.jolt = more > 0 ? 1 : 0.35;
+      draw();
+      if (more === 0) { sound("ear", { near: 1 - breath / v.breathAll }); if (breath % 10 === 0 || breath === 5) { v.den.eye = 1; sound("turns"); } }
     }, ms);
     if (rises) return later(v.RING + 60).then(() => { v.shake = 14; v.den.jolt = 1; sound("rises"); return later(900); });
   },
-  stirs({ at, left }) { v.s.left[at] = left; v.say(at % W + 0.5, Math.floor(at / W) + 0.2, "·".repeat(left), A.I.lamp, 1.6); },
+  stirs({ at, left }) { v.s.left[at] = left; v.glows.push({ at, t: performance.now(), new: true, lit: true }); },
   wakes({ at }) {
     v.s.has[at] = 0; sound("wakes"); v.shake = 6;
     v.crumbs(at, [A.I.slate, A.I.turf], 10, 1.4);
@@ -264,18 +293,22 @@ const SEEN = {
     return later(260);
   },
   gone({ at, who }) {
-    if (who !== "room") v.s.has[at] = 0;
+    // Who is in a room is struck when the stone is down.
+    if (who === "room") return;
+    v.s.has[at] = 0;
     v.crumbs(at, who === HAS.MINER ? [A.I.mantleDeep, A.I.crown] : [A.I.slate, A.I.turf, A.I.stone], 14, 1.5);
     sound("blow");
     v.say(at % W + 0.5, Math.floor(at / W), "×", A.I.moss, 2.4);
   },
-  async falls({ from, to }) {
-    // It hangs for a moment, and then it comes.
+  async falls({ from, to, bits }, { after }) {
+    // It hangs for a moment, and then it comes. On the floor of a room it goes to bits.
     const pic = A.thing("loose", v.place, 1), x = from % W, y0 = Math.floor(from / W), y1 = Math.floor(to / W);
     opened(from);
     await fallsIn(pic, x, y0, y1);
-    v.s.rock[to] = R.LOOSE; v.s.left[to] = 1; v.repaint(to);
-    v.shake = 9; sound("thud"); v.crumbs(to, [A.inkOf(v.place, "stone", 0)], 8, 1.1);
+    if (!bits) { v.s.rock[to] = R.LOOSE; v.s.left[to] = 1; v.repaint(to); }
+    v.shake = 9; sound("thud"); v.crumbs(to, [A.inkOf(v.place, "stone", 0)], bits ? 22 : 8, bits ? 1.6 : 1.1);
+    const room = after.rooms.findIndex((r) => r.cells.includes(to));
+    if (bits && after.rooms[room].gone && !v.s.rooms[room].done) { felled(room, "loose"); return later(900); }
   },
   bursts({ at }) { sound("water"); opened(at); v.s.wet[at] = 1; v.crumbs(at, [A.I.water, A.I.ice], 14, 1.6); return later(110); },
   runs({ at }) { v.s.wet[at] = 1; if (v.s.rock[at] !== R.EARTH) { opened(at); return later(45); } },
@@ -303,6 +336,7 @@ const SEEN = {
     for (const i of r.cells.slice(0, 3)) v.crumbs(i, [A.I.wood, A.I.oak], blown ? 14 : 8, blown ? 2.5 : 1.3);
     sound("breaks", {});
     light();
+    if (blown && (r.kind === "fight" || r.kind === "hard")) felled(room, "keg");
     return later(120);
   },
   shows({ at, lit }) { sound("shows", { odd: Q.glint(s, at) === "odd" || Q.glint(s, at) === "eyes" }); v.glows.push({ at, t: performance.now(), new: true, lit }); },
@@ -329,7 +363,8 @@ const SEEN = {
   },
   async fight({ cost, ore, gold, gone }) {
     const r = v.room, at = (r.y + 1) * W + r.x + 1;
-    if (!gone) {
+    if (gone) await walk([at - 1, at], 1.2);
+    else {
       // Blows go to and fro as often as it takes to see that it was hard.
       const blows = Math.min(3, 1 + Math.floor(cost / 8));
       for (let a = 0; a < blows; a++) {
@@ -346,7 +381,7 @@ const SEEN = {
       }
     }
     if (shown.health <= 0) return;
-    sound("fells"); r.done = true; v.paintRoom(r); v.shake = 7; v.crumbs(at + 1, [A.I.peat], 10, 1.2);
+    if (!gone) { sound("fells"); r.done = true; v.paintRoom(r); v.shake = 7; v.crumbs(at + 1, [A.I.peat], 10, 1.2); }
     for (let n = 0; n < ore; n++) gets("ore", 1, at + 1, A.bit(v.place), () => sound("ore", { n }), 120 + n * 90);
     if (gold) gets("gold", gold, at, pics.coin, () => sound("coin"), 200);
     await later(420 + ore * 60);
@@ -365,8 +400,14 @@ const SEEN = {
     for (let n = 0; n < parts; n++) { v.bossPose = "attack"; await hit(Math.round((boss * (n + 1)) / parts) - Math.round((boss * n) / parts) + (sleeper > 0 ? 0 : n === 0 ? ahead : 0), 1); v.bossPose = "idle"; }
     if (health > 0) { await strike(); sound("bang"); v.shake = 22; v.bossPose = "defeat"; v.crumbs((H - 2) * W + 10, [A.I.stone, A.I.crown], 40, 2.4); await later(500); }
   },
-  async over({ won }) { over = true; await later(500); sound(won ? "won" : "lost"); ending(won); },
+  async over({ won }) { if (undoing) return; over = true; await later(500); if (undoing) return; sound(won ? "won" : "lost"); ending(won); },
 };
+/** A fight that is over before she comes in: whoever stood there falls, and the page says by what (2026-12-28). */
+function felled(room, by) {
+  const r = v.s.rooms[room];
+  r.done = true; v.paintRoom(r); sound("fells"); v.shake = 9; v.crumbs((r.y + 1) * W + r.x + 1, [A.I.peat, A.I.stone], 16, 1.6);
+  tag(r.cells, `${pic(A.thing(by, v.place, 0))}<small>This fight was over before she came</small>`, 3400);
+}
 /** A stone on its way down, drawn by the page's own frame. */
 function fallsIn(pic, x, y0, y1) {
   return new Promise((done) => {
@@ -407,6 +448,8 @@ function note(ev) {
 
 // ---- a way, one swing after another ----------------------------------------------------------------------------------------
 
+/** What UNDO brings back: the hill, where she stood in it, and what the page kept of it. */
+const mark = () => ({ s, her: { x: v.her.x, y: v.her.y, right: v.her.right }, best, kept: { hills: kept.hills, won: kept.won, met: { ...kept.met } } });
 /** Where she goes on when a way is dug: to the block that was pressed meanwhile, or to where a held mouse is by now. */
 function further() {
   const i = asked ?? (held && !pointer.touch ? v.cellAt(pointer.x, pointer.y) : null);
@@ -420,46 +463,68 @@ async function go(blocks) {
   if (digging) return;
   digging = true;
   hint(null);
-  past.push(s);
+  untag();
+  past.push(mark());
   undoes();
   asked = null;
-  while (!s.end) {
-    if (todo.length === 0) todo = further();
+  while (!s.end && !undoing) {
+    if (todo.length === 0) { todo = further(); if (todo.length > 0) past.push(mark()); }
     if (todo.length === 0) break;
     const i = todo[0];
     if (!Q.targets(s).includes(i)) { todo.shift(); continue; }
     v.way = null;
-    // Nothing that has been shown is taken back: UNDO goes to the last thing her lamp showed.
-    if (past.length === 0) past.push(s);
-    const ev = await swing(i), stops = Q.stops(s, ev) || ev.some((e) => e.e === "room");
+    const ev = await swing(i), stops = Q.stops(s, ev);
     teach.did(ev);
     v.room = null;
     if (s.rock[i] === R.OPEN || s.rock[i] === R.HOLLOW) todo.shift();
-    if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) past = [];
-    if (stops) break;
+    // What has come to light is known for good: only the way that showed it can still be taken back.
+    if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) past = past.slice(-1);
+    if (stops && !undoing) sees(ev);
+    if (stops || ev.some((e) => e.e === "room")) break;
   }
   todo = [];
   digging = false;
+  if (past.at(-1)?.s === s) past.pop();
+  if (undoing) { undoing = false; pace = PACE; back(); return; }
   if (v.her.pose !== "rest" && !s.end) setTimeout(() => { if (!digging) v.her.pose = "rest"; }, 200);
   undoes();
   look();
 }
+/** Why she stands still: what has just come to light keeps its corners and says its name (2026-12-28). */
+function sees(ev) {
+  const fights = (i, cells) => cells.some((j) => s.rooms.some((r) => !r.open && (r.kind === "fight" || r.kind === "hard") && r.cells.includes(j)));
+  // A keg by a room and a stone on it are worth a whole fight, and that is said as soon as they are seen.
+  const more = { keg: (i) => (fights(i, Q.round(i, Q.NEAR)) ? ". It would end that fight" : ""), loose: (i) => (fights(i, [i + W]) ? " on that room. It ends the fight" : "") };
+  const news = ev.filter((e) => e.e === "shows" && e.lit && s.has[e.at] !== HAS.ORE && s.has[e.at] !== HAS.GOLD).map((e) => [e.at, named(s, e.at)]).filter(([, what]) => NAMES[what] !== undefined).map(([at, what]) => [at, NAMES[what] + (more[what]?.(at) ?? "")]);
+  if (news.length === 0) return;
+  v.say(v.her.x + 0.5, v.her.y - 0.1, "!", A.I.lamp, 2);
+  for (const [at, name] of news.slice(0, 3)) { v.glows.push({ at, t: performance.now(), new: true, lit: true, long: 2600 }); tag([at], `<small>${name}</small>`, 2600); }
+}
+const NAMES = { geode: "A geode", loose: "A loose stone", water: "Water", keg: "A keg of powder", rail: "A cart on its rail", moss: "Moss", chest: "A box", lamp: "A better lamp", anvil: "An old anvil", heap: "A heap of ore", sleeper: "A stone man, asleep", gallery: "One of the King's men" };
 /** Another state on the page: nothing that was on its way in the one before lands in it. */
 function lay() {
   round++; v.flies = []; v.rings = []; v.says = []; v.cart = v.stone = v.room = null; v.den.size = 0;
+  untag();
   v.lay(s);
-  v.state = s;
+  v.known = Q.known(s);
   bars(s, true);
   el("great").style.display = "none";
 }
+/** While she digs it breaks her way off, and then takes it back. */
 function undo() {
   if (!undoable()) return;
-  s = past.pop();
+  if (digging) { undoing = true; pace = PACE * 0.12; undoes(); } else back();
+}
+function back() {
+  const was = past.pop();
+  if (was === undefined) { undoes(); return; }
+  s = was.s; best = was.best; Object.assign(kept, was.kept); keep();
+  over = false; v.bossPose = undefined; v.den.fell = false;
+  el("end").style.display = "none";
   lay();
-  // She stands where the last open ground nearest to her is.
-  const h = v.her, open = s.rock.map((k, i) => (k === R.OPEN ? i : -1)).filter((i) => i >= 0), near = open.reduce((a, i) => (Math.hypot((i % W) - h.x, Math.floor(i / W) - h.y) < Math.hypot((a % W) - h.x, Math.floor(a / W) - h.y) ? i : a));
-  h.x = near % W; h.y = Math.floor(near / W); h.pose = "rest";
-  v.follow(h.y);
+  Object.assign(v.her, was.her, { pose: "rest" });
+  v.follow(v.her.y);
+  teach.show();
   undoes();
   look();
 }
@@ -472,6 +537,7 @@ async function watch() {
   const mine = { s, past, best, over, all: v.breathAll, her: { ...v.her }, den: { ...v.den }, boss: v.bossPose, end: el("end").style.display, teach: el("teach").style.display, mark: v.mark, bits: v.bits };
   watching = mine; digging = true; over = false;
   for (const id of ["end", "teach"]) el(id).style.display = "none";
+  untag();
   undoes(); v.mark = null; v.bossPose = undefined; v.den.fell = false; v.bits = [];
   s = Q.start({ seed: Q.SHOWN.seed });
   v.breathAll = s.breath;
@@ -481,13 +547,13 @@ async function watch() {
   lay();
   Object.assign(v.her, { x: r.x, y: r.y + 1, right: true, pose: "rest" });
   v.follow(r.y + 2, true);
-  el("watch").style.display = "block";
+  el("watch").style.display = "block"; el("undo").style.visibility = "hidden";
   const goes = () => watching === mine && !mine.stop;
   await later(900);
   for (const o of Q.SHOWN.orders) {
     if (!goes()) break;
     // As anybody would: pointing first, which says what will come of it.
-    pointer = { x: 0, y: 0 };
+    pointer = null;
     hint(wayTo(o.at(-1)));
     await later(1900);
     if (!goes()) break;
@@ -498,7 +564,7 @@ async function watch() {
   if (goes()) await new Promise((done) => { mine.stops = done; });
   ({ s, past, best, over } = mine);
   watching = null; digging = false; pointer = null;
-  el("watch").style.display = "none";
+  el("watch").style.display = "none"; el("undo").style.visibility = "";
   hint(null);
   v.breathAll = mine.all; v.bossPose = mine.boss;
   lay();
@@ -528,113 +594,220 @@ function wayTo(i) {
   return { at: i, to, blocks, known: k, after: played.state, events: played.events };
 }
 function look() {
-  if (digging || watching !== null) return;
-  const i = pointer === null || pointer.off ? null : v.cellAt(pointer.x, pointer.y);
-  hint(i === null || over ? null : wayTo(i));
-  if (preview === null && !over && slate(i)) { const tip = el("tip"); tip.innerHTML = "<small>No way through</small>"; tip.style.display = "flex"; place(tip, { at: i, blocks: [] }); }
+  if (digging || watching !== null || opening !== null) return;
+  const i = pointer === null || over ? null : v.cellAt(pointer.x, pointer.y);
+  hint(wayTo(i));
+  if (i === null || preview !== null) return;
+  // Where no way goes there may still be something to say.
+  const man = s.has[i] === HAS.SLEEPER && s.seen[i] === 2, says = slate(i) ? "No way through" : man ? saysOf(i) : null;
+  if (says === null) return;
+  v.hear = man && !s.kept.includes("boots") ? [i] : [];
+  speak(`<small>${says}</small>`, boxOf([i]), v.hear.flatMap((j) => [j]));
 }
-function hint(w) {
+/** Whose words are in the box at the pointer: the hill's, a plate's or button's, or nobody's. */
+let told = null;
+function speak(html, at, soft = [], by = hill) {
   const tip = el("tip");
+  told = by;
+  tip.innerHTML = html;
+  tip.style.display = "flex";
+  place(tip, at, soft);
+}
+function hush(by) { if (told === by) { told = null; el("tip").style.display = "none"; } }
+/** What a plate says may have changed while it is being read. */
+function retell() { if (told === null || told === hill) return; if (told.isConnected) el("tip").firstElementChild.textContent = told.dataset.says; else hush(told); }
+/** A picture in a line of words. Its size is given, since the line is measured before the picture is there. */
+const pic = (c, high = 24) => `<i class="pic">${img(c).replace("<img", `<img style="width:${Math.round((c.width * high) / c.height)}px;height:${high}px"`)}</i>`;
+function hint(w) {
   preview = w;
-  if (w === null) { v.way = null; tip.style.display = "none"; if (s) ends(); return; }
-  const heard = w.events.filter((e) => e.e === "noise" && e.quiet === null).reduce((n, e) => n + e.n, 0), hushed = w.events.filter((e) => e.e === "noise" && e.quiet !== null).length;
-  const sets = new Set();
+  v.hear = [];
+  if (w === null) { v.way = null; hush(hill); if (s) ends(); return; }
+  const heard = w.events.filter((e) => e.e === "noise" && e.quiet === null).reduce((n, e) => n + e.n, 0);
+  const sets = new Set(), stirs = new Map();
+  for (const e of w.events) if (e.e === "stirs" || e.e === "wakes") { stirs.set(e.at, e.left ?? 0); if (s.seen[e.at] === 2) v.hear.push(e.at); }
+  v.hear = [...new Set(v.hear)];
   for (const e of w.events) if ((e.e === "wakes" || e.e === "flees" || e.e === "gone") && s.seen[e.at] === 2) sets.add(e.at);
   // Everything that will be otherwise without a swing at it.
   const changes = [];
   for (let i = W; i < Q.HALL_Y * W; i++) if (!w.blocks.includes(i) && w.known.rock[i] !== R.ROOM && w.known.rock[i] !== R.HOLLOW && (w.after.rock[i] !== w.known.rock[i] || w.after.wet[i] !== w.known.wet[i])) changes.push({ at: i, wet: w.after.wet[i] === 1 });
-  const fight = w.events.find((e) => e.e === "fight"), room = s.rooms.find((r) => r.cells.includes(w.to) && !r.open);
-  v.way = { blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], changes, live: false, fight: fight && room ? { room: s.rooms.indexOf(room), cost: fight.cost, ore: fight.ore } : null };
+  // Every room the way opens, with what the fight in it takes, and what was there before her if it is over by then.
+  const rooms = [];
+  for (const e of w.events) { if (e.e === "room") rooms.push({ room: e.room }); if (e.e === "fight") Object.assign(rooms.at(-1), { cost: e.cost, ore: e.ore, by: e.gone ? (w.events.some((o) => o.e === "gone" && o.who === "room") ? "loose" : "keg") : null }); }
+  const room = s.rooms.find((r) => r.cells.includes(w.to) && !r.open), beside = rooms.find((o) => s.rooms[o.room] !== room);
+  if (beside !== undefined) beside.by ??= "keg";
+  v.way = { blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], changes, stirs, rooms, hall: hallTakes(w.after, w.events), live: false };
   ends();
-  const wakes = w.events.filter((e) => e.e === "wakes" || e.e === "flees").length, rises = w.events.some((e) => e.rises), ore = w.events.reduce((n, e) => n + (e.e === "takes" ? e.ore : 0), 0), says = room !== undefined ? ROOMSAYS[room.kind] : TELLS[named(w.known, w.at)];
-  tip.innerHTML = [
+  const sum = (what) => w.events.reduce((n, e) => n + (e.e === "takes" ? e[what] : 0), 0), some = (what) => w.events.some((e) => e.e === what), ore = sum("ore"), gold = sum("gold"), hall = w.known.rock[w.to] === R.HALL;
+  const says = [
+    room !== undefined ? roomSays(room) : hall ? "The hall, and the end of this hill" : saysOf(w.at),
+    beside === undefined ? "" : beside.cost === undefined ? "It opens the room too, and she goes in" : "It opens the room too, and its fight is over before she comes in",
+    room !== undefined && rooms.some((o) => o.by) ? "The stone falls in first, and the fight is over before she comes in" : "",
+  ].filter(Boolean).join(". ");
+  speak([
     `<span class="${heard === 0 ? "hush" : ""}">${EAR(heard)}<b class="n">${heard}</b></span>`,
-    ore > 0 ? `<span><i class="ore">${img(A.bit(v.place))}</i><b class="n">+${ore}</b></span>` : "",
-    rises ? `<span>${img(A.sleeper(0, 1, 2, 1).img).replace("<img", '<img style="height:30px"')}!</span>` : "",
-    wakes ? `<span>${img(A.dozer(2, 0).img).replace("<img", '<img style="height:26px"')}!</span>` : "",
+    ore > 0 ? `<span>${pic(A.bit(v.place))}<b class="n">+${ore}</b></span>` : "",
+    gold > 0 ? `<span>${pic(pics.coin)}<b class="n">+${gold}</b></span>` : "",
+    w.events.some((e) => e.rises) ? `<span>${pic(A.sleeper(0, 1, 2, 1).img, 30)}!</span>` : "",
+    some("wakes") ? `<span>${pic(A.dozer(2, 0).img, 26)}!</span>` : "",
+    some("flees") ? `<span>${pic(FINDPIC.gallery(), 30)}!</span>` : "",
+    named(w.known, w.at) === "chest" ? pic(KEEP[boxed()](), 30) : "",
     says ? `<small>${says}</small>` : "",
-  ].join("");
-  tip.style.display = "flex";
-  place(tip, w);
+  ].join(""), boxOf(room === undefined ? [w.at] : room.cells), [...w.blocks, ...changes.map((o) => o.at)]);
 }
+/** What stands on the hall's sign: what the fight in it takes from her, as things stand after a way. */
+const hallTakes = (x, events = []) => { const f = events.find((e) => e.e === "hall") ?? Q.forecast(x); return f.boss + f.sleeper + f.ahead; };
+/** What the next box holds. She is told before she spends a noise on it. */
+const boxed = () => s.chests[s.kept.length % s.chests.length];
+/** What there is to say of a block: of what glints in it, or of what her lamp has shown in it. */
+function saysOf(i) {
+  if (s.seen[i] < 2) return s.seen[i] === 1 ? GLINTS[Q.glint(s, i)] : null;
+  const what = named(s, i);
+  if (what === "sleeper" && s.has[i] === HAS.SLEEPER) return s.kept.includes("boots") ? "The stone man. He does not hear felt boots" : `The stone man, asleep. ${noises(s.left[i])} more near him, and he is up and in her next fight`;
+  return what === "chest" ? `A box. ${SAYS[boxed()]}` : TELLS[what];
+}
+const GLINTS = { blue: "Something blue: ore, one or more", gold: "Something golden: coins, or a box", eyes: "Two eyes. Somebody is in there", odd: "Something white. She can't tell from here" };
 /** What a block that her lamp has lit holds, by the name of the find. */
-const named = (k, i) => (k.seen[i] < 2 ? null : { [R.KEG]: "keg", [R.SPRING]: "water", [R.LOOSE]: "loose", [R.CART]: "rail" }[k.rock[i]] ?? { [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "sleeper", [HAS.SLEEPER]: "sleeper", [HAS.MINER]: "gallery" }[k.has[i]] ?? null);
+const named = (k, i) => (k.seen[i] < 2 ? null : { [R.KEG]: "keg", [R.SPRING]: "water", [R.LOOSE]: "loose", [R.CART]: "rail" }[k.rock[i]] ?? { [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "heap", [HAS.GOLD]: "gold", [HAS.SLEEPER]: "sleeper", [HAS.MINER]: "gallery" }[k.has[i]] ?? null);
 /** Each find's one rule, in one breath. */
 const TELLS = {
-  geode: "Three ore at once, and it rings", loose: "Falls once nothing is under it", water: "Runs down through earth. Beside it nobody hears a swing",
-  keg: "Blows open two blocks round it", sleeper: "Three noises near him, and he is in her next fight", gallery: "The King's man. Break in, and he is in her next fight, with his ore",
-  rail: "Runs to its rail's end, through rock", anvil: "A level for nothing", chest: "Something she keeps", lamp: "Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Nobody hears her next ${Q.NUM.muffled} swings`,
+  geode: "A geode. Three ore at once, and it rings", loose: "A loose stone. Falls once nothing is under it", water: "Water. Runs down through earth. Beside it nobody hears a swing",
+  keg: "A keg of powder. Blows open two blocks round it", sleeper: "The stone man. Three noises near him, and he is in her next fight", gallery: "The King's man. Break in, and he is in her next fight, with his ore",
+  gold: `Coins. ${Q.NUM.price} buy a level at a stall`, heap: "",
+  rail: "A cart. Runs to its rail's end, through rock", anvil: "An old anvil. A level for nothing", chest: "A box with something she keeps", lamp: "A better lamp. Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Moss. Nobody hears her next ${Q.NUM.muffled} swings`,
 };
-const ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", bunk: "A bed, and an anvil", stall: `${Q.NUM.price} coins buy a level`, ask: "Could be anything but a fight" };
-/** Beside the block she points at, where it hides neither her nor the way. */
-function place(tip, w) {
-  const b = tip.getBoundingClientRect(), on = (x, y) => v.on(x, y).map((n) => n / v.dpr), box = (i) => { const [x, y] = on(i % W, Math.floor(i / W)), [x1, y1] = on((i % W) + 1, Math.floor(i / W) + 1); return [x, y, x1, y1]; };
-  const [x, y, x1, y1] = box(w.at), mx = (x + x1) / 2 - b.width / 2, my = (y + y1) / 2 - b.height / 2, off = pointer.touch ? 40 : 9;
-  const c = x1 - x, spots = [[mx, y - b.height - off], [x1 + off, my], [x - b.width - off, my], [mx, y1 + 9], ...[1, 2, 3].flatMap((n) => [[x1 + off + n * c, my], [x - b.width - off - n * c, my], [mx, y - b.height - off - n * c]])], her = Math.round(v.her.y) * W + Math.round(v.her.x), plates = ["den", "ends", "undo"].map((id) => el(id).getBoundingClientRect());
-  const hides = ([a, c], i) => { const [p, q, r, t] = box(i); return a < r && a + b.width > p && c < t && c + b.height > q; }, moves = v.way?.changes.map((o) => o.at) ?? [];
-  const cost = (o, n) => (o[0] < 6 || o[0] + b.width > innerWidth - 6 || o[1] < 6 || o[1] + b.height > innerHeight - 6 ? 20 : 0) + (hides(o, her) ? 9 : 0) + (plates.some((p) => o[0] < p.right && o[0] + b.width > p.left && o[1] < p.bottom && o[1] + b.height > p.top) ? 12 : 0) + w.blocks.filter((i) => hides(o, i)).length * 2 + [...moves, ...(s.rooms.find((r) => r.cells.includes(w.at))?.cells ?? [])].filter((i) => hides(o, i)).length + (pointer.touch && n > 0 ? 3 : 0) + n * 0.1;
-  const [a, d] = spots.map((o, n) => [o, cost(o, n)]).sort((p, q) => p[1] - q[1])[0][0];
-  tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, a)))}px, ${Math.round(Math.max(6, Math.min(innerHeight - b.height - 6, d)))}px)`;
+const ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", ask: "Could be anything but a fight. And an anvil" };
+const roomSays = (r) => (r.kind === "bunk" ? `A bed, and an anvil${s.health === s.most ? ". Her health is full" : ""}` : r.kind === "stall" ? `A stall, and an anvil. ${Q.NUM.price} coins buy a level, and she has ${s.gold}` : ROOMSAYS[r.kind]);
+
+// ---- where a word stands -------------------------------------------------------------------------------------------------------
+
+const boxOf = (cells) => { const xs = cells.map((i) => i % W), ys = cells.map((i) => Math.floor(i / W)), on = (x, y) => v.on(x, y).map((n) => n / v.dpr); return [...on(Math.min(...xs), Math.min(...ys)), ...on(Math.max(...xs) + 1, Math.max(...ys) + 1)]; };
+const rectOf = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+/** Everything on the page that is to be read or pressed itself: no word lies on it, and none under it. */
+const solids = (but) => [...document.querySelectorAll("#has > .row, #kept .pic, #cart, #corner button, #undo, #den, #ends, #menu, #teach, #goal, #great, #watch, #end, #tip, .tag")].filter((e) => e !== but && e.offsetWidth > 0).map(rectOf);
+/**
+ * The one rule for where a word stands, whatever it speaks of (2026-12-28, as asked): in the free place nearest to it, inside
+ * the page, on no plate, button, card or other word, away from the finger; and where there is a choice, not over her, the
+ * blocks in `soft`, or a sign.
+ */
+function place(e, at, soft = []) {
+  const w = e.offsetWidth, h = e.offsetHeight, [l, t, r, b] = at, mx = (l + r - w) / 2, my = (t + b - h) / 2, gap = 8, grid = 10;
+  const hand = pointer?.touch ? [[pointer.x - 34, pointer.y - 34, pointer.x + 34, innerHeight]] : [], hard = [...solids(e), at.map((n, i) => n + (i < 2 ? -gap : gap) * 0.9), ...hand];
+  const mild = [[boxOf([Math.round(v.her.y) * W + Math.round(v.her.x)]), 160], ...soft.map((i) => [boxOf([i]), 45]), ...s.rooms.filter((x) => !x.open).map((x) => [boxOf(x.cells), 60])];
+  const over = ([p, q, x, y], a, d) => a < x && a + w > p && d < y && d + h > q;
+  // Lines that go through where it would stand best: over it, beside it, under it.
+  const line = (mid, ends, size, all) => { const out = ends.filter((n) => n >= 6 && n <= all - size - 6); for (let n = mid - Math.floor((mid - 6) / grid) * grid; n <= all - size - 6; n += grid) if (n >= 6) out.push(n); return out.length > 0 ? out : [6]; };
+  let best = [Math.max(6, Math.min(innerWidth - w - 6, mx)), Math.max(6, t - h - gap)], least = Infinity;
+  for (const d of line(my, [t - h - gap, b + gap], h, innerHeight)) for (const a of line(mx, [l - w - gap, r + gap], w, innerWidth)) {
+    const far = Math.hypot(Math.max(0, l - a - w, a - r), Math.max(0, t - d - h, d - b)), cost = far + 0.25 * Math.min(Math.abs(a - mx), Math.abs(d - my)) + (d > my ? 6 : 0);
+    if (cost >= least || hard.some((o) => over(o, a, d))) continue;
+    const all = mild.reduce((n, [o, c]) => n + (over(o, a, d) ? c : 0), cost);
+    if (all < least) { least = all; best = [a, d]; }
+  }
+  e.style.transform = `translate(${Math.round(best[0])}px, ${Math.round(best[1])}px)`;
+  return best;
+}
+/** Words that stand by themselves for a while beside what they speak of. They go with the hill when it moves. */
+let tags = [];
+function tag(cells, html, ms) {
+  const e = document.createElement("div");
+  e.className = "tag"; e.innerHTML = html;
+  document.body.append(e);
+  const [l, t] = boxOf(cells), [x, y] = place(e, boxOf(cells));
+  tags.push({ e, cells, x: x - l, y: y - t, till: performance.now() + ms * PACE });
+}
+function untag(which = () => true) { tags = tags.filter((t) => { if (!which(t)) return true; t.e.remove(); return false; }); }
+function carry() {
+  for (const t of tags) { const [l, y] = boxOf(t.cells); t.e.style.transform = `translate(${Math.round(l + t.x)}px, ${Math.round(Math.max(6, Math.min(innerHeight - t.e.offsetHeight - 6, y + t.y)))}px)`; }
 }
 
+// ---- the press -----------------------------------------------------------------------------------------------------------------
+
+/**
+ * A finger lifted at once presses. One that rests for `READS` reads, may slide on and read there, and does nothing when it is
+ * lifted (2026-12-28, as asked). One that is pulled before that turns the hill. A mouse reads by pointing and presses by pressing.
+ */
+const READS = 280, PULLS = 9;
+let finger = null;
 const hill = el("hill");
-hill.addEventListener("pointermove", (e) => {
-  const was = pointer && v.cellAt(pointer.x, pointer.y);
-  pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
-  const now = v.cellAt(pointer.x, pointer.y);
-  if (watching !== null) return;
-  if (digging) { if (held && !pointer.touch && now !== was && wayTo(now) !== null) asked = now; return; }
-  if (now !== was || preview === null) {
-    look();
-    // Held and pulled through the rock, a mouse digs what it comes to.
-    if (held && !pointer.touch && preview !== null) go(preview.blocks);
-  }
-});
+const seen = (e) => { pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" }; };
+/** What a press on a block does, by whatever it is pressed. */
+function does(x, y) {
+  const i = v.cellAt(x, y);
+  if (v.wholeGoal === 1) { whole(false, i === null ? null : Math.floor(i / W)); return; }
+  if (over || v.room !== null || v.moves()) return;
+  if (digging) { ask(i); return; }
+  const w = wayTo(i);
+  if (w !== null) go(w.blocks);
+  else if (slate(i)) { sound("no"); v.crumbs(i, [A.I.slate], 2, 0.5); if (pointer === null) { untag(); tag([i], "<small>No way through</small>", 900); } }
+}
 hill.addEventListener("pointerdown", (e) => {
   wake();
-  if (v.wholeGoal === 1) { whole(false); return; }
   el("menu").style.display = "none";
-  if (watching !== null || over || v.room !== null || v.moves()) return;
+  if (opening !== null) { opening(); return; }
+  if (watching !== null || finger !== null) return;
   hill.setPointerCapture(e.pointerId);
-  pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
-  held = true;
-  if (digging) { if (!pointer.touch) ask(v.cellAt(pointer.x, pointer.y)); return; }
-  look();
-  const i = v.cellAt(pointer.x, pointer.y);
-  if (!pointer.touch) { if (preview !== null) go(preview.blocks); else if (slate(i)) refuse(i); }
+  if (e.pointerType !== "touch") { seen(e); held = v.wholeGoal === 0; if (!digging) look(); does(e.clientX, e.clientY); return; }
+  finger = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: v.cam, as: "tap", speed: 0, t: e.timeStamp, last: e.clientY };
+  finger.reads = setTimeout(() => { finger.as = "read"; seen(e); look(); }, READS);
 });
-const refuse = (i) => { sound("no"); v.crumbs(i, [A.I.slate], 2, 0.5); };
+hill.addEventListener("pointermove", (e) => {
+  if (finger !== null) {
+    if (e.pointerId !== finger.id) return;
+    if (finger.as === "tap" && Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > PULLS) { finger.as = "pull"; clearTimeout(finger.reads); hint(null); }
+    if (finger.as === "pull" && v.whole === 0) {
+      v.roll(finger.cam - ((e.clientY - finger.y) * v.dpr) / v.side(), true);
+      const dt = Math.max(1, e.timeStamp - finger.t);
+      finger.speed = 0.6 * finger.speed + 0.4 * ((e.clientY - finger.last) / dt); finger.t = e.timeStamp; finger.last = e.clientY;
+    }
+    if (finger.as !== "read") return;
+  } else if (e.pointerType === "touch") return;
+  const was = pointer && v.cellAt(pointer.x, pointer.y);
+  seen(e);
+  const now = v.cellAt(pointer.x, pointer.y);
+  if (watching !== null) return;
+  if (digging) { if (held && now !== was && wayTo(now) !== null) asked = now; return; }
+  if (now !== was || told !== hill) {
+    look();
+    // Held and pulled through the rock, a mouse digs what it comes to.
+    if (held && preview !== null) go(preview.blocks);
+  }
+});
 hill.addEventListener("pointerup", (e) => {
-  const began = held;
   held = false;
-  if (!began || e.pointerType !== "touch") return;
-  // A finger digs as it lets go; off the rock it does nothing.
-  const i = v.cellAt(pointer.x, pointer.y), w = preview;
-  pointer.off = true;
-  if (over || watching !== null) return hint(null);
-  if (digging) return ask(i);
-  if (w === null && slate(i)) { refuse(i); setTimeout(() => { if (pointer?.off) hint(null); }, 900); return; }
-  hint(null);
-  if (w !== null) go(w.blocks);
+  if (finger === null || e.pointerId !== finger.id) return;
+  const f = finger;
+  lets();
+  if (f.as === "tap") does(f.x, f.y);
+  // It runs on a little when it is let go in full swing.
+  if (f.as === "pull" && v.whole === 0 && e.timeStamp - f.t < 60) v.roll(v.cam - (f.speed * 160 * v.dpr) / v.side());
 });
-hill.addEventListener("pointercancel", () => { held = false; pointer = null; hint(null); });
-hill.addEventListener("pointerleave", () => { if (!held && !digging) { pointer = null; hint(null); } });
-hill.addEventListener("wheel", (e) => { v.camGoal = Math.max(1, Math.min(H - 2, v.camGoal + e.deltaY / 90)); look(); }, { passive: true });
+/** The finger is gone, and what it read with it. */
+function lets() { clearTimeout(finger?.reads); finger = null; held = false; pointer = null; hint(null); }
+hill.addEventListener("pointercancel", lets);
+hill.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch" && !held) { pointer = null; if (!digging) hint(null); } });
+hill.addEventListener("wheel", (e) => { if (opening !== null) return; hint(null); v.roll(v.camGoal + e.deltaY / 90); }, { passive: true });
 document.addEventListener("contextmenu", (e) => e.preventDefault());
-// Words come only where one points.
-let told = null;
-document.addEventListener("pointerover", (ev) => {
-  const e = ev.target.closest?.("[data-says]") ?? null, tip = el("tip");
-  if (e === told && tip.style.display !== "none") return;
-  if (told !== null) tip.style.display = "none";
-  told = e;
-  if (e === null || e.dataset.says === "") return;
-  const r = e.getBoundingClientRect();
-  tip.innerHTML = `<small>${e.dataset.says}</small>`;
-  tip.style.display = "flex";
-  const b = tip.getBoundingClientRect();
-  tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, r.left)))}px, ${Math.round(r.top > innerHeight / 2 ? r.top - b.height - 8 : r.bottom + 8)}px)`;
-});
+
+// Plates and buttons say what they are where one points at them. A finger reads a button by resting on it, and then lifting it presses nothing.
+let rests = null;
+function says(e) {
+  if (e !== null && el("end").contains(e)) { el("said").textContent = e.dataset.says; return; }
+  if (e === told && e !== null) return;
+  if (told !== hill && told !== null) hush(told);
+  if (e !== null && e.dataset.says) speak(`<small>${e.dataset.says}</small>`, rectOf(e), [], e);
+}
+const sayer = (ev) => ev.target.closest?.("[data-says]") ?? null;
+document.addEventListener("pointerover", (ev) => { if (ev.pointerType !== "touch") says(sayer(ev)); });
+document.addEventListener("pointerdown", (ev) => {
+  if (ev.pointerType !== "touch") return;
+  const e = sayer(ev), button = e?.closest("button") ?? null;
+  clearTimeout(rests?.timer); rests = null;
+  if (button === null || button.classList.contains("off")) { says(e); return; }
+  says(null);
+  rests = { button, read: false }; rests.timer = setTimeout(() => { rests.read = true; says(e); }, READS);
+}, true);
+document.addEventListener("pointerup", (ev) => { if (rests !== null) { clearTimeout(rests.timer); if (rests.read) says(null); } }, true);
+document.addEventListener("click", (ev) => { if (rests?.read && rests.button.contains(ev.target)) { ev.stopPropagation(); ev.preventDefault(); } rests = null; }, true);
 addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();
@@ -653,20 +826,24 @@ const ICON = {
   mute: '<svg viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M0 4h2V3h1V2h1V1h1v10H4v-1H3V9H2V8H0z"/><path fill="#FF8976" d="M7 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7H9v1H8v1H7V8h1V7h1V6H8V5H7z"/></svg>',
   menu: '<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M1 1h10v2H1zM1 5h10v2H1zM1 9h10v2H1z"/></svg>',
 };
-function whole(on) { v.wholeGoal = on ? 1 : 0; pointer = null; hint(null); }
+/** The whole hill; and back from it to a row of it, or to her. */
+function whole(on, row = null) { v.wholeGoal = on ? 1 : 0; pointer = null; hint(null); untag(); if (on) return; if (row === null) v.follow(v.her.y, false); else v.roll(row); }
 function muteIt() { kept.muted = !kept.muted; mute(kept.muted); keep(); corner(); }
 function corner() {
-  el("corner").innerHTML = `<button aria-label="The whole hill">${ICON.whole}</button><button aria-label="Sound">${kept.muted ? ICON.mute : ICON.loud}</button><button aria-label="Menu">${ICON.menu}</button>`;
+  el("corner").innerHTML = `<button aria-label="The whole hill" data-says="The whole hill">${ICON.whole}</button><button aria-label="Sound" data-says="${kept.muted ? "Sound is off" : "Sound is on"}">${kept.muted ? ICON.mute : ICON.loud}</button><button aria-label="Menu" data-says="Another hill, Hard, and a great dig to watch">${ICON.menu}</button>`;
   const [a, b, c] = el("corner").children;
   a.onclick = () => whole(v.wholeGoal === 0);
   b.onclick = () => { wake(); muteIt(); };
   c.onclick = () => { const m = el("menu"); m.style.display = m.style.display === "grid" ? "none" : "grid"; menu(); };
 }
+/** Regular and Hard only set what the next hill is; one she has not begun to dig changes at once. The words say what is harder. */
 function menu() {
-  el("menu").innerHTML = `<button class="flat">A new hill</button><button class="flat">This hill again</button><div class="two"><button class="flat ${kept.hard ? "" : "on"}">Regular</button><button class="flat ${kept.hard ? "on" : ""}">Hard</button></div><button class="flat">Watch a great dig</button>`;
+  const [easy, hard] = [Q.NUM.regular, Q.NUM.hard], waits = kept.hard !== s.hard;
+  el("menu").innerHTML = `<button class="flat">A new hill</button><button class="flat">This hill again</button><div class="two"><button class="flat ${kept.hard ? "" : "on"}">Regular</button><button class="flat ${kept.hard ? "on" : ""}">Hard</button></div><small>${waits ? "From the next hill on. " : ""}${kept.hard ? `Hard: ${hard.health} health, not ${easy.health}. The bear sleeps through ${hard.breath} noises, not ${easy.breath}. Fights cost more` : `Regular: ${easy.health} health, and the bear sleeps through ${easy.breath} noises`}</small><button class="flat">Watch a great dig</button>`;
   const all = [...el("menu").querySelectorAll("button")], shut = () => { el("menu").style.display = "none"; };
-  const does = [() => next(), () => begin(begun.seed, begun), () => { kept.hard = false; begin(begun.seed, begun); }, () => { kept.hard = true; begin(begun.seed, begun); }, () => watch()];
-  all.forEach((b, n) => { b.onclick = () => { if (digging) return; shut(); does[n](); }; });
+  const set = (hard) => () => { kept.hard = hard; keep(); if (s.swings === 0 && s.hard !== hard) begin(begun.seed, begun); menu(); };
+  const goes = [next, () => begin(begun.seed, begun), set(false), set(true), watch];
+  all.forEach((b, n) => { b.onclick = () => { if (digging) return; if (n !== 2 && n !== 3) shut(); goes[n](); }; });
 }
 /** Another hill, whose vein beside her hollow lies on another side than in this one. */
 const next = () => { let seed; do seed = 1 + Math.floor(Math.random() * 1e6); while (seed % Q.OPENINGS === begun.seed % Q.OPENINGS); begin(seed); };
@@ -678,41 +855,47 @@ function ending(won) {
   if (won) kept.won++;
   for (const f of found) kept.met[f] = kept.hills;
   keep();
-  const early = s.rooms.filter((r) => r.done && r.gone).length, e = el("end"), tells = [
-    won ? "" : s.rooms.some((r) => r.band === Q.BANDS - 1 && r.done) ? `She was ${s.short} health short in the hall.` : `She was ${s.short} health short in the ${s.rooms.filter((r) => r.done).length}${["", "st", "nd", "rd"][s.rooms.filter((r) => r.done).length] ?? "th"} room.`,
-    s.breath > 0 ? `He slept through it all, with ${s.breath} breaths to spare.` : s.over > 0 ? `She woke him, and he heard ${s.over} more.` : "Her last swing woke him.",
+  const early = s.rooms.filter((r) => r.done && r.gone).length, e = el("end"), lack = s.short > 0 ? `She had ${s.short} health too little` : "She had just too little health", tells = [
+    won ? "" : s.fell === null ? `${lack} for the hall.` : `${lack} for the ${["first", "second", "third", "fourth", "fifth"][s.fell]} room.`,
+    s.over === 0 ? `The bear slept through it all, with ${noises(s.breath)} to spare.` : s.over > 1 ? `She woke the bear, and it heard ${noises(s.over - 1)} more.` : "Her last noise woke the bear.",
     early > 0 ? `${["One fight was", "Two fights were", "Three fights were"][early - 1] ?? `${early} fights were`} over before she came in.` : "",
     best.ore > 2 ? `Best swing: ${best.ore} ore${best.quiet ? ", and nobody heard it" : ""}.` : "",
-  ].filter(Boolean);
+    s.gold > 0 ? `${s.gold === 1 ? "1 coin" : `${s.gold} coins`} left over. Only a stall takes them.` : "",
+  ].filter(Boolean), all = [...FINDS, "great"], has = all.filter((f) => kept.met[f] !== undefined);
   e.innerHTML = `<h1>${won ? "She is through" : "She got no further"}</h1><div class="sums"><span>${img(pics.pick).replace("<img", '<img style="height:32px;image-rendering:pixelated"')}${s.level}</span><span>${EAR(5)}${v.breathAll - s.breath + s.over}</span><span style="gap:8px"><i style="width:30px;height:28px;display:block">${HEART}</i>${s.health}</span></div>
     <p>${tells.join("<br>")}</p>
-    <div id="finds">${[...FINDS, "great"].map((f) => `<i class="${kept.met[f] === undefined ? "no" : fresh.includes(f) ? "new" : ""}" data-says="${kept.met[f] === undefined ? (f === "great" ? "A great dig: not made yet" : "Not found yet") : TELLS[f]}">${img(FINDPIC[f]())}</i>`).join("")}</div><button class="next">NEXT HILL</button>`;
+    <h2>Found in the hills so far: ${has.length} of ${all.length}</h2>
+    <div id="finds">${all.map((f) => (kept.met[f] === undefined ? `<i class="no" data-says="${f === "great" ? "A great dig: not made yet" : "Not found yet"}">?</i>` : `<i class="${fresh.includes(f) ? "new" : ""}" data-says="${TELLS[f]}">${img(FINDPIC[f]())}</i>`)).join("")}</div>
+    <p id="said">${fresh.length > 0 ? `New: ${TELLS[fresh[0]].replace(/^./, (c) => c.toLowerCase())}` : ""}</p><div class="on"><button class="next">NEXT HILL</button>${won ? "" : '<button class="flat again">This hill again</button>'}</div>`;
   e.style.display = "grid";
   e.querySelector(".next").onclick = next;
+  // Who has just learnt what to do wants the same one once more (2026-12-28, as asked).
+  if (!won) e.querySelector(".again").onclick = () => begin(begun.seed, begun);
 }
 const T = (name) => () => A.thing(name, v.place, 0);
 /** Water, and a keg beside it. */
 const greatPic = () => { const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 24; g.drawImage(A.thing("keg", v.place, 0), 4, 0); g.drawImage(A.thing("spring", v.place, 0), 0, 0, 9, 24, 0, 0, 9, 24); return c; };
 const FINDPIC = { great: greatPic, geode: T("geode"), loose: T("loose"), water: T("spring"), keg: T("keg"), sleeper: () => A.dozer(1, 0).img, gallery: () => A.foe("enemy/delve_hallminer", "idle", 21).img, rail: T("cart"), anvil: T("anvil"), chest: T("chest"), lamp: T("lamp"), moss: T("moss") };
 
-/** The lesson, on the first hill somebody opens: four things, each done once on the hill itself. */
+/** The lesson, on the first hill somebody opens: four things, each done once on the hill itself. The first card says once more what she is after. */
 const teach = {
   at: -1,
   steps: [
-    { says: "Press a block beside her", mark: () => [22 + W], done: (ev) => ev.some((e) => e.e === "breaks") },
+    { says: matchMedia("(pointer: coarse)").matches ? "Tap a block beside her. Rest a finger on one to read it" : "Press a block beside her", mark: () => [22 + W], done: (ev) => ev.some((e) => e.e === "breaks") },
     { says: "Three ore make a level. Take one", mark: () => { const i = s.has.findIndex((h, n) => h === HAS.ORE && s.seen[n] === 2); return i < 0 ? [] : [i]; }, done: (ev) => ev.some((e) => e.e === "takes" && e.ore > 0) },
-    { says: "He hears each swing. When his sleep is gone, he gets up", mark: () => ["den"], done: (ev) => ev.some((e) => e.e === "hears") },
+    { says: "The bear hears each swing. When its sleep is gone, it gets up", mark: () => ["den"], done: (ev) => ev.some((e) => e.e === "hears") },
     { says: "Dig down to a room and break in", mark: () => { const { cost } = Q.reach(Q.known(s)), far = (r) => Math.min(...r.cells.map((i) => cost[i])); return s.rooms.filter((x) => x.band === 0 && !x.open).sort((a, b) => far(a) - far(b))[0]?.cells ?? []; }, done: (ev) => ev.some((e) => e.e === "room") },
   ],
-  since: 0,
+  since: 0, shown: -1,
   start() { this.at = kept.taught || params.has("taught") ? this.steps.length : 0; this.show(); },
   show() {
     const o = this.steps[this.at], e = el("teach");
     if (o === undefined) { e.style.display = "none"; v.mark = null; el("den").classList.remove("mark"); if (!kept.taught) { kept.taught = true; keep(); } return; }
     const mark = o.mark();
-    if (e.style.display !== "flex" || e.firstElementChild.textContent !== o.says) this.since = performance.now();
+    if (this.shown !== this.at) { this.shown = this.at; this.since = performance.now(); }
     e.style.display = "flex";
-    e.firstElementChild.textContent = o.says;
+    e.firstElementChild.innerHTML = this.at === 0 ? `<b>${el("goal").textContent}</b><br>${o.says}` : o.says;
+    e.classList.toggle("first", this.at === 0);
     v.mark = mark.filter((i) => i !== "den");
     el("den").classList.toggle("mark", mark.includes("den"));
   },
@@ -721,6 +904,8 @@ const teach = {
     if (o === undefined) return;
     // The third is there to be read, and any swing does it in passing: it stands for a while.
     if (o.done(ev) && (this.at !== 2 || performance.now() - this.since > 2400)) this.at++;
+    // Who has been in a room has nothing more to be told.
+    if (ev.some((e) => e.e === "room")) this.at = this.steps.length;
     this.show();
   },
 };
@@ -734,7 +919,7 @@ function fit() {
   v.size(innerWidth, innerHeight, Math.min(3, devicePixelRatio || 1), side);
   const d = el("den").getBoundingClientRect();
   v.window = { x: d.left, y: d.top, w: d.width, h: d.height };
-  el("undo").style.top = `${Math.round(d.top - el("undo").offsetHeight - 12)}px`;
+  el("undo").style.top = el("watch").style.top = `${Math.round(d.top - el("undo").offsetHeight - 12)}px`;
 }
 addEventListener("resize", () => { fit(); look(); });
 let last = performance.now();
@@ -742,6 +927,10 @@ function frame(now) {
   const dt = Math.min(60, now - last);
   last = now;
   const moved = v.moves();
+  if (tags.length > 0) { untag((t) => now > t.till); if (moved) carry(); }
+  if (v.says.length > 0) v.solid = solids(null).map((r) => r.map((n) => n * v.dpr));
+  // No sign shines through the last page or lies under the first line.
+  v.shut = over || opening !== null;
   v.frame(now, dt);
   // It has come to rest, and another block than before lies under the pointer.
   if (moved && !v.moves()) look();
@@ -756,7 +945,8 @@ corner();
 mute(kept.muted);
 fit();
 begin(Number(params.get("seed")) || (kept.hills === 0 ? 1 : 1 + Math.floor(Math.random() * 1e6)), params.has("act") ? { act: Number(params.get("act")) } : {});
+if (!params.has("taught")) arrive();
 document.fonts?.ready.then(() => fit());
 requestAnimationFrame(frame);
 // For whoever looks at it from outside: the state, and a way to press by block.
-window.__hill = { get s() { return s; }, get busy() { return digging; }, v, go, Q, wayTo, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };
+window.__hill = { get s() { return s; }, get busy() { return digging; }, v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };
