@@ -16,7 +16,7 @@ import { layCourt } from './paintings';
 import { MOMENTS, Sign, guessSign, passedBy, wordsOf } from './signs';
 import { Ending, cutAhead } from './Ending';
 import { ends } from './Ruin';
-import { endsWords } from './Slab';
+import { Chip, endsWords } from './Slab';
 import { Story } from './Story';
 import terms from './terms.json';
 import { withAnswers, withSigns } from './Told';
@@ -54,6 +54,10 @@ function modeName(move: Move, board: DuelBoard) {
   const own = move.label.split(': '), life = /^(they take|gain) (\d+)$/.exec(own[own.length - 1]);
   if (life) return <span className="yg-guess yg-uses" role="img" aria-label={own[own.length - 1]}><b className="yg-much" data-good={life[1] === 'gain' || undefined}>{life[1] === 'gain' ? '+' : '−'}{life[2]}</b></span>;
   if (move.kind === 'use' && card && own.length === 1) return useName(move, card, board);
+  const fall = move.kind === 'use' ? (['foe', 'you'] as const).map((side) => ({ side, n: board[side].monsters.filter((id) => id && board.cards[id]?.race === own[1] && board.cards[id].stands !== 'set').length })).filter(({ n }) => n) : [];
+  if (fall.length) { // a type is named: how many of theirs and of your own go with it
+    return <span className="yg-guess yg-type"><b>{own[1]}</b><span>{fall.map(({ side, n }) => <Chip key={side} tone={side === 'foe' ? 'attack' : 'guard'} label={`${n} of ${side === 'foe' ? 'theirs' : 'yours'}`}><Sign name="hit" /><b>{n}</b></Chip>)}</span></span>;
+  }
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
 }
 
@@ -81,7 +85,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 function lying(card: Card, id: string, board: DuelBoard): string[] {
   const said: string[] = [], went = wentBy(card), { out } = passedBy(card), not = out.filter((k) => k !== 'neither').map((k) => MOMENTS[k]?.words ?? k);
   if (!card.hidden && !card.live && !card.idle) said.push('Works from the next turn on.');
-  if (went) said.push(card.yours ? `They saw it let ${went} pass.` : `Let ${went} pass.`);
+  if (went) said.push(card.yours ? `They saw it let ${went} pass, and may guess what it answers: right, it is destroyed.` : `Let ${went} pass.`);
   if (not.length) said.push(`Does not answer ${not.join(' or ')}.`);
   if (out.includes('neither')) said.push('Answers an attack or a summon.');
   if (card.hidden && board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
@@ -143,7 +147,7 @@ function picked(step: Step<DuelBoard>, before: DuelBoard, name: (id: string | nu
 function tell(step: Step<DuelBoard>, before: DuelBoard): string {
   const name = (id: string | null | undefined) => {
     const c = id ? step.board.cards[id] ?? before.cards[id] : undefined, was = id ? before.cards[id] : undefined;
-    return !c ? 'a card' : c.hidden || (was?.hidden && step.kind !== 'answer') ? (c.kind === 'monster' ? 'a face-down monster' : 'a face-down card') : c.name;
+    return !c ? 'a card' : c.hidden || (was?.hidden && step.kind !== 'answer' && id !== step.source) ? (c.kind === 'monster' ? 'a face-down monster' : 'a face-down card') : c.name;
   };
   const on = step.targets.length ? ` on ${step.targets.map(name).join(' and ')}` : '';
   switch (step.kind) {

@@ -54,12 +54,17 @@ The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camer
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Dragons are the weakest, 43 ±8 of 100, and a strong player gets nothing out of them; Burn is the best and the easiest, 56 ±8. Great turns are as rare as in Magic (0.7 a match).
 - **Hard hardly believes in a face-down Raigeki Break.** The card is in Goat Control, but the learned files do not know it, so Hard holds it for about ten times less likely than Bottomless Trap Hole. After every change of a deck run `scripts/table/duel_learn.py` again, and let the new files play the old ones.
 - **No deck holds Pot of Greed, on purpose.** There is no choice in it: Hard played it on the first turn from 99 of 100 first hands, and it is worth about ten matches of 100 to any deck.
 - **You can guess only at a card that has let something pass, and a wrong guess costs 1500.** When every face-down card could be guessed at each turn for 1000, it was done by reflex, three times a match, and right 47 times of 100.
 - **Hard sometimes leaves its field empty although it holds a monster, and that is right.** Stealth Bird held back won 73 of 100 and laid 60, Goblin Attack Force 18 and 6 (240 matches a move). So no rule "lay one on an empty field".
 - **Judge the decks only with the table's Hard, 300 tries.** The more the computer thinks, the less Burn wins: 70 of 100 with the quick player, 64 with 60 tries, 51 with 300.
 - **There are two sets of rules files with cards of the same names.** The table runs on `yugioh_core.py` and `yugioh_strike.py` in `src/engine/`, with `core_cards.py` and `core_decks.py`. `yugioh_turn.py`, `yugioh_combat.py` and `ygo_optimized.py` serve only the old sessions: a card mended there changes nothing at the table.
+- **Three new players, 28 December 2026:** what they ran into and what became of it is in [hands/yugioh.md](hands/yugioh.md), what their six matches showed of the balance in [hands/yugioh.balance.md](hands/yugioh.balance.md). No number was changed for it.
+- **A card that has been fired still lies on the field until its chain is done** (`d.spent`). Whatever takes cards off the field has to pass it by: Raiza put a fired trap back on the deck, and it was drawn again.
+- **On a phone held sideways whatever opens ends over the buttons (`--yg-line`) and leaves both lives on the left free.** What a choice costs is written there and nowhere else.
+- **Look for a wrong press with a mouse that comes there in steps.** The strip that jumped under the pointer never showed as long as the press went straight to its target.
 
 **Tried, and did not work**
 

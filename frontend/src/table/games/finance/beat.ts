@@ -212,9 +212,10 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const ids = together((r) => r.what === 'debt' && r.n === n && r.by === raw.by);
       if (!ids) return null;
       const cash = borrowed ? 0 : all.reduce((sum, r, i) => { const of = all[i - 1]; return i > at && r.what === 'cash' && r.seat === home && !r.by && of.what === 'debt' && ids.includes(of.id!) ? sum + n0(r.n) : sum; }, 0); // "To the Moon" brought 7 Cash, and nothing told of it (2026-12-28)
+      const from = raw.by && !ids.includes(raw.by) && board.cards[raw.by] ? ` from ${named(raw.by)}` : ''; // Compound Interest's stood under "You end the turn", as if one had borrowed (2026-12-28)
       const idles = (c: string) => all.slice(at).some((r) => r.what === 'now' && idle({ what: 'debt', id: c, n }, r));
       return {
-        kind: 'air', ...doneBy(ids, [raw]), targets: ids, words: n > 0 ? `Debt +${n}` : `Debt −${-n}`, good: n < 0, much: Math.abs(n), says: borrowed ? null : line(`${both(ids)} ${ids.length > 1 ? 'have' : 'has'} ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} Debt${cash ? `, for ${cash} Cash` : ''}${ids.every(idles) ? ', and no Attack from it this turn' : ''}`),
+        kind: 'air', ...doneBy(ids, [raw]), targets: ids, words: n > 0 ? `Debt +${n}` : `Debt −${-n}`, good: n < 0, much: Math.abs(n), says: borrowed ? null : line(`${both(ids)} ${ids.length > 1 ? 'have' : 'has'} ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} Debt${from}${cash ? `, for ${cash} Cash` : ''}${ids.every(idles) ? ', and no Attack from it this turn' : ''}`),
         set: Object.assign(cash ? { [`${home}.cash`]: n0(board[home].cash) + cash } : {}, ...ids.map((c) => ({ ...more(c, 'debt', n), ...(!idles(c) && more(c, 'attack', n)) }))),
       };
     }

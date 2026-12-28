@@ -386,8 +386,9 @@
 .pk-spread-card { width: calc(var(--card) * var(--u)); touch-action: pan-x; border-radius: calc(7 * var(--u)); transition: translate .13s ease-out, scale .12s; }
 .pk-spread-card[data-read] { scale: 1.05; z-index: 3; } .pk-spread[data-rows='2'] .pk-spread-card[data-read] { scale: 1.2; }
 .pk-spread-card[data-can=spot]::after { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can); opacity: 1; }
-.pk-spread-card:is([data-aimed], [data-chosen]) { scale: 1.05; z-index: 3; }
-.pk-spread-card:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
+.pk-spread-card:is([data-aimed], [data-chosen], [data-held]) { scale: 1.05; z-index: 3; }
+.pk-spread-card[data-held]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; } /* an Energy that waits for its Pokémon: nothing showed that the press had been heard (2026-12-28) */
+.pk-spread-card:is([data-aimed], [data-chosen], [data-held])::after { opacity: 1; box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
 .pk-spread-card[data-no] { filter: saturate(.4) brightness(.6); }
 .pk-spread-card[data-fan]:not([data-read]) { z-index: auto; } /* the mark and the count are at the left, and the next one lies over the right */
 @media (min-width: 701px) { .pk-spread[data-rows='1'] .pk-spread-card[data-fan=next] { margin-left: calc(-.34 * var(--card) * var(--u)); } }
@@ -398,7 +399,8 @@
 @media (min-width: 701px) and (pointer: coarse) { .pk-spread, .pk-spread[data-rows] { --gap: 10; --most: 121; --card: 121; } .pk-spread-cards { grid-template-columns: none; grid-auto-flow: column; overflow: auto hidden; } } /* what a finger is to meet is never smaller: the row moves sideways */
 /* More lies beyond the edge: the cards fade out over it, and a sign says which way they slide. */
 .pk-spread[data-more] .pk-spread-cards { mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
-.pk-spread-more { position: absolute; right: 6px; top: 58%; z-index: 4; display: grid; place-items: center; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--edge), 0 3px 8px rgb(20 35 60 / .5); pointer-events: none; animation: pk-more 1.1s ease-in-out infinite alternate; }
+.pk-spread-more { position: absolute; right: 6px; top: 58%; z-index: 4; display: grid; place-items: center; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--edge), 0 3px 8px rgb(20 35 60 / .5); animation: pk-more 1.1s ease-in-out infinite alternate; }
+.pk-spread-more[data-back] { right: auto; left: 6px; scale: -1 1; animation: none; }
 .pk-spread-more::before { content: ''; width: 11px; height: 11px; margin-left: -5px; border: solid var(--edge); border-width: 4px 4px 0 0; rotate: 45deg; }
 @media (min-width: 701px) {
   .t-table[data-game] .pk-spread.t-stuff.t-large { padding: 0; border-width: clamp(4px, calc(9 * var(--u)), 9px); }
