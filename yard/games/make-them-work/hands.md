@@ -231,6 +231,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F208. With seven cards in the hand a phone shows a piece of picture and the name, and no word of what a card does. (phone6 0737)
 - F209. Won on day 1: 1,623 h for a boss of 1,600 who was still behind the glass. Two Biohackers and two Morning Persons feed each other, Promotion+ and Overqualified+ on one of them, Everybody Now+, no patience lost: "for ten seconds I felt like a genius, then" it was too much. (desk6, act 4 on Regular)
 - F210. The boss who makes the two before him work again stood alone with a speaker for four days, and his arrow turned nothing. (desk6, act 4's Summit)
+- F211. ~~Whoever upstairs is the first already, pressed once more, opened the whole RULES drawer: "I only wanted to be sure he was first". (desk7 0295)~~ mended: nothing opens; what he does is said as he is pointed at
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -243,6 +244,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - D6. The staff card with the old photograph on the last page ("tag"): WHO'S THIS? THE TRAINEE. comes 7 s after the page, and its words are the smallest on it. Who had not waited took the near picture without words for a mistake. (desk2)
 - D7. The Bathrobe's white cuffs end like two clubs, without hands; of the pink Dish Gloves one small corner is left at the left hand. (With D4; desk3 0429)
 - D8. The Temp (`covers`) has no figure yet: the office worker of the sheet stands in for him.
+- D9. Under the Work Jacket's cuffs the Driving Gloves are not to be seen: bare hands, and a dark strip behind them. (desk6 0540; with D4)
 
 ## The pages
 
@@ -352,6 +354,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P104. The title with SEE THE ENDING on a phone: RULES falls into a row of its own. (phone3 0781) The kit's.
 - P105. ~~The night bus after a boss fills the patience up again, and nothing before says so: "I had weighed 1 patience against 5 for nothing". (desk7)~~ mended: the boss's stop on the map says it
 - P106. On a city map the name plate of a stop lies on the sale sign below it. (desk7 0165)
+- P107. ~~A card in an elevator had words under 11 px. (desk7 0251)~~ mended: the card is larger
+- P108. ~~On a phone the third who comes along was cut through the face by the page's edge on every night bus. (phone6 0825)~~ mended: they sit at the front end of their window
+- P109. ~~The Driving Gloves and the Fingerless Gloves had the same small picture. (phone6 0731)~~ mended: out of the one look his fingers
+- P110. On act 4's map four white roads run side by side for a while, and the wrong one was followed; pointing at a stop lights its roads, "but I did not know I had to". (desk6 0474)
 - P100. The "-5" from the elevator hangs over the first letter of YOU WEAR for two seconds. (desk7 0102)
 - P101. Go over your list: the page closes at once, and nothing says which card got better. (phone6 0374)
 - P102. The page of a person opens over OVERTIME and END TURN on a phone. (phone6 0496)
@@ -450,3 +456,4 @@ Great turns and tricks of the third round, second half:
 - A trick that wins by itself, three fights running (phone, acts 3 and 4): sign everybody but one harmless person, send all to the boss, and END TURN costs 1 a day for as long as one likes while the cans pile up. The same seen at the desk in act 2's Triplex: "-1 a day". Only the Philanthropist and the Investor make one pay for waiting.
 - Regular, phone, act 4's Help Line: about 1,050 h on the day on which his slept after an overtime, for no patience and one energy unspent: Sleepwalking, Alarm 4:55+, Mine Too, Overqualified. "In my first try such a night needed five days." It had cost two days.
 - Regular, phone, act 4's Garden on the Roof: +546 to +1.2K and WINS IN ROUND 1 with six cards for 0 or 1 and four energy unspent (Sleep In+, Somebody's Wedding+, Let Him Go+, Reply All+, Cc Everybody+, Alarm 4:55+). 18 patience in four days.
+- Hard, desk, act 2's Penthouse, with the price on the chairs: 932 h in one overtime, won in round 8 without a card played that day, after days of 35 and 113. The Chief Efficiency Officer, the Thought Leader and the Accountability Partner on the chairs: one can more for everybody in each round, and cans come faster than days. "Earned on day 2, but on day 3 I only pressed a button." The 8 patience for the three are not enough against it, for the fight then costs next to nothing else.

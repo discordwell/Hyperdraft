@@ -10,10 +10,10 @@ import { Raster } from "./drawn/raster.js";
 const GLOVES = {
   dish: { ink: [226, 121, 154], cuff: 8, two: true, roll: true },
   golf: { ink: [238, 233, 220], cuff: 3, strap: [150, 160, 176] },
-  driving: { ink: [138, 85, 52], cuff: 3, two: true, bare: true },
-  mitts: { ink: [104, 76, 66], cuff: 6, two: true, bare: true },
+  driving: { ink: [150, 92, 54], cuff: 3, two: true, holes: true },
+  mitts: { ink: [98, 74, 68], cuff: 6, two: true, bare: true },
 };
-const LINE = [30, 24, 30];
+const LINE = [30, 24, 30], SKIN = [[234, 162, 115], [205, 134, 96]];
 /** A glove is drawn by itself with its fingers up: on his hand it is six dots, which are nothing (a player by hand, 2026-12-27). Null where there is none of that name. */
 export function gloves(id) {
   const g = GLOVES[id];
@@ -22,10 +22,14 @@ export function gloves(id) {
   const fill = (x0, x1, y0, y1, n) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) at.set(y * one + x, n(x, y)); };
   const tone = (n) => g.ink.map((c) => Math.round(Math.min(255, c * n)));
   // Four fingers, the palm, the thumb and the cuff; what lies to the left has the light.
-  for (const [x, top] of [[2, 4], [5, 2], [8, 1], [11, 3]]) fill(x, x + 1, g.bare ? 7 : top, 11, (at) => tone(at === x ? 1.14 : 0.92));
+  // Without fingers of its own it has his in it: that is how it is told from the other brown pair (a player by hand, 2026-12-28).
+  for (const [x, top] of [[2, 4], [5, 2], [8, 1], [11, 3]]) {
+    fill(x, x + 1, top, 11, (at) => tone(at === x ? 1.14 : 0.92));
+    if (g.bare) fill(x, x + 1, top, 7, (at) => SKIN[at === x ? 0 : 1]);
+  }
   fill(2, 12, 12, 20, (x, y) => tone(y === 12 || x < 4 ? 1.14 : x > 9 || y > 18 ? 0.8 : 1));
-  for (const [x, y0, y1] of [[13, 14, 18], [14, 11, 16], [15, 10, 14]]) fill(x, x, g.bare ? Math.max(12, y0) : y0, y1, () => tone(x === 13 ? 1 : 0.88));
-  if (g.bare) for (const x of [3, 6, 9, 11]) fill(x, x, 14, 14, () => LINE);
+  for (const [x, y0, y1] of [[13, 14, 18], [14, 11, 16], [15, 10, 14]]) fill(x, x, y0, y1, (_, y) => (g.bare && y < 13 ? SKIN[1] : tone(x === 13 ? 1 : 0.88)));
+  if (g.holes) for (const x of [3, 6, 9, 11]) fill(x, x, 13, 14, () => LINE);
   if (g.strap) fill(5, 12, 18, 20, () => g.strap), fill(4, 4, 7, 7, () => tone(0.7));
   fill(g.roll ? 1 : 3, g.roll ? 13 : 11, 22, 21 + g.cuff, (x, y) => tone(g.roll && y > 19 + g.cuff ? 1.25 : x > 9 ? 0.72 : 0.88));
   const put = (x, y, c, mirrored) => data.set([...c, 255], (y * w + (mirrored ? w - 1 - x : x)) * 4);
