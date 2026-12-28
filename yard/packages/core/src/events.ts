@@ -143,6 +143,8 @@ export type GameEvent =
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }
   | { readonly e: "floor"; readonly wilds: number }
+  /** Symbols that fit nothing are matched, two by two (`misfitsMatch`): so many wilds were made of them, none as one is counted, and `left` of them wait. */
+  | { readonly e: "matched"; readonly wilds: number; readonly left: number }
   /**
    * Symbols or wilds going onto a step. `optional` marks the optional step. `symbols` and `wilds`: which they are, where
    * they come out of a pool; `own`: how many of them are those of the cards put on this step by hand, the wilds these made with them.
@@ -187,7 +189,8 @@ export type GameEvent =
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. `onward`: the fight it leads on to with nothing paid (content CaseDef `leadsOn`), which begins at once, or where `asks` once he has said that he goes. */
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number; readonly onward?: CaseId; readonly asks?: true }
   // The run
-  | { readonly e: "gold"; readonly delta: number; readonly after: number }
+  /** `usual`: a fight's pay before the things held changed it, and which they are; absent where none did. */
+  | { readonly e: "gold"; readonly delta: number; readonly after: number; readonly usual?: { readonly gold: number; readonly by: readonly RelicId[] } }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId; /** Drawn as the case closed, not named and not chosen (rule 43). */ readonly drawn?: true }
   /** A relic that was good for so many fights has been through the last of them, and is gone (content `RelicDef.fights`). */

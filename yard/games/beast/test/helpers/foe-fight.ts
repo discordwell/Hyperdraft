@@ -14,6 +14,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { signIn, signsAhead, signsUnseen } from "../../mechanics/cage/foes/forecast.ts";
 import { foesEnter, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
+import { lights } from "../../mechanics/cage/off-air.ts";
 import { at as points } from "../../mechanics/cage/ops/index.ts";
 import { pointOf } from "../../mechanics/cage/point.ts";
 import type { CageThing, CageView, DoorForecast } from "../../mechanics/cage/words.ts";
@@ -149,6 +150,7 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
       const point = pointOf(es, c);
       // The things take up their rules as the fight opens, and then his hand is dealt.
       foesEnter(point);
+      lights(es, c);
       if (opts.room === MOTH_SLIPS) for (const uid of Object.keys(c.foes ?? {})) if (c.foes![uid as never]!.ask === "moth") c.foes![uid as never]!.slips = true;
       p.hand = cards.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
       points.afterDraw({ ...point, turn: 1 });
@@ -200,13 +202,14 @@ export function shown(f: FoeFight, payload: "press" | "hold" = "press"): End {
   forecastTurn(es, { payload, listen: (e) => void (lost += e.e === "hp" && e.unit.unit === "player" ? -e.delta : 0) });
   const signs = signsAhead(es, payload);
   // The forecast's heads are the press's; a door he holds is judged by its own signs, as the page's offer reads it.
-  const heads = payload === "press" ? door.heads : (door.then?.inside ?? cageIn(f.s, f.game).inCage).length - signs.filter((x) => (OUT_KINDS as readonly string[]).includes(x.kind)).length;
-  return { signs, does: payload === "hold" ? "shut" : door.press, heads, lost };
+  const held = (door.then?.inside ?? cageIn(f.s, f.game).inCage).filter((uid) => uid !== door.stays?.uid);
+  const heads = payload === "press" ? door.heads : held.length - signs.filter((x) => (OUT_KINDS as readonly string[]).includes(x.kind)).length;
+  return { signs, does: payload === "press" ? door.press : held.length === 0 ? "holds" : "shut", heads, lost };
 }
 
-/** The step's events up to his next turn or the fight's end: what he is dealt then, or paid, is no part of this turn's end. */
+/** The step's events up to his next turn or the fight's end: what he is dealt then, or paid, or given as the next fight of a room starts, is no part of this turn's end. */
 const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
-  events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
+  events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" || b.block === "encounterStart" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
 
 /** The turn's end as the step plays it, and the fight after. Its signs are as they could be told before it: which card he draws on the way is in `said` alone. */
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {
@@ -215,9 +218,11 @@ export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & T
   const [shut, burst, open] = (["shut", "burst", "build:waits"] as const).map((ev) => evs.find((e) => e.ev === ev));
   // What stays in the cage is held by its bars with no door shut on it.
   const stays = read(f.s, f.game).enc.enemies.some((e) => staysIn(e.enemy) && cageIn(f.s, f.game).inCage.includes(e.uid));
-  const does = open !== undefined ? "open" : burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
-  const signOf = signsUnseen();
-  return { ...toldIn(thisTurn(events)), signs: flat(thisTurn(events)).flatMap((e) => signOf(e) ?? []), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: flat(thisTurn(events)).reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" ? n - e.delta : n), 0), after: { ...f, s: state } };
+  const signOf = signsUnseen(), signs = flat(thisTurn(events)).flatMap((e) => signOf(e) ?? []);
+  // A door that all in the cage slip shuts on nobody, and says so by their signs alone.
+  const slipped = signs.some((x) => (OUT_KINDS as readonly string[]).includes(x.kind) && cageIn(f.s, f.game).inCage.includes(x.foe));
+  const does = open !== undefined ? "open" : burst !== undefined ? "burst" : shut !== undefined || slipped || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
+  return { ...toldIn(thisTurn(events)), signs, does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: flat(thisTurn(events)).reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" ? n - e.delta : n), 0), after: { ...f, s: state } };
 }
 
 /** Ends the turn and holds it to what was shown before it; gives the turn. */

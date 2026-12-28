@@ -31,7 +31,7 @@ import { gestures } from "../gestures.tsx";
 import { boxesAt, cardsOf, heldNow, hollowRect, placesOf, seatOf } from "../hand.tsx";
 import client from "../index.tsx";
 import { pilesOf } from "../piles.tsx";
-import { giveInk, givePlace, inkKey, inkOf, keyNow, namesOf, placesAsked, placesTo, playKey, playsOf } from "../play.ts";
+import { giveInk, givePlace, inkKey, inkOf, inkSoFar, keyNow, namesOf, placesAsked, placesTo, playKey, playsOf } from "../play.ts";
 import type { OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, KEY, mechOf, orderText } from "../shape.tsx";
 import { layoutFor, slotsOf } from "../table.tsx";
@@ -204,6 +204,30 @@ describe("a follower on a full floor", () => {
     expect(fallIn(go(s, made)).followers.map((f) => f.id)).not.toContain(id);
     const free = afterInks(ROOM("source-drift"), 0), it = firstOf(free);
     expect(inkOf(fallIn(free), giveInk(fallIn(free), viewIn(free, it), [], null))).toBe(inkKey([{ card: it }]));
+  });
+
+  // Regression (a player on a phone, 2026-12-28): Shape in the Ink's copy came with three ghosts. While she was asked for three places the copy was shown
+  // in a fourth of hers, who did not sink for it; and named after that, it cost her a ghost.
+  it("with a fourth that the ink sets off: who is seen to sink sinks, and those who wait are those who come", () => {
+    const drifts = ["source-drift", "source-drift", "source-drift"];
+    for (const [floor, more] of [
+      [["grouper", "wreckfish", "krill", "krill", "moray", "goatfish"], { keepsakes: ["squid-pen"], hand: [...drifts, "krill"] }],
+      [["grouper", "ghost", "krill", "krill", "moray", "goatfish"], { keepsakes: ["squid-pen"], hand: [...drifts, "krill"] }],
+      [["grouper", "fry", "krill", "krill", "moray", "goatfish"], { keepsakes: ["squid-pen"], hand: [...drifts, "krill"] }],
+    ] as const) {
+      const s = afterInks(stateOf(new Water({ hunt: "a1-tiger", floor, ...more })), 2), fall = fallIn(s), t = engine.observe(s).turn!;
+      const arms = fall.hand.slice(0, 3).reduce<ReturnType<typeof giveInk>>((given, h) => giveInk(fall, h, given, null), []);
+      const old = fall.followers.map((f) => f.id);
+      const comeTo = (of: readonly { readonly id: number; readonly kind: string }[]): readonly string[] => of.filter((f) => !old.includes(f.id)).map((f) => f.kind);
+      for (const named of [[], [old[0]!], [old[0]!, old[4]!]]) {
+        const so = named.reduce(givePlace, arms), now = ahead(t, { t: "key", key: inkSoFar(fall, so)!, soFar: true })!.now!;
+        const { more: asked } = placesAsked(fall, so), sinks = old.filter((id) => now.hers[id]!.fate === "sinks");
+        expect(now.waits, `${floor[1]}, ${named.length} named`).toHaveLength(asked);
+        const rest = old.filter((id) => !sinks.includes(id)).slice(0, asked), after = fallIn(go(s, inkOf(fall, rest.reduce(givePlace, so))!)).followers;
+        expect(old.filter((id) => !after.some((f) => f.id === id)), `${floor[1]}, ${named.length} named`).toEqual(old.filter((id) => sinks.includes(id) || rest.includes(id)));
+        expect([...comeTo(now.fall.followers), ...now.waits].sort(), `${floor[1]}, ${named.length} named`).toEqual([...comeTo(after)].sort());
+      }
+    }
   });
 });
 

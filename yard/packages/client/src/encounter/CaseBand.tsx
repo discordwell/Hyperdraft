@@ -134,7 +134,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tile = (t: Tile, joins: readonly Join[]) => {
     const spot = ahead !== null ? undefined : hand?.places.get(stepAt(t.key));
     const n = tears?.from.find((x) => x.step === t.key)?.n ?? 0;
-    return <TileView key={t.key} t={t} folded={folded && t.state === "locked"} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} spot={spot} hot={(hand?.held?.zone === "spend" || hand?.held?.zone === "now") && hand.held.step === t.key} marks={n === 0 && spot === undefined && more && store.isLegal(firstKey(t.key))} wakes={wakesHim(m.enc, snap.staging.spend)} tears={n} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} press={pressed(store, hand?.uid ?? null, t.key, spot, n)} />;
+    return <TileView key={t.key} t={t} folded={folded && t.state === "locked"} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} spot={spot} hot={(hand?.held?.zone === "spend" || hand?.held?.zone === "now") && (hand.held.step ?? hand.held.deed) === t.key} marks={n === 0 && spot === undefined && more && store.isLegal(firstKey(t.key))} wakes={wakesHim(m.enc, snap.staging.spend)} tears={n} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} press={pressed(store, hand?.uid ?? null, t.key, spot, n)} />;
   };
   // The case closing: this is its file, and it slides out of its corner to the middle of the table.
   const out = fx.closed()?.file ?? 0;
@@ -226,7 +226,7 @@ function pressed(store: Store, uid: CardUid | null, key: Tile["key"], spot: Spot
   if (spot?.goes.zone === "now") return () => void store.press(nowKey(uid!, key));
   if (store.getSnapshot().selected !== null)
     return () => {
-      if (spot !== undefined) return store.stage(uid!, key);
+      if (spot !== undefined) return store.stage(uid!, spot.goes.step ?? null);
       store.refuse(null);
       store.select(null);
     };
@@ -370,14 +370,6 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
               </Fragment>
             ))}
           </div>
-          {t.tab.length > 0 && !t.over && <Tab parts={t.tab} act={m.act} u={u} />}
-          {t.state === "open" && typeof t.life?.left === "number" && (
-            // The next to go, and what can still be dealt him before that.
-            <span className="enc-tab enc-tab-life" data-life-left={t.life.left}>
-              <Sym name="ko" size={18 * u} />
-              <span className="num">{t.life.left}</span>
-            </span>
-          )}
         </>
       )}
       {wakes && <CostsTomorrow u={u} step />}
@@ -419,7 +411,18 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
           </span>
         )
       )}
-      <PutHere step={t.key} m={m} u={u} />
+      {/* What hangs under it, side by side: the cards put on it, then its tab. */}
+      <span className="enc-foot">
+        <PutHere step={t.key} m={m} u={u} />
+        {!lost && t.state !== "done" && !t.over && t.tab.length > 0 && <Tab parts={t.tab} act={m.act} u={u} />}
+        {!lost && t.state === "open" && typeof t.life?.left === "number" && (
+          // The next to go, and what can still be dealt him before that.
+          <span className="enc-tab enc-tab-life" data-life-left={t.life.left}>
+            <Sym name="ko" size={18 * u} />
+            <span className="num">{t.life.left}</span>
+          </span>
+        )}
+      </span>
       {first && (
         <span className="enc-first" aria-hidden="true">
           <Sym name="first" size={18 * u} />
@@ -457,7 +460,7 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
       data-selected={first ? "true" : undefined}
       data-lit={spot === undefined ? undefined : "true"}
       data-strong={spot?.strong === true ? "true" : undefined}
-      data-hot={hand?.held?.step === t.key ? "true" : undefined}
+      data-hot={(hand?.held?.step ?? hand?.held?.deed) === t.key ? "true" : undefined}
       data-fills={t.ghostDone ? "true" : undefined}
       data-leaves={t.leaves ? "true" : undefined}
       aria-pressed={first}

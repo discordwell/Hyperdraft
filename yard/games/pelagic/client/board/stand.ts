@@ -9,7 +9,7 @@ import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Tall, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway, wayThrough } from "./measure.ts";
-import { slotsBox, slotsEnd } from "./ink/skin-arms.ts";
+import { pricesBox, slotsBox, slotsEnd } from "./ink/skin-arms.ts";
 import { hangsAt } from "./parts.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
@@ -351,6 +351,14 @@ const CLOSE = 0.76;
 export type Stand = Pt & { readonly s: number; readonly kin: Pt | null; readonly open: number | null };
 
 /**
+ * How much wider a follower's numbers are for what stands beside them on their sign: what is added to its strike, that it strikes
+ * twice, and what it has yet to eat. Regression (a player by finger, 2026-12-28): of four in a row "2/3 +6 ×2" lay under its
+ * neighbours' numbers, and in the lower rank under the price of her ink.
+ */
+const besideIt = (px: number, f: Pick<Fish, "adds" | "view" | "order" | "times" | "parts">): number =>
+  (f.adds > 0 ? px * 2.4 : 0) + (f.times > 1 && f.order.kind === "s" ? px * (f.parts.some((x) => x.by === "first") ? 2.4 : 1.9) + 4 : 0) + (f.view.young === null ? 0 : f.view.young * (px * 0.46 + 2) + 5) + (f.view.both ? px * 1.6 + 7 : 0);
+
+/**
  * A crowd: two ranks of three, read as a page is, from the top left, in the order they were sent (the lead, 2026-12-23, on
  * four that stood on Maren's head and over her ink's places). All of it lies past those places and before the hunter's
  * kin, each one's numbers under it. The kin that holds one comes right up to it, with an arm between them as long as a
@@ -358,20 +366,21 @@ export type Stand = Pt & { readonly s: number; readonly kin: Pt | null; readonly
  * knot of long lines, and nobody could say who held whom). Where so many are held that they do not fit, the ranks are
  * parted elsewhere, and then all are drawn smaller.
  */
-function ranks(list: readonly Fish[], m: Measure, { by, end, cards = Infinity }: Room): ReadonlyMap<number, Stand> {
+function ranks(list: readonly Fish[], m: Measure, { by, end, arms, cards = Infinity }: Room): ReadonlyMap<number, Stand> {
   const px = letter(m, 20, 13);
-  // Past the ink's places, and before the hunter; the lower rank before the numbers of his strikes too.
-  const left = slotsEnd(m) + (m.phone ? 16 : 36);
+  // Past the ink's places, the lower rank past its prices too, and before the hunter; the lower rank before the numbers of his strikes too.
+  const first = slotsEnd(m) + (m.phone ? 16 : 36);
+  const left = [first, arms === 0 ? first : Math.max(first, pricesBox(arms, m).r + 8)];
   const wall = [Math.min(m.hunter.x - 246, cards), Math.min(m.hunter.x - 246, end, cards)];
   /** On a phone the attack's own place, where it is room enough: past it lies the MATH switch, and a boss's bodies hang so near that no current was seen (by hand, 2026-12-27). */
   let right = m.phone ? wall.map((x) => Math.min(x, m.zone.r)) : wall;
   const [near, far] = [m.phone ? 12 : 24, 62];
-  const plate = (x: Fish | Kin): number => (plateWide(px, x.plate, x.then) + ("adds" in x && x.adds > 0 ? px * 2.4 : 0)) / m.k + 6;
+  const plate = (x: Fish | Kin): number => (plateWide(px, x.plate, x.then) + ("adds" in x ? besideIt(px, x) : 0)) / m.k + 6;
   const wide = (f: Fish, s: number): number => Math.max(fishSize(f).w * fishScale(f) * s, plate(f));
   const kinWide = (k: Kin, s: number): number => Math.max(kinSize(k).w * s, plate(k));
   /** How much is left over of the room there is for a rank, `s` as big as they are. */
   const spare = (rank: readonly Fish[], r: number, s: number): number =>
-    right[r]! - left - near * (rank.length - 1) - rank.reduce((n, f) => n + wide(f, s) + (by.has(f.id) ? ARM + kinWide(by.get(f.id)!, s) : 0), 0);
+    right[r]! - left[r]! - near * (rank.length - 1) - rank.reduce((n, f) => n + wide(f, s) + (by.has(f.id) ? ARM + kinWide(by.get(f.id)!, s) : 0), 0);
   // Three above when they fit, so who stands already stays put as the next one comes; else as many as leave them biggest.
   const parted = [3, 2, 4].filter((n) => n < list.length).map((n) => [list.slice(0, n), list.slice(n)]);
   const fits = (s: number): (readonly Fish[])[] | undefined => parted.find((two) => two.every((rank, r) => spare(rank, r, s) >= 0));
@@ -387,7 +396,7 @@ function ranks(list: readonly Fish[], m: Measure, { by, end, cards = Infinity }:
   const gap = near + clamp(Math.min(...two.map((rank, r) => (rank.length < 2 ? far : spare(rank, r, s) / (rank.length - 1)))), 0, far - near);
   const rows = two.map((rank, r) => {
     // Six that are all held have no room on a phone however small: they begin over the ink's last place.
-    let x = left + Math.min(0, spare(rank, r, s));
+    let x = left[r]! + Math.min(0, spare(rank, r, s));
     const row = rank.map((f, i) => {
       const k = by.get(f.id) ?? null;
       const at = x + wide(f, s) / 2;
@@ -422,13 +431,15 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
   const free = pack.filter((f) => f.id !== held).sort((a, b) => a.nth - b.nth);
   if (free.length >= CROWD) return ranks(free, m, room);
   // Each as it is drawn, what it ate and all, with its guests over it and its numbers under it.
-  const under = (letter(m, 20, 13) / m.k) * 1.5;
+  const px = letter(m, 20, 13);
+  const under = (px / m.k) * 1.5;
   const at = free.map((f, i) => {
     const half = (fishSize(f).h * fishScale(f)) / 2;
     const rise = rises(f, m);
     const p = inZone(m, spot(f, i));
     // Whoever strikes after it finds room under it.
-    return { f, w: fishSize(f).w * fishScale(f) + 12, up: half + rise, down: half + under, x: p.x, y: Math.max(Math.min(p.y, m.zone.b - 40 - (free.length - 1 - i) * LOWER), half + rise + 4) };
+    const says = (plateWide(px, f.plate, f.then) + besideIt(px, f)) / m.k + 6;
+    return { f, w: Math.max(fishSize(f).w * fishScale(f) + 12, says), up: half + rise, down: half + under, x: p.x, y: Math.max(Math.min(p.y, m.zone.b - 40 - (free.length - 1 - i) * LOWER), half + rise + 4) };
   });
   type Body = (typeof at)[number];
   const kept = (q: Body, x: number, y: number): Pt => ({ x: clamp(x, m.zone.l + 74, m.zone.r - 60), y: clamp(y, Math.max(m.zone.t + 42, q.up + 4), m.zone.b - 40) });
@@ -436,9 +447,10 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
   const apart = (p: Body, q: Body, side: number): number => (side < 0 ? p.up + q.down : p.down + q.up);
   // How much of one lies over the other, and level with it, where the current of the one behind runs under the one before.
   const over = (p: Body, q: Body, c: Pt): number => Math.max(0, (p.w + q.w) / 2 - Math.abs(c.x - p.x)) * Math.max(0, apart(p, q, c.y - p.y) - Math.abs(c.y - p.y)) + 1.2 * Math.max(0, 40 - Math.abs(c.y - p.y));
-  const ink = room.arms === 0 ? null : slotsBox(room.arms, m);
-  /** How much of the ink's places it would cover, its numbers and all. */
-  const inks = (q: Body, c: Pt): number => (ink === null ? 0 : Math.max(0, Math.min(ink.r, c.x + q.w / 2) - Math.max(ink.l, c.x - q.w / 2)) * Math.max(0, Math.min(ink.b, c.y + q.down) - Math.max(ink.t, c.y - q.up)));
+  const ink = room.arms === 0 ? null : slotsBox(room.arms, m), price = room.arms === 0 ? null : pricesBox(room.arms, m);
+  const lies = (r: ReturnType<typeof slotsBox> | null, q: Body, c: Pt): number => (r === null ? 0 : Math.max(0, Math.min(r.r, c.x + q.w / 2) - Math.max(r.l, c.x - q.w / 2)) * Math.max(0, Math.min(r.b, c.y + q.down) - Math.max(r.t, c.y - q.up)));
+  /** How much of the ink's places and of its prices it would cover, its numbers and all. */
+  const inks = (q: Body, c: Pt): number => lies(ink, q, c) + lies(price, q, c);
   /** How much too high it would be to be seen to strike after all of these. */
   const early = (set: readonly Body[], c: Pt): number => set.reduce((n, p) => n + Math.max(0, p.y + LOWER - 2 - c.y), 0);
   // Each in turn takes the nearest place lower than those sent before it, clear of them and of the ink's.
@@ -447,7 +459,7 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
     const set = at.slice(0, i);
     const bad = (c: Pt): number => set.reduce((n, p) => n + over(p, q, c), 0) + inks(q, c) + 60 * early(set, c);
     if (inks(q, q) < 60 && early(set, q) === 0 && set.every((p) => over(p, q, q) < 60)) continue;
-    const beyond = ink === null ? [] : [q.y, ...set.flatMap((p) => [-1, 1].map((s) => p.y + s * apart(p, q, s)))].map((y) => kept(q, ink.r + q.w / 2, y)).concat(kept(q, q.x, ink.t - q.down));
+    const beyond = ink === null ? [] : [q.y, ...set.flatMap((p) => [-1, 1].map((s) => p.y + s * apart(p, q, s)))].map((y) => kept(q, Math.max(ink.r, price!.r) + q.w / 2, y)).concat(kept(q, q.x, ink.t - q.down));
     const tries = beyond.concat(set.flatMap((p) => [-1, 1].flatMap((s) => [kept(q, p.x + (s * (p.w + q.w)) / 2, q.y), kept(q, q.x, p.y + s * apart(p, q, s)), kept(q, q.x, p.y + LOWER), ...set.map((o) => kept(q, p.x + (s * (p.w + q.w)) / 2, o.y)), ...[-1, 1].flatMap((t) => [42, apart(p, q, t)].map((up) => kept(q, p.x + (s * (p.w + q.w)) / 2, p.y + t * up)))])));
     const best = tries.map((c) => ({ c, d: bad(c) * 3 + Math.hypot(c.x - q.x, c.y - q.y) })).sort((a, b) => a.d - b.d)[0]!;
     Object.assign(q, best.c);

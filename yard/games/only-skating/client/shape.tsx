@@ -210,6 +210,8 @@ export type LineTurn = {
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
   /** Whose blow stands on every LAND as the place's own sign and the number of it (`asksAfter` there): RIDE ON has the one that riding brings beside it. */
   readonly hitsBack?: readonly { readonly uid: number; readonly name: string }[];
+  /** Those who hit harder for each of theirs standing (the Levy), and no harder for a ride: what a landing makes of it, it makes by whom it fells. */
+  readonly levied?: readonly number[];
   /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
   readonly oneBlow?: readonly number[];
 };
@@ -662,8 +664,8 @@ export const GLYPHS = [
   // who is held to his weakest hit (You're Doing Great)
   "praised",
   "shut",
-  // the same trick again in one line
-  "stale",
+  // the same trick again in one line, and what makes it count for more instead: the wheel of No Brakes
+  "stale", "wheel",
   // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
   "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again

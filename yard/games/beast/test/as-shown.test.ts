@@ -33,11 +33,11 @@ function dealer<T>(all: readonly T[], r: Rand): (n: number) => T[] {
 
 const signsIn = (events: readonly EventBlock[]): FoeSign[] => flat(events).flatMap((e) => signIn(e) ?? []);
 const inFight = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
-/** What each thing on the board is shown to do, as core reads it for the page (observe.ts `encounterView`). */
-const signs = (s: GameState): readonly PlanActor[] => {
+/** What each thing on the board is shown to do once he ends the turn so, as core reads it for the page (observe.ts `encounterView`). */
+const signs = (s: GameState, payload: "press" | "hold" = "press"): readonly PlanActor[] => {
   if (inFight(s) === null) return [];
   const es = read(s, game);
-  return planOf(es, forecastTurn(es)).actors.filter((a) => a.uid !== null && a.arrival === null);
+  return planOf(es, forecastTurn(es, { payload })).actors.filter((a) => a.uid !== null && a.arrival === null);
 };
 const signOf = (s: GameState, uid: number): IntentView | null => signs(s).find((a) => a.uid === uid)?.intent ?? null;
 const calls = (i: IntentView | null): boolean => i?.parts.some((p) => p.part === "mech" && p.ev === "call") === true;
@@ -66,12 +66,17 @@ function misread(events: readonly EventBlock[]): readonly string[] {
 /** The turn ended, held to what was shown before it: what is apart, and the fight after. */
 function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: readonly string[]; readonly signs: readonly FoeSign[]; readonly next: GameState } {
   const f: FoeFight = { game, s, things: [], hand: [] };
-  const before = shown(f, payload), actors = signs(s), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
+  const before = shown(f, payload), actors = signs(s, payload), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
   // What a thing that hides means to do is shown to nobody.
   const hidden = actors.some((a) => a.unknown);
-  const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(before[k]) === JSON.stringify(then[k]) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
+  // Nor is which card the end itself draws (Turnstile, as one runs in): how many there are is, and so what they cost him.
+  const held = new Set(inFight(s)!.piles.hand.map((c) => c.uid as number));
+  const asSeen = <T,>(k: string, x: T): unknown => (k === "signs" ? (x as unknown as readonly FoeSign[]).map((sign) => ("cards" in sign.on ? { ...sign, on: { cards: sign.on.cards.map((c) => (held.has(c) ? c : "drawn")) } } : sign)) : x);
+  const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(asSeen(k, before[k])) === JSON.stringify(asSeen(k, then[k])) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
   // 2026-12-25: SCP-035, met later in a room that holds nobody for it, said it calls one more in, and nobody came.
-  const called = actors.filter((a) => a.acts && calls(a.intent)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
+  // What a burst lets out and stuns (Stampede) makes no move, as the page says, so it calls nobody.
+  const stunned = flat(events).some((e) => e.e === "mech" && (e.ev === "crowd:tramples" || e.ev === "stunned")) ? cageIn(s, game).inCage : [];
+  const called = actors.filter((a) => a.acts && calls(a.intent) && !stunned.includes(a.uid!)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
   if (inFight(after) !== null && came < called) apart.push(`${called} call one more in, and ${came} came`);
   if (!addsUp(s, events, after)) apart.push("its events do not add up to the state after it");
   apart.push(...misread(events));
@@ -234,6 +239,19 @@ describe("what a thing is said to push with later, and the cage to pay with one 
         told++;
       }
       return told < 4 ? [`${trophies}: told ${told} times`] : parted;
+    });
+    expect(apart).toEqual([]);
+  });
+});
+
+describe("what a card says the cage pushes less", () => {
+  // Regression (a player, 2026-12-28): with The Architect Duck said 39 less push, and the push fell by 29.
+  it("is what the push falls by, with every trophy", () => {
+    const apart = TROPHY_KEYS.flatMap((k) => {
+      const f = foeFight([{ key: "pole", in: true, panic: 9 }, { key: "moth", in: true, panic: 6 }], ["duck"], { trophies: [k], bars: 60 });
+      const { screen } = observe(f.game, f.s), says = screen.view === "encounter" ? Number(/(\d+) less push now/.exec(screen.hand[0]!.text)?.[1]) : Number.NaN;
+      const less = viewOf(f).push - viewOf(playIn(f, 0)).push;
+      return says === less && less > 0 ? [] : [`${k}: ${says} said, ${less} less`];
     });
     expect(apart).toEqual([]);
   });

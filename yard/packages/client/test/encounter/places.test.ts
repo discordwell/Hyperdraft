@@ -106,6 +106,22 @@ describe("a card in his hand", () => {
     });
   });
 
+  // Regression (a player by thumb, 2026-12-28): a Loaf of Bread let go on "Over the wall" went back to the hand, three times.
+  it("goes to the step whose deed it does by being spent, carried there or raised, and that step says how far it has come", () => {
+    const fresh = () => open("bread_over_the_wall", 1);
+    const store = fresh();
+    const loaf = enc(store).hand.find((c) => c.symbols.length === 0 && store.spendable().has(c.uid as CardUid))!.uid as CardUid;
+    const step = enc(store).beats[0]!.steps[0]!.key;
+    const spot = placesOf(store, model(store), loaf).get(stepAt(step));
+    expect(spot).toBeDefined();
+    expect(drop(store, model(store), { uid: loaf, from: "hand", x: 0, y: 0, ...spot!.goes })).toBe("staged");
+    const { spend, sent } = store.getSnapshot().staging;
+    expect(store.currentSession()!.plan(spend, false, sent)!.landing.deeds).toContainEqual({ step, times: 1 });
+    const raised = fresh();
+    raised.select(loaf);
+    expect(tagsWith(render(raised, phoneFrame()), { "data-lit": "true" }).filter((t) => t.includes(`data-step-key="${step}"`))).toHaveLength(1);
+  });
+
   it("shows with it in a place the turn's end as it is once it is let go there", () => {
     let said = 0;
     each((fresh, uid, of) => {

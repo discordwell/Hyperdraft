@@ -8,7 +8,7 @@ import { attackNow } from "../ops/attack.ts";
 import { hisHits } from "../ops/playsYours.ts";
 import { statusTableOf } from "../statuses.ts";
 import { foeDeals } from "../mechanic.ts";
-import { computeHit, hitFactors, isAttack } from "./damage.ts";
+import { computeHit, factorsOf, isAttack } from "./damage.ts";
 import { intentAction } from "./forecast.ts";
 import { aboutToAttack } from "./intents.ts";
 import { evalAmount, evalCondition } from "./interpreter.ts";
@@ -30,7 +30,7 @@ export function attacksIn(es: EncSim, effect: Effect, ctx: EffectCtx): Blow[] {
 export function blowsOf(es: EncSim, him: EnemyState): number[] {
   if (him.intent === null || !aboutToAttack(es, him)) return [];
   const { def, ctx } = intentAction(es, { actor: "enemy", uid: him.uid }, him.intent);
-  const f = hitFactors(es.game.content.tuning);
+  const f = factorsOf(es, { unit: "enemy", uid: him.uid });
   return attacksIn(es, def.effect, ctx).flatMap((a) =>
     Array.from({ length: Math.max(0, a.times) }, () => computeHit(foeDeals(es, ctx.source, a.amount), him.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game))),
   );

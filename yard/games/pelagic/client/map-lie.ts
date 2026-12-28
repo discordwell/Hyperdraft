@@ -72,7 +72,7 @@ export function lieOf(map: MapFacts, act: number, g: Ground): Lie {
   const seed = seedOf(`${act} ${map.paths.map((p) => p.join(">")).join(" ")}`);
   // One that will not come right is begun again from elsewhere, and the best of them stays.
   let lie = laid(map, seed, g);
-  for (let i = 1; i < 6 && lie.over > 0; i++) {
+  for (let i = 1; i < 12 && lie.over > 0; i++) {
     const other = laid(map, seed + i, g);
     if (other.over < lie.over) lie = other;
   }
@@ -156,13 +156,17 @@ function laid(map: MapFacts, seed: number, g: Ground): Lie & { readonly over: nu
     }
     return sum;
   };
-  /** How many currents run over a stop. */
+  const free = at.flatMap((_, i) => (last[i] ? [] : [i]));
+  /**
+   * How many currents run over a stop, and how many stops lie on another. Regression (a player by finger, 2026-12-28): the den lay on the Mouth, for
+   * only the currents were counted, and the moving about ended there (22 of 360 maps on a phone, none now).
+   */
   const amiss = (): number => {
     let sum = 0;
+    for (const [t, i] of free.entries()) for (const j of free.slice(t + 1)) if (Math.hypot((at[i]!.x - at[j]!.x) / (1.16 * W), (at[i]!.y - at[j]!.y) / (1.08 * H)) < 0.87) sum++;
     for (let k = 0; k < ways.length; k++) for (let i = 0; i < n; i++) if (over(k, i) > 8) sum++;
     return sum;
   };
-  const free = at.flatMap((_, i) => (last[i] ? [] : [i]));
   // What lies badly is moved a little, over and over, less each round, till nothing does.
   const ROUNDS = 60;
   for (let t = 0; t < ROUNDS; t++) {

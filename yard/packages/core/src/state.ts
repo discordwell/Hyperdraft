@@ -687,14 +687,15 @@ export type Frame = {
  * on top of the draw pile. V13: up to `remaining` more cards of the hand to
  * Exhaust, or, where a module's word asked (`by`), to hand to that module (mechanic.ts `handChoice`), one of `cards`
  * where it names them; with `steps` it asks for no card but for symbols off the case, a step named once for each that can
- * be taken off it. A scry with
+ * be taken off it. With `marked` a card chosen is only marked, in that order, and may be taken back: they are taken together as
+ * the choice is done, and none before. A scry with
  * `take` (ask pelagic, 2026-12-21, the owner: "always show them the next 3 cards and then let them pick one") takes the
  * one card of its answer into the hand: its game puts it there, and says where the others go.
  */
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[] }
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[]; readonly marked?: readonly CardUid[] }
   | ListChoice;
 
 /** Cards of a list, one at a time, as the module whose word asked says (engine/pick.ts). */
@@ -763,6 +764,8 @@ export type EncounterState = {
   calledAgain?: true;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
+  /** The symbols you spent that fitted nothing and made no wild yet (`misfitsMatch`): one at most, between two placements. Absent for none. */
+  misfits?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */

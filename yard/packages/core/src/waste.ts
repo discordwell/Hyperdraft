@@ -25,6 +25,7 @@ function ending(game: Game, state: GameState, spend: readonly CardUid[], optiona
   if (spend.length > 0 && legalAction(game, state, `endTurn:${payload}`) === null) return null;
   const said: unknown[] = [];
   const went = new Map<CardUid, string>();
+  let waits = 0;
   const fc = forecastTurn(encSim({ game, state, log: quiet }), {
     payload,
     listen(e) {
@@ -32,10 +33,11 @@ function ending(game: Game, state: GameState, spend: readonly CardUid[], optiona
       // That a card was spent, that it gave a wild and that symbols were lost is no use in itself: what a wild does is told
       // by the step it goes on, and which symbol it is that lies there makes no difference.
       else if (e.e === "placed") said.push([e.step, e.n, e.after]);
+      else if (e.e === "matched") waits = e.left;
       else if (!TALLY.has(e.e)) said.push(e);
     },
   });
-  return { said: JSON.stringify([said, fc.lost, fc.falls, fc.closes, fc.closesThen, fc.foes, fc.bleedNext, fc.drunk]), went };
+  return { said: JSON.stringify([said, waits, fc.lost, fc.falls, fc.closes, fc.closesThen, fc.foes, fc.bleedNext, fc.drunk]), went };
 }
 
 /**

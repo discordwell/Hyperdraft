@@ -177,6 +177,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pinPaid: "silent",
   hunch: "silent",
   floor: "silent",
+  matched: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",
@@ -270,6 +271,8 @@ const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   beastMode: "show.power",
   replaced: null,
   stunned: "thing.prized",
+  // Every lamp of his name at once, and then the crowd (client/beats.tsx).
+  offAir: "lamps.out",
   ruthComes: null,
   terminalWakes: null,
   // SCP-035 loses its move as it falls off somebody, as a prize's thing does; SCP-096 looked at comes at him.

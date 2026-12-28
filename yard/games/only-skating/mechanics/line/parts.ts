@@ -314,7 +314,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   locals_only: {
     names: "plain",
     suits: isPlainNow,
-    says: (p) => `Your plain cards are tricks of the kind the spot's sign shows first. Every trick of that kind has ${p.localsPoints} more points.`,
+    says: (p) => `Your plain cards are tricks of the first kind a spot favours. Every trick of that kind has ${p.localsPoints} more points.`,
     did: (n) => some(n, "point"),
     // Two plain cards a landing: each one more on the multiplier's count, and its points under it; and a trick of the kind a turn.
     worth: (w, p) => w.landings * 2 * w.symbol("spin") + w.landings * 8 * (w.times - 1) * w.foe + w.turns * p.localsPoints * w.times * w.foe,
@@ -571,6 +571,16 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     did: (n) => `${n} fixed`,
     worth: (w) => 0.4 * w.card,
   },
+  // Its rule is `wheel.ts`.
+  no_brakes: {
+    suits: mostHeld,
+    wants: 0.4,
+    says: () => "The kind of trick you start a turn with doesn't go stale that turn. The second of that kind counts twice, the third three times, and so on.",
+    did: (n) => `Counts ×${n}`,
+    // An ordinary deck saves a little more health by it than by the Heavy Wheels (docs/yard/only-skating/round.md): most of a trick more each turn.
+    worth: (w) => w.turns * 0.87 * ((w.line / w.tricks) * w.times * w.foe + w.symbol("flip")),
+    reads: ["trick", "stale"],
+  },
 
   // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
   can_of_worms: {
@@ -597,6 +607,22 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
     reads: ["land", "energy"],
+  },
+
+  // ---- good for anybody, and what it goes with is for her to find: no `names`, no `suits` (the owner, 2026-12-28, BRIEF 5.237) ----
+  jammed_scoreboard: {
+    says: () => "No card in your line has fewer points than the first.",
+    did: plus,
+    // Two cards behind the first in a landing, each lifted by about five.
+    worth: (w) => w.landings * 10 * w.times * w.foe,
+    reads: ["line"],
+  },
+  hand_me_downs: {
+    says: () => "When you land, the symbols in your hand count too.",
+    did: (n) => some(n, "symbol"),
+    // Two cards she could not pay for, on most landings.
+    worth: (w) => w.landings * 1.5 * (KINDS.reduce((n, k) => n + w.symbol(k), 0) / KINDS.length),
+    reads: ["land", "bar"],
   },
 };
 

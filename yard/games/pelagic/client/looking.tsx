@@ -72,17 +72,19 @@ const MARK: Readonly<Record<Exclude<To, "hand">, string>> = { draw: `[data-zone=
 const inHand = (uid: number): string => `[data-hand-card="${uid}"]`;
 const find = (sel: string): Element | null => (typeof document === "undefined" ? null : document.querySelector(sel));
 
-/** How large its cards stand and where, `card` a card's size in her hand. */
-export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number): readonly Rect[] {
+/** How large its cards stand and where, `card` a card's size in her hand. `whole`: the words of one had no room, and they stand as wide as they can. */
+export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number, whole = false): readonly Rect[] {
   const h = Math.min(u.phone ? 206 : card.h, stage.h - saidTall(u.phone) - 10);
-  return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h }, n, u.phone ? 6 : 12);
+  return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h, whole }, n, u.phone ? 6 : 12);
 }
 
 export function Looking(props: { readonly m: Model; readonly stage: Rect; readonly board: Board; readonly u: Measure; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
   const { m, stage, board, u, phone } = props;
   const now = lookOf(m);
   const pace = paceOf(m.shell.settings);
-  const placesFor = (look: Look): readonly Rect[] => lookPlaces(stage, board, u, props.card, look.cards.length);
+  /** The look one of whose cards had no room for its words (a player on a phone, 2026-12-28: It Grows Back+ ended at "it stands, and"). */
+  const [cut, setCut] = useState<string | null>(null);
+  const placesFor = (look: Look): readonly Rect[] => lookPlaces(stage, board, u, props.card, look.cards.length, look.id === cut);
   const [seen, setSeen] = useState<{ readonly look: Look | null; readonly going: readonly Going[] }>({ look: now, going: [] });
   if (seen.look?.id !== now?.id) {
     const { look } = seen;
@@ -121,7 +123,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
         </Said>
       )}
       {[...going, ...(look === null ? [] : look.cards.map((card, nth) => ({ look: look.id, card, at: places[nth]!, nth, to: null })))].map((x) => (
-        <Shown key={`${x.look}:${x.card.uid}`} asks={look?.asks === true} card={x.card} at={x.at} nth={x.nth} to={x.to} pace={pace} phone={phone} onOver={() => x.to !== null && over(x)} />
+        <Shown key={`${x.look}:${x.card.uid}:${x.look === cut}`} onCut={() => phone && x.to === null && setCut(x.look)} asks={look?.asks === true} card={x.card} at={x.at} nth={x.nth} to={x.to} pace={pace} phone={phone} onOver={() => x.to !== null && over(x)} />
       ))}
     </div>
   );
@@ -139,14 +141,12 @@ const CSS = `
 `;
 /** A card is at least this wide under the pointer, however narrow a full water has it stand. */
 const READ_W = 150;
-/** Narrower than this on a phone a long rule needs smaller letters: the last line of Octopus Garden was cut by the card's foot (a player, 2026-12-28). */
-const SLIM = 120;
 /** How long a card taken waits for the hand to show its place. */
 const LOST_MS = 400;
 const LAID: CSSProperties = { position: "absolute", inset: 0, display: "block" };
 
 /** One card of the look: its place takes the press from the first moment, and what is drawn in it comes, stands and goes. `to`: where it goes now, or null while she has not picked. */
-function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth: number; readonly to: To | null; readonly asks: boolean; readonly pace: number; readonly phone: boolean; readonly onOver: () => void }) {
+function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth: number; readonly to: To | null; readonly asks: boolean; readonly pace: number; readonly phone: boolean; readonly onCut: () => void; readonly onOver: () => void }) {
   const { card, at, nth, to, asks, pace, phone } = props;
   const uid = card.uid as number;
   const face = faceOf(card, uid);
@@ -215,7 +215,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
         <span style={{ ...LAID, ...(pace > 0 && turned && to === null ? { animation: `pg-look-stands ${3.4 + nth * 0.5}s ease-in-out infinite` } : {}) }}>
           <span ref={sides} style={{ ...LAID, transformStyle: "preserve-3d" }}>
             {/* A finger's hold reads the card; its words open on their own only for a mouse. */}
-            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={phone && at.w < SLIM ? 12 : HAND_WORDS} wordsFirst /></span>
+            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" onCut={props.onCut} tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={HAND_WORDS} wordsFirst /></span>
             {(!turned || to === "draw") && <span data-side="back" style={{ transform: "rotateY(180deg)" }}><Card face={face} w={at.w} h={at.h} faceDown tips={false} /></span>}
           </span>
         </span>

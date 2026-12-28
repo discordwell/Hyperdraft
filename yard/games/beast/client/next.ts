@@ -18,8 +18,10 @@ import { engine, fightsNext, type Meets } from "./engine.tsx";
 import { INTRO } from "./intro.tsx";
 import { ruthComesTo } from "./ruth-there.ts";
 import type { BeastObs } from "./shape.tsx";
+import { BAYS } from "./skin/back_in.ts";
 import { HIM, photo, photosOf } from "./skin/photo-files.ts";
 import { RUTH_ART } from "./table.tsx";
+import { DAY_ONE } from "./whole.ts";
 
 type Picture = string | null;
 
@@ -55,7 +57,7 @@ function storyOf(act: number): readonly string[] {
 function closeOf(act: number): readonly string[] {
   const def = game.content.acts[act - 1];
   if (def?.ending == null) return [...pagesOf(def?.closing), ...pagesOf(game.content.acts[act]?.opening)];
-  return [...pagesOf(def.closing), ...AFTER_THE_DOORMAN.flatMap((p) => pageOf(`scene/${p.picture}`)), ...Object.values(BEFORE_LAST).flatMap(pagesOf), ...pagesOf(def.ending)];
+  return [...pagesOf(def.closing), ...AFTER_THE_DOORMAN.flatMap((p) => pageOf(`scene/${p.picture}`)), ...Object.values(BEFORE_LAST).flatMap(pagesOf), ...pagesOf(def.ending), ...pageOf(DAY_ONE), ...BAYS];
 }
 
 /** Whether what follows the act's boss is next: his fight is under way, or he is beaten and the run is asked how it goes on. */

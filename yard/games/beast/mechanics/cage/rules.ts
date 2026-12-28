@@ -39,6 +39,7 @@ import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
 import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
 import { cameFree, isLetIn } from "./let-in.ts";
+import { dims } from "./off-air.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -476,7 +477,8 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
-  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? Math.max(0, n - Math.max(lands, th.left)) : 0, by });
+  dims(s, port, uid, on === undefined ? lands : took);
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: Math.max(0, n - Math.max(lands, th.left)), by, stray: !own, noise: how.most !== undefined });
   if (on != null) frighten(s, port, ctx, on, past, { ...(how.stray === undefined ? {} : { stray: how.stray }), by: [...by, uid] });
 }
 
@@ -487,6 +489,7 @@ function toNerve(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void 
   const n = th.left;
   port.loseNerve(uid, n);
   gave(s, uid, n);
+  dims(s, port, uid, n);
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: 0 });
 }
 
@@ -840,6 +843,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
   const push = how.own !== null ? 0 : cagePush(s, port, ctx);
   const beside = how.own !== null ? 0 : besideBars(s, port, ctx);
+  const whole = how.own !== null ? cagePush(s, port, ctx) : push;
   // What The Architect had them push less, and the bars The Perfect Lock leaves: each works at a door alone, so the door tells it.
   const less = how.own === null && ctx.r.clown_car ? cagePush(s, port, { ...ctx, r: { ...ctx.r, clown_car: false } }) - push : 0;
   const stays = how.own === null && !how.held && ctx.r.padlock && spareShare(s, ctx) < 100 ? shareFloor(Math.max(0, s.bars - Math.max(0, push - beside)), spareShare(s, ctx)) : 0;
@@ -880,7 +884,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   if (how.own === null && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
-  const ones = loose(s, port).filter((th) => th.allOne !== undefined);
+  const outside = loose(s, port), ones = outside.filter((th) => th.allOne !== undefined);
   port.cage(views.map((th) => th.uid));
   for (const th of ones) {
     const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * (views.length - free.length));
@@ -892,7 +896,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   addHype(s, port, ctx, s.powers.wild * heads, "wildHype");
   // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is done.
   if (ctx.r.chalk) s.chalk[how.mid ? "pending" : "ready"] = ctx.t.chalk;
-  if (acts("door")) at.door({ ...pointCtx(s, port, ctx), mark, cell, mid: how.mid, held: how.held });
+  if (acts("door")) at.door({ ...pointCtx(s, port, ctx), mark, cell, mid: how.mid, held: how.held, push: whole, loose: outside.map((th) => th.uid) });
   if (s.foes !== undefined) foesShutOut(pointCtx(s, port, ctx), { cell, held: how.held, mid: how.mid });
   return mark;
 }
@@ -1092,7 +1096,7 @@ function payCalm(s: CageState, port: CagePort, ctx: RuleCtx): void {
  */
 export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
   return {
-    frighten: (uid, n) => frighten(s, port, ctx, uid, n),
+    frighten: (uid, n, how) => frighten(s, port, ctx, uid, n, { ...(how?.stray === undefined ? {} : { stray: how.stray }), ...(how?.noise === true ? { most: n } : {}) }),
     takes: (th, n, own) => takes(s, port, ctx, th, n, own),
     gave: (uid, n) => gave(s, uid, n),
     meets: (th, n, own) => meets(s, port, ctx, th, n, own),
@@ -1498,6 +1502,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   delete s.last;
   s.marks = [];
   s.prized = [];
+  delete s.putOff;
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.
   delete s.breaking;
   if (s.heHides === true) {

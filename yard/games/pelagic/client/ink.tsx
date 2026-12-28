@@ -21,7 +21,7 @@ import { numberWord } from "../mechanics/fall/words.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import type { Colour } from "../mechanics/types.ts";
 import type { Given } from "./board/ink/painter.ts";
-import { COLOURS, InkPainter, armSlot, orbsAt, signsAt } from "./board/ink/painter.ts";
+import { COLOURS, InkPainter, armSlot, orbsAt, overlaid, signsAt } from "./board/ink/painter.ts";
 import { slotsAt, slotsBox } from "./board/ink/skin-arms.ts";
 import type { Wrung } from "./board/live.ts";
 import { capital } from "./board/said.ts";
@@ -429,13 +429,13 @@ export function Ink(props: Props) {
       </div>}
       {props.planning && <InkPrice has={has} takes={takes} next={done ? takes : next} done={done} asleep={few} u={u} stage={stage} />}
       {/* A card in her arm costs nothing and joins nobody: its price and its numbers lay there under what it does in the ink, "2" and "3/4" side by side. */}
-      {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; } [data-in-arm] .card-band:has([data-body]) { display: none; } [data-in-arm] div:has(> .card-window):has(~ .card-band [data-body]) { bottom: 4px !important; }`}</style>}
+      {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; } [data-in-arm] .card-band:has([data-body]) { display: none; } [data-in-arm] div:has(> .card-window):has(~ .card-band [data-body]) { bottom: 4px !important; } [data-in-arm][data-overlaid] [data-card-name] { display: none !important; }`}</style>}
       {props.planning && arms.map((c, i) => {
         const s = armSlot(takes, u, i);
         const face = props.faceOf(c.card);
         const [w, h] = [s.w * u.k, s.h * u.k];
         return face === null ? null : (
-          <div key={`${c.card} ${i}`} data-in-arm={c.card} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4, ...(open === null || !alikes(c) ? {} : i === open ? ASKED : given[i]!.picked === null ? WAITS : {}) }}>
+          <div key={`${c.card} ${i}`} data-in-arm={c.card} data-overlaid={overlaid(takes, u) ? "" : undefined} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4, ...(open === null || !alikes(c) ? {} : i === open ? ASKED : given[i]!.picked === null ? WAITS : {}) }}>
             <UiButton control={`arm:${c.card}`} label={`${face.title}, in her arm. Press to take it back.`} onClick={() => takeBack(c.card)} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none" }}>
               <Card face={face} w={w} h={h} zone="arms" playable kindWord={false} brief onPointerDown={drag(c.card)} />
             </UiButton>
@@ -444,7 +444,7 @@ export function Ink(props: Props) {
       })}
       {props.planning && held === null && given.flatMap((c, i) => {
         if (i === open) return orbsAt(takes, u, inkPainter.row).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} idle={idle.includes(q.c)} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook((was) => (!on ? null : was?.arm === i && was.colour === q.c ? was : { arm: i, colour: q.c }))} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
-        return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * 1.9, y: q.y - q.r * 0.9, w: q.r * 3.8, h: q.r * 1.8 }) })).map((q) => <Gives key={`${c.card}:${i}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(i) : takeBack(c.card))} />);
+        return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * (q.bare ? 1.1 : 1.9), y: q.y - q.r * (q.bare ? 1.1 : 0.9), w: q.r * (q.bare ? 2.2 : 3.8), h: q.r * (q.bare ? 2.2 : 1.8) }) })).map((q) => <Gives key={`${c.card}:${i}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(i) : takeBack(c.card))} />);
       })}
       {wrung.map((it) => {
         const face = faces.current.get(it.card);

@@ -1753,12 +1753,49 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Twin Tail double a grind that Wax made free?", "If something makes my trick cost 0 does it happen twice?", "Does a card made free count as costing 0?"],
     },
   ],
+  "r:no_brakes": [
+    {
+      id: "no-brakes-wheel",
+      q: "What is the wheel at the end of my line?",
+      a: `That's ${PARTS.no_brakes.name}. The first trick you play in a turn says which kind. The second of that kind counts twice, the third three times, and so on, and the wheel shows how often the next one counts.`,
+      also: [
+        "What does the wheel in my line mean?", "What does the \u00d73 on my card mean?", "What does the \u00d72 on my card mean?", "What does the little wheel on my card mean?", "Why does my card count three times?", "Why does my card count twice?", "Why is my card worth more now?",
+        "Why doesn't my trick go stale?", "How does No Brakes work?", "What does No Brakes do?", "Does it have to be the same card for No Brakes?", "Which kind does No Brakes work on?",
+      ],
+    },
+    {
+      id: "no-brakes-next-turn",
+      q: `Does ${PARTS.no_brakes.name} go on counting after I ride on?`,
+      a: "No. It starts again at one every turn, and your first trick says which kind. What lies in your line keeps what it counted, and a landing in the middle of a turn changes nothing.",
+      also: ["Does No Brakes start over every turn?", "When does No Brakes start again?", "Can I change the kind of No Brakes?", "Does No Brakes start again when I land?", "Does No Brakes work with Stomp?", "Why is my wheel still?", "Why is my wheel bare?"],
+    },
+    {
+      id: "no-brakes-coin",
+      q: `Do coin and health count up with ${PARTS.no_brakes.name} too?`,
+      a: "No. Coin, health and a Fix never count more than once, and from a card you play again they get less, as they always do.",
+      also: ["Can I get endless coin with No Brakes?", "Can I heal again and again with No Brakes?", "Why do I get less coin with No Brakes?", "Does Salad Grind heal more with No Brakes?", "Does Lunch Money give more with No Brakes?"],
+    },
+    {
+      id: "no-brakes-no-end",
+      q: "How many cards can I play in one turn?",
+      a: "As many as you can draw and pay for. Nothing stops a turn for being long, but it hits nobody until you land.",
+      also: ["Is there a limit to the cards I play in a turn?", "Can I play cards for ever?", "Can a turn go on for ever?", "Is there a limit to No Brakes?", "How often can I go round?", "Can I go round for ever?"],
+    },
+  ],
   "r:razor_tail": [
     {
       id: "razor-tail-costs",
       q: "Why do my cards cost less on the first turn?",
       a: `That's ${PARTS.razor_tail.name}. On the first turn of a fight every card costs ${t.parts.razorOff} less. Your plain cards cost 0 all fight, and Snap.`,
       also: ["Why do my cards cost 0?", "Why are my cards free?", "Why is my card free?", "Why do my cards cost nothing?", "Why did my cards get dearer again?"],
+    },
+  ],
+  "r:hand_me_downs": [
+    {
+      id: "hand-only-lands",
+      q: `Does the hand ${PARTS.hand_me_downs.name} counts give me Grip or Block too?`,
+      a: `No. The tricks in your hand count as you land, and for nothing else. They give no Grip and no Block, and none of them stays on the bar when you ride on.`,
+      also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go on the bar?", "Are the pale symbols beside my line on the bar?", "What are the pale symbols beside my line?"],
     },
   ],
   "r:unbending_plate": [
