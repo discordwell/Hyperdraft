@@ -11,14 +11,14 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E1 WRONG: while I hold The Penumbra Twin over my bowl, the couch does not show the +1 she then gives it
-where: match 1, turn 7, picture 048 (held), 049 (after)
-did: took The Penumbra Twin from my hand and held her over my bowl, then let go
-expected: a "+1" at my couch, because her note says "Counts on your couch as well, wherever she lies" and every other cat I held had shown what it would change at the couch, the bowl and the points
-saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
-
 
 ## CANNOT TELL
+
+### X2 CANNOT TELL: which of the ringed faces the count belongs to when I hold a cat over a place
+where: match 1, round 5, pictures 031 and 032
+did: lifted Empress Pomf (8) and rested her over my bowl while a cat under a blanket led
+expected: that the faces standing out beside a rosette and "4/7" are the four I would beat
+saw: three faces with a red ring (11, 8 and 1) and four grey ones. I had to work it out from the numbers: the ringed ones are those that beat me, the grey ones are the four I beat.
 
 
 ## UNFINISHED
@@ -405,6 +405,13 @@ expected: The Landlord and Eclipse with the same number, since both showed 12 in
 saw: The Landlord 8 and Eclipse 9, although my couch still says "+4"
 (held the finger on Eclipse, picture 182: name and power, no line with "Now 9: ..." as during a round, so I still cannot tell)
 **looked up:** mended in f5606c475e: after a look back each cat kept a number of another round; now both show their own
+
+### ~~E1 WRONG: while I hold The Penumbra Twin over my bowl, the couch does not show the +1 she then gives it~~
+where: match 1, turn 7, picture 048 (held), 049 (after)
+did: took The Penumbra Twin from my hand and held her over my bowl, then let go
+expected: a "+1" at my couch, because her note says "Counts on your couch as well, wherever she lies" and every other cat I held had shown what it would change at the couch, the bowl and the points
+saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
+**looked up:** mended in 94603642ee with a test: held over the bowl, the couch now shows the +1 … 2 as well; the same for every cat that makes a couch better from another place
 
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
