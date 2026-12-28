@@ -54,12 +54,12 @@ function itemsOf(told: Told, icon: number): readonly Item[] {
   }
 }
 export function News({ told, phone, send }: { readonly told: Told; readonly phone: boolean; readonly send: Props["send"] }) {
-  const all = itemsOf(told, phone ? 13 : 18), [w, h] = phone ? [64, 40] : [96, 64];
+  const all = itemsOf(told, phone ? 13 : 18), words = all.some((it) => it.wide === true), /* six finds in one row of the card on a phone */ [w, wide, h] = phone ? [words ? 56 : 64, 75, 40] : [96, 127, 64];
   if (all.length === 0 || told.of === "boss") return null;
   return (
     <section className="pl-news">
       <h3>{NEWS.of[told.of]}</h3>
-      <div>{all.map((it) => { const own = it.wide === true ? Math.round(1.32 * w) : w, body = <span className="pl-item" data-news={it.key} style={{ width: own }}><span style={{ width: own, height: h }}>{it.shows(own, h)}</span><b>{it.name}</b>{it.wants !== null && <i>{it.wants}</i>}</span>; return it.card === null ? <span key={it.key}>{body}</span> : <Tile key={it.key} card={it.card} send={send}>{body}</Tile>; })}</div>
+      <div>{all.map((it) => { const own = it.wide === true ? wide : w, body = <span className="pl-item" data-news={it.key} style={{ width: own }}><span style={it.wide === true ? { width: own, minHeight: h } : { width: own, height: h }}>{it.shows(own, h)}</span><b>{it.name}</b>{it.wants !== null && <i>{it.wants}</i>}</span>; return it.card === null ? <span key={it.key}>{body}</span> : <Tile key={it.key} card={it.card} send={send}>{body}</Tile>; })}</div>
     </section>
   );
 }
