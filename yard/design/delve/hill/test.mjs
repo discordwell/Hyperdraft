@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, W, dig, forecast, isGreat, known, legal, reach, risen, route, sides, sign, start, step, way } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, SPARES, W, dig, forecast, isGreat, known, legal, reach, risen, route, settles, sides, sign, start, step, way } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -77,8 +77,8 @@ function wander(how, each) {
     let s = start(how); const d = dice(how.seed + 5);
     for (let n = 0; n < 60 && !s.end; n++) {
       const k = known(s), map = reach(k), goals = map.cost.map((c, i) => (c > 0 && c < 20 ? i : -1)).filter((i) => i >= 0);
-      const spares = (to) => k.rooms.some((r) => r.cells.includes(to) && r.cells.some((i) => k.rock[i - W] === R.LOOSE));
-      if (k.rails.some((r) => k.rock[r.from] === R.CART)) for (const to of goals) if (!spares(to)) {
+      const quiet = settles(k).length === 0;
+      if (quiet && k.rails.some((r) => k.rock[r.from] === R.CART)) for (const to of goals) {
         const r = route(k, [to]), by = dig(k, r.blocks, false), blocks = way(k, to, map), straight = dig(k, blocks, false), byCart = !same(r.blocks, blocks);
         if (byCart) rides++;
         if (heard(by) !== r.heard || (straight.state.rock[to] === R.OPEN && by.state.rock[to] !== R.OPEN) || (byCart && heard(by) >= heard(straight))) bad.push([how.seed, n, to, r.heard, heard(straight)]);
@@ -106,6 +106,21 @@ function wander(how, each) {
     }
   });
   holds(`a way to a room keeps the stone that its sign counts on (${kept}, ${other} of them another way than the quietest)`, other > 5 ? bad : ["too few of them to say so"]);
+}
+{
+  // The same for a way that only goes past such a stone: it is not dug out for the sake of a noise or two.
+  const bad = []; let past = 0;
+  for (const how of hills.slice(0, 40)) wander(how, (s) => {
+    const k = known(s), on = settles(k);
+    if (on.length === 0) return;
+    const map = reach(k), round = reach(k, on);
+    for (let to = W; to < HALL_Y * W; to++) if (map.cost[to] > 0 && map.cost[to] < 12 && k.rock[to] !== R.ROOM && !on.includes(to) && way(k, to, map).some((i) => on.includes(i))) {
+      past++;
+      const r = route(k, [to]), heard = (blocks) => dig(k, blocks, false).events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0);
+      if (round.cost[to] < Infinity && heard(way(k, to, round)) <= heard(way(k, to, map)) + SPARES && r.blocks.some((i) => on.includes(i))) bad.push([how.seed, to]);
+    }
+  });
+  holds(`a way past a stone that would end a fight goes round it (${past})`, past > 20 ? bad : ["too few of them to say so"]);
 }
 {
   const bad = [];

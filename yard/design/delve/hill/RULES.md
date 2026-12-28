@@ -18,8 +18,8 @@ played: a room she breaks into plays itself, by the numbers on its sign.
 ## A swing, step by step
 
 1. She swings at a block. Earth, a loose stone, a cart, a keg and a room's wall take one swing, stone two. Slate can't be dug. To a block further off she
-   digs the quietest way, and rides a cart on its rail where that is quieter still. The loose stone on a room she is going to stays there if there is
-   another way.
+   digs the quietest way, and rides a cart on its rail where that is quieter still. A loose stone that would end a fight stays where
+   it is, as long as the way round it is short.
 2. The block goes. What was in it is hers.
 3. What the hole sets off happens: a loose stone falls, water runs, a hollow she has reached is hers too, and so on until nothing moves.
 4. The noise is heard, unless running water is beside the block (corners count) or she has moss on her pick.

@@ -394,15 +394,21 @@ export function way(s, to, map = reach(s)) {
 }
 /**
  * The way that makes the least noise to one of these cells, as `{ to, blocks, heard }`, or null. A cart is ridden where that is
- * less (2026-12-28: the way to a room was priced 13 with a cart beside her that opened it for 1). The loose stone that a room's
- * sign counts on is left where it is as long as another way goes there (2026-12-28: the quietest way dug it out, and a room
- * whose sign said 5 took 13).
+ * less (2026-12-28: the way to a room was priced 13 with a cart beside her that opened it for 1). A loose stone that would end a
+ * fight is left where it is: on the room she goes to as long as another way goes there, on any other room if that costs no more
+ * than `SPARES` noises (2026-12-28: the quietest way dug it out, and a room whose sign said 5 took 13).
  */
+export const SPARES = 3;
 export function route(s, cells) {
-  const r = s.rooms.find((x) => x.cells.includes(cells[0]) && !x.gone && (x.kind === "fight" || x.kind === "hard")), on = r === undefined ? [] : r.cells.map((i) => i - W).filter((i) => s.rock[i] === R.LOOSE);
-  for (const spare of on.length === 0 ? [[]] : [on, ...on.map((i) => [i]), []]) { const found = quietest(s, cells, spare); if (found !== null) return found; }
-  return null;
+  const on = settles(s).filter((i) => !cells.includes(i)), own = on.filter((i) => cells.includes(i + W)), quiet = quietest(s, cells, []);
+  if (on.length === 0 || quiet === null) return quiet;
+  const all = quietest(s, cells, on);
+  if (all !== null && (own.length > 0 || all.heard <= quiet.heard + SPARES)) return all;
+  for (const spare of own.length === 0 ? [] : [own, ...own.map((i) => [i])]) { const found = quietest(s, cells, spare); if (found !== null) return found; }
+  return quiet;
 }
+/** The loose stones that would each end the fight in the room under them. */
+export const settles = (s) => s.rooms.filter((r) => !r.open && !r.gone && (r.kind === "fight" || r.kind === "hard")).flatMap((r) => r.cells.map((i) => i - W).filter((i) => s.rock[i] === R.LOOSE));
 function quietest(s, cells, spare) {
   const nearest = (map) => cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), map = reach(s, spare), to = nearest(map), straight = way(s, to, map);
   // Water that a way lets out on its way hushes the rest of it, so what is heard is counted by digging it.
