@@ -1,20 +1,25 @@
 # Where Mothlight stands
 
-For whoever leads it next: read this, then `own.md`, then `hands.md`. Kept as the work goes on; last touched 27 December 2026, 23:15 UTC.
+For whoever leads it next: read this, then `own.md`, then `hands.md`. Kept as the work goes on; last touched 28 December 2026, 00:25 UTC.
 
 ## Where it stands
 
 - Whole: three acts, a tutorial, two difficulties, a desk and a phone held sideways, a wiki. It plays from the title to the last page.
 - What new players run into is in `hands.md`, numbered for good. Two players are in their first runs now (a desk and a phone, both on
   Regular). Nobody new has yet read the wiki first and played to win on Hard.
-- What is being built: **the dark water remembers.** Whoever Pip meets between fights comes back later in the run because of what he
-  did (the cat he played with has slept in his boat, the jellyfish he cut loose has grown), and a new run asks first what a player has
-  never met. The rules and the first six meetings are on the branch `moth/remembers`, their places in 3D on `moth/remembers-scenes`.
-  Why it: 5.4 choices are asked in a run, and from the third run on half of them or more had been met before.
+- The large thing of this round is in: **the dark water remembers.** Whoever Pip meets between fights comes back later in the run because of what he
+  did (the cat he played with has slept in his boat, the jellyfish he cut loose has grown), six places so far, and a new run asks first what a
+  player has never met. Why it: 5.4 choices are asked in a run, and from the third run on half of them or more had been met before. Counted over
+  400 runs: one run in four meets such a place.
+- Being built: `moth/company`, whoever Pip helped sits with him at the coves and answers a press, and photographs for the coves and shops until
+  their 3D stands; `moth/plain`, four relics that are simply good for anybody and change what a deck wants (Candle Snuffer, Old Cork, Oilskin Bag,
+  Breakwater).
+- Nothing is held back until late any more: rare cards and things from the first act on, both halves of a pair, and seven of the beacons' thirteen
+  things may be found on the way, seldom. Six stay the beacons' own (star, chart, clock, crown, ballast, wreck).
 
 ## What is open, in this order
 
-1. The six places, then merge `moth/remembers-scenes`. Both it and the chart touch `mechanics/road.ts` and `test/road.test.ts`.
+1. Merge and land `moth/company` and `moth/plain`; see whether new players find anything in the four relics by themselves.
 2. A new player on Hard who reads the wiki, and new players who get as far as Act 3 and the last fight.
 3. Whole runs counted by program on Hard and Regular (how, see below). The first ones to compare with: a first run wins 7 of 40 on Hard
    and 18 of 40 on Regular (build 6d988b6c3), the strongest program 23 of 60 on Hard and the same by habit 13 of 60 (d034fc48b).

@@ -140,7 +140,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   const { now, hp } = held(props.m, o);
   return (
     <>
-      <WentNote m={props.m} box={box} />
+      <WentNote m={props.m} send={props.send} box={box} />
       <Stays m={props.m} box={box} />
       <HerLine m={props.m} box={box} send={send} piles={props.piles} foot={foot} then={props.then} />
       {box.form !== "phone" && o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? box} size={props.her?.size} />}

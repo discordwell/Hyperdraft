@@ -37,13 +37,13 @@ const useCageTip = (f: Fight) => ((left, now) => useTip({ title: KINDS["cage"]!.
 /** The cabin's whole front as a place to point at, behind whoever stands in it: the sign has the same to say. */
 const Front = ({ l, tip }: { readonly l: Lay; readonly tip: ReturnType<typeof useTip> }) => ((c) => <div {...tip} data-lift-front="" style={{ position: "absolute", left: c.x, top: l.floor - CABIN.h, width: c.w, height: CABIN.h, pointerEvents: "auto" }} />)(cabinIn(l));
 
-/** What the cabin hangs by, what it hung by, and the inside of it. */
-const Inside = ({ w }: { readonly w: number }) => (
+/** What the cabin hangs by, the inside of it, and what it hung by once that is `torn`: it curled there from the first turn, and a reader took it for the moment the lift broke (12-27). */
+const Inside = ({ w, torn }: { readonly w: number; readonly torn: boolean }) => (
   <>
     <svg width={w} height={1} style={{ position: "absolute", left: 0, bottom: CABIN.h + CABIN.sign + ROOF - 14, overflow: "visible" }}>
       <path d={`M${w / 2 - 3} 0V-900M${w / 2 + 4} 0V-900`} stroke={INK.lacquer} strokeWidth={4} />
       <path d={`M${w / 2 - 4} 0V-900M${w / 2 + 3} 0V-900`} stroke={INK.slate} strokeWidth={1.6} />
-      <path d={`M${w / 2 + 34} 8q26 -10 22 -34q-5 -22 14 -26M${w / 2 + 70} -52l9 -7M${w / 2 + 70} -52l11 1M${w / 2 + 70} -52l5 -11`} fill="none" stroke={INK.lacquer} strokeWidth={3.4} strokeLinecap="round" />
+      {torn && <path d={`M${w / 2 + 34} 8q26 -10 22 -34q-5 -22 14 -26M${w / 2 + 70} -52l9 -7M${w / 2 + 70} -52l11 1M${w / 2 + 70} -52l5 -11`} fill="none" stroke={INK.lacquer} strokeWidth={3.4} strokeLinecap="round" />}
     </svg>
     <img src={whole("lift.cabin") ?? undefined} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} />
   </>
@@ -56,7 +56,7 @@ export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; rea
     <>
       <div aria-hidden="true" style={shaft(l, under)}>
         <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${wide}px auto repeat-y` }} />
-        <div {...(still ? {} : { "data-cabin": "" })} style={place(l, cabinOf(l, f))}><Inside w={w} /></div>
+        <div {...(still ? {} : { "data-cabin": "" })} style={place(l, cabinOf(l, f))}><Inside w={w} torn={isStuck(f)} /></div>
       </div>
       {!still && f.lift?.here === true && <Front l={l} tip={tip} />}
       {/* Its light falls out over the landing. */}
@@ -108,7 +108,7 @@ export function After({ l, is }: { readonly l: Lay; readonly is: "stuck" | "goes
         <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${w + 2 * FRAME}px auto repeat-y` }} />
         <div style={{ position: "absolute", left: 0, top: HIGHER }}>
           <div style={place(l, hangs)}>
-            <Inside w={w} />
+            <Inside w={w} torn={is === "stuck"} />
             <Gates w={w} shut={hangs.shut} />
             <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
             <Dark w={w} is={hangs.dark} />

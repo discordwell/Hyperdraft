@@ -22,7 +22,7 @@ import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { bodyOf as ownBody, isPart, partsOf } from "./parts.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
-import { DRY } from "./verbs/ground.ts";
+import { DRY, WAITS as HELD_MANA } from "./verbs/ground.ts";
 import { SAILS } from "./verbs/index.ts";
 import { bodyToJoin, willSwimOut } from "./verbs/join.ts";
 
@@ -159,6 +159,14 @@ type Ahead = {
   readonly clean: boolean;
   readonly coils: boolean;
   readonly rejoins: boolean;
+  /** The mana that waits for her next turn. What the keepsakes out of the whale change: any mana pays for any colour; a card comes whenever her hand is empty; each strike that reaches her is a mana in her next turn; food left as her turn starts is mana; her first striker guards too; her smallest takes over what a sunk one had grown. */
+  readonly waits: number;
+  readonly anyPays: boolean;
+  readonly refills: boolean;
+  readonly spurs: boolean;
+  readonly burns: boolean;
+  readonly firstGuards: boolean;
+  readonly heirs: boolean;
 };
 
 function bodyOf(es: EncSim, s: FallState, f: Follower, kin: With): Body {
@@ -298,6 +306,8 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     sails: keepsakeStatic(es, s, "sails") > 0, back: backOf(es, s, kin),
     dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
     guardsBite: keepsakeStatic(es, s, "guards_bite"), quickens: keepsakeStatic(es, s, "clean_quick"), clean: s.ledger.turn.bled <= keepsakeStatic(es, s, "clean_quick"), coils: keepsakeStatic(es, s, "coils") > 0, rejoins: keepsakeStatic(es, s, "rejoins") > 0,
+    waits: s.flags[HELD_MANA] ?? 0, anyPays: keepsakeStatic(es, s, "any_pays") > 0, refills: keepsakeStatic(es, s, "refills") > 0, spurs: keepsakeStatic(es, s, "spurs") > 0, burns: keepsakeStatic(es, s, "burns") > 0,
+    firstGuards: keepsakeStatic(es, s, "first_guards") > 0, heirs: keepsakeStatic(es, s, "heirs") > 0,
   };
 }
 
@@ -396,7 +406,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   let { woke, held, turned, pack, loose, bare, shut, clasped, lamps, dead } = a.hunter;
   /** Of one whose arms come down one a turn, how many are down; of one that holds its breath, how much it has left. */
   let { next } = a.hunter;
-  let { clean } = a;
+  let { clean, waits } = a;
   /** Whether his pack goes by blood. */
   const blood = own?.word === "blood";
   /** What a strike of hers has more for the arms round her, however often it is made. */
@@ -455,6 +465,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const at = mine.indexOf(b);
     if (at < 0) return;
     mine.splice(at, 1);
+    if (a.heirs && b.power > b.printed && mine.length > 0) {
+      const heir = mine.reduce((x, y) => (y.power + y.toughness < x.power + x.toughness ? y : x));
+      heir.power += b.power - b.printed;
+      heir.toughness += b.power - b.printed;
+    }
     if (a.sails && back === null && b.card !== null) back = { ...b, power: b.printed, toughness: b.card, stung: 0, fresh: true, busy: false, stunned: false };
     food += Math.min(3, b.toughness);
     gives(b.deeds.sinks, 1, null);
@@ -541,6 +556,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   for (let k = 1; k <= TURNS; k++) {
     const turn = a.turn + k;
     // Her turn starts.
+    if (a.burns) {
+      const lies = Math.floor(Math.max(0, food));
+      waits += lies;
+      food -= lies;
+    }
     rings = a.rejoins;
     if (blood && turned === turn) {
       const e = enemyDef(es.game.content, enemyId(idOf(own.kin)));
@@ -611,11 +631,15 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     let left = mana;
     if (a.blind !== null) left = k === 1 ? Math.max(0, mana - a.blind.lost) : seenBy(a.blind.by, mana, turned !== null && turn > turned);
     if (k <= a.dry) left = 0;
+    else {
+      left += waits;
+      waits = 0;
+    }
     spare = 0;
     for (let i = 0; i < hand.length; i++) {
       const c = hand[i]!;
       if (c.cost > left || c.worth <= 0 || (c.fills && inkNow().take > 1)) continue;
-      if (k < 4 && COLOURS.some((x) => (c.pips[x] ?? 0) > a.colours[x] + (k > 1 ? 0.5 : 0))) continue;
+      if (!a.anyPays && k < 4 && COLOURS.some((x) => (c.pips[x] ?? 0) > a.colours[x] + (k > 1 ? 0.5 : 0))) continue;
       hand.splice(i, 1);
       i -= 1;
       left -= c.cost;
@@ -641,6 +665,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       for (const x of [...mine]) if (x !== b && x.deeds.joined !== NOTHING) gives(x.deeds.joined, 1, x);
       left += spare;
       spare = 0;
+    }
+    // Each time her hand is empty a card comes, till one is there that she cannot pay.
+    if (a.refills && hand.length === 0 && left / a.mean.cost >= cards) {
+      cards = left / a.mean.cost + 1 - a.mean.sources;
+      heldSources += a.mean.sources;
     }
     const n = Math.min(cards, left / a.mean.cost) * HAD + free;
     if (n > 0) {
@@ -813,6 +842,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     /** What of it is by the strikes that come only if its light goes out, and who sinks of them. */
     let answered = 0;
     const met: Body[] = [];
+    /** Who strikes first, and so can guard too. */
+    const both = a.firstGuards ? mine.reduce<Body | null>((x, b) => (b.busy || b.fresh || b.young > 0 || (x !== null && strikeOf(b) <= strikeOf(x)) ? x : b), null) : null;
     for (const x of strikes) {
       if (x.squeeze) {
         through += x.n;
@@ -829,14 +860,16 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         const dies = x.n >= b.toughness;
         const goes = x.through ? Math.max(0, x.n - b.toughness - 1) : 0;
         // One it cannot find strikes for nothing, and bites on guard.
-        const cost = (buried ? -b.power * price : b.fresh ? 0 : pays(b)) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear + (hooks && !dies ? pays(b) : slimes && x.from === null && !dies && (b.slime ?? 0) === 0 ? pays(b) / 2 : 0) - (own?.word === "breath" && x.first === true && !dies ? BREATH * dear : 0);
+        const cost = (buried ? -b.power * price : b.fresh || b === both ? 0 : pays(b)) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear + (hooks && !dies ? pays(b) : slimes && x.from === null && !dies && (b.slime ?? 0) === 0 ? pays(b) / 2 : 0) - (own?.word === "breath" && x.first === true && !dies ? BREATH * dear : 0);
         if (cost < low) {
           low = cost;
           best = b;
           past = goes;
         }
       }
-      if (x.from === null && (best === null ? x.n : past) >= 0.5) reached += 1;
+      const reaches = (best === null ? x.n : past) >= 0.5;
+      if (x.from === null && reaches) reached += 1;
+      if (a.spurs && reaches && !x.answers && x.bites === null) waits += 1;
       if (best === null) {
         const bitten = x.bites === null ? null : biggest();
         if (x.answers) answered += x.n;
@@ -870,7 +903,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
 
     // The strikes, and the kin that block them.
     const out: Body[] = [];
-    if (!spared) for (const b of mine) if (!b.busy && !b.fresh && b.young <= 0 && b.power + clasped >= 1 && onceOf(b) >= reach) out.push(b);
+    if (!spared) for (const b of mine) if ((!b.busy || b === both) && !b.fresh && b.young <= 0 && b.power + clasped >= 1 && onceOf(b) >= reach) out.push(b);
     out.sort((x, y) => y.power - x.power);
     if (own?.word === "arms") {
       // Each that strikes brings a strike back: those stay home who are not worth it, and stand before those that come.

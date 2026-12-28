@@ -87,7 +87,7 @@ const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
   town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The face, once it is down" }] }],
 };
 
-/** What a foe does by the place it stands in and not by a move: the Town Clock's hour, the Giant's two hammers. */
+/** What a foe does by the place it stands in and not by a move: the Gatehouse Clock's hour, the Giant's two hammers. */
 const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant" };
 /** And when it does it, where its place's rule goes on for long. */
 const WHEN: Readonly<Record<string, string>> = { town_clock: `From turn ${CLOCK.from} on it strikes as each of your turns ends.` };

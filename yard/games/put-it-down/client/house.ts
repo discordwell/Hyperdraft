@@ -106,7 +106,7 @@ function placed(map: MapFacts, from: number, to: number, tall: number): Readonly
 }
 
 /** What a flight of stairs is to whoever stands on the map now. */
-export type Way = "open" | "taken" | "ahead" | "shut";
+export type Way = "open" | "taken" | "ahead" | "shut" | "on";
 export function wayOf(map: MapFacts, a: Stop, b: Stop): Way {
   if (a.id === map.at && (map.next ?? []).includes(b.id)) return "open";
   if (a.been === "taken" && b.been === "taken") return "taken";

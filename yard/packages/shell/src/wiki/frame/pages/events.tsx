@@ -60,7 +60,7 @@ function OfKind(props: { readonly kind: EventKind | null; readonly events: reado
   return acts.map((act, i) => {
     const xs = events.filter((v) => (v.act ?? 0) === act);
     const ahead = act > reached.act && !opened.has(`act:${act}`) && xs.every((v) => (v.waits?.act ?? 0) > reached.act);
-    const where = act === 0 ? (acts.length > 1 ? "in any act" : "") : `Act ${act}${actName(w, act) === `Act ${act}` ? "" : `, ${actName(w, act)}`}`;
+    const where = act === 0 ? (acts.length > 1 ? "In any act" : "") : `Act ${act}${actName(w, act) === `Act ${act}` ? "" : `, ${actName(w, act)}`}`;
     return (
       <section key={act}>
         <h2>

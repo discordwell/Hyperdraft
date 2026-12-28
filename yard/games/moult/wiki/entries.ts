@@ -21,7 +21,8 @@ import { PEOPLE } from "../content/people.ts";
 import { jarCards } from "../content/potions.ts";
 import type { RoomData } from "../mechanics/beasts.ts";
 import { DRAGS } from "../mechanics/beasts.ts";
-import { OFFER, isLoy } from "../mechanics/beasts/loy.ts";
+import { LOYS, OFFER, isLoy } from "../mechanics/beasts/loy.ts";
+import { counted } from "../mechanics/beasts/own.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { DRAWN } from "./drawn.ts";
@@ -135,8 +136,16 @@ const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.values(
 
 // ---- the road -------------------------------------------------------------------------------------------------------
 
-const eventKinds: readonly EventKind[] = [{ id: "event", name: "At an Event", line: "You can always walk on, and that costs nothing.", stop: "event", pic: "glyph:event" }];
-const events: readonly EventEntry[] = EVENTS.map((e): EventEntry => {
+const eventKinds: readonly EventKind[] = [{ id: "event", name: "At an Event", line: "You can always walk on, and that costs nothing.", stop: "event", pic: "glyph:event" }, { id: "last", name: "At the end", stop: "last" }];
+/**
+ * Loy by name, for whoever has come to the third act, whose map names the fight: "Loy" found nothing (a player, 2026-12-27). What
+ * is done there stays unsaid until it has been met (`unsaid` below).
+ */
+const LAST_FIGHT: EventEntry = {
+  id: "loy", name: "Loy", kind: "last", act: 3, waits: { act: 3, unsaid: true }, asks: ["last boss", "final boss", ...LOYS.map((id) => content.cases[id as never] as CaseDef).map((c) => c.name)],
+  text: `The boss at the end of the King. Loy fights in one of ${counted(LOYS.length, "way")}, and the map names yours. What Loy does has its pages here as soon as you have met it.`,
+};
+const events: readonly EventEntry[] = [...EVENTS.map((e): EventEntry => {
   // Who stands there under a name that is not his has none here either (run.ts `eventLines`).
   const by = e.who === undefined || e.who === "loy" ? undefined : PEOPLE[e.who].name, pic = `event/${e.id}`;
   return {
@@ -144,7 +153,7 @@ const events: readonly EventEntry[] = EVENTS.map((e): EventEntry => {
     says: { ...(by === undefined ? {} : { by }), text: e.says },
     ways: e.choices.map((c) => ({ name: c.label, ...(c.pays.length === 0 ? {} : { asks: `${c.pays.map((x) => said(x, true)).join(". ")}.` }), gives: `${c.gets.map((x) => said(x, false)).join(". ")}.` })),
   };
-});
+}), LAST_FIGHT];
 
 const range = (g: number | { readonly min: number; readonly max: number }): string => (typeof g === "number" ? `${g}` : `${g.min} to ${g.max}`);
 const stop = (id: string, name: string, line: string): StopEntry => ({ id, name, line, pic: `glyph:${id}`, ...(STOP_WORD[id] === undefined ? {} : { word: STOP_WORD[id] }) });

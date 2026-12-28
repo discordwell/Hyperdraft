@@ -9,6 +9,7 @@ import type { CSSProperties } from "react";
 import type { MapFacts } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { WaysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { FLOORS, FOR_HER, HOUSE, TO_AN_ACT, floorOf } from "../content/says.ts";
 import { HIS, painted, whole } from "./art.tsx";
 import { type At, FOR, KEY_W, type Plan, type Stop, type Way, rowOf, wayOf } from "./house.ts";
@@ -34,7 +35,7 @@ const signOf = (kind: string, gone = false): CSSProperties => {
 };
 
 /** A stop's door as it stands on its gallery. What can be gone to now is larger, and framed twice, light on dark: it is told from the rest without its colour. */
-export function doorOf(p: Plan, s: Stop, how: { readonly open: boolean; readonly planned: boolean }, here: boolean): CSSProperties {
+export function doorOf(p: Plan, s: Stop, how: { readonly open: boolean; readonly planned: boolean }, here: boolean, /** It lies on no way by the stop that is pointed at. */ off = false): CSSProperties {
   const boss = s.kind === "boss";
   // Those that can be gone to are told by their gold. Larger besides, and with a frame of 12, they stood over the stairs that go on from them, and a stranger chose his way by guessing (12-24).
   const grown = boss ? 1.3 : how.open ? 1.04 : 1;
@@ -45,13 +46,17 @@ export function doorOf(p: Plan, s: Stop, how: { readonly open: boolean; readonly
     left: p.x(s.id) - w / 2, top: p.y(rowOf(s)) - h, width: w, height: h, border: 0, borderRadius: 2, boxShadow: ring, zIndex: how.open ? 2 : 1,
     // The door they stand at is behind them.
     opacity: here ? 0 : 1,
+    ...(off ? { filter: OFF } : {}),
   };
 }
 
-const RUNNER: Readonly<Record<Way, string | null>> = { open: INK.ochre, taken: INK.rust, ahead: null, shut: null };
+/** A runner lies on the stairs they can take now, on those they came by, and, thinner, on all one still comes to from a stop pointed at (12-28: which stop leads where could not be seen, for the stairs cross). */
+const RUNNER: Readonly<Record<Way, readonly [ink: string, wide: number] | null>> = { open: [INK.ochre, 5], taken: [INK.rust, 5], on: [INK.ochre, 2], ahead: null, shut: null };
+/** What is out of the way of the stop pointed at. */
+const OFF = "brightness(.5) saturate(.5)";
 
 /** A flight of stairs, a picture of its own: its side, its steps, the runner that lies on it, and the rail. */
-function Flight(props: { readonly from: At; readonly to: At; readonly way: Way; readonly tall: number }) {
+function Flight(props: { readonly from: At; readonly to: At; readonly way: Way; readonly tall: number; readonly off: boolean }) {
   const { from, to, way, tall } = props;
   const dim = way === "shut";
   const [run, rise] = [Math.abs(to.x - from.x), from.y - to.y];
@@ -71,16 +76,16 @@ function Flight(props: { readonly from: At; readonly to: At; readonly way: Way; 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g fill="none" stroke-linejoin="round" stroke-linecap="round">`
     + `<path d="${side}" fill="${dim ? STAIR.dimSide : STAIR.side}" stroke="${dim ? STAIR.dimSide : STAIR.rail}" stroke-width="${dim ? 0 : 2}"/>`
     + (runner === null ? `<path d="${zig}" stroke="${dim ? STAIR.dim : STAIR.tread}" stroke-width="3.5"/>${dim ? "" : `<path d="${risers}" stroke="${STAIR.step}" stroke-width="3.5" stroke-linecap="butt"/>`}`
-      : `<path d="${zig}" stroke="${INK.lacquer}" stroke-width="11"/><path d="${zig}" stroke="${INK.ivory}" stroke-width="8"/><path d="${zig}" stroke="${runner}" stroke-width="5"/>`)
+      : `<path d="${zig}" stroke="${INK.lacquer}" stroke-width="${runner[1] + 6}"/><path d="${zig}" stroke="${INK.ivory}" stroke-width="${runner[1] + 3}"/><path d="${zig}" stroke="${runner[0]}" stroke-width="${runner[1]}"/>`)
     + (dim ? "" : `<path d="${posts}" stroke="${STAIR.rail}" stroke-width="2"/><path d="M${at(step(0), -rail)}L${at(step(n), -rail)}" stroke="${STAIR.rail}" stroke-width="3.5"/>`)
     + "</g></svg>";
   const left = Math.min(from.x, to.x) - m;
-  return <img alt="" src={`data:image/svg+xml,${encodeURIComponent(svg)}`} width={w} height={h} style={{ position: "absolute", left, top: from.y - (h - deep - 5), ...(to.x < from.x ? { transform: "scaleX(-1)" } : {}) }} />;
+  return <img alt="" src={`data:image/svg+xml,${encodeURIComponent(svg)}`} width={w} height={h} style={{ position: "absolute", left, top: from.y - (h - deep - 5), ...(to.x < from.x ? { transform: "scaleX(-1)" } : {}), ...(props.off ? { filter: OFF } : {}) }} />;
 }
 
 /** The house behind the stops. `spent`: how much of the morning is gone, from 0 to 1, which is how far the shade has come down its front. */
-export function Building(props: { readonly map: MapFacts; readonly act: number; readonly p: Plan; readonly spent: number }) {
-  const { map, act, p } = props;
+export function Building(props: { readonly map: MapFacts; readonly act: number; readonly p: Plan; readonly spent: number; /** What goes by the stop that is pointed at. */ readonly by: WaysBy | null }) {
+  const { map, act, p, by } = props;
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const rows = Math.max(...map.stops.map(rowOf)) + 1;
   const here = map.at === null || map.at === undefined ? null : (byId.get(map.at) ?? null);
@@ -104,12 +109,12 @@ export function Building(props: { readonly map: MapFacts; readonly act: number; 
         const now = row === (here === null ? 0 : rowOf(here)), size = Math.min(36, p.tall * (p.side > 0 ? 0.54 : 0.4)), box = size * 1.5;
         return <span key={row} className="display" style={fill({ left: p.left - box - (p.side > 0 ? 10 : 3), width: box, top: p.y(row) - p.tall * 0.5 - size * 0.62, textAlign: "center", fontSize: size, lineHeight: 1.24, fontWeight: 700, borderRadius: 4, ...(now ? { background: INK.rust, color: INK.ivory } : { color: "#5f5148" }) })}>{floorOf(act, row)}</span>;
       })}
-      {(["shut", "ahead", "taken", "open"] as const).flatMap((way) => map.paths.map(([a, b]) => {
-        const [s, t] = [byId.get(a)!, byId.get(b)!];
-        if (wayOf(map, s, t) !== way) return null;
+      {(["shut", "ahead", "taken", "on", "open"] as const).flatMap((way) => map.paths.map(([a, b]) => {
+        const [s, t] = [byId.get(a)!, byId.get(b)!], goes = by?.road(a, b) ?? null, is = wayOf(map, s, t);
+        if ((goes === "there" ? "open" : goes === "on" ? "on" : by !== null && is === "open" ? "ahead" : is) !== way) return null;
         // From beside the one door to beside the other, and never steeper than stairs are.
         const [xa, xb] = [p.x(a), p.x(b)], far = Math.abs(xb - xa), in_ = Math.max(0, Math.min(p.sign.w * 0.42, (far - p.tall * 0.95) / 2)) * Math.sign(xb - xa);
-        return <Flight key={`${a}>${b}`} from={{ x: xa + in_, y: p.y(rowOf(s)) }} to={{ x: xb - in_, y: p.y(rowOf(t)) }} way={way} tall={p.tall} />;
+        return <Flight key={`${a}>${b}`} from={{ x: xa + in_, y: p.y(rowOf(s)) }} to={{ x: xb - in_, y: p.y(rowOf(t)) }} way={way} tall={p.tall} off={by !== null && goes === null && is !== "taken"} />;
       }))}
     </div>
   );

@@ -114,6 +114,8 @@ export type MapDrawn = {
   readonly page?: (stop: MapStopFacts) => string | null;
   /** What its mark on a stop is called, for a game with a mark of its own (a flag). Absent: the shell's words. */
   readonly says?: MarkSays;
+  /** The stops the words of the one pointed at keep off, as they do on the shell's own map: those on the ways by it. */
+  readonly spares?: (id: string) => boolean;
 };
 
 /** The rest of a stop on a map a game draws (`MapDrawn.reach`), inside its sign, whose left and top are at `x` and `y`. */
@@ -563,7 +565,7 @@ function Stop(props: {
     ...props.drawn?.look(s, { open, planned: props.planned }),
   };
   // The words of the stop pointed at keep off the stops on the ways by it.
-  const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}), ...(props.dim === false ? { [TIP_SPARE]: "stop" } : {}) };
+  const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}), ...(props.dim === false || props.drawn?.spares?.(s.id) === true ? { [TIP_SPARE]: "stop" } : {}) };
   // On a map the game draws, who waits stands in his room, not on its sign.
   const sign = who === undefined || props.drawn !== undefined ? <Glyph name={props.glyph} size={Math.round(props.size * (props.drawn?.glyph ?? 0.54))} title={label} /> : <StopHead who={who} glyph={props.glyph} label={label} size={size - 2 * (props.here ? 4 : 2)} />;
   const glyph = (
