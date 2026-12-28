@@ -457,7 +457,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...box(l.stage), pointerEvents: "none" }} />
       {b.lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={b.overRoom} whole={b.on!.things.length > 0} onClick={() => b.freeAim !== null && act(b.freeAim.key)} />}
       {b.takesAll !== null && <RoomLit {...b.takesAll} whole takes />}
-      {nameHung !== null && <NameSign key={nameHung} m={m} l={l} kase={enc.case.id as string} name={nameHung} then={b.preview} u={0.68} held={b.heldPlays.length > 0} />}
+      {nameHung !== null && <NameSign key={nameHung} m={m} l={l} kase={enc.case.id as string} name={nameHung} then={b.preview} held={b.heldPlays.length > 0} />}
       {b.on?.him === true && <AimRing figure={HERO} box={l.phone.heroColumn} over={b.overRoom} />}
       {b.on?.cage === true && <AimRing figure="cage" box={hides ? cageAt : l.phone.cageColumn} over={b.overRoom} />}
       {/* The cards of this turn that a card held takes back: on a phone they lie in their pile, and are seen only then, beside the card held. Regression (its own look, 2026-12-24): over the pile that card lay on them. */}

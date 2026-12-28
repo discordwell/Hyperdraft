@@ -2517,7 +2517,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Fear hp={hp} max={o.run.maxHp} bars={cage?.bars ?? 0} />
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={overRoom} whole={on!.things.length > 0} />}
       {takesAll !== null && <RoomLit {...takesAll} whole takes />}
-      {nameHung !== null && <NameSign key={nameHung} m={m} l={l} kase={enc.case.id as string} name={nameHung} then={preview} u={1} held={lifted !== null} />}
+      {nameHung !== null && <NameSign key={nameHung} m={m} l={l} kase={enc.case.id as string} name={nameHung} then={preview} held={lifted !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* SCP-3125 on his lens, from Act 2 on: a picture, never a control (`lensSpot`). */}

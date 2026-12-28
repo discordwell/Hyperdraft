@@ -51,8 +51,8 @@ const gate = (...helped: readonly RoomLine[]): RoomLines => ({
   won: [it(DOORMAN, "You could have left at any time, sir."), he("And lose?")],
 });
 
-/** The first time a boss's name goes dark over the door (mechanics/cage/off-air.ts; 2026-12-28), whoever it is. */
-export const NAME_DARK: readonly RoomLine[] = [he("You're off the air! Take the turn off!")];
+/** The first time a boss's name goes dark over the door (mechanics/cage/off-air.ts), whoever it is. The coordinator's words, 2026-12-28. */
+export const NAME_DARK: readonly RoomLine[] = [he("You're off the air! Sit this one out!")];
 
 /** By a room's key, its case id without the pack's prefix. */
 export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
