@@ -270,6 +270,7 @@ const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   beastMode: "show.power",
   replaced: null,
   stunned: "thing.prized",
+  offAir: "thing.prized",
   ruthComes: null,
   terminalWakes: null,
   // SCP-035 loses its move as it falls off somebody, as a prize's thing does; SCP-096 looked at comes at him.

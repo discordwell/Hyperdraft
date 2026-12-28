@@ -1139,6 +1139,11 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
   },
+  // A boss's name has gone dark over the door (2026-12-28; mechanics/cage/off-air.ts).
+  offAir: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
+  },
   ruthComes: () => [],
   // She goes to the computer and sits down, and it wakes under her hands (skin/room-acts.ts `RUTH`); a press has her there.
   terminalWakes: (_e, _cue, at) => (at.level === "off" ? [{ beat: "sound", sound: "screen.wakes" }, hold(HOLD.power, at)] : [

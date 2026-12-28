@@ -5,13 +5,15 @@
 
 import type { Content, NamedTuning, Tunings } from "../../../packages/core/src/index.ts";
 import { readVariant } from "../../../packages/core/src/index.ts";
+import { AIR_OFF_FILE } from "./air-off.ts";
 import { AS_DECIDED_FILE } from "./as-decided.ts";
 import { NO_HELD_DOOR_FILE } from "./no-held-door.ts";
 
 export const AS_DECIDED: NamedTuning = readVariant("as-decided", AS_DECIDED_FILE);
 export const NO_HELD_DOOR: NamedTuning = readVariant("no-held-door", NO_HELD_DOOR_FILE);
+export const AIR_OFF: NamedTuning = readVariant("air-off", AIR_OFF_FILE);
 
 /** The variants over `base` (the pack's content), as decided first. */
 export function beastTunings(base: Content): Tunings {
-  return { base, list: [AS_DECIDED, NO_HELD_DOOR] };
+  return { base, list: [AS_DECIDED, NO_HELD_DOOR, AIR_OFF] };
 }

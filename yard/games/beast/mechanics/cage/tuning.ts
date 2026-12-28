@@ -41,6 +41,8 @@ export const CAGE_TUNING: CageTuning = {
   // rule fires on a count reaching a number); the integrator drops it from `CageTuning`.
   popperLoud: 3,
   popperNth: 1,
+  // 2026-12-28: a third.
+  offAir: 3333,
 };
 
 /**

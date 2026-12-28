@@ -14,6 +14,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { signIn, signsAhead } from "../../mechanics/cage/foes/forecast.ts";
 import { foesEnter, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
+import { lights } from "../../mechanics/cage/off-air.ts";
 import { at as points } from "../../mechanics/cage/ops/index.ts";
 import { pointOf } from "../../mechanics/cage/point.ts";
 import type { CageThing, CageView, DoorForecast } from "../../mechanics/cage/words.ts";
@@ -149,6 +150,7 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
       const point = pointOf(es, c);
       // The things take up their rules as the fight opens, and then his hand is dealt.
       foesEnter(point);
+      lights(es, c);
       if (opts.room === MOTH_SLIPS) for (const uid of Object.keys(c.foes ?? {})) if (c.foes![uid as never]!.ask === "moth") c.foes![uid as never]!.slips = true;
       p.hand = cards.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
       points.afterDraw({ ...point, turn: 1 });
