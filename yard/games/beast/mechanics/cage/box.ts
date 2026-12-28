@@ -12,6 +12,7 @@ import { ruleCtx } from "./data.ts";
 import { holdsWholeDeck } from "./deals.ts";
 import { cardSaid } from "./named.ts";
 import { moreDealt } from "./ops/marks.ts";
+import { fewerNext } from "./ops/turn.ts";
 import { cameToHand } from "./ops/volume.ts";
 
 /** The cards in the box now. */
@@ -62,7 +63,7 @@ export function nextHand(es: EncSim, s: CageState): number | null {
   const { hand, window, unseen, discard } = es.enc.piles;
   const left = leftOver(es).length;
   const toDraw = window.length + unseen.length + discard.length + (back ? 0 : left);
-  return hand.length - left + box + (back ? left : 0) + Math.min(es.game.content.tuning.draw + moreDealt(s), toDraw);
+  return hand.length - left + box + (back ? left : 0) + Math.min(Math.max(0, es.game.content.tuning.draw + moreDealt(s) - fewerNext(s)), toDraw);
 }
 
 /** A card has come to his hand, drawn or given back: what it does only while he holds it starts anew (Hold It In). */

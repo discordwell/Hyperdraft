@@ -1674,7 +1674,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
 }
 
 /**
- * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Give It Away's card),
+ * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Triple Dog Dare's card),
  * then the cards still unseen. Regression (the check of the look, 2026-12-20): the count and the drawer read the unseen
  * cards alone, so after Sneak Peek kept three the pile read 1 while it held 4, and after Sneak Peek+ kept all five it
  * read 0 with five cards on it.
@@ -1893,7 +1893,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByPlays: { glyph: "bars", per: "played" },
   quietTwice: { glyph: "played", per: "quiet", n: 2 },
   trade: { glyph: "discard", bare: true },
-  drawTraded: { glyph: "draw", bare: true },
+  drawTraded: { glyph: "draw", per: "discard", n: 1 },
+  barsByTraded: { glyph: "bars", per: "discard" },
   // Nobody he leaves alone hits him.
   leftAlone: { glyph: "block", bare: true, and: { glyph: "hit", n: 0 } },
   hypeByLeft: { glyph: "hype", per: "deck" },
@@ -1901,6 +1902,11 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   leftBack: { glyph: "box", bare: true },
   takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
   takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  // The prices of five cards that draw (as asked, 2026-12-27). Sneak Peek's, a card fewer next turn, has no glyph: its words say it, and the draw pile while it is held.
+  backByHeads: { glyph: "played", per: "cage", n: 1, more: { glyph: "loud", per: "played" } },
+  betterByHeads: { glyph: "played", per: "cage", n: 1, more: { glyph: "loud", per: "played" } },
+  rile: { glyph: "cornered" },
+  giveMoney: { glyph: "prize", as: "cost" },
   payIn: { glyph: "prize", per: "scare", as: "every", and: { glyph: "runs", n: null } },
   // FREE PIZZA!: how many come in, and one more for each thing in the cage.
   letIn: { glyph: "loose" },

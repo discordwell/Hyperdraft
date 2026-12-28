@@ -20,6 +20,7 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { gameAt } from "./acts.ts";
 import { Battery } from "./battery.tsx";
+import { Ghost } from "./cage.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CAMERA_TIPS, CHAPTER_NARROW, placeOf } from "./dress.tsx";
@@ -82,9 +83,9 @@ const ROLLS = 420;
 const DIGIT = 0.64;
 
 /** His money on the tape's counter, whose digits roll as it changes: with the first coin, where coins are on their way to it. It is read and never pressed, so it has no frame. */
-export function TapeCounter(props: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly rect: Rect }) {
+export function TapeCounter(props: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; /** What a card held would leave him. */ readonly then?: number | undefined; readonly rect: Rect }) {
   const tip = useTip(props.tip);
-  const { gold, rect } = props;
+  const { gold, rect, then } = props;
   const waits = props.waits === true;
   const moves = useMoves();
   const pace = speedFactor[useSnap().shell.settings.speed];
@@ -95,10 +96,12 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
     show(gold);
   }, [gold, waits]);
   const digits = String(moves || waits ? shown : gold);
-  const h = rect.h - 8, px = Math.min(26, h, (rect.w - 40) / (digits.length * DIGIT)), em = px * DIGIT;
+  // On a phone the coin gives its place to what the card would leave.
+  const coin = then === undefined || rect.w > 100, wide = digits.length + (then === undefined ? 0 : String(then).length + 1.5);
+  const h = rect.h - 8, px = Math.min(26, h, (rect.w - (coin ? 40 : 14)) / (wide * DIGIT)), em = px * DIGIT;
   return (
     <span {...tip} {...(waits ? { [ATTR.valueWaits]: "" } : {})} role="img" aria-label={`Prize money ${gold}`} className="display" style={{ ...at(rect), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 7, padding: "0 4px", color: PALETTE.paper, filter: `drop-shadow(0 0 2px ${PALETTE.glass}) drop-shadow(0 0 3px ${PALETTE.glass})`, zIndex: "var(--z-live)" }}>
-      <Glyph name="prize" size={24} />
+      {coin && <Glyph name="prize" size={24} />}
       <span style={{ position: "relative", width: digits.length * em, height: h, overflow: "hidden", fontSize: px, lineHeight: `${h}px`, fontWeight: 700, letterSpacing: 0 }}>
         {/* One number, its digits close together: with a line between them "20" was read as a 2 and a 0 (a first look, 2026-12-23). */}
         <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "center" }}>
@@ -119,6 +122,11 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
           {gold}
         </span>
       </span>
+      {then !== undefined && (
+        <span data-gold-then={String(then)} data-preview="" style={{ display: "inline-flex", marginLeft: -3 }}>
+          <Ghost n={then} style={{ fontSize: Math.max(13, px * 0.7), lineHeight: 1.2 }} />
+        </span>
+      )}
     </span>
   );
 }
@@ -224,7 +232,7 @@ export function Finder(props: {
   /** His camera is off for a moment (filming.tsx): the light is out and the angles are gone. */
   readonly off?: boolean;
   readonly plate: PlateModel;
-  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
+  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly then?: number | undefined };
   readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   readonly held: ReactNode;
   readonly counts: ReactNode;
@@ -289,7 +297,7 @@ export function PhoneFinder(props: {
   /** Who watches, and the likes and the subscribed where they have room. */
   readonly channel: readonly DressItem[];
   readonly plate: PlateModel;
-  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
+  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly then?: number | undefined };
   readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   /** What the run holds now, after the deck. */
   readonly held: ReactNode;

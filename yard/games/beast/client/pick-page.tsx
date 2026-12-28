@@ -14,11 +14,13 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { COUNT_SAYS } from "./cage.tsx";
+import { asItComesBack } from "./fight.tsx";
 import { LIST, ListFace } from "./list.tsx";
 import { SaidTab } from "./phone/views.tsx";
 import { Card, Together } from "./pictured.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
+import type { BeastFace } from "./table.tsx";
 import { cageOf, faceOf, forThisFight, likeOf } from "./table.tsx";
 
 /** What the second key says before a card was taken, and after. */
@@ -39,7 +41,10 @@ export function PickPage(props: { readonly model: Model; readonly list: ListView
   const legal = (key: string): ActionKey | null => m.legal.find((x) => x.key === key)?.key ?? null;
   const cards = list.cards.map(({ card, why }) => {
     const uid = card.uid as unknown as number;
-    return { uid, face: faceOf(card, uid, o), key: legal(`chooseCard:${uid}`), why: why === null ? null : sentence(why), copy: likeOf(o, card) };
+    // One a rehearsal gives back lies there as it will be in his hand (`BeastObs.asTaken`), read against what it is now.
+    const now = faceOf(card, uid, o), as = o.asTaken?.[uid];
+    const face: BeastFace = as === undefined ? now : { ...asItComesBack(faceOf(as.card, uid, o), as.back), was: { text: now.text, cost: now.loud, now: true as const } };
+    return { uid, face, key: legal(`chooseCard:${uid}`), why: why === null ? null : sentence(why), copy: likeOf(o, card) };
   });
   const leave = list.unplayed === true ? LEAVE.back : LEAVE.done, leaves = legal("doneChoosing");
   return (
