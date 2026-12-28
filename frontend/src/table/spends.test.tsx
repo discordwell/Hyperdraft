@@ -273,6 +273,18 @@ describe('a button', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 28, Nine Fires on a phone: a hero's power went on saying only "Put back" when the rest had their word, and so did a Pokémon's retreat.
+  it.each([['power', 'Use'], ['retreat', 'Retreat']])('with a word for a %s too', async (kind, word) => {
+    server.match = page([step(0)], [move(`${kind} at the imp`, { kind, source: 'bolt', targets: ['imp'] }), END]);
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    await later();
+    press(el('imp'), 'touch');
+    await later();
+    press(button(word));
+    await waitFor(() => expect(made()).toEqual([`${kind} at the imp`]));
+  });
+
   it('and where the card was pulled to a place that then asked for a target', async () => {
     const burns = ['imp', 'orc'].map((id) => move(`burn on ${id}`, { kind: 'burn', source: 'bolt', placement: 'kiln', targets: [id] }));
     server.match = page([step(0, board({}, { units: ['imp', 'orc'] }))], [...burns, END]);

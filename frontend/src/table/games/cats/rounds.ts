@@ -109,7 +109,7 @@ const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceNam
 };
 
 /** Who does it for their own house by lying there, and who to the house they lie in. The others may do either. */
-const HELPS = ['landlord', 'tabitha', 'mittens', 'loafington', 'cinnamon', 'snuggles'], HARMS = ['eclipse', 'hairball'];
+const HELPS = ['landlord', 'tabitha', 'mittens', 'loafington', 'cinnamon', 'snuggles'], HARMS = ['eclipse', 'hairball'], CROWDS = ['toby', 'dinners'];
 
 /** What a cat had to do with a round, said after its name: what happened through it, or what it does where it lies. Null where one does not see it. */
 function doing(cat: string, round: Round, card: (id: string) => CatCard | undefined, name: (id: string | null | undefined) => string): string | null {
@@ -131,6 +131,7 @@ function doing(cat: string, round: Round, card: (id: string) => CatCard | undefi
   // It counts by what it changed since the round began: where its good deed came to an end, that is not what it is told by (a player, 2026-12-28).
   const gave = Math.sign(round.swing - (round.without.cats[cat] ?? round.swing)) * (here?.side === 'foe' ? -1 : 1);
   if (here && ((HELPS.includes(key) && gave < 0) || (HARMS.includes(key) && gave > 0))) return null;
+  if (here && CROWDS.includes(key) && before[here.side].sick && !after[here.side].sick) return null; // it had made the bowl sick, and somebody else ended that
   if (here) return BY_LYING[key]?.(round, here, ![best, other].includes(cat) && was?.side !== here.side) ?? null;
   return was && BY_LYING[key] ? `is not ${at(was.side, was.place)} any more` : null;
 }
@@ -172,7 +173,7 @@ export function tellOf(round: Round, card: (id: string) => CatCard | undefined):
   };
   if (decides(sick, 0)) return ill();
   if (most && most.left <= 0) return tell(tells(most, true), most.cat);
-  if (well <= 0) return tell(`nobody at ${HOUSE[fav]} bowl is sick any more`);
+  if (well <= 0) return most && most.left <= half ? tell(tells(most, true), most.cat) : tell(`nobody at ${HOUSE[fav]} bowl is sick any more`);
 
   if (winner === fav) {
     if (most && most.left <= half) return tell(tells(most, false), most.cat);

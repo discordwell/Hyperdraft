@@ -11,28 +11,14 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### Q7 WRONG: their hand, once I can see it, lies on the cats in their sunbeam, and signs lie on one another so that I cannot tell whose is whose
+where: match 1, round 8, picture 052
+did: looked at the window, with Gary Junior in my house so that I see their hand
+expected: to see both the cats in their sunbeam and the cats in their hand
+saw: the numbers 11, 9, 13, 12 of the hand cover the lower row of cats in the sunbeam; at 13 two house signs lie half over one another; at their couch the third cat is hidden behind the second one's sign
+
 
 ## CANNOT TELL
-
-### Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts
-where: before match 1, first page, picture 005
-did: pressed Greg's Diary in the row of baskets, Naptime Tyrants in the window
-expected: a line I understand without having played; the line above it says only that both play a cat and the bigger number wins
-saw: "Lose a round with a cat that is good at losing. You lead the next one, 2 better."
-
-### Q2 CANNOT TELL: the board opens with signs only, and no word says what they mean or what I have to do
-where: match 1, round 1, picture 006
-did: pressed Regular
-expected: at the first turn some word on what a turn is, since the first page says only "Each round you both play a cat"
-saw: "Your turn"; a cat with 7 and an arrow and "+5", two dashed rings, a couch with a gold 0, a bowl with a blue 0 and four small rings, a frame with a torn rosette, an arrow and "+2"
-
-### Q3 CANNOT TELL: the signs under the cats in my hand are pale and lie on the patterned blanket, so I cannot read them
-where: match 1, round 1, picture 006
-did: looked at my hand
-expected: to read what each cat does
-saw: half-faded small pictures under the numbers (rosette, paw, "+4", a house) which run into the blanket's pattern
-
-added under 3: resting a finger on a cat opens a card with words (picture 007). Nothing on the board said that this can be done.
 
 
 ## UNFINISHED
@@ -420,6 +406,93 @@ saw: The Landlord 8 and Eclipse 9, although my couch still says "+4"
 (held the finger on Eclipse, picture 182: name and power, no line with "Now 9: ..." as during a round, so I still cannot tell)
 **looked up:** mended in f5606c475e: after a look back each cat kept a number of another round; now both show their own
 
+### ~~E1 WRONG: while I hold The Penumbra Twin over my bowl, the couch does not show the +1 she then gives it~~
+where: match 1, turn 7, picture 048 (held), 049 (after)
+did: took The Penumbra Twin from my hand and held her over my bowl, then let go
+expected: a "+1" at my couch, because her note says "Counts on your couch as well, wherever she lies" and every other cat I held had shown what it would change at the couch, the bowl and the points
+saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
+**looked up:** mended in 94603642ee with a test: held over the bowl, the couch now shows the +1 … 2 as well; the same for every cat that makes a couch better from another place
+
+### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
+where: before match 1, wiki, pictures 004 and 005
+did: read "How to play" from top to bottom
+expected: under "Breeds and powers" what each breed does, since it says "Every cat also has a breed and a power"
+saw: "The breed to know first is Scrappy: when such a cat leads, the smaller number wins." Sleek, Fluffy and Sneaky are not named there, and nothing on it leads on to them. I found a page "The four breeds" only by writing "Sneaky" into the search (picture 020, 021).
+**looked up:** mended in bada4ef90c: "How to play" says what each of the four breeds does, and each name leads to its word
+
+### ~~X2 CANNOT TELL: which of the ringed faces the count belongs to when I hold a cat over a place~~
+where: match 1, round 5, pictures 031 and 032
+did: lifted Empress Pomf (8) and rested her over my bowl while a cat under a blanket led
+expected: that the faces standing out beside a rosette and "4/7" are the four I would beat
+saw: three faces with a red ring (11, 8 and 1) and four grey ones. I had to work it out from the numbers: the ringed ones are those that beat me, the grey ones are the four I beat.
+**looked up:** mended in d1f38675e6: each face the count counts carries its rosette, and those cats are no longer so pale; the red ring stays for whoever beats you
+
+### ~~X3 WRONG: the strip at the end names Toby as the reason for round 7, when it was Doctor Naptime~~
+where: after match 1, picture 046
+did: nothing, it stood there with "You won"
+expected: that the reason is Doctor Naptime: he lay down and my five sick cats went from the bowl to the sunbeam (from -5 to +5 points; picture 037)
+saw: "Round 7: Whispertoes beat Doctor Naptime for the couch, but Toby the Tubster counts as two cats in your sunbeam. 7 points your way." Toby had counted as two cats at the bowl before, and moved only because of Doctor Naptime. The bowl is not named.
+**looked up:** mended in f1ce15cb04 with a test: "Round 7: Doctor Naptime sent 4 cats from your bowl to your sunbeam. 7 points your way."
+
+### ~~X4 CANNOT TELL: "Back to now" does not bring back the end page with its buttons~~
+where: after match 1, pictures 048 to 050
+did: pressed round 5 in the strip under "You won", then "Back to now", then the spot where "Other decks" had stood
+expected: "now" to be the end page I had come from, with "Again on Hard", "Other decks" and "Look back"
+saw: the table without them, and "The match is over" at the ball of wool. A small button "You won" with a bent arrow stands in the top bar instead; the page did not say that the buttons are behind it.
+**looked up:** mended in 6ea0f9fe79 for all games: after a match the button that ends a look back says "You won" or "The end" and leads to the last page
+
+### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
+where: before match 1, first page, picture 005
+did: pressed Greg's Diary in the row of baskets, Naptime Tyrants in the window
+expected: a line I understand without having played; the line above it says only that both play a cat and the bigger number wins
+saw: "Lose a round with a cat that is good at losing. You lead the next one, 2 better."
+**looked up:** mended in bada4ef90c: "In the next one you play first, and your number is 2 higher"; Couch Empire in the same way
+
+### ~~Q2 CANNOT TELL: the board opens with signs only, and no word says what they mean or what I have to do~~
+where: match 1, round 1, picture 006
+did: pressed Regular
+expected: at the first turn some word on what a turn is, since the first page says only "Each round you both play a cat"
+saw: "Your turn"; a cat with 7 and an arrow and "+5", two dashed rings, a couch with a gold 0, a bowl with a blue 0 and four small rings, a frame with a torn rosette, an arrow and "+2"
+**looked up:** meant so: the page shows signs, holding a finger on them tells them in words (the player found it), the Tutorial stands beside Regular and Hard
+
+### ~~Q3 CANNOT TELL: the signs under the cats in my hand are pale and lie on the patterned blanket, so I cannot read them~~
+where: match 1, round 1, picture 006
+did: looked at my hand
+expected: to read what each cat does
+saw: half-faded small pictures under the numbers (rosette, paw, "+4", a house) which run into the blanket's pattern
+
+added under 3: resting a finger on a cat opens a card with words (picture 007). Nothing on the board said that this can be done.
+
+added under 1 and 2: resting a finger on Greg's frame, on the bowl, on the couch, on the sun in the garden opens words for each (pictures 014 to 018). That cleared up most of it; "lead" is to play first.
+**looked up:** mended in bada4ef90c: a sign that does not count now is grey and no longer see-through. It is grey when its breed does nothing in this round, not when the cat would lose
+
+### ~~Q4 CANNOT TELL: "better" is explained with the word "trick", which stands nowhere else on the board, where it is called a round~~
+where: match 1, round 1, picture 020
+did: rested a finger on Pillow Princess and pressed the underlined word "better"
+expected: an explanation in words the board uses
+saw: "Better: Its number is that much bigger in a trick." So "better" also seems to make a scrappy cat worse when it leads, since then "the smaller number wins"; no word on that
+
+added under 3: from round 2 the signs are strong and clear (picture 023). So pale seems to have meant that the cat would lose this round; nothing said so.
+**looked up:** mended in bada4ef90c: "Better" says bigger, and that this is bad for a Scrappy cat that leads; the word trick is gone from the words
+
+### ~~Q5 CANNOT TELL: the forecast at my sunbeam does not fit "2 points for each cat in your sunbeam"~~
+where: match 1, round 2, picture 025
+did: pressed Pillow Princess (Fluffy, stays with me even when she loses)
+expected: "+2...4" at the sunbeam, as the bowl says "+3...6" (3 for one cat, 6 for two) and the couch "+1...2"
+saw: "0...+2" at my sunbeam
+**looked up:** the forecast was right: their house takes its cats home from the sunbeam even when they lose, and Knives sends off the cat that beats her. Mended in bada4ef90c: the held sign names the cat ("Against Knives you get nothing, at best you get 2 points")
+
+### ~~Q6 CANNOT TELL: a rosette with "13/13" comes up in the garden and nothing says thirteen of what~~
+where: match 1, round 2, picture 026
+did: pressed Pillow Princess, then my couch
+expected: a word on what I am asked to do next (press once more, press the garden, press the clock which says "Put back")
+saw: rosette "13/13"; the couch rings glow; the cat still sits in my hand. My guess: she beats all 13 cats they may have
+
+added under 6: "7/11" for another cat, with four faces under it ringed red (picture 031). That reads as: it beats 7 of the 11 cats they may still have, and these four beat it.
+
+added under 5: probably because their boss lets their cats stay in their sunbeam even when they lose, so I would win one cat there and not two (forecast 0...+2 for other cats too, picture 032). Why it can be 0 for a cat that always stays with me I still cannot tell.
+**looked up:** mended in bada4ef90c: after the first touch a red button says Play and does it. What 13/13 counts is told when one holds it
+
 
 ## After each fight
 
@@ -502,7 +575,15 @@ saw: The Landlord 8 and Eclipse 9, although my couch still says "+4"
 
 ### X
 
+# Match 1: Hard, Naptime Tyrants (mine) against Shadow Cats, WON 19 to 15, 10 rounds
 
+- What it asked of me: to count the cats at my bowl, to know which of my cats come home when they lose, and to guess who is under the blanket.
+- How I stood: 0 to 0 at the start; 15 to 0 after round 2; at my lowest 4 to 8 after round 5; 19 to 15 at the end.
+- I knew how it would end in round 10, before my last lead: the picture over the sunbeam said +1 to 2 for me and nothing for them, at 18 to 15. Before that a Cat Burglar could still have turned it.
+- Card I did not want by then: Sir Reginald Loafington II (3). Leading him last for the sunbeam said "0 to +12" for me and "+1 to 11" for them, because their couch gave +3 and The Cat Burglar could have beaten him and taken him. He stayed in my hand to the end. In round 5 also Doctor Naptime and Empress Pomf: with three at my bowl either was likely to cost me points.
+- Rounds with nothing to decide: none quite; round 3 was close to it, since none of my four cats could win and I only chose which to give.
+- My best round: round 7. Doctor Naptime answered for the couch and lost, but lay down, and my five sick cats (-5) went to the sunbeam: 6 to 13. It needed a sick bowl, and it was a round after Biscuit, whose +3 did not matter in the end.
+- Their best round: round 3. Princess Mayhem the Fourth (4, the smaller wins) for the sunbeam: my three cats there went to them; 15 to 0 became 11 to 8. It needed my filled sunbeam, their empty one, and no cat below 4 in my hand (Marshmallow, a 3, had become a 9 through the very cats lying there). Round 5 was as strong: Midnight Pancake (5) under the blanket for my bowl, which I beat, and 15 became 4.
 
 ### Q
 

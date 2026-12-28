@@ -8,27 +8,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D22 WRONG: the record says "Threesister goes back to It"
-where: match 2, after the end, "What happened", turn 9, picture 183
-did: pressed "Look back" and read
-expected: "Threesister goes back to Twinbough"
-saw: "Threesister goes back to It"; one line further it is called Twinbough: "Twinbough heals 1"
-More to 22 (picture 185): turn 6 has it as well, "Grandroot goes back to It", then "Leaffall heals 1".
-
 
 ## CANNOT TELL
-
-### W22 CANNOT TELL: "draws a card: Fenwarden" in the list reads as if Fenwarden were the card drawn
-where: match 2, enemy's part of turn 5, read afterwards in "What happened", picture 173
-did: read the list
-expected: a drawn card of theirs to stay unnamed, and Fenwarden never to be drawn, since the wiki says "You draw none of the larger ones"
-saw: "The Fen King's Court turns Mossling into Fenwarden / The Fen King's Court draws a card: Fenwarden". It probably means that Fenwarden is the reason, since her card says "When it becomes this: they draw a card."
-
-### W23 CANNOT TELL: in turn 3 the other side laid Mossling in front and ended its turn without attacking
-where: match 2, enemy's part of turn 3, pictures 150-4 and 172
-did: watched and read the list
-expected: an attack for 3, since Mossling's paw showed 3 and was not grey; in turn 4 Greenwolf was laid and attacked in the same turn
-saw: "lays Mossling / ends the turn"
 
 
 ## UNFINISHED
@@ -192,6 +173,14 @@ expected: the one who beat me: Threesister put out two in turn 9 and the last on
 saw: "Grandroot put out three candles / The last candle went out: Nobody fell", with Grandroot's picture; Threesister is not named at all
 **looked up:** mended in b94e01c59b (Threesister and Grandroot had put out three each): the page now names whoever put out the last one
 
+### ~~D22 WRONG: the record says "Threesister goes back to It"~~
+where: match 2, after the end, "What happened", turn 9, picture 183
+did: pressed "Look back" and read
+expected: "Threesister goes back to Twinbough"
+saw: "Threesister goes back to It"; one line further it is called Twinbough: "Twinbough heals 1"
+More to 22 (picture 185): turn 6 has it as well, "Grandroot goes back to It", then "Leaffall heals 1".
+**looked up:** mended in 900d224c71 (the players' server still ran the older page): the log of that match now says "Threesister goes back to Twinbough", "Grandroot goes back to Leaffall"
+
 ### ~~W1 WRONG: on the wiki's Hints page the cards lie over one another, so the words of the covered ones are cut off~~
 where: before match 1, wiki, Hints, picture 008
 did: pressed Hints on the left
@@ -295,14 +284,28 @@ where: match 2, turns 2 and 5, pictures 137 and 165
 did: had The Red Tent on the wall ("Small creatures' attacks do 1 more damage"), later two Ringmistresses on the bench ("Small creatures' attacks do 2 more damage")
 expected: 4, and later 7, on the Reaper, who is Small; beside him Cackle went from 2 to 3 and to 6
 saw: 3 both times, against a hurt enemy. I found no word on why he is left out.
-**looked up:** meant so: he does nothing to the one in front, and what makes attacks stronger counts for that blow only; the wiki said so (Alley Reaper, Ringmistress), the board did not. The next landing: his paw says "Ringmistress adds nothing to that"
+**looked up:** meant so: he does nothing to the one in front, and what makes attacks stronger counts for that blow only; the wiki said so (Alley Reaper, Ringmistress), the board did not. Since 79c30814b2 his paw says "Ringmistress adds nothing to that"
 
 ### ~~W21 CANNOT TELL: "Cackle put out three candles", when it was three Cackles with one each~~
 where: match 2, end, picture 168
 did: won; Munch, Mossling and Greenwolf had each been felled by a different Cackle (the first one fell in turn 1's answer)
 expected: one creature that did it, as "Cackle" with one picture reads
 saw: "Cackle put out three candles / The last candle went out: Alley Reaper fell"
-**looked up:** mended in the next landing: "Cackle × 3 put out three candles", and three of them stand there
+**looked up:** mended in 79c30814b2: "Cackle × 3 put out three candles", and three of them stand there
+
+### ~~W22 CANNOT TELL: "draws a card: Fenwarden" in the list reads as if Fenwarden were the card drawn~~
+where: match 2, enemy's part of turn 5, read afterwards in "What happened", picture 173
+did: read the list
+expected: a drawn card of theirs to stay unnamed, and Fenwarden never to be drawn, since the wiki says "You draw none of the larger ones"
+saw: "The Fen King's Court turns Mossling into Fenwarden / The Fen King's Court draws a card: Fenwarden". It probably means that Fenwarden is the reason, since her card says "When it becomes this: they draw a card."
+**looked up:** mended in c8cf3db028: "draws a card through Fenwarden"
+
+### ~~W23 CANNOT TELL: in turn 3 the other side laid Mossling in front and ended its turn without attacking~~
+where: match 2, enemy's part of turn 3, pictures 150-4 and 172
+did: watched and read the list
+expected: an attack for 3, since Mossling's paw showed 3 and was not grey; in turn 4 Greenwolf was laid and attacked in the same turn
+saw: "lays Mossling / ends the turn"
+**looked up:** mended in c8cf3db028: Regular ended one turn in four from there with a free blow standing; now it strikes, 20 times of 20 (test). It is no stronger for it
 
 ### ~~P1 WRONG: the news line in the top bar is cut off~~
 where: match 1, turn 1, picture 004-1

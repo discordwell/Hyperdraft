@@ -1,6 +1,6 @@
 {
   "Capital": "What you live on. At 0 you are out.",
-  "Cash": "What you spend on cards. It fills up every turn, 1 more each time, up to 5.",
+  "Cash": "What you spend on cards. It fills up every turn, 1 more each time, up to 5. What you do not spend is gone.",
   "Debt": "Each one is 1 more Attack, and costs the Rate at the end of its side's turn.",
   "Credit": "How much Debt a Trader can carry.",
   "Rate": "What each Debt costs at the end of its side's turn. The next three days are known.",

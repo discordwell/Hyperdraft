@@ -35,7 +35,7 @@ export const symbols = (cost: string | undefined): string[] => [...(cost ?? '').
 export function Cost({ of, className = '' }: { of?: string; className?: string }) {
   const all = symbols(of);
   return all.length ? (
-    <span className={`mx-cost ${className}`} role="img" aria-label={all.map((s) => s.split('/').map((p) => SAID[p] ?? p).join(' or ')).join(', ')}>
+    <span className={`mx-cost ${className}`} style={{ '--n': all.length } as CSSProperties} role="img" aria-label={all.map((s) => s.split('/').map((p) => SAID[p] ?? p).join(' or ')).join(', ')}>
       {all.map((s, i) => <Pip key={i} of={s} />)}
     </span>
   ) : null;
