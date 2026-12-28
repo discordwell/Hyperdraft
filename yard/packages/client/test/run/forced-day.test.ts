@@ -33,14 +33,14 @@ const way = (store: Store) => dayWayOn(store.getSnapshot().obs!, content);
 const from = (markup: string, attr: string): string => (markup.includes(attr) ? markup.slice(markup.lastIndexOf("<", markup.indexOf(attr))) : "");
 const pageAt = (store: Store, hub: Parameters<Store["goHub"]>[0]): string => { store.goHub(hub); return render(store); };
 const count = (markup: string, what: string): number => markup.split(what).length - 1;
-/** The office's door, lit, takes the day into this lead's case. */
+/** The office's door, lit, opens this lead's card, which has the FOLLOW. Regression (a stranger on a phone, 2026-12-28): one press on the door, to learn what its sign was, began the case. */
 const doorTo = (store: Store, lead: LeadId): void => {
   const office = pageAt(store, { at: "office" }), to = way(store), { target } = content.leads[lead]!;
   if (to?.to !== "case") throw new Error("no case to go to");
-  const door = tagsWith(office, { "data-action-key": to.key });
-  expect([to.lead, door.length, door[0]!.includes("hot-lit"), door[0]!.includes("disabled")]).toEqual([lead, 1, true, false]);
+  const door = tagsWith(office, { "data-control": "way-card" });
+  expect([to.lead, door.length, door[0]!.includes("hot-lit"), door[0]!.includes("disabled"), tagsWith(office, { "data-action-key": to.key }).length]).toEqual([lead, 1, true, false, 0]);
   expect(from(office, `data-way-on="${lead}"`)).not.toBe("");
-  expect(office.replace(/&#x27;/g, "'")).toContain(`>FOLLOW: ${content.cases[target.kind === "case" ? target.case : target.routes[0]!.case]!.name}</span>`);
+  expect(office.replace(/&#x27;/g, "'")).toContain(`>${content.cases[target.kind === "case" ? target.case : target.routes[0]!.case]!.name}</span>`);
 };
 
 it.each([[1, 120], [2, 120], [3, 120], [1, 132], [2, 132]] as const)("act %i, rule %i: the forced lead says so days before, and on its day has the one FOLLOW in the file and on the map, and the office's door", (act, rule) => {
