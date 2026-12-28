@@ -63,23 +63,37 @@ export function Piece({ part, children }: { readonly part: Part; readonly childr
 }
 
 const holes = (p: Part): readonly (readonly At[])[] => (p.hole !== undefined ? [p.hole] : p.cut !== undefined ? (p.from === undefined ? [p.cut] : []) : (p.parts ?? []).flatMap(holes));
+/** A hair, in dots of the screen, and in the picture's own measure at most. */
+const HAIR = 0.6, HAIR_MOST = 6;
+/**
+ * A loop a hair smaller all round, or with `out` two larger; `u`: the picture's own measure in px. Where two are cut to the same
+ * line, what lies behind both shines through between them: a pale slit across a neck, a line across Loy's shins, the outline of
+ * a shell that was carried off (2026-12-28). So a hole is a hair smaller than what lies in it, or what shows in it is larger.
+ */
+export function hair(cut: readonly At[], u: number, out = false): readonly At[] {
+  const by = Math.min(HAIR_MOST, ((out ? 2 : 1) * HAIR) / u / (globalThis.devicePixelRatio || 1)), next = (i: number): At => cut[(i + 1) % cut.length]!;
+  const round = (out ? -1 : 1) * Math.sign(cut.reduce((s, [x, y], i) => s + x * next(i)[1] - y * next(i)[0], 0));
+  /** Square to each side, and into the loop. */
+  const into = cut.map(([x, y], i): At => { const [x1, y1] = next(i), l = Math.hypot(x1 - x, y1 - y) || 1; return [(-round * (y1 - y)) / l, (round * (x1 - x)) / l]; });
+  return cut.map(([x, y], i): At => { const [ax, ay] = into[(i || cut.length) - 1]!, [bx, by1] = into[i]!, k = by / Math.max(0.6, 1 + ax * bx + ay * by1); return [x + k * (ax + bx), y + k * (ay + by1)]; });
+}
 /** The picture without its pieces: a sheet of its size with their holes in it. */
 export const left = (out: readonly (readonly At[])[], h: number): string => cutTo(h, [[0, 0], [W, 0], [W, h], [0, h], [0, 0]], ...out.map((hole) => [...hole, hole[0]!, [0, 0] as const]));
 
-function Pieces({ act, url, h }: { readonly act: Act; readonly url: string; readonly h: number }): ReactNode {
+function Pieces({ act, url, h, u }: { readonly act: Act; readonly url: string; readonly h: number; readonly u: number }): ReactNode {
   return (
     <Piece part={act.all ?? {}}>
       {act.under.map((p, i) => <Piece key={`u${i}`} part={p} />)}
-      <div style={{ clipPath: left(act.parts.flatMap(holes), h) }}><img src={url} alt="" draggable={false} /></div>
+      <div style={{ clipPath: left(act.parts.flatMap(holes).map((hole) => hair(hole, u)), h) }}><img src={url} alt="" draggable={false} /></div>
       {act.parts.map((p, i) => <Piece key={i} part={p} />)}
     </Piece>
   );
 }
 /** A picture as it lies when it has done what it does. */
-function Done({ of, url }: { readonly of: string; readonly url: string }): ReactNode {
+function Done({ of, url, w }: { readonly of: string; readonly url: string; readonly w: number }): ReactNode {
   const act = ACTS[of], h = W / SHAPES[paintedAs(of)]!;
   if (act?.on === undefined) return <img src={url} alt="" draggable={false} />;
-  return <Playing.Provider value={{ url, h, u: 0, pace: 0, on: false }}><Pieces act={act} url={url} h={h} /></Playing.Provider>;
+  return <Playing.Provider value={{ url, h, u: 0, pace: 0, on: false }}><Pieces act={act} url={url} h={h} u={w / W} /></Playing.Provider>;
 }
 
 /** One picture: in pieces for as long as it is at it, and whole from then on, or stirring (lives.ts). */
@@ -109,7 +123,7 @@ function Once(props: { readonly of: string; readonly url: string; readonly act: 
   return (
     <Playing.Provider value={{ url, h, u: w / W, pace, on }}>
       {/* One that is made of several is seen when all of them are here. */}
-      <div style={made && !on ? { visibility: "hidden" } : undefined}><Pieces act={act} url={url} h={h} /></div>
+      <div style={made && !on ? { visibility: "hidden" } : undefined}><Pieces act={act} url={url} h={h} u={w / W} /></div>
     </Playing.Provider>
   );
 }
@@ -137,7 +151,7 @@ export function Acted(props: { readonly of: string; readonly url: string; readon
     <div className="m-acted" data-of={of}>
       {/* The one that goes lies under who comes in at another place, and over who comes in at the same. */}
       <div key={of} style={same ? {} : how("m-comes-on")}>{act === undefined ? <img src={url} alt="" draggable={false} /> : <Once of={of} url={url} act={act} w={w} h={W / SHAPES[paintedAs(of)]!} />}</div>
-      {was !== null && <div key={`was ${was.of}`} style={how(same ? "m-gives-way" : "m-goes-off")}><Done of={was.of} url={was.url} /></div>}
+      {was !== null && <div key={`was ${was.of}`} style={how(same ? "m-gives-way" : "m-goes-off")}><Done of={was.of} url={was.url} w={w} /></div>}
     </div>
   );
 }

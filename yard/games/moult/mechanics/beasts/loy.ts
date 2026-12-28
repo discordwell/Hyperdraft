@@ -217,6 +217,9 @@ function downNow(a: At, as: string): readonly FoeTrait[] {
   return [{ id: "down", name: "Comes down for", n: all, says: `Broken now, it comes down as this turn ends, for ${all}${times > 1 ? `, ${times} times ${n}` : ""}.` }];
 }
 
+/** How many of his hits find her. The wiki had Regular's number for it with Hard lit (a player, 2026-12-28). */
+const knows = (n: number): string => (n === 1 ? "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you." : `Loy's first ${n} hits each turn cannot miss, and no limb or old shell takes them for you.`);
+
 /** The shells after the one he wears or runs for. */
 const rest = (a: At): readonly Coming[] => a.s.beasts.loy!.shells.slice(a.s.beasts.loy!.at + 1).map((id) => whole(a.es, id));
 
@@ -297,15 +300,15 @@ export const LOY: Table<LoyRule> = {
   // move's hits asks for Shell, and no more than that one: whoever lives by misses gains none at all, and has the rest of the blow to live by.
   // On Hard it is three of them (moult.ts `FINDS`), and the fight's page has the number.
   knows: {
-    words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => `On Hard that is Loy's first ${FINDS.hard} hits each turn. You can still shut Loy in a shell, feed Loy, turn the blow or put it off.` },
+    words: { name: "Knows you", says: () => knows(FINDS.regular), hard: () => knows(FINDS.hard), more: () => "You can still shut Loy in a shell, feed Loy, turn the blow or put it off." },
     over: () => true,
     marks(a, r) {
-      const n = findsOf(a.es), move = shows(a.e), first = n === 1 ? "first hit each turn cannot miss, and no limb or old shell takes it for you" : `first ${n} hits each turn cannot miss, and no limb or old shell takes them for you`;
+      const n = findsOf(a.es), move = shows(a.e);
       // Kept from moving, Loy still has the shell to come first (a player, 2026-12-25).
       if (a.e.intent !== null && r.but?.includes(a.e.intent.action as string) === true) return [];
       const more = n > FINDS.regular && a.es.enc.turn <= MORE_HITS ? " Loy hits once more each turn at first." : "", harder = move === null ? 0 : a.grows(move);
       // Loy's shells have no page in the wiki: the Boathook of 20 came the next time as 23, and nothing had said so (a player, 2026-12-25).
-      return [{ id: "knows", name: "Knows you", n, says: `Loy's ${first}.${more}${harder > 0 ? ` Each time Loy makes this move it hits ${harder} harder.` : ""}` }];
+      return [{ id: "knows", name: "Knows you", n, says: `${knows(n)}${more}${harder > 0 ? ` Each time Loy makes this move it hits ${harder} harder.` : ""}` }];
     },
   },
   // n: her attacks this turn; more: her other cards. A jar is none.
