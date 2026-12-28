@@ -189,11 +189,6 @@ export type RelicDef = {
   readonly acts?: readonly ActNo[];
   /** Where it comes from, for one that is not dealt at every stash, shop and fight its rarity is. Absent: dealt anywhere. */
   readonly place?: RelicPlace;
-  /**
-   * For a boss's: it is dealt among the ordinary ones as well, from the first act on, and costs what a rare one costs. "If you find a combo
-   * enabler early you can build your run around it" (the owner, 2026-12-27). Absent: only a boss leaves it.
-   */
-  readonly early?: true;
   /** It is good for so many fights won, and gone after the last of them (run/worn.ts). Absent: it is kept. */
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
@@ -1207,10 +1202,6 @@ export type Economy = {
   readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
-<<<<<<< 68e2b1a1b47a18de39f13f41a6a6376c3b716865
-  /** How often a relic of each rarity is drawn against one of another where several may stand, in whole numbers. Absent: all alike. */
-  readonly relicWeight?: ByRarity<number> & { readonly boss: number };
-=======
   /**
    * How many times as likely a relic of each rarity is as one that counts 1, wherever ordinary relics are rolled: a hard fight's table,
    * a stash, a shop, a door, a gift. Whole numbers, on top of what the defining module makes likelier (`likelier`); one only the shop
@@ -1224,7 +1215,6 @@ export type Economy = {
    * run can be built around, so that it can be met before its boss (the owner, 2026-12-27, BRIEF 5.236). Absent: a boss's relics lie with bosses alone.
    */
   readonly finds?: { readonly odds: number; readonly price?: number };
->>>>>>> origin/yard-trunk
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
   /** "stays": no card of the deck is ever taken out or doubled, by a shop, a boss, a stash or anybody. Absent: "changes". */
   readonly deck?: "changes" | "stays";

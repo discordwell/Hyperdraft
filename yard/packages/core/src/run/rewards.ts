@@ -262,7 +262,7 @@ const offerable = (game: Game, run: RunState, r: RelicDef): boolean => !run.reli
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
   if (dealRule(game, "favorsForRelics") !== undefined) return [];
   const pool = Object.values(game.content.relics)
-    .filter((r) => (rarities.includes(r.rarity) || (r.early === true && rarities.includes("rare"))) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
+    .filter((r) => rarities.includes(r.rarity) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
     .map((r) => r.id);
   return run.shown?.act === run.act ? unseen(game, pool, run.shown.relics) : pool;
 }
@@ -379,9 +379,6 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
 export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", joins?: CaseTier, cards?: number): CardOffer[] {
   return rollOffer(game, run, key, offerSlots(game, run, tier, joins, cards), tier);
 }
-
-/** How many times as likely a relic is to be drawn as another: by its rarity, and by what the defining module says of it. */
-export const relicWeight = (game: Game, run: RunState, r: RelicId): number => ((by, rarity) => (rarity === "fence" ? 1 : by?.[rarity] ?? 1))(game.content.economy.relicWeight, relicDef(game.content, r).rarity) * mechLikelier(game, run, r);
 
 /**
  * Up to `count` different relics from the pool, drawn from `start` on the
