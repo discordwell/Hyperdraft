@@ -86,7 +86,7 @@ export interface Berth {
 }
 
 /** Between bows and sterns there is this much of their length: water while there is any, and past `TIGHT` they lie in files. */
-const LOOSE = 1.08, TIGHT = 0.88;
+const LOOSE = 1.08, TIGHT = 0.96;
 
 /** What a dark shape measures: the more was paid, the more there is of it. */
 export const darkLength = (card: Card): number => 0.68 + 0.055 * Math.min(8, (card.paid?.[0] ?? 0) + (card.paid?.[1] ?? 0));

@@ -512,6 +512,15 @@ expected: no damage to the workshop, as in turn 3, where both were blocked and i
 saw: a dashed line runs on from Embankment to my workshop, 26 to 21. I take it that what is left over after my chassis breaks (11 less its 6) goes on; no word at that place says so
 **looked up:** mended in 593fe566ec: pointing at the robots of that fight, or at the workshop, says that what is left of the hit goes on into the workshop
 
+### ~~E8 WRONG: in a block the forecasts lie on one another~~
+where: match 2, turn 7 of the other side, picture 109
+did: put Sentinel Crane before Bulwark Frame
+expected: to read what power my Crane is left with, as the white circle beside a red number shows it elsewhere
+saw: the broken blue sign of their Frame covers the circle with my Crane's new power; only a red edge of it shows
+
+Cleared up for 7 (match 2, turn 8 of the other side, picture 119): Logic Lance says "In a fight its robot hits the chassis, past every part on it." So the 11 went past my parts onto Embankment's chassis, and what was left over went on to the workshop. The little arrow sign on the attacker is the only thing that says so while I choose; I read it one turn too late. That what is left over goes on I have not found written, I only saw it.
+**looked up:** mended in 7a5f669ffa, with a test: the two rings between a pair that fights stand beside each other
+
 ### ~~X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards~~
 where: before match 1, wiki, page Hints, picture 010
 did: read the hints

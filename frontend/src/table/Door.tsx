@@ -81,7 +81,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
   const [far] = useState(() => roadsOf(game.id)), road = served.road ? far.at : undefined;
   const walk = () => open('road', async () => ({ to: roadOf(await roads.begin(game.id, you)) }));
   const { Picture, DoorTop } = game;
-  const [ready, setReady] = useState(!DoorTop || hookUp);
+  const [ready, setReady] = useState(!DoorTop || hookUp || asked.has('decks'));
   /** The ready decks lie where the game's own way in was, which steps aside, and the other way round: the page is where it was. */
   const page = useRef<HTMLElement>(null), swaps = (on: boolean) => { setReady(on); page.current?.closest('.t-table')?.scrollTo?.({ top: 0, behavior: 'smooth' }); };
   const match = left && !(left.run && (left.run === road?.id || game.keepsRun?.(left.run))) ? left : undefined;

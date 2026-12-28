@@ -40,7 +40,7 @@ export const lain = (b: Lies, m: Metrics, light: number): Lain => {
   return { body, hull: { x: b.x, y: (up + down) / 2, w: b.long, h: down - up }, numbers: numbersOf(b, m, light) };
 };
 
-const HULLS = 0.5, UNDER = 1, NUMBERS = 2.5;
+const HULLS = 1.6, UNDER = 1, NUMBERS = 2.5;
 const under = (body: readonly Box[], box: Box, dx = 0, dy = 0): number => body.reduce((sum, part) => sum + covers(part, box, dx, dy), 0);
 /** How much two lie on each other, in px², with the first moved by so much: hulls may cross a little, a number on another's hull costs more, and
  * one on another number most. */
