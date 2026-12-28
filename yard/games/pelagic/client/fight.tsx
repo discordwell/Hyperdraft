@@ -54,7 +54,7 @@ import { Done } from "./done.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, NARROW_PRICES, PHONE_GHOST, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, opensInk, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PHONE_GHOST, PhoneFaces, PhoneLook, WhileHeld, cardsOf, doneAt, heldOver, layerOf, meansBiggest, opensInk, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
 import { orbRow } from "./board/ink/painter.ts";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
@@ -87,7 +87,7 @@ import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Pencil, endsByKey, isSure, unmadeOf, useEnds } from "./unmade.tsx";
-import { doneRect, Ways } from "./ways.tsx";
+import { Ways } from "./ways.tsx";
 import { lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
@@ -591,7 +591,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   // Another limit than the hunts before had: it stands beside the old one for the turn it comes in, as every number that becomes another.
   const { limitWas } = fall;
   const limit = (style: CSSProperties): ReactNode => (
-    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...style, whiteSpace: "nowrap", ...(limitWas === null ? {} : { color: LOSS }) }}>
+    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards${fall.handLimit < fallTuning(game).hand.limit ? `, not ${fallTuning(game).hand.limit} as before Act ${fallTuning(game).hand.lateAct}` : ""}; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...style, whiteSpace: "nowrap", ...(limitWas === null ? {} : { color: LOSS }) }}>
       <span aria-hidden="true" style={{ color: "var(--paper)" }}>≤{limitWas !== null && <span data-limit-was={limitWas}> {limitWas} →</span>}</span>
     </Count>
   );
@@ -625,7 +625,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} at={wayPlace(plays, u, l.stage)} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
-      {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneRect(u, l.stage, board.food.pays.each > 0)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
+      {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneAt(board, u, l.stage)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
       {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} pace={paceOf(m.shell.settings)} onPick={inked} onBack={armBack} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
