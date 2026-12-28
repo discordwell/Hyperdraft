@@ -6,7 +6,7 @@ import { Face } from './Face';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, unit, type Rect, type Row, type Site } from './plan';
-import { SAYS } from './words';
+import { SAYS, span } from './words';
 import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
 

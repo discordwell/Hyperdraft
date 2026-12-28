@@ -10,6 +10,7 @@ import time
 from collections import Counter
 from typing import Any, Optional, Sequence
 
+from src.ai.core.fork import as_world
 from src.ai.core.port import Action
 from src.ai.scp import quick, registry, value as judge
 from src.ai.scp.bot import Budget, choices, play_on, reader, think
@@ -28,6 +29,7 @@ MOST_LINES, MOST_IN_A_LINE, FEW = 8, 12, 3
 LOOK = 1500  # positions looked at for a win nothing can stop, and as many for a loss in plain sight, before every move of a line
 FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a line, and each one after it
 AHEAD = 4  # turns played out after this one for a guest's lines, as many as Hard looks
+DEALS = 12  # the fewest deals a preview is made in: which of two cards burns comes out alike in all of them once in 2000 times
 JUDGE = judge.taught("guest.json")
 #: The thieves in the lines of a guest who guards. The quick player's own thieves leave most of the last thefts of a match
 #: undone, so guards were told 90 of 100 and robbed; these believe in more monsters, are right more often, burn out less and
@@ -70,6 +72,21 @@ def priced(s: Any, door: int, place: int = -1) -> list[str]:
     return [s.cards[c].name for c in s.table[GUARDS] if (hook := s.cards[c].on.get("price")) and hook(s, c, door, place)]
 
 
+def closing(s: Any, place: int) -> dict[int, tuple[int, list[str]]]:
+    """What each open door before this place costs to close and who makes it so, as the thieves come to them: each once those before it
+    have been closed too. Two doors both said 0 where only the first of a turn is cheaper (2026-12-28)."""
+    met = s.run is not None and s.run.place == place
+    ahead, out = s.clone(), {}
+    ahead.log, ahead.run = None, C.Run(place, s.cells[place].doors[:])
+    for at, d in enumerate(ahead.run.path):
+        if d in s.shut or met and at < s.run.at:
+            continue
+        out[d] = ahead.price(d, place), priced(ahead, d, place)
+        ahead.run.at = at
+        ahead.do(("close",))
+    return out
+
+
 def staked(s: Any, heat: int, found: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Whose doing it is that a lie at this heat takes something else than one card and one for each heat: how many cards
     more or less, or what it pays for each card it saves."""
@@ -88,6 +105,16 @@ def left(s: Any) -> list[int]:
     """The guards' cards the thieves have not seen, in the deck, the hand and the cells together."""
     return [c for zone in (s.deck[GUARDS], s.hand[GUARDS], [x.card for x in s.cells if x.card >= 0]) for c in zone
             if s.hidden_from(THIEVES, c)]
+
+
+def _swap(s: Any, a: int, b: int) -> None:
+    """Two of the guards' cards the thieves have not seen change places."""
+    other = {a: b, b: a}
+    way = [] if s.run is None else [s.run.path, s.run.passed_by]
+    for zone in (s.deck[GUARDS], s.hand[GUARDS], *(cell.doors for cell in s.cells), *way):
+        zone[:] = [other.get(c, c) for c in zone]
+    for cell in s.cells:
+        cell.card = other.get(cell.card, cell.card)
 
 
 def carried(s: Any, c: int, place: int = 1) -> dict[str, int]:
@@ -309,6 +336,27 @@ class SCP(TableGame):
         chance = play_on(s, r, until, thief=thief, net=JUDGE)
         return chance if me == GUARDS else 1 - chance
 
+    def worlds(self, game: Any, seat: str) -> list[Any]:
+        """Deals that between them put every card it may be behind each closed curtain and into the thieves' fingers at the
+        office, and that burn and draw differently."""
+        me, deals = SEATS.index(seat), []
+        may = list({game.site.cards[c]: c for c in left(game.site)}.values()) if me == THIEVES else []
+        for n in range(max(DEALS, len(may))):
+            deals.append(as_world(game.copied(), seat))
+            s, rng = deals[-1].site, random.Random(n)
+            redeal(s, me, rng)
+            if not may:
+                continue
+            at = rng.randrange(len(s.hand[GUARDS]) or 1)
+            while s.hand[GUARDS] and s.clone().roll(len(s.hand[GUARDS])) != at:
+                s.rng = rng.getrandbits(64)
+            if s.hand[GUARDS] and s.hidden_from(THIEVES, s.hand[GUARDS][at]):
+                _swap(s, s.hand[GUARDS][at], may[n % len(may)])
+            for p in s.laid():
+                if s.hidden_from(THIEVES, s.cells[p].card):
+                    _swap(s, s.cells[p].card, may[(n + p) % len(may)])
+        return deals
+
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
         """The other side's cards ``seat`` has not seen, those in the cells and before them too."""
         s, me = game.site, SEATS.index(seat)
@@ -342,18 +390,19 @@ class SCP(TableGame):
             cards[key] = {**face(s, c, me), **now}
             return key
 
-        def door(d: int, place: int) -> str:
+        def door(d: int, place: int, costs: dict[int, tuple[int, list[str]]]) -> str:
             shut = d in s.shut
             if not shut and card_id(s, d, me).startswith("door"):
                 return show(d, shut=False)
             ways = [s.toll(d, x, place) for x in s.breakers(d)]
-            return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=s.price(d, place), cost_by=priced(s, d, place),
+            cost, by = costs.get(d) or (s.price(d, place), priced(s, d, place))
+            return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=cost, cost_by=by,
                         holds=s.holds(d), break_for=min(ways) if ways else None)
 
         def cell(p: int) -> dict[str, Any]:
-            at = s.cells[p]
+            at, costs = s.cells[p], closing(s, p)
             out: dict[str, Any] = {"place": f"cell/{p}", "corridor": f"door/{p}", "heat": at.heat,
-                                   "doors": [door(d, p) for d in at.doors], "card": None}
+                                   "doors": [door(d, p, costs) for d in at.doors], "card": None}
             if at.card >= 0:
                 mine_or_known = card_id(s, at.card, me).startswith("k")
                 real = s.cards[at.card].kind == MONSTER

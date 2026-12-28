@@ -372,7 +372,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // What asks for a thing is pointed with, from where it lies; anything else goes along with the pointer. On its way to the server it stays what it was.
   const aims = useRef(false), uses = useRef(false);
   if (!sent) {
-    aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+    aims.current = !!hold?.source && ((hasThings(asked) && !asked.spots.has(TABLE)) || hold.picked.length > 0);
     uses.current = !!again; // where it lies
   }
   const points = !!hold?.source && aims.current;

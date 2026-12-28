@@ -108,6 +108,20 @@ it('that nobody can know yet reads "?" wherever a board draws it, and the page s
   expect(document.querySelector('.foe-life .t-then')).toHaveTextContent('?');
 });
 
+// 28, SCP: the guards' thrown-away cards read "6 7" before a break-in: so it was a lie that lay there, for only lies go to that pile.
+it('of a pile that may get a card says "?", and of one that surely gets one how many it has then', async () => {
+  const pile = (last: object) => ({ ...board({}, { discard: ['orc', last] }) }) as unknown as Board;
+  plays({ Board: () => <><Small /><b className="pile"><Stat of="foe.discard" /></b></> });
+  server.match = page([step(0, board({}, { discard: ['orc'] }))]);
+  for (const [last, reads] of [[{ unsure: true, maybe: true }, '?'], [{ unsure: true }, '2']] as const) {
+    server.preview = { ok: true, sure: false, board: pile(last) };
+    const { unmount } = await sit();
+    pull(el('bolt'), el('imp'));
+    await waitFor(() => expect(document.querySelector('.pile .t-then')).toHaveTextContent(reads));
+    unmount();
+  }
+});
+
 // 22, Nine Fires: an answer was given with the big button; "End turn" came up under the still pointer, and the board showed the end of the turn: no mana,
 // though all of it was there.
 it('of a button that comes up under a still pointer is not shown until the pointer moves on it', async () => {

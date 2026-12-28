@@ -100,6 +100,23 @@
   .scp-end-cloth { transform: scaleX(.13); }
 }
 
+/* A phone on its side: all the height there is, and nothing smaller than one can read (2026-12-27). */
+@media (min-width: 701px) and (max-height: 480px) {
+  .scp-end-room, .scp-end[data-loot] .scp-end-room { left: 50%; top: 48px; bottom: 8px; width: min(660px, 92%); height: auto; }
+  .scp-end-wall { padding: 6px 84px; gap: 7px; }
+  .scp-end h2, .scp-end[data-loot] h2 { font-size: calc(54px * min(1, 8.200 / var(--n))); }
+  .scp-end-cause { font-size: 17px; }
+  .scp-end .scp-story p { margin-bottom: 5px; font-size: 13px; }
+  .scp-end .scp-story-one { width: 124px; gap: 3px; }
+  .scp-end .scp-story-one .t-painting { height: 56px; }
+  .scp-end .scp-story-one em, .scp-end .scp-story button { font-size: 13px; }
+  .scp-end .scp-story-one > b { font-size: 14px; }
+  .scp-end-loot b { font-size: 15px; }
+  .scp-end-ways { gap: 0 22px; font-size: 15px; }
+  .scp-end-ways > .t-end-again { min-width: 180px; min-height: 44px; font-size: 19px; }
+  .scp-end .t-record { font-size: 13px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .t-ending:not([data-again]) .scp-end-room { animation: t-in .16s backwards; }
   .t-ending:not([data-again]) .scp-end-cloth { animation: scp-end-opens .5s .05s cubic-bezier(.45, 0, .15, 1) backwards; }
