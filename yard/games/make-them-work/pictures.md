@@ -59,7 +59,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 29, done | `standing` The Standing Desks | three standing desks with treadmills | 2, a fight | office | Chief Efficiency Officer |
 | 30, done | `villa` The Retirement Villa | two deck chairs, a parasol, a pool bar | 2, a luxury apartment | terrace | Senior Partner |
 | 31, done | `penthouse` The Penthouse | a grand piano nobody plays | 2, a luxury apartment | apartment | Chief of Staff |
-| 32, done | `triplex` The Triplex | a spiral staircase, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
+| 32, done | `triplex` The Triplex | a black house at night; a white staircase that ends at the ceiling, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
 | 33, done | `retreat` The Writing Retreat | a typewriter, crumpled paper | 2, the last building | apartment | Serial Founder |
 | 34, done | `thirteenth` The Thirteenth Car Wash | a car between the brushes, 13 | 2, the last building | office | King of the Car Washes |
 | 35, done | `studio` The Podcast Studio | ON AIR, foam on the wall, two microphones | 3, a fight | office | Brand Coach |
@@ -71,12 +71,12 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 41, done | `sleeplab` The Sleep Lab | a bed with cables, curves on a screen | 3, a fight | office | Brand Coach |
 | 42, done | `gym` The House with the Gym | dumbbells, a punching ball | 3, a luxury apartment | apartment | Team Lead |
 | 43, done | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
-| 44, done | `heights` Marina Heights | a telescope, a model yacht | 3, a luxury apartment | apartment | Passive Income Man |
+| 44, done | `heights` Marina Heights | a white round room of 1967 over a harbour, a pit to sit in; a telescope that looks at a model yacht in a bowl | 3, a luxury apartment | apartment | Passive Income Man |
 | 45, done | `quiet` The Quiet Floor | two phone booths, SHH | 4, a fight | office | Senior Partner |
 | 46, done | `tower` The Tower | a model of the tower itself | 4, a fight | office | Chief of Staff |
 | 47, done | `gala` The Charity Run | FINISH, a cheque of $10,000 | 4, a fight | office | Philanthropist |
 | 48, done | `summit` The Summit | a painted mountain, a lectern | 4, a fight | office | Team Lead |
-| 49, done | `waiting` The Waiting List | a row of seats, NOW 0012, YOU 9048 | 4, a fight | office | Chief Efficiency Officer |
+| 49, done | `waiting` The Waiting List | a disused station hall; a pot plant has grown along its whole arch; NOW 0012, YOU 9048 | 4, a fight | office | Chief Efficiency Officer |
 | 50, done | `helpline` The Help Line | booths with headsets, WAITING: 9 | 4, a fight | office | Chief of Staff |
 | 51, done | `plunge` The Cold Plunge | a tub full of ice, 2:00 | 4, a fight | office | Brand Coach |
 | 52, done | `winewall` The Apartment with the Wine Wall | a wall of bottles | 4, a luxury apartment | apartment | Senior Partner |
@@ -84,7 +84,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 54, done | `garden` The Garden on the Roof | raised beds with price tags | 4, a luxury apartment | roof lawn | Philanthropist |
 | 55, done | `rooflawn` The Lawn on the Roof | a lawn on a tower, a sprinkler, KEEP OFF | 4, the last building | roof lawn | Bryce's Father |
 | 56, done | `plsfix` Pls Fix | a printer, a drift of paper, V19 FINAL FINAL 2 | 4, the last building | office | Vivian |
-| 57, done | `smalltable` The Very Small Table | one very small table behind a rope | 4, the last building | office | The Admissions Lady |
+| 57, done | `smalltable` The Very Small Table | a dark old lecture theatre, all its portraits look at one very small table on a stone | 4, the last building | office | The Admissions Lady |
 | 58, done | `posted` Keep Me Posted | a wall of post boxes, most of them lit | 4, the last building | apartment | The Investor |
 | 59, done | `lighthouse` The House Where the Light Is Always On | a lighthouse in a living room | 4, the last building | apartment | Twelve Founders |
 
