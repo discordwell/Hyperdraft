@@ -100,6 +100,24 @@ export const ROOM: Readonly<Record<string, Thing>> = {
     p.box(x + 46, y - 12, 14, 12, G.wood, G.line), p.line(x + 58, y - 12, x + 64, y - 24, G.line);
     for (const [a, b] of [[-30, -66], [-22, -70], [-12, -65]] as const) p.disc(x + a, y + b, 4, G.white2, 0.6);
   },
+  phones: (p, x, y) => {
+    // One for each ear, and one more.
+    table(p, x, y, 120, 20);
+    for (const [i, a] of [-40, 0, 40].entries()) {
+      const up = i === 1 ? 9 : 0;
+      p.poly([[x + a - 15, y - 21], [x + a - 10, y - 34], [x + a + 10, y - 34], [x + a + 15, y - 21]], G.line), p.poly([[x + a - 13, y - 22], [x + a - 9, y - 33], [x + a + 9, y - 33], [x + a + 13, y - 22]], [G.stone, G.white2, G.wood][i]!);
+      for (let k = 0; k < 9; k++) p.rect(x + a - 5 + (k % 3) * 4, y - 31 + Math.floor(k / 3) * 3, 2, 2, G.dark);
+      p.box(x + a - 14, y - 39 - up, 28, 4, G.dark, G.line), p.box(x + a - 16, y - 38 - up, 7, 5, G.dark, G.line), p.box(x + a + 9, y - 38 - up, 7, 5, G.dark, G.line);
+      if (up > 0) for (const [dx, dy] of [[-22, -48], [-24, -56], [22, -48], [24, -56]] as const) p.line(x + dx, y + dy, x + dx * 1.3, y + dy - 3, G.white);
+    }
+  },
+  boxes: (p, x, y) => {
+    // Three years in the house, and nothing unpacked but the lamp.
+    const box = (dx: number, foot: number, s: string): void => { p.box(x + dx, y - foot - 19, 38, 19, G.wood, G.line); p.rect(x + dx + 16, y - foot - 18, 6, 5, G.white2); says(p, s, x + dx + 19, y - foot - 10, G.line); };
+    box(-62, 0, "PLATES"), box(-23, 0, "BOOKS"), box(-56, 20, "TOWELS"), box(-17, 20, "SPOONS"), box(-38, 40, "BED");
+    p.rect(x + 52, y - 36, 2, 36, G.line), p.poly([[x + 44, y - 34], [x + 48, y - 46], [x + 58, y - 46], [x + 62, y - 34]], G.lit);
+    p.poly([[x + 22, y], [x + 22, y - 7], [x + 60, y - 7], [x + 64, y - 3], [x + 62, y]], G.line), p.poly([[x + 24, y - 1], [x + 24, y - 6], [x + 59, y - 6], [x + 62, y - 3], [x + 61, y - 1]], G.stone), p.box(x + 24, y - 10, 11, 5, G.white, G.line);
+  },
   // Act 2.
   lawoffice: (p, x, y) => shelves(p, x, y, 124, 4, (at, foot, n) => (p.rect(at, foot - 12, 7, 12, n % 9 === 4 ? G.stone : G.wood), p.rect(at, foot - 9, 7, 2, G.lit), 8)),
   nightdesk: (p, x, y) => {

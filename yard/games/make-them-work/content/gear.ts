@@ -12,7 +12,7 @@ export const SLOTS = ["head", "torso", "pants", "feet", "gloves"] as const;
 export type Slot = (typeof SLOTS)[number];
 type Piece = Artifact<UseOf<typeof VERBS>> & { readonly slot: Slot };
 
-/** `opening`: it is his own and can be put on before the first stop. Every other is theirs, and found later on. */
+/** `opening`: it is his own and can be put on before the first stop. Every other is theirs, and found on the way, from the first fight on. */
 export const GEAR: Readonly<Record<string, Piece>> = {
   visor: { slot: "head", tier: "event", always: [{ v: "price", by: -0.1 }] },
   helmet: { slot: "head", tier: "opening", always: [{ v: "ready", n: 6 }] },

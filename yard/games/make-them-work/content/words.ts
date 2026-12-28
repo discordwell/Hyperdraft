@@ -58,7 +58,7 @@ export const NAMES: Readonly<Record<string, string>> = {
 export const SLOT_NAMES: Readonly<Record<Slot, string>> = { head: "Head", torso: "Torso", pants: "Pants", feet: "Feet", gloves: "Gloves" };
 /** The building a fight is in. */
 export const GROUP_NAMES: Readonly<Record<string, string>> = {
-  lawn: "Two Lawns", recoveryroom: "The Recovery Room", smoothie: "The House with the Blender", slides: "Consulting, Second Floor", kitchen: "The Office Kitchen", study: "The Study Room", errands: "The Run Club's Office", golfhouse: "The House on the Golf Course", homeoffice: "The House with the Home Office", sauna: "The House with the Sauna", lunch: "Lunch with Dad",
+  lawn: "Two Lawns", recoveryroom: "The Recovery Room", smoothie: "The House with the Blender", slides: "Consulting, Second Floor", kitchen: "The Office Kitchen", study: "The Study Room", errands: "The Run Club's Office", golfhouse: "The House on the Golf Course", homeoffice: "The House with the Home Office", sauna: "The House with the Sauna", phones: "The House with the Three Phones", boxes: "The House with the Moving Boxes", lunch: "Lunch with Dad",
   lawoffice: "The Law Office", nightdesk: "The Night Desk", garage: "The Garage", longtable: "The Long Table", thesis: "The Doctorate Office", penthouse: "The Penthouse", triplex: "The Triplex", retreat: "The Writing Retreat", thirteenth: "The Thirteenth Car Wash", villa: "The Retirement Villa",
   studio: "The Podcast Studio", glassfloor: "The Glass Floor", corridor: "The Corridor", boathouse: "The Boathouse", places: "The Kindergarten Office", members: "The Members' Club", heights: "Marina Heights", breakfast: "Second Breakfast", screens: "Eight Screens", sleeplab: "The Sleep Lab", standing: "The Standing Desks", gym: "The House with the Gym", helpline: "The Help Line", plunge: "The Cold Plunge", winewall: "The Apartment with the Wine Wall",
   quiet: "The Quiet Floor", tower: "The Tower", gala: "The Charity Run", summit: "The Summit", waiting: "The Waiting List", pool: "The Apartment with the Pool", garden: "The Garden on the Roof",
@@ -140,7 +140,11 @@ const ONE_LINE = "One line of it goes on yours.";
 export const QUIET = { title: "Another list" } as const;
 /** What is to say about the list after a fight: the first says what happens, and none comes twice in an act. */
 const LISTS = ["Somebody holds it out of the window.", "This one hung on their fridge too.", "It begins with SLEEP, underlined twice.", "The pen still hangs from it.", "Nobody up there has had a weekend since March.", "Somebody says: take all of it.", "There is jam on it, and it is not theirs.", "It was meant for last weekend.", "Every line has a number, and every number is 1.", "It smells of coffee.", "Half of it is written on the back."];
-export const listSays = ({ act, nth, run }: Turn): string => `${act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!} ${ONE_LINE}`;
+export const listSays = ({ act, nth, run }: Turn): string => {
+  const it = act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!;
+  // The board holds a long one or both, with the money and the patience behind them.
+  return it.length > 44 ? it : `${it} ${ONE_LINE}`;
+};
 /** The same beside what his clothes have paid: the first says what to do, and then there is room for one short line. Four in an act said the same (a player by hand, 2026-12-27). */
 const SHORT = LISTS.slice(1).filter((x) => x.length < 32);
 export const listShort = ({ act, nth, run }: Turn): string => (act === 1 && nth < 2 ? ONE_LINE : SHORT[(run + act * 3 + nth) % SHORT.length]!);

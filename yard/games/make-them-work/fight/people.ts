@@ -128,12 +128,15 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   recoveryroom: office1({ soft: true, who: [["intern"], ["morning", "intern"]], top: ["recovery", 1, 70], first: 1 }),
   smoothie: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["morning", 1, 60], first: 1 }),
   slides: office1({ who: [["consultant", "intern"], ["hustles", "intern"]], top: ["growth", 0, 125] }),
-  kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["chief", 0, 125] }),
+  kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth*2", 0, 125] }),
   study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 125] }),
   errands: office1({ who: [["runclub", "morning"], ["partner", "intern"]], top: ["poster", 0, 125] }),
   golfhouse: flat1({ who: [["banker", "lawyer"], ["intern*2", "hand", "intern"]], top: ["night", 0, 210] }),
   homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern*2", "banker"]], top: ["brand", 0, 210] }),
   sauna: flat1({ who: [["morning", "intern"], ["recovery", "partner", "morning"]], top: ["efficiency", 0, 210] }),
+  // All five who are higher up can be met in the first act: whoever finds one early may build the whole run on them.
+  phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210] }),
+  boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 210] }),
   lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 650] }),
   // Act 2, one of three cities.
   lawoffice: office2({ soft: true, who: [["banker", "lawyer", "intern"], ["hand", "lawyer"]], top: ["night", 0, 430] }),
