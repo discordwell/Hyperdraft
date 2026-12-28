@@ -56,7 +56,8 @@ function ahead(board: Clankers, who: Who): string | undefined {
 }
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
-function nowOf(card: Card, id: string, board: Clankers): string | undefined {
+function nowOf(card: Card, id: string, board: Clankers | undefined): string | undefined {
+  if (!board) return undefined; // on the road
   if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
   if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
   if (card.parts && board.attack) {
@@ -68,6 +69,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   const lies = board.yard.includes(id) ? [SAID.lies.replace('{price}', String(card.cost ?? board.yard_price))] : [];
   if (card.cost_by || lies.length) return [...lies, ...(card.cost_by ?? []).map(([name, whose, n]) => `[price ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${by(name, whose)}.`)].join('\n');
   if (card.outermost) return SAID.terms.outermost;
+  if (card.name === 'Containment Lattice' && card.on) return '[unlock] Another part lies over it: its robot can attack and block again.';
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];
