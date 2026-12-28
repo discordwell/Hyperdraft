@@ -8,6 +8,7 @@ import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, attack, says, step, stoppedBy, symbols, inOrder } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
+import { served } from "../served.ts";
 import { BALL_EXHIBITS } from "../spine.ts";
 
 const CASE = caseId("the_wake_for_augie_sloane");
@@ -66,9 +67,5 @@ export const wake: Fight = {
     },
   ],
   spot: { district: "flats", spot: [0.38, 0.52] },
-  story: {
-    speaker: "bust/dot", knows: ["hill", "press"],
-    cracked: [],
-    hands: {},
-  },
+  story: served,
 };

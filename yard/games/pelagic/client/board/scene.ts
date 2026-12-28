@@ -942,7 +942,7 @@ export class Scene {
   over(): Over {
     const px = Math.max(34, 22 / this.m.k);
     // On a phone that writes a rule along the top of the water, none goes up behind that.
-    return { px, wide: this.m.W, top: folds(this.board, this.m) ? rowFoot(this.m) / this.m.k + px * 0.5 : 0, written: writtenNow(this) };
+    return { px, wide: this.m.W, roof: this.m.phone && folds(this.board, this.m) ? { x: this.m.roof.x, y: rowFoot(this.m) / this.m.k } : this.m.roof, top: folds(this.board, this.m) ? rowFoot(this.m) / this.m.k + px * 0.5 : 0, written: writtenNow(this) };
   }
   /** A number comes up, and those there make room for it. */
   tells(now: Drop): void {

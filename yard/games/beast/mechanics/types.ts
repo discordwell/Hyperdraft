@@ -95,6 +95,8 @@ export type ThingData = {
    * round with it (2026-12-22). Both the Doorman's forms.
    */
   readonly wanes?: true;
+  /** 2026-12-28: a boss whose name goes dark at another share of what he can take than the rule's (`CageTuning.offAir`), in basis points; 0: he has no name over the door (cage/off-air.ts). */
+  readonly offAir?: number;
 };
 
 
@@ -773,6 +775,14 @@ export type CageState = {
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
   gate?: GateState;
   /**
+   * A boss's name in lit letters over the door, this turn (cage/off-air.ts; 2026-12-28): whose it is, by uid, the Fright that puts
+   * it out and how much of that has landed on them since the turn began. `off`: it is dark, and each of them has lost its move.
+   * `over`: the things are moving, and nothing changes it any more. `of`: the enemy it names. Absent: no boss with a name was here as the turn began.
+   */
+  air?: { readonly of: string; readonly who: readonly number[]; readonly needs: number; given: number; off?: true; over?: true };
+  /** The blows that come a turn later for a wind-up lost this turn (port.ts `loseMove`), for the worth of the position alone (value.ts). Absent: none. */
+  putOff?: number;
+  /**
    * What each cleared room brought in this fight (cage `cleared`: the gate's chain, a queue's next), one entry a clear:
    * `came` by enemy id, `cells` the fight's cells as it came, `bars` the push of the door's cell that cleared it (0 where
    * none shut since the clear before). A leaf prices each (value.ts `roomsBrought`), so a door that clears the room is
@@ -870,6 +880,8 @@ export type CardInfo = { readonly uid: number; readonly kind: string; /** Its na
  * real port over core's verbs, made for one card (the source of its Fright) or for none.
  */
 export type CagePort = {
+  /** A port that only asks whether something would change (cage/port.ts `dryPort`): it would, so nothing more has to be tried. Absent on the one that plays. */
+  readonly answered?: () => boolean;
   /** The things on the board, loose and in the cage alike, in board order. */
   readonly things: () => readonly ThingView[];
   /** Lower a thing's nerve left by n through the chassis (core `loseHp`, the card as its source), at most to 0; returns what it took. */
@@ -887,8 +899,10 @@ export type CagePort = {
   readonly corner: (uid: number, stacks: number) => void;
   /** One more Starstruck stack on a thing (core `dealsLess` under `STARSTRUCK`): its hits softer until it is caged (B6). */
   readonly star: (uid: number) => void;
-  /** A prize: it loses its next move (core `hesitate`); false when it had no move to lose. */
+  /** It loses its next move (core `hesitate`), and one that winds up in it winds up again in the turn after; false when it had no move to lose. */
   readonly hesitate: (uid: number) => boolean;
+  /** A boss is off the air at `n` Fright in this turn, the last of it on `on` (cage/off-air.ts): every one of him loses its next move, told with the Block that stands then and what those moves would have hit for. */
+  readonly offAir: (who: readonly number[], on: number, n: number) => void;
   /** Draw n cards (core `drawCards`); returns how many were drawn. */
   readonly draw: (n: number) => number;
   /** Draw n cards in place of n a foe made him let go of (Beast Mode), where a card that draws would draw nothing too; returns how many were drawn. */
@@ -1018,6 +1032,8 @@ export type CageEvent =
   // Beast Mode comes on, `n` cards are drawn in place of those a foe took, and one who got out of a burst has lost its next
   // move (cage/beast-mode.ts); Ruth comes in, and the terminal wakes under her hands.
   | "fieldUp" | "fieldGone" | "beastMode" | "replaced" | "stunned" | "ruthComes" | "terminalWakes"
+  // 2026-12-28 (cage/off-air.ts): a boss's name has gone dark over the door, at `n` Fright in one turn (`OffAir`, whole in the event's `about.own`).
+  | "offAir"
   // A4 r3 (the integrator, 2026-12-21; cage/field.ts): the antimemetic field discards a card from his hand at random
   // (LN698, LN701); a thing breaking out of the cage breaks bars with its hit (`n` the bars, LN704, LN717, LN719), where
   // a burst used to take every bar at once (its `broken`, gone with that rule).
@@ -1043,8 +1059,11 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "faced", "fell",
-  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
+  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "offAir", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
 ];
+
+/** What an `offAir` event tells besides its Fright: the Block that stood as the name went dark, and what the moves lost would have hit him for. */
+export type OffAir = { readonly block: number; readonly blow: number };
 
 /**
  * Why a card word did nothing (the `idle` event's `n` is its place here; T5 r7, looker-screen S9: Check the Locks, Head
@@ -1344,6 +1363,8 @@ export type CageTuning = {
    */
   readonly popperLoud: number;
   readonly popperNth: number;
+  /** What share of all a boss can take puts his name out in one turn, in basis points, where he has none of his own (`ThingData.offAir`); 0: no name ever goes dark (cage/off-air.ts). */
+  readonly offAir: number;
 };
 
 /** The dare's numbers (section 6). */

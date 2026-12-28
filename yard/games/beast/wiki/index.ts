@@ -186,6 +186,11 @@ export const wikiData: PackWikiData = {
         rules: rules("cage.their-turn"),
       },
       {
+        title: "A boss's name",
+        text: "A boss's name hangs in lit letters over the door. Frighten the boss enough in one turn to put them all out, and it is off the air: it loses its next move. The next turn they are lit again.",
+        rules: rules("cage.off-air"),
+      },
+      {
         title: "The last door wins",
         // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
         text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of how many are in it, and the fullest cell counts the cards you choose from: one more than it held.",
