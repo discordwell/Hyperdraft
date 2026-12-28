@@ -4314,7 +4314,7 @@ export class Stage {
   /** Where the number of what lies there or is held was written last. */
   private readonly tallies = new Map<string, readonly Mark[]>();
   private thing(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, q: Thing, end: Fight | null, alpha: number): void {
-    this.tallies.delete(q.id); /* what is in a hollow has no number on that stone */ if (this.nested.has(q.id)) return;
+    this.tallies.delete(q.id); /* what is in a hollow has no number on that stone */ if (this.nested.has(q.id)) return; /* nor is a piece of the flagship seen that comes off as it breaks: it breaks there as large as it is */ if (this.victory !== null && q.home === null) return;
     if (isFruit(q)) return this.fruit(g, t, q, alpha);
     const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null && q.id !== this.gripped, flies = this.flights.has(q.id), drifts = !held && !flies && q.left !== null && (q.land === undefined || q.land === null);
     const home = this.homing(q.id);
