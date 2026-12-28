@@ -422,6 +422,19 @@ def test_the_next_turn_begins_as_the_board_told():
         assert (s.mana, len(s.hearth), s.life < life) == (told["mana_next_turn"], left - told["next_turn_draw_takes"], told["next_turn_draw_hurts"] > 0)
 
 
+def test_a_card_lost_to_a_full_hand_is_shown():
+    """Ten cards in hand, the pile of gone cards one higher, and nothing had said which card it was or why (player, 27th)."""
+    game, me, foe = table("Mage", "Warrior")
+    make(game, "end")
+    s = game.core.sides[me]
+    hold(game, me, *["old_river"] * 9)
+    lost, before, end = s.deck[-2], Hearth(game.core.clone()), legal(game)["end"]
+    make(game, "end")
+    [beat] = [b for b in GAME.beats(before, game, end, SEATS[me]) if b["kind"] == "full"]
+    assert beat["shows"] == str(lost.id) and lost.d.name in beat["says"] and lost.id in {c.id for c in s.grave}
+    assert not [b for b in GAME.beats(before, game, end, SEATS[foe]) if b["kind"] == "full"]
+
+
 COUNTED = {  # what is there beside the card
     "aimed_shot": lambda game, me, foe: stand(game, me, "hound"),
     "red_cut": lambda game, me, foe: setattr(game.core.sides[me], "played", 1),
