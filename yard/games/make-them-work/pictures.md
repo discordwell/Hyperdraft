@@ -63,8 +63,8 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 33, done | `retreat` The Writing Retreat | a typewriter, crumpled paper | 2, the last building | apartment | Serial Founder |
 | 34, done | `thirteenth` The Thirteenth Car Wash | a car between the brushes, 13 | 2, the last building | office | King of the Car Washes |
 | 35, done | `studio` The Podcast Studio | ON AIR, foam on the wall, two microphones | 3, a fight | office | Brand Coach |
-| 36, done | `glassfloor` The Glass Floor | a floor of glass with the city under it, DO NOT LOOK DOWN | 3, a fight | office | Senior Partner |
-| 37, done | `corridor` The Corridor | five doors, 41 to 45 | 3, a fight | office | Chief of Staff |
+| 36, done | `glassfloor` The Glass Floor | a glass bridge between two skyscrapers, the city under one's shoes; a plant wears a blindfold; DO NOT LOOK DOWN | 3, a fight | office | Senior Partner |
+| 37, done | `corridor` The Corridor | the corridor of a ministry that goes round in a ring; a tree has grown out of a mail trolley on its way | 3, a fight | office | Chief of Staff |
 | 38, done | `boathouse` The Boathouse | two rowing boats on a rack, oars | 3, a fight | office | Team Lead |
 | 39, done | `places` The Kindergarten Office | a slide, letter blocks, small chairs | 3, a fight | office | Chief Efficiency Officer |
 | 40, done | `screens` Eight Screens | eight screens, one chair | 3, a fight | office | Senior Partner |
@@ -85,7 +85,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 55, done | `rooflawn` The Lawn on the Roof | a lawn on a tower, a sprinkler, KEEP OFF | 4, the last building | roof lawn | Bryce's Father |
 | 56, done | `plsfix` Pls Fix | a printer, a drift of paper, V19 FINAL FINAL 2 | 4, the last building | office | Vivian |
 | 57, done | `smalltable` The Very Small Table | a dark old lecture theatre, all its portraits look at one very small table on a stone | 4, the last building | office | The Admissions Lady |
-| 58, done | `posted` Keep Me Posted | a wall of post boxes, most of them lit | 4, the last building | apartment | The Investor |
+| 58, done | `posted` Keep Me Posted | the sorting hall of a post office at night; six chutes, one rack of boxes, all of it for one person | 4, the last building | apartment | The Investor |
 | 59, done | `lighthouse` The House Where the Light Is Always On | a lighthouse in a living room | 4, the last building | apartment | Twelve Founders |
 
 ## 3. The streets (20)
