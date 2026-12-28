@@ -12,7 +12,8 @@ import {
 import type { PersonId } from "../content/people.ts";
 import { brokeFlag } from "../content/story.ts";
 import { MOULT, pearls } from "./kinds.ts";
-import { TUNING } from "./moult.ts";
+import type { Kind } from "./shells.ts";
+import { TUNING, kindOf, partOf } from "./shells.ts";
 
 /** How long it lasts: so many fights, wherever they are, or for good. Never "until the act ends": before the boss that is next to nothing. */
 export type Lasts = number | "run";
@@ -91,7 +92,14 @@ function standing(events: readonly EventDef[], game: Game, run: RunState, r: Jso
   const mine = events.filter((e) => e.act === run.act);
   const fresh = mine.filter((e) => !met.some((m) => m.event === e.id));
   const def = drawFrom(mapSeed(run.map), rngKeys.event(run.act, stop.id, "pick"), 0, fresh.length > 0 ? fresh : mine, (e) => e.id);
-  return def === undefined ? null : { def, stop };
+  return def === undefined ? null : { def: partly(kindOf(game), def), stop };
+}
+
+/** An event as this shell has it: where she has a quarter of the health, what heals or hurts is a quarter too; and one she walks out in full can be worn with more in it only if it holds more. */
+function partly(kind: Kind, def: EventDef): EventDef {
+  if (kind.part === 1 && kind.swells === null) return def;
+  const part = <T extends Cost | Gain>(x: T): T => ("health" in x ? { ...x, health: partOf(kind, x.health) } : "most" in x ? { ...x, most: partOf(kind, x.most) } : "wears" in x && kind.swells !== null ? ({ holds: x.wears, lasts: x.lasts } as T) : x);
+  return { ...def, choices: def.choices.map((c) => ({ ...c, pays: c.pays.map(part), gets: c.gets.map(part) })) };
 }
 
 // ---- what a thing names ---------------------------------------------------------------------------------------------
@@ -220,7 +228,7 @@ function barred(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: 
   if (cost) {
     if ("health" in x) return run.hp <= x.health ? "You would not live through it." : null;
     if ("gold" in x) return run.gold < x.gold ? `You have ${pearls(run.gold)}.` : null;
-    if ("most" in x) return run.maxHp - x.most < 20 ? `You have only ${run.maxHp} max health.` : null;
+    if ("most" in x) return run.maxHp - x.most < kindOf(game).leastMost ? `You have only ${run.maxHp} max health.` : null;
     if ("card" in x) return mayGo(game, run, x.card) ? null : `You have no ${nameOf(game, x.card)}.`;
     return null;
   }
@@ -404,7 +412,7 @@ export function carriedLines(r: Json | null | undefined): string[] {
   });
 }
 
-type Opening = { holds: number; lost: number; stand: { hp: number; of: number; readonly dead?: boolean } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
+type Opening = { holds: number; lost: number; few?: number; stand: { hp: number; of: number; readonly dead?: boolean } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
 const CASE = { source: { src: "case" as const }, target: null, subject: null, paired: false };
 
 /** The rule with the road laid over it: what was left waiting stands as a fight opens, and is spent as it closes. */
@@ -418,7 +426,7 @@ export function withRoad(inner: Mechanic): Mechanic {
       const s = of(inner.init!(es, run));
       s.road = owedIn(run);
       s.holds = Math.max(5, s.holds + total(s, "holds"));
-      s.lost = Math.min(TUNING.limbs - 1, s.lost + total(s, "limb"));
+      s.lost = Math.min((s.few ?? TUNING.limbs) - 1, s.lost + total(s, "limb"));
       const up = total(s, "stands");
       if (up > 0) s.stand = { hp: up, of: up, dead: true };
       return s as unknown as Json;
