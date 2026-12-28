@@ -1,14 +1,14 @@
 {
- "commit": "2e07607c4b181343479b339b1e45d9fb0a7bb42e",
+ "commit": "6013c4f6f3cd5058cd540c78f43488dbde00a72c",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T20:21:29Z",
+ "moved": "2026-12-28T20:29:46Z",
  "news": {
-  "said": "SCP-682 has the cell it was kept in: a sunk bath of acid.",
-  "at": "2026-12-28T20:21:29Z"
+  "said": "SCP-3125 is kept where people worked on it, and Ruth sits down at the last computer that still runs.",
+  "at": "2026-12-28T20:29:46Z"
  }
 }
