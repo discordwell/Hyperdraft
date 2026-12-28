@@ -76,6 +76,7 @@ import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { KEPT_WHY } from "../mechanics/cage/kept-words.ts";
+import { PILE_TIPS, pileTip } from "../mechanics/cage/pile-words.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
 import { bossOf } from "../mechanics/cage/last-fight.ts";
@@ -94,6 +95,7 @@ import { LOUD_FS } from "./letters.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
 import { PickPage } from "./pick-page.tsx";
+import { VideoPick, videoHeading, videosAsked } from "./video-page.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { RunCorner, SoundAlone } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
@@ -126,12 +128,12 @@ import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import { offeredFace } from "./in-deck.ts";
-import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
+import { faceOf, fell, forThisFight, pileCards, presentedHand } from "./table.tsx";
 import { worksOf } from "./trophy-lives.ts";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { ENDING_BUTTON_PX, SAID_TAB, TAP, textW } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PhoneVideos, SaidTab, usedCards, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
 import { GLASS, KEY_FACE, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 
 type Props = ViewProps<Shape>;
@@ -232,6 +234,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
       held={<Held o={o} works={worksOf(props.model.told, null)} />}
+      listed={props.model.removing === true}
       counts={
         <>
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
@@ -571,6 +574,21 @@ function RestPage(props: Dressed) {
   );
 }
 
+/** The page before an act of a run with videos (video-page.tsx), until one is picked. */
+function VideosPage(props: Dressed) {
+  return (
+    <Page {...props} region="run" style={{ isolation: "isolate", gap: 28 }}>
+      {(room, o) => (
+        <>
+          <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
+          <Heading glyph="videos" words={videoHeading(o.run.act)} />
+          <VideoPick offers={videosAsked(props.model)} o={o} w={room.w} h={room.h} />
+        </>
+      )}
+    </Page>
+  );
+}
+
 /** What the Rest room shows, on both forms. */
 export const restOf = (m: Model, o: BeastObs) => ({ things: choiceParts(m).things, hp: o.run.hp, most: o.run.maxHp, heal: o.screen.view === "board" ? o.screen.restHeals : 0, study: studyCount(o), sleeps: sleepsNow(m) });
 
@@ -726,7 +744,15 @@ export function Heading(props: PageHead) {
 }
 
 /** A page as the engine sees it, or a test's with no word of the fight before it. */
-type Won = Observation & Partial<Pick<BeastObs, "wonLast" | "bosses">>;
+type Won = Observation & Partial<Pick<BeastObs, "wonLast" | "bosses" | "video">>;
+
+/**
+ * Whether the trophies offered are those of the gold plaque of the act's video (mechanics/cage/videos.ts `closeVideo`): the act's boss is beaten,
+ * and its own come as `bossRelic`. In the last act a plaque pays after any fight, and nothing here tells its trophies from that fight's own.
+ * Regression (a player, 2026-12-28): the sign over them said "HIGH SECURITY", and nothing that the video had earned them.
+ */
+const ofGoldPlaque = (o: Won): boolean =>
+  o.video !== undefined && o.wonLast != null && o.screen.view === "reward" && o.screen.choice.choice === "eliteRelic" && (gameAt(o).content.cases as Readonly<Record<string, CaseDef | undefined>>)[o.wonLast]?.tier === "boss";
 
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Lockers' trophy (no fight's). */
 export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; readonly words: string } | null {
@@ -742,6 +768,7 @@ export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; reado
   // One trophy offered is taken or left, not picked (the looker-rules, T7 r4, 2026-12-12: "pick a trophy" over one).
   const one = o.screen.choice.options.length === 1;
   const pick = one ? "a trophy" : "pick a trophy";
+  if (ofGoldPlaque(o)) return { glyph: "videos", words: `Your video's gold plaque: ${pick}` };
   if (c === "prizeRelic") return { glyph: "stores", words: `The Lockers: ${pick}` };
   // A boss's trophies are from its own room (screens.json "Boss relic choice": "one of three trophies from the boss's
   // own room, or none"), and the heading says whose.
@@ -757,6 +784,7 @@ export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; reado
 export function lockerSign(o: BeastObs): string {
   if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
   if (o.screen.choice.choice === "prizeRelic") return "THE LOCKERS";
+  if (ofGoldPlaque(o)) return "VIDEO: GOLD PLAQUE";
   const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
   // A boss's own are under his name alone, as asked (2026-12-24): THE GREY MAN, SCP-939.
   return room === null ? "HIGH SECURITY" : room.toUpperCase();
@@ -960,12 +988,15 @@ function Reward(props: Dressed) {
             <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               <StillLook moves={moves} />
               {cellH > 0 && (
-                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                // What he healed stands under the sum, and the two are higher than the cells: they go up from the cells' foot. Regression (a player,
+                // 2026-12-28): the row grew by it, the page came down by it, and SKIP lay on the bonus he had taken.
+                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, height: cellH, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
                   <CardsCell shut={shut} came={cameOf(o)} of={givenIn(o!, parts.cards.length)} w={cellW} h={cellH} />
                   {aside && pay}
                 </div>
               )}
-              <div onPointerOver={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
+              {/* Regression (a player, 2026-12-28): with the pointer in the gap between two cards the deck's number went up, and no card rose. */}
+              <div onPointerOver={(e) => setOver((e.target as Element).closest("button") !== null)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
                 <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
               </div>
             </div>
@@ -1486,7 +1517,7 @@ function caughtAtGate(g: Game, o: Parameters<typeof lastCaseOf>[1]): readonly st
 /** What the gate's mark on the end card says behind its hover. */
 const gateTip = (caught: readonly string[]): { readonly title: string; readonly line: string } => ({
   title: `Caught at the gate: ${caught.length}`,
-  line: `From the Hard rooms you walked past: ${andList([...caught])}.`,
+  line: `From the Hard rooms you walked past. They came back in the Doorman's fight, and you shut them in: ${andList([...caught])}.`,
 });
 
 /** The hard rooms walked past, caught at the gate, on a won run's end card: the gate's mark and how many, who behind its hover. */
@@ -1915,19 +1946,29 @@ function Deck(props: Props) {
   );
 }
 
+/** What stands on a card in the discard pile's drawer that does not lie in that pile, and what is said of it. */
+const LIES = { played: { tag: "PLAYED", line: `${PILE_TIPS.played.title}. ${PILE_TIPS.played.line}` }, used: { tag: "USED UP" } } as const;
+
 /** What a pile's drawer says with no card in it. */
 export const PILE_EMPTY = { draw: "No cards are left to draw.", discard: "No cards are in the discard pile." } as const;
 
 /**
  * A pile of the fight, opened from its count (fight.tsx `Pile`): its cards as the deck drawer draws them, each once with
  * its copies, sorted by name, so the draw pile's order is never read from it (table.tsx `pileCards`). Regression (G2 r1
- * p1, the looker-rules, 2026-12-17): the piles never opened, so a player never saw what was left to draw.
+ * p1, the looker-rules, 2026-12-17): the piles never opened, so a player never saw what was left to draw. After the discard
+ * pile's own come the cards played this turn and those used up, each with a word on it: they lay in no pile he could open (a player, 2026-12-28).
  */
 function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
   // On a phone, as tabs, the cards played this turn and used up under the discard pile's (phone/views.tsx).
   if (props.box.form === "phone") return <PhonePileDrawer model={props.model} pile={props.pile} size={props.box.size} />;
-  const o = props.model.obs;
-  const groups = deckGroups(pileCards(props.model, props.pile), (c) => forThisFight(o, c.uid)?.line);
+  const m = props.model, o = m.obs, also = props.pile === "discard";
+  const out = also ? (presentedHand(m)?.out ?? []) : [], used = also ? usedCards(m) : [];
+  const groups = [pileCards(m, props.pile), out, used].flatMap((cards) => deckGroups<CardFaceView & { readonly uid: number }>(cards, (c) => forThisFight(o, c.uid)?.line));
+  const lies = new Map<number, { readonly tag: string; readonly line: string }>([...out.map((c) => [c.uid, LIES.played] as const), ...used.map((c) => [c.uid, { ...LIES.used, line: pileTip("exhausted", gameAt(o!)).line }] as const)]);
+  const says = (uid: number): ReturnType<typeof forThisFight> => {
+    const here = forThisFight(o, uid), there = lies.get(uid);
+    return there === undefined ? here : { tag: there.tag, line: here === null ? there.line : `${there.line} ${here.line}` };
+  };
   if (groups.length === 0)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
@@ -1936,7 +1977,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
     );
   return (
     <div data-pile-drawer={props.pile}>
-      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} />
+      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} says={says} />
     </div>
   );
 }
@@ -2176,12 +2217,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const afterView = at(AfterOver);
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
-  const OnThePlan = byForm(Run, PhoneRun);
+  const OnThePlan = byForm(Run, PhoneRun), BeforeTheAct = byForm(VideosPage, PhoneVideos);
   return {
     // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
     // Between the Doorman's fight and SCP-3125's there is only the scene over the page (after.tsx), and nothing of a plan under it.
-    run: (p) => (pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
+    run: (p) => (videosAsked(p.model).length > 0 ? <BeforeTheAct {...p} /> : pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {

@@ -2,6 +2,7 @@
 // true of the run just told; one press begins it as they tell it, on Hard, with no page between; a run under a witness is
 // kept, counted and gone on with like any other.
 
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { DealBook } from "@yard/core";
@@ -12,7 +13,11 @@ import { memoryStore } from "../../src/shared/session/save.ts";
 import { storedPast } from "../../src/shared/session/past.ts";
 import type { Told } from "../../src/run/again.ts";
 import { calledFirst } from "../../src/run/again.ts";
-import { render } from "../encounter/helpers.ts";
+import { Reward } from "../../src/run/Reward.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import { FrameContext } from "../../src/shared/layout/phone.ts";
+import { frameAt, render } from "../encounter/helpers.ts";
+import { mounted } from "../mounted.ts";
 import { lose } from "../shared/ends.ts";
 import { testStore } from "../shared/store-runs.ts";
 
@@ -77,6 +82,28 @@ describe("a run as a witness tells it", () => {
     // Hard's Hangover and the twenty he took.
     expect(obs!.run).toMatchObject({ act: 3, day: 1 });
     expect([obs!.run.deck.length, obs!.run.relics.length]).toEqual([21, 4]);
+  });
+
+  // Regression (28 December, an act played on the page by program): while the fifth card landed the page stood there without
+  // the four before it, the ticks on cards he had not taken, and with the last of the row among the five it went blank for good.
+  it("keeps a page of June's draft as it lay, ticks and all, until all five have landed, whichever they are", async () => {
+    const { store, clock } = open();
+    store.setSettings({ speed: "normal" });
+    store.callWitness("deal-june");
+    clock.advance(4000);
+    const frame = frameAt(1728, 934);
+    const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frame }, createElement(Reward, { frame }))));
+    const lie = () => page.pressable().filter((k) => k.hasAttribute("data-drafts")).map((k) => `${k.getAttribute("data-drafts")} ${k.getAttribute("data-pick")}`);
+    for (const k of page.pressable().filter((x) => x.hasAttribute("data-drafts")).slice(-5)) await page.pressOn(k, "mouse");
+    const before = lie();
+    expect(before.map((x) => x.endsWith(" on"))).toEqual([...Array(7).fill(false), ...Array(5).fill(true)]);
+    await page.pressOn(page.pressable().find((k) => k.getAttribute("data-control") === "draft-take")!, "mouse");
+    expect(store.getSnapshot().busy).toBe(true);
+    expect(lie()).toEqual(before);
+    await page.after(() => clock.advance(4000));
+    expect(store.getSnapshot().obs!.run.deck).toHaveLength(6);
+    expect(lie()).toHaveLength(12);
+    expect(lie().filter((x) => x.endsWith(" on"))).toEqual([]);
   });
 
   it("counts, is gone on with after a reload, and is begun again the same way when it is lost", () => {

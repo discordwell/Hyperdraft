@@ -416,6 +416,8 @@ function CalendarLeaf(props: { readonly day: number; readonly at: number; readon
 const PAPER = { x: 0.6085, y: 0.1535, w: 0.0905, h: 0.214 } as const;
 const SILL = { x: 0.742, y: 0.571, w: 0.236, size: 0.0345 } as const;
 const DRAWN_W = 1799;
+/** The leaves under today's, which hang out below its paper: a card under the calendar begins under them. */
+const LEAVES = 0.026;
 
 /** Today's leaf on the wall's own calendar, what he keeps on the window sill, and the cards of those who owe him one under the calendar. */
 function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; readonly run: RunView; readonly act: number; readonly phone: boolean }) {
@@ -424,7 +426,7 @@ function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; reado
   const teller = witnessOf(run.tuning?.name);
   return (
     <>
-      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h) * pic.h }}>
+      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h + LEAVES) * pic.h }}>
         <Owed run={run} />
       </span>
       <WallSays pic={pic} of={{ x: 0, y: 0, w: pic.w, h: pic.h }}>
@@ -810,10 +812,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
-          <WayPress way={way} className="hot hot-lit" style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
+          <WayPress way={way} className="hot hot-lit" onCard={(lead) => setCard({ lead, x: pic.x + wayAt.x + wayAt.w / 2, y: pic.y + wayAt.y + wayAt.h / 2 })} style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
             <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.to === "case" ? way.lead : way.to })} />
             <span className="hot-label" style={nameAt}>
-              {wayLabel(way)}
+              {way.to === "case" ? way.name : wayLabel(way)}
             </span>
             {!shared && onTheDoor}
           </WayPress>
@@ -889,6 +891,12 @@ function glassFigure(glass: string, real: (key: string) => boolean = isReal): st
   return real(figure) ? figure : null;
 }
 
+/**
+ * How far under the pane's foot a visitor's portrait goes: each is painted down to another height, the night man's to 0.79 of
+ * his. Regression (a new player, 2026-12-28): he ended in a straight line a hand above the foot of the glass.
+ */
+const VISITOR_FOOT = "-19%";
+
 function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; /** The portrait of whoever is there with something to sell, seen where no other face is. */ readonly visitor: string | null; readonly lamp: Rect | null; readonly act: number; /** How long after the office he is at the glass, in ms at Normal; null where he stood there already. */ readonly comes: number | null }) {
   const r = props.rect;
   const comes = props.comes === null ? undefined : `${props.comes}ms`;
@@ -915,7 +923,7 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
         </span>
       )}
       {props.glass === null && props.visitor !== null && (
-        <span className="hub-pic" data-visitor={props.visitor} data-comes={comes} style={{ ["--at" as string]: comes, left: "-45%", width: "190%", bottom: "-9%", height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
+        <span className="hub-pic" data-visitor={props.visitor} data-comes={comes} style={{ ["--at" as string]: comes, left: "-45%", width: "190%", bottom: VISITOR_FOOT, height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
           <Shifting>
             <Art assetKey={props.visitor} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
           </Shifting>

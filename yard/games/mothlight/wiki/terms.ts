@@ -282,6 +282,14 @@ export const rules: readonly AskRule[] = [
 export const terms: GameTerms = {
   game: "mothlight",
   names: [...thingNames(game), ...game.content.acts.map((a) => a.name)],
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.flame, T.exposed, T.shaken, T.bleeding, T.mark, T.block, T.firefly, T.stays, T.burn, T.light, T.catches],
+  kinds: [
+    { forms: ["[Aa]ttack cards?"], types: ["attack"] },
+    { forms: ["[Ss]kill cards?"], types: ["skill"] },
+    { forms: ["Powers?"], types: ["habit"] },
+    { forms: ["(?:thing|[Ee]verything)(?: you)? set for next turn"], says: "[Nn]ext turn" },
+  ],
   terms: [
     // ---- the wick and the lantern ---------------------------------------------------------------------------------------
     row({
@@ -725,7 +733,6 @@ export const terms: GameTerms = {
         "It counts every card, Powers and Fireflies too. A card that happens twice counts once.",
         "It starts from 0 each turn.",
         "“The fifth card”, “every third card” and “your first card” count the one you are playing.",
-        `You can play ${eco.playsPerTurn!.limit} cards in a turn at most.`,
       ],
       rules: [],
     }),

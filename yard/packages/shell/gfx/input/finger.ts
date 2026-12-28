@@ -241,15 +241,13 @@ export const skipPoint = (page: Page): Promise<Point> =>
     return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
   });
 
-/** A place on the page that takes no press and says nothing, for a tap that only closes what stands open; null where every place does. */
+/** A place on the page that takes no press and says nothing, for a tap that only closes what stands open; null where every place does. Nothing that takes one lies right beside it: a finger's tap there is its own. */
 export const nowhere = (page: Page): Promise<Point | null> =>
   page.evaluate(() => {
     const takes = "a, button, input, select, summary, [role=button], [data-control], [data-action-key], [data-tip], [data-pick], [data-explain], [data-hand-card]";
-    for (const y of [0.5, 0.25, 0.75, 0.97, 0.03])
-      for (let x = 0.98; x > 0; x -= 0.04) {
-        const at = document.elementFromPoint(x * innerWidth, y * innerHeight);
-        if (at !== null && at.closest(takes) === null) return { x: x * innerWidth, y: y * innerHeight };
-      }
+    const free = (x: number, y: number) => document.elementFromPoint(x, y)?.closest(takes) === null;
+    for (const y of [0.5, 0.25, 0.75, 0.97, 0.03].map((f) => f * innerHeight))
+      for (let x = 0.98 * innerWidth; x > 0; x -= 0.04 * innerWidth) if (free(x, y) && [-8, 8].every((d) => free(x + d, y) && free(x, y + d))) return { x, y };
     return null;
   });
 

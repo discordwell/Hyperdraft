@@ -48,7 +48,8 @@ export type Said = { readonly name: string; readonly text: string; readonly bett
 /** Every card in each of its tiers. */
 const SAID = CARDS.flatMap((c) => Array.from({ length: topTier(game) + 1 }, (_, tier): Said => {
   const text = cardTextAt({ game, combat: null }, c, tier);
-  return { name: `${c.name}${"+".repeat(tier)}`, text: text.replace(SAYS_LOUD, "") || text, better: tier > 0 };
+  const short = text.replace(SAYS_LOUD, "") || text;
+  return { name: `${c.name}${"+".repeat(tier)}`, text: short, better: tier > 0, whole: short !== text && /Loud \d/.test(text) ? text : undefined };
 }));
 /** Each word's width, of its size. */
 const WORDS = SAID.map(({ text }) => text.split(" ").map((x) => widthOf(x, 1)));
@@ -91,26 +92,38 @@ export type Sizes = { readonly name: number; readonly words: number; /** The siz
 const found = new Map<string, Sizes>();
 /**
  * The size all cards' names have on faces `w` by `h`, and all their words, in a hand of `places` or on a face by itself, at the
- * normal size of the text: as large as every card of the game stands at.
+ * normal size of the text: as large as every card of the game stands at, in a hand with its picture. Regression (three players,
+ * 2026-12-28): in a hand of up to six the wordiest cards stood without one, and read as not loaded.
  */
 export function sizesAt(w: number, h: number, places = 1): Sizes {
-  const full = places >= FULL || (places > 1 && w < READ.under), key = `${w} ${h} ${full}`, had = found.get(key);
+  const full = places >= FULL || (places > 1 && w < READ.under), key = `${w} ${h} ${full} ${places > 1}`, had = found.get(key);
   if (had !== undefined) return had;
   const at = (keeps: number): number => SIZES.find((px) => leastPicture(w, h, px) >= keeps * h) ?? SIZES.at(-1)!;
-  const sizes: Sizes = { name: nameSize(w - NAME.sides, NAME.most), words: Math.max(at(full ? KEEPS.full : KEEPS.few), Math.min(w < READ.under ? READ.small : READ.words, at(0))) };
+  const name = nameSize(w - NAME.sides, NAME.most), least = Math.min(w < READ.under ? READ.small : READ.words, at(0)), most = Math.max(at(full ? KEEPS.full : KEEPS.few), least);
+  const sizes: Sizes = { name, words: places > 1 ? pictured(SAID, w, h, name, most) : most };
   found.set(key, sizes);
   return sizes;
 }
+/** What the words of a hand go down to so that each of its cards keeps its picture (the shell's ui/card/Card.tsx `PICTURE_WORDS`). */
+const PICTURE_WORDS = 12;
+/** The largest size up to `most` that leaves every one of the cards its picture; `most` where none does. */
+const pictured = (cards: readonly Said[], w: number, h: number, name: number, most: number): number =>
+  SIZES.find((px) => px <= most && px >= PICTURE_WORDS && cards.every((c) => (pictureHigh(c, w, h, px, name) ?? 0) > 0)) ?? most;
+/** A hand's sizes with these cards in it: a face that counts something says more in a fight than anywhere else. */
+const handSizes = (cards: readonly Said[], w: number, h: number, places: number): Sizes => {
+  const at = sizesAt(w, h, places);
+  return places > 1 ? { ...at, words: pictured(cards, w, h, at.name, at.words) } : at;
+};
 export const wordsSize = (w: number, h: number, places = 1): number => sizesAt(w, h, places).words;
 
 /** A card's name at its largest at the normal size, and what of a face's width is not its. */
 export const NAME = { most: 30, sides: 18 } as const;
 /**
  * How the shell draws a card's picture over its words (its ui/card/Card.tsx `fitText`): the heights it steps down by, as shares
- * of its own; the lowest that is drawn; what stays blank over and under the words; the gap between them; a name's line, and one
+ * of its own; the lowest that is drawn; what stays blank over and under the words, and how little of it is enough where the picture would go for the rest; the gap between them; a name's line, and one
  * of the words under a picture at its whole height, of their letters; what a taller one leaves them blank; and what the words of a card made better keep clear of its inner frame.
  */
-const DRAWN = { steps: [1, 0.75, 0.5, 0.43, 0.25], least: 26, blank: 12, gap: 6, name: 1.45, lead: 1.22, air: 8, clear: { w: 6, h: 2 } } as const;
+const DRAWN = { steps: [1, 0.75, 0.5, 0.43, 0.25], least: 26, blank: 12, enough: 4, gap: 6, name: 1.45, lead: 1.22, air: 8, clear: { w: 6, h: 2 } } as const;
 /** The room a card's Loud mark takes over its picture (skin.tsx `loudOver`): the chip's height with a hair over it and under. */
 export const LOUD_ROOM = 26;
 const padOn = (w: number): number => (w < 136 ? 5 : 7);
@@ -130,8 +143,8 @@ export function pictureHigh(card: Said, w: number, h: number, px: number, name: 
     /** What the words leave blank under a picture so high. */
     const blank = (x: number): number => box - (x === shown[0] ? lines * px * DRAWN.lead : tall) - x - DRAWN.gap;
     const stands = (least: number): number | undefined => shown.find((x) => blank(x) >= least);
-    // With less than that blank even under no picture, the first height the words stand under is drawn.
-    const at = stands(DRAWN.blank) ?? (box - tall >= DRAWN.blank ? 0 : (stands(clear.h) ?? 0));
+    // Under the lowest picture less blank is enough. With less than either even under no picture, the first height the words stand under is drawn.
+    const low = shown.at(-1), at = stands(DRAWN.blank) ?? (low !== undefined && blank(low) >= DRAWN.enough ? low : box - tall >= DRAWN.blank ? 0 : (stands(clear.h) ?? 0));
     return at !== 0 && at === high(0.5) ? Math.max(at, ...TALL_STEPS.map(high).filter((x) => x <= at + blank(at) - DRAWN.air)) : at;
   };
   const at = over(card.text);
@@ -163,7 +176,7 @@ function largerRow(cards: readonly Said[], w: number, h: number, normal: Sizes, 
   return { words, name: most(name, (px) => named.every((c) => stands(c, px))), row: name };
 }
 /** Cards that stand together, a row, a list or a hand of `places`, or one by itself, on faces `w` by `h`: every one is read at the same. */
-export const readTogether = (cards: readonly Said[], w: number, h: number, larger: number, places = 1): Sizes => (larger <= 1 ? sizesAt(w, h, places) : largerRow(cards, w, h, sizesAt(w, h, places), larger));
+export const readTogether = (cards: readonly Said[], w: number, h: number, larger: number, places = 1): Sizes => ((at) => (larger <= 1 ? at : largerRow(cards, w, h, at, larger)))(handSizes(cards, w, h, places));
 
 /** What a hand is read at while `of` lasts, a turn at one size of its cards. */
 export type HandRead = { readonly of: string; readonly sizes: Sizes };

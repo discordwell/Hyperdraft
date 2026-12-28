@@ -482,7 +482,7 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
     worth: () => GIVEAWAY_TROPHIES.gift_bag.block * USED_FIGHT * BLOCK,
   },
   gaffer: {
-    text: () => `Cards that put up bars put up ${GIVEAWAY_TROPHIES.gaffer.more} more. Each card used up puts up ${GIVEAWAY_TROPHIES.gaffer.bars} more than the last.`,
+    text: () => `Each time a card puts up bars, it puts up ${GIVEAWAY_TROPHIES.gaffer.more} more. Each card used up puts up ${GIVEAWAY_TROPHIES.gaffer.bars} more than the last.`,
     worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR + GIVEAWAY_TROPHIES.gaffer.more * FIGHT.turns * BAR,
   },
   donation_box: {

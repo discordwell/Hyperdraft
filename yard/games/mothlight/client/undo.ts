@@ -16,7 +16,7 @@ export function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boole
 
 // A foe's next move and who comes when one falls are fixed and shown, so neither tells anything new: a play that turns a
 // foe's move can be taken back.
-const PLAYS: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
+const PLAYS: ReadonlySet<Action["t"]> = new Set(["play", "mech", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
     case "cardMoved":

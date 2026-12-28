@@ -9,20 +9,20 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { cargoIn, nextOf } from "../rules/cubicles.ts";
 import type { CardOffer } from "../rules/types.ts";
 import { Does, Grip } from "../client/card.tsx";
-import { nameOf } from "../client/engine.ts";
+import { groupSaid, nameOf } from "../client/engine.ts";
 import type { PartFace } from '../client/face.ts';
 import { faceOf } from "../client/face.ts";
 import type { Spot } from "../client/fight/arms-types.ts";
 import { known, learnt } from "../client/fight/teach.ts";
 import { Wreck } from "../client/fight/wreck.tsx";
 import { lettersIn } from "../client/fit.ts";
-import { her } from "../client/her-layer.tsx";
+import { calm, her } from "../client/her-layer.tsx";
 import { Face, Mark } from "../client/marks.tsx";
 import type { AskOf, Props } from "../client/parts.tsx";
-import { Exchange, Page, isPhone } from "../client/parts.tsx";
+import { Exchange, Go, Page, isPhone } from "../client/parts.tsx";
 import type { Rest } from "../client/mouse.ts";
 import { mouseAt, pointsAt } from "../client/mouse.ts";
-import { pace } from "../client/move/pace.ts";
+import { opening, pace } from "../client/move/pace.ts";
 import { Named, Picked } from "../client/picked.tsx";
 import type { Will } from "../client/point.ts";
 import { point } from "../client/point.ts";
@@ -30,7 +30,7 @@ import { Signed } from "../client/signed.tsx";
 import { sound } from "../client/sound/mouth.ts";
 import { boxPaint, paintNumber } from "../client/racks.ts";
 import { shut } from "../client/steps/open.ts";
-import { PICKS, WRECKS } from "../client/words.ts";
+import { PICKS, WRECKS, amid } from "../client/words.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { url } from "./art.ts";
 import { useCarry } from "./carry.tsx";
@@ -66,9 +66,23 @@ const DOES = { ribs: "graft", mouth: "eat", racks: "strip" } as const satisfies 
 
 export function HeldPage(props: Props) {
   const { obs } = props.model, page = obs?.page !== undefined && "ask" in obs.page && obs.page.ask === "wrecks" ? (obs.page as AskOf<"wrecks">) : null;
-  return page === null || obs === null ? null : <Held {...props} page={page} obs={obs} />;
+  return page === null || obs === null ? null : page.wrecks.length === 0 ? <Kept {...props} page={page} obs={obs} /> : <Held {...props} page={page} obs={obs} />;
 }
-function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: NonNullable<Props["model"]["obs"]> }) {
+type Of = Props & { readonly page: AskOf<"wrecks">; readonly obs: NonNullable<Props["model"]["obs"]> };
+/** Somebody aboard keeps the only wreck there is: it is in her hand, their face is at it, and one line says so. */
+function Kept(props: Of) {
+  const { box, page: { kept = [] }, obs } = props, phone = isPhone(box), arms = Math.min(obs.arms.length, STANDS), root = useRef<HTMLDivElement>(null), at = useRef<Spot>({ x: 0, y: 0 });
+  const { up } = useMemo(() => layOf(box, kept.slice(0, 1).map((w) => ({ ...w, parts: [], fate: null })), 0, [], arms, phone ? 10 : 34), [box, kept, arms]), hands = up.map(inHand), come = useTogether(hands.flatMap(picturesOf)), [first] = kept;
+  return (
+    <Page {...props} at="wrecks" stand={standsOf(box)} rest={box.size.h * 0.42} foot={<Go k="on">{WRECKS.on}</Go>}>
+      <Hands things={come ? hands : []} arms={arms} box={box} root={root} near={null} lifted={null} before={false} at={at} />
+      <div ref={root} className="hf-hold" {...(come ? {} : { "data-coming": "" })}>
+        {first !== undefined && up.map((t) => <span key={t.id} className="hf-thing-at" style={{ left: t.all.x - t.all.w / 2, top: t.all.y - t.all.h / 2, width: t.all.w, height: t.all.h }}><span className="hf-hold-told hf-hold-kept" style={{ fontSize: phone ? 13 : 20 }}><Face id={first.by} size={phone ? 34 : 56} /><span>{WRECKS.only(nameOf(first.by), amid(groupSaid(first.foe, obs.difficulty)))}</span></span><Find t={t} held={false} /></span>)}
+      </div>
+    </Page>
+  );
+}
+function Held(props: Of) {
   const { box, model, send, page, obs } = props, phone = isPhone(box), k = box.scale, arms = Math.min(obs.arms.length, STANDS);
   // The one the player has brought up; else the first that is still to be dealt with.
   const [chosen, choose] = useState<number | null>(null), says = useFirst(), [near, nears] = useState<string | null>(null), [by, picks] = useState<By>('point'), took = useRef<Took | null>(null);
@@ -84,7 +98,10 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const { up, waiting, brief } = useMemo(() => roomFor((more) => layOf(box, every, shown, waits, arms, more), phone), [box, every, shown, waits.join(), arms]);
   /** It comes out of its cubicle, and goes back into it, as large as it stands there. */
   const outOf = (t: HandSpot): NonNullable<InHand["from"]> => () => { const at = inHer[t.wreck], p = at == null ? null : inCubicle(at, t.foe); return p === null ? null : { x: p.x, y: p.y, s: p.w / (t.thing.w * k * WRECK) }; };
-  const hands = [...up, ...waiting].map((t) => (t.card === null && inHer[t.wreck] != null ? { ...inHand(t), from: outOf(t) } : inHand(t))), come = useTogether(hands.flatMap(picturesOf));
+  /** A part comes out of the wreck it is in, which is in the hand beside it. */
+  const outOfWreck = (t: HandSpot): NonNullable<InHand["from"]> => () => { const it = up.find((q) => q.card === null && q.wreck === t.wreck)?.thing; return it === undefined ? null : { x: it.x * k + box.offset.x, y: it.y * k + box.offset.y, s: 0.4 }; };
+  const all = [...up, ...waiting].map((t) => (t.card !== null ? { ...inHand(t), from: outOfWreck(t) } : inHer[t.wreck] != null ? { ...inHand(t), from: outOf(t) } : inHand(t))), come = useTogether(all.flatMap(picturesOf));
+  const many = every[shown]?.parts.length ?? 0, out = useOut(`${obs.city} ${obs.day} ${obs.chart.at} ${shown}`, many, come), isOut = (t: HandSpot): boolean => t.card === null || up.indexOf(t) < out, hands = all.filter((_, i) => i >= up.length || isOut(up[i]!));
   const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* a part joins her, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   /** All that can come of it: where that is one thing only, a press on it does that. */
   const goalsOf = (t: HandSpot): readonly Goal[] => GOALS.filter((g) => can(g, t)), /** The one of a wreck's buttons that the mouse is on. */ [aims, aim] = useState<Goal | null>(null);
@@ -159,8 +176,8 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
       <Hands things={come ? hands : []} arms={arms} box={box} root={root} near={/* what is dealt with is pointed at no more */ looked?.id ?? null} lifted={now?.id ?? null} before={carried?.by === "pull" || carried?.by === "mouse" || (now !== null && goal !== null)} at={at} leaves={leaves} />
       <div ref={root} className="hf-hold" {...(come ? {} : { "data-coming": "" })} {...(now === null ? {} : { "data-lifted": "" })} {...(now !== null && carried?.by === "pull" ? { "data-pulled": "" } : {})} {...pressed} onClick={() => { pressed.onClick(); nears(null); }} onClickCapture={(e) => { pressed.onClickCapture(e); const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; const of = up.find((q) => key === keyOf(q, "racks")); if (key === undefined) return; /* a finger has pressed the cubicle itself */ const at = of === undefined || e.detail === 0 || !(e.target as Element).matches(".hf-put") ? null : nearestOf(takes, takesAt, { x: e.clientX, y: e.clientY }); if (of !== undefined) wishes(of.wreck, at); took.current = { key, at: performance.now(), to: of === undefined ? null : (comesTo(of, at)[0] ?? null) }; }}>
         <section className="hf-wreck">
-          {up.map((t) => (
-            <span key={t.id} className="hf-thing-at" data-solid="" data-thing={t.id} {...off(t)} {...(now?.id === t.id ? { "data-up": "" } : {})} style={placed(t.all)} {...seen(t)} onDragStart={(e) => e.preventDefault()}>
+          {up.filter(isOut).map((t) => (
+            <span key={t.id} className="hf-thing-at" {...(out < many ? { "data-fresh": "" } : {})} data-solid="" data-thing={t.id} {...off(t)} {...(now?.id === t.id ? { "data-up": "" } : {})} style={placed(t.all)} {...seen(t)} onDragStart={(e) => e.preventDefault()}>
               <button type="button" className="hf-part" data-control={`lift-${t.id.replace(":", "-")}`} {...thing(t.id)} onClick={presses(t)} onContextMenu={(e) => { if (t.card !== null) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: t.card } }); } }}>
                 {t.card !== null
                   ? <><Picked.Provider value={now === null && looked?.id === t.id && page.graft.open && prize.picked(by)}><Told card={t.card} size={letters} wide={wordsOf(t, phone)} brief={brief} /></Picked.Provider><span className="hf-hold-grip" data-side={t.grip.side} style={{ left: t.thing.x + t.grip.x - t.all.x + t.all.w / 2, top: t.thing.y + t.grip.y - t.all.y + t.all.h / 2 }}><span data-word="grip"><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></span></>
@@ -184,10 +201,32 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
         {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && page.wrecks.some((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
+        {says && out === many && page.strip.open && !page.feasts && page.wrecks.some((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
       </div>
     </Page>
   );
+}
+/** A wreck she holds is opened by her hands: its own part comes out first, then the others, half a second after one another, for nobody knows any more what is in it (asked for so by the owner, 2026-12-28). ms as drawn. */
+const OPENS = { first: 380, each: 500 } as const;
+/** Those that were opened before: they stand open where one comes back to them. */
+const wasOpen = new Set<string>();
+/** How many of its parts are out by now. One press has all of them out and does nothing else, and where nothing is to move they are out at once. */
+function useOut(of: string, many: number, ready: boolean): number {
+  const [at, sets] = useState({ of, n: 0 }), open = wasOpen.has(of) || typeof window === "undefined" || opening() === 0 || calm(), n = open ? many : at.of === of ? Math.min(at.n, many) : 0;
+  useEffect(() => {
+    if (!ready) return; if (n >= many) return void wasOpen.add(of);
+    const wait = setTimeout(() => sets({ of, n: n + 1 }), (n === 0 ? OPENS.first : OPENS.each) * pace());
+    const ends = (e: Event): void => {
+      wasOpen.add(of); sets({ of, n: many });
+      // Undo and the bar stay what they are.
+      if ((e instanceof KeyboardEvent && (e.ctrlKey || e.metaKey || e.key.toLowerCase() === "z" || e.key === "Tab")) || (e.target instanceof Element && e.target.closest('.hf-bar, [data-control="undo"], [data-region="way-back"]') !== null)) return;
+      e.stopPropagation(); e.preventDefault(); if (e.type !== "pointerdown") return;
+      const not = (c: Event): void => { c.stopPropagation(); c.preventDefault(); }; addEventListener("click", not, { capture: true, once: true }); addEventListener("pointerup", () => setTimeout(() => removeEventListener("click", not, true), 50), { once: true });
+    };
+    for (const press of ["pointerdown", "keydown"]) addEventListener(press, ends, true);
+    return () => { clearTimeout(wait); for (const press of ["pointerdown", "keydown"]) removeEventListener(press, ends, true); };
+  }, [of, many, ready, n]);
+  return n;
 }
 type Shown = AskOf<"wrecks">["wrecks"][number] & { readonly by?: string };
 /** The name of a wreck and the face of whoever keeps it, where the others have what they are good for. */

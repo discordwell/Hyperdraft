@@ -56,7 +56,7 @@ import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace, StruckSym } from "./ClipFace.tsx";
 import type { Shown, Struck } from "./waste.ts";
-import { besides, earnsOn, struckOn, summed } from "./waste.ts";
+import { besides, earnsOn, struckOn, summed, symbolsOf } from "./waste.ts";
 import { CostsTomorrow, TwiceSign } from "./Slept.tsx";
 import { COSTS_TOMORROW, todayWords, tomorrowWords, wakesHim } from "./twice.ts";
 import { Clip } from "../shared/ui/His.tsx";
@@ -116,10 +116,11 @@ function forecastWords(p: Planned): TipWords {
     extra: {
       key: JSON.stringify(rows),
       node: (
-        <div data-region="end-turn-forecast" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
+        // The heads' column is as wide as its longest. Regression (a newcomer, 2026-12-28): UNKNOWN ran into the words beside it.
+        <div data-region="end-turn-forecast" style={{ display: "grid", gridTemplateColumns: "minmax(54px, max-content) 1fr", columnGap: 8, fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
           {rows.map(([head, body]) => (
-            <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
-              <b style={{ width: 54, flex: "none" }}>{head}</b>
+            <div key={head} data-receipt-row={head} style={{ display: "contents" }}>
+              <b>{head}</b>
               <span>
                 <Words text={body} />
               </span>
@@ -208,10 +209,11 @@ function bothWords(cards: readonly CardView[]): TipWords {
   return { page: "t:both", title: `${cardName(one!)}, Both`, line: `You played it, and its symbols (${one!.symbols.join(", ") || "none"}) still go on the case when you end your turn.` };
 }
 
-/** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, not even a wild. */
+/** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, and one that has none is only spent: what that does stands in its own words. */
 function givesWords(face: CardFaceView): string {
   const struck = face.struck ?? [];
-  const spent = `Spent for ${face.symbols.length > 0 ? face.symbols.join(", ") : struck.length > 0 ? "nothing" : "1 wild"} when you end your turn`;
+  const gives = face.symbols.length > 0 ? ` for ${face.symbols.join(", ")}` : struck.length > 0 ? " for nothing" : "";
+  const spent = `Spent${gives} when you end your turn`;
   return struck.length === 0 ? `${spent}.` : `${spent}: its ${struck.join(" and ")} ${struck.length === 1 && struck[0] !== "lips" ? "is" : "are"} dead this turn.`;
 }
 
@@ -372,8 +374,8 @@ type WildRow = { readonly is: "comes" | "near" | "rest"; readonly n: number; rea
  */
 export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** A wild lies among them: it is none of the different ones. */ readonly wild: boolean; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
   const { comes, near, kinds, rule } = w;
-  if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
-  if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
+  if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} ${comes === 1 ? "wild" : "wilds"}.` }, attrs: { "data-hunch": comes } };
+  if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} ${near.wilds === 1 ? "wild" : "wilds"}.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || rule.threshold > 5 || (w.phone && kinds.size === 0)) return null;
   return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: wildSaid(rule, w.floorRule, w.wild) }, attrs: { "data-hunch-has": kinds.size } };
 }
@@ -442,7 +444,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const shown: readonly Shown[] = [...enc.bothSpends, ...spent.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))];
   const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, shown, wasted);
   // What no step takes earns the wild all the same, unless that goes nowhere either.
-  const earns: Struck["on"] = s !== null && s.hunch > struck.rest.wilds ? earnsOn(struck.on, shown, (enc.early ?? []).flat()) : new Map();
+  const matches = s?.matched?.placed ?? 0;
+  const earns: Struck["on"] = matches > 0 ? symbolsOf(struck.on, shown) : s !== null && s.hunch > struck.rest.wilds ? earnsOn(struck.on, shown, (enc.early ?? []).flat()) : new Map();
   const onlyLost = besides(struck.on, earns);
   // Lost, and on no card: a wild the rules gave that no step takes.
   const lost: SymbolPool | null = struck.rest.symbols.length + struck.rest.wilds > 0 ? struck.rest : null;
@@ -567,6 +570,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {s !== null && floorLands > 0 && (
           <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, spent.length + enc.bothSpends.length + (enc.early?.length ?? 0)) }} clickHolds reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
             +{floorLands}
+            <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
+          </Part>
+        )}
+        {s !== null && matches > 0 && (
+          <Part tip={{ page: "t:spend", title: `+${matches} wild`, line: `Two symbols that fit nothing make 1 wild.${(s.matched?.left ?? 0) > 0 ? ` ${s.matched!.left} waits for another.` : ""}` }} clickHolds reduced={reduced} family="case" u={u} attrs={{ "data-matched": matches, "data-preview": "true" }}>
+            +{matches}
             <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>
         )}

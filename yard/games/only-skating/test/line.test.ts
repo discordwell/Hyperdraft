@@ -170,3 +170,20 @@ it("with Hand-Me-Downs a landing counts what is in her hand, and says so before;
   expect([deals(s), viewOf(s).lands[0]!.landing.deals]).toEqual([deals(bare), deals(bare)]);
   expect([barOn(s), barOn(ride(s)).spin]).toEqual([barOf({ flip: 1 }), 0]);
 });
+
+// Regression (played by hand, 2026-12-28): Long Game had shuffled the discard while Blur stood in the line, and the 720 it was landed with left it in the draw pile.
+it("a card that is back in hand after its landing is back from whichever pile it lies in by then", () => {
+  const played = ((s) => play(game, s, inHand(game, s, "blur")[0]!).state)(plantHand(game, on(PLAIN, {}, ["blur", ...STARTER]), ["blur"]));
+  const s = edit(game, played, (es) => {
+    lineIn(game, es.state).bar.spin = 8;
+    for (const e of es.enc.enemies) Object.assign(e, { hp: 9000, maxHp: 9000 });
+  });
+  const after = (["discard", "under", "over"] as const).map((lies) => {
+    const at = edit(game, s, ({ enc: { piles } }) => {
+      if (lies === "under") piles.unseen.push(...piles.discard.splice(0));
+      if (lies === "over") piles.unseen.unshift(...piles.discard.splice(0));
+    });
+    return inHand(game, endTurn(game, at, `land:${read(game, at).enc.enemies[0]!.uid}`).state, "blur").length;
+  });
+  expect(after).toEqual([1, 1, 1]);
+});

@@ -78,11 +78,16 @@ const GO_ON = 18;
  * A phone's pictures of the story, at a case's close and between two acts: their words run along the page's foot and the
  * picture stands over them, so UNDO has the strip beside it, under the sign that it goes on and over the corner where the
  * pages that follow have their way on. Null on every other page. Regression (a first player by thumb, 2026-12-25): it lay
- * over the end of Dot's line, and over the paper in his hand.
+ * over the end of Dot's line, and over the paper in his hand. A desk's pictures between two acts leave a strip of the page
+ * free too, and it stands at the right end of that. Regression (a newcomer's look, 2026-12-28): it lay on the picture's corner.
  */
 function besidePicture(frame: Frame, s: Pick<Snapshot, "screen" | "hub" | "seam" | "cutscene" | "beatPanel">): Rect | null {
   const tells = s.cutscene !== null || s.seam !== null || s.beatPanel !== null || (s.screen === "board" && s.hub.at === "close");
-  if (frame.form !== "phone" || !tells) return null;
+  if (!tells) return null;
+  if (frame.form !== "phone") {
+    const at = undoPlace(frame);
+    return s.cutscene === null ? null : { ...at, x: frame.size.w - GO_ON - at.w };
+  }
   return { x: frame.size.w - GO_ON - PHONE.tap, y: encounterLayout(frame, ANY_FIGHT).endTurn.y - 8 - PHONE.tap, w: PHONE.tap, h: PHONE.tap };
 }
 

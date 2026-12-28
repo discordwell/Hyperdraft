@@ -605,7 +605,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_specimen": ["hazmat", "yellow suit", "beta-7"],
   "e:beast_a2_white": ["D 9341", "9341", "white room"],
   "e:beast_a2_patient": ["SCP 049 2", "049 2", "patient", "zombie"],
-  "e:beast_a2_director": ["O5", "O-5", "director", "site director", "redacted"],
+  "e:beast_a2_director": ["O5", "O-5", "05", "0-5", "director", "site director", "redacted"],
   "e:beast_scp_173": ["SCP 173", "173", "statue"],
   "e:beast_scp_096": ["SCP 096", "096"],
   "e:beast_scp_1048": ["SCP 1048", "1048"],
@@ -686,6 +686,19 @@ export const GONE: ReadonlySet<string> = new Set((game.content.notOffered ?? [])
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.bars, T.loud, T.quiet, T.hype, T.creeped, T.guest, T.used, T.dare, T.block, T.starstruck, T.spooked, T.jittery, T.calm, T.camera],
+  kinds: [
+    { forms: ["[Cc]ards? of Loud 1"], says: "Loud 1\\." },
+    { forms: ["[Cc]ards? of Loud 3 or more", "Loud of 3 or more"], says: "Loud (?:[3-9]|\\d\\d)\\." },
+    { forms: ["Loud cards?"], says: "Loud \\d+\\." },
+    { forms: ["[Qq]uiet cards?"], says: "Quiet\\." },
+    { forms: ["[Cc]ards? that puts? up bars"], says: "[Pp]uts? up [^.]*\\bbars?\\b|\\bGain [^.]*\\bbars?\\b" },
+    { forms: ["[Cc]ards? (?:you|already) aim(?:ed)?", "aimed cards?"], types: ["attack"] },
+    { forms: ["[Cc]ards? that counts? everything in the cage"], says: "for each thing in the cage" },
+    { forms: ["extra cards? drawn"], says: "\\b[Dd]raw (?:a card|\\d|as many)" },
+    { forms: ["[Cc]ards? in your deck that uses? up cards"], says: "[Uu]se up" },
+  ],
   asks: ASKS,
   questions: Object.fromEntries(Object.entries(QUESTIONS).filter(([page]) => !GONE.has(page))),
   terms: [

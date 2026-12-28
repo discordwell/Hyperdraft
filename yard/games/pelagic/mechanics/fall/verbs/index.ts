@@ -14,7 +14,7 @@ import { FALL_EV } from "../../types.ts";
 import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
 import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, servedBy, sizeOf, smallest, sourcesOf, stands, staticOf, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
-import { hardestStrike, setsForth, tradeTeeth } from "../block.ts";
+import { dazzleNext, hardestStrike, setsForth, tradeTeeth } from "../block.ts";
 import { costNow } from "../mana.ts";
 import type { Aim, Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
 import { floorNow, hushes } from "../own.ts";
@@ -394,7 +394,6 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     gain(c.es, c.s, back.reduce((n, [, k]) => n + k, 0), c.cause);
     if (draws) draw(c.es, c.s, back.length, c.cause);
   }),
-  escape: v("free", 0, (c, free) => void (me(c) !== null && lift(c.es, c.s, me(c)!, c.cause, { n: free ? FREE : 0, from: c.es.enc.turn + 1, until: c.es.enc.turn + 1 }))),
   rise: v("b", 1, (c, b) => void (isFollower(b) && rise(c.es, c.s, b, c.cause))),
   // ---- doing again
   again_joins: v("turns", 1, (c, turns) => {
@@ -500,6 +499,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   dazzle: v("x", 1, (c, x) => {
     for (const e of x === "foes" || x === "kins" ? [...c.es.enc.enemies] : isFoe(x) ? [x] : []) if (x !== "kins" || isKin(c.es, e)) dazzle(c.es, c.s, e.uid, c.cause);
   }),
+  /** The first of the hunter's strikes still to come this turn that no Dazzle lies on does half. */
+  dazzle_next: v("", 0, (c) => dazzleNext(c.es, c.s, c.cause)),
   numb: v("x fight", 1, (c, x, all) => {
     if (!isFoe(x)) return;
     numb(c.s, x.uid, Boolean(all));

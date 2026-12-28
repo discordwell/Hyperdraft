@@ -26,8 +26,10 @@ export type Numbers = {
   readonly stops: Readonly<Record<Exclude<StopKind, "gate" | "boss">, number>>;
   readonly more: number;
   readonly extra: readonly Exclude<StopKind, "gate" | "boss">[];
-  /** Parts a wreck shows. */
+  /** Parts a wreck shows, the first of them one of the ship's own. */
   readonly shows: Readonly<Record<Rank, number>>;
+  /** How often each of the others is a stolen one. */
+  readonly stolen: number;
   /** What eating a wreck gives, by act. */
   readonly eat: readonly number[];
   /** Eating a container on the chart: what it gives, what it takes, and the share of all the blood she can hold that it never brings her past. */
@@ -86,6 +88,10 @@ export type Book = {
   readonly lies: (act: number) => readonly string[];
   /** A dock or a wreck field of this act always has one of these beside what it draws; empty: it has none such. */
   readonly sure: (at: "port" | "graveyard", act: number) => readonly string[];
+  /** What a wreck of this ship may show beside its own part: what its people make, and what they can only have stolen. */
+  readonly beside: (foe: string) => { readonly made: readonly string[]; readonly stolen: readonly string[] };
+  /** Whose ship it is, by the name of that people; null: nobody's here. */
+  readonly whose: (foe: string) => string | null;
   /** Who aboard keeps the smallest wreck of every fight, by their id; null: nobody, and each one pays. `two`: with what she has, one ship can leave a wreck that pays all the same. */
   readonly keeps: (people: readonly string[], deck: readonly CardInDeck[]) => { readonly by: string; readonly two: boolean } | null;
   readonly cards: Readonly<Record<string, Card>>;

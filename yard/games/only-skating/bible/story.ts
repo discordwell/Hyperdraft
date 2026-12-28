@@ -202,7 +202,7 @@ const act1: Scene[] = [
       say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
       say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a velvet rope is round it already and an Attendant sweeps up at the hole, and Lord Alabaster stands in front, more than twice her height, a little carved hand on a rod held out to her" }),
       say("player", "I'm not taking anything. I'm only skating it."),
-      say("player", "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
+      say("player", "So I jumped. Lord Alabaster's got the Deep End too, our oldest pool. I'm going to skate it.", { when: "the third picture, in Wheels's shop, where she tells her of the street that went up: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
       say("mentor", "Velvet will offer you a hand. It never ends well."),
     ],
   },
@@ -283,12 +283,13 @@ act1.push(
 
 const act2: Scene[] = [
   // The opening: who the brute beside her is, and what Lord Alabaster has taken from him. The lifted crater crosses the sky.
+  // He keeps behind her, and says so: he is in no fight, and not beside her at the dome's door.
   {
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Nibs", fight: false,
     meets: meet(["tagalong", "tagalong"]), names: { people: ["boss-3"] }, states: ["want.meal"],
     lines: [
       say("tagalong", "I'm Nibs. I'm not going to eat you.", { when: "a young brute, twice her size, climbing out of a trench; a whole crater hangs in the sky on chains, and drop ships go over in the flare light" }),
-      say("tagalong", "Lord Alabaster's got our crater. I'm coming with you."),
+      say("tagalong", "Lord Alabaster's got our crater. You go first. I'm right behind you."),
     ],
   },
   { key: "a2-first-scouts", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Scouts", fight: true, meets: meet(["scout", "scout"]) },
@@ -448,11 +449,13 @@ const act4: Scene[] = [
   // want there she says as the fight opens. It said here that she had sold to him too and the gods were taking the park for
   // it: no page shows that sale, and somebody new to it (2026-12-27) read the line three times and did not understand it.
   // Nor does she ask to be helped "down" here: she hangs a finger's width over the floor, and two new readers looked for what from.
+  // What she wants of it is said here, once, for the plain ending is that and no more: "I fell.", glad (two new readers did not
+  // know why, 2026-12-28).
   {
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
-      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
+      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods. I want to touch the ground again, even if I fall.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
       say("player", "I will. I need to sit down first."),
     ],
   },

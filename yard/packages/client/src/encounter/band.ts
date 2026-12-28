@@ -12,7 +12,7 @@
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
 // on-fill line).
 
-import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
+import type { CardSymbol, EncounterView, EnemyId, GoalView, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
 import { EVERYTHING, SYMBOLS, answerThing, capitalize, empties, openBeatIndex, orList } from "@yard/core";
 import { foundIn, noirWords } from "@yard/content-noir";
 import type { CaseView } from "@yard/mechanics";
@@ -192,7 +192,8 @@ function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[
       case "flees":
         return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
       case "swap":
-        return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
+        // The sign those who turn on you have below: two arrows and a face said that something changes, and it was his blow (a stranger on a phone, 2026-12-28).
+        return { sym: p.blow === true ? "fist" : "swap", faces: p.actor === null ? [] : [p.actor] };
       default: {
         if (p.part === "mech" && p.ev === "turns") return { sym: partSymbol(p), faces: [...new Set(crowd)], n: crowd === undefined ? `${p.n}` : crowd.length === 0 ? "0" : `${crowd.length}\u00d7${p.n}` };
         const n = tabNumber(p);
@@ -252,14 +253,16 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
  * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
  * lost, not held, if spent for it (rule 28).
  */
-function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null, owes = 0, times = 0): Way[] {
+function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null, owes = 0, times = 0, then = 0): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   const his: Way[] = settled || laid === null ? [] : [{ way: "laid", toGo: laid.open ? laid.toGo : null, then: laid.then?.toGo ?? null }];
   return [...goals.filter((g) => !(settled && g.goal === "symbols") && !(g.goal === "symbols" && g.worth !== undefined)).map((g): Way => {
     if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, ghost: Math.max(0, Math.min(g.count, times) - g.done), missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
-    const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
-    return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost, owed: Math.max(0, Math.min(owes, g.count - placed - ghost)) };
+    // Regression (a newcomer, 2026-12-28): one step filled had the next ask 4 more in the same spend, and its nine rings stood full.
+    const count = after !== undefined && after >= g.count ? Math.max(g.count, then) : g.count;
+    const ghost = after === undefined ? 0 : Math.max(0, Math.min(count, after) - placed);
+    return { way: "symbols", accepts: g.accepts, count, placed: Math.min(placed, count), ghost, owed: Math.max(0, Math.min(owes, count - placed - ghost)) };
   }), ...his];
 }
 
@@ -286,14 +289,14 @@ function ruleOf(enc: EncounterView, step: string): string | null {
   return said.length === 0 ? null : said.join(" ");
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number, placed: number): TipWords {
   if (found !== null) return { page: pageOfStep(enc.case.id, s.key), title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const onHim = defeat?.goal === "defeat" ? defeat.symbolWorth : undefined;
   const opened = laid?.open === true ? laid : null;
   const twoWay = s.goals.length > 1 && onHim === undefined;
   const lines: string[] = [];
-  if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
+  if (s.life?.lost === true) lines.push(sentence(`${s.life.risen} got up as his`));
   else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
@@ -307,6 +310,8 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   } else {
     const symbols = s.goals.find((g) => g.goal === "symbols");
     lines.push(symbols?.goal === "symbols" ? takesWords(symbols) : sentence(s.text));
+    // Regression (a newcomer, 2026-12-28): the tile said 2 and its words 4, for his piece of evidence had put 2 there.
+    if (symbols?.goal === "symbols" && placed > 0) lines.push(`${placed === 1 ? "1 is" : `${placed} are`} in already.`);
   }
   // The tray draws which steps are open together and which wait (rule 183), so the tooltip no longer says it: the words
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
@@ -368,7 +373,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const after = afterOf(inp.preview, s.key, false);
       const laid = here?.step === s.key && state !== "done" ? here : null;
       const played = inp.put?.get(s.key);
-      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid, inp.owes?.get(s.key), inp.preview?.deeds?.find((x) => x.step === s.key)?.times);
+      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid, inp.owes?.get(s.key), inp.preview?.deeds?.find((x) => x.step === s.key)?.times, inp.preview?.asks?.find((x) => x.step === s.key)?.size);
       const ghost = ways(s.goals, placed, after).reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
@@ -392,7 +397,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         startRelic: s.startRelic ?? (inp.given?.has(s.key) === true ? (enc.given?.at(-1)?.relic ?? null) : null),
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1, w.reduce((n, x) => n + (x.way === "symbols" ? x.owed : 0), 0)),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1, w.reduce((n, x) => n + (x.way === "symbols" ? x.owed : 0), 0), placed),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
@@ -503,12 +508,27 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
 }
 
 /**
+ * The steps that turn into another by what a spend fills, before they take anything of it (the Ball's side door, once the
+ * papers are served): what each took, what it takes then, and the words for it.
+ */
+export function turnedBy(landing: SpendLanding | null, enc: EncounterView): readonly { readonly step: StepKey; readonly was: readonly CardSymbol[]; readonly now: readonly CardSymbol[]; readonly says: string }[] {
+  const steps = enc.beats.flatMap((b) => b.steps);
+  const takes = (gs: readonly GoalView[]): readonly CardSymbol[] => gs.flatMap((g) => (g.goal === "symbols" ? g.accepts : []));
+  return (landing?.filled ?? []).flatMap((f) => steps.find((s) => s.key === f.step)?.onFillParts ?? []).flatMap((p) => {
+    const step = p.part !== "rewrite" || p.grows !== undefined ? undefined : steps.find((s) => s.key === p.step);
+    if (p.part !== "rewrite" || step === undefined || step.name === p.name) return [];
+    return [{ step: p.step, was: takes(step.goals), now: takes(p.goals), says: rewriteLine(p, step.name, (_, cast) => cast ?? "him") }];
+  });
+}
+
+/**
  * The steps that will ask another number once the turn is over, with the cards on the clip, beside what coming moves do to
  * them (`comingRewrites`). Regression (somebody at Down Number Nine on Hard, 2026-12-25): a step filled in the same spend
  * brought one more man, and the cage asked for 4 as five came up.
  */
 export function askedBy(landing: SpendLanding | null, enc: EncounterView, coming: ReadonlyMap<string, ComingRewrite>): ReadonlyMap<string, ComingRewrite> {
   const out = new Map(coming), steps = enc.beats.flatMap((b) => b.steps);
+  for (const t of turnedBy(landing, enc)) if (!out.has(t.step)) out.set(t.step, { n: null, later: false, stop: null, against: false, says: t.says });
   for (const { step, size } of landing?.asks ?? []) {
     const n = size - (steps.find((s) => s.key === step)?.size ?? size), was = coming.get(step);
     if (n !== 0) out.set(step, was !== undefined && !was.later ? { ...was, n } : { n, later: false, stop: null, against: false, says: `It asks ${size} once this turn is over.` });

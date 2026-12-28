@@ -27,7 +27,7 @@ import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { ruleAhead } from "./rule-ahead.ts";
 import { SetWords } from "./SetWords.tsx";
-import { SET_WORDS, leadWords } from "./set-words.ts";
+import { SET_WORDS, leadWords, paperSays } from "./set-words.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
@@ -497,7 +497,7 @@ function Marks(props: { readonly content: Content; readonly obs: Observation; re
   return (
     <span className="lead-marks" data-region="lead-marks">
       {shown.map((f) => (
-        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={phone ? 14 : 18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
+        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "ink"} size={phone ? 14 : 18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
       ))}
     </span>
   );
@@ -558,7 +558,9 @@ export function LeadCard(props: LeadCardProps) {
   const words = useCardWords(l.lead);
   const split = l.routes.length > 0;
   const phone = useForm() === "phone";
-  const says = words.says.join(" ");
+  // One that nobody told, and only a paper: what is written there, in letters like the others' words. Regression (a player by
+  // thumb, 2026-12-28): Pour Night's note, all that was said of it, stood in the picture's corner in letters a third as large.
+  const says = words.says.join(" ") || (words.corner === null || words.corner.startsWith("bust/") ? "" : paperSays(leadWords(words.corner, l.lead)));
   const [cut, setCut] = useState(false);
   const whole = useTip({ title: l.title, line: says, story: true, page: "t:lead" }, { focusable: cut });
   const hard = useTip({ page: "t:elite", title: "Hard case", line: HARD_CASE }, { focusable: false });

@@ -1170,7 +1170,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 12 to 20 gold, an elite case 28 to 40 gold, your choice of 2 relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 90 to 110 gold. Common, uncommon and rare relics are drawn 6 to 4 to 2, and one boss relic in each act, of the five the list of boss relics marks, may lie among an elite's as a common one does. A few cases pay by how they end, and say so.",
+      "text": "A case pays 12 to 20 gold, an elite case 28 to 40 gold, your choice of 2 relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 90 to 110 gold. Common, uncommon and rare relics are drawn 6 to 4 to 2, and one boss relic in each act, of the five the list of boss relics marks, may lie among an elite's or a caller's as a common one does. A few cases pay by how they end, and say so.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1701,7 +1701,7 @@
     {
       "n": 160,
       "section": "2.2",
-      "text": "You can play at most 30 cards in one turn.",
+      "text": "(Retired with the stop at 30 cards.)",
       "order": false,
       "terms": [],
       "cites": []

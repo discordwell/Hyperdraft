@@ -116,6 +116,62 @@ export const PROOFS: Proofs = {
       expect(a).toContain("a stale one half");
     },
   },
+  // ---- No Brakes ------------------------------------------------------------------------------------------------------------
+  "no-brakes-wheel": {
+    says: "fact",
+    shows: "two Kickflips and the first of them again count once, twice, three times, and the wheel says four; a spin after them goes stale as ever; without the part the third play is at half",
+    run: (a) => {
+      const hand = ["kickflip", "kickflip", "three_sixty"] as const, flips = ["kickflip", "kickflip", "kickflip"] as const;
+      const whole = POOL.kickflip.points![0], turn = POOL.three_sixty.points![0];
+      const s = plays(hold(hand, { parts: ["no_brakes"] }), flips);
+      expect(pointsOf(s, "kickflip")).toEqual([whole, 2 * whole, 3 * whole]);
+      expect(viewOf(s).wheel).toMatchObject({ kind: "flip", next: 4 });
+      expect(pointsOf(plays(s, ["three_sixty", "three_sixty"]), "three_sixty")).toEqual([turn, Math.round(turn / 2)]);
+      expect(pointsOf(plays(hold(hand), flips), "kickflip")).toEqual([whole, whole, Math.round(whole / 2)]);
+      expect(a).toContain("The second of that kind counts twice, the third three times");
+    },
+  },
+  "no-brakes-next-turn": {
+    says: "no",
+    shows: "after two Kickflips and a ride the wheel is bare, the two keep what they counted, and a 360 then says the kind; a Stomp between two flips leaves the count where it was",
+    run: () => {
+      const s = plays(hold(["kickflip", "kickflip", "stomp", "three_sixty"], { parts: ["no_brakes"] }), ["kickflip", "kickflip"]);
+      const next = rides(s);
+      expect(viewOf(next).wheel).toMatchObject({ kind: null, next: 1 });
+      expect(pointsOf(next, "kickflip")).toEqual(pointsOf(s, "kickflip"));
+      expect(viewOf(plays(next, ["three_sixty"])).wheel).toMatchObject({ kind: "spin", next: 2 });
+      expect(viewOf(plays(s, ["stomp"])).wheel).toMatchObject({ kind: "flip", next: 3 });
+    },
+  },
+  "no-brakes-coin": {
+    says: "no",
+    shows: "Salad Grind as the turn's second grind heals what it heals as the first, and its points count twice; Lunch Money, held again after a play, would count its points three times and its coin at half",
+    run: () => {
+      const s = edit(game, hold(["fifty_fifty", "salad_grind"], { parts: ["no_brakes"] }), (es) => void (es.run.hp = 100));
+      const second = plays(s, ["fifty_fifty", "salad_grind"]), first = plays(s, ["salad_grind"]);
+      expect(hp(first)).toBeGreaterThan(hp(s));
+      expect(hp(second)).toBe(hp(first));
+      expect(pointsOf(second, "salad_grind")).toEqual([2 * POOL.salad_grind.points![0]]);
+      const money = plays(hold(["kickflip", "lunch_money"], { parts: ["no_brakes"] }), ["kickflip", "lunch_money"]), uid = cards(money).at(-1)!.uid;
+      const held = edit(game, money, (es) => {
+        const p = es.enc.piles;
+        p.discard = p.discard.filter((u) => (u as number) !== uid);
+        p.hand.push({ uid: uid as never, paired: false });
+      });
+      expect([viewOf(held).countsUp[uid], viewOf(held).outlasts[uid]]).toEqual([3, 0.5]);
+    },
+  },
+  "no-brakes-no-end": {
+    says: "fact",
+    shows: "a Kickflip played forty times in one turn, and the foe unhurt by it",
+    run: () => {
+      const s = hold(["kickflip"], { parts: ["no_brakes"] });
+      const rich = (x: GameState): GameState => edit(game, x, (es) => void (es.enc.player.energy = 9));
+      const end = Array.from({ length: 40 }).reduce<GameState>((x) => plays(rich(x), ["kickflip"]), s);
+      expect(pointsOf(end, "kickflip")).toHaveLength(40);
+      expect(foeHp(end)).toEqual(foeHp(s));
+    },
+  },
   "stomp-and-stale": {
     says: "no",
     shows: "a Kickflip, a Stomp and the Kickflip again: half; played a turn before the Stomp it is whole at once, and so it is the turn after",

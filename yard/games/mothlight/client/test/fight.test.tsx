@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import type { ActNo, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { lanternOf, wickOf } from "../../mechanics/wick.ts";
+import { LIGHT_TRIAL, lanternOf, spendGives, wickOf } from "../../mechanics/wick.ts";
 import { begin, enc, fight, legal, page, play, withEnergy } from "../../test/table.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
@@ -24,7 +24,7 @@ const text = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s
 function saidOver(html: string, id: string) {
   const [, all = ""] = new RegExp(`data-outcome="${id}"[^>]*>(.*?)</span></span>`).exec(html) ?? [], words = text(all.split("<span data-")[0]!);
   const of = (what: string): number | null => { const m = new RegExp(`${what}[^>]*>(?:(?!</span>).)*?([−+]?)(\\d+)(?:</span>|$)`).exec(all); return m === null ? null : Number(m[2]) * (m[1] === "−" ? -1 : 1); };
-  return { lost: Number(/−(\d+)/.exec(words)?.[1] ?? 0), falls: words.endsWith("falls"), up: of("data-gets-up"), block: of("data-block-left"), gets: (glyph: string) => of(`data-gets="${glyph}"`) ?? 0 };
+  return { lost: Number(/−(\d+)/.exec(words)?.[1] ?? 0), falls: words.endsWith("falls"), up: of("data-gets-up"), block: of("data-block-left"), gets: (glyph: string) => of(`data-gets="${glyph}"`) ?? 0, goesOn: [...all.matchAll(/data-goes-on="([^"]*)"/g)].map((m) => m[1]!) };
 }
 /** What stands over a foe: the signs of its next move. */
 const signOver = (html: string, id: string): string => {
@@ -69,6 +69,10 @@ function heldAgainstPlayed(on: On, state: GameState, key: string, rest: string):
     for (const mark of ["bleeding", "exposed", "shaken"] as const) check(`${e.name}'s ${mark}`, says.gets(mark), Math.max(0, (left.statuses[mark] ?? 0) - (e.statuses[mark] ?? 0)));
     check(`${e.name}'s sign`, signOver(held, `e${e.uid}`), signOver(html, `e${e.uid}`));
   }
+  // Who comes for the ones it fells stands on no page yet: what goes on into them is said over the last to fall (KEEP 80).
+  const came = is.enemies.filter((e) => !was.enemies.some((x) => x.uid === e.uid) && !was.enemies.some((x) => saidOver(held, `e${x.uid}`).up === e.hp));
+  const onto = was.enemies.flatMap((e) => saidOver(held, `e${e.uid}`).goesOn).at(-1);
+  if (came.some((e) => e.hp < e.maxHp) || onto !== undefined) check("what goes on into who comes", onto, came.map((e) => e.maxHp - e.hp).join(" "));
   if (is.pending !== null) return { wrong, after, page: html, known: true };
   check("End turn", endWords(held), endWords(html));
   check("End turn goes by the card", / data-would=""/.test(endButton(held)), endWords(held) !== endWords(rest));
@@ -122,6 +126,19 @@ it.each(FORMS)("on a %s, in every room, a card held says what playing it does, a
   expect(wrong).toEqual([]);
   expect(plays).toBeGreaterThan(2 * ROOMS.length);
   for (const words of ["N health", "No damage", "You will fall", "You win"]) expect([...told].join("; ")).toContain(words);
+});
+
+// KEEP 80 (2026-12-28).
+it.each(FORMS)("on a %s, a card held over the last to fall says what goes on into each who comes next", (on) => {
+  for (const [room, left] of [["2_beacon", 6], ["2_shore", 2], ["2_organ", 9], ["3_beacon", 9]] as const) {
+    const state = withEnergy(fight(["sluice+", "beam", "bow+", "wake", "fold", "fold", "fold", "fold"], { room, foes: [left], lit: 1, relics: ["clock"] }), 5), html = onPage(state).html(on);
+    enc(state).enemies.splice(1);
+    for (const key of ["play:1", "play:2:e1", "play:3:e1"]) {
+      const [, uid, at = "stage"] = key.split(":");
+      expect(saidOver(onPage(state).held(Number(uid), at, on), "e1").goesOn, `${room}, ${key}`).not.toEqual([]);
+      expect(heldAgainstPlayed(on, state, key, html).wrong, `${room}, ${key}`).toEqual([]);
+    }
+  }
 });
 
 // KEEP 43 (2026-12-28): a win that leaves the lantern dark did not say what the next fight pays for it.
@@ -252,4 +269,23 @@ it.each(["normal", "fast"] as const)("lets each of three that come in together b
   }
   // The eels have one voice between them, and he who falls has his own.
   expect([...heard.values()].map((times) => times.size).sort()).toEqual([1, 3]);
+});
+
+// KEEP 81 (2026-12-28): on trial.
+it("the press under Pip's lantern says how much energy and how many cards its lights are, and so much comes; only the trial has it", () => {
+  const full = (html: string): string => text(/data-region="hand-full".*?<\/div>/.exec(html)?.[0].replace(/^[^>]*>/, "") ?? "").trim(), cap = game.content.economy.handCap;
+  const button = (html: string): string => text(/<button[^>]*data-control="spend-lights".*?<\/button>/.exec(html)?.[0] ?? "");
+  const cards = (html: string): number => new Set([...html.matchAll(/data-card-uid="(\d+)"/g)].map(([, uid]) => uid)).size;
+  for (const on of FORMS) {
+    for (const lit of [1, 3, 5, 7]) {
+      const s = fight(["beam", "fold", "fold", "fold", ...Array<string>(12).fill("wake")], { room: "1_quay", lit }), { energy, cards: more } = spendGives(lit);
+      expect(button(onPage(s).html(on))).toBe("");
+      const p = onPage({ ...s, run: { ...s.run, tuning: LIGHT_TRIAL } }), was = p.html(on);
+      expect(button(was).match(/\+\d+/g)).toEqual([`+${energy}`, `+${more}`]);
+      p.press("mech:wick:spend");
+      const is = p.html(on), waits = Math.max(0, cards(was) + more - cap);
+      expect([energyOn(is) - energyOn(was), cards(is) - cards(was), button(is), /data-on="win"/.test(is)]).toEqual([energy, more - waits, "", false]);
+      expect(full(is)).toBe(waits > 0 ? `${cap}/${cap} +${waits}` : cards(is) === cap ? `${cap}/${cap}` : "");
+    }
+  }
 });

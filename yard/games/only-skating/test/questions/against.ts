@@ -2,7 +2,7 @@
 // is written: test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { ActNo, EnemyState, EnemyView, GameState, LogEntry, Observation, Profile, RunState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, EnemyState, EnemyView, GameState, LogEntry, Observation, Profile, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, intentHidden, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
 import { owing } from "../../client/doors.ts";
 import { game } from "../../content/index.ts";
@@ -735,7 +735,7 @@ export const PROOFS: Proofs = {
   // ---- the run --------------------------------------------------------------------------------------------------------------
   "a-part-i-left": {
     says: "fact",
-    shows: "over a dozen whole runs that leave every part, no choice and no shop shows one already shown in that act, and parts of an earlier act are there again; a run that takes them is never shown one it has",
+    shows: "over a dozen whole runs that leave every part, no choice and no shop shows one already shown in that act but the part a foe always has, on his own table, and parts of an earlier act are there again; a run that takes them is never shown one it has",
     run: () => {
       let [offers, back] = [0, 0];
       for (const [way, takes] of [[to("hard"), false], [takesParts, true]] as const)
@@ -753,7 +753,8 @@ export const PROOFS: Proofs = {
             offers++;
             const mine = shown.get(s.run.act) ?? new Set();
             for (const p of parts) {
-              expect(mine.has(p), `run ${n}, Act ${s.run.act}: ${p}`).toBe(false);
+              const place = game.content.relics[p as RelicId]!.place, his = place?.at === "case" && place.cases.includes(s.run.closed.at(-1)!);
+              expect(mine.has(p) && !his, `run ${n}, Act ${s.run.act}: ${p}`).toBe(false);
               if ([...shown].some(([act, ps]) => act < s.run.act && ps.has(p))) back++;
             }
             shown.set(s.run.act, new Set([...mine, ...parts]));
@@ -874,7 +875,7 @@ export const PROOFS: Proofs = {
         }
         const [second, third, last] = got;
         if (difficulty === "regular") expect(third).toBe(second);
-        expect(a).toContain(difficulty === "regular" ? `${second} the health you've lost, but only ${last} of it before the Last Park` : `${second} going into Act 2, ${third} into Act 3 and ${last} before the Last Park`);
+        expect(a).toContain(difficulty === "regular" ? `${second} the health you've lost, but only ${last} of it before the last fight` : `${second} going into Act 2, ${third} into Act 3 and ${last} before the last fight`);
       }
     },
   },

@@ -63,6 +63,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 /* A sheet with its own ink: a dress may set the shelf's ink anew, and not the plate it would stand on. (Regression, 2026-12-24.) */
 .wk-aslist .wk-hole { display: grid; place-items: center; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lab { display: block; font-size: 17px; line-height: 1; padding: 9px 0 0; }
+.wk-asks { display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 2px; background: var(--w-paper); color: var(--w-paper-ink); font-style: normal; }
 .wk-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .wk-tab { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-bottom: 3px; text-decoration: none; color: var(--w-ink-2); }
 /* A dark picture stands out from the dark shelf by a thin light round it. */
@@ -162,7 +163,9 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-leads { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 20px; }
 .wk-leads .wk-go { margin: 0; }
 /* What an answer leads to stays in sight at its foot, however long the answer is: SEE IT lay under the box's edge at 1728 by 934. */
-[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin-bottom: -26px; padding: 12px 0 26px; background: var(--w-paper); }
+[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin: 36px 0 -26px; padding: 4px 0 26px; background: var(--w-paper); }
+/* The line it stands over fades out, as far up as the bare room over it at the end: cut in the middle it was read as the last (two players by hand, 2026-12-28). */
+[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; background: linear-gradient(transparent, var(--w-paper)); pointer-events: none; }
 .wk-shown .wk-sq { border-top: 2px solid var(--w-paper-2); padding-top: 10px; margin: 10px 0 0; }
 .wk-shown .wk-sq p { font-size: 17px; }
 .wk-shown.wk-alone { height: auto; min-height: 0; overflow: visible; padding: 0; border: 0; }
@@ -389,11 +392,11 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-scenic { display: block; position: relative; overflow: hidden; }
 .wk-root blockquote { margin: 0 0 20px; font-size: 25px; line-height: 1.3; font-style: italic; }
 .wk-root blockquote cite { display: block; margin-top: 4px; font-size: 17px; font-style: normal; color: var(--w-ink-2); }
-.wk-waysof { display: grid; gap: 12px; }
+.wk-waysof { display: grid; gap: 12px; } .wk-big + .wk-waysof { margin-top: 14px; }
 .wk-way { padding: 14px 18px; border-radius: 8px; background: var(--w-raise); }
 /* what it asks stands at the right of its name, and under it where that is a whole sentence */
 .wk-way header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
-.wk-way b { font-size: 22px; } .wk-way.wk-asked-for { box-shadow: inset 5px 0 0 var(--w-hot); }  .wk-waysof + .wk-big { margin-top: 22px; }
+.wk-way b { font-size: 22px; } .wk-way.wk-asked-for { box-shadow: inset 5px 0 0 var(--w-hot); }
 .wk-way p { margin: 5px 0 0; font-size: 19px; }
 .wk-asks { padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-root .wk-waylines { list-style: none; margin: 0 0 8px; padding: 0; } .wk-waylines li { display: flow-root; padding: 7px 0; border-top: 2px solid var(--w-paper-2); text-wrap: pretty; }

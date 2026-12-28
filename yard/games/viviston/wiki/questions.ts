@@ -15,7 +15,6 @@ import { KINDS } from "../content/foes.ts";
 import { NUMBERS } from "../content/numbers.ts";
 import { PEOPLE } from "../content/people.ts";
 import { SALVAGE } from "../content/salvage.ts";
-import { DICE } from "../fight/cost.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { IN_BAY } from "../rules/cubicles.ts";
 import { fill } from "../rules/fill.ts";
@@ -125,7 +124,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:fight": [
     { id: "still-to-come", q: "What is the dark ship that does nothing yet?", a: "It comes on the turn that it says, and nothing reaches it before that. If you break all the others first, it comes next turn, and the fight goes on until it is broken, too.", also: ["what is the dark ship that comes in 2 turns", "can I hit a ship that isn't there yet", "why isn't the fight over when no ship is left", "if I break everything before the last ship arrives, have I won", "can I win before the next enemy comes"] },
-    { id: "map-says-15-blood", q: "The map says about 15 blood. Is that sure?", a: `No. The game plays that fight ${word(DICE)} times beforehand, with all you have now and other dice each time, and the chart says roughly what the middle one cost.`, also: ["how does the map know what a fight costs", "it says it kills me, should I stay away", "I lost no blood though it said 15"] },
     { id: "run-away", q: "Can I run away from a fight?", a: "No. It goes on until you've won or your blood is at 0.", also: ["can I flee", "can I leave a fight early", "is there a way out of a fight I am losing"] },
   ],
   "t:shell": [

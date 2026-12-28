@@ -1734,6 +1734,8 @@ export type CardSlots = {
    * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
+  /** Where the number of the player's cards that one on offer works with stands on it (ui/WorksWith.tsx), for a game whose cards have something else in their upper right corner. */
+  readonly works?: CSSProperties;
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
    * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
@@ -2632,6 +2634,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
+   * A card or a thing on offer has the number of the player's cards it works with, by what stands on them (ui/WorksWith.tsx; which
+   * words count is the game's to say, packages/wiki registry.ts `GameTerms.kinds`, `goes`). "own": the game says that itself.
+   */
+  readonly worksWith?: "own";
+  /**
    * The game's own picture for the page of a phone held upright (app/Upright.tsx), in the room its words leave there: by its
    * art keys, `ground` filling that room and `figure` on it, its feet on the ground picture's row `stands` (a share of its
    * height; absent, on the room's foot); or one wide `picture` by its address, `wide` times as wide as it is high, of which
@@ -2703,8 +2710,9 @@ export type GameClient<G extends GameShape> = {
    * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
    * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
    * to it (null); null where that says nothing of it. `answers`: whether a step answers somebody, which is told though it changed no number.
+   * `out`: for a game that leaves cards of the deck out of a fight, which of them, by `uid`, were in none as the run ended, and the word they stand under in its list.
    */
-  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
+  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean; readonly out?: { readonly says: string; readonly of: (obs: ObsOf<G>) => readonly number[] } };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
@@ -2759,6 +2767,8 @@ export type WayLine<G extends GameShape = GameShape> = { readonly line: Line; re
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
 export type LetGo = { readonly word: string; readonly marked: string; readonly place: string };
 
+export type SortMarks = { readonly attrs: Readonly<Record<`data-${string}`, string | number>>; readonly says: string };
+
 /** What a game says of the shared look (`GameClient.sort`). */
 export type SortParts<G extends GameShape = GameShape> = {
   /**
@@ -2768,6 +2778,8 @@ export type SortParts<G extends GameShape = GameShape> = {
   observation?(obs: ObsOf<G>): unknown;
   /** A card the look shows, as the game draws it in hand. */
   face?(card: SortCardView, obs: ObsOf<G> | null): CardFace;
+  /** What is to be seen on a card of the look besides its face (what the element round it carries), and the sentence that says why; null for one like any other. */
+  marks?(card: SortCardView, obs: ObsOf<G> | null): SortMarks | null;
   /** Where a card she does not keep goes, for a game that does not discard it: one place, or by the look its observation shows. Absent, the discard pile (ui/sort.ts `LET_GO`). */
   readonly letGo?: LetGo | ((obs: ObsOf<G> | null) => LetGo);
   /**

@@ -33,6 +33,7 @@ import type { Falls } from "./spot-verbs.ts";
 import { callOff, lotsLeft, theirs } from "./spot-verbs.ts";
 import { offLine } from "./foes.ts";
 import { lineTuning } from "./tuning.ts";
+import { roundsIn } from "./wheel.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
 export const LINE_SOURCE: EffectSource = { src: "module", id: LINE };
@@ -103,10 +104,10 @@ function barsOf(s: LineState): readonly Bar[] {
  * each hand trick and what their words gave, what they have put on the multiplier, and what holds while they lie there.
  */
 function lineWith(s: LineState, bars: readonly Bar[], n: number): LineState {
-  const cards = s.cards.slice(0, n), rest = s.cards.slice(n), gave = { ...s.gave };
+  const cards = s.cards.slice(0, n), rest = s.cards.slice(n), gave = { ...s.gave }, there = new Set(cards.map((c) => c.uid));
   let { mult } = s;
   for (const { uid } of rest) {
-    if (cards.some((c) => c.uid === uid)) continue;
+    if (there.has(uid)) continue;
     mult -= gave[String(uid)] ?? 0;
     delete gave[String(uid)];
   }
@@ -136,7 +137,7 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
       tricks += all ? c.points : (c.into ?? 0);
     } else tricks += c.points * line.times(c);
     const last = i === s.cards.length - 1, parts = last ? whole : partsWith(es, s, bars, i + 1, 0);
-    return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain };
+    return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain, ...(c.round === undefined || c.kept === true ? {} : { round: c.round }) };
   });
 }
 
@@ -309,6 +310,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     ...(on === null ? {} : { comes }),
     ...(falls === null ? {} : { pours: falls.pours, ...(falls.rest === undefined ? {} : { rest: falls.rest }) }),
     ...(carry.putsDown ? { keeps: ((out) => ({ n: out.takes.length, hand: out.held }))(cardsOut(es, s.cards)) } : {}),
+    ...((rounds) => (rounds === 0 ? {} : { rounds }))(roundsIn(s.cards)),
   };
   return withTrick(es, s, foe, landing, carry.clears);
 }

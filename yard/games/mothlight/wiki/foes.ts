@@ -83,7 +83,7 @@ export function caseParts(id: string): readonly OwnPart[] {
       return n === 1 ? `${more ? "another" : "the"} ${name.replace(/^The /, "")} (${health(foe)})` : `${n} ${more ? "more " : ""}${name}s (each ${health(foe)})`;
     });
     const many = wave.length > 1;
-    return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}${fight.tier === "normal" ? ` with Block for three quarters of ${many ? "their" : "its"} health, or with none if ${bareWords((fight.mech?.["foes"] as unknown as Room).bare)}` : ""}. ${fight.tier === "normal" ? `You can strike ${many ? "them" : "it"} at once, and ${many ? "they make" : "it makes"} no move that turn` : `Only Bleeding hurts ${many ? "them" : "it"} until your next hand, and ${many ? "they strike" : "it strikes"} at once if the last of them fell on your turn`}.`;
+    return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}${fight.tier === "normal" ? ` with Block for three quarters of ${many ? "their" : "its"} health, or with none if ${bareWords((fight.mech?.["foes"] as unknown as Room).bare)}` : ""}. ${fight.tier === "normal" ? `${many ? "They make" : "It makes"} no move that turn` : `${many ? "They strike" : "It strikes"} as that turn ends if the last of them fell on your turn`}. What is left of the blow goes on into ${many ? "each of them" : "it"}.`;
   });
   return [{ title: "More to come", lines }, ...later];
 }

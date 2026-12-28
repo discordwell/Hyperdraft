@@ -1,17 +1,13 @@
 // A finger and the words of the page (ui/Tip.tsx `Tips`; the kit's touch rules, DESIGN 1.1): a tap opens the words of what only
-// explains, a hold those of what acts, and the tap that closes them presses nothing. In real browsers: gfx/input/tip.touch.spec.ts.
+// explains, a hold those of what acts, and with them open a tap is a button's, reads a thing, or shuts them. In real browsers: gfx/input/tip.touch.spec.ts.
 
-import type { ReactNode } from "react";
-import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { Press } from "../src/ui/Tip.tsx";
 import { LONG_TOUCH_MS, TAP_WHOLE, TIP_PRESS_MS, Tips, actsOf } from "../src/ui/Tip.tsx";
-import { ActionButton, whyLine } from "../src/ui/Button.tsx";
+import { whyLine } from "../src/ui/Button.tsx";
 import { setCardFace } from "../src/ui/card/faces.ts";
 import { swallowAgain } from "../src/ui/click.ts";
-import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
 
 const SPOT = { pointerId: 7, clientX: 100, clientY: 100 };
 
@@ -101,7 +97,7 @@ describe("a finger on a thing with words", () => {
 
   // Harrow by finger, 2026-12-24: some browsers send a long touch's click and some none, and a hold on a button pressed it.
   it("held on a control with no words presses nothing either", () => {
-    const button = { closest: (sel: string) => (sel.includes("button") ? button : null) };
+    const button = { querySelector: () => null, closest: (sel: string) => (sel.includes("button") ? button : null) };
     const pressed = (ms: number) => {
       const p = page();
       p.send(p.win, "pointerdown", { target: button });
@@ -178,26 +174,30 @@ describe("a press with words open", () => {
     expect(p.send(p.win, "click").defaultPrevented).toBe(false);
   });
 
-  // By finger, 2026-12-24: with one sign's words open, a hold on another control only shut them.
-  it("held on another thing goes on to read that", () => {
-    for (const holds of [true, false]) {
-      const p = page(), lever = p.thing("End turn", true);
+  // Players of five games by finger, 2026-12-26 to 28: with a sign's words open the tap on END TURN only shut them, and one on a
+  // ware or on a stop of the map did too, and said nothing of it. 2026-12-24: so did a hold on any of them, UNDO's own with it.
+  it("on a button is the button's; on a thing one takes it reads that, and the next one takes it", () => {
+    /** Two taps on a control of a page where a sign's words are open, or a hold and a tap: what is open after each, and how often it was pressed by then. `mute`: it has no words. */
+    const twice = (thing: boolean, ms = 0, mute = false) => {
+      const p = page(), on = p.thing("Buy", true, { matches: (sel: string) => thing || sel.startsWith("button"), querySelector: () => null });
       p.tap(p.thing("Weak", false));
-      p.tips.fingerOver(lever.press, SPOT.pointerId);
-      p.tips.pressed({ ...SPOT, pointerType: "touch", target: lever.el });
-      p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => (sel === "[data-tip]" ? lever.el : null) } });
-      if (holds) vi.advanceTimersByTime(TIP_PRESS_MS + 1);
-      p.up();
-      expect(p.open()).toBe(holds ? "End turn" : null);
-    }
-  });
-
-  // By finger, 2026-12-24: UNDO held with other words open only shut them, and its own list did not come.
-  it("on UNDO shuts them and goes on to it, whose hold is its own", () => {
-    const p = page(), undo = p.thing("Undo", true);
-    p.tap(p.thing("Weak", false));
-    const e = p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => (sel === "[data-tip]" || sel === '[data-control="undo"]' ? undo.el : null) } });
-    expect([e.defaultPrevented, p.open(), p.send(p.win, "click").defaultPrevented]).toEqual([false, null, true]);
+      return [ms, 0].map((held) => {
+        p.send(p.win, "pointerdown");
+        p.tips.fingerOver(on.press, SPOT.pointerId);
+        p.tips.pressed({ ...SPOT, pointerType: "touch", target: on.el, timeStamp: performance.now() });
+        const e = p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => ((sel === "[data-tip]" && !mute) || sel.startsWith("button") ? on.el : null) } });
+        if (!e.defaultPrevented) p.tips.touchDown(on.press, { ...SPOT, timeStamp: performance.now() });
+        vi.advanceTimersByTime(held);
+        p.up();
+        on.click();
+        return [p.open(), on.said.presses];
+      });
+    };
+    expect(twice(false)).toEqual([[null, 1], [null, 2]]);
+    expect(twice(true)).toEqual([["Buy", 0], [null, 1]]);
+    // One with nothing to read is left alone by the tap that shuts what stands open (ADDENDUM-822, 2026-12-28).
+    expect(twice(true, 0, true)).toEqual([[null, 0], [null, 1]]);
+    for (const thing of [false, true]) expect(twice(thing, TIP_PRESS_MS + 1)).toEqual([["Buy", 0], [null, 1]]);
   });
 
   // Only Skating by finger, 2026-12-24: LAND held to read it, a tap beside its words, and the page went on showing that landing.
@@ -219,14 +219,54 @@ describe("a press with words open", () => {
     };
     expect([presses("[data-tip-through]"), presses("button")]).toEqual([true, false]);
   });
+});
 
-  // A run by finger, 2026-12-23: the first tap on the deck, the rules or the settings only closed the words.
-  it("goes through to what only opens something, and not to what acts", () => {
-    const { store } = testStore();
-    store.newRun("regular");
-    const through = (node: ReactNode) => tagsWith(render(store, node), { "data-tip-through": "" }).length === 1;
-    const deck = createElement(BarItem, { glyph: "deck", valueOf: undefined, label: "Deck", tip: { title: "Your deck", line: "" }, onClick: () => {} });
-    expect([deck, createElement(SettingsButton, {}), createElement(RulesButton, {}), createElement(ActionButton, { actionKey: "end", children: "END TURN" })].map(through)).toEqual([true, true, true, false]);
+// ADDENDUM-822 (the owner's side, 2026-12-28): "on a phone a tap on an underlined word of a card on offer EXPLAINS the word; a tap
+// anywhere else on the card is a tap on the card, as today. [...] The word needs a finger's room: 40 by 40 at least around it where
+// words stand close, the nearer word wins, and nothing is taken by the tap that closes the explanation." Players of seven games had
+// tapped a word to read it, and the card was theirs.
+describe("a tap on a word of a card on offer", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => (vi.useRealTimers(), vi.unstubAllGlobals()));
+
+  /** A card on offer with its words, each 30 by 14 round its middle, and what a finger at `x`, `y` does to it: what is open then, and how often the card was taken. */
+  const offered = (words: Readonly<Record<string, readonly [number, number]>>, line = "1px") => {
+    vi.stubGlobal("getComputedStyle", () => ({ textDecorationLine: "none", borderBottomStyle: "dotted", borderBottomWidth: line, borderBottomColor: "rgb(0, 0, 0)" }));
+    const p = page();
+    const said = Object.entries(words).map(([id, [x, y]]) => {
+      const el: object = { isConnected: true, getAttribute: (a: string) => (a === "data-term" ? id : null), hasAttribute: () => false, contains: () => false, getClientRects: () => [{ left: x - 15, right: x + 15, top: y - 7, bottom: y + 7 }], closest: (sel: string) => card.el.closest(sel) };
+      return el;
+    });
+    const card = p.thing("The card", true, { matches: (sel: string) => !sel.startsWith("[data-tap"), querySelectorAll: () => said, contains: (x: unknown) => x === card.el || said.includes(x as object), closest: (sel: string): unknown => (/data-tap-whole|data-tip-through|explain|#/.test(sel) ? null : card.el) });
+    p.tips.setMeaning((word) => ({ words: { title: word.getAttribute("data-term")!, line: "" }, page: null }));
+    return (x: number, y: number, ms = 0) => {
+      const at = { target: card.el, clientX: x, clientY: y };
+      p.send(p.win, "pointerdown", at);
+      if (!p.send(p.doc, "pointerdown", at).defaultPrevented) p.tips.touchDown(card.press, { ...SPOT, ...at, timeStamp: performance.now() });
+      vi.advanceTimersByTime(ms);
+      p.send(p.win, "pointerup", at);
+      card.click();
+      vi.advanceTimersByTime(1000);
+      return [p.open(), card.said.presses];
+    };
+  };
+
+  it("explains the word and takes nothing, nor does the tap that shuts it; the next one on the card takes it", () => {
+    const tap = offered({ Block: [100, 100] });
+    expect([tap(100, 100), tap(100, 200), tap(100, 200)]).toEqual([["Block", 0], [null, 0], [null, 1]]);
+    expect([tap(100, 100), tap(100, 100), tap(100, 200)]).toEqual([["Block", 1], [null, 1], [null, 2]]);
+  });
+
+  it("is a word's within 20 px of its middle, and the nearer one's of two; with one's words open the other's open", () => {
+    const tap = offered({ Block: [100, 100], Weak: [100, 124] });
+    expect([tap(100, 81), tap(100, 111), tap(100, 113), tap(100, 143)]).toEqual([["Block", 0], [null, 0], ["Weak", 0], [null, 0]]);
+    expect([tap(100, 79), tap(100, 145)]).toEqual([[null, 1], [null, 2]]);
+  });
+
+  // A hold and a right click are for the card and what it becomes (LN528). A game that marks its words by weight alone draws no line under them.
+  it("is the card's where the finger holds it, and where no line is seen under the word", () => {
+    expect(offered({ Block: [100, 100] })(100, 100, TIP_PRESS_MS + 50)).toEqual(["The card", 0]);
+    expect(offered({ Block: [100, 100] }, "0px")(100, 100)).toEqual([null, 1]);
   });
 });
 

@@ -36,7 +36,7 @@ import { fileName, saveFile } from "./file.ts";
 import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
-import { logOf, tellKept, useTold } from "./telling.ts";
+import { logOf, tellKept, useFar, useTold } from "./telling.ts";
 import { sameBuild } from "./tell.ts";
 import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
@@ -65,7 +65,7 @@ export function KeptRunPage(props: { readonly runId: string; readonly room: Room
 
 function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly room: Room; readonly phone: boolean }) {
   const store = useShell();
-  const told = useTold(store, run.runId, run.endedAt), story = told?.story ?? null;
+  const told = useTold(store, run.runId, run.endedAt), story = told?.story ?? null, far = useFar(run.runId);
   // The act it ended in has its map also where none of its steps could be told.
   const acts = story === null ? [] : [...new Set([...story.stops, ...(story.whole ? [] : story.acts)].map((s) => s.act))].sort((a, b) => a - b);
   const [picked, pick] = useState<number | "deck" | null>(null);
@@ -74,7 +74,7 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
   const note = told === undefined ? null : told === null ? TOLD_WORDS.noLines : told.from === "summed" ? TOLD_WORDS.old : told.story.whole ? null : TOLD_WORDS.part;
-  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{TOLD_WORDS.coming}</Looking></div>;
+  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{far === null ? TOLD_WORDS.coming : `${TOLD_WORDS.coming}: ${far}%`}</Looking></div>;
   return (
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />
@@ -401,8 +401,9 @@ function Face({ face, phone, taken }: { readonly face: CardFace | undefined; rea
   );
 }
 
+/** `left`: of those offered, one that was not taken; the one that was has the frame a card taken has (two players, 2026-12-27: they read four of a start as theirs). */
 const Relic = ({ id, story, size, left }: { readonly id: string; readonly story: KeptStory; readonly size: number; readonly left?: boolean }) => (
-  <span data-kept-relic={id} style={left === true ? { opacity: 0.5 } : undefined}>
+  <span data-kept-relic={id} style={left === true ? { opacity: 0.5 } : left === false ? { display: "inline-flex", borderRadius: "50%", outline: "3px solid var(--focus)", outlineOffset: 1 } : undefined}>
     <ThingHeld thing={{ picture: `relic/${id}`, name: story.relics[id]?.name ?? id, text: story.relics[id]?.text ?? "" }} size={size} />
   </span>
 );
@@ -411,12 +412,13 @@ const Relic = ({ id, story, size, left }: { readonly id: string; readonly story:
 function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean; readonly did?: string }) {
   const size = phone ? 36 : 40;
   const said = (cards: readonly CardKey[] | undefined): boolean => cards?.some((c) => did.includes((story.faces[c]?.title ?? "\0").replace(/\++$/, ""))) === true;
-  const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[]) =>
+  // What went out is as dim as what was left lying: "Out" between two cards did not say which of them it was (a phone player, 2026-12-28).
+  const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[], gone?: true) =>
     ((cards?.length ?? 0) > 0 || (relics?.length ?? 0) > 0) && (
       <span style={{ ...ROW, gap: 6 }}>
         {word !== "" && <small style={{ opacity: 0.8 }}>{word}</small>}
-        {cards?.map((c, i) => <Face key={i} face={story.faces[c]} phone={phone} />)}
-        {relics?.map((r) => <Relic key={r} id={r} story={story} size={size} />)}
+        {cards?.map((c, i) => <Face key={i} face={story.faces[c]} phone={phone} {...(gone ? { taken: false } : {})} />)}
+        {relics?.map((r) => <Relic key={r} id={r} story={story} size={size} {...(gone ? { left: true } : {})} />)}
       </span>
     );
   return (
@@ -427,7 +429,7 @@ function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Go
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
       {/* As it is from here on, with its number on it where the game gives one (a player, 2026-12-27: "Better" beside it told him nothing). */}
       {row(said(got.better) ? "" : "Now", got.better)}
-      {row(said(got.gone) ? "" : "Out", got.gone, got.lost)}
+      {row(said(got.gone) ? "" : "Out", got.gone, got.lost, true)}
     </>
   );
 }
@@ -454,10 +456,13 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
 }
 
 function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonly room: Room; readonly phone: boolean; readonly tabs: ReactNode }) {
-  const { end } = story, { glyphs, words } = useStore().game;
+  const { end } = story, { glyphs, words, kept } = useStore().game;
+  // Those that stayed out of the last fight stand last, under the game's word for it. Regression (two players by hand, 2026-12-28):
+  // in a game that leaves some of its cards at home, nobody could tell with which of them the run was won.
+  const deck = [...(end?.deck ?? [])].sort((a, b) => Number(a.out === true) - Number(b.out === true));
   // The list tells its cards apart by their uid, and none may pass for one of the page beneath.
-  const cards = (end?.deck ?? []).flatMap(({ card, n }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n }]))(story.faces[card]));
-  const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />);
+  const cards = deck.flatMap(({ card, n, out }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n, ...(out === true && kept?.out !== undefined ? { part: kept.out.says } : {}) }]))(story.faces[card]));
+  const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 28 : 36} />);
   const held = (of: "health" | "gold", says: string) => (
     <span style={CHIP}>
       {glyphs[of] === undefined ? <small>{wordOf(glyphs, of)}</small> : <Glyph name={of} size={18} />}
@@ -466,12 +471,12 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
   );
   return (
     <div className="col" style={{ flex: 1, minHeight: 0, gap: 8, width: room.w }}>
-      {/* A phone's height is the cards': there it is one line, and more relics than it holds go on to its right. */}
+      {/* A phone's height is the cards': there the relics are small, in a second row where one does not hold them. Regression (a player on a phone, 2026-12-27): ten of eighteen were there, and nothing said that the others lay to the right. */}
       <div style={{ ...ROW, flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         {tabs}
         {end !== null && held("health", `${end.hp} / ${end.most}`)}
         {end !== null && held("gold", words.purse?.(end.gold, story.acts.at(-1)?.act ?? 1) ?? String(end.gold))}
-        {phone ? <div data-region="kept-relics" style={{ flex: "1 1 0", minWidth: 0, display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none" }}>{relics}</div> : relics}
+        {phone ? <div data-region="kept-relics" style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexWrap: "wrap", gap: 4 }}>{relics}</div> : relics}
       </div>
       <CardsBeside zone="kept" cards={cards} />
     </div>
@@ -481,10 +486,10 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
 /** "Why did I lose?" of a kept run: its answer as it lies beside the run, or asked now, in the build that played it. */
 function WhyKept({ run, story, lost, phone }: { readonly run: KeptRun; readonly story: KeptStory; readonly lost: FightKept | null; readonly phone: boolean }) {
   const store = useShell(), asking = askingOf(store);
-  const [fight, setFight] = useState<FightKept | null>(lost), [asked, setAsked] = useState<"read" | "none" | null>(null);
+  const [fight, setFight] = useState<FightKept | null>(() => lost ?? asking?.askedOf(run.runId) ?? null), [asked, setAsked] = useState<"read" | "none" | null>(null);
   const [, drawn] = useReducer((n: number) => n + 1, 0);
   const answer = fight === null || asking === null ? null : asking.of(fight);
-  useEffect(() => (fight === null ? undefined : asking?.read(drawn)), [asking, fight]);
+  useEffect(() => (fight === null ? undefined : asking?.read(fight, drawn)), [asking, fight]);
   const whole = answer?.told?.end != null ? answer.told.lines : null;
   // The answer goes beside the run, so that it stands there in every later build.
   useEffect(() => void (whole !== null && story.why === undefined && store.shelf.tell(run.runId, { ...story, why: whole })), [whole !== null]);
@@ -503,7 +508,7 @@ function WhyKept({ run, story, lost, phone }: { readonly run: KeptRun; readonly 
     const of = fight ?? (await tellKept(store, run.runId, run.endedAt))?.lost ?? null;
     if (of === null) return setAsked("none");
     setFight(of);
-    asking!.ask(of);
+    asking!.ask(of, run.runId);
   };
   const button = (
     <TipButton words={ASK} data-control="why-lost" style={{ alignSelf: "flex-start", fontSize: "var(--fs-md)", ...(phone ? { minHeight: PHONE.tap } : {}) }} onClick={() => void ask()}>

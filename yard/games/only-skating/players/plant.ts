@@ -3,6 +3,10 @@
 //
 //   node games/only-skating/players/plant.ts '{"at":"a1-first-boots","parts":["strongbox"],"deck":["ollie","kickflip"],"hand":["kickflip"],"gold":120}'
 //
+// A hand that goes round on the first turn, with No Brakes: Pop Shove-It, the other one, Scout Ahead, Kickflip, and then either again.
+//
+//   node games/only-skating/players/plant.ts '{"at":"a2-ring","parts":["no_brakes"],"deck":["pop_shove_it","pop_shove_it","kickflip","scout","ollie_flip","ollie","brace","five_o","nose_grab"],"fixed":[0,1,2],"hand":["pop_shove_it","pop_shove_it","kickflip","scout","ollie_flip"]}'
+//
 // `at`: a fight's key; or `study`, `shop`; or `won:<fight>`, the fight just won and its rewards on the table; or `on:<kind>`, standing
 // on the map's first stop of that kind (`on:rest`), or `on:row1`, between fights there. `owes`: the Callus's debt, unpaid. `deck` left out is
 // the starter's, and a card of `hand` it holds too few of is put in it; `fixed` the places in it that are fixed; `foes` the health each foe stands at; `debts` is the run's own.

@@ -136,7 +136,9 @@ ${WORDS_CSS}
 .lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
 .lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
-.lead-marks { position: absolute; right: 4px; top: 4px; display: flex; gap: 4px; z-index: 1; }
+/* At the picture's foot: at its head they lay over the name of whoever brought the lead (a newcomer, 2026-12-28). */
+.lead-marks { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; z-index: 1; }
+.lead-marks:has(+ .job-stamp) { bottom: 36px; }
 .lead-marks .fact { background: var(--paper); border: var(--stroke-hair) solid var(--ink); border-radius: 50%; padding: 3px; }
 .lead-marks .fact[data-tone="hot"] { background: var(--mark); color: var(--paper); --cut: var(--mark); }
 /* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
@@ -454,7 +456,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .reward-grid.open-file > .col { grid-area: 1 / 1 / 2 / 2; align-items: flex-start !important; justify-content: flex-start !important; }
 [data-form="phone"] .reward-grid.open-file > .reward-foot { grid-area: 2 / 1 / 3 / 2; padding-left: 8px; }
 [data-form="phone"] .reward-grid.open-file [data-region="options"] { align-self: stretch; }
-[data-form="phone"] .reward-grid.open-file .receipt { flex-direction: row; align-items: center; gap: 10px; padding: 0; height: 40px; clip-path: none; }
+[data-form="phone"] .reward-grid.open-file .receipt { flex-direction: row; align-items: center; gap: 10px; padding: 0; height: 40px; clip-path: none; --page-one: 72px; }
 [data-form="phone"] .reward-grid.open-file .receipt > :is(.receipt-head, .receipt-case, .found-list) { display: none; }
 [data-form="phone"] .reward-grid.open-file .receipt > :not(.stamp-big) { height: 36px; padding: 0 10px; box-sizing: border-box; }
 [data-form="phone"] .reward-grid.open-file .receipt-exhibit-name { display: none; }

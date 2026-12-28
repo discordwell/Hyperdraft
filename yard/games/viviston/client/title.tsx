@@ -128,7 +128,7 @@ export function Title({ box, model, send }: Props) {
   }, [sure]);
   // One of them is lit: the run that goes on; for whoever never played it the tutorial; else what was begun last (asked for so, 2026-12-24).
   // The build knows nothing of that: until the script has come none is lit, or for somebody who has played the light would jump (2026-12-24).
-  const lit = pressed ?? (saved ? "continue" : import.meta.env.SSR ? null : !goesOn && !taught() ? "tutorial" : `new-${store.lastDifficulty}`);
+  const lit = pressed ?? (saved ? "continue" : import.meta.env.SSR ? null : !goesOn && !taught() && /* nor for whoever has a run behind him: it was marked for one who had just won (a player, 2026-12-28) */ model.profile.runs === 0 ? "tutorial" : `new-${store.lastDifficulty}`);
   // Each stands under her as one of the containers she carries, its word painted on its side (asked for so, 2026-12-24).
   const steel = (of: Steel): Steel | undefined => (shown === null ? undefined : of);
   return (

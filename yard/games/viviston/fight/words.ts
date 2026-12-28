@@ -171,7 +171,14 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
     }
   }
 }
-export const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== "").join(" ");
+/** The same thing said once for as often as it is done: the Lurker's plate had one sentence three times over, and hid half of her on a phone (a player, 2026-12-27). */
+const often = (line: string, x: number): string => {
+  if (x === 1) return line; const many = line.replace(/^Lets a missile of/, fill("Lets {x:word} missiles of", { x })).replace(/^Throws a lump of/, fill("Throws {x:word} lumps of", { x })).replace(/^Strikes for/, fill("Strikes {x:times} for", { x }));
+  return many === line ? `${line} ${up(fill("{x:times}", { x }))}.` : many;
+};
+export const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => {
+  const all = acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== ""); return [...new Set(all)].map((line) => often(line, all.filter((x) => x === line).length)).join(" ");
+};
 
 /** A window that the long ship's lights pass by next turn has a plan, and will not come to it: all four were said to fire, and two do (2026-12-22). */
 const unlit = (s: State, f: SeenFoe): boolean => {
@@ -187,10 +194,11 @@ function comer(k: Known, s: State, x: Coming, kind: Kind): { readonly it: Foe; r
   const f = new Fight(k, structuredClone(s)), turn = s.turn + x.in, it: Foe = { ...newFoe("", x.kind, kind, x.slot, hullHere(kind, s, x)), since: turn };
   return { it, acts: (n) => { const plan = kind.plan(it, turn, (below) => n % below, kind.n, f); return f.planned(it, x.ready === true ? due(plan) : plan, turn); } };
 }
-/** The blow of a ship still to come that lands in the turn it comes; null: its blow takes its turns first. */
-export function comesWith(k: Known, s: State, x: Coming): Act | null {
-  const kind = x.ready === true ? kindIn(k, s, x.kind, x.blood) : undefined;
-  return kind === undefined ? null : comer(k, s, x, kind).acts(0).find((a) => a.rib !== undefined && a.n !== undefined) ?? null;
+/** The blow of a ship still to come that lands in the turn it comes, and at how many bays; null: its blow takes its turns first, or the dice still choose it. A Champion comes with two of 26, and "next" was all that stood there (2026-12-28). */
+export function comesWith(k: Known, s: State, x: Coming): (Act & { readonly times: number }) | null {
+  const kind = kindIn(k, s, x.kind, x.blood); if (kind === undefined) return null;
+  const { acts } = comer(k, s, x, kind), blows = (n: number): readonly Act[] => acts(n).filter((a) => a.t === "shot" && a.n !== undefined && !((a.in ?? 0) > 0)), said = new Set([0, 1, 2, 3, 4, 5].map((n) => blows(n).map((a) => a.n).join())), [first] = blows(0);
+  return said.size > 1 || first === undefined || blows(0).some((a) => a.n !== first.n) ? null : { ...first, times: blows(0).length };
 }
 /** Who is still to come: what is always said of its kind, what it will do in its first turn if the dice do not choose that, and when that is (asked for so, 2026-12-23). */
 function late(k: Known, s: State, x: Coming): Told {

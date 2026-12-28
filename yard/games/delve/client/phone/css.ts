@@ -27,7 +27,8 @@ export const PHONE_CSS = [
   `[data-form="phone"] [data-next-fight] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,
   `[data-form="phone"] [data-region="ending"] { gap: 8px !important; padding: 8px 12px !important; }`,
-  `[data-form="phone"] [data-region="ending"] > div { padding: 10px 16px !important; gap: 8px !important; }`,
+  // Not the picture behind them. Regression (a player by finger, 2026-12-28): the credits' had a dark strip along the top and the left.
+  `[data-form="phone"] [data-region="ending"] > div:not([data-region="backdrop"]) { padding: 10px 16px !important; gap: 8px !important; }`,
   // A won run's wagers on a phone 300 px high (views.tsx `Ending`, its `low`): the slab is all the room over her belt.
   `[data-form="phone"] [data-region="ending"]:has(> [data-low]) { padding: 2px 4px !important; }`,
   `[data-form="phone"] [data-region="ending"] > [data-low] { padding: 6px 10px !important; gap: 6px !important; }`,

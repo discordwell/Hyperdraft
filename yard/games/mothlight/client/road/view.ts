@@ -2,7 +2,7 @@
 // run with its answers, what waits in the fights ahead, and the way kept for the last page.
 
 import type { CardFaceView, CardId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, economyValue, offerView, relicView, restHealOf, stopAt } from "../../../../packages/core/src/index.ts";
 import type { Friend } from "../../content/road.ts";
 import type { AnswerView as Answers, Passed, Sale, Sum, Told } from "../../mechanics/road.ts";
 import { answersAt, carried, chartDrawn, choiceAt, choiceHere, companyOf, foesOf, lightOf, lightRow, roadOf, saleOf, sees, waitingAt, wayOf } from "../../mechanics/road.ts";
@@ -22,6 +22,8 @@ export type RoadView = {
   readonly one: boolean;
   /** Dark, it takes a card of the next first hand. */
   readonly short: boolean;
+  /** The most a rest in a cove can heal; 0 for a run that cannot rest. */
+  readonly night: number;
   /** What this act's chart is drawn from, the same from its first look to its last. */
   readonly drawn: { readonly seed: number; readonly ways: readonly (readonly [string, string])[] };
   /** What waits in the fights ahead: its signs, and its words for under the pointer. */
@@ -59,7 +61,7 @@ export function roadView(game: Game, state: GameState): RoadView {
   const choosing = state.screen.screen === "board" ? choiceHere(run, r) : null;
   const last = run.lastEncounter;
   return {
-    row: lightRow(run, r), ...lightOf(game, run, r), drawn: chartDrawn(run), omens: carried(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before", game, run),
+    row: lightRow(run, r), ...lightOf(game, run, r), night: economyValue(game, run, "noRest") > 0 ? 0 : restHealOf(game, { ...run, hp: 0 }), drawn: chartDrawn(run), omens: carried(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before", game, run),
     choice: choosing === null || here === null ? null : {
       stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, line: choosing.choice.line,
       answers: answersAt(game, run, r, here, choosing.choice).map(answer => ({ ...answer, lines: answer.lines.map(({ card, relic, ...line }): LineView => ({

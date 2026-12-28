@@ -17,14 +17,14 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, canStillGuard, kinBlocks, shownStrikes, strikesOn, throwsItself, turnText } from "./block.ts";
 import { bodyOf, partsOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
-import { byId, bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, staticOf, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
+import { allMine, biggest, byId, bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, staticOf, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { Hush, OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownHush, ownParts, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit, limitWas } from "./hand.ts";
 import type { Cheaper, NextFree } from "./mana.ts";
 import { CAST, blindNext, change, cheaperBy, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
-import { BLIND, blindTo } from "./verbs/ground.ts";
+import { BLIND, FOOD_MANA, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, trickTimes, wantsPlace, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -174,6 +174,8 @@ export type FollowerView = Creature & {
   readonly rooms: number;
   /** The keywords it has now, whoever gives them; its Gulp is `gulp`. */
   readonly keywords: readonly KeywordName[];
+  /** Who gives it Shoal, by name, where no words of its own do: another of hers, or a keepsake. */
+  readonly shoalBy: string | null;
   readonly gulp: number;
   /** How often it strikes this turn. */
   readonly strikes: number;
@@ -371,6 +373,8 @@ export type FallView = {
   readonly mana: ManaPool;
   /** The mana she may spend now. */
   readonly manaNow: number;
+  /** The food a keepsake of hers turned into mana as this turn started, and its name; null where none did. */
+  readonly foodMana: { readonly n: number; readonly by: string } | null;
   /** Food as money (Paid in Fish): how much of a cost each food pays, 0 where none does, and what is left this turn of one that was worth more than was asked. */
   readonly foodPays: { readonly each: number; readonly change: number };
   /** Whether her sources skip this turn; and the mana she starts the next with where they skip that one, or null (King Tide). */
@@ -505,6 +509,14 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
   };
 }
 
+function shoalBy(es: EncSim, s: FallState, f: Follower): string | null {
+  if ([f, ...f.guests].some((x) => wordsNow(es, x).keywords.has("shoal"))) return null;
+  const from = allMine(s).find((x) => ownStatic(es, s, x, "all_shoal") > 0);
+  if (from !== undefined) return from === f || f.guests.includes(from) ? null : creatureName(es.game, from.key, from.tier);
+  const by = biggest(es, s) === f ? keepsakeOf(es, s, "big_shoal") : undefined;
+  return by === undefined ? null : es.game.content.relics[relicId(idOf(by.key))]!.name;
+}
+
 const NO_AIMS: Aims = { foes: [], followers: [], cards: [], sources: [], places: [] };
 
 /**
@@ -592,6 +604,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     ...creature(es, s, f),
     ...followerNumbers(es, s, f),
     keywords: KEYWORDS.filter((kw) => has(es, s, f, kw)),
+    shoalBy: shoalBy(es, s, f),
     rooms: f.young !== null ? 0 : roomsOf(es, f.key, f.tier),
     gulp: gulpOf(es, s, f),
     isNew: f.isNew,
@@ -860,6 +873,11 @@ function packOf(told: readonly Told[]): readonly PackView[] {
   return [...goes].map(([foe, at]) => ({ foe, ...at }));
 }
 
+function foodManaOf(es: EncSim, s: FallState): FallView["foodMana"] {
+  const n = s.flags[FOOD_MANA] ?? 0, by = keepsakeOf(es, s, "burns");
+  return n === 0 || by === undefined ? null : { n, by: es.game.content.relics[relicId(idOf(by.key))]?.name ?? by.key };
+}
+
 /** Her sources, how many more she may lay, and what she may spend. */
 const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "foodPays" | "blind" | "dry"> => ({
   // One of two colours that she is blind to one of has given the other, as a source of that alone does.
@@ -941,6 +959,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     eats: end?.eats ?? [],
     fallAfter: end === null || (end.eats.length === 0 && end.mana.food === 0) ? null : end.left - end.mana.food + end.bait.comes,
     manaNext: end?.mana ?? null,
+    foodMana: foodManaOf(es, s),
     firstGuards: keepsakeStatic(es, s, "first_guards") > 0,
     reaches: end?.reaches ?? null,
     heals: end?.heals ?? null,

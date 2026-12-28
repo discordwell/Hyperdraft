@@ -225,7 +225,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "block-own", q: `Does ${card("jetty")} count the Block it gives?`, a: `Yes. The Block comes first, so with none before it you have ${n("jetty")}, and it deals ${n("jetty")}.`, also: ["does a card count the Block it gives itself"] },
   ],
   "t:hit": [
-    { id: "spare-damage", q: "If I hit a foe for more than it has left, does the rest hit the next one?", a: "No. The rest is lost. Whoever comes next has full health, and so has a boss's second form.", also: ["does extra damage carry over", "does overkill count on the boss that comes back"] },
+    { id: "spare-damage", q: "If I hit a foe for more than it has left, does the rest hit the next one?", a: `Yes, if it was the last one standing and somebody comes after it: the next foes of a fight, or the next form of a boss. The rest hits each of them as they come, less their Block. While other foes still stand the rest is lost, unless you hit with ${card("bow")}. ${theFoe("1_boss")} gets up with all the health his sign names.`, also: ["does extra damage carry over", "does overkill count on the boss that comes back"] },
   ],
   "c:moth_raft": [
     { id: "raft-all-block", q: `Does ${card("raft")} keep Block I gain after it?`, a: "Yes. All the Block the foes leave you stays for your next turn, whether you gained it before or after.", also: [`do I play ${card("fold")} before or after ${card("raft")}`, `which Block does ${card("raft")} keep`] },

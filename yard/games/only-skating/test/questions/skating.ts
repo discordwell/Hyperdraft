@@ -650,7 +650,7 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "in every room with a tag on Hard a first trick of the room's kind takes nothing, a first one of another kind the answer's number past her Block, a second of that kind nothing, and the first of the next turn again; on Regular nothing",
     run: (a) => {
-      const each = Number(/any other kind costs you (\d+) health/.exec(a)![1]), one: Readonly<Record<Kind, CardKey>> = { spin: "three_sixty", grind: "fifty_fifty", hands: "tail_grab", flip: "kickflip" };
+      const each = Number(/each other kind costs you (\d+) health/.exec(a)![1]), one: Readonly<Record<Kind, CardKey>> = { spin: "three_sixty", grind: "fifty_fifty", hands: "tail_grab", flip: "kickflip" };
       const rooms = FIGHT_KEYS.filter((k) => spotSign(k, true)?.figure.priced !== undefined);
       expect(rooms.map((k) => FIGHTS[k]!.act).filter((act) => act !== 3)).toEqual([]);
       expect(rooms.length).toBeGreaterThan(0);
@@ -681,6 +681,28 @@ export const PROOFS: Proofs = {
       expect(timesOf(s)).toBeGreaterThan(timesOf(bare));
       const has = (x: GameState): unknown => [lineIn(game, x).grip, read(game, x).enc.player.block, barOf(x)];
       expect([has(s), has(rides(s))]).toEqual([has(bare), has(rides(bare))]);
+    },
+  },
+  "shins-which-block": {
+    says: "fact",
+    shows: "with Magazine Shin Guards twenty Block are twenty points on her line by her next turn, whether hits eat them or they fall off, with a trick in it and without one; what Caveman spends is none",
+    run: () => {
+      const s = marked(edit(game, start({ foes: 3, hand: ["caveman", "ollie"] }), (es) => void es.run.relics.push(relicId("magazine_shin_guards"))), { grip: 9 }), on = (x: GameState): number => lineIn(game, x).trickPoints;
+      const quiet = (x: GameState): GameState => edit(game, x, (es) => es.enc.enemies.forEach((e) => void (e.justIn = true)));
+      expect([s, quiet(s)].flatMap((x) => [on(rides(blockIs(x, 20))), on(rides(blockIs(lined(x, 7), 20)))])).toEqual([20, 27, 20, 27]);
+      const spent = plays(blockIs(s, 20), ["caveman"]), none = plays(blockIs(edit(game, s, (es) => void es.run.relics.pop()), 20), ["caveman"]);
+      expect([read(game, spent).enc.player.block < 20, on(spent)]).toEqual([true, on(none)]);
+    },
+  },
+  "tow-which-hit": {
+    says: "fact",
+    shows: "with one on the Tow Rope a turn of several hits takes the first of them off her and off her Block, and the next turn takes them all; two felled by one landing stop one hit",
+    run: () => {
+      const s = marked(edit(game, start({ foes: 3 }), (es) => void es.run.relics.push(relicId("tow_rope"))), { grip: 9 }), on = marked(s, { towed: { enemy: "trooper", name: "Trooper" } });
+      const lost = (x: GameState): number => hp(x) - hp(rides(x)), all = hitsOn(s), rest = all.slice(1).reduce((a, b) => a + b, 0);
+      expect([all.length > 1, lost(on), lost(blockIs(on, 5)), hitsOn(rides(on)).length > 1 && lost(rides(on)) > rest]).toEqual([true, rest, rest - 5, true]);
+      const two = lands(lined(edit(game, s, (es) => es.enc.enemies.forEach((e, i) => void (i < 2 && (e.hp = 1)))), 10));
+      expect([foes(two).length, hp(two), lost(two) > 0]).toEqual([1, hp(s), true]);
     },
   },
   "where-grip-comes-from": {

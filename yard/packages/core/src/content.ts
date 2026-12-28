@@ -554,7 +554,14 @@ export type AugiePose = "idle" | "boot" | "force" | "lens" | "look" | "lips" | "
  * landlady, Bridget, June Lacey; or a voice that speaks a line from out of
  * the picture (the desk sergeant).
  */
-export type PersonDef = { readonly id: PersonId; readonly name: string };
+export type PersonDef = { readonly id: PersonId; readonly name: string; readonly unmet?: Unmet };
+
+/**
+ * What somebody is called in a run he has not stood before, in small letters ("a miner's wife"), and where he does: in one of
+ * these cases, calling at the office, or behind the counter of the shop in these acts. Whoever says his name asks `called`
+ * (run/met.ts). Absent: he goes by his name.
+ */
+export type Unmet = { readonly as: string; readonly cases: readonly CaseId[]; readonly callers: readonly string[]; readonly keeps: readonly ActNo[] };
 
 /**
  * A bystander where the picture puts them (rule 184). The owner, 2026-12-04:

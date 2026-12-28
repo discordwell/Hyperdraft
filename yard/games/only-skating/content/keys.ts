@@ -290,11 +290,14 @@ export const PART_KEYS = [
   "unbending_plate",
   "bolt_cutters",
   "all_nighter",
+  "no_brakes",
   "can_of_worms",
   "finders_keepers",
   "stamp_of_approval",
   "jammed_scoreboard",
   "hand_me_downs",
+  "tow_rope",
+  "magazine_shin_guards",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 const PARTS = new Map<PartKey, RelicId>(PART_KEYS.map((k) => [k, relicId(k)]));

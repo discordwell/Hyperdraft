@@ -11,7 +11,7 @@
 
 import type { ActionDef, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, Game, MechFault, Mechanic, Op } from "../../../../packages/core/src/index.ts";
 import {
-  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, loseHp, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
+  actionDef, actionId, addEnemy, arrivalOrigin, cardId, caseDef, caseSlots, changeStacks, dealHit, loseHp, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
@@ -39,11 +39,27 @@ export const foeCause = (es: EncSim, uid: EnemyUid): Cause => ({ by: "foe", key:
 
 export const foeData = (es: EncSim, e: EnemyState): FallFoe | null => foeOf(es.game, e.enemy);
 
-/** A mark on a hunter's health written for Hard, as it is at this difficulty. */
-export function onHealth(es: EncSim, e: EnemyState, hard: number): number {
+/** A mark on a hunter's health as its row has it, as it is in this fight. */
+export function onHealth(es: EncSim, e: EnemyState, mark: number): number {
   const { hp, hardBaseHp = hp } = enemyDef(es.game.content, e.enemy);
-  return es.run.difficulty === "hard" ? hard : Math.round((hard * hp) / hardBaseHp);
+  const written = foeData(es, e)?.written ?? hardBaseHp;
+  const has = es.run.difficulty !== "hard" ? hp : soonerIn(fallOf(es)) > 0 ? hardBaseHp : written;
+  return Math.round((mark * has) / written);
 }
+
+// ---- a boss on Hard ----------------------------------------------------------------------------------------------------------
+
+/**
+ * The flag of a boss's fight begun on Hard since 28 December 2026: he has turns of his own there (content/foes.ts `onHard`),
+ * whose ids begin with `HARD`, and as many fewer before his frenzy as the flag says. A fight begun before that has no such
+ * flag, and he goes on in it as he began.
+ */
+export const HARDER = "own.harder";
+export const HARD = "hard_";
+export const soonerIn = (s: FallState | null): number => s?.flags[HARDER] ?? 0;
+/** What a fight that begins now has of it. */
+export const hardFrom = (es: EncSim): Readonly<Record<string, number>> =>
+  es.run.difficulty === "hard" && caseSlots(caseDef(es.game.content, es.enc.caseId)).some((slot) => foeOf(es.game, slot.enemy)?.written !== undefined) ? { [HARDER]: 1 } : {};
 
 // ---- a hunt that its hunter's own rule turns ---------------------------------------------------------------------------------
 
@@ -60,6 +76,12 @@ export function writtenFor(es: EncSim, s: FallState, e: EnemyState, turn: number
   const since = turnsSince(s, turn);
   const turned = foeData(es, e)?.turned;
   const round = pattern.then.kind === "cycle" ? pattern.then.order : [];
+  const sooner = soonerIn(s);
+  if (sooner > 0) {
+    const before = pattern.opener.length - sooner;
+    const own = since > 0 && turned !== undefined ? `turned_${((since - 1) % turned.turns) + 1}` : turn <= before ? `turn_${turn}` : `frenzy_${((turn - 1 - before) % round.length) + 1}`;
+    return actionDef(pattern, actionId(`${HARD}${own}`), es.run.difficulty);
+  }
   const id = since > 0 && turned !== undefined ? pattern.actions.find((a) => a.id === `turned_${((since - 1) % turned.turns) + 1}`)?.id : (pattern.opener[turn - 1] ?? round[(turn - 1 - pattern.opener.length) % Math.max(1, round.length)]);
   return id === undefined ? null : actionDef(pattern, id, es.run.difficulty);
 }
@@ -328,21 +350,21 @@ export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly
 }
 
 /** The hunter's stage this turn: 1 it circles, 2 it hunts, 3 it is in its frenzy. */
-export function stageOf(foe: FallFoe, turn: number): 1 | 2 | 3 {
+function stageOf(s: FallState, foe: FallFoe, turn: number): 1 | 2 | 3 {
   if (foe.stages === undefined) return 2;
-  return turn >= foe.stages.frenzies ? 3 : turn >= foe.stages.hunts ? 2 : 1;
+  return turn >= foe.stages.frenzies - soonerIn(s) ? 3 : turn >= foe.stages.hunts ? 2 : 1;
 }
 
 /** The same, in a hunt that may have turned: from then on it is in its frenzy, or, where its own rule says so, hunts on without one. */
 export function stageNow(s: FallState, foe: FallFoe, turn: number): 1 | 2 | 3 {
-  if (foe.turned === undefined || turnsSince(s, turn) === 0) return Math.max(stageOf(foe, turn), turn >= huntsFrom(s, foe) ? 2 : 1) as 1 | 2 | 3;
+  if (foe.turned === undefined || turnsSince(s, turn) === 0) return Math.max(stageOf(s, foe, turn), turn >= huntsFrom(s, foe) ? 2 : 1) as 1 | 2 | 3;
   return foe.turned.frenzy ? 3 : 2;
 }
 /** The turn it begins to hunt as the hunt stands: one that slept hunts from the turn it was woken for. */
 export const huntsFrom = (s: FallState, foe: FallFoe): number => Math.min(foe.stages?.hunts ?? 2, s.flags[WOKE] ?? Infinity);
 /** The turn its frenzy begins as the hunt stands; Infinity for never. */
 export function frenziesFrom(s: FallState, foe: FallFoe): number {
-  const at = foe.stages?.frenzies ?? Infinity;
+  const at = (foe.stages?.frenzies ?? Infinity) - soonerIn(s);
   const turned = foe.turned === undefined ? undefined : s.flags[TURNED];
   return turned === undefined ? at : foe.turned!.frenzy ? Math.min(at, turned) : Infinity;
 }
@@ -374,7 +396,7 @@ function shows(es: EncSim, e: EnemyState, a: ActionDef | undefined): void {
 }
 
 /** What an action's id ends in after its turn's own: the form of the turn it is ("turn_4_x3", "turn_4_dry"). */
-const turnOf = (id: string): string => /^(?:turn|turned|frenzy)_\d+/.exec(id)?.[0] ?? id;
+const turnOf = (id: string): string => /^(?:hard_)?(?:turn|turned|frenzy)_\d+/.exec(id)?.[0] ?? id;
 /** Shows the turn in the form the hunter's own rule picks, where it picks one. Once the hunt's turn has begun it stays as it is. */
 export function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
   const form = e.intent === null || s.flags[HUNTS] === 1 ? undefined : ownForm(es, s);
@@ -387,13 +409,14 @@ export function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
  * What the hunt shows for this round. Core drew each foe's next act as the hunt's last turn ended; on turn 1 each kin waits
  * instead, and its order begins the round after. A foe shows an Eat only over food: a kin shows its next act in its place,
  * and a hunter the same turn without its Eat, since its turns are the plate's. Once the hunt
- * has turned the hunter has its other turns, one after another, round and round. Then its own rule picks the form.
+ * has turned the hunter has its other turns, one after another, round and round, and a boss on Hard has turns of his own from the
+ * first on. Then its own rule picks the form.
  */
 export function drawHunt(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
     if (pattern === null) continue;
-    if (!isKin(es, e) && turnsSince(s, es.enc.turn) > 0) {
+    if (!isKin(es, e) && (turnsSince(s, es.enc.turn) > 0 || soonerIn(s) > 0)) {
       shows(es, e, writtenFor(es, s, e, es.enc.turn) ?? undefined);
       takesForm(es, s, e);
     } else if (!isKin(es, e)) {
@@ -531,6 +554,9 @@ export function foesCheck(game: Game): readonly MechFault[] {
       const { stages } = foe;
       if (stages === undefined) out.push(fault("fall.stages", `${at}.mech.fall.stages`, `${e.name} says no turn its hunt and its frenzy begin`));
       else if (then.kind !== "cycle" || opener.length !== stages.frenzies - 1) out.push(fault("fall.stages", `${at}.pattern`, `${e.name} frenzies from turn ${stages.frenzies} and has ${opener.length} turns before its cycle: one action a turn until then`));
+      if (foe.written !== undefined)
+        for (const id of [...opener.slice(0, -1), ...(then.kind === "cycle" ? then.order : []), ...Array.from({ length: foe.turned?.turns ?? 0 }, (_, i) => `turned_${i + 1}`)])
+          if (!actions.some((a) => a.id === `${HARD}${id}`)) out.push(fault("fall.hard", `${at}.pattern`, `${e.name} has turns of its own on Hard, and no ${HARD}${id}`));
       for (let i = 1; i <= (foe.turned?.turns ?? 0); i++) if (!actions.some((a) => a.id === `turned_${i}`)) out.push(fault("fall.turned", `${at}.pattern`, `${e.name} has ${foe.turned!.turns} turns once its hunt has turned, and no turned_${i}`));
       if (foe.turned !== undefined && (foe.turned.turns < 1 || foe.turned.grow < 1)) out.push(fault("fall.turned", `${at}.mech.fall.turned`, `${e.name}'s hunt turns, and then it has no turn or does not grow, so the fight could be waited out`));
       if (stages !== undefined && stages.grow < 1) out.push(fault("fall.stages", `${at}.mech.fall.stages`, `${e.name}'s frenzy does not grow, so the fight could be waited out`));
@@ -541,7 +567,7 @@ export function foesCheck(game: Game): readonly MechFault[] {
       // A form of a turn is its own rule's to show.
       if (foe.role === "hunter" && a.id === turnOf(a.id) && holds(a, (op) => isFall(op, "eat")) && holds(a, (op) => op.op === "attack") && !actions.some((x) => x.id === `${a.id}_dry`))
         out.push(fault("fall.dry", path, `${e.name}'s ${a.name} eats and strikes and has no ${a.id}_dry, the same without its Eat, to show over an empty fall`));
-      const forms = foe.own === undefined || a.id !== turnOf(a.id) ? [] : ownForms(e, foe.own, a);
+      const forms = foe.own === undefined || a.id !== turnOf(a.id) ? [] : ownForms(e, foe.own, a.id.startsWith(HARD) ? { ...a, id: actionId(a.id.slice(HARD.length)) } : a);
       for (const form of forms) if (!actions.some((x) => x.id === `${a.id}_${form}`)) out.push(fault("fall.form", path, `${e.name}'s own rule may ask for ${a.id}_${form}, and it has none`));
       for (const op of ops) {
         if (op.op === "attack") {

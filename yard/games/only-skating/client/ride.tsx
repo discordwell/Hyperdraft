@@ -3,6 +3,7 @@
 // turns.ts `HOLDS`), a press ends it, and its sound is laid on it (heard.ts `map.ride`). The movements are the sheet's (turns.ts).
 
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { FIG } from "./shape.tsx";
 
 type At = { readonly x: number; readonly y: number };
@@ -25,7 +26,7 @@ export function Ride(props: { readonly from: At; readonly to: At; readonly size:
         ))}
       </svg>
       <div data-rides="" style={{ position: "absolute", left: from.x, top: from.y, width: 0, height: 0, ["--dx" as string]: `${to.x - from.x}px`, ["--dy" as string]: `${to.y - from.y}px` }}>
-        {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: -w * WHEELS.x, top: -h * WHEELS.y, width: w, height: h, maxWidth: "none", transformOrigin: `${WHEELS.x * 100}% ${WHEELS.y * 100}%`, rotate: `${slope}deg` }} />}
+        {url !== null && <Img src={url} style={{ position: "absolute", left: -w * WHEELS.x, top: -h * WHEELS.y, width: w, height: h, maxWidth: "none", transformOrigin: `${WHEELS.x * 100}% ${WHEELS.y * 100}%`, rotate: `${slope}deg` }} />}
       </div>
     </div>
   );

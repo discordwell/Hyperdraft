@@ -7,11 +7,12 @@
 // a clause); the card renderer (text/render.ts) prints the forms above, which
 // need the operation before the `if`.
 
-import type { OpModule } from "../rules.ts";
+import type { OpModule, TextCtx } from "../rules.ts";
+import type { Op } from "../ops.ts";
 import { isThroughBlock } from "../ops.ts";
 import { cardDef } from "../engine/lookup.ts";
-import { evalCondition, pushEffect } from "../engine/interpreter.ts";
-import { clauses, conditionText, opLess } from "../text/render.ts";
+import { evalCondition, evalCount, pushEffect } from "../engine/interpreter.ts";
+import { allLess, clauses, conditionText, opLess } from "../text/render.ts";
 
 export const ifOp: OpModule<"if"> = {
   execute(op, ctx, es) {
@@ -38,8 +39,21 @@ export const ifOp: OpModule<"if"> = {
     const lead = `${cond}, ${then}`;
     return otherwise === "" ? lead : `${lead}; otherwise, ${otherwise}`;
   },
-  less: (op, tc) => [...op.then, ...op.else].map((o) => opLess(tc, o)).find((s) => s !== null) ?? null,
+  less: (op, tc) => allLess([notMet(op, tc), ...[...op.then, ...op.else].map((o) => opLess(tc, o))]),
 };
+
+/**
+ * Why a card in hand does without what it does "if", where one cannot see it on the page. Regressions (a newcomer,
+ * 2026-12-28): Two Fingers lay beside a card with its symbol and was not Paired, for they had come with another between
+ * them; and where every card shows wilds, The Whole Story filled nothing, its hand full of all five symbols.
+ */
+function notMet(op: Extract<Op, { op: "if" }>, tc: TextCtx): string | null {
+  const now = tc.inHand === true ? tc.combat : null;
+  if (now == null || op.then.length === 0 || evalCondition(now.es, op.cond, now.ctx)) return null;
+  if (op.cond.cond === "paired") return "Not Paired: it shares no symbol with the cards that came just before and after it.";
+  if (op.cond.cond !== "compare" || op.cond.of.count !== "differentSymbols" || op.cond.of.in !== "otherCards") return null;
+  return `Your other cards show ${evalCount(now.es, op.cond.of, now.ctx)} different symbols now. A wild is none.`;
+}
 
 /** A condition's words for its other side: "if X" reads "unless X", and "unless X" reads "if X". */
 function turned(cond: string): string {

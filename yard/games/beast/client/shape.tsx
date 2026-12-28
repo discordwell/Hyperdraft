@@ -35,6 +35,7 @@ import type { DareView } from "../mechanics/dare/index.ts";
 import type { Opens } from "./last-opens.ts";
 import type { Awaited } from "./quiet.ts";
 import type { DoorPayload, FoeSign, GateStage, ThingClass, TrophyKey } from "../mechanics/types.ts";
+import type { VideoView } from "../mechanics/cage/videos.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, FoeSign, ThingClass, ThingMark };
 
@@ -228,11 +229,6 @@ export type CageTurn = {
   /** Each legal play's preview, by its key. */
   readonly previews: Readonly<Record<string, PlayPreview>>;
   /**
-   * The cards played this turn, by uid, in the order played: out, face up, until the turn ends (2.2; core
-   * `playedStaysOut`). They fly from `played` to the discard as the turn ends.
-   */
-  readonly played: readonly number[];
-  /**
    * The Stick of Chalk's Fright waiting for his next card (ask T5-chalk-shown: `CageView.chalk` once the gameplay lane's
    * module carries it; 0 until then and with none).
    */
@@ -260,7 +256,7 @@ export type CageTurn = {
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */
-export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean; /** Which of its kind each of them was in its fight (mechanics/types.ts `Cell.came`). */ readonly came?: readonly number[] };
+export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean; /** Which of its kind each of them was in its fight (mechanics/types.ts `Cell.came`). */ readonly came?: readonly number[]; /** Who sat in the cage as it shut and counts in it, by enemy id (`Cell.with`). */ readonly with?: string };
 
 /**
  * A person fallen on a room's floor (LN203 to LN208): dress and lore, read by no rule, card, count or check of play, and
@@ -290,6 +286,12 @@ export type BeastObs = Observation & {
   readonly bosses: readonly string[];
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: CageTurn | null;
+  /**
+   * The cards played this turn, by uid, in the order played: out, face up, until the turn ends (2.2; core
+   * `playedStaysOut`). They fly from `played` to the discard as the turn ends. Absent off a fight. Regression (a player, 2026-12-28): it was
+   * the turn's, which is null while a card asks for his choice, so with New Plan open the cards he had played counted as discarded.
+   */
+  readonly out?: readonly number[];
   /** His block: every cell shut in the fights he has won (the cage's run state, `run.mech.cage`), in order. */
   readonly block: readonly BlockCell[];
   /** Heads in his cells this run and this fight's caught: the dress's bell counts it as the subscribed (packet section 2). */
@@ -324,6 +326,10 @@ export type BeastObs = Observation & {
    * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
+  /** Before an act whose video is to be picked: those shot in this run that are not offered again (mechanics/cage/videos.ts `videosShot`). */
+  readonly shot?: readonly { readonly id: string; readonly act: number }[];
+  /** The video the act he is in is shot as, and what it has counted (mechanics/cage/videos.ts); absent with none. */
+  readonly video?: VideoView & { /** Whoever stays in the cage gets out as things stand (video-corner.tsx `filmedThen`). */ readonly goes?: true };
 };
 
 /** Where the Fright goes that a card had to spare for a thing (`ThingAfter.spare`). */
@@ -494,6 +500,8 @@ export type CageTold = {
   readonly shut?: number;
   /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
   readonly won?: true | undefined;
+  /** Somebody stays in the cage since the step began, or whoever stayed there got out (LAST TO LEAVE THE CAGE, mechanics/cage/videos.ts; 2026-12-28). */
+  readonly seat?: "taken" | "left";
   /** He has gone into the cage since the step began, or come out of it (`CageView.heHides`; 2026-12-24). */
   readonly hides?: boolean;
   /** His prize money as the last coin of the fight is told, till the step is over; and the coins on their way between his counter and a thing's mouth (coins.tsx): whose, how many, below 0 into it, and which of the step's flights they are (mechanics/cage/foes/lizard.ts; 2026-12-24). */
@@ -734,6 +742,8 @@ export const DROP = { thing: (uid: number) => thingFigure(uid), stage: "stage" }
 export const CONTROL = {
   endTurn: "end-turn",
   holdDoor: "hold-door",
+  /** ONE MORE!: calls the next one to the door (video-call.tsx). */
+  oneMore: "one-more",
   deck: "deck",
   /** The stack of tapes at a desk's lower left, which keeps the deck's number and opens the deck too (finder.tsx). */
   tapes: "tapes",
@@ -741,6 +751,8 @@ export const CONTROL = {
   toTitle: "to-title",
   draw: "draw-pile",
   discard: "discard-pile",
+  /** The cards played this turn, on a desk: they open the discard pile's drawer, which lists them too. */
+  played: "played-pile",
   /** G2: the deck drawer's raised-face toggle; the cover's past videos and the Site's book; a past video in its list. */
   raised: "raised",
   videos: "videos",
@@ -890,7 +902,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", sits: "videos", called: "videos", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
