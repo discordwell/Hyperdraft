@@ -26,6 +26,10 @@ export const economy: Economy = {
   gold: { normal: { min: 12, max: 20 }, elite: { min: 28, max: 40 }, boss: { min: 90, max: 110 } },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
+  // Nothing waits for an act, so how rare it is says how seldom it comes (the owner, 2026-12-27: "It's completely different in a
+  // run if you find a great item early vs. late"). A find is one of the bosses' own; how often either comes: pairs.md.
+  relicOdds: { common: 6, uncommon: 4, rare: 2 },
+  finds: { odds: 6 },
   removal: { base: 75, step: 25 },
   // The boss relic under the counter is about an act's pay less one other thing (the lead, 2026-12-22, of a run that ended with
   // 600 gold and no shop seen: "two dear things an act are bought and five wanted").

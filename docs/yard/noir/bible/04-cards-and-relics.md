@@ -285,7 +285,7 @@ Neutral symbols: 59 in all, 16 wild.
 
 79 relics: 32 common (26 common and 6 Fence-only, which `DESIGN.md` §5.1 prices as commons), 24 uncommon, 11 rare and 12 boss. By job: 30 archetype (6 each), 14 drinking, 17 case and neutral, 6 Fence-only, 12 boss. The doubled pool (2026-12-19) added 23, each table's new rows after its own, an archetype's after its deck's four. A relic should change a rule or open a line; where one only adds a number, the note says what line it opens. Relic text lists statics before triggers (`render.ts`).
 
-Nine relics are met from Act 2 on: Field Glasses, Range Finder, Switchblade, Dossier, Rap Sheet, Police Gazette, Swizzle Stick, Bar Mirror and Thermos. Each is one half of a pair that breaks the game, whose other half is met before it (the owner, 2026-12-23). Seven of them are always on the table of one of Act 2's hard fights (`yard/packages/content-noir/src/relics/later.ts`). What the pairs are worth, and how often a run holds one, is in `docs/yard/four-dollars/pairs.md`.
+Nothing waits for a later act (the owner, 2026-12-27: "if you find a combo enabler early you can build your run around it"). How rare a relic is says how seldom it comes, 6 to 4 to 2, and what it costs. Field Glasses, Range Finder, Switchblade, Dossier, Police Gazette, Bar Mirror and Thermos are always on the table of one of Act 2's hard fights besides (`yard/packages/content-noir/src/relics/tables.ts`). What the pairs are worth, and how often a run holds one, is in `docs/yard/four-dollars/pairs.md`.
 
 ### 8.1 Archetype relics (30)
 
@@ -379,6 +379,8 @@ Sold only at the Fence, at the common price.
 ### 8.5 Boss relics (12)
 
 Most share Spire's pattern: the same upside, a different drawback, so the drawback is what changes the run.
+
+Five want a deck built round them: Gin Mill, Desk Drawer, Lamp Pin, Old Badge and Revolver. In each act one of them, drawn by the seed, may lie on a hard fight's table too, so a run can meet it before its first boss. The other seven make any deck stronger as they come, and stay with a boss.
 
 | Relic | Rarity | Job | Text | "Now I want to ..." |
 |---|---|---|---|---|

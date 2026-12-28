@@ -18,7 +18,7 @@ const runIn = (act: number, relics: readonly string[] = [], s = 4): RunState =>
 function tableOf(run: RunState, id: string): readonly string[] {
   const at = caseDef(content, id as never).id;
   const first = { choice: "eliteRelic", options: ["umbrella"] };
-  const state = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "reward", queue: [first], later: [{ choice: "eliteRelic", key: rngKeys.relic({ act: run.act, day: 3, case: at } as never), of: at }], followUps: [], bossClosed: false } } as unknown as GameState;
+  const state = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "reward", queue: [first], later: [{ choice: "eliteRelic", key: rngKeys.relic(at as never), of: at }], followUps: [], bossClosed: false } } as unknown as GameState;
   const r = step(noir, state, legalActions(noir, state).find((l) => l.action.t === "leaveRelic")!.action);
   if (!r.ok || r.state.screen.screen !== "reward") throw new Error("no table");
   const [now] = r.state.screen.queue;
@@ -45,5 +45,17 @@ describe("a find", () => {
     }
     // One of a table's two at the most is fixed: the other is dealt.
     expect(new Set(placed.map(([, at]) => at)).size).toBe(placed.length);
+  });
+
+  it("that a boss has can lie on a hard fight's table before the first boss: seldom, and one in a run", () => {
+    const hard = Object.values(content.cases).filter((c) => c.act === 1 && c.tier === "elite").map((c) => c.id);
+    const RUNS = 60; let tables = 0, laid = 0;
+    for (let s = 1; s <= RUNS; s++) {
+      const finds = hard.flatMap((at) => { const t = tableOf(runIn(1, [], s), at); tables++; return t.filter((r) => content.relics[r as never]!.rarity === "boss"); });
+      laid += finds.length;
+      expect(new Set(finds).size, `seed ${s}`).toBeLessThan(2);
+    }
+    expect(laid).toBeGreaterThan(0);
+    expect(laid / tables).toBeLessThan(0.1);
   });
 });
