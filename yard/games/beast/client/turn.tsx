@@ -102,7 +102,7 @@ const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]), END
  * cost stood under END TURN only when the card was down and could not be taken back (a first-time player lost 7 health so,
  * 2026-12-24); those that pay or give Hype by it; and every end of one that changes what the door does, or who runs in as the turn ends, or puts him in the cage;
  * in a room one hand long every end of every card, since the button there says what the turn's end is (cage.tsx `endWords`);
- * and of one whose own door judges a dare that lies there (`judged`).
+ * of one whose own door judges a dare that lies there (`judged`); and of one that puts a boss's name out, who then makes no move.
  * `moved`: what the door gives what is loose is another then, or each card that leaves his hand is Block he will not have (Oven Mitts, 2026-12-28).
  * `open`: the dares that lie there now. With one on an empty hand among them every card changes the ends, and what that dare's own sign says.
  */
@@ -110,8 +110,8 @@ function endsAfter(game: Game, state: GameState, card: number, r: { readonly sta
   const face = faceIn(game, state, card), said = face?.effect.flatMap((op) => (op.op === "mech" ? [op.id === DARE ? DARE : op.ev] : [])) ?? [];
   const now = cageStateOf(state), hides = now?.heHides !== true && cageStateOf(r.state)?.heHides === true;
   const after = chosen(game, r).state, dares = open.length === 0 ? [] : daresIn(observe(game, after));
-  const lies = onHand(open) || open.some((d, i) => dares[i]?.now !== d.now);
-  const everyEnd = lies || moved || hides || now?.oneHand !== undefined || (face !== null && lightsOf(face).door !== null) || said.includes(ENDS_SCARE);
+  const lies = onHand(open) || open.some((d, i) => dares[i]?.now !== d.now), dark = now?.air?.off !== true && cageStateOf(r.state)?.air?.off === true;
+  const everyEnd = lies || moved || hides || dark || now?.oneHand !== undefined || (face !== null && lightsOf(face).door !== null) || said.includes(ENDS_SCARE);
   if (!everyEnd && !said.some((ev) => ev === DARE || ENDS_HYPE.has(ev))) return {};
   const o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
@@ -334,6 +334,7 @@ const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
   hp: state.run.hp,
   hype: cageStateOf(state)?.hype ?? null,
   noise: cage.noise,
+  ...(cage.air === undefined ? {} : { air: cage.air }),
   chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
   signs: ahead.signs,
   typed: ahead.typed,

@@ -47,6 +47,7 @@ import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
 import { STRUCK, barsGone, idleNow, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, CostsNothing, HOLD_WORDS, useEndGate, EndCostWords, IN_THE_AIR, endSays, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
 import { LastOpens, LastSigns, roomGoes, signsStand } from "../last-signs.tsx";
+import { NameSign } from "../name-sign.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
 import { widthOf } from "../letters.ts";
@@ -77,7 +78,7 @@ import { snapsNow, staysFor, withEye } from "../its-eye.ts";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
 import { NO_WIN, NO_WIN_W, NoWinTab, noWinOf } from "../dare-no-win.tsx";
 import type { NoWin } from "../dare-no-win.tsx";
-import { OUT_CARD, atTheDoor, betOf, platesRule, cageOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
+import { OUT_CARD, atTheDoor, signNow, turnToEnd, betOf, platesRule, cageOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { CAPTION_PX, END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_MARKS_H, TAB_PAD, TAB_SAYS_W, TAB_TOP, TAB_TRAY, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import { movedTo } from "../../../../packages/shell/src/ui/hand/order.ts";
@@ -279,7 +280,7 @@ const TAB_UP = 4;
 export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const b = props.bits;
   const { m, send, l, o, enc, dress } = b;
-  const he = changing(m);
+  const he = changing(m), nameHung = signNow(m, enc.case.id as string);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && b.caged.some((c) => c.uid === t.uid));
   // Where a cell just shut is on its way from the cage's place to its own.
@@ -397,7 +398,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const thingCol = (uid: number | null) => (uid === null ? null : (l.phone.columns.find((c) => c.id === thingFigure(uid))?.r ?? null));
   /** The ring round a thing: all that is drawn of it, and its column. */
   const ringOf = (uid: number | null) => { const col = thingCol(uid); return col === null ? null : ringAround(b.body.get(thingFigure(uid!)) ?? col, col, 0); };
-  const ends = b.shownTurn === null ? [] : endsNow(b.shownTurn, m.legal);
+  const toEnd = turnToEnd(m), ends = toEnd === null ? [] : endsNow(toEnd, m.legal);
   // What the things' rules do as the turn ends, as it stands and with the card held played.
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
   const alone = aloneNow(b.heldPlays, b.shownTurn), doorGives = doorGivesNow(b.heldPlays, b.shownTurn, m.told);
@@ -459,6 +460,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...box(l.stage), pointerEvents: "none" }} />
       {b.lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={b.overRoom} whole={b.on!.things.length > 0} onClick={() => b.freeAim !== null && act(b.freeAim.key)} />}
       {b.takesAll !== null && <RoomLit {...b.takesAll} whole takes />}
+      {nameHung !== null && <NameSign key={nameHung} m={m} l={l} kase={enc.case.id as string} name={nameHung} then={b.preview} held={b.heldPlays.length > 0} />}
       {b.on?.him === true && <AimRing figure={HERO} box={l.phone.heroColumn} over={b.overRoom} />}
       {b.on?.cage === true && <AimRing figure="cage" box={hides ? cageAt : l.phone.cageColumn} over={b.overRoom} />}
       {/* The cards of this turn that a card held takes back: on a phone they lie in their pile, and are seen only then, beside the card held. Regression (its own look, 2026-12-24): over the pile that card lay on them. */}
@@ -550,7 +552,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         if (t === undefined || rect === undefined) return null;
         const shown = enemyShown(e as never, m.view?.encounter ?? null);
         const caught = t.stand === "cage" && caughtByEvery(b.shownTurn, uid);
-        const sign = signAfter(shown, b.aimedAt(uid)?.move, lostBy(x));
+        const sign = signAfter(m, shown, b.aimedAt(uid)?.move, lostBy(x));
         const ring = ringOf(uid);
         const stood = l.stands.get(t.figure);
         return (

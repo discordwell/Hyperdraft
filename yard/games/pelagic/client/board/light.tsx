@@ -51,9 +51,16 @@ export function Bead(props: { readonly size: number }) {
       queueMicrotask(() => (left = null));
     };
   }, []);
-  const wide = Math.round(props.size * 1.62);
-  return <span ref={at} data-bead="" style={{ ...BEAD, width: wide, height: wide, margin: `0 1px 0 ${-Math.round(props.size * 0.86)}px`, boxShadow: "0 0 0 2px var(--ink), 0 0 10px 3px var(--game-lit)" }}><Glyph name="dazzled" size={Math.round(wide * 0.74)} /></span>;
+  const wide = Math.round(props.size * WIDE);
+  return <span ref={at} data-bead="" style={{ ...BEAD, ...over(props.size), boxShadow: "0 0 0 2px var(--ink), 0 0 10px 3px var(--game-lit)" }}><Glyph name="dazzled" size={Math.round(wide * 0.74)} /></span>;
 }
+const WIDE = 1.62;
+const over = (size: number): CSSProperties => ({ width: Math.round(size * WIDE), height: Math.round(size * WIDE), margin: `0 1px 0 ${-Math.round(size * 0.86)}px` });
+/**
+ * Where it may lie as well: its empty place on another strike's number, dotted as whatever is not there yet. Played, 2026-12-28: it lies
+ * where it saves her most at that moment and not on the largest strike, "it never asks which", and nothing showed that she may move it.
+ */
+export const BeadPlace = (props: { readonly size: number }) => <span data-bead-place="" style={{ ...BEAD, ...over(props.size), boxSizing: "border-box", color: "var(--game-glow)", background: "var(--ink)", border: "2px dashed var(--game-glow)" }}><Glyph name="dazzled" size={Math.round(props.size * 0.86)} style={{ opacity: 0.55 }} /></span>;
 /** While she holds it over no strike it is in her hand, and on the strike it left is a shade of it. */
 const LEFT = `[data-light-left] [data-bead] { opacity: .3; }`;
 /** How far from a strike a Dazzle may be let go and still lie on it, in units. */

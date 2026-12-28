@@ -828,7 +828,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // film of 2026-12-23, "a wrong card hangs over Maren"): that card flew after its follower for as long as it swam.
         if (z === ZONE.floor) return i === left ? [stays(e.card as number)] : [];
         if (a === ZONE.draw && z === ZONE.hand) return [{ beat: "card", uid: e.card as number, from: ZONE.comes, to: z, ms: DRAWN.flies, gap: DRAWN.apart, turns: true }];
-        return a === null || z === null || a === z ? [] : [{ beat: "card", uid: e.card as number, from: a, to: z }];
+        return a === null || z === null || a === z ? [] : [{ beat: "card", uid: e.card as number, from: a, to: z, ...(by !== undefined && z === ZONE.hand ? { ms: DRAWN.flies, gap: DRAWN.given } : {}) }];
       }
       case "mech":
         return e.by === FALL ? fallBeats(e, i, by) : [];

@@ -20,7 +20,7 @@ export const SAL_TAKEN = flagId("sal_taken");
 export const TUESDAY_TAKEN = flagId("tuesday_taken");
 
 export const act3Flags: readonly FlagDef[] = [
-  { id: LEAGUE_KNOWS, meaning: "The League knows you served Ashworth his papers. More of its men join every case." },
+  { id: LEAGUE_KNOWS, meaning: "The League knows you're taking Ashworth to court. More of its men join every case." },
   // Story v3 BUILD 5, C11: the flag's meaning is the cobbler's lamp on Augie's landing.
   { id: TENANTS_OUT, meaning: "A League lamp was lit on your landing. A Faceless Guest joins every case." },
   { id: JOE_PUT_DOWN, meaning: "You put down the man in the rain without saying his name." },
