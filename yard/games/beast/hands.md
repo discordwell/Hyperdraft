@@ -1,6 +1,6 @@
-# What first-time players of Everybody Back In stumbled over
+# What new players of Everybody Back In stumbled over
 
-People who had never seen the game played whole runs of it by hand from 27 December 2026 on: every point here is a place where one of them met something wrong, or something they could not tell. A point keeps its number.
+The players are agents, not people. Each is told nothing of the game, sits at a real browser, sees only pictures of the page and makes every press itself (`yard/tools/hands/README.md`). They have played whole runs since 27 December 2026: every point here is a place where one of them met something wrong, or something they could not tell. A point keeps its number.
 
 ## Wrong
 
@@ -94,6 +94,10 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    For the shell, and mended there: a tap goes to the stop, and the ring goes along (packages/shell/src/kept/Kept.tsx, 1e4ff0ea43).
 90. On a phone, the title after a run: PAST VIDEOS and THE BOOK lie over his hand, SETTINGS over his arm, THE STORY over the corner of the cage (P62).
    Open, the Mac's: the title's picture and its buttons belong together.
+103. ~~I'll Pay You to Get In was grey, "Nothing is loose to aim it at right now", with SCP-4723 loose, whom ONE MORE! had called (V19).~~
+   Right that it is grey, for it is aimed, and what is aimed goes over him. It says so now, as his note and the button that calls him do (924a082704).
+106. ~~SCP-3586 in the cage: "every card you play brings one more gull", and after the third no more came (V21).~~
+   Three come in a fight. Its note says "3 at most" now (a8b066a084).
 
 ## Can't tell
 
@@ -173,8 +177,8 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Duct Tape adds its 1 to the 6 and to the other 6. It says "each time a card puts up bars" now (555e95c2b7).
 80. The last fight, turn 1: nobody is there to fight, and nothing says that the turn is there to get ready (P47).
    Open. The first hand comes as that turn ends. What I would do: the arrow that announces whoever comes next, at the hole in the wall.
-85. The last fight, turn 8: the fifth limb is shut in, a box asks for the camera and goes by itself, and nothing says what the fight still wants (P51).
-   Open. That turn is free, and its end wins. What I would do: END TURN says there that it ends the fight, in the line under it, once no limb is loose.
+85. ~~The last fight, turn 8: the fifth limb is shut in, a box asks for the camera and goes by itself, and nothing says what the fight still wants (P51).~~
+   That turn is free, and its end wins. The terminal's note says "You win as this turn ends" (b2dbde864e).
 86. The ending, "Day one!": over each cell on the wall stands a pink stroke and a number, "/ 35", which reads as the second half of "x / 35" (P52).
    Open. The stroke is a tally mark, and the number the days since that cell was shut. What I would do: write "35 days" there, or on the first cell at least.
 91. ~~The Doorman Unlocked, start of turn 2: the furnace held up a card nobody had played, and his page told only of the last one played (D18).~~
@@ -193,6 +197,12 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    For the shell, open. It opens that run. What I would do: say so in its note (`RunMark` in packages/shell/src/ui/Past.tsx).
 98. ~~A run kept, on a phone: eleven trophies in a row, and nothing said that five more lay to the right (P60).~~
    For the shell, and mended there: they stand in two rows, all of them (packages/shell/src/kept/Kept.tsx, ed90ce1964).
+102. ~~ONE MORE!: everything in and the bars hold, and no button to call with, for one was still to come (V18).~~
+   The rule says "Nobody left outside, and the bars hold?", and its note that nobody may be still to come (04cdd7a88d).
+104. ~~With only SCP-4723 loose, the figure in brackets on two cards fell to "(0 now)" and "(2 now)", and nothing said why (V20).~~
+   It says "(0 now: it goes over)" and "(2 now: only its noise)" (924a082704). A number with no brackets still falls without a word.
+105. ~~The last fight, turns 1 and 2: nothing says what ends it, or how long it lasts (D20).~~
+   The terminal's note opens with it, and counts down: "Hold out for this turn and 5 more, and you win" (b2dbde864e). On turn 1 it is not at work yet (80).
 
 ## Unfinished
 
