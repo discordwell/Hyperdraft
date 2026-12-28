@@ -26,11 +26,13 @@ import { edit } from "../../test/helpers/cage-fixture.ts";
 import { type FoeFight, foeFight, press as endsTurn, viewOf } from "../../test/helpers/foe-fight.ts";
 import { RUTH_HELD } from "../acts.ts";
 import { bossOf } from "../../mechanics/cage/last-fight.ts";
+import { corners } from "../corners.ts";
 import { engine } from "../engine.tsx";
 import { healedWords } from "../fight.tsx";
 import { inDeck } from "../in-deck.ts";
 import client from "../index.tsx";
 import { LIST } from "../list.tsx";
+import { rightCorner } from "../phone/bar.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { heldWords } from "../phone/trophies.tsx";
 import { type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
@@ -454,6 +456,14 @@ describe("what healed him", () => {
     for (const scene of [0, 99]) expect([client.views.over({ ...m, scene })?.holds, client.views.over({ ...m, scene, shown: left })?.holds]).toEqual([true, undefined]);
     const going = { ...m, scene: 99, shown: left }, page = inPage(store, DESK, createElement(client.views.over(going)!.view as never, { model: going, send: () => {}, box: DESK } as never));
     expect(/data-rested-health[\s\S]*?(\d+)\/(\d+)/.exec(page.replaceAll("<!-- -->", ""))?.slice(1).map(Number)).toEqual([run.hp, run.maxHp]);
+    // Regression (2026-12-28): the key for the sound lay over his health there, and strips of the act he came to stood round the picture.
+    for (const form of FORMS) {
+      const box = boxAt(form), { w, h } = box.size, on = (model: Model) => inPage(store, box, createElement(client.views.sound as never, { model, send: () => {}, box } as never));
+      const right = (model: Model): number => Number(/padding:[\d.]+px ([\d.]+)px 0 0/.exec(on(model))![1]);
+      expect([right(going) >= w - (form === "phone" ? rightCorner(w).health.x : corners(box.size).battery.x), right({ ...m, scene: 0 }) < 30], form).toEqual([true, true]);
+      const healed = inPage(store, box, createElement(client.views.over(going)!.view as never, { model: going, send: () => {}, box } as never)), [, left, top, wide, high] = /data-behind="place"[^>]*><div style="position:absolute;left:([\d.]+)(?:px)?;top:([\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/.exec(healed)!.map(Number);
+      expect([left, wide, top! + high!], form).toEqual([0, w, h]);
+    }
   });
 });
 

@@ -655,7 +655,7 @@ export type TimesPart = {
   readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "styles" | "hand" | "cards" | "crowd" | "closing" | "plain" | "hour" | "most";
   readonly n: number;
   readonly adds: number;
-  /** `tricks`: how many there are of each kind. (`hour`: the place's own, what the Town Clock's hand stands at.) */
+  /** `tricks`: how many there are of each kind. (`hour`: the place's own, what the Gatehouse Clock's hand stands at.) */
   readonly of?: BarRead;
   /** What cards and parts bring of it by their own words, each by its name. What is left of `adds` is so for anybody. */
   readonly from?: readonly Gives[];

@@ -81,8 +81,12 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     // On the lower wall of its belly, and over what is written of its life however full that hangs.
     if (c !== null && b.hunter.own?.count?.what === "toughness") {
       const q = belly(c);
-      const over = (m.hunterBar.y * m.k - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - letter(m, 20, 13) * 0.7) / m.k;
-      out.set("belly", { x: q.x, y: Math.min(q.y + q.r * 0.92, over), fade: c.fade });
+      const life = lifeBox(m, { moves: true, doubt: false, marks: 0 });
+      const over = (m.hunterBar.y * m.k - life.h / 2 - letter(m, 20, 13) * 0.7) / m.k;
+      const wall = q.y + q.r * 0.92;
+      // Swum out to strike, it takes its count along (played, 2026-12-28: that hung in the open water where its life ends).
+      const away = clamp((Math.abs(q.x - m.hunterBar.x) - life.w / 2 / m.k) / 60);
+      out.set("belly", { x: q.x, y: lerp(Math.min(wall, over), wall, away), fade: c.fade });
     }
     // By her lamp: how much more health puts it out.
     if (c !== null && b.hunter.own?.count?.what === "health to go") {

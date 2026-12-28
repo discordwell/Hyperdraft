@@ -752,7 +752,8 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
  * are faint. Each is drawn whole in turn over a margin of the sheet's paper, the shut ones
  * first, so where two cross the later passes over the earlier with a break either side, and a crossing never reads as a
  * join. Regression (the first-timer, T7 r7, 2026-12-12): every print was drawn under every tint, so crossing corridors ran
- * together, and one fight read as leading to the Rest above it. `children`: his chalk, over them all. `past`: a video's plan, whose ways lead nowhere now.
+ * together, and one fight read as leading to the Rest above it. Each begins with a knob at its room's side, over every way: where a steep one
+ * passed close by, a room seemed to have no way on (a player, 2026-12-27). `children`: his chalk, over them all. `past`: a video's plan, whose ways lead nowhere now.
  */
 export function Ways(props: { readonly map: Pick<MapFacts, "paths">; readonly sheet: Sheet; readonly lines: ReadonlyMap<string, CorridorLine>; readonly shut: (a: string, b: string) => boolean; readonly by?: WaysBy | null; readonly past?: boolean; readonly children?: ReactNode }) {
   const { sheet, lines, by = null } = props, { w, h } = sheet.paper, u = sheet.unit;
@@ -771,6 +772,10 @@ export function Ways(props: { readonly map: Pick<MapFacts, "paths">; readonly sh
             {way === "on" && <polyline points={at} fill="none" stroke={INK.highlighter} strokeWidth={CORRIDOR.tint * u * 0.45} strokeLinecap="round" />}
           </g>
         );
+      })}
+      {props.map.paths.map(([a, b]) => {
+        const from = lines.get(`${a}>${b}`)?.[0], shut = props.shut(a, b), out = CORRIDOR.knob * u;
+        return from === undefined ? null : <circle key={`${a}>${b}`} data-way-begins={`${a}>${b}`} cx={from[0] + (sheet.stands ? 0 : out)} cy={from[1] - (sheet.stands ? out : 0)} r={out} fill={shut ? INK.faded : INK.print} stroke={INK.sheet} strokeWidth={u} opacity={by !== null && goes([a, b]) === null ? DIM : shut ? 0.35 : 1} />;
       })}
       {props.children}
     </svg>

@@ -138,8 +138,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 
 ## Act 4, the park under the sheet
 
-- **The park is there** because the lord had one place he never showed anybody, and **the gods take it** because he bought from them at the
-  pool's edge.
+- **The park is there** because the lord had one place he never showed anybody.
 - **Velvet asks her in** because the gods have said she may come down if she brings Scuff.
 - **The pump room** is behind the pool, and is the last place with a door that shuts.
 - **Velvet cannot be beaten by falling**, since she cannot fall: what holds her up has to come out, and that is the Receiver.

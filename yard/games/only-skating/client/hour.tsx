@@ -1,4 +1,4 @@
-// The Town Clock's hour once it has left the dial (skin/clock.ts), a number in a ring: over the square to her as it
+// The Gatehouse Clock's hour once it has left the dial (skin/clock.ts), a number in a ring: over the square to her as it
 // strikes (spot-board.tsx `Struck`), and into the sum of her landing (sum.tsx `LandingCount`).
 
 import type { Point } from "../../../packages/shell/src/game.ts";
