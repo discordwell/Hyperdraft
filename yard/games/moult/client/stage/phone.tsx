@@ -306,6 +306,7 @@ ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)), ${F} [
 ${F} [data-control="moult"] { padding: ${lowOn(p.shell) ? "0 8px" : "2px 8px"} !important; }
 ${F} [data-control="moult"] .display { font-size: ${lowOn(p.shell) ? 18 : 21}px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: ${lowOn(p.shell) ? 22 : 26}px !important; }
+${F} [data-control="moult"] .display[class] + [data-full][aria-label] .display { font-size: 18px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
 ${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }

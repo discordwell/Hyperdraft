@@ -76,14 +76,15 @@ function useMoultKey(ref: { readonly current: HTMLElement | null }): void {
 }
 
 export function MoultControl(props: { readonly view: MoultView; /** The fists on the bar. */ readonly pays: number; /** What of the Trophy Cord comes to it. */ readonly cord: number; readonly climb: Climb; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** The page is too low for it as it is (stage/phone.tsx). */ readonly low?: boolean; /** What she put on has hardened as this turn began: what it pays went up. */ readonly hardened: boolean }) {
-  const { view: v, onPeek, phone, low = false } = props, sign = low ? 22 : 26;
+  const { view: v, onPeek, phone, low = false } = props;
   const host = useRef<HTMLSpanElement>(null);
   useMoultKey(host);
   const can = props.legal.some((l) => l.key === MOULT_KEY);
   // Its reason is the rule's own; while a step plays there is none, and it only waits.
   const why = v.moult.why ?? undefined, counts = useCounted(props.pays, props.pays, 0, props.hardened ? PARTS.waits : 0, props.hardened ? PARTS.ms : 1), pays = props.hardened ? counts : props.pays, { cord } = props;
   const tip = useTip({ title: "Moult", line: climbWords(v, props.climb), key: MOULT_ON });
-  const off = () => onPeek(false), stays = v.moult.after;
+  // On a phone what the cord adds and what stays on her go into one line with it only smaller.
+  const off = () => onPeek(false), stays = v.moult.after, full = phone && cord > 0 && stays > 0, sign = full ? 18 : low ? 22 : 26;
   // Where it cannot be pressed it is grey, and its note says why.
   return (
     <span ref={host} onPointerEnter={() => onPeek(can)} onPointerDown={() => onPeek(can)} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "block" }}>
@@ -91,7 +92,7 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" attrs={{ ...(tip["aria-describedby"] === undefined ? {} : { "data-tip-through": "" }), ...(why === undefined ? {} : { "data-why": "" }) }} onPressed={off} style={{ position: "relative", width: "100%", height: low ? 48 : phone ? 58 : 62, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: WORD }}>Moult</span>
-          <span aria-label={`${v.moult.gets === undefined ? `${pays + cord} Might` : `${pays} energy, ${pays} ${pays === 1 ? "card" : "cards"}`}${stays > 0 ? `, ${stays} Shell on you` : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
+          <span aria-label={`${v.moult.gets === undefined ? `${pays + cord} Might` : `${pays} energy, ${pays} ${pays === 1 ? "card" : "cards"}`}${stays > 0 ? `, ${stays} Shell on you` : ""}`} data-full={full ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
             {(v.moult.gets === undefined ? ["grit"] : ["energy", "draw"]).map((glyph) => (
               <Fragment key={glyph}>
                 <Glyph name={glyph} size={sign} />
@@ -102,7 +103,7 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
             {stays > 0 && <span data-stays={stays} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6 }}><Glyph name={SHELL} size={sign} /><span className="display">{stays}</span></span>}
           </span>
         </span>
-        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...(phone && stays > 0 ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
+        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...(phone && (stays > 0 || cord > 0) ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
           {/* What costs health and no energy says the health alone: a phone has no room for a 0 beside it. */}
           {(v.moult.cost > 0 || v.moult.health === 0) && <>{v.moult.cost}<Glyph name="energy" size={20} /></>}
           {v.moult.health > 0 && <><span style={{ marginLeft: v.moult.cost > 0 ? 5 : 0 }}>{v.moult.health}</span><Glyph name="health" size={18} /></>}
