@@ -195,14 +195,16 @@ Its people are the seven of the first act. What is new is where they are met, an
 
 **What makes it harder is weight.** From floor 14 on the piano weighs 2 more at each end from the first turn, on Hard 3, and 1 less at the corner. How much people want it begins lower than it left off (the man with his lunch 423 on floor 14 after 673 on floor 11, on Regular) and rises again to 630 on floor 25. That was chosen by count: with twice as much want and the same weight 77 of 100 runs past the lift came through where 86 do now (57 runs each, so the difference may be chance), and the corner took 6.6 turns where it takes 3.8. Whoever wants people to want it more up here than on floor 11 has room for it on Regular: `AFTER` in `fight/foes.ts`.
 
-**Counted** (12-28) with `genre`, somebody in his first run who knows such games, whole runs from the first floor on seeds nobody had looked at:
+**Counted** (12-28), whole runs from the first floor on seeds nobody had looked at. `genre` is somebody in his first run who knows such games, `knows` the strongest player there is:
 
-| | Runs | Past the lift | Round the corner | Of those past the lift |
+| | Runs | Past the lift | Round the corner | Lost to, the most first |
 |---|---|---|---|---|
-| Regular | 240 | 116 (48%) | 102 (43%) | 88% |
-| Hard | 200 | 15 (8%) | 14 (7%) | 14 of 15 |
+| `genre`, Regular | 240 | 116 (48%) | 102 (43%) | the lift 42, party 14, meeting 13, night 13, the corner 9 |
+| `genre`, Hard | 200 | 15 (8%) | 14 (7%) | the lift 63, night 24, party 21, meeting, rules and running 16 each |
+| `knows`, Regular | 106 | 87 (82%) | 82 (77%) | meeting 8, party 3; nobody to the lift or the corner |
+| `knows`, Hard | 90 | 23 (26%) | 19 (21%) | the lift 40, meeting 7, party 6; nobody to the corner |
 
-With 240 runs the 43 may as well be 37 or 49. On Hard fewer win than was meant (about 20 of 100), and the second act is not why: the first lets 8 of 100 through. A fight costs a rung on average, a whole floor two to three, the corner four. Six of ten ordinary fights cost nothing: that is easy for a deck that has beaten the lift.
+The 43 may as well be 37 or 49, and the 7 may be 4 or 11. On Hard fewer win than was meant for `genre` (about 20 of 100), and the second act is not why: the first lets 8 of 100 through. On Regular a fight up there costs `genre` a rung on average, a whole floor two to three, the corner four. Six of ten ordinary fights cost nothing: that is easy for a deck that has beaten the lift, and the corner stops nobody who plays well.
 
 By what a deck is about, 24 fights each at the corner, played by `near` (counted before the last easing of the corner, so it may be a little low):
 
