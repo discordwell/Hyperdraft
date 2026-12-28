@@ -36,7 +36,7 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~D11 Go lay over the foot of a refitted card.~~ 28 Dec: where the rule is long the picture is lower. ~~H14, P47 A name lay on "Freighters, frozen in".~~ 28 Dec: it keeps clear of the next two stops and of the end. ~~P36 Names and figures on the map lay on one another.~~ 28 Dec, with P18. ~~P63 The list of his orders was cut through its fifth line.~~ 28 Dec.
 - D21 One picture on the map has a grey ground.
 - ~~By held.check, a finger: a press on him close under the bar opened the list of her cards, and one of her own ships that lay under his name could not be taken up.~~ 28 Dec: what is seen under the finger comes first.
-- P10, P67, P68 The cards, or the bar at the top, lie over the place where the next foe comes in, or over a foe. Better since P14, not gone: whoever is out of the picture has a plate at the rim, with his picture and an arrow.
+- P10, P67, P68 The cards, or the bar at the top, lie over a foe, or over the place where the next one comes in. 28 Dec: whoever can strike within three turns lies in the free middle now, on every one of 281 boards of a phone (18 had one hidden). Whoever is farther off is out of the picture on 82 of them (98 before) and has a plate at the rim, with his picture and an arrow. All of them could be in it only if she were a third smaller, or if the picture turned a quarter in one turn of four.
 - P12 Near the upper edge the name of a foe covers it.
 
 ## Nobody can tell
@@ -70,4 +70,4 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 ## Unfinished
 
 - ~~H2 The wiki names one and the same last foe three times.~~ 27 Dec.
-- By pages.check, 28 Dec: "?" at his bow under the box of her orders (a desk, act 3); with the largest letters on a phone the last of ten cards lies under the draw pile, and at the foundry a number under Undo.
+- By pages.check, 28 Dec: with the largest letters on a phone the last of ten cards lies under the draw pile, and at the foundry a number under Undo.
