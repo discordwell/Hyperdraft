@@ -41,3 +41,28 @@ their own say it.
 | How you get it back | a rest, 30%. A boss's death, most of what is missing |
 | What the road lets you choose | three or four stops a row, thirteen rows, all seen from the first step, the boss by name |
 | What goes over from one run to the next | the shell of a boss of Act 1 she has broken, five of them. In each a moult does another thing for the whole run. Nothing else goes over, and none of them is an upgrade of her own: each has its price |
+
+## Her own shell and the five
+
+Whoever has broken a boss of Act 1 may begin the next run in its shell (asked for on 27 December, open for everybody since 28 December). One condition goes with it: none of the five wins clearly more than
+her own for somebody who does not build for it. A shell that does gets a higher price, and its idea is left alone.
+
+Counted on 28 December in whole runs, the same starts along a row. The players are the machine's and take cards as they always do, whatever she wears. So a row can be read from left to right, and a number by itself says little.
+A star would mark what chance alone brings in fewer than one row of twenty. No number has one as the shells are now.
+
+| Runs won | Her own | the Stag's | the Wallfish's | the Hornet's | the Dor's | Forty-legs' |
+|---|---|---|---|---|---|---|
+| Regular, the strongest player (`knows`) | 31 of 40 | 28 of 40 | 29 of 40 | 29 of 40 | 28 of 40 | 32 of 40 |
+| Hard, the same | 2 of 40 | 1 of 40 | 3 of 40 | 3 of 40 | 2 of 40 | 2 of 40 |
+| Regular, a first run by somebody who knows the genre (`genre`) | 18 of 80 | 11 of 40 | 11 of 40 | 4 of 40 | 9 of 40 | 15 of 40 |
+
+Three prices went up for it, and those shells are counted here as they are now:
+
+- **The Wallfish's** started at 10 and grew by 2 a fight and 6 after a hard one. It won 38 of 40 on Regular and 8 of 40 on Hard for the strongest player. It starts at 15 now and grows by 1 and 3.
+- **The Dor's** was one she walked in with 15 on, like her own. For the strongest player it won as often as her own (31 of 40), and a first run won 20 of 45 in it, 10 of 45 in her own on the same starts: behind the pile the hard
+  fights and the boss of Act 1 took 3 to 6 health where her own shell loses 14 to 24. Holding 15 in place of 20 it cost the strongest player (25 of 40) and nobody else (11 of 20 for a first run). So it holds 20 as it did, and she
+  walks into each fight without one.
+- **Forty-legs'** had 15 health. A first run won 21 of 38 in it, 8 of 38 in her own on the same starts: the harder the game hits, the more it saves her. It has 10.
+
+One is weaker and was left so: in **the Hornet's** a first run won 4 of 40, 9 of 40 in her own on the same starts, which chance alone does in one row of six. The strongest player loses nothing by it (29 of 40, and 3 of 40 on Hard).
+Why is a guess: somebody new does not see what a card is worth once they all cost the same, and a foe that takes a limb takes an energy with it. Its hook says what it asks: losing a limb hurts twice in it.
