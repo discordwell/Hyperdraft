@@ -5,21 +5,26 @@ import type { EncSim, GameEvent, MechEvent } from "../../../../../packages/core/
 import { cloneState, createLog, encSim, forecastTurn } from "../../../../../packages/core/src/index.ts";
 import type { CageState, FoeSign } from "../../types.ts";
 import { CAGE, OUT_KINDS } from "../../types.ts";
-import { strikeAlone, strikesAlone } from "../ops/dread.ts";
+import { bracedNow } from "../ops/build.ts";
+import { strikesAlone } from "../ops/dread.ts";
+import { at } from "../ops/index.ts";
 import { pointOf } from "../point.ts";
 import { foesWalk, foesWalkIn } from "./index.ts";
 import { SIGN, UNSEEN_CARD } from "./words.ts";
 
 const cageIn = (es: EncSim): CageState => es.enc.mech![CAGE] as unknown as CageState;
 
+/** Whether what he is given as his turn ends, before the door, may count at it: Block with Brace Yourself played, Wait For It's Hype for a held door. */
+const givesFirst = (s: CageState): boolean => bracedNow(s) || (s.fam?.turn?.waits ?? 0) > 0;
+
 /**
- * The fight as the door at the turn's end will judge it: a copy with what Monster in the Vents frightens, what walks in and what is
- * taken out done, or the fight itself where nothing in it does any of these.
+ * The fight as the door at the turn's end will judge it (rules.ts `endOfTurn`): a copy with what his cards and trophies do as the turn
+ * ends, what walks in and what is taken out done, or the fight itself where none of it counts at the door.
  */
 export function atTheDoor(es: EncSim): EncSim {
-  if (!foesWalkIn(cageIn(es)) && !strikesAlone(cageIn(es))) return es;
+  if (!foesWalkIn(cageIn(es)) && !strikesAlone(cageIn(es)) && !givesFirst(cageIn(es))) return es;
   const copy = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
-  strikeAlone(pointOf(copy, cageIn(copy)));
+  at.turnEnd({ ...pointOf(copy, cageIn(copy)), payload: "press" });
   foesWalk(pointOf(copy, cageIn(copy)));
   return copy;
 }
