@@ -111,18 +111,16 @@ type Rule = { readonly top: readonly [number, number]; readonly bottom: readonly
 const xOn = (r: Rule, y: number): number => r.top[0] + ((r.bottom[0] - r.top[0]) * (y - r.top[1])) / (r.bottom[1] - r.top[1]);
 
 /**
- * The Ragman's witness column (panel.a1.pages, story v3 7.2): "A. Sloane" in pencil in every row's blank, starting 16 px
- * right of the page's ruled line, one block a row. Rows and rules as art top-up 6 measured them (catalog/B/topup6tools/
- * witness.py): the left page's 17 rows, the right page's 8 above the marks.
+ * The Ragman's witness column (panel.a1.pages, story v3 7.2): "A. Sloane" in pencil in every row's blank, starting 21 px
+ * right of the page's ruled line, one block a row: the left page's 15 rows and the right page's 7 that stand whole in the
+ * picture, above the marks. Rows and rules as painted since the book is as large here as on his arm (2026-12-28).
  */
 function witnessColumn(): WordBlock[] {
   const pages: readonly { readonly rule: Rule; readonly rows: readonly number[]; readonly w: number }[] = [
-    { rule: { top: [710, 45], bottom: [650, 775] }, rows: [65, 106, 142, 179, 220, 261, 300, 349, 394, 439, 481, 525, 568, 607, 649, 687, 730], w: 150 },
-    { rule: { top: [1170, 45], bottom: [1160, 775] }, rows: [110, 144, 181, 220, 256, 293, 327, 365], w: 200 },
+    { rule: { top: [805, -85], bottom: [727, 864] }, rows: [41, 89, 143, 196, 247, 310, 369, 427, 482, 539, 595, 646, 700, 750, 806], w: 195 },
+    { rule: { top: [1403, -85], bottom: [1390, 864] }, rows: [44, 92, 143, 189, 238, 282, 331], w: 230 },
   ];
-  // The hand at 28 (was 30): its capitals' ink stands above the em box's middle, and at 1440 the first row's rose 1.3 px
-  // over its blank (K1, 2026-12-09); the right page's rows are 34 apart, so the blank cannot grow.
-  return pages.flatMap((p) => p.rows.map((y): WordBlock => ({ box: [Math.round(xOn(p.rule, y)) + 16, y - 17, p.w, 34], lines: [[{ text: "A. Sloane", ink: "pencil" }]], hand: 28, print: 28, align: "start" })));
+  return pages.flatMap((p) => p.rows.map((y): WordBlock => ({ box: [Math.round(xOn(p.rule, y)) + 21, y - 22, p.w, 44], lines: [[{ text: "A. Sloane", ink: "pencil" }]], hand: 36, print: 36, align: "start" })));
 }
 
 // The strings set on two pictures or twice on one, written once each (the words table holds each at one key).
@@ -169,6 +167,9 @@ export const leadWords = (art: string, lead: string): string | null => {
   const k = wordsKey(art, lead);
   return SET_WORDS[k] === undefined ? null : k;
 };
+
+/** What a picture's paper says, as one reads it: its words in their order; "" for one that has none. */
+export const paperSays = (key: string | null): string => (key === null ? "" : (SET_WORDS[key]?.blocks ?? []).flatMap((b) => b.lines.flat()).map((x) => x.text).join(" "));
 
 /** A turned blank as a quad, from its middle, its size and its turn in degrees, in the painting's pixels. */
 function turned(cx: number, cy: number, w: number, h: number, deg: number): Quad {

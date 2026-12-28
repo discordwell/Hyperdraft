@@ -24,17 +24,17 @@ import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf, took, vie
 const boardIn = (s: PgState): Board => boardOf(modelOf(s))!;
 const fallIn = (s: PgState) => mechOf(engine.observe(s))!.fall;
 type Order = FallPayload["orders"][number];
-/** `count` turns of a hunt: the page as she plans each, with all of hers who may sent to do this or none, and the page after it. */
-function turns(given: Given, count: number, as: Omit<Order, "follower"> | null, hp?: number): readonly { readonly was: Board; readonly now: Board | null }[] {
-  const { state } = new Water(given), out: { was: Board; now: Board | null }[] = [];
+/** `count` turns of a hunt: the page as she plans each, with all of hers who may sent to do this or none, the page after it with nobody told anything, and its strikes as it opens, her orders gone on into it. */
+function turns(given: Given, count: number, as: Omit<Order, "follower"> | null, hp?: number): readonly { readonly was: Board; readonly now: Board | null; readonly opens: Board["lanes"] }[] {
+  const { state } = new Water(given), out: { was: Board; now: Board | null; opens: Board["lanes"] }[] = [];
   let s = stateOf(hp === undefined ? state : { ...state, run: { ...state.run, hp, maxHp: hp } });
   while (out.length < count) {
-    const { followers, hand } = fallIn(s);
-    const draft: FallPayload = { orders: as === null ? [] : followers.filter((f) => f.ready).map((f) => ({ follower: f.id, ...as })), spend: hand.map((c) => c.card as number).slice(0, Math.max(0, hand.length - 8)) };
+    const { followers, hand, fall: food } = fallIn(s);
+    const draft: FallPayload = { orders: as === null || (as.kind === "e" && food === 0) ? [] : followers.filter((f) => f.ready).map((f) => ({ follower: f.id, ...as })), spend: hand.map((c) => c.card as number).slice(0, Math.max(0, hand.length - 8)) };
     const planned = { ...s, draft, spending: draft.spend.length > 0 }, was = boardIn({ ...s, draft });
     const next = go(planned, `endTurn:${payloadText(draft)}`), goesOn = engine.observe(next).screen.view === "encounter";
     s = { ...next, draft: { orders: [], spend: [] } };
-    out.push({ was, now: goesOn ? boardIn(s) : null });
+    out.push({ was, now: goesOn ? boardIn(s) : null, opens: goesOn ? boardIn(next).lanes : [] });
     if (!goesOn) break;
   }
   return out;
@@ -43,9 +43,9 @@ function turns(given: Given, count: number, as: Omit<Order, "follower"> | null, 
 describe("every hunter", () => {
   it("does what its number, its sign and its marks on her fish say it will", () => {
     const met = new Set<string>();
-    for (const { key: hunt } of FIGHTS) for (const as of [{ kind: "s" }, null] as const)
-      for (const { was, now } of [...turns({ hunt, first: "dealt", health: 60 }, 1, as), ...turns({ hunt, floor: ["grouper", "wreckfish", "rockfish", "goatfish", "krill"], food: 4, health: 60 }, 3, as)]) {
-        const h = was.hunter!, at = `${hunt}, turn ${was.turn}, ${as === null ? "nobody" : "all"} sent`;
+    for (const { key: hunt } of FIGHTS) for (const as of [{ kind: "s" }, { kind: "e" }, null] as const)
+      for (const { was, now, opens } of [...turns({ hunt, first: "dealt", health: 60 }, 1, as), ...turns({ hunt, floor: ["grouper", "wreckfish", "rockfish", "goatfish", "krill"], food: 4, health: 60 }, 3, as)]) {
+        const h = was.hunter!, at = `${hunt}, turn ${was.turn}, ${as === null ? "nobody" : "all"} sent${as?.kind === "e" ? " to eat" : ""}`;
         // A sign is no number gone wrong.
         const sign = signOf(was), word = HUNTER_SPECS[hunt]!.own?.word;
         // The owner, 2026-12-23: "an icon with numbers is all you need". A boss's rule stands in words.
@@ -56,8 +56,9 @@ describe("every hunter", () => {
         expect(now.floor.now, at).toBe(was.floor.next);
         // Regression (a player by hand, 2026-12-27): 3 food was foretold and 5 lay there, for one that sank from its Sting as the turn began left 2.
         expect([at, now.food.now]).toEqual([at, was.food.after + was.bait.comes]);
-        // Regression (a stranger, 2026-12-24): a first turn on which nothing struck, and nothing said how hard the second would be.
-        expect(now.lanes.map((x) => [x.ref, x.amount]), `${at}: the next strikes`).toEqual(was.next.map((x) => [x.ref, x.amount]));
+        // Regressions: a first turn on which nothing struck, and nothing said how hard the second would be (a stranger, 2026-12-24); Carmine's
+        // next strikes, told as if nobody of hers would go on eating, came for 4 less each (a player, 2026-12-28).
+        expect(opens.map((x) => [x.ref, x.amount]), `${at}: the next strikes`).toEqual(was.next.map((x) => [x.ref, x.amount]));
         // One that has no end, or counts the turns or this turn's own strikes, is not the plan's to change.
         const own = h.own, counts = own?.count;
         if (own != null && counts != null && counts.of !== null && ["strikes", "food", "places", "hits", "toughness"].includes(counts.what)) expect([at, own.will, met.add("will").size > 0]).toEqual([at, now.hunter?.own?.wears, true]);
@@ -70,7 +71,7 @@ describe("every hunter", () => {
           if (goes) met.add(f.goes ?? "dies");
           // Its numbers after the turn, less what its Sting and the slime will take, which it is told apart.
           const then = f.then ?? f.plate, is = now.fish.find((x) => x.id === f.id)?.plate;
-          if (is !== undefined) expect([at, f.name, is.power, is.toughness]).toEqual([at, f.name, f.slimes ?? then.power, then.toughness - (f.stings?.n ?? 0)]);
+          if (is !== undefined) expect([at, f.name, is.power, is.toughness]).toEqual([at, f.name, then.power, then.toughness - (f.stings?.n ?? 0)]);
         }
       }
     expect([...met].sort()).toEqual(expect.arrayContaining(["dies", "in", "over", "will"]));
@@ -131,6 +132,21 @@ describe("what a hunter was told to do and did not", () => {
   it("one that strikes twice, the first the harder, says each for itself: they come to what the hunter loses (a stranger, 2026-12-23)", () => {
     const w = new Water({ hunt: "a1-shark", floor: ["grouper^5"], keepsakes: ["rent-book", "bill-chip"] }), s = go(stateOf(w), KEY.order(w.follower("grouper").id, { kind: "s" })), { fish: [f], hunter } = boardIn(s);
     expect([f!.blows.length, f!.blows[0]! > f!.blows[1]!, f!.blows[0]! + f!.blows[1]!]).toEqual([2, true, hunter!.hp - hunter!.after]);
+    // On its sign too, where "+12 ×2" stood for one of 12 more and one of 6 (a player on a phone, 2026-12-28).
+    const page = drawn(storeOf(s)), says = (at: string): string => page.slice(page.indexOf(at)).replace(/^[^>]*>/, "").replace(/<svg.*?<\/svg>|<[^>]*>/gs, " ").trim().split(/\s+/)[0]!;
+    expect([says('data-adds="'), says('data-strikes="')]).toEqual(f!.blows.map((n) => `+${n - f!.view.now.power}`));
+  });
+
+  // Rent Book has her biggest strike once more: "1/4 ×2" stood on a Brittle Star that struck once, for the Goatfish that ate first was the biggest by then.
+  it("one is marked to strike as often as it does, also where another has eaten and is her biggest by then (a player on a phone, 2026-12-28)", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["brittle-star", "goatfish"], keepsakes: ["rent-book"], food: 6 }), [star, goat] = ["brittle-star", "goatfish"].map((k) => w.follower(k).id) as [number, number];
+    const alone = go(stateOf(w), KEY.order(star, { kind: "s" })), after = go(alone, KEY.order(goat, { kind: "e" }));
+    for (const s of [alone, after]) {
+      const b = boardIn(s), f = b.fish.find((x) => x.id === star)!;
+      expect([f.times, f.times * f.view.now.power]).toEqual([f.blows.length, b.hunter!.hp - b.hunter!.after]);
+      expect(drawn(storeOf(s)).includes("data-strikes="), `${f.times}`).toBe(f.times > 1);
+    }
+    expect(boardIn(alone).fish.find((x) => x.id === star)!.times).toBeGreaterThan(boardIn(after).fish.find((x) => x.id === star)!.times);
   });
 
   // The light took the strike Bosun stood against, and he hung on before nothing: "I thought it was broken".
@@ -182,6 +198,16 @@ describe("what a turn's sum is made of is on the page", () => {
     const heals = () => Number(/data-heals="(\d+)"/.exec(drawn(storeOf(stateOf(w))))![1]), was = heals();
     w.cast("krill");
     expect(heals()).toBeLessThan(was);
+  });
+
+  // Regression (a player, 2026-12-28): "the page promised 137 to 83. He stands at 25." A guard that sank joined again as the turn began, and had the shark strike.
+  it("what the hunter loses as her next turn starts, to one that joins then, a card drawn before that strike or not", () => {
+    for (const more of [[], ["pink-sail"]]) {
+      const w = new Water({ hunt: "a1-shark", floor: ["moray", "sixgill-shark", "grouper", "rockfish"], keepsakes: ["bit-of-amber", ...more], health: 80 });
+      const s = go(stateOf(w), KEY.order(w.follower("moray").id, { kind: "g", guards: "h" })), was = boardIn(s), now = boardIn(go(s, KEY.endTurn(s.draft!)));
+      expect(was.hunter!.after).toBeLessThan(was.hunter!.hp);
+      expect(now.hunter!.hp).toBe(was.hunter!.after);
+    }
   });
 });
 

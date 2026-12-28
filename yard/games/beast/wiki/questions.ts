@@ -704,8 +704,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "prize-windup",
       q: "If I give a prize to a thing that winds up, does the big hit still come?",
-      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn: the hollow fist stays over it with its number. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
-      also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?"],
+      a: "Yes, a turn later. The prize takes the wind-up, with anything it throws that turn, so it winds up again next turn and hits on the turn after that. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
+      also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?", "Is a prize on a wind-up wasted?"],
     },
     {
       id: "prize-burst",
@@ -1180,6 +1180,84 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `Does ${trophy("seekers_lamp")} add ${LAMP.push} push each time I aim at a thing?`,
       a: `No. A thing you have aimed at pushes ${LAMP.push} more, however many cards you aim at it. The ${LAMP.fright} more Fright comes with every one of them.`,
       also: [`Does ${trophy("seekers_lamp")} add up?`, `If I aim three cards at it does it push ${3 * LAMP.push} more?`, "What is the price of the lamp?"],
+    },
+  ],
+
+  // ---- 2026-12-28: what these five go with is his to find, so no answer names a card, a kind of card or another trophy ----
+  [r("sticky_fingers")]: [
+    {
+      id: "fingers-draw",
+      q: `Do I still draw ${numberWord(game.content.tuning.draw)} cards with ${trophy("sticky_fingers")}?`,
+      a: `Yes. You draw ${numberWord(game.content.tuning.draw)} each turn, on top of the cards that stayed.`,
+      also: [`Do I get a new hand each turn with ${trophy("sticky_fingers")}?`, "Do I draw as many cards if some stayed in my hand?"],
+    },
+    {
+      id: "fingers-most",
+      q: `How many cards can I hold with ${trophy("sticky_fingers")}?`,
+      a: `${game.content.economy.handCap}. With that many in your hand you draw no more.`,
+      also: [`What is the most cards ${trophy("sticky_fingers")} can keep?`, "How big can my hand get?"],
+    },
+  ],
+  [r("top_hat")]: [
+    {
+      id: "hat-turn-end",
+      q: `Does ${trophy("top_hat")} draw when my turn ends and my hand is thrown away?`,
+      a: "No. It draws only during your turn.",
+      also: [`Does ${trophy("top_hat")} count the end of my turn?`, `Do I get cards from ${trophy("top_hat")} if I end my turn with cards left?`],
+    },
+    {
+      id: "hat-card-done",
+      q: `When does ${trophy("top_hat")} look at my hand?`,
+      a: "Once the card you played is done. If that card put another in your hand, your hand isn't empty.",
+      also: [`Why did ${trophy("top_hat")} not draw after my last card?`, `When exactly does ${trophy("top_hat")} draw?`],
+    },
+  ],
+  [r("newton")]: [
+    {
+      id: "cradle-whom",
+      q: `Which thing does the spare Fright hit with ${trophy("newton")}?`,
+      a: "The loose thing that needs the most Fright to break. If nothing else is loose, it is gone.",
+      also: [`Where does the spare Fright go with ${trophy("newton")}?`, `Can I choose what ${trophy("newton")} hits?`],
+    },
+    {
+      id: "cradle-again",
+      q: `Can ${trophy("newton")} break a second thing?`,
+      a: "Yes. Whatever that one has no need of goes on to the next.",
+      also: [`Does ${trophy("newton")} go on more than once?`, `Can one card break three things with ${trophy("newton")}?`],
+    },
+    {
+      id: "cradle-push",
+      q: `Is there still extra push with ${trophy("newton")}?`,
+      a: "Yes. Noise still adds extra push to what is in your cage already.",
+      also: [`Can things still get extra push with ${trophy("newton")}?`, `Does noise still panic the cage with ${trophy("newton")}?`],
+    },
+  ],
+  [r("baby_monitor")]: [
+    {
+      id: "monitor-breaks",
+      q: `Can ${trophy("baby_monitor")} break a thing?`,
+      a: "Yes, if the door shuts during your turn. When it shuts as your turn ends, the Fright stops 1 short.",
+      also: [`Can ${trophy("baby_monitor")} make a thing run in?`, `Does ${trophy("baby_monitor")} ever run anything into the cage?`],
+    },
+    {
+      id: "monitor-held",
+      q: `Does ${trophy("baby_monitor")} work when I hold the door?`,
+      a: "Yes. The door shuts all the same. If the cage bursts no door shuts, and nothing is frightened.",
+      also: [`Does holding the door set off ${trophy("baby_monitor")}?`, `Does ${trophy("baby_monitor")} count a held door?`],
+    },
+    {
+      id: "monitor-push",
+      q: `Does ${trophy("baby_monitor")} count extra push?`,
+      a: "Yes. It takes all the push in the cage as the door shuts, and half of that, rounded down.",
+      also: [`Is extra push part of what ${trophy("baby_monitor")} halves?`, `Does ${trophy("baby_monitor")} round down?`],
+    },
+  ],
+  [r("oven_mitts")]: [
+    {
+      id: "mitts-when",
+      q: `Does the Block from ${trophy("oven_mitts")} stop this turn's hits?`,
+      a: "Yes. You get it before anything hits you.",
+      also: [`Do I get the Block from ${trophy("oven_mitts")} in time?`, `Does ${trophy("oven_mitts")} help against the hits right after END TURN?`],
     },
   ],
 

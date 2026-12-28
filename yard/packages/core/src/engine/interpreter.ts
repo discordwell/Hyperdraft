@@ -34,7 +34,7 @@ import { blowsOf } from "./blows.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, stepsFilled, windowsLit } from "../query.ts";
-import { caseDef, defOf, enemyDef, faceOf, touchable } from "./lookup.ts";
+import { caseDef, defOf, enemyDef, faceOf, isHurt, touchable } from "./lookup.ts";
 import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { mechCount, runTurnBegun } from "../mechanic.ts";
@@ -289,7 +289,7 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
       return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp <= evalAmount(es, cond.health, ctx));
     case "targetHurt":
       // One your card has just put down has none left, and what it still does to him goes to the next (ops/damage.ts `reaimed`).
-      return ctx.target !== null && es.enc.enemies.every((e) => e.uid !== ctx.target || e.hp * 2 <= e.maxHp);
+      return ctx.target !== null && es.enc.enemies.every((e) => e.uid !== ctx.target || isHurt(e));
     case "targetAboutToAttack":
       return es.enc.enemies.some((e) => e.uid === ctx.target && aboutToAttack(es, e) === cond.is);
     case "subjectHas": {

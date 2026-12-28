@@ -76,8 +76,8 @@ export type KeptStory = {
   readonly stops: readonly StopTold[];
   readonly faces: Readonly<Record<CardKey, CardFace>>;
   readonly relics: Readonly<Record<string, { readonly name: string; readonly text: string }>>;
-  /** What the run ended with; null for a game whose observation does not say. */
-  readonly end: { readonly hp: number; readonly most: number; readonly gold: number; readonly deck: readonly { readonly card: CardKey; readonly n: number }[]; readonly relics: readonly string[] } | null;
+  /** What the run ended with; null for a game whose observation does not say. `out`: a card that stayed out of the last fight (game.ts `kept.out`). */
+  readonly end: { readonly hp: number; readonly most: number; readonly gold: number; readonly deck: readonly { readonly card: CardKey; readonly n: number; readonly out?: true }[]; readonly relics: readonly string[] } | null;
   /** The story goes to the run's end; false where this build could step only the first part of it. */
   readonly whole: boolean;
   /** No step of it could be told, for it was begun on another build than it ended on: it has what the run's last page showed and what its last line says. */

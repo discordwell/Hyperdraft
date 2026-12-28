@@ -40,8 +40,9 @@ import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
 import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { LINE_NAME_LEAST, NAME_INK, NAME_LINE, keptNameSteps, lineNameSteps, nameBox, nameSteps, nextNameStep, phoneNameSteps, plusesOf, syllables, titleOf } from "./name.ts";
+import { LINE_NAME_LEAST, NAME_INK, NAME_LINE, keptNameSteps, lineNameSteps, nameBox, nameSteps, nextNameStep, phoneNameSteps, plusesOf, syllables, titleOf, withOwnLines } from "./name.ts";
 import { installCardCss } from "./style.ts";
+import { CardWorksWith } from "../WorksWith.tsx";
 import { TALL_STEPS } from "./tall.ts";
 
 installCardCss();
@@ -589,7 +590,7 @@ export const ART_STEPS = [1, 0.75, 0.5, 0.43, 0.25, 0] as const;
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
 /** How a face is drawn: the step of its title, of its text (past the last of its sizes, of `TEXT_LAST`) and of its window; `tall`, how many steps of `TALL_STEPS` a whole window is drawn taller. */
-type Fit = { /** Its words' size where the player has the text larger than normal and they have the room (larger.ts). */ readonly larger?: number | undefined; readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** All its words are on it: its picture has no room for the mark that says the rest of them (`CardSlots.over`). */ readonly whole?: true; /** How a face of words is drawn, once fitted. */ readonly words?: WordedFit; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number };
+type Fit = { /** Its words' size where the player has the text larger than normal and they have the room (larger.ts). */ readonly larger?: number | undefined; readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** All its words are on it: its picture has no room for the mark that says the rest of them (`CardSlots.over`). */ readonly whole?: true; /** How a face of words is drawn, once fitted. */ readonly words?: WordedFit; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number; /** How tall its picture stands beside its cost, where its words leave its window no room and its name has a row of its own (`besideCost`). */ readonly beside?: number | undefined };
 
 /**
  * The widest face for its height whose picture window is half the window's width: a hand card is 5 by 7, a one-block
@@ -688,8 +689,12 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
   return past / scale;
 }
 
-/** What a face that puts its words first keeps blank over and under them together, in px. */
-const FOOT_AIR = 12;
+/**
+ * What a face that puts its words first keeps blank over and under them together, in px; and how much of it is enough where its
+ * picture would go for the rest. Regression (players on a phone, 2026-12-28): four cards of a first hand of five were white, their
+ * pictures given up for some 5 px of blank under two lines of words, and beside the fifth they looked as if they had not loaded.
+ */
+const FOOT_AIR = 12, PICTURE_AIR = 4;
 /** The lowest strip of a picture that such a face still shows, in px: in a lower one nothing can be told. */
 export const PICTURE_LEAST = 26;
 /** The least the words of a face whose game keeps them larger (`textLeast`) go down to for the picture's sake, in px. */
@@ -716,7 +721,8 @@ const PICTURE_WORDS = 12;
  * tries. The answer is the same from whichever step the face is drawn at now. `free`: how much of their box the words
  * leave blank at that fit, in px, for the window to grow into (`tallStep`).
  *
- * `air`: what is to be left blank over and under them together. The picture gives way to it, the words' size does not.
+ * `air`: what is to be left blank over and under them together. The picture gives way to it, the words' size does not; it goes
+ * altogether only where they would have less than `PICTURE_AIR` beside it.
  * Regression (a newcomer with ten cards in hand, 2026-12-24): the last line of six stood on the card's edge, and was read as cut off.
  * A card with no words asks for none. Regression (a game's wiki, photographed 2026-12-25): one whose game gives its words'
  * box to the picture stood there with no picture at all.
@@ -765,7 +771,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
   try {
     let close: Whole | null = null;
     for (const [size, art] of tries) {
-      if (close !== null && close.text !== size) return larger(close);
+      if (close !== null && (close.text !== size || (close.free >= PICTURE_AIR && windowAt(art) === 0 && windowAt(close.art) > 0))) return larger(close);
       draw(size, art);
       if (!wordsFit(text)) continue;
       const here: Whole = { text: size, art, fits: true, free: free() };
@@ -785,6 +791,46 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
     pic.style.height = was.h;
     pic.style.marginBottom = was.gap;
   }
+}
+
+/**
+ * How tall a picture stands beside a cost `disc` px high that has its row for itself, the name under it on its own: `across` px are
+ * free there, and the words leave `free` px of their box blank. 0, none, where not the whole of it stands as high as the cost.
+ */
+export function besideCost(across: number, disc: number, free: number): number {
+  const tall = Math.min(Math.round(across / 2), disc + Math.max(0, Math.floor(free) - WORDS_AIR));
+  return tall < disc ? 0 : tall;
+}
+
+/** How tall a title stands at a step in a box `across` px wide, measured on a copy of it that nobody sees; null where it does not stand whole. */
+function nameTallAt(name: HTMLElement, step: NameStep, across: number): number | null {
+  const copy = name.cloneNode(true) as HTMLElement;
+  for (const [what, is] of Object.entries({ letterSpacing: "", ...nameBox(step), fontSize: step.px, width: across, position: "absolute", visibility: "hidden" })) copy.style[what as "width"] = typeof is === "number" && what !== "lineHeight" ? `${is}px` : String(is);
+  name.parentElement!.append(copy);
+  try {
+    return nameFits(copy) ? copy.offsetHeight : null;
+  } finally {
+    copy.remove();
+  }
+}
+
+/**
+ * The step a title on more than one line beside its cost goes on to for the sake of its face's picture, on a phone: the largest
+ * it stands whole at, on one line there and a window under it, else on a row of its own, on one line or on more, and the picture
+ * beside the cost (`besideCost`); null where none leaves it room. `free`: what the words leave blank with no window; `bar`: how tall the title's
+ * bar is now; `least`: the lowest window that holds a picture. Regression (players on a phone, 2026-12-28): "a hand of five is
+ * often five white cards", for names on two lines of 14 px that stand on one at 12.
+ */
+function nameForPicture(name: HTMLElement, steps: readonly NameStep[], at: number, room: { readonly free: number; readonly bar: number; readonly disc: number; readonly least: number; readonly beside: number }): number | null {
+  const own = name.parentElement!.parentElement!.clientWidth - 4, rank = (s: NameStep): number => (s.own !== true ? 0 : s.wrap ? 2 : 1);
+  const tries = [...steps.entries()].filter(([i, s]) => s.syllables !== true && (s.own === true || (i > at && !s.wrap))).sort(([, a], [, b]) => rank(a) - rank(b) || b.px - a.px);
+  for (const [i, step] of tries) {
+    const tall = nameTallAt(name, step, step.own === true ? own : name.clientWidth);
+    if (tall === null) continue;
+    const free = room.free + room.bar - (step.own === true ? room.disc + 2 + tall : Math.max(room.disc, tall));
+    if (step.own === true ? free >= 0 && besideCost(room.beside, room.disc, free) > 0 : free >= room.least + windowGap(room.least) + PICTURE_AIR) return i;
+  }
+  return null;
 }
 
 /** How tall a face's words stand in their box: the one block that holds them (`scrollHeight` is never less than the box's own height). */
@@ -1158,6 +1204,7 @@ function CardBox(props: { readonly card: CardProps; readonly thing: ReturnType<t
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(card.onPointerDown === undefined ? {} : DRAGGED), ...card.style, ...(props.flying ? { visibility: "hidden" } : {}) }}
     >
       {props.children}
+      {card.zone !== undefined && card.faceDown !== true && <CardWorksWith face={f} zone={card.zone} />}
     </div>
   );
 }
@@ -1169,7 +1216,7 @@ function ShellCard(props: CardProps) {
   const slots = store.skin.card;
   const { w, h } = props;
   const narrow = w < NARROW_UNDER;
-  const pad = padOf(w);
+  const pad = padOf(w), disc = narrow ? 22 : 26;
   const form = useForm();
   const phone = form === "phone";
   const at: SlotAt = { form, w };
@@ -1208,9 +1255,11 @@ function ShellCard(props: CardProps) {
   const words = title.trim().includes(" "), pluses = plusesOf(f);
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
   const grow = one ? 1 : grown;
-  const asIs = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
+  const asIs = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? withOwnLines(phoneNameSteps(narrow, words, nameLeast), nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
   const names = largerNames(asIs, props.spine === true ? 1 : grow, one ? kept!.row : undefined);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
+  /** The fits this face has been drawn with since it last changed, and how often one of them was asked for again (`settle`). */
+  const tried = useRef<{ key: string; readonly fits: Set<string>; again: number }>({ key: "", fits: new Set(), again: 0 });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);
   const lastFoot = worded && band === 0 ? WORDS_FOOT : 0;
@@ -1251,8 +1300,17 @@ function ShellCard(props: CardProps) {
     let next: Fit = now;
     // On a page that is not laid out every size fits, so nothing measured there is kept.
     const laid = text.clientWidth > 0;
-    const once: Once = (what, measure) => (laid ? (measures.of(`${faceKey}|${now.name}|${now.names}|${now.whole}|${what}`, measure) as ReturnType<typeof measure>) : measure());
+    const once: Once = (what, measure) => (laid ? (measures.of(`${faceKey}|${now.name}|${now.names}|${now.whole}|${now.beside}|${what}`, measure) as ReturnType<typeof measure>) : measure());
+    // Two fits that each ask for the other end here, at the one whose picture is in its window. Regression (Pelagic, 2026-12-28):
+    // Trickster Octopus at 98 by 206 had room for its picture beside its cost only while it was not there, and the page was thrown out.
+    const ends = (): void => {
+      if (tried.current.key !== fitKey) tried.current = { key: fitKey, fits: new Set(), again: 0 };
+      const { fits: had } = tried.current, asks = JSON.stringify(next);
+      had.add(JSON.stringify(now));
+      if (next !== now && had.has(asks) && (++tried.current.again > 2 || now.beside === undefined)) next = now;
+    };
     const settle = (): void => {
+      ends();
       if (next === now && laid) fits.set(faceKey, now);
       if (next !== now || (fit.key !== fitKey && now !== known)) setFit({ key: fitKey, fit: next });
     };
@@ -1281,9 +1339,14 @@ function ShellCard(props: CardProps) {
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
     const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0, grow, kept === null && props.zone === "peek" ? textLeast : 0));
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
+    // With no window its picture has the place beside its cost, as tall as the words leave it, where the name has a row of its own.
+    const windowAt = (step: number): number => windowHeight(artW, h, pad, step, windowLeast), bare = f.art !== null && t.fits && windowAt(t.art) === 0;
+    const beside = (bare && ownRow ? besideCost(roomBeside, disc, t.free + (now.beside === undefined ? 0 : now.beside - disc)) : 0) || undefined;
+    const on = !bare || beside !== undefined || !phone || labels || !nameStep.wrap || ownRow || props.spine === true ? null : once("a name for its picture", () => nameForPicture(name, names, now.name, { free: t.free, bar: name.parentElement!.parentElement!.offsetHeight, disc, least: Math.min(...ART_STEPS.map((_, i) => windowAt(i)).filter((x) => x > 0)), beside: roomBeside }));
+    if (on !== null) next = { ...next, name: on };
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
-    if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0, larger: undefined };
-    else if (t.text !== now.text || t.art !== now.art || tall !== now.tall || t.larger !== now.larger) next = { ...next, text: t.text, art: t.art, tall, larger: t.larger };
+    else if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0, larger: undefined };
+    else if (t.text !== now.text || t.art !== now.art || tall !== now.tall || t.larger !== now.larger || beside !== now.beside) next = { ...next, text: t.text, art: t.art, tall, larger: t.larger, beside };
     // The mark that says what these words leave out has no room: all of them, fitted again.
     if (next === now && over === null && props.spine !== true && slots?.over !== undefined && rules !== f.text) next = { ...now, whole: true, text: 0, art: 0, tall: 0, larger: undefined };
     if (props.brief === "cut" && next === now && (!t.fits || !nameFits(name))) next = { ...now, cut: true };
@@ -1302,7 +1365,6 @@ function ShellCard(props: CardProps) {
   const given = props.spine === true && f.marks !== undefined && marksIn - 2 * pad >= MARK.least ? f.marks : null;
   /** How far in an upgraded face's second line stands: nearer the frame on a narrow one, whose words stand nearer it too. */
   const inset = narrow ? 4 : 5;
-  const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
   const textSize = now.larger ?? sizeAt(now.text);
   // A card's picture is twice as wide as tall, a painting or its stand-in, and a taller window cuts its sides: a stand-in
@@ -1344,6 +1406,8 @@ function ShellCard(props: CardProps) {
   // The title on a row of its own under the cost (name.ts `phoneNameSteps`): the whole width, clear of the rarity mark
   // above it. With no cost the title has the row to itself already.
   const ownRow = nameStep.own === true && cost !== null;
+  /** What is free there beside the cost, clear of the rarity mark. */
+  const cornerRoom = titleRoom(f, w, slots, h), roomBeside = artW - disc - 5 - 4 - cornerRoom;
   // A spine's marks stand under its name or its cost, and on a phone, where they leave the room, beside its picture or under
   // it. The name has two lines' room or its own three, so the pictures of a hand stand level; where that leaves no picture, or
   // a strip over two rows of marks, a name of one line gives its second up.
@@ -1370,8 +1434,13 @@ function ShellCard(props: CardProps) {
         <>
           {rarityMark}
           <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad - lastFoot : band + pad + OVER_FOOT, ...(lastFoot === 0 ? {} : { paddingBottom: lastFoot }), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + cornerRoom : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
+              {now.beside !== undefined && f.art !== null && (
+                <div className="card-window" data-beside-cost="" style={{ position: "relative", flex: "1 1 0", minWidth: 0, height: now.beside, marginRight: cornerRoom, overflow: "hidden", borderRadius: 2 }}>
+                  <Art artKey={f.art} w={2 * now.beside} h={now.beside} style={{ position: "absolute", inset: 0 }} />
+                </div>
+              )}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={nameStep.at} style={{ ...nameBox(nameStep), ...(nameStep.over > 0 ? { marginBlock: -nameStep.over } : {}) }}>
                   <TitleWords title={title} step={nameStep} plus={nameStep.wrap ? pluses : ""} />

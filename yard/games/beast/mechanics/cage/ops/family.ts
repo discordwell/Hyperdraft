@@ -35,6 +35,9 @@ export function notBuilt(part: Part, what: string): never {
   throw new Error(`${what} is not built: ${part} builds it (A3 r1; results/A3/r1/p1/contract.md)`);
 }
 
+/** Fright that is no word of the card being played: `stray`, a trophy's, the Chalk's or another card's; `noise`, a noise's. */
+export type FrightKind = { readonly stray?: boolean; readonly noise?: boolean };
+
 // ---- the cage's own rules, as a family calls them --------------------------------------------------------------------
 
 /**
@@ -43,8 +46,8 @@ export function notBuilt(part: Part, what: string): never {
  * door is a door the dare judges.
  */
 export type RuleKit = {
-  /** Frighten one thing n: the nerve it has left first, through the port (the card as its source), the rest panic. */
-  readonly frighten: (uid: number, n: number) => void;
+  /** Frighten one thing n: the nerve it has left first, through the port (the card as its source), the rest panic. `stray`, `noise`: whose Fright it is, where it is not the card's own (`frightened`). */
+  readonly frighten: (uid: number, n: number, how?: FrightKind) => void;
   /** How much of n Fright a thing takes now (the `room` point folded in): what a family that lands Fright itself asks first. `own`: the Fright is the card's own. */
   readonly takes: (th: ThingView, n: number, own?: boolean) => number;
   /** The card being played has itself given a thing n Fright, where a family lands it without `frighten` (`CageState.whole`). */
@@ -210,6 +213,8 @@ export type Points = {
   readonly ranIn?: (p: PointCtx) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. `hushed`: the Loud a hush took off it, every lift in it. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number; readonly hushed: number }) => void;
+  /** A card is where it goes once played, and nothing more comes of it (core `hooks.cardDone`), or the turn's hand is dealt: Top Hat. */
+  readonly done?: (p: PointCtx) => void;
   /** A thing has done what its own rule says before its move, and again after it, and may have burned a card of his there (cage/foes `remake`): the Giveaway. */
   readonly acted?: (p: PointCtx) => void;
   /**
@@ -233,7 +238,7 @@ export type Points = {
    * Fright reached a thing (its nerve and panic written; `th` as it stood before): On Camera. `n` what reached it, `over` what
    * of it was past its nerve and the card let go no further (`room`). `by`: who has sent it on already (`RuleKit.passes`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
    */
-  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number; readonly by?: readonly number[]; readonly creeped?: true }) => void;
+  readonly frightened?: (p: PointCtx & FrightKind & { readonly th: ThingView; readonly n: number; readonly over: number; readonly by?: readonly number[]; readonly creeped?: true }) => void;
   /**
    * Everybody Back In's echo of a thing that ran in has landed `n` on every loose thing (rules.ts `runIn`, after that
    * Fright, before the next pass): Funhouse Mirror (a thing that runs in on another's echo; P-crowd's report).
@@ -247,8 +252,8 @@ export type Points = {
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
   /** The heads in the cage as a card counts them, `n` as they are (Lean In Hard, Head Count): Platypus Accountant. Returns the count. */
   readonly headsRead?: (p: FoldCtx & { readonly n: number }) => number;
-  /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Folding Fence, Turnstile. */
-  readonly door?: (p: PointCtx & { readonly mark: TurnMark; readonly cell: Cell; readonly mid: boolean; readonly held: boolean }) => void;
+  /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Folding Fence, Turnstile, Baby Monitor. As it shut, the whole cage pushed `push`, and `loose` stood outside, by uid. */
+  readonly door?: (p: PointCtx & { readonly mark: TurnMark; readonly cell: Cell; readonly mid: boolean; readonly held: boolean; readonly push: number; readonly loose: readonly number[] }) => void;
   /** The bars a door leaves standing, `left` as the cage's rules leave them of `before` for a push of `push`: No Bar Wasted, Folding Fence. Returns the bars left. */
   readonly barsLeft?: (p: FoldCtx & { readonly held: boolean; readonly mid: boolean; readonly push: number; readonly before: number; readonly left: number }) => number;
   /** A thing got out of the cage, by a burst or by its own rule or another's (cage/foes): Creeped Out halved. */

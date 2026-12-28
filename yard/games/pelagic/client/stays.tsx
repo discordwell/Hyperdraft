@@ -22,7 +22,7 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
 import { asItIs, faceOf } from "./cards.tsx";
-import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
+import { DECK_WORDS, inOrder, noteHigh } from "./deck.tsx";
 import { PHONE_LINE_W, byHerCards, cornerRoom } from "./frame.ts";
 import { called, useCardTip } from "./meant.ts";
 import type { Model, PgObs, Shape } from "./shape.tsx";
@@ -249,8 +249,7 @@ export function footTaken(m: Model, box: DesignBox): number {
   const o = pageObs(m);
   if (o === null || o.screen.view === "encounter") return 0;
   if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view, kindsAsked(o)).bank.h;
-  const form = box.form === "phone" ? "phone" : "desk";
-  return wentOf(m, form === "phone") === null ? 0 : NOTE_HIGH[form];
+  return noteHigh(m, box.form === "phone");
 }
 
 export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {

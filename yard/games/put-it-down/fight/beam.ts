@@ -382,6 +382,10 @@ function ride(f: Fight, log: Log): void {
 export const furtherNow = (f: Pick<Fight, "just" | "stay" | "slid" | "arms" | "hold">): number => f.just.soap + f.stay.fro + f.stay.far + (f.slid === true ? f.just.again : 0) + f.just.back * strengthOf(f, 0);
 /** His strength, or hers, without what a crate carries there. */
 export const strengthOf = (f: Pick<Fight, "stay" | "arms" | "hold">, e: End): number => f.arms[e] + f.hold[e] + f.stay.straps;
+/** His own strength, or hers, as a turn begins that has `owe` less of it, or more, under 0. */
+export const freshArms = (f: Pick<Fight, "rules">, e: End, owe: number): number => Math.max(0, f.rules[e === 0 ? "his" : "hers"]! - owe);
+/** And what can be carried there then, with all that stays. The sign of it left out Double Straps and the crate under an end (a stranger on a phone, 12-28). */
+export const heldNext = (f: Pick<Fight, "rules" | "stay" | "prop">, e: End, owe: number): number => freshArms(f, e, owe) + f.stay.straps + f.prop[e];
 /** How many times what it comes to a slide counts that begins there: the best seat in the house. */
 export const SEAT = 4;
 export const timesFrom = (f: Pick<Fight, "stay">, place: number): number => (Math.abs(place - MID) < f.stay.seat ? SEAT : 1);

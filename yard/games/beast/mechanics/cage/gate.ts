@@ -38,6 +38,7 @@ import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
 import { fieldSays } from "./field-words.ts";
 import { COMES_TO, FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
+import { sits } from "./videos.ts";
 import { numberWord, scriptSaid } from "./words.ts";
 
 /** Which of the last fights this is, or undefined in any other room. */
@@ -172,9 +173,11 @@ export function gateCleared(es: EncSim, s: CageState): boolean {
 export function afterDoors(es: EncSim, s: CageState): void {
   const g = gateOf(es);
   if (g === undefined || es.enc.outcome !== null) return;
-  if (es.enc.enemies.length > 0 && es.enc.enemies.every((e) => isLetIn(s, e.uid))) {
-    s.inCage = [];
-    leave(es, es.enc.enemies.map((e) => e.uid));
+  // Whoever stays in the cage (videos.ts) is waited for by nobody, and stays.
+  const here = es.enc.enemies.map((e) => e.uid).filter((uid) => !sits(s, uid)), staying = s.inCage.filter((uid) => sits(s, uid));
+  if (here.length > 0 && here.every((uid) => isLetIn(s, uid))) {
+    s.inCage = staying;
+    leave(es, here);
     return;
   }
   if (g.fight !== "doorman" || s.gate?.stage !== "two" || !shutIn(es, g.risen)) return;
@@ -182,8 +185,8 @@ export function afterDoors(es: EncSim, s: CageState): void {
   es.run.flags = stillLoose(es.game, es.run.flags, new Set(s.cells.flatMap((c) => c.kinds)));
   if (queueOf(es.game, es.run.flags).length > 0) setFlag(es, g.out as FlagId);
   s.waiting = [];
-  s.inCage = [];
-  if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));
+  s.inCage = staying;
+  if (here.length > 0) leave(es, here);
 }
 
 /**

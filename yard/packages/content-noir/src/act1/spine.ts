@@ -263,7 +263,7 @@ const dotBehindAugie = { who: DOT, at: 0.17 } as const;
  * The Ragman's first words, in all three forms and in front of her: how Dot, who ran from him, is in his hands again, and
  * what Augie has to do with it.
  */
-const HE_HAS_HER_BACK: CaseDef["opening"] = { who: { by: "enemy", enemy: RAGMAN }, says: "My boys fetched her back. She's mine by the paper you signed." };
+const HE_HAS_HER_BACK: CaseDef["opening"] = { who: { by: "enemy", enemy: RAGMAN }, says: "My boys caught her at the rail yards. She's mine by the paper you signed." };
 
 /** The vault under the loft: coats on the lines, the round vault door at the centre with its wheel, bales at the right. */
 const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: [] };

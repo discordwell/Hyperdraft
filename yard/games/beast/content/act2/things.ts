@@ -95,6 +95,8 @@ type ThingTwo = {
   readonly counts?: number;
   /** The word on each of its hits (core `AttackOp.flags`), for one whose own rule says when it lands. */
   readonly word?: string;
+  /** The share of all it can take that puts its name out over the door, where that is not the rule's (mechanics/types.ts `ThingData.offAir`). */
+  readonly offAir?: number;
 };
 
 const hit = (name: string, how: HowDone, n: number, times = 1): Move => ({ name, how, hit: n, times });
@@ -229,7 +231,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // SCP-3199, the act's third (2026-12-24): as big as the other two, and alone as the fight opens. It lays, and its nerve and
   // its push halve three times, so both are eights. Which of its moves each of them makes is its rule's (mechanics/cage/foes/scp_3199.ts).
   scp_3199: {
-    name: "SCP-3199", role: "boss", nerve: 176, push: 32, cls: "keter",
+    // 2026-12-28: half of what it has as the fight begins puts its name out, however many of it are shut in by then (mechanics/cage/off-air.ts
+    // `lights`), and what frightens any of it counts for the one name.
+    name: "SCP-3199", role: "boss", nerve: 176, push: 32, cls: "keter", offAir: 5000,
     moves: [{ ...hit(BROOD.lays, "reach", PECKS[0]), lays: true }],
     // The quarter's comes last, so a fight saved before it had one of its own finds the others where they were.
     apart: [hit(BROOD.pecks, "reach", PECKS[3]), hatches(BROOD.hatchesAndLays, true), hatches(BROOD.hatches), { ...hit(BROOD.laysSoft, "reach", PECKS[2]), lays: true }],
@@ -290,7 +294,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
   const waits = t.waits === undefined ? [] : [waitOf(`a2_${key}`, t.waits, t.moves[0])];
   const opened = t.opener?.length ?? 0;
   const cycle = actions.slice(opened, opened + t.moves.length).map((a) => a.id);
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }) };
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }), ...(t.offAir === undefined ? {} : { offAir: t.offAir }) };
   return {
     id: actTwoThingId(key),
     name: t.name,

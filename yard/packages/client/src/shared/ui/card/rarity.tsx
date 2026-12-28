@@ -8,8 +8,6 @@
 // frame carries it where a hand's overlap hides the corner, and the marks sit clear of the type's bar and the cost.
 // A Junk card and a card given (rarity special) are plain.
 
-import type { ReactNode } from "react";
-import { useId } from "react";
 import type { CardId, Content, Rarity } from "@yard/core";
 import { useTip } from "../Tip.tsx";
 import { useTapPad } from "../TapPad.tsx";
@@ -119,43 +117,6 @@ export function RarityCorner(props: { readonly rarity: Rarity; readonly w: numbe
   return (
     <span {...tip} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ position: "absolute", right: 0, top: 0, width: L, height: L, overflow: "hidden", borderTopRightRadius: props.radius, zIndex: 1, clipPath: clip.clipPath }}>
       {svg}
-    </span>
-  );
-}
-
-/** The burst's rays: wedges round the middle of a 100 by 100 box, every other one inked. */
-const RAYS = Array.from({ length: 18 }, (_, k) => {
-  // Turned a quarter of a ray, so no ray's edge lies level with the card's edges.
-  const a = ((k * 2 + 0.5) * 2 * Math.PI) / 36;
-  const b = ((k * 2 + 1.5) * 2 * Math.PI) / 36;
-  const p = (t: number) => `${(50 + 80 * Math.cos(t)).toFixed(1)} ${(50 + 80 * Math.sin(t)).toFixed(1)}`;
-  return `M50 50L${p(a)}L${p(b)}Z`;
-}).join("");
-
-/**
- * A rare offered (a reward, the Fence) is a find: behind the card a printed burst of gold rays, as a pulp cover sets
- * its star, fading out from the card's edges; and once, as the screen opens, a glint across the card (run/style.ts
- * `.find-glint`, off under reduced motion and at Instant). Nothing counts down. Anything else is drawn as it is.
- */
-export function Find(props: { readonly rarity: Rarity; readonly children: ReactNode }) {
-  const id = useId();
-  if (props.rarity !== "rare") return <>{props.children}</>;
-  return (
-    <span className="find" data-find="rare">
-      <svg className="find-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <radialGradient id={`${id}f`}>
-            <stop offset="0.45" stopColor="white" stopOpacity="1" />
-            <stop offset="1" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <mask id={`${id}m`}>
-            <rect width="100" height="100" fill={`url(#${id}f)`} />
-          </mask>
-        </defs>
-        <path d={RAYS} mask={`url(#${id}m)`} style={{ fill: INK.rare.fill, opacity: 0.42 }} />
-      </svg>
-      {props.children}
-      <span className="find-glint" aria-hidden="true" />
     </span>
   );
 }

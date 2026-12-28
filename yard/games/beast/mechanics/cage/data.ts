@@ -29,7 +29,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  */
 function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "ring", "bag", "wanes"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "ring", "bag", "wanes", "offAir"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
@@ -44,6 +44,7 @@ function readThing(raw: Json | undefined): ThingData | string {
   if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has doors in its coat that make its hits harder by something other than a whole number of 1 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
   if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
+  if (raw["offAir"] !== undefined && (!isCount(raw["offAir"]) || (raw["offAir"] as number) > 10000)) return "goes off the air at something other than a share of 0 to 10000";
   const counts = raw["counts"] as number | undefined;
   return {
     push: raw["push"],
@@ -57,6 +58,7 @@ function readThing(raw: Json | undefined): ThingData | string {
     ...(raw["ring"] === undefined ? {} : { ring: raw["ring"] as number }),
     ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
     ...(raw["wanes"] === true ? { wanes: true as const } : {}),
+    ...(raw["offAir"] === undefined ? {} : { offAir: raw["offAir"] as number }),
   };
 }
 

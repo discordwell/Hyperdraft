@@ -51,6 +51,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
 import type { WonPlaces } from "./slabs.tsx";
@@ -780,7 +781,7 @@ function OfferedKeepsake(props: { readonly relic: string; readonly name: string;
   const tip = useTip(takeWords(props), { page: `r:${props.relic}` });
   return (
     <div data-offer={keepsakeArt(props.relic)} {...OTHERS_CLEAR} style={{ display: "flex", width: "100%", minHeight: "100%" }}>
-      <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...CARD_BUTTON, flex: 1, minWidth: 0, display: "flex", flexDirection: "column", boxSizing: "border-box", gap: 8, padding: "8px 0 12px", whiteSpace: "normal", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius-card)", boxShadow: "none", opacity: 1 }}>
+      <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...CARD_BUTTON, position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", boxSizing: "border-box", gap: 8, padding: "8px 0 12px", whiteSpace: "normal", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius-card)", boxShadow: "none", opacity: 1 }}>
         <span className="display" style={{ padding: "0 14px", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>{props.name}</span>
         <span aria-hidden="true" style={{ alignSelf: "stretch", display: "grid", placeItems: "center", flex: "none", margin: "0 8px", height: KEEPSAKE, background: "var(--board)" }}>
           <Art artKey={keepsakeArt(props.relic)} w={KEEPSAKE - 8} h={KEEPSAKE - 8} fit="contain" style={{ width: KEEPSAKE - 8, height: KEEPSAKE - 8 }} />
@@ -788,6 +789,7 @@ function OfferedKeepsake(props: { readonly relic: string; readonly name: string;
         <span data-words="rules" style={{ padding: "0 14px", fontSize: "var(--fs-md)", lineHeight: 1.3 }}>
           <Named text={props.text} />
         </span>
+        <WorksWith thing={props} />
       </ActionButton>
     </div>
   );
@@ -1502,6 +1504,7 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
               <span aria-hidden="true" style={{ width: pic.w, height: pic.h, flex: "none", ...ink.picture, ...(up ? THING_LIT : {}) }}>
                 <Art artKey={keepsakeArt(r.relic)} {...pic} fit="contain" />
               </span>
+              <WorksWith thing={r} />
             </>
           )}
         </span>

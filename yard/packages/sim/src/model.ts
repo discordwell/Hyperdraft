@@ -69,7 +69,7 @@ export function publicKey(state: GameState): number {
     for (const f of enc.rack ?? []) parts.push(-7, f.card);
     for (const st of progressSteps(enc.progress)) parts.push(st.placed, st.filled ? 1 : 0);
     const choice = enc.pending?.choice;
-    if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : choice.choice === "fromList" ? [-8, choice.taken, choice.play?.card ?? -1, choice.play?.target ?? -1, ...choice.laid] : [choice.remaining, ...(choice.choice === "exhaustFromHand" ? [...(choice.cards ?? []), ...(choice.steps === undefined ? [] : [-6, choice.steps.length])] : [])]));
+    if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : choice.choice === "fromList" ? [-8, choice.taken, choice.play?.card ?? -1, choice.play?.target ?? -1, ...choice.laid] : [choice.remaining, ...(choice.choice === "exhaustFromHand" ? [...(choice.cards ?? []), ...(choice.marked === undefined ? [] : [-9, ...choice.marked]), ...(choice.steps === undefined ? [] : [-6, choice.steps.length])] : [])]));
   } else {
     parts.push(mixString(s.screen));
   }
@@ -162,6 +162,12 @@ export function metChance(before: ChanceMark, es: EncSim): boolean {
   return es.enc.piles.unseen.length < before.unseen || es.enc.shuffles !== before.shuffles || es.enc.arrived.length !== before.arrived;
 }
 
+/** What waits on the fight for later: a blow not felt yet, an odd symbol that fitted nothing. */
+function putWaiting(f: Fingerprint, enc: EncSim["enc"]): void {
+  if (enc.late !== undefined) f.whole(enc.late.due).whole(enc.late.waits);
+  if (enc.misfits !== undefined) f.whole(-1 - enc.misfits);
+}
+
 /**
  * A transposition key for a player-phase sample: everything that can change
  * what the rest of the turn does. The unseen and discard orders are in it:
@@ -175,6 +181,7 @@ export function nodeKey(es: EncSim): string {
   const { player: p, piles, progress, turnState: ts } = enc;
   const f = new Fingerprint();
   f.whole(run.hp).whole(p.energy).whole(p.block).whole(p.drunk).whole(p.firstDrinkUsed ? 1 : 0);
+  putWaiting(f, enc);
   putStatuses(f, es.game, p.statuses);
   f.whole(piles.hand.length);
   for (const h of piles.hand) f.whole(h.uid).whole((h.paired ? 1 : 0) + (h.miss === true ? 2 : 0) + (h.dead === true ? 4 : 0) + (h.free === true ? 8 : 0));
@@ -280,6 +287,7 @@ export function outcomeKey(es: EncSim): string {
   };
   const inHand = (one: Fingerprint, h: HandCard): void => void put(one, h.uid).whole((h.paired ? 1 : 0) + (h.free === true ? 2 : 0));
   f.whole(es.run.hp).whole(p.energy).whole(p.block).whole(p.drunk).whole(p.firstDrinkUsed ? 1 : 0);
+  putWaiting(f, enc);
   putStatuses(f, es.game, p.statuses);
   // Playing one copy of a card or the other leaves the same hand in another order. A game whose modules list its moves
   // reads its hand as a set; the others' keys keep the order they always had.

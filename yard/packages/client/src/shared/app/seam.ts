@@ -38,7 +38,7 @@ export type SeamPlan = {
   /** The next act's card: its number. */
   readonly act: number;
   readonly opening: Cutscene | null;
-  /** The run as the act ended, for the bar over the heal (the next act's card comes after it). */
+  /** The run as the act ended, for his things over the heal (the next act's card comes after it): its day and his health, with what he took last. */
   readonly before: Observation | null;
 };
 
@@ -89,9 +89,9 @@ export function flatEvents(entries: readonly LogEntry[]): GameEvent[] {
 
 /**
  * The seam a step's events hold, or null for a step that ends no act. `before` is the run as the step found it (the
- * boss's reward), `maxHp` the run's after it.
+ * boss's reward), `after` the run it left.
  */
-export function seamPlanOf(entries: readonly LogEntry[], close: boolean, before: Observation | null, maxHp: number): SeamPlan | null {
+export function seamPlanOf(entries: readonly LogEntry[], close: boolean, before: Observation, after: Observation): SeamPlan | null {
   const es = flatEvents(entries);
   const ended = es.findIndex((e) => e.e === "actEnded");
   const started = es.findIndex((e) => e.e === "actStarted");
@@ -102,10 +102,11 @@ export function seamPlanOf(entries: readonly LogEntry[], close: boolean, before:
   return {
     close,
     closing: { id: `${end.act}-closing`, act: end.act, panels: end.panels, at: 0 },
-    heal: healed === undefined ? null : { from: healed.after - healed.delta, to: healed.after, max: maxHp },
+    heal: healed === undefined ? null : { from: healed.after - healed.delta, to: healed.after, max: after.run.maxHp },
     act: start.act,
     opening: { id: `${start.act}-opening`, act: start.act, panels: start.panels, at: 0 },
-    before,
+    // Regression (two new players, 2026-12-28): the stack on the act's last pages did not count the card just taken.
+    before: { ...before, run: { ...before.run, deck: after.run.deck, relics: after.run.relics, gold: after.run.gold } },
   };
 }
 

@@ -3,6 +3,7 @@
 import { expect, it } from "vitest";
 import { type MapState, LAST_STOP, aheadOf, createLog, ensureMap, newRun, seed } from "../../../packages/core/src/index.ts";
 import { livesHere } from "../content/houses.ts";
+import { RELICS } from "../content/relics.ts";
 import { game } from "./fight.ts";
 
 const HOUSES: readonly string[] = ["fight", "hard", LAST_STOP];
@@ -31,6 +32,8 @@ it("somebody sleeps in every house of the night, he meets nobody twice on any ro
       expect(houses.filter((s) => !lives.has(s.id))).toEqual([]);
       for (const s of houses) for (const t of aheadOf(map, s.id)) expect(lives.get(t)?.id).not.toBe(lives.get(s.id)!.id);
       expect(met.filter((id) => [...lives.values()].some((d) => d.id === id))).toEqual([]);
+      // Regression (a player on a phone, 27 December 2026): after Act 3 there is one fight more, and there was offered something for "each of your next 4 fights".
+      if (act === 3) expect(RELICS.find((r) => `${r.id}` === lives.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!.id)?.fights ?? 1).toBe(1);
       names.push(...[...lives.values()].map((d) => d.name));
       met = [...met, ...longest(map).map((id) => lives.get(id as never)!.id)];
     }

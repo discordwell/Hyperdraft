@@ -119,6 +119,12 @@ export const OFFERED = [
  */
 export const SIGNS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
+/**
+ * His health and his energy, by which he plans the turn. Regression (a new player on a phone, 2026-12-28): in the first turn of
+ * Visiting Hours "Extra pay, if you fill it." had no place clear of everything, and took the one over both. It waits a turn there.
+ */
+export const HIS = '[data-region="player-plate"], [data-energy]';
+
 /** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall), nor on Augie's, whom only the stage draws (stage/reach.ts `face`). */
 export const FACES = "[data-stander], [data-enemy-hit]";
 

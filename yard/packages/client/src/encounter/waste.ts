@@ -51,6 +51,9 @@ export function earnsOn(on: Struck["on"], spent: readonly Shown[], early: readon
   return earns;
 }
 
+/** Of the struck places, those of real symbols: two such make a wild where something matches them, and a wild left over is none. */
+export const symbolsOf = (on: Struck["on"], spent: readonly Shown[]): Struck["on"] => new Map([...on].map(([uid, at]) => [uid, new Set([...at].filter((i) => spent.find((c) => c.uid === uid)?.symbols[i] !== "wild"))]));
+
 /** Without the places in `but`. */
 export const besides = (on: Struck["on"], but: Struck["on"]): Struck["on"] => new Map([...on].map(([uid, at]) => [uid, new Set([...at].filter((i) => but.get(uid)?.has(i) !== true))]));
 

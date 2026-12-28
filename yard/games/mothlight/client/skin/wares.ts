@@ -32,11 +32,16 @@ function seen(el: HTMLElement): number {
 
 export function makeWares() {
   const born = new Map<string, number>(), taken = new Map<string, number>(), fires = new Map<string, { lit: number; at: number }>();
+  let last = 0;
+  const forget = (): void => { born.clear(); taken.clear(); fires.clear(); };
   return {
     /** `glass`: the canvas on the page; one of its units is a fifth of its height, and 0 is its middle. */
     at(now: number, canvas: Element, still: boolean): readonly Ware[] {
       const things = [...document.querySelectorAll<HTMLElement>("[data-modelled] .thing")].filter((el) => getComputedStyle(el).visibility !== "hidden");
-      if (things.length === 0) { born.clear(); taken.clear(); fires.clear(); return []; }
+      // A play undone from this page begins the clock again: a fire read by the old one had no number, and the sea it stood on was black (a new player, 2026-12-28).
+      if (things.length === 0 || now < last) forget();
+      last = now;
+      if (things.length === 0) return [];
       const glass = canvas.getBoundingClientRect(), k = glass.height / 5, hot = (el: HTMLElement): boolean => el.matches("[data-chosen], [data-picked], :hover, :focus-visible"), some = things.some(hot);
       return things.flatMap((el, n) => {
         const picture = el.querySelector<HTMLElement>(".thing-picture"), art = picture?.dataset["body"] ?? "";

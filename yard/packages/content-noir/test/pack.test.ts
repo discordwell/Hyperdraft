@@ -53,6 +53,16 @@ describe("the pack hangs together", () => {
     expect(Object.keys(heard).filter((words) => !said.has(words))).toEqual([]);
   });
 
+  // Regression (a stranger, 28 December 2026): the act sends Sloane out with the court's papers, and the case he opened on closed without a word of them.
+  it("every case Act 3 may open on has him serve the papers, and closes on what the man who got them says", () => {
+    const opens = content.acts.find((a) => a.act === 3)!.opensOn!.map((l) => { const t = content.leads[l]!.target; return t.kind === "case" ? content.cases[t.case]! : null; });
+    expect(opens.length).toBeGreaterThan(1);
+    expect(opens.filter((c) => !c?.beats.some((b) => b.steps.some((x) => x.name === "Serve the papers"))).map((c) => c?.id)).toEqual([]);
+    // Served, or fought out of the room with the papers unread (`passed`).
+    const said = (id: string) => { const t = noirStory.cases.find((x) => x.case === id)!; return [t.cracked, t.passed ?? t.cracked].map((w) => w.join(" ")); };
+    expect(opens.filter((c) => said(c!.id).some((w) => !/\bserved?\b.*\bpaper/.test(w))).map((c) => c?.id)).toEqual([]);
+  });
+
   // The owner, of the first line he read, "Read me this carbon. Bring my Dot home." (BRIEF 5.21, 9 December 2026): an act begins with no call.
   it("nobody speaks in the office as an act begins", () => {
     for (const act of [1, 2, 3] as const) expect(tell(noirStory, { kind: "actStart" }, [], [], act, 1).office).toEqual([]);
@@ -68,19 +78,16 @@ describe("the pack hangs together", () => {
     }
   });
 
-  // Regression (a stranger, 27 December 2026): a candle "fills 1 circle of Doc Hennessy", whom his run had never met and who was no step to him.
-  it("a step that a thing you carry fills has more than somebody's name for its own, and the thing says that it is a step", () => {
-    const people = new Set([...Object.values(content.people), ...Object.values(content.enemies)].map((p) => p.name));
-    const steps = cases.flatMap((c) => c.beats.flatMap((b) => b.steps).filter((s) => (s.startFrom ?? []).some((f) => "piece" in f)).map((s) => s.name));
-    expect(steps.filter((s) => people.has(s))).toEqual([]);
-    expect(pieceUseSaid({ own: false, starts: [{ step: "Wake Doc Hennessy", n: 1 }], swaps: [] })).toContain('the step "Wake Doc Hennessy"');
-  });
 
   // The owner (BRIEF 5.14): the last ritual is built from what the run gathered.
   it("each piece of the kit is of use at every boss who may stand at the end", () => {
     const last = content.acts.at(-1)!, run = initialRun(noir, { seed: seed(4), difficulty: "regular", forced: {}, flags: [] });
     const of = (boss: string, kind: (typeof KIT_KINDS)[number]) => pieceUseSaid(pieceUse(noir, { ...run, act: last.act, deal: { places: { [last.act]: { boss } }, last: [] } } as never, kind));
-    expect(bossesOf(last).flatMap((b) => KIT_KINDS.filter((kind) => !of(b.fallback, kind).includes(" in the last case.")).map((kind) => `${b.fallback}: ${kind}`))).toEqual([]);
+    const said = bossesOf(last).flatMap((b) => KIT_KINDS.map((kind) => ({ at: `${b.fallback}: ${kind}`, says: of(b.fallback, kind) })));
+    expect(said.filter((x) => !/^(You start the last case with|In the last case, )/.test(x.says))).toEqual([]);
+    // Regression (a stranger, twice on 27 December 2026): a candle offered on day 1 "fills 1 circle of the step "Wake Doc Hennessy"", and he had met neither.
+    const steps = bossesOf(last).flatMap((b) => [b.fallback, ...b.variants.map((v) => v.case)]).flatMap((id) => content.cases[id]!.beats.flatMap((b) => b.steps.map((s) => s.name)));
+    expect(said.filter((x) => steps.some((s) => x.says.includes(s)))).toEqual([]);
   });
 });
 

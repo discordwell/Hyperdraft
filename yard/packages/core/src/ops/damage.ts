@@ -25,7 +25,7 @@ import type { UnitRef } from "../events.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
 import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
-import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
+import { computeHit, dealHit, factorsOf, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
 import { EACH_ENEMY, andList, hitsPhrase, quantity, saysEqual, shownAmount, times, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
@@ -113,7 +113,7 @@ function land(es: EncSim, op: DamageOp, ctx: EffectCtx, target: UnitRef, amount:
   const attacker = actorOf(ctx);
   if (typeof op.amount !== "number" && amount <= 0) {
     const you = attack && attacker !== null ? statusesOf(es, attacker) : null;
-    if (computeHit(amount, you, statusesOf(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)) === 0) return;
+    if (computeHit(amount, you, statusesOf(es, target), attack, factorsOf(es, attacker), statusTableOf(es.game)) === 0) return;
   }
   dealHit(es, ctx.source, attacker, target, amount, attack);
 }
@@ -155,7 +155,7 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   const aims = selectUnits(combat.es, op.target, combat.ctx), [only] = aims;
   const plain = (h: LandedHit): number => {
     if (reaims && h.target !== combat.ctx.target) return shownHit(tc, op.target, base);
-    const hit = computeHit(base, you, h.on, attack, hitFactors(combat.es.game.content.tuning), table);
+    const hit = computeHit(base, you, h.on, attack, factorsOf(combat.es, attacker), table);
     // The plain text has the rule of a foe that is aimed at alone in its number (`shownHit`).
     return only !== undefined && aims.length === 1 ? hitOn(combat.es, attacker, only, hit, combat.ctx.source) : hit;
   };
@@ -192,6 +192,6 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const only = targets[0];
   const table = statusTableOf(es.game);
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
-  const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
+  const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), factorsOf(es, attacker), table);
   return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit, ctx.source) : hit;
 }

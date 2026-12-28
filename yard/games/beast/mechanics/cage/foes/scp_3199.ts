@@ -34,6 +34,7 @@ export const scp3199: Foe = {
     "A quarter of it pecks softer, and an eighth of it softer still. An egg pecks nobody.",
     "An egg breaks at its number, runs in and counts as one in a cell, like the rest.",
     "Take its move and it lays no egg. An egg that loses its move hatches a turn later.",
+    "They all share the name over the door: what frightens any of them puts letters out, and once it is dark they all lose their move.",
   ],
   onHard: "Its first egg is there as the fight opens, so there are two of them on turn one.",
   // Asked for so, 2026-12-24: on Hard it comes in with its first egg laid, so all that follows comes a turn sooner. What it

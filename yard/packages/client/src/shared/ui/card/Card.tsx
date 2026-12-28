@@ -395,8 +395,11 @@ export function Card(props: CardProps) {
   /** Those on yellow (style.ts `.sym-lit`) take 6 more each, and where the row has no room for that, 2. */
   const litOnBand = f.symbols.filter((s) => props.lit?.has(s) === true).length;
   const tight = !turned && litOnBand > 0 && marksOnBand * (rowSize + 2) + 6 * litOnBand > w - 20;
-  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : tight ? Math.max(10, Math.min(rowSize, Math.floor((w - 20 - 2 * litOnBand) / marksOnBand) - 2)) : rowSize;
-  const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
+  // Two of a turned card stand side by side where that leaves them large enough to read: its name has the height. Regression
+  // (a stranger's scry of twelve on a phone, 2026-12-28): one under another they left two names of three no room at all.
+  const pairSize = Math.floor((w - 2 * pad - 2) / 2);
+  const abreast = turned && marksOnBand > 1 && pairSize >= 12 ? 2 : 1;
+  const symbolSize = turned ? Math.max(6, Math.min(18, abreast === 2 ? pairSize : w - 2 * pad - 2)) : tight ? Math.max(10, Math.min(rowSize, Math.floor((w - 20 - 2 * litOnBand) / marksOnBand) - 2)) : rowSize;
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
   const cost = costOn(f, turned ? Math.round(disc * 0.77) : narrow ? 17 : 20);

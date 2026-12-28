@@ -54,7 +54,7 @@ import { ROW, RuleSign, SignRow } from "./sign.tsx";
 import type { Sign } from "./signs.ts";
 import { beadsOf, grownSign, signOf } from "./signs.ts";
 import type { LightAt } from "./light.tsx";
-import { Aimed, Bead, aimSaid, useLights } from "./light.tsx";
+import { Aimed, Bead, BeadPlace, aimSaid, useLights } from "./light.tsx";
 import { MOVED, besides, onWater, overFinger } from "./hands.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
@@ -713,15 +713,13 @@ export function Water(props: Props) {
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={f.fig} p={f.plate} then={f.then} aside={steps.get(f.id)?.aside ?? 0} under={steps.get(f.id)?.under ?? 0} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null || f.stings?.sinks === true} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={saysOnlyThen(u, f)}>
             {(f.goes === "in" || f.eaten !== null) && !b.playing && <Goes size={size} />}
-            {/* What the slime will leave of it, once it has struck. */}
-            {f.slimes !== null && f.dies === null && <Then p={{ ...(f.then ?? f.plate), power: f.slimes }} was={f.then ?? f.plate} fields={undefined} />}
             {/* The sword it will have, if it lives through it. */}
             {gives?.who === f.fig && !b.playing && <span data-gets={gives.n} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 2, color: "var(--game-glow)" }}><Glyph name="sword" size={Math.round(size * 0.95)} />+{gives.n}</span>}
             {f.adds > 0 && !b.playing && f.dies !== "now" && <span data-adds={f.adds} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-glow)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{f.adds}</span>}
             {!b.playing && f.view.both && f.dies !== "now" && <Both f={f} size={Math.round(size * 0.8)} />}
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
-            {f.view.strikes > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.view.strikes} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.view.strikes}</span>}
+            {f.times > 1 && f.order.kind === "s" && f.dies !== "now" && <Again f={f} size={size} />}
             <StungMark fig={f.fig} n={fishSting(f)} sinks={f.stings?.sinks === true} hers size={small} at={corner(corners.get(f.fig), small)} />
             {f.doubt && <span style={{ marginLeft: 3, display: "inline-flex" }}><Doubt size={size * 0.8} /></span>}
             {!b.playing && f.dies !== "now" && <LentRow lent={f.lent} size={small} phone={phone} />}
@@ -797,7 +795,8 @@ const RISE_READ = 1200;
 /**
  * How a follower rises, said where it goes on the first turn one of hers can (the lead, 2026-12-22): once in a browser, and
  * gone at the first press after it is read. On a phone it stands at the top of the water, over nobody: at its foot it lay on
- * the food for a whole turn (2026-12-23).
+ * the food for a whole turn (2026-12-23). Once one of hers strikes there it goes down to the right, past the food (a player,
+ * 2026-12-28: it covered the upper row of them and who held them).
  */
 function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: number; readonly stage: Rect; readonly size: number; readonly math: Rect | null }) {
   const { board: b, k, stage, math } = props;
@@ -815,7 +814,7 @@ function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: n
     return () => window.removeEventListener("pointerdown", press, true);
   }, [says, turn]);
   if (!says || read === turn) return null;
-  const stands: CSSProperties = math === null ? { left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)" } : { left: math.x - 8, top: stage.y + 3, transform: "translateX(-100%)" };
+  const stands: CSSProperties = math === null ? { left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)" } : b.fish.some((x) => x.order.kind === "s") ? { left: stage.x + stage.w - 8, top: stage.y + stage.h - 8, transform: "translate(-100%, -100%)" } : { left: math.x - 8, top: stage.y + 3, transform: "translateX(-100%)" };
   return (
     <div role="status" data-region="rise-hint" style={{ position: "absolute", ...stands, zIndex: 8, pointerEvents: "none", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", padding: "6px 12px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.size, fontWeight: 700, lineHeight: 1.1 }}>
       <Glyph name="rise" size={Math.round(props.size * 1.5)} />
@@ -1129,7 +1128,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
           <Aimed of={lane.ref} light={props.light} tip={tip} reach={props.u.phone ? 9 : 5}><Tag size={big} tone="strike" takes={lane.less === true} attrs={lane.lit ? LIT : undefined}>
             {lane.hidden ? <><Glyph name="hidden" size={Math.round(big * 0.95)} /><Glyph name="dark" size={big} /></> : (
               <>
-                {lane.lit && <Bead size={big} />}
+                {lane.lit ? <Bead size={big} /> : props.light !== null && <BeadPlace size={big} />}
                 <span data-strike-of={String(lane.ref)}>{lane.amount}</span>
                 {flags.filter((g) => g !== "dazzled").map((g) => <Mark key={g} of={g} size={Math.round(big * 0.86)} />)}
                 {harder > 0 && <span data-sleeve-of={String(lane.ref)} style={{ display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(big * 0.74), opacity: 0.94 }}><Glyph name="clasp" size={Math.round(big * 0.7)} />+{harder}</span>}
@@ -1192,6 +1191,21 @@ function FishMath(props: { readonly f: Fish; /** Which of her strikes it is, of 
         {even && f.cut === null && parts.length > 1 && <span data-parts="" style={part}>= {parts.map((x) => `${x.n}${x.word === "" ? "" : ` ${x.word}`}`).join(" + ")}</span>}
       </Tag>
     </Pinned>
+  );
+}
+
+/**
+ * That one strikes more than once, on its sign: how often, or where the first is the harder one what each of the others adds.
+ * Regression (a player on a phone, 2026-12-28): "6/6 +12 ×2" was counted as 36, and the Sword Tip's 6 of it were the first strike's alone.
+ */
+function Again(props: { readonly f: Fish; readonly size: number }) {
+  const { f, size } = props, first = f.parts.find((x) => x.by === "first")?.n ?? 0;
+  const [adds, more] = first > 0 ? [`+${f.adds - first}`, f.times - 1] : ["", f.times];
+  return (
+    <span data-strikes={f.times} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, ...(first > 0 ? { color: "var(--game-glow)" } : { fontSize: Math.round(size * 0.86) }) }}>
+      <Glyph name="strike" size={Math.round(size * (first > 0 ? 0.85 : 0.8))} />
+      {adds}{more > 1 && `×${more}`}
+    </span>
   );
 }
 
@@ -1325,9 +1339,11 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
   const row = h.fate?.word === "inks" && h.fate.lie.length > 0 ? "His ink takes these" : h.own?.word === "whale" && !h.own.turned ? "He eats of the whale" : undefined;
   // On a phone the numbers of the highest strikes are under the sentence: it is as wide as three lines of it ask, for a
   // fourth lay under them (played, 2026-12-24: the strike of 9 over "until they eat").
+  // Its words give way there once one of hers strikes: they lay on the Sponge held out before it, and on its 0/9 (a player, 2026-12-28).
+  const strikes = folds(b, u) && b.fish.some((f) => f.order.kind === "s");
   const rule = h.own === null || over ? null
     : h.boss ? <OwnRule own={h.own} held={props.hushes} blind={h.blind} line={ruleSaid(h.own, b)} row={row} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
-    : <RuleSign h={h} sign={sign} held={props.hushes} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={folds(b, u) ? Math.max(life.w, Math.min(word * 21, word * (0.27 * h.own.says.length + 4.4))) : life.w} />;
+    : <RuleSign h={h} sign={sign} held={props.hushes} words={h.greets && !strikes} size={letter(u, 16, 11.5)} letter={word} width={folds(b, u) ? Math.max(life.w, Math.min(word * 21, word * (0.27 * h.own.says.length + 4.4))) : life.w} />;
   // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
   const eatsBy = h.eats !== null && sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
   const strong = over ? null : grownSign(eatsBy ? { ...h, eats: null, grown: { now: h.grown.now, then: h.grown.now } } : h);
@@ -1575,7 +1591,7 @@ function Squeeze(props: { readonly lane: Lane; readonly light: LightAt | null; r
   const tip = useTip({ title: "Squeeze", line: withLine(`She squeezes you for ${props.lane.amount}. No guard stops it.`, aimSaid(props.light)) }, { page: THING.term(TERM.strikeIntent) });
   return (
     <span data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
-      <Aimed of={props.lane.ref} light={props.light} tip={tip} reach={6}><Tag size={props.size} tone="strike" attrs={props.lane.lit ? LIT : undefined}>{props.lane.lit && <Bead size={props.size} />}<span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag></Aimed>
+      <Aimed of={props.lane.ref} light={props.light} tip={tip} reach={6}><Tag size={props.size} tone="strike" attrs={props.lane.lit ? LIT : undefined}>{props.lane.lit ? <Bead size={props.size} /> : props.light !== null && <BeadPlace size={props.size} />}<span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag></Aimed>
       <span style={BAIT_AT}><Bait n={props.bait} size={Math.round(props.size * 0.8)} of={String(props.lane.ref)} /></span>
       {props.math !== null && (
         <span style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>

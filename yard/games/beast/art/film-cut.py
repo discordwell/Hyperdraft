@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """film-cut.py FROM TABLE.json [FILE...] : puts photographed figures into the game (client/skin/body/film-figure.ts). TABLE: {"shots": {file:
-[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened]}, "reasons": {fight: {figure: [whose, stands]}}, "fallen": {file: painting}}.
+[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened]}, "reasons": {fight: {figure: [whose, stands]}}, "fallen": {file: painting}, "bits": [file of one round whom small things fly]}.
 Each is cut out clean, made 640 px high as he stands upright and no wider than 860, written to client/skin/figures/film/<file>.webp, and its measures into shots.json there. `tall`: how high he would stand upright in the painting, in its px,
 judged by head, hands and boots; a third number says where across the picture his middle is, for one who has no foot under him.
 With files named, those and the new ones alone are cut."""
@@ -12,11 +12,11 @@ from scipy import ndimage as nd
 D=os.path.join(sys.argv[1],''); T=json.load(open(sys.argv[2])); SHOTS,WHO=T['shots'],T['who']   # high: film-figure.ts `Shots.high`
 O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../client/skin/figures/film/')
 HIGH,WIDE,LONG=640,860,480   # as he stands upright; the widest a picture gets; one who lies on the floor
-def clean(im):
+def clean(im,bits=False):   # bits: what flies about him is part of him (coins out of a bag), and no speck the painter left
     a=np.asarray(im.convert('RGBA'),float); al=a[...,3]/255; rgb=a[...,:3]
     # the painter's leftovers: pure red or yellow patches at the edge
     hi,lo=rgb.max(2),rgb.min(2); al=np.where((hi>200)&(lo<40)&(hi-np.sort(rgb,2)[...,1]>-1)&((hi-lo)>190),0,al)
-    lab,n=nd.label(al>.08); size=nd.sum(np.ones_like(al),lab,range(1,n+1)); al=al*np.isin(lab,1+np.flatnonzero(size>max(400,.004*size.max())))
+    lab,n=nd.label(al>.08); size=nd.sum(np.ones_like(al),lab,range(1,n+1)); al=al*np.isin(lab,1+np.flatnonzero(size>(24 if bits else max(400,.004*size.max()))))
     al=np.clip((al-.22)/.62,0,1)
     core=nd.binary_erosion(al>.97,iterations=2); idx=nd.distance_transform_edt(~core,return_distances=False,return_indices=True); near=rgb[idx[0],idx[1]]
     dist=nd.distance_transform_edt(~core); w=np.clip(dist/2.5,0,1)[...,None]
@@ -24,7 +24,7 @@ def clean(im):
     return Image.fromarray(np.dstack([np.where((dist>7)[...,None],own,rgb*(1-w)+near*w),al*255]).clip(0,255).astype('uint8'))
 def made(f):
     src,tall,*mid=SHOTS[f]
-    im=Image.open(D+src+'.png').convert('RGBA'); half=min(1,1.4*HIGH/tall); r=clean(im.resize((round(im.width*half),round(im.height*half)),Image.LANCZOS)); A=np.asarray(r)[...,3]; ys,xs=np.where(A>12); r=r.crop((max(0,xs.min()-3),max(0,ys.min()-3),xs.max()+4,ys.max()+4)); k=min(HIGH/(tall*half),WIDE/r.width); r=r.resize((round(r.width*k),round(r.height*k)),Image.LANCZOS)
+    im=Image.open(D+src+'.png').convert('RGBA'); half=min(1,1.4*HIGH/tall); r=clean(im.resize((round(im.width*half),round(im.height*half)),Image.LANCZOS),f in T.get('bits',())); A=np.asarray(r)[...,3]; ys,xs=np.where(A>12); r=r.crop((max(0,xs.min()-3),max(0,ys.min()-3),xs.max()+4,ys.max()+4)); k=min(HIGH/(tall*half),WIDE/r.width); r=r.resize((round(r.width*k),round(r.height*k)),Image.LANCZOS)
     r.save(O+f+'.webp',quality=80,method=6); A=np.asarray(r)[...,3]; low=int(np.flatnonzero((A>128).any(1))[-1]); c=np.flatnonzero((A[max(0,low-24):low+1]>128).any(0))
     return {'file':f,'size':list(r.size),'foot':[round(r.width*mid[0]) if mid else int(c.min()+c.max())//2,low],'tall':round(k*half*tall)}
 def read(name): return json.load(open(O+name)) if os.path.exists(O+name) else {}

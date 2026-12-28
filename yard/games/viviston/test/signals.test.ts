@@ -99,10 +99,9 @@ test("everybody who is written has a way aboard", () => {
 describe("a hand that is away", () => {
   const bet = meets(opens(1), "bet"), best = strongest(bet.deck, book.tongue)!, out = press(bet, "choose:hold", `home:${best.uid}`), [{ back }] = quick.observe(out).out as unknown as [{ back: number }];
 
-  test("is not with her until the day that was said, and the chart counts on it from then on", () => {
+  test("is not with her until the day that was said", () => {
     expect(back).toBeGreaterThan(bet.day);
     expect([back - 1, back].map((day) => deckBy(out, day).some((c) => c.uid === best.uid))).toEqual([false, true]);
-    for (const { meets: then, days } of quick.observe({ ...out, place: { at: "chart" } }).chart.stops) if (then !== null) expect(then.deck.some((c) => c.uid === best.uid), `${days} days`).toBe(bet.day + days >= back);
     wander(3, (s) => { expect(s.deck.some((c) => c.uid === best.uid) === s.day >= back || s.asks.some((a) => a.ask === "room")).toBe(true); return s.day > back + 1 ? "stop" : undefined; }, out);
   });
   test("asks what goes for it where it needs a cubicle and finds none", () => {

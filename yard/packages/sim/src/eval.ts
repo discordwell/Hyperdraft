@@ -954,6 +954,9 @@ function shownAt(es: EncSim, path: string): number | undefined {
   return typeof shown === "number" ? shown : undefined;
 }
 
+/** How much of what a blow took of you and you do not feel yet counts as lost: it never comes where the case closes first. */
+const LATE = 0.85;
+
 /** What the fight itself is worth at a leaf. */
 function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   const enc = es.enc;
@@ -966,8 +969,10 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
   const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0) + (feeLost(es) ? FEE : 0);
   const mech = mechValue(es) + owed;
+  // A blow felt late is lost, unless the case closes first.
+  const late = LATE * ((enc.late?.due ?? 0) + (enc.late?.waits ?? 0));
   if (enc.outcome === "victory") return w.win + w.hp * hp + mech + wished(es, w) - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
-  let v = w.hp * hp + caseValue(es, w) + mech - paid;
+  let v = w.hp * (hp - late) + caseValue(es, w) + mech - paid;
   const pace = paceOf(es, w);
   if (enc.sleptOn !== undefined) v += w.stepProgress * sleptWorth(enc.progress, SLEPT[enc.sleptOn]);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
