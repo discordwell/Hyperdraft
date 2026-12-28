@@ -13,7 +13,7 @@ import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { ASLEEP_SAYS } from "../../mechanics/cage/hard-rooms.ts";
 import { atAct, BOSSES_LATER, comesBy, endsOn, gameAt, gameOf, packRun } from "../acts.ts";
-import { art } from "../art.tsx";
+import { art, look } from "../art.tsx";
 import { behindHisDoors } from "../behind.ts";
 import { bossOf } from "../../mechanics/cage/last-fight.ts";
 import { engine } from "../engine.tsx";
@@ -346,12 +346,12 @@ describe("an Unknown, from the room before it", () => {
 });
 
 // BRIEF 5.144.
-it("fetches first the pictures he meets next: before a run the introduction, then the first room, then the act's other rooms; in a later act that act's place", () => {
+it("fetches first the pictures he meets next: before a run the introduction, then the first room, then the act's other rooms; in a later act that act's first room", () => {
   expect(art.picture(ART.hall), "this tree has no pictures: art-runs/yard-beast is not in its sparse checkout").not.toBeNull();
   const first = nextPictures(null, true), later = nextPictures({ run: { act: 2, deck: [] }, screen: { view: "board" } } as unknown as BeastObs, true);
   const at = (list: typeof first, url: string | null): number => (expect(list, String(url)).toContain(url), list.indexOf(url));
-  const order = [...INTRO.screens!.flatMap((s) => filesOf(art, s.picture)), art.picture(ART.hall), filesOf(art, ART.close(1))[0]!, art.picture("bg/cells/laundry")].map((url) => at(first, url));
+  const order = [...INTRO.screens!.flatMap((s) => filesOf(art, s.picture)), art.picture(look.backdrop(game.content.acts[0]!.coldOpens[0]!)), filesOf(art, ART.close(1))[0]!, art.picture("bg/cells/laundry")].map((url) => at(first, url));
   expect(order).toEqual([...order].sort((a, b) => a - b));
-  expect(later[0]).toBe(art.picture("bg/offices/filing"));
+  expect(later[0]).toBe(art.picture(look.backdrop(game.content.acts[1]!.coldOpens[0]!)));
   expect(at(later, art.picture("bg/cells/laundry"))).toBeGreaterThan(0);
 });

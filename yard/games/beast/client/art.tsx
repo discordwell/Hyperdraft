@@ -895,7 +895,7 @@ function actPlateOf(caseId: string): string | null {
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
 /** A room as it was filmed, by its backdrop's key (skin/photo-files.ts): in the wiki and where the 3D cannot be as on the 3D stage. */
-const filmed = (key: string): string | null => (key.startsWith("bg/") ? (roomPhoto(placeIn(key))?.url ?? null) : null);
+export const filmed = (key: string): string | null => (key.startsWith("bg/") ? (roomPhoto(placeIn(key))?.url ?? null) : null);
 /** The title's hall by its lamps alone, where a page has neither the picture nor its small copy. */
 const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#4a4d42"/><stop offset="1" stop-color="#141510"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
 const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleDusk : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
