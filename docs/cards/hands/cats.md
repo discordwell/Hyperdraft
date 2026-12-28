@@ -8,11 +8,48 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### D8 WRONG: the button "Send this one away" lies over the lower half of the clock and takes the place of "Keep them all"
+where: match 1, round 9, picture 049
+did: pressed Loud Kevin after Madam Inkblot won
+expected: a button beside the clock, with "Keep them all" still there to be pressed
+saw: the red button covers the clock's lower half; the words "Keep them all" are gone from the page while a cat is picked
+
+### D9 WRONG: the record of round 10 leaves out the 3 points of The Landlord's rent
+where: match 1, after the end, picture 053 (the moment itself: 051-2)
+did: pressed "Look back" to see why they had 23 and not the 20 I had counted (14 and two cats at the bowl)
+expected: a line for the points, as Madam Inkblot has one: "4 points for Madam Inkblot"
+saw: only "The Landlord (13) beats The Cat Burglar (9). The bigger number wins", "The Cat Burglar lies down: their bowl", "The Landlord lies down: their bowl". On the table "Rent!" and "+9" had come and gone, nothing said how the 9 was made up
+added to 9: his card, which came up on the strip of rounds (picture 056), says "For each cat on your couch they get 1 point". So the 3 came from my three couch cats, not theirs. The record still says nothing of it
+
+### D10 WRONG: the big card that comes up on the strip of rounds lies over the sentence about that round
+where: match 1, last page, picture 056
+did: pointed at the cat of round 10 on the strip under "You won"
+expected: to read card and sentence together
+saw: "Round 10: The Landlord beat The Cat Bu" and then the card on top of the rest
+
 ### W6 WRONG: the cats of my hand lie over the cats in my sunbeam
 where: match 1, turn 8, picture 042
 did: nothing, my turn began
 expected: to see all four cats that lie in my sunbeam
 saw: Sergeant Snuggles and Toby in my hand cover the lower part of Crumpet and Mittens McSophisticated in the sunbeam
+
+### W8 WRONG: "What happened" leaves out what the powers did
+where: match 1, after the end, picture 048
+did: pressed Look back
+expected: that Empress Pomf brought 6 points in round 10 and that The Brigadier stopped Madam Inkblot's power in round 8; the wiki says "The clock at the top of the table shows it again" of a score that jumped
+saw: only "Empress Pomf (12) beats Eclipse (8)", "Eclipse lies down: your sunbeam", "Empress Pomf lies down: your sunbeam"; no word of the 6 points, and none in round 8 of the power that was stopped
+
+### W11 WRONG: a visit to the wiki throws away the decks I had chosen
+where: before match 2, first page, pictures 054, 059 and 060
+did: chose Shadow Cats against Naptime Tyrants, pressed Wiki, read the two decks, pressed Back, pressed Regular
+expected: to play Shadow Cats against Naptime Tyrants; picture 054 showed both chosen
+saw: after Back the page stood on Couch Empire against Snack Rush again, and the match began as "Couch Empire v Snack Rush, Regular"
+
+### W12 WRONG: with a match waiting, the lowest buttons of the first page are cut off at the bottom
+where: before match 2, first page, picture 065
+did: left the match with "Leave, and come back later" and opened Cats again
+expected: all buttons whole, as in picture 051
+saw: "Continue Couch Empire v Snack Rush, round 1 of 10" stands among them now, and "Your own AI" and "My AI plays, I watch" are half below the edge of the page
 
 ### P3 WRONG: the line that says what the other side does is cut off
 where: match 1, round 1 and round 2, pictures 022-2 and 022-3
@@ -27,8 +64,34 @@ did: held Empress Pomf over my bowl without letting go, to compare it with the c
 expected: to read what I could gain, as over the couch ("0 … +5" stands free above her there)
 saw: a sign behind her head of which only a "-" at the left and an "8" at the right show
 
+### P8 WRONG: twice a cat pulled onto the couch in one go went back to my hand
+where: match 1, round 5, pictures 040, 040-1, 041
+did: pulled Empress Pomf from my hand to my couch and let go in one movement, twice, from and to the same spots; the same movement had worked with Mister Whiskers in round 3
+expected: that she is led for the couch, as Mister Whiskers was
+saw: she sat in my hand again, still "Your turn", no word why. The third time I took hold, moved, waited over the couch and let go, and it counted (picture 043)
+
+### P10 WRONG: the sign with "if you win" and "if you lose" is cut off by the bar at the top
+where: match 1, round 6, picture 056
+did: held The Magnificent Bartholomew over the sunbeam
+expected: a whole sign beside each score, as with The Brigadier (picture 052)
+saw: beside my 9 a green sign "+6 | +2" and beside their 7 a red one "+4"; the rosettes over the numbers, which say which is for winning and which for losing, are cut in half by the bar
+
 
 ## CANNOT TELL
+
+### D11 CANNOT TELL: a pink paw at the top right and a small one on the Couch Empire basket
+where: first page after match 1, pictures 057, 058
+did: let the pointer rest on the paw at the top right
+expected: a note, as every sign on the table has one
+saw: nothing. I guess the small one means "won with this deck"; whether the one at the top right is a count or a button I do not know
+
+### D12 CANNOT TELL: whom The Yowling Stranger makes worse
+where: match 2, round 1, picture 069
+did: pointed at The Yowling Stranger, a cat of their hand that I can see
+expected: to know whether he hurts me or them
+saw: "The cats of their hand are 3 worse while he is in their house." If I win him and he lies in my house, I cannot tell whether it is then my hand that is 3 worse
+added to 6: in match 2, round 4 (picture 081) the same sign on the couch carries a small gold coin: "coin 0 ... +2". So with a coin it means "better", without a coin it means points. The sign in match 1 had none, so it was points (Mittens made couch cats worth 2 points each). Nothing on the page says so, I had it from the comparison
+added to 12: the sign that comes while my winning cat is held over the couch (picture 084) says "coin -1 ... 0" in red for me: two cats on the couch would be +2, so it takes the Stranger's -3 off MY hand if I win him. "Their" is then whoever has him in the house. The words are the same whichever side I read them from, and I needed the sign to know
 
 ### W3 CANNOT TELL: what the button "+ Hold" under a card in the wiki does
 where: before match 1, wiki, Cards, picture 013
@@ -37,11 +100,44 @@ expected: words that say what is held and what for
 saw: a red button "+ Hold" under the card, no further word
 **looked up:** h-scp mends it for all games
 
+### W7 CANNOT TELL: the small sign "9" with a brown "3" under the place on the lawn
+where: match 1, turn 2, picture 027
+did: looked at the sign under the bowl on the lawn
+expected: to know from the picture what 9 and 3 count
+saw: a rosette with 9 and a small brown 3
+cleared up: with the pointer on it came "The bigger number wins" (picture 028)
+
+### W9 CANNOT TELL: what the pink paw at the top right of the first page is
+where: after match 1, first page, pictures 051 to 054
+did: let the pointer rest on it, then pressed it
+expected: words, or a page that opens; it was not there before I had won
+saw: nothing happened and no word came. A small paw also stands on the basket of Couch Empire, so perhaps both say that I won with it
+
+### W10 CANNOT TELL: the wiki words two cats otherwise than it did before match 1
+where: after match 1, wiki, Naptime Tyrants, picture 056, against pictures 011 and 013
+did: opened the deck's page
+expected: the words I had read before
+saw: Sir Reginald Loafington II first "once 4 cats lie there, each is worth 3.", now "once 4 cats lie there, each is worth 1 more."; Mister Whiskers first "When he wins, you pick the place.", now "When he wins, you pick where both cats go." I cannot tell whether the cats themselves changed
+
 ### P7 CANNOT TELL: over the couch the sign for Empress Pomf begins with 0 although she "stays with its owner when it loses"
 where: match 1, round 5, picture 037
 did: held Empress Pomf over my couch
 expected: at least +2, since she lies down on my couch whether she wins or loses; in round 3 her sign did say "+2 … 4" (picture 031)
 saw: "0 … +5"
+
+### P9 CANNOT TELL: the two faces beside the blanket do not say how big a number those cats have
+where: match 1, round 6, pictures 043, 050, 051
+did: held the finger on each of the two faces beside the cat under the blanket
+expected: their number, since I must beat it
+saw: name, "Sneaky", the power and a line of wit, no number
+
+### P11 CANNOT TELL: Two Dinners counted on both sides although The Brigadier says the other cat's power does nothing
+where: match 1, round 6, pictures 048, 059-1, 059
+did: answered Two Dinners with The Brigadier ("The other cat's power does nothing in this trick") and won
+expected: that Two Dinners ("counts at that place on both sides") would lie only with me
+saw: he lies in my sunbeam and in theirs too, and they got 2 points for him. Perhaps only "in this trick" and not afterwards; I could not see what The Brigadier did
+
+(to 10: again in round 10, picture 075: over Madam Inkblot's "-5 … +6" and "-2 … 0" half of a cat's face with a question mark is cut off by the bar)
 
 
 ## UNFINISHED
@@ -52,6 +148,12 @@ did: pressed the deck
 expected: the "Small questions" to tell more than the words above them
 saw: "Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds. ..." and "Each cat on their couch makes their others 2 better, so fight for it from the first round. ..." stand twice, word for word
 **looked up:** h-scp mends it for all games
+
+### P12 UNFINISHED: "1 points"
+where: match 1, after the end, What happened, round 5, picture 086-6
+did: pressed "Look back" and pulled the list down
+expected: "1 point", as the end page writes it ("1 point their way", picture 083)
+saw: "1 points for Empress Pomf"
 
 
 ## Mended, or meant so
@@ -158,13 +260,42 @@ saw: a red button "Lie down here" that covers the lower half of the clock
 
 ### D
 
-
+# Match 1
+- Strength and decks: Regular. I: Couch Empire (first deck offered). Other side: Snack Rush (its bowl holds 7).
+- Result: won 26 to 23, 10 rounds.
+- What it asked of me: to see which rounds I could not win and give up a "fluffy" cat there, which stays with me and still scores (Toby in round 1, Sergeant Snuggles in 3, Empress Pomf in 8); and to choose the place in the rounds I led.
+- Score: 0 to 0 at the start; lowest was the start, I was never behind. After rounds: 4-2, 8-2, 11-5, 13-5, 16-8, 16-8, 16-8, 19-11, 26-14, 26-23.
+- Knew how it would end: from round 9 on, when Madam Inkblot won at the bowl and I sent Loud Kevin away for 4 (26 to 14 with one round left). I had felt ahead since round 7, with +8 on the couch.
+- Card I did not want by then: The Cat Burglar. With 3 it was the smallest number in my hand all match, it won no round, and I threw it away in the last one.
+- Rounds with nothing to decide: round 10 (both my cats lost, 13 to 13 and 9 to 13; I was ahead by 12). Round 3 and round 8 could not be won by any cat of mine; the only choice was which to give up.
+- Best turn of mine: round 2, The Magnificent Bartholomew led for the couch, 10 against Toby's 1. He brought the next cat of my deck along, Mittens McSophisticated, who made each couch cat worth 2 points: +4 on the couch and 4 points at once. It needed the lead, an empty couch opposite and luck with the deck.
+- Best turn of theirs: round 4, Loud Kevin lost to my Ottoman on purpose or not, lay down on my couch and sent Ottoman, Bartholomew and Mittens into the sunbeam. My couch fell from +8 to +2. It needed me to win the round with him. Round 10 also: the cat with the top hat won at the bowl and "Rent!" gave 3 more for 3 cats on their couch, +9 in one round.
+- Corrected: The Landlord's 3 points in round 10 were for the 3 cats on MY couch, not on theirs. I learned it only from the last page; I had not pointed at him in round 10.
 
 ### W
 
+# Fights
 
+## Match 1: Hard, Couch Empire (me) against Snack Rush: won 29 to 21, ten turns
+- What it asked: which place to lead for, and which cat to keep so that a fifth and sixth cat at my own bowl do not make it sick.
+- How I stood: 0-0 at the start; lowest in turn 5, 9 to 11 with my bowl one short of full (for a moment -5 during my own choice); 29 to 21 at the end. After turn 1 two of my cats had run off (Ottoman and Bartholomew, by Maximum Carnage).
+- Knew the end from: turn 9, when Sergeant Snuggles made room at my full bowl and I still held Empress Pomf for a sunbeam of six. Fairly sure from turn 7, when The Brigadier stopped the trade.
+- Card I did not want by then: Toby the Tubster, number 1; he could win nothing except against a 4, and counting as two he would have made my bowl sick.
+- Turns with nothing to decide: turn 9 (only Snuggles was good), turn 10 (Pomf or Toby).
+- Best turn of mine: turn 5. They led Jealous Delilah for my bowl of three; Duchess Velvet won and moved Two Dinners to the sunbeam: from 9 to 14 for me, 11 to 10 for them. It needed Velvet in hand and the couch at +6.
+- Best turn of theirs: turn 1. Maximum Carnage lost on purpose to my Bartholomew and drove him and Ottoman off my couch. It needed me to lead for the couch and take him home. Turn 7 was near it: Princess Mayhem the Fourth led for my bowl of four, 6 points for them even with her power stopped.
 
 ### P
 
+# Match 1
 
+- Strength: Regular. My deck: Couch Empire. Theirs: Snack Rush. Won, 27 to 17, ten rounds.
+- What it asked of me: which cat to give for which of three places; whether to win a round or to lose it with a cat that goes home anyway; to read the sign "8/8" or "0/6" over a place while I hold a cat there; at the end to pick one cat to send away.
+- How I stood: 0 to 0 at the start; 0 to 0 after losing round 1; 6 to 3 after round 2, 8 to 6 after round 4, 13 to 9 after round 6, 21 to 8 after round 7, 21 to 14 after round 8, 21 to 17 after round 9. Lowest: in the middle of round 10, 16 to 17, with Eclipse in my sunbeam and my choice still open. At the end 27 to 17.
+- When I knew the end: only in round 10, when I touched Eclipse and the sign beside my score said "+11". After round 7 I thought it was won; rounds 8 and 9 took that away again.
+- The card I did not want by then: The Penumbra Twin and The Cat Burglar from round 8 on. My couch had been emptied by Loud Kevin and then switched off by Jealous Delilah, so they stood at 8 and 5, then 6, and no longer won anything.
+- Rounds with nothing to decide: round 8 (every cat I held over the bowl that I tried showed 0/1, so I gave the smallest). Round 9 was nearly so: the two sneaky cats showed 0/6, Mittens 1/6.
+- My best round: round 10. Eclipse led for the sunbeam, so the smaller number won, and my couch gave me nothing just then, which made Madam Inkblot small enough (6 against 12). She won, sent Eclipse away again and brought 4 points: from 16 to 27. It needed seven cats already lying in my sunbeam, my couch at 0, and Madam Inkblot kept since round 1.
+- Round 7, too: Bartholomew (14) for the couch showed 8/8. Loud Kevin answered, lost, lay down on my couch and drove my four cats into the sunbeam: 13 to 21.
+- Their best round: round 8, Jealous Delilah under the blanket for the bowl. She won against The Cat Burglar, took 6 points at the bowl and my couch helped nobody from then on. It needed only that my couch was already down to one cat. Next to it round 9: Princess Mayhem swapped the couches, 14 to 17.
 

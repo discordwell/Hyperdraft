@@ -47,11 +47,15 @@ export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'an
   return best ? board.cards[best]?.text ?? '' : '';
 }
 
+const pointsOf = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 /** What is counted out, for the log: on the table the numbers say it, and the cats. */
 function counted({ kind, paid, points, gains }: CatBeat, name: (id: unknown) => string): string | null {
-  if (paid) return `${points} points for ${name(paid)}`;
-  const sums = (['you', 'foe'] as const).map((who) => [HOUSE[who], sharesOf(gains).filter((s) => s.who === who).reduce((sum, s) => sum + s.by, 0)] as const).filter(([, n]) => n);
-  return sums.map(([house, n]) => (kind === 'falls' ? `It costs ${house} house ${-n} points` : `${n} points for ${house} house`)).join(', ') || null;
+  if (paid) return `${pointsOf(points!)} for ${name(paid)}`;
+  return (['you', 'foe'] as const).flatMap((who) => {
+    const shares = sharesOf(gains).filter((s) => s.who === who), sum = shares.reduce((n, s) => n + s.by, 0);
+    if (!sum) return [];
+    return kind === 'falls' ? `It costs ${HOUSE[who]} house ${pointsOf(-sum)}` : `${pointsOf(sum)} for ${HOUSE[who]} house: ${shares.map((s) => `${name(s.cat)} ${s.by}`).join(', ')}`;
+  }).join('. ') || null;
 }
 
 /** How a beat of the server is shown. */
@@ -86,7 +90,7 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
     case 'leaves': return { ...b, lasts: 1.2, says: sent ? `${sent} away` : `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
     case 'visits': return { ...b, lasts: forMs(landsMs(b, null, roomNow()) + 60) + last, says: `${cat} comes along to ${house} ${b.place}` };
-    case 'points': return { ...b, lasts: b.gains ? forMs(DEED_MS) : 1.1, says: `${b.points} points for ${name(b.cat)}` };
+    case 'points': return { ...b, lasts: b.gains ? forMs(DEED_MS) : 1.1, says: `${pointsOf(b.points!)} for ${name(b.cat)}` };
     case 'counts': case 'falls': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: counted(b, name) };
     case 'picks': return { ...b, lasts: 0.8, says: `${cat} picks the ${b.place}` };
     case 'again': return { ...b, lasts: 0.9, says: `${cat}: once more` };

@@ -30,7 +30,7 @@
 .t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: block; position: absolute; right: 5cqw; bottom: 1.4cqw; padding: 0 3.4cqw; border-radius: 2cqw; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 0 0 1cqw #15110f; font: 700 8.4cqw/1.25 var(--t-display, inherit); }
 /* On a phone it lies on its side, its words at its right: so it is over their lands, and nobody has to stand under it. It is narrower than the page by as much as it goes while it is read (`kit/drift.ts`). */
-@media (max-width: 700px) {
+@media (max-width: 700px), (max-height: 500px) {
   .t-announce-card:has(.mx-face) { align-items: stretch; gap: 0; } .t-announce-card:has(.mx-face) > .t-announce-face { width: 112px; }
   .t-announce-card:has(.mx-face[data-usual]) > .t-announce-face:has(+ .t-announce-words) { border-radius: 12px 0 0 12px; background: #15110f; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { border-radius: 12px 0 0 12px; }
   .t-announce-card:has(.mx-face[data-usual]) > .t-announce-words { flex: none; box-sizing: border-box; width: 200px; max-width: none; border-width: 8px 8px 8px 0; border-radius: 0 12px 12px 0; padding: 6px 9px 8px; align-content: center; }
@@ -199,7 +199,7 @@
 @keyframes mx-shivers { 0%, 60%, 100% { rotate: 0deg; } 66%, 78%, 90% { rotate: -.7deg; } 72%, 84%, 95% { rotate: .7deg; } }
 .mx-lane .mx-hurt { bottom: 25cqw; right: 3cqw; }
 .mx-other .mx-name { padding: .2em .4em .25em; font-size: max(10px, 9.5cqw); white-space: normal; line-height: 1.05; }
-.mx-other .mx-unit-in { border-width: 3px; }
+.mx-other .mx-unit-in { border-width: 3px; } .mx-other .mx-pt { min-width: 0; font-size: max(13px, 15cqw); } .mx-once { opacity: .8; } .mx-other:has(.mx-once) > .mx-unit-in > .mx-name { padding-bottom: max(23px, 24cqw); } /* it is no creature yet */
 .mx-other[data-tapped] > .mx-unit-in { transform: rotate(5deg); filter: saturate(.5) brightness(.75); }
 .mx-could { position: absolute; left: 50%; bottom: -14px; z-index: 6; display: flex; gap: 3px; padding: 3px 5px; border-radius: 16px; background: var(--mx-paper); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transform: translateX(-50%); }
 .mx-could i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-size: 20px; }
@@ -207,7 +207,7 @@
 
 /* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. */
 @container (max-width: 62px) {
-  .mx .mx-unit > .mx-unit-in > .mx-name { display: none; }
+  .mx .mx-unit > .mx-unit-in > .mx-name, .mx .mx-other:has(.mx-once) > .mx-unit-in > .mx-name { display: none; }
   .mx .mx-unit > .mx-unit-in > .mx-pt { min-width: 0; padding: .1em .25em 0; font-size: 14px; }
   .mx .mx-unit > .mx-unit-in > .mx-signs.mx-signs { left: 1px; top: 1px; gap: 1px; max-width: none; } .mx .mx-unit > .mx-unit-in > .mx-signs > i { width: 14px; height: 14px; }
 }
@@ -285,7 +285,7 @@
 .mx-item[data-by=foe] .mx-face > .t-painting, .mx-item[data-by=foe] .mx-ability { outline: 4px solid var(--t-bad); }
 .mx-item[data-by=you] .mx-face > .t-painting, .mx-item[data-by=you] .mx-ability { outline: 4px solid var(--t-good); }
 .mx-ability { display: grid; overflow: hidden; border: 4px solid var(--edge); border-radius: 12px; background: var(--mx-paper); font-size: 14px; line-height: 1.2; }
-.mx-ability .t-painting { height: 96px; } .mx-ability b { padding: 5px 9px 0; } .mx-ability span { padding: 2px 9px 9px; }
+.mx-ability .t-painting { height: 96px; } .mx-ability b { padding: 5px 9px 0; } .mx-ability span { padding: 2px 9px 9px; white-space: pre-line; }
 
 .t-table > .t-line[data-quiet] { z-index: 12; } /* `Aims`: over the stack, and under what is asked and the buttons */
 

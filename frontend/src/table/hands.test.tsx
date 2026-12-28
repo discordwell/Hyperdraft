@@ -1,7 +1,7 @@
 /** What a hand means is what is done: with a mouse, with a finger, with the keys. Every test names what went wrong, and when (December 2026). */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Controls, Hand, MoveButton, Place, Thing, usePlay } from './kit';
+import { Controls, Hand, MoveButton, Thing, usePlay } from './kit';
 import type { Board, Move } from './types';
 import {
   board, button, can, CARDS, cleared, drag, el, END, escape, held, HIT, laid, later, letGo, lies, looked, made, move, note, page, place, plays, point, press, pull,
@@ -205,6 +205,22 @@ describe('more than one thing to choose', () => {
     press(button('Give back 2'));
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['back bolt', 'back owl']));
   });
+
+  // 27, SCP: a sign with a bin and "2" stood over the hand, and the second card that was pressed let go of the first.
+  it('where so many must go, so many are marked, the button waits for them, and the oldest makes way for one more', async () => {
+    const drop = (id: string) => move(`drop ${id}`, { kind: 'drop', source: id }), of = (ids: string[], n: number) => page([step(n, board({ you: { hand: ids } }))], ids.map(drop));
+    plays({ gathers: { kind: 'drop', word: (n: number, most: number) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: () => 2 } });
+    server.match = of(['bolt', 'rock', 'owl'], 0);
+    server.moved = (_, nth) => of([['rock', 'owl'], ['rock']][nth - 1] ?? ['rock'], nth);
+    await sit();
+    press(el('rock'));
+    expect(button('1 of 2')).toHaveAttribute('aria-disabled', 'true');
+    press(button('1 of 2'));
+    for (const id of ['bolt', 'owl']) press(el(id));
+    expect([['rock', 'bolt', 'owl'].map((id) => el(id).dataset.gathered), made()]).toEqual([[undefined, '', ''], []]);
+    press(button('Throw away 2'));
+    await waitFor(() => expect(made().slice(0, 2)).toEqual(['drop bolt', 'drop owl']));
+  });
 });
 
 // 22: six damage counters were six questions of two touches each, and none could be taken back.
@@ -305,17 +321,17 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
-  // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself.
+  // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.
   it('that goes flat out of a hand the game draws itself takes the card along', async () => {
-    plays({ Board: () => <><div data-hand=""><Thing id="bolt" /><Thing id="rock" /></div><Place name="field" /></> });
-    server.match = page([step(0)], [move('go', { source: 'bolt', placement: 'field' }), ROCK]);
+    plays({ Board: () => <><Thing id="imp" /><div data-hand=""><Thing id="bolt" /><Thing id="rock" /></div></> });
+    server.match = page([step(0)], [HIT, ROCK]);
     await sit();
-    for (const id of ['bolt', 'rock']) lies(el(id), id === 'bolt' ? 0 : 110, 300, 100, 80);
-    document.elementFromPoint = (x, y) => (y < 300 ? place('field') : el(x < 110 ? 'bolt' : 'rock'));
+    lies(hand(), 0, 300, 390, 80);
+    document.elementFromPoint = (x, y) => el(y < 300 ? 'imp' : x < 110 ? 'bolt' : 'rock');
     point('pointerdown', el('bolt'), 50, 340, 'touch');
     for (const [x, y] of [[80, 330], [140, 310], [200, 290], [260, 270]]) point('pointermove', window, x, y, 'touch');
     letGo('touch', [260, 270]);
-    await waitFor(() => expect(made()).toEqual(['go']));
+    await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
   const read = () => document.querySelector('.t-read')?.getAttribute('aria-label') ?? null;

@@ -89,7 +89,7 @@ const scaled = (v: unknown, s: number, key = ''): unknown =>
 /** No sign of the rules is smaller than this, in pixels of the page. */
 export const LEAST = 24;
 /** So high the two faces beside a blanket need to be large enough for their numbers, and over them how many of them are beaten. */
-const FACES = 66;
+const FACES = 62;
 
 export function layoutOf(width: number, height: number): Layout {
   const phone = width < 700;
@@ -97,7 +97,7 @@ export function layoutOf(width: number, height: number): Layout {
   const plain = phone ? small(height / s) : large(width / s, height / s);
   const at = scaled(plain, s) as Omit<Layout, 's'>, { high, hand } = at.marks;
   const { covered } = at.rivals, tall = Math.max(phone ? 0 : FACES, covered.h);
-  return { ...at, marks: { ...at.marks, high: Math.max(LEAST, high), hand: Math.max(LEAST, hand) }, rivals: { ...at.rivals, covered: { ...covered, y: covered.y + covered.h - tall, h: tall } }, s }; // a phone on its side makes everything else small
+  return { ...at, marks: { ...at.marks, high: Math.max(LEAST, high), hand: Math.max(LEAST, hand) }, rivals: { ...at.rivals, covered: { ...covered, y: covered.y + covered.h - tall - (tall > covered.h ? 5 : 0), h: tall } }, s }; // a phone on its side makes everything else small
 }
 
 function large(W: number, H: number): Omit<Layout, 's'> {
@@ -140,7 +140,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       head: { x: X(572), y: 104, u: 0.62 },
       shelf: { x: X(572), y: 104, w: 108 },
       score: { x: X(664), y: 78, h: 56 },
-      next: [X(664), 123],
+      next: [X(488), 84], // on the free side of the head: under the number it lay over it on a phone (a player, 2026-12-28)
       rule: { x: X(812), y: 42, w: 236, h: 60 },
       signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(774), y: 147 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
@@ -153,7 +153,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     },
     lap: { y: lap, amp: 20, mid: X(864), len: 420, folds: [[X(290), 90, 0.3], [X(1390), 110, 0.3], [X(820), 60, 0.14]], stitch: [10.8, 8.4] },
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
-    ears: { x: X(633), y: 298, w: 700, u: 0.56 },
+    ears: { x: X(633), y: 298, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },

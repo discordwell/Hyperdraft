@@ -1,0 +1,323 @@
+# hearthstone: what new players ran into, the worst first
+
+Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/NNN.jpg`. To stand where the player stood: `KEPT=PLAYER.lead/kept/NNN.json` (the last one at or before the picture) with `seat.sh`.
+
+- D = nine-desk: knows card games, at a desk, Regular and then Hard
+- W = nine-wiki: reads the wiki first and plays to win, Hard and then Regular
+- P = nine-phone: on a phone held sideways, Regular and then Hard
+
+## WRONG
+
+### D11 WRONG: a card I drew was lost, and nothing told me
+where: match 2, turn 5, start of my turn, pictures 148 (and 148-7), 152 and 153
+did: ended turn 4 with nine cards in my hand; my next turn drew two
+expected: that both come into my hand, or words saying that the hand holds ten and one is lost
+saw: ten cards in hand, the deck went from 11 to 9, the pile of gone cards from 4 to 5 with Scroll Keeper on top. In the list "What happened" the last line is "Shaman ends the turn"; no line about it, and no word on the table at any moment I was shown.
+
+### W3 WRONG: on the deck page the "×2" lies over the red "+ Hold" button and over the end of a card's words
+where: before match 1, wiki, Decks, Paladin, pictures 008, 009 and 010
+did: rolled the page down, the pointer resting on "Sworn Brothers"
+expected: to read the button and the words whole
+saw: "+ Hol" and half a "d", the rest under "×2"; on "Muster" the end of "Summon a Retainer." is under "×2" as well
+**looked up:** h-scp mends it for all
+
+### W5 WRONG: the words of a held card cannot be read, they are almost the colour of the card
+where: before match 1, wiki, Decks, Paladin, picture 011
+did: pressed "+ Hold" on "Sworn Brothers"
+expected: the same card, readable, as above in the list
+saw: name, cost and sentence in pale cream on beige
+**looked up:** goes with "+ Hold", which h-scp takes out for all: nothing is held there any more
+
+### W6 WRONG: the label of one sign lies on the sign below it
+where: before match 1, wiki, Words, picture 013
+did: rolled the page down, the pointer resting on the sign "Destroys one"
+expected: to read the signs, each with its words
+saw: the label "On a spell: destroys one" covers the next sign and all of its words; it only repeats what already stands beside the first sign
+
+### P15 WRONG: the text of a card the other side plays runs off the bottom of the page
+where: match 1, turn 3 of the Rogue, picture 051-3
+did: watched its turn
+expected: to read what Twin Knives does to my Hearth Keeper
+saw: "When played: If they played another card this turn, they deal 2", the rest is below the edge
+**looked up:** h-clankers mends it for all; Nine Fires' own words under the pane are wider since f6ce662b7c
+
+### P16 WRONG: the line in the bar that tells what the other side does is cut short
+where: match 1, turns 2 and 3 of the Rogue, pictures 042-2, 042-3, 051-3, 051-5
+did: watched its turns
+expected: whole sentences
+saw: "Rogue uses Out of the Fire on Ashborn F...", "Rogue plays Throwing Stars on Ashborn ...", "Rogue plays Twin Knives on Hearth Kee...", "Rogue attacks Tetsu the Smith with Kur..."
+**looked up:** h-kindling mends it for all
+
+
+## CANNOT TELL
+
+### W11 CANNOT TELL: a small sign that is new at the top right of the first page  (also D10)
+where: after match 1, first page, pictures 051 and 052
+did: rested the pointer on it
+expected: a word that says what it is
+saw: a tiny window with a break in it and no word; it was not there before the match, so it may stand for the match I lost
+more to 7 (match 2, picture 055, after the page had been brought up to date): the opening hand now lies over the clear table, "Undo" stands whole beside "Keep this hand".
+**looked up:** h-clankers mends it for all: only the browser's own label says it so far
+**looked up:** D10: h-clankers mends it for all (the label of the matches played)
+
+### P10 CANNOT TELL: the card whose sheet I opened is not shown with it
+where: match 1, turn 1, pictures 018 and 019
+did: held Hearth Keeper, then Anvil Brute
+expected: the card large beside its words
+saw: only the sheet, and a gap in the hand where the card was; with the rightmost card (picture 021) the card does stand above the sheet
+**looked up:** h-clankers mends it for all (the card beside its words)
+
+### P13 CANNOT TELL: after I tapped the target the page shows what would happen but not how to make it happen
+where: match 1, turn 2, picture 038
+did: tapped the enemy Falconer as target of the dragon's Ember
+expected: the damage falls; or a button to confirm, as with my hero's power, where the button said "+3 Armor"
+saw: an arrow, a broken card, 2 going to 0, and the same heading "choose a target"; the button says only "Put back". I guess at tapping the target a second time
+
+(added to 13: yes, a second tap on the target does it)
+
+(added to 9: not only the last card. In a hand of seven the sixth, Last Stand, has the narrow strip too: "Last Stan", "Choo", "minion.", "all the e"; picture 046. I cannot read what the card does. The other cards of the same hand had wide sheets)
+**looked up:** h-yugioh mends it for all (the big button does it and says what)
+
+### P21 CANNOT TELL: a small red window at the top right of the first page, and a tiny one on the Warrior's picture
+where: between the matches, picture 115
+did: "Other decks" after the won match
+expected: a word saying what they are
+saw: no word at either; I guess they stand for the match I won with the Warrior
+
+(added to 1 and 2: in match 2, after the page was brought up to date, all four texts can be read whole, "Keep this hand" stands clear of "Undo", and the heading, now "Tap the cards to swap", is not cut; picture 118)
+
+
+## UNFINISHED
+
+
+## Mended, or meant so
+
+### ~~D1 WRONG: the button "Keep this hand" lies on the word "Undo" and on my piles of cards~~  (also D4, W7, W8, P2, P5, P6, P8)
+where: match 1, opening hand, picture 003
+did: pressed Regular on the first page (Warrior against Rogue)
+expected: each button and pile to stand free, so that I can read it
+saw: "Keep this hand" covers the right part of a grey "Undo" (only "Und" with half an o is left), and both cover my deck (24) and a second pile whose number (0) is half hidden
+**looked up:** mended in 067320363d (the shared styles came after the game's own when the door was opened by its address; all twelve games)
+**looked up:** D4: the same cause, mended in 067320363d
+**looked up:** W7: the same cause, mended in 067320363d
+**looked up:** W8: the same cause, mended in 067320363d
+**looked up:** P2: the same cause, mended in 067320363d; the heading and the names in f6ce662b7c
+**looked up:** P5: the same cause, mended in 067320363d
+**looked up:** P6: the same cause, mended in 067320363d
+**looked up:** P8: the same cause, mended in 067320363d
+
+### ~~D2 CANNOT TELL: two diamonds stand at the start, a white 0 on my side and a dark 1 on the other side, with nothing saying what they count~~
+where: match 1, opening hand, picture 003
+did: only looked
+expected: the first page says burned cards pay for what I play, so I take them for what each can pay; then I expected 0 and 0
+saw: mine is white with 0, the other's is dark with 1, and no word at either
+Added to 2 (picture 007): resting the pointer on the dark diamond says "Their mana next turn: 1. 1 for each stone in their hearth, and 1 for its own fire." So the two are different things: mine now, theirs next turn.
+**looked up:** in f6ce662b7c both show the mana of the coming turn while the first hand is chosen; pointing says it in words
+
+### ~~D3 CANNOT TELL: whether I get new cards for those I put back~~
+where: match 1, opening hand, picture 009
+did: pressed Last One Standing and Stone Breaker; both went dark
+expected: words that tell me if others come for them, before I press
+saw: only "Tap the cards you do not want" and the button "Put back 2 cards"
+**looked up:** mended in f6ce662b7c: "Tap the cards to swap", "Swap 2 cards"
+
+### ~~D5 CANNOT TELL: what "-3" and a flame with "-1" on my hero say~~
+where: match 1, turn 1, picture 011
+did: nothing; it stood there as my turn began, and "-1" already during the other side's turn
+expected: a number that flies up when I lose life and goes away
+saw: 30 became 29; "-3 (flame) -1" stays. Nothing says what the 3 is.
+Added to 4 (pictures 012 to 014): the pointer on the places where they should lie shows nothing either, and after a full minute it is still so. I load the page anew.
+Added to 4 (picture 015): after loading anew all is there: eight cards in my hand, two enemy minions, a fireplace, a lit table, and my hero stands in another place (top left instead of over the left edge). The match had not moved on.
+Added to 1 (picture 015): after loading anew "Undo" and "End turn" also stand apart and cover nothing but the edge of the round sun-and-moon picture.
+Added to 5 (picture 020): the pointer on the numbers says "They can deal 4 next turn. 3 with what is in play, 1 with Out of the Dark from their fire. Cards in their hand are not counted." So it is what is threatened, not what I lost.
+**looked up:** meant so: it is what they can deal to you next turn, and pointing says so, as the player found
+
+### ~~D6 CANNOT TELL: why I have one mana more than the rule on the page gives me~~
+where: match 1, turn 1, pictures 015 and 023
+did: looked at the diamond as my first turn began, and rested the pointer on it after I burned a card
+expected: 1 with an empty hearth, 2 after the first stone ("1 for each stone in their hearth, and 1 for its own fire", said of the other side)
+saw: 2 with an empty hearth, 3 after the first stone; it says only "Your mana left: 3. It pays for cards and the hero power. What is left when the turn ends is lost."
+**looked up:** mended in f6ce662b7c: pointing at the mana says why there is one more in the first turn
+
+### ~~D7 CANNOT TELL: who "Tetsu the Smith" is~~  (also P17)
+where: match 1, turn 4, picture 036-3
+did: watched the other side's turn: "Rogue plays Twin Knives on Tetsu the Smith"
+expected: "on Warrior", since the page names me Warrior everywhere ("You play Warrior", "Warrior v Rogue")
+saw: a name I had not met. My life went down by 2 with it, so I take it to be my own hero.
+**looked up:** mended in f6ce662b7c: a hero is named by its class, "attacks Warrior"
+**looked up:** P17: the same
+
+### ~~D8 CANNOT TELL: what the "-1" in a white diamond at my deck counts~~
+where: match 1, turn 10, pictures 098 and 099
+did: played Smelt, which drew me a card (deck "1 left"); then rested the pointer on the "-1"
+expected: words for the "-1" itself
+saw: a "-1" new at the deck, and a bent arrow new on my oldest stone; the words are only "With no cards left, every draw takes back your oldest stone. Without a stone it hurts your hero: 1, then 2, then 3." I take it that next turn I draw two with one card left, and so lose one stone and one mana; it is not said.
+**looked up:** mended in 89d588664a: pointing at the -1 says "Your deck has too few cards for the next draw. The oldest stone goes back to your hand instead."
+
+### ~~D9 WRONG: the shield that foretells my Armor lies on the red number of what threatens me~~
+where: match 1, turn 10, picture 100
+did: pulled Shield Rush out of the hearth and held it over the enemy hero
+expected: to read both what is left of my Armor and what they can do to me then
+saw: a grey shield "0" covers the left of the red sign; of the skull and the minus nothing is left, only "7 (flame) -4" stands there
+Added to 7 (picture 104): "You attack Kuro Nightblade with Tetsu the Smith" in the list of what happened: so Tetsu is my hero and Kuro the other one. Neither name stands at the heroes on the table.
+**looked up:** mended in 89d588664a: the red number moves up when the Armor as it will be is shown
+
+### ~~W1 UNFINISHED: three of the eight words on the page "Words and signs" have no sign beside them~~
+where: before match 1, wiki, Words, picture 005
+did: pressed "Words" in the wiki
+expected: a sign beside every word, since the page is called "Words and signs" and Burn, Ember, Glow, Trap and Melt have one
+saw: an empty place to the left of "Hearth", "Stone" and "Dim"
+**looked up:** mended by h-draft in c21b7884bc
+
+### ~~W2 WRONG: the cards on the page "Hints" lie on one another and cover each other's words and costs~~
+where: before match 1, wiki, Hints, picture 006
+did: pressed "Hints" in the wiki
+expected: to read the cards the hint is about
+saw: in each row of cards the right one covers the rest of the left one's sentences: "When played: Deal 3 da", "Ember: Deal 2 damage", "At the end of your turn", "Your Embers happen tw"; the cost of all but the last card is covered too
+**looked up:** mended by h-draft in c21b7884bc
+
+### ~~W4 CANNOT TELL: what "+ Hold" would do with a card~~
+where: before match 1, wiki, Decks, Paladin, picture 009
+did: rested the pointer on "Sworn Brothers"
+expected: a word that says what it is for
+saw: a red button "+ Hold", nothing on the page that says what is held, where, or for what
+cleared up (picture 011): pressed it; the card lies in a dark strip at the bottom with "Hold another beside it." and "Let go", so it is for comparing two cards.
+**looked up:** meant so: the player found it by pressing; the button itself is h-scp's
+
+### ~~W9 WRONG: the red number at my hero said "-2", and the other side dealt 10 in that turn~~
+where: match 1, turn 4 to 5, pictures 047, 048-4, 048-6 and 048
+did: ended my turn with 10 life and a red "-2" beside my hero
+expected: about 2 damage, since the wiki says of this sign "What the other side can deal to him in its turn"
+saw: five Shades with Charge out of a spell, a burned Red Sky Dragon and Red Cut: 10 damage, I was dead; neither the page nor the wiki says that the number leaves out cards in their hand
+**looked up:** the number is right for what lies open (Night Smuggler, 2), the other 8 came out of the hand; the wiki now says that the hand is not counted, as the sign itself does when one points at it: a94018d6da
+
+### ~~W10 WRONG: the last page shows the killing card with "2" beside its damage sign, but it dealt 4~~
+where: match 1, the end, pictures 048-6 and 048
+did: nothing, the match had ended
+expected: the damage it did to me
+saw: "Your hero fell", Red Cut with a "2"; I had 4 life before it and 0 after it
+more to 9 (picture 049): the list "What happened" shows four of the five Shades attacked (4), the burned Dragon dealt 2 and Red Cut 4.
+**looked up:** mended in a94018d6da: the last page says 4, and a card of theirs that is held up says "(Now: 4)"; with a test
+
+### ~~P1 WRONG: on the opening hand the card texts run off the bottom of the page and cannot be read to the end~~
+where: match 1, opening hand, picture 003
+did: pressed Regular
+expected: to read all four cards before I decide which I do not want ("Tap the cards you do not want")
+saw: Molten Steel stops at "Deal damage equal to its printed cost to", Red Sky Dragon stops at "Ember:"; the rest is below the edge
+**looked up:** mended in f6ce662b7c: the first hand stands with its words whole, with four cards and with six
+
+### ~~P3 CANNOT TELL: words nobody has explained to me: "stones", "hearth", "Melt", "Ember"~~
+where: match 1, opening hand, picture 003
+did: read the cards
+expected: the first page spoke only of burned cards that pay ("the burned ones pay for those you play")
+saw: "Melt one of your stones", "it becomes a stone in your hearth", "Ember:"; I do not know whether a stone is a burned card
+
+(added to 3: holding the dragon says "Ember: Happens when the card is burned.")
+**looked up:** meant so: a held finger explains Ember, and "How it plays" says what a stone is, as the player found
+
+### ~~P4 WRONG: holding a card on the opening hand does not show the part of its text that is cut off~~
+where: match 1, opening hand, picture 004
+did: held the finger on Red Sky Dragon
+expected: the whole card with its whole text
+saw: a small sheet with "Neutral · Minion", "Ember: Happens when the card is burned." and "Wiki"; neither the name nor the card's own text, so what its Ember does stays unread
+
+(added to 1: pulling the text upwards with the finger does not roll it either, picture 006)
+**looked up:** f6ce662b7c: the words now stand whole on the card itself, the sheet only explains single words
+
+### ~~P7 WRONG: the sheet "How it plays" runs off the bottom of the page and does not roll~~
+where: match 1, turn 1, pictures 014 and 015
+did: menu, "How it plays", then pulled the sheet upwards with the finger
+expected: the rest of the rules (how to play a card, how to attack), and the lower edge of the sheet
+saw: only "Burn a card for mana" with two sentences; the sheet goes on below the edge and stays where it is
+**looked up:** mended by h-draft in abd97f85c5
+
+### ~~P9 WRONG: the sheet of the last card in my hand is squeezed to a narrow strip and its text cut off~~
+where: match 1, turn 1, picture 021
+did: held the finger on the rightmost card
+expected: a sheet as wide as for the other cards (pictures 018, 019)
+saw: a strip a third as wide; "The Wounde", "Genera", "Warrior · Mi", "Charge. Ha", "Attack while", "Can a", "the turn it co"; the closing cross lies on the word "The"
+**looked up:** mended in f6ce662b7c: a card that is read is never narrower than its words need
+
+### ~~P11 WRONG: a card pulled into the fire went back into the hand and nothing said why~~  (also P14)
+where: match 1, turn 2, picture 035
+did: closed the sheet of Shield Rush and at once pulled Red Sky Dragon into the fire
+expected: the dragon burns and asks for a target ("Ember: Deal 2 damage to any target")
+saw: the dragon stands in the hand again, no word; taken a second time at the same place it goes along with the finger (picture 036)
+**looked up:** mended in f6ce662b7c, in play.tsx for every game: a finger that leaves the hand at its side, onto a place that takes the card, takes the card along; with a test
+**looked up:** P14: the same cause, played before the mend was on their server
+
+### ~~P12 WRONG: the heading that asks for a target is cut in half by the bar and covers the enemy's row~~
+where: match 1, turn 2, picture 037
+did: burned Red Sky Dragon
+expected: to read the heading
+saw: of "Red Sky Dragon: choose a target" only the lower half of the letters shows under the bar; the board with "Deal 2 damage to any target." lies over the row of enemy stones and the top of the enemy minion
+**looked up:** mended in f6ce662b7c: the sign lies whole under the bar
+
+### ~~P18 UNFINISHED: the red Ember label of the top card on my small discard pile sticks out of the pile and under the sun disc~~
+where: match 1, turns 4 and 5, pictures 058, 061, 073
+did: a card with an Ember label came to lie on the pile
+expected: a small pile with its number, as the enemy's
+saw: the label is about as large as in the hand, wider than the pile, its end runs under the round window with the sun, and the number lies on it
+
+(added to 9: Last Stand has the narrow strip again when held in the hearth, match 1, turn 7, picture 086, after the page was brought up to date and loaded anew: "Last Stan", "Cho", "minion.", "all the", "Taken", "costs 1,", "have 1 m", "from t". The Wounded General held in the hearth had a wide sheet, picture 078. So it is not the place alone. I still have not read what Last Stand does)
+
+(added to 9: the "Wiki" word on the strip leads to a page with the whole card, picture 087. It is called Last One Standing, not Last Stand as I guessed from the cut letters: "Choose a minion. Destroy all the others.")
+**looked up:** mended in 89d588664a: a small pile shows no label
+
+### ~~P19 CANNOT TELL: whether "(Now:5)" on Ember Blade counts my melted stones or the Attack the blade would have~~
+where: match 1, turn 8, picture 099
+did: held Ember Blade
+expected: the sentence before it speaks of stones melted this match, so a count of those
+saw: "+1 Attack for each stone you have melted this match. (Now:5)"; by my count I have melted 3, and the card's Attack shows 5
+**looked up:** mended in 89d588664a: it says "(Now: 5 Attack)"
+
+### ~~P20 WRONG: on the last page of the match the words fall out of their board~~
+where: match 1, after the end, picture 110
+did: looked, after the enemy hero fell
+expected: the words inside the yellow board under "You won"
+saw: the upper half of the board is empty; "Rogue's hero fell" stands at its lowest edge, "You still had 27 life." below the edge on the pattern of the table, the round picture of my hero half outside, "Look back" far below on the row of my stones, hardly to be told from a label of the table; "Again on Regular" sits at the bottom of its red field
+
+(added to 17: "What happened", picture 112, says "You attack Kuro Nightblade with Tetsu the Smith", so Tetsu is my hero and Kuro Nightblade the Rogue's)
+**looked up:** mended with the landing that follows 89d588664a: on a phone held sideways the last page hangs larger and its words and buttons stand in it
+
+
+## After each fight
+
+### D
+
+# Match 1
+
+- Strength and decks: Regular. I played Warrior, the other side Rogue. Won in turn 10, my turn.
+- What it asked of me: which card to give to the hearth each turn and which to keep; living behind Armor while the other side filled the table with small minions; when to melt a stone for damage and lose its mana; when to take a stone back because it had become cheap.
+- How I stood: at the start 30 life (29 at my first turn), two enemy minions already there. Lowest: 9 life and 1 Armor in turn 7, with 10 threatened and one Forge Maiden (1/3) on my side; in turn 8 it was 9 life and 3 Armor with 17 threatened and nothing on my side. At the end: 9 life, no Armor, Red Sky Dragon on the table, the other side at 0 with two minions left.
+- From when I knew how it would end: from turn 9, when Red Sky Dragon and Finishing Cut had emptied their table and mine held a 7/7; in turn 10, reading Smelt, I could count it out. Up to turn 8 I expected to lose.
+- Card I did not want by then: Wounded General (8 mana), two of them; I had never the mana at the time, so both went into the hearth. Hearth Keeper also: twice it was gone before my next turn.
+- Turns with nothing to decide: none quite; turn 2 (burn one card, play the one minion I could pay for) came nearest.
+- My best turn: turn 8. Ashborn Falconer taken back out of the hearth for 0, Last One Standing with the Falconer chosen, Ember Blade for 6 on the hero. All five enemy minions gone, my own left. It needed: the Falconer grown cheap in the hearth down to 0, eight stones, Last One Standing in hand, and the stones melted earlier in the match, which had brought Ember Blade to 6 Attack.
+  Turn 10 ended it: Smelt on an 8-cost stone (8 Armor), Shield Rush taken back for 0 with 10 Armor, the dragon for 7, Ember Blade for 7: 24 against 18 life.
+- Their best turn: turn 8. Red Sky Dragon taken back and played, which cleared my small ones and theirs; Smoke Drinker; Quick Hands; Twin Knives taken back and used to finish Hearth Keeper; Ashborn Falconer; Out of the Fire. From one Shade to five minions with 17 Attack. It needed: the dragon lying some turns in their hearth, and cheap cards for the rest.
+
+### W
+
+## Match 1: Hard, Paladin (I) against Rogue: lost, in their fifth turn, after four turns of mine
+- What it asked of me: to spend 3 to 5 mana a turn on whatever would hurt me most in the next turn. I only ever answered and never attacked their hero; Break of Day dealt it 2 on the way.
+- How I stood: 30 life and six cards as it began, 28 before my first move; after their turns 25, 15 and 7; back to 10 by burning Wandering Healer; dead from 10. They ended with 25.
+- When I knew: at the start of my fourth turn, with 7 life against 8 on their table and nothing of mine on mine. By the end of that turn I had 10 life and thought I had one more turn.
+- Card I did not want by then: Stone Breaker, both of them. At 4 mana it would have been the whole turn, and it takes nothing off the table. Mirror Maiden (5) I could never pay for.
+- Turns with nothing to decide: the attack in turn 2 (only Silver Lancer could reach the 6/3 Smoke Drinker). Every turn had at least the choice of what to burn.
+- Best turn of mine: turn 4, Break of Day (4 mana) killed Roof Runner and Ashborn Falconer and hurt Night Smuggler and the hero, then Wandering Healer burned for 3 life and Loyal Hound played. It needed two of theirs to have only 2 health.
+- Best turn of theirs: turn 2. With Smoke Drinker already there: Night Smuggler; Red Sky Dragon burned, taken back and burned again, which killed my Candle Priestess (4 health) and then hit my hero for 2; Quick Hands took back The Lone Shadow, which came for 0 mana as a 6/6; Smoke Drinker grew to 5 attack with the burning. It needed Night Smuggler, which makes cards taken back 2 cheaper, and the hero power and Quick Hands, which let them burn once more. Their last turn dealt 10: Out of the Dark for five Shades, of which four attacked, the Dragon burned again, Red Cut for 4.
+
+### P
+
+## Match 1
+- Regular. I: Warrior. The other side: Rogue. Won, in my 9th turn.
+- What it asked of me: which card to burn each turn and which to keep; from turn 4 on which stone to melt for Anvil Brute's Attack; from turn 6 on which burned card to take back in place of burning one.
+- How I stood: at the start 30 life. At my lowest 27, at the end 27 (armor took the rest). The enemy: 30 until my turn 6, then 10, 5, 0.
+- From when I knew: turn 8. Ember Blade had struck for 5, the enemy had 5 left, the blade had one more blow, and I had 41 life and armor against 13 announced.
+- The card I did not want by then: Red Mask (3 mana, 2/4). It was in my hand from turn 2 to the end; for 3 or 4 mana there was always the Blade or the Brute.
+- Nothing to decide: turn 9 (one blow ended it). Turn 1 was only the choice of the card to burn, then my hero's power.
+- My best turn: turn 6. Took The Wounded General back from the hearth for 3 mana, played Ring of the Hammer for 1 (1 damage to all minions), which hurt the General so that he had 10 Attack in place of 4; he has Charge and struck at once, with the Brute (10 Attack) that had stayed from the turn before. 20 damage, 30 to 10, and Forge Maiden for the last 2 mana. It needed: the General burned in turn 1, a Brute that lived through the enemy's turn, the Ring in hand.
+- Also turn 7: Last One Standing taken back for 1, played on a new Brute, destroyed three enemy minions.
+- The other side's best turn: its turn 6. Brute, General and Maiden stood on my side; after it none did, and it had three minions, with Silent Visitor played on the General. It needed: minions left over to trade in, and a Visitor to take back from its hearth cheaply.
+

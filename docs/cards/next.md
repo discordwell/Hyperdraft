@@ -74,6 +74,7 @@ From the repository's root. `scripts/table/lead/README.md` says what a fresh mac
 | What | Command |
 |---|---|
 | Which deck wins, who begins, cards never played (a minute; more with `--seconds`) | `python scripts/yardstick.py finance hard` |
+| How whole matches go on both levels: how even, how early they are decided, how often a card is played, whether a turn can go on for ever | `python scripts/table/count.py hearthstone --seconds 900` |
 | Is this bot better than that one, same deals, both seats | `python scripts/yardstick.py finance hard:nodes=200 hard` |
 | A visiting AI against Hard, through the door a person's AI uses | `python scripts/table/ai_series.py hearthstone --matches 6 --at http://127.0.0.1:8400` |
 | This tree built as the site has it, rules compiled, served on a port | `scripts/table/lead/serve.sh 8400` |

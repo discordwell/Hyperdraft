@@ -143,6 +143,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const usedAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // what one click has used, and when
   const markedAt = useRef(0); // when it was, or what is held was taken up
   const laidAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // the thing pressed last for a question that is laid out
+  const cameAt = useRef<{ spot: Spot; at: number } | null>(null); // the place that was pressed for somebody to come there, and when
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
@@ -287,15 +288,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
     });
   }, [act, line, whole, note, clear, keep, el, rest]);
 
-  const gathers = useCallback((m: Move) => m.kind === game.gathers?.kind && can(m), [game]);
+  const most = (board && game.gathers?.most?.(board)) ?? Infinity;
+  const gathers = useCallback((m: Move) => m.kind === game.gathers?.kind && most > 1 && can(m), [game, most]);
   /** Marks a card for the move that takes one of several, or takes the mark off; false if it has none. */
   const gather = useCallback((id: string | null): boolean => {
     if (id === null || !live.current.moves.some((m) => m.source === id && gathers(m))) return false;
-    setGathered((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id]));
+    setGathered((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id].slice(-most))); // one too many takes the place of the first
     return true;
-  }, [gathers]);
-  const makeAll = useCallback((then: Move) => {
-    for (const m of [...live.current.moves.filter((o) => gathers(o) && gathered.has(o.source!)), then]) keep(m.id, 'move');
+  }, [gathers, most]);
+  const makeAll = useCallback((then?: Move) => {
+    for (const m of [...live.current.moves.filter((o) => gathers(o) && gathered.has(o.source!)), ...(then ? [then] : [])]) keep(m.id, 'move');
   }, [gathers, gathered, keep]);
   useLayoutEffect(() => {
     if (table.yours && !moves.some(gathers)) setGathered(NONE);
@@ -774,6 +776,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const itself = (kept || dataset(target, 'hand') !== null) && id !== null && s.asked.spots.has(thing(id)) ? thing(id) : null;
     const spot = again ?? itself ?? (kept ? null : spotAt(x, y, touch));
     if (spot !== null) {
+      if (s.hold && cameAt.current?.spot === spot && at - cameAt.current.at <= TWICE_MS) return; // the second of two quick ones: what comes of it has not been seen
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
       const second = (s.hold && !touch) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
@@ -795,6 +798,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     }
     if (s.goal !== null && dataset(target, 'place') === s.goal) {
       make(s.marked!);
+      return;
+    }
+    const on = id === null && !s.hold && s.board !== null ? dataset(target, 'place') : null, comes = on === null ? null : game.comesFor?.(on, s.moves, s.board!) ?? null;
+    if (comes && 'why' in comes) {
+      note(comes.why, place(on!));
+      return;
+    }
+    if (comes) {
+      take(comes.id, null);
+      setAim(place(comes.to));
+      cameAt.current = { spot: place(comes.to), at };
       return;
     }
     const lone = id === null ? null : loneOf(s.moves, { source: id, picked: [] }, nowhere);
