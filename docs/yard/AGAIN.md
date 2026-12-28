@@ -109,8 +109,10 @@ From the lists `yard/games/*/hands.md`, since the 27th. Where nothing else is sa
 - **A word or a sign on a thing one can take: does a tap on it explain, or take?** Harrow, Mothlight, HOLD FAST, Moult, PONDEROUS, Delve!, Make Them Work! 26 to 28. Mothlight takes, Moult explains. **Made by:** the shared rule that a word
   on a card or a button takes no press of its own ([shell/pointing.md](shell/pointing.md), 6), which a player on a phone does not expect of a word that is underlined. **Changed on the 28th** (`ui/asked.ts`): on what is on offer a finger's tap
   on an underlined word explains it, and the tap that shuts it takes nothing. Harrow, which draws its own page, has no line under its words on a phone.
-- **A finger that begins on the empty room beside or above a list does not roll it:** Mothlight, Only Skating 28. Open: the list is as wide as its cards, and the room beside it belongs to nobody.
-- **After an upgrade the page closes at once, and nothing says which card got better:** Make Them Work!, Last Train 27. Open.
+- **A finger that begins on the empty room beside or above a list does not roll it:** Mothlight, Only Skating 28. **Made by:** the list is as wide as its cards, and the room beside it belonged to nobody. **Changed on
+  the 28th** (`theme/touch.ts`): a finger that begins where nothing takes it rolls the nearest list. What can be dragged keeps its finger.
+- **After an upgrade the page closes at once, and nothing says which card got better:** Make Them Work!, Last Train 27. **Made by:** the page was made for the choice, and what came of it was left to
+  each game; seven had made something of their own. **Changed on the 28th** (`ui/Better.tsx`): in the others the card stands over the page that comes, turns over and goes to the deck. A press goes through it.
 - **The tests of a shared rule lean on one game's cards:** core's on Harrow's, three red on the 28th as soon as its shop had finds of its own. **Changed that day:** they build the few things they need.
 
 ## What has held since the 22nd

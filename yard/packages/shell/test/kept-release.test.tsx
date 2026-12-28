@@ -115,7 +115,7 @@ describe.each(shellGameIds().filter((id) => !id.startsWith("bench")))("%s", asyn
     expect(builds).toBeGreaterThan(2);
     expect(story).toEqual((await kept(atOnce(client, keys))).story);
     expect(story.whole).toBe(true);
-    expect(story.own ?? story.stops.length > 0).toBeTruthy();
+    expect(story.own ?? story.stops.length > 1).toBeTruthy();
   });
 
   // Regression (HOLD FAST, 28 December 2026): whoever closed the page before keeping the run found nothing of it on the title, though it
