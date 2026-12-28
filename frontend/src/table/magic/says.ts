@@ -96,3 +96,10 @@ export const layingSays = {
   top: 'It is the next card you draw.', bottom: 'It goes under your library, and your next draw is another card.', grave: 'It goes to your graveyard, and your next draw is another card.',
   neither: 'Both go under your library, and your next draw is another card.', both: 'They are the next two cards you draw.', one: 'It is the next card you draw. The other goes under your library.', first: 'It is the next card you draw, and the other comes after it.',
 } as const;
+
+/** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
+export function asking(prompt: string, text = ''): string {
+  const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));
+  const said = part?.replace(/^(When|Whenever|At|If you do)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
+  return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
+}

@@ -222,7 +222,7 @@
   .dr-slices { align-self: stretch; }
   .dr-build-in { grid-template: 'window window' 60px 'count go' 36px 'two go' minmax(0, 1fr) / minmax(0, 1fr) 112px; }
   .dr-build-in > .dr-window { padding: 0 10px var(--sill); } .dr-lands { gap: 8px; padding: 5px 0 4px; } .dr-land-is { inset: 0; } .dr-land-is .mx-pip { left: calc(50% - 21px); top: 50%; translate: 0 -50%; font-size: 14px; } .dr-land-is b { left: calc(50% + 9px); top: 50%; translate: 0 -50%; font-size: 25px; height: 25px; }
-  .dr-land button { position: absolute; top: 50%; translate: 0 -50%; left: 4px; width: 40px; height: 36px; } .dr-land button:last-child { left: auto; right: 4px; } .dr-more { left: calc(50% + 22px); top: -2px; }
+  .dr-land button { position: absolute; top: 50%; translate: 0 -50%; left: 4px; width: 40px; height: 36px; } .dr-land button:last-child { left: auto; right: 4px; } .dr-more { left: auto; right: 46px; top: -4px; } /* the plus lay on it */
   .dr-count { padding-left: 18px; } .dr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-content: start; padding: 0 4px 6px 16px; }
   .dr-foe { align-self: end; padding: 0 0 8px; justify-content: center; } .dr-build-in > .dr-four { align-self: start; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 8px 0 0; } .dr-build-in > .dr-four li { grid-template-columns: 1fr auto auto; gap: 4px; align-items: center; justify-items: start; } .dr-build-in > .dr-four .dr-bust { display: none; }
   .dr-prize { place-self: end; flex-direction: column-reverse; margin: 0 26px 106px 0; } .dr-prize > .dr-sign { margin: 0 0 -9px; } /* on it: at its left lies the list */
