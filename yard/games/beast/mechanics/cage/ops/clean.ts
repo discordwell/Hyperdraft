@@ -123,6 +123,8 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
 
 /** Fright past a loose thing's nerve lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone, and that is told. */
 function passOn({ port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }, as: FrightKind = {}): void {
+  // 2026-12-28: one that only asks takes nobody's nerve away, so there spare Fright went back and forth thousands of times.
+  if (port.answered?.() === true) return;
   let to: ThingView | undefined;
   const lands = (x: ThingView): number => kit.takes(x, over, as.stray !== true);
   for (const x of kit.loose()) if (x.uid !== th.uid && lands(x) > 0 && (to === undefined || x.left > to.left)) to = x;
