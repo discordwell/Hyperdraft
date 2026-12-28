@@ -1238,6 +1238,8 @@ const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknow
 export type DoorForecast = {
   /** Things in the cage as the door judges it: what runs in as his turn ends is among them (foes/forecast.ts). */
   readonly heads: number;
+  /** On how many the door shuts, where one of `heads` stays in the cage (videos.ts); absent where it is all of them. */
+  readonly shuts?: number;
   /** Bars short of the push (0: they hold). */
   readonly short: number;
   /** `press`: the door shuts, the cage bursts, or the cage is empty and nothing happens. `holds`: nobody is in there but what stays (cage/foes `stays`), and the bars hold it. `open`: his foot is in the door, and who is in there waits (2026-12-24). */
@@ -1296,7 +1298,7 @@ function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast 
   const takes = press === "open" ? brokenOpen(s, port, ctx) : press === "holds" ? (huge === undefined ? 0 : s.bars - barsLeftStanding(push, s.bars, beside)) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, beside);
   const leaves = hold === null || inside === 0 ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, push, s.bars, beside);
   const stays = huge === undefined ? {} : { stays: { uid: huge.uid, hits: Math.max(0, pushOf(s, port, ctx, huge) - s.bars) } };
-  return { heads, short: by, press, ...(footNow(s) ? { foot: true } : {}), ...stays, hold, ...(hype > 0 ? { hype } : {}), holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
+  return { heads, ...(press === "shut" && heads !== shuts ? { shuts } : {}), short: by, press, ...(footNow(s) ? { foot: true } : {}), ...stays, hold, ...(hype > 0 ? { hype } : {}), holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
 }
 
 /**
@@ -1359,10 +1361,10 @@ const holdTakes = (f: Pick<DoorForecast, "hold" | "hype">): string => (f.hype ==
  * `walks`: in a room one hand long, whether ending the turn only walks on (one-hand.ts `walksOn`; as asked, 2026-12-24).
  */
 function doorName(payload: DoorPayload | string, f: DoorForecast | null, walks: boolean | null = null): string {
-  if (payload !== "hold" && f !== null && walks !== null && f.press !== "open") return walks ? "Walk on" : `Shut the door${f.press === "none" ? "" : f.press === "shut" ? ` on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}` : `: ${burstsName(f)}`}`;
+  if (payload !== "hold" && f !== null && walks !== null && f.press !== "open") return walks ? "Walk on" : `Shut the door${f.press === "none" ? "" : f.press === "shut" ? ` on ${shutsOnSaid(f)}` : `: ${burstsName(f)}`}`;
   if (payload === "hold") return `End turn: hold the door${f?.foot === true ? ", foot out" : ""}${f === null || f.hold === null ? "" : ` (${holdTakes(f)})`}`;
   if (f === null || f.press === "none") return "End turn";
-  if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
+  if (f.press === "shut") return `End turn: shut the door on ${shutsOnSaid(f)}`;
   // As asked, 2026-12-24, in these words.
   if (f.press === "open") return "End turn: the door stays open";
   if (f.press === "holds" && f.takes === 0) return "End turn: the bars hold";
@@ -1370,6 +1372,7 @@ function doorName(payload: DoorPayload | string, f: DoorForecast | null, walks: 
   if (f.stays !== undefined && f.heads === 0) return `End turn: the bars give (it hits for ${f.stays.hits})`;
   return `End turn: ${burstsName(f)}`;
 }
+const shutsOnSaid = ({ heads, shuts = heads }: Pick<DoorForecast, "heads" | "shuts">): string => (shuts === 0 ? "nobody" : numberWord(shuts));
 const burstsName = (f: DoorForecast): string => `the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
 
 /** `walksOn` with the cage as this turn's end will judge it. */
@@ -2009,7 +2012,7 @@ export function cageNarrate(view: Json, words: Words, told: Told = NOTHING_MORE)
   else if (v.door.press === "open") lines.push(`  End of turn: the door stays open, and ${v.door.heads === 1 ? "what is in the cage waits" : `the ${numberWord(v.door.heads)} in the cage wait`} there${v.door.takes === 0 ? "" : `. ${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}.`);
   // The Perfect Lock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
   // Padlock leaves the bars it does not need)" where the push met the bars). A3 r1: half of them, at every door.
-  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${v.door.heads === 0 ? "nobody" : numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Perfect Lock leaves half the bars it does not need)" : ""}.`);
+  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${shutsOnSaid(v.door)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Perfect Lock leaves half the bars it does not need)" : ""}.`);
   else {
     // What a burst does, said before it (T5 r7, looker-first-timer F15), and why no hold is offered (F5).
     const one = v.door.heads === 1;
