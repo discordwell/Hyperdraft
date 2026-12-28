@@ -5,15 +5,21 @@ import type { MouseEvent, PointerEvent, ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { cloneState } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape, Rect, StageProps } from "../../../../packages/shell/src/game.ts";
 import { App } from "../../../../packages/shell/src/app/App.tsx";
 import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, Tips, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { cardWidth, cardData } from "../../mechanics/course/data.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
+import type { CourseState } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { frames as placing } from "../facts.tsx";
 import { PAST, phoneRoom } from "../frame/room.ts";
@@ -66,6 +72,17 @@ describe("a phone page as a finger's walk reads it", () => {
       }
     }
     expect([quietAnchors > 20, covered > 2, listed > 0]).toEqual([true, true, true]);
+  });
+
+  // Regression (a player on a phone, 2026-12-28): a press on the green sign over a Ring Wall of the hand went through it to the sleeper's hollow,
+  // which reaches up to the hand there, and his sheet opened.
+  it("a sign over a card of the hand takes a press as the card does", () => {
+    const cards = [kindId("doubleshift"), kindId("pick"), kindId("brace")], s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const course = s.screen.enc.mech![COURSE] as unknown as CourseState, shift = Number(Object.entries(s.run.deck).find(([, c]) => c.card === cards[0])![0]);
+    course.built = [];
+    const signs = readOf(draw({ inner: s, row: [{ uid: shift, at: course.len - 3 }] }, "phone")).els.filter((e) => "data-would-gain" in e.attrs && around(e).some((x) => "data-hand-card" in x.attrs));
+    expect(signs.map(quiet)).toEqual([false, false]);
   });
 
   // Regressions (2026-12-20): a card's sheet left what it covers live under it, on the fight the bar and the figures, over the
