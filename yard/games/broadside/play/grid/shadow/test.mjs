@@ -338,3 +338,7 @@ test('what he has aboard is his, whatever bays of hers her parts work on', () =>
 test('a match knows which captain sits there, also when he has the ship of another', () => { // 24 December 2026: the box of Ice Wall said what The Other One asks of her
   for (const id of Object.keys(rules.CAPTAIN_OF)) { const { who, form } = see(rules.start(1, id, 'hard', { deck: ['gun'] })).him; if (who) assert.equal(`match.${who}${form > 1 ? form : ''}`, id) }
 })
+test('what a Second Watch has kept is there for one turn', () => { // a ruling of 28 December 2026: it had no end, and eight orders lay there
+  let s = board([['monitor', 20, 20, 1, { held: 99 }]], { at: [6, 8] }); s = { ...s, parts: ['watch'] }; const own = s.crew, had = []; for (let i = 0; i < 4; i++) { s = press(s, 'end'); had.push(s.orders) } assert.deepEqual(had, [2 * own, 2 * own, 2 * own, 2 * own])
+  s = press({ ...s, orders: 1 }, 'end'); assert.equal(s.orders, own + 1, 'and what is given does not come back')
+})
