@@ -744,7 +744,15 @@ export function Heading(props: PageHead) {
 }
 
 /** A page as the engine sees it, or a test's with no word of the fight before it. */
-type Won = Observation & Partial<Pick<BeastObs, "wonLast" | "bosses">>;
+type Won = Observation & Partial<Pick<BeastObs, "wonLast" | "bosses" | "video">>;
+
+/**
+ * Whether the trophies offered are those of the gold plaque of the act's video (mechanics/cage/videos.ts `closeVideo`): the act's boss is beaten,
+ * and its own come as `bossRelic`. In the last act a plaque pays after any fight, and nothing here tells its trophies from that fight's own.
+ * Regression (a player, 2026-12-28): the sign over them said "HIGH SECURITY", and nothing that the video had earned them.
+ */
+const ofGoldPlaque = (o: Won): boolean =>
+  o.video !== undefined && o.wonLast != null && o.screen.view === "reward" && o.screen.choice.choice === "eliteRelic" && (gameAt(o).content.cases as Readonly<Record<string, CaseDef | undefined>>)[o.wonLast]?.tier === "boss";
 
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Lockers' trophy (no fight's). */
 export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; readonly words: string } | null {
@@ -760,6 +768,7 @@ export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; reado
   // One trophy offered is taken or left, not picked (the looker-rules, T7 r4, 2026-12-12: "pick a trophy" over one).
   const one = o.screen.choice.options.length === 1;
   const pick = one ? "a trophy" : "pick a trophy";
+  if (ofGoldPlaque(o)) return { glyph: "videos", words: `Your video's gold plaque: ${pick}` };
   if (c === "prizeRelic") return { glyph: "stores", words: `The Lockers: ${pick}` };
   // A boss's trophies are from its own room (screens.json "Boss relic choice": "one of three trophies from the boss's
   // own room, or none"), and the heading says whose.
@@ -775,6 +784,7 @@ export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; reado
 export function lockerSign(o: BeastObs): string {
   if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
   if (o.screen.choice.choice === "prizeRelic") return "THE LOCKERS";
+  if (ofGoldPlaque(o)) return "VIDEO: GOLD PLAQUE";
   const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
   // A boss's own are under his name alone, as asked (2026-12-24): THE GREY MAN, SCP-939.
   return room === null ? "HIGH SECURITY" : room.toUpperCase();
