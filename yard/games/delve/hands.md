@@ -50,13 +50,13 @@ Whole runs from the title to the last page, every press made and looked at by wh
 
 ## Can't tell
 
-84. The number of cards that interact with a card on offer lies on its corner, the one that says how rare it is. Open: at the card's foot it goes behind the price tags of the stall; I would have the shell draw the corner under the number, or set the number into the picture (`skin.tsx`, `works`).
+84. The number of cards that interact with a card on offer lies on its corner, the one that says how rare it is, and on a phone on the pluses of a long name. Open: at the card's foot it goes behind the price tags of the stall; I would have the shell draw the corner under the number, or set the number into the picture (`skin.tsx`, `works`).
 75. The stall in the page of a kept run: "-225 Out" beside the picture of the card given away, and no price at what was bought. Open, not this game's files: `Gains` in the shell's `kept/Kept.tsx` puts the gold of a whole visit into one line. (H24)
 76. The start in the page of a kept run: Drive Home in a green frame, Rocking Stone alone below it without one, though both were the pair picked. Open, not this game's files: `Offer` in the shell's `kept/Kept.tsx` frames one card of a pair. (P39)
 23. Two Fieldstones and two marked blocks: which of the two rolls down which can't be seen, only read in the words of each mark. Open: I would put a small 1 and 2 on each stone and on the block it goes to. (P8)
 42. A Mattock on green ore hit and did not dig, for its level was too low; the dashed edge of the ore sign did not tell. Open: the sheet of the sign says it; I would draw the level that is lacking at the sign. (P17)
 43. A price tag with "a card or a card and 75" shows the same small card twice. Open: the second is a starting card, which only the words of the tag say; a starting card has no sign of its own on any page, and I would give it one. (P19)
-44. The beast at the end of the act went from 50 health to 65 between two looks, with nothing dug on. Open: noise in a fight and what is carried make the beast grow, and nothing says so where it is seen; not looked into further. (P23)
+44. ~~The beast at the end of the act went from 50 health to 65 between two looks, with nothing dug on.~~ Mended (85ec85bbd7): what the last Work woke had joined it, and the beast says so itself now. (P23)
 60. ~~A coloured corner with a sign on a card offered: that it is how rare the card is stands nowhere.~~ Mended (df99cde587): the words of a card offered or sold end with it, "Rare. Offered least often of all cards." (P32)
 59. ~~The stall, a phone: the sheet at a price tag says "Buy it for 90 gold." and has nothing to buy with; the card itself has to be pressed.~~ Mended (6fc6e3da7c): a press on a price tag takes up what it is the price of, with its button. (P33)
 41. ~~A yellow curved sign with "1" beside "-> 0" under a Lake Eel, and its page has no line with that sign.~~ Mended (0bb9afe2a9): the sheet has the same sign beside its line, that one more comes in as this one falls. (P16)
