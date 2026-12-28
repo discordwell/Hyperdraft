@@ -34,7 +34,8 @@ type Laid<G extends GameShape> = { readonly d: Delivered<EventOf<G>>; readonly e
 
 export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replayer<G> {
   const clock: Clock = deps.clock;
-  let view: ViewOf<G> | null = null;
+  /** In a box of its own: a game that draws its pages itself has null for its view. */
+  let view: { readonly v: ViewOf<G> } | null = null;
   let speed: Speed = "normal";
   let playing: { readonly replay: Replay<G>; readonly cues: Laid<G>[]; next: number; t: number; last: number; readonly factor: number; rate: number; readonly n: number } | null = null;
   let replays = 0;
@@ -45,7 +46,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
 
   const deliver = (l: Laid<G>, snap: boolean) => {
     const c = l.d.cue;
-    if (c.t === "event" && view !== null) view = deps.engine.fold(view, c.event);
+    if (c.t === "event" && view !== null) view = { v: deps.engine.fold(view.v, c.event) };
     const d = snap ? { ...l.d, snap: true } : l.d;
     for (const f of [...cueFns]) f(d);
   };
@@ -55,12 +56,12 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
     if (p === null) return;
     for (; p.next < p.cues.length; p.next++) deliver(p.cues[p.next]!, true);
     playing = null;
-    const mismatch = view === null ? "no view" : deps.engine.differ(view, p.replay.expected);
+    const mismatch = view === null ? "no view" : deps.engine.differ(view.v, p.replay.expected);
     if (mismatch !== null) {
       errors.push(mismatch);
       if (deps.strict) throw new Error(`the replay did not end on the step's view: ${mismatch}`);
     }
-    view = p.replay.expected;
+    view = { v: p.replay.expected };
     for (const f of [...settleFns]) f({ replay: p.n, foldOk: mismatch === null, mismatch });
   };
 
@@ -83,7 +84,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
     play(replay) {
       if (playing !== null) end();
       const n = ++replays;
-      const obsAt = { view: view!, obs: deps.obs(), before: replay.before ?? null };
+      const obsAt = { view: view!.v, obs: deps.obs(), before: replay.before ?? null };
       let at = 0;
       const all = cuesOf(replay.shown), stays = replay.stays, turns = stays === undefined ? -1 : all.findIndex((cue) => (cue.t === "event" && stays(cue.event)) || deps.cues.beats(cue, obsAt).some((b) => b.beat === "cut"));
       const cues = (turns < 0 ? all : all.slice(0, turns)).map((cue) => {
@@ -93,7 +94,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
         at += dur;
         return { d, end: at };
       });
-      const kept = cues.reduce<ViewOf<G>>((v, { d }) => (d.cue.t === "event" ? deps.engine.fold(v, d.cue.event) : v), view!);
+      const kept = cues.reduce<ViewOf<G>>((v, { d }) => (d.cue.t === "event" ? deps.engine.fold(v, d.cue.event) : v), view!.v);
       playing = { replay: turns < 0 ? replay : { ...replay, expected: kept }, cues, next: 0, t: 0, last: clock.now(), factor: FACTOR[speed], rate: 1, n };
       if (FACTOR[speed] === 0 || cues.length === 0) end();
       else {
@@ -113,11 +114,11 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
     finish: () => end(),
     view: () => {
       if (view === null) throw new Error("no view: no session");
-      return view;
+      return view.v;
     },
     reset(v) {
       playing = null;
-      view = v;
+      view = { v };
     },
     setSpeed(s) {
       speed = s;
