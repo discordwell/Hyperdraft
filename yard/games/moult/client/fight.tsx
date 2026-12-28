@@ -641,13 +641,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           );
         }
         const { goes, turned, across, bare, plate, sign, name, ahead, gains } = signs.get(e.uid)!, stands = heads.get(f.id), most = stands?.most ?? SWELLS;
-        const plays = heldWays.flatMap((w) => {
+        // Pointed at, a moult that throws her old shell says what it does as a card held would.
+        const throws = then !== null || peeking === "moult" ? shell?.moult.hurls : undefined, ways: readonly { readonly key: ActionKey; readonly at: string }[] = throws === undefined ? heldWays : [{ key: MOULT_KEY as ActionKey, at: TABLE }];
+        const plays = ways.flatMap((w) => {
           const after = tries?.[w.key as string]?.[e.uid];
           const was = inIt(e), shellLeft = asked.shells?.[w.key as string]?.[e.uid] ?? was.block;
           // A hit that harms nobody says what it does: the Shell it takes, or what the foe's rule makes of it.
           const breaks = asked.breaks?.[w.key as string]?.includes(e.uid) === true, none = asked.instead?.[e.uid];
           const instead = breaks ? <>{plate.hp} &rarr; 0</> : after !== was.hp ? undefined : shellLeft < was.block ? <Lost from={was.block} to={shellLeft} /> : none === undefined || !strikes ? undefined : <span role="img" aria-label={none.says} style={{ display: "inline-flex", padding: "2px 0" }}><Glyph name={INSTEAD[none.rule] ?? signOfRule(none.rule)} size={28} /></span>;
-          return after === undefined || (after === was.hp && instead === undefined && gains.length === 0) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={asked.answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x : undefined))(asked.heeds?.[w.key as string])} room={l.window.x + l.window.w - f.feet.x - 8} instead={after === was.hp && instead === undefined ? null : instead} gains={gains} least={beasts?.floors[e.uid] === after} hp={plate.hp} after={after} blows={asked.blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
+          return after === undefined || (after === was.hp && instead === undefined && gains.length === 0) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={asked.answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x : undefined))(asked.heeds?.[w.key as string])} room={l.window.x + l.window.w - f.feet.x - 8} instead={after === was.hp && instead === undefined ? null : instead} gains={gains} least={beasts?.floors[e.uid] === after} hp={throws === undefined ? plate.hp : was.hp} after={after} blows={asked.blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
         });
         // One that ate last turn takes nothing of what this card gives: its sign says so before the card is let go (2026-12-23).
         if (feeding && (e.traits ?? []).some((t) => t.id === "sated")) plays.push(<PlaySays key="sated" answer={undefined} heeds={undefined} room={0} instead={<Glyph name="sated" size={phone ? 24 : 30} />} least={false} hp={plate.hp} after={plate.hp} blows={undefined} x={f.feet.x} y={f.plate.y - 44} />);
@@ -691,7 +693,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       >
         <div className="col plate" style={{ position: "absolute", left: l.counters.x, top: l.counters.y - l.bandTop, width: l.counters.w, height: l.counters.h, boxSizing: "border-box", padding: "8px 6px", justifyContent: "space-between", pointerEvents: "auto" }}>
           {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
-          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} {...COUNTERS.energy} valueOf="energy" big then={pays?.energy} />}
+          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn + (shell?.pace ?? 0)} {...COUNTERS.energy} valueOf="energy" big then={pays?.energy} />}
           <Counter glyph="draw" n={held.draw} {...COUNTERS.draw} valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
           <Counter glyph="discard" n={held.discard} {...COUNTERS.discard} valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>

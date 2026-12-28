@@ -3,7 +3,7 @@
 import type { At } from "./acts.ts";
 import { LATER } from "./answers-later.ts";
 import type { Stirs } from "./stirs.ts";
-import { GONE, nods, stirs, swung, sways, tossed, twitches } from "./stirs.ts";
+import { GONE, leaps, nods, shakes, stirs, swung, sways, tossed, twitches } from "./stirs.ts";
 
 const FEELER: readonly At[] = [[1485, 1140], [1560, 1135], [1640, 1175], [1690, 1250], [1690, 1322], [1626, 1322], [1636, 1270], [1590, 1206], [1485, 1192]];
 const DARK = "#32281f";
@@ -45,7 +45,7 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
     [
       { limbs: { hand: { ms: 900, frames: [[0, "none"], [0.25, "scaleY(1.13) rotate(-2deg)"], [0.5, "scaleY(1.13) rotate(-2deg)"], [1, "none"]] }, head: nods(180, 4) }, heard: [{ sound: "chips.chalk", after: 230 }, { sound: "on.chalk", after: 240, gain: -8 }] },
       { limbs: { head: nods(0, 6), hand: { after: 160, ms: 700, frames: [[0, "none"], [0.4, "rotate(-9deg)"], [1, "none"]] } }, heard: [{ sound: "taster.ate", after: 260, gain: -4 }] },
-      { limbs: { big: { ms: 900, ease: "cubic-bezier(.5,0,.8,.5)", frames: [[0, "none"], [0.18, "translate(0u, -190u) scale(1.12)"], [0.99, "translate(-7400u, -3200u) scale(.6)"], [1, GONE]] }, head: nods(260, 5) }, heard: [{ sound: "chips.chalk", after: 40 }] },
+      { limbs: { big: leaps(0, 60, -4), head: nods(260, 5) }, heard: [{ sound: "chips.chalk", after: 40 }] },
     ],
   ),
   // What hangs on his rope sways, each arm in its own time, and he saws.
@@ -54,7 +54,7 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
       "trestle-rope": {
         claw: { cut: [[500, 300], [680, 300], [920, 540], [910, 700], [900, 860], [1000, 1000], [1000, 1260], [880, 1450], [760, 1450], [620, 1400], [510, 1200], [500, 950], [600, 850], [420, 660], [420, 480]], pin: [585, 300], lives: sways(3, 1500) },
         wing: { cut: [[1040, 392], [1200, 392], [1390, 560], [1420, 720], [1370, 900], [1350, 1060], [1370, 1190], [1330, 1340], [1390, 1560], [1300, 1775], [1190, 1620], [1090, 1660], [1070, 1778], [920, 1720], [920, 1640], [810, 1720], [810, 1520], [960, 1410], [1010, 1240], [1010, 900], [930, 600], [940, 460]], pin: [1115, 394], lives: sways(2.4, 1900, 700) },
-        gauntlet: { cut: [[1520, 322], [1650, 322], [1780, 430], [1850, 620], [1840, 780], [1930, 880], [1890, 1280], [1900, 1500], [1880, 1690], [1780, 1778], [1590, 1778], [1590, 1600], [1530, 1720], [1440, 1620], [1450, 1460], [1580, 1330], [1650, 1240], [1640, 1040], [1520, 910], [1450, 700], [1450, 420]], pin: [1585, 324], lives: sways(2.8, 1700, 1200) },
+        gauntlet: { cut: [[1520, 374], [1660, 374], [1780, 430], [1850, 620], [1840, 780], [1930, 880], [1890, 1280], [1900, 1500], [1880, 1690], [1780, 1778], [1590, 1778], [1590, 1600], [1530, 1720], [1440, 1620], [1450, 1460], [1580, 1330], [1650, 1240], [1640, 1040], [1520, 910], [1450, 700], [1450, 420]], pin: [1587, 374], lives: sways(2.8, 1700, 1200) },
       },
       "trestle-man": {
         saw: { cut: [[250, 890], [330, 890], [440, 1006], [560, 1060], [600, 1082], [700, 1100], [940, 1165], [1000, 1240], [990, 1356], [930, 1356], [900, 1330], [580, 1266], [520, 1262], [510, 1216], [400, 1236], [340, 1130], [130, 1040], [96, 960], [150, 890]], pin: [180, 930], ink: "linear-gradient(90deg, #c9b18b 44%, transparent 44%)", lives: { ms: 620, over: true, frames: ["translate(-30u, -10u)", "translate(22u, 7u)"] } },
@@ -100,7 +100,7 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
     {
       lick: {
         one: { cut: [[1190, 1258], [1190, 1100], [1200, 965], [1184, 930], [1200, 890], [1240, 882], [1282, 918], [1272, 965], [1246, 985], [1246, 1100], [1262, 1205], [1252, 1258]], pin: [1222, 1256], lives: sways(4, 1900) },
-        two: { cut: [[1254, 1258], [1266, 1206], [1330, 1096], [1402, 1010], [1396, 972], [1430, 942], [1474, 962], [1474, 1002], [1440, 1026], [1390, 1086], [1346, 1180], [1340, 1250]], pin: [1298, 1254], lives: sways(3.4, 1400, 500) },
+        two: { cut: [[1254, 1258], [1266, 1206], [1312, 1096], [1376, 1006], [1396, 972], [1430, 942], [1474, 962], [1474, 1002], [1440, 1026], [1390, 1086], [1346, 1180], [1340, 1250]], pin: [1298, 1254], lives: sways(3.4, 1400, 500) },
       },
     },
     [
@@ -141,8 +141,8 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
       },
     },
     [
-      { limbs: { box: { after: 120, ms: 950, ease: "linear", frames: [[0, "none"], [0.09, "translate(0u, -110u) rotate(-3deg)"], [0.2, "none"], [0.29, "translate(-120u, -160u) rotate(-6deg)"], [0.99, "translate(-9000u, -1700u) rotate(-24deg)"], [1, GONE]] }, stag: { ms: 1500, frames: [[0, "none"], [0.14, "skewX(7deg)"], [0.34, "skewX(-5deg)"], [0.54, "skewX(3deg)"], [0.74, "skewX(-1.6deg)"], [1, "none"]] }, head: { after: 260, ms: 320, frames: ["none", "skewX(9deg) scaleY(.96)"] } }, heard: [{ sound: "blow.body", after: 30 }, { sound: "door.butts", after: 240, gain: -4 }] },
-      { limbs: { stag: { after: 60, ms: 560, ease: "linear", frames: [[0, "none"], [0.12, "translate(0u, -26u)"], [0.5, "translate(0u, 480u) skewX(1deg)"], [0.64, "translate(0u, 436u) skewX(-3deg)"], [0.8, "translate(0u, 480u) skewX(-2deg)"], [1, "translate(0u, 480u) skewX(-2deg)"]] }, head: { after: 200, ms: 260, frames: ["none", "skewX(-7deg)"] } }, heard: [{ sound: "strap.goes", after: 40 }, { sound: "falls.chitin", after: 320 }] },
+      { limbs: { box: shakes(120, 3, 260, -1.6), stag: { ms: 1500, frames: [[0, "none"], [0.14, "skewX(7deg)"], [0.34, "skewX(-5deg)"], [0.54, "skewX(3deg)"], [0.74, "skewX(-1.6deg)"], [1, "none"]] }, head: nods(260, 9) }, heard: [{ sound: "blow.body", after: 30 }, { sound: "door.butts", after: 240, gain: -4 }] },
+      { limbs: { stag: { after: 60, ms: 560, ease: "linear", frames: [[0, "none"], [0.12, "translate(0u, -26u)"], [0.5, "translate(0u, 480u) skewX(1deg)"], [0.64, "translate(0u, 436u) skewX(-3deg)"], [0.8, "translate(0u, 480u) skewX(-2deg)"], [1, "translate(0u, 480u) skewX(-2deg)"]] }, head: nods(200, -7) }, heard: [{ sound: "strap.goes", after: 40 }, { sound: "falls.chitin", after: 320 }] },
     ],
   ),
   ...LATER,

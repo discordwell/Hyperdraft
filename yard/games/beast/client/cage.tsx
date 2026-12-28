@@ -1233,7 +1233,8 @@ function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | unde
   if (pays.length === 0 && !walksFree(o)) return null;
   const said = (
     <>
-      {pays.map((r) => <HomeSign key={`${r.heads ?? ""}/${r.push ?? ""}/${r.pays}`} r={r} size={18} />)}
+      {/* A trophy beside another prize has no pictures here: they stand over the cage. Regression (a player, 2026-12-28): under HOLD DOOR all three were wider than its column, and the next one's sign lay on the trophy. */}
+      {pays.map((r) => <HomeSign key={`${r.heads ?? ""}/${r.push ?? ""}/${r.pays}`} r={r} size={18} brief={pays.length > 1} />)}
       {walksFree(o) && <CostsNothing px={read(PRICE_PX)} line="21px" />}
     </>
   );

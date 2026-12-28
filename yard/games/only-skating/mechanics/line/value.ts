@@ -436,7 +436,7 @@ export function lineRelicWorth(game: Game, relic: RelicId, deck?: readonly DeckC
   const row = PART_ROWS[key];
   const held = deck === undefined ? null : heldOf(deck);
   const usual = PART_SCALE * row.worth(usualFight(t), t.parts, t, held);
-  if (held === null || (row.works ?? row.suits) === undefined || held.size === 0) return usual;
+  if (held === null || row.suits === undefined || held.size === 0) return usual;
   const share = cardsFor(key, held) / held.size;
   return usual * Math.min(MOST_FIT, share / (row.wants ?? USUAL_FIT));
 }

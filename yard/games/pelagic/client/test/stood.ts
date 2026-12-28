@@ -17,9 +17,9 @@ export function stood(act: 1 | 2 | 3, kind: string): GameState {
   return Object.assign(s, { screen: { screen: "board" } });
 }
 
-/** A run come to its map's first stop of this kind by its own way there. */
-export function come(kind: string): GameState {
-  const s = cloneState(fresh(game));
+/** A run come to its map's first stop of this kind by its own way there. `n`: its seed. */
+export function come(kind: string, n?: number): GameState {
+  const s = cloneState(fresh(game, n));
   const map = s.run.map!;
   const to = map.stops.filter((x) => x.kind === kind).sort((a, b) => a.row - b.row)[0]!;
   const from = map.stops.find((x) => x.to.includes(to.id))!;
@@ -44,6 +44,7 @@ export const EACH_PAGE = {
   "a hunt": hunting,
   "three cards to take": () => offered(fresh(game), ["rockfish", "wreckfish", "nip"]),
   "a boss's keepsakes": () => wonAt("boss-1"),
+  "the whale's things": () => come(STOP.whale),
   "a treasure": () => come(STOP.treasure),
   "an unknown": () => stood(1, STOP.unknown),
   "the cleaners": () => come(STOP.shop),

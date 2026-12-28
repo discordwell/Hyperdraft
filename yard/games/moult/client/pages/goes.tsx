@@ -159,9 +159,9 @@ export function usePays(to: RefObject<HTMLElement | null>, paid: number, falls: 
   }, [paid]);
 }
 
-/** What a jar is called, beside the place it has gone to, for as long as one reads it: twice one lay in there that nobody had seen come (player 10, 2026-12-24). */
-function nameJars(on: HTMLElement, jars: readonly HTMLElement[], place: HTMLElement): HTMLElement {
-  const p = on.getBoundingClientRect(), k = p.width / on.offsetWidth || 1, r = place.getBoundingClientRect(), says = document.createElement("span");
+/** What a jar is called, for as long as one reads it: twice one lay in there that nobody had seen come (player 10, 2026-12-24). It stands beside the jar in the line of what the fight paid; beside its place on the bar it lay over the deck (2026-12-28). */
+function nameJars(on: HTMLElement, jars: readonly HTMLElement[]): HTMLElement {
+  const p = on.getBoundingClientRect(), k = p.width / on.offsetWidth || 1, r = jars.at(-1)!.getBoundingClientRect(), says = document.createElement("span");
   says.className = "m-jar-name";
   says.setAttribute("aria-hidden", "true");
   says.append(...jars.map((jar) => Object.assign(document.createElement("span"), { textContent: jar.dataset["name"] ?? "" })));
@@ -180,7 +180,7 @@ export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
     const named = [...on.querySelectorAll<HTMLElement>('[data-region="paid"] .m-jar')], places = [...on.querySelectorAll<HTMLElement>('[data-region="jars"] > .m-thing:not([data-empty])')].slice(-n), last = places.at(-1);
     let says: HTMLElement | undefined;
     if (pace === 0) {
-      if (last !== undefined) says = nameJars(on, named, last);
+      if (named.length > 0) says = nameJars(on, named);
       return () => says?.remove();
     }
     const ends = places.flatMap((place, i) => {
@@ -200,7 +200,7 @@ export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
         flight.onfinish = () => {
           end();
           lands(place, JAR.lands * pace, 1.5);
-          if (place === last) says = nameJars(on, named, last);
+          if (place === last) says = nameJars(on, named);
           sayTouch("back", { kind: "control", id: "jar-lands" });
         };
       }, (JAR.after + JAR.apart * i) * pace);
