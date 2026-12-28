@@ -36,6 +36,7 @@ import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
+import { dotOf, useSharp } from "./figure/canvas.tsx";
 import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Room, Shift, Striver, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
@@ -54,13 +55,16 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 
 /** Of the first picture beside the title: from his bed to the window she looks out of, and on a desk up to the foot of the bed. */
 const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 } } as const;
+/** All of it, up to the other curtain and the sign, where it stands beside the title at the same size of dot. */
+const WHOLE = 434;
+const besideTitle = (room: number, sharp: number): { readonly x1: number } => ((dot) => ({ x1: dot(WHOLE) === dot(BESIDE_TITLE.desk.x1) ? WHOLE : BESIDE_TITLE.desk.x1 }))((x1: number) => dotOf(sharp, room / x1 + 0.001, Math.floor));
 /** The first page: his room, a Saturday at seven in the morning, and one mower outside. */
 export function TitlePage({ box: { size: { w, h } } }: Props) {
   // The shell's title is a column of 440 on a desk, and on a phone two of them, its name and what can be pressed.
-  const phone = useForm() === "phone", room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
+  const phone = useForm() === "phone", sharp = useSharp(), room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
   return (
     <>
-      <div style={{ position: "absolute", left: 0, top: 0 }}><Room at="7:00" w={room} h={h} him={FIRST_DAY} mows={[]} part={BESIDE_TITLE[phone ? "phone" : "desk"]} /></div>
+      <div style={{ position: "absolute", left: 0, top: 0 }}><Room at="7:00" w={room} h={h} him={FIRST_DAY} mows={[]} part={phone ? BESIDE_TITLE.phone : besideTitle(room, sharp)} /></div>
       <div style={{ position: "absolute", left: room, right: 0, top: 0, bottom: 0, background: "var(--ground)" }}><Title /></div>
     </>
   );
@@ -224,7 +228,7 @@ export function OfferPage(props: Props) {
   const beside = phone ? (w < 780 ? 0 : z.window) : Math.min(z.window, w - CARDS_TAKE - z.list - GAPS), foot = phone || cards === null ? 0 : Math.min(ON_LAWN.high, h - barOf(false) - ON_LAWN.cards);
   const none = <GoOn at="pass" word="NONE OF THEM" />;
   // What his clothes have paid is in the sum, and they hang beside it.
-  // What the clothes give comes after the fight's own, and what is too much is lost: with all of it back nobody knows how much that was.
+  // What the clothes give comes after the fight's own, and what is too much is lost: with all of it back it was that much at the most.
   const pays = wearing(obs.artifacts, "gold"), heals = wearing(obs.artifacts, "heal"), brim = heals.length > 0 && obs.health >= obs.healthMax;
   if (cards === null)
     return (
@@ -239,7 +243,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{!brim && heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
@@ -479,7 +483,7 @@ export function EndPage(props: Props) {
       <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : lostTo !== undefined ? <GivenIn town={townOf(m.obs)} beaten={lostTo} w={wide} h={h} him={him} part={GIVEN_IN} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
       {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", textWrap: "balance", fontSize: phone ? 15 : 20, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
       <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: TOLD[form], boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, overflowY: "auto" }}>
-        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.difficulty === "hard") : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{"father" in end && top === "father" ? end.father : end.says}</p>
+        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.difficulty === "hard", m.obs.own.biggest) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{"father" in end && top === "father" ? end.father : end.says}</p>
         <EndingParts title={end.title} />
       </div>
       {m.shell.undoDepth > 0 && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}

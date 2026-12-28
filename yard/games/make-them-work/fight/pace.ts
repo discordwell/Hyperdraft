@@ -24,6 +24,8 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
   const hits = ev.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? 1 : 0), 0), hit = Math.min(230, 1700 / Math.max(1, hits));
   const beat = (): number => (night ? Math.max(9, 210 * 0.93 ** i) : Math.max(45, Math.min(230, 2300 / Math.max(6, works))));
   for (const e of ev) {
+    // The clock stands with its sum before theirs begin, as long after the longest night as after the shortest.
+    if (e.t === "theirs" && night) hold += AFTER_NIGHT;
     at.push(squeezed(t) + hold);
     const b = beat();
     switch (e.t) {
@@ -46,7 +48,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "sleep": t += 60; break;
       case "night": night = true; t += 420; break;
       case "round": t += Math.max(60, 200 - 14 * e.r); break;
-      case "theirs": t += night ? 880 : 380; night = false; i = Math.min(i, 3); break;
+      case "theirs": t += 380; night = false; i = Math.min(i, 3); break;
       case "morning": hold += hits > 0 ? 350 : 0; t += 120; break;
     }
   }

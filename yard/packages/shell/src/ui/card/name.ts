@@ -54,7 +54,8 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
  * three lines, before its tracking or the row under the cost was tried. Regression (2026-12-23): a `least` of 16 on a
  * card under 136 px wide left one step, and the card took the whole page down with it. Regression (a game's phone, 2026-12-25):
  * 16 on a card over 136 left only steps of one line, and "Drink the Lamp Dry" in a hand of eight lost its last two letters:
- * after those come two lines beside the cost, and last a word broken.
+ * after those come two lines beside the cost, and last a word broken. Regression (a game's phone, 2026-12-28): "Welcome
+ * Pack+" went to two lines under its cost for the width of its plus, and the last line of its words was cut.
  */
 export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
   const over = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
@@ -65,7 +66,9 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
   const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];
   const two = steps.some((s) => s.wrap) ? [] : tighter({ px: least, wrap: true });
   const last = steps.at(-1)!.syllables === true ? [] : own(tighter({ px: least, wrap: true, three: true, syllables: true }));
-  return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken), ...two, ...last];
+  // On its own row a name that stands on one line with its letters closer leaves the words the second line.
+  const line = words ? own(tighter({ px: least, wrap: false })) : [];
+  return [...steps.slice(0, -2), ...whole, ...line, ...own(whole), ...own(broken), ...two, ...last];
 }
 
 /**

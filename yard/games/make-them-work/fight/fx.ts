@@ -44,7 +44,7 @@ export class Flying {
     }
     sum.n += n;
     sum.at = now;
-    const { el } = sum, by = 1 + Math.min(1, sum.n / 260), way = (dy: number, z: number): string => `translate(${x}px,${y + dy}px) translate(-50%,-50%) scale(${z})`;
+    const { el } = sum, by = 1 + Math.min(this.size < 20 ? 0.4 : 1, sum.n / 260), way = (dy: number, z: number): string => `translate(${x}px,${y + dy}px) translate(-50%,-50%) scale(${z})`;
     el.textContent = sum.n.toLocaleString("en-US");
     for (const a of el.getAnimations()) a.cancel();
     el.animate([{ transform: way(-8, by * 1.3), opacity: 1 }, { transform: way(-14, by), opacity: 1, offset: 0.25 }, { transform: way(-20, by), opacity: 1, offset: 0.7 }, { transform: way(-42, by), opacity: 0 }], { duration: 950, fill: "forwards" }).onfinish = () => {
@@ -60,13 +60,13 @@ export class Flying {
   }
 
   /** One loud word, for a moment. */
-  word(says: string, [x, y]: At, size: number): void {
+  word(says: string, [x, y]: At, size: number, ms = 1300): void {
     const el = document.createElement("b"), way = (by: number, lean: number): string => `translate(${x}px,${y}px) translate(0,-50%) rotate(${lean}deg) scale(${by})`;
     el.className = "display";
     el.textContent = says;
     el.style.cssText = `position:absolute;left:0;top:0;color:var(--focus);font-size:${size}px;font-style:italic;line-height:1;-webkit-text-stroke:${size / 7}px var(--ink);paint-order:stroke fill;transform-origin:0 50%`;
     this.layer.append(el);
-    el.animate([{ transform: way(0.3, -14) }, { transform: way(1.1, -6), offset: 0.15 }, { transform: way(1, -8), offset: 0.3 }, { transform: way(1.04, -6), offset: 0.6 }, { transform: way(1, -7), offset: 0.85, opacity: 1 }, { transform: way(1, -7), opacity: 0 }], { duration: 1300 }).onfinish = () => el.remove();
+    el.animate([{ transform: way(0.3, -14) }, { transform: way(1.1, -6), offset: 0.15 }, { transform: way(1, -8), offset: 0.3 }, { transform: way(1.04, -6), offset: 0.6 }, { transform: way(1, -7), offset: 0.85, opacity: 1 }, { transform: way(1, -7), opacity: 0 }], { duration: ms }).onfinish = () => el.remove();
   }
 
   /** Where somebody is drawn now, also one who has just left; null for whoever is not. */

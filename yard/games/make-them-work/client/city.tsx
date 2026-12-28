@@ -9,6 +9,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { PARTNER } from "../content/who.ts";
 import { BUS, WAY } from "../content/words.ts";
 import type { GroundFacts, Looks } from "./figure/index.tsx";
 import { Ground, Him } from "./figure/index.tsx";
@@ -116,7 +117,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
       />
       {map.stops.filter((s) => !phone || !map.stops.some((o) => o.row === s.row && laid.at(o.id)[1] > laid.at(s.id)[1])).map((s) => (([x, y], sign) => (
         <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: Math.max(2, Math.min(w - wide - 2, x - wide / 2)), width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" && !phone ? 0.35 : 1 }}>
-          <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
+          <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}${sign.bus ? `, with ${PARTNER}` : ""}`}</span>
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
       {/* The ways out of here are chosen between, so the note of one stands clear of the others. */}

@@ -64,6 +64,8 @@ export type Fight = {
   readonly along: number;
   /** Jobs done on his side this turn. */
   works: number;
+  /** Hours his side has handed over this turn, and the most there were in one: for the page a run ends on. */
+  handed?: number; biggest?: number;
   crew: Man[]; room: Man[];
   /** Upstairs, in the order they come down. */
   lift: Man[];
@@ -277,6 +279,8 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   const m = at !== null && f.room.includes(at) ? at : f.room.find((p) => p.id === f.aim[0]);
   if (m === undefined) return;
   from.shrug -= held;
+  f.handed = (f.handed ?? 0) + hit;
+  f.biggest = Math.max(f.biggest ?? 0, f.handed);
   lands(f, m, hit, n, held, by, ev);
 }
 /** So many hours come to somebody. What is too much for their week goes on to the next in the room (main, 2026-12-27: "work always finds somebody"). */
@@ -513,7 +517,7 @@ function deal(f: Fight, n: number, ev: Log): void {
 function morning(f: Fight, ev: Log): void {
   f.day++;
   f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy);
-  f.works = 0;
+  f.works = f.handed = 0;
   f.today = [];
   f.alarm = false;
   if (f.horn !== null) f.horn.now = false;
@@ -799,6 +803,8 @@ export function fits(f: Fight, uid: string, m: Man): boolean {
   if (v === "same") return m.step < Math.max(...f.crew.map((q) => q.step));
   return true;
 }
+/** With how many free hours at the most somebody signs for this card as the row is now; null for a card that is no offer. */
+export const offerNow = (f: Fight, uid: string): number | null => ((use) => (use.v === "offer" ? offerLimit(f, use.each!) : null))(useOf(f, uid) as { readonly v: string; readonly each?: number });
 /** Whether a card can be let go on this one of theirs. */
 export function takes(f: Fight, uid: string, m: Man): boolean {
   const use = useOf(f, uid) as { readonly v: string; readonly each?: number };

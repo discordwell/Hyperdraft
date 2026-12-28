@@ -21,7 +21,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
       case "push": return `Everybody who hands over hours after this one hands over ${n} more.`;
       case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails${side === 1 ? " the room writes that evening" : ""}.`;
       case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
-      case "perShrug": return `${hand} ${hours(n)}, and ${k} more for each shrug.`;
+      case "perShrug": return `${hand} ${hours(n)}, and ${k} more for each 1 ${side === 1 ? "they shrug" : "you shrug"} off.`;
       case "perHead": return `${hand} ${hours(n)} for everybody in ${row}.`;
       case "perDay": return `${hand} ${hours(n)} for every day this fight has lasted.`;
       case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and the same again for each call.`;
@@ -55,7 +55,7 @@ const g = (sign: Sign): Bit => ({ sign }), t = (n: number | string): Bit => ({ n
 /** The same in signs, for the plate under somebody. */
 export function signsOf(who: string, k: number, side: Side, eased = 0): readonly Bit[] {
   const { does, n: one } = PEOPLE[who]!, n = one * k, more = k > 1 ? [t(k)] : [];
-  if (who === ME) return eased >= 1 ? [g("hours"), t(n)] : [g("hours"), t(n), o("−"), ...more, g("health")];
+  if (who === ME) return eased >= 1 ? [g("hours"), t(n)] : [g("hours"), t(n), o(" "), g("health"), t(`−${k}`)];
   switch (does) {
     case "strike": return [g("hours"), t(n)];
     case "emails": return [g("email"), t(`+${n}`)];

@@ -184,6 +184,17 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F161. ~~Promotion held over somebody on step 5 says NOT NOW and nothing else: that 5 is the top step is said nowhere. Taken for a bug at first. (desk5, act 3)~~ the same as F142, mended e9e74a049b
 - F162. Fast Track raised all four, and the player took "whoever is highest" for everybody. It was the Brand Coach: she was the highest, went to step 3 and worked, and her work raised the three others. While the card is held nothing says who did it. (desk5 0210)
 - F163. The Chief Efficiency Officer sat at the top of three fights of five in one act, while he sat in the row too. (phone3 0342)
+- F164. ~~Phone, five in the hand: 11 of 115 cards lost their last line behind the lower edge, all with a name of two lines under the price (F100 had counted only the plain ones with a price of their own). (check6p/cut-cards.png)~~ mended and counted again, 0 of 115: a name stands on one line with its letters closer before it takes two (kit, name.ts), and three have a shorter name or shorter words
+- F165. ~~THE BOSS and NEXT WEEK are written across the face of whom they announce; the turning point of the last fight went unseen. (desk6 0068-film, desk3 0660-film, check6 s8)~~ mended: they stand on the week, and NEXT WEEK longer
+- F166. ~~The sum of a night that does not win stands 0.1 to 0.2 seconds; what one reads is the number before it. (check6, measured)~~ mended: 0.9 seconds after every night
+- F167. ~~The last boss says two things at once, one over the other: who she is, and what her gift is. (check6 two-lines.png)~~ mended: one after the other, and nothing of it under the number of a night
+- F168. ~~GOES HOME hangs over whoever has moved into the free place. (desk5 0351-film, check6 s4)~~ mended: half as long
+- F169. ~~"alone" lies on the boss's face; "4 shrugged off" over "goes first". (phone6 0024, desk6 0060)~~ mended: under BOSS, and one over the other
+- F170. ~~"Conference Call: One of yours works now, and for each." For each what? "1 more for each shrug": each card, or each of the 6 on it? "2 − heart" under Doug reads as two minus a heart. (phone6 0059, desk6 0040, 0015)~~ mended in the words and in the sign
+- F171. ~~Job Offer says NOT NOW and never how many hours are few enough today. (phone6 0078)~~ mended: "Today somebody with at most 18 free hours signs", and the number stands in its note while it can be played
+- F172. ~~WINS, 6 SIGNED with four up there: read as something the night will do. (phone3 0417)~~ mended: "6 to pick from", for that is what they are after the fight
+- F173. A card that is clicked rises over the line that says what to do next, "Click your row." (desk6 0062) The kit's: its line stands at the lower edge of the table.
+- F174. The Flat Cap makes the first of yours work twice, and that is Doug, though "whoever is highest" is never Doug: whether he is one of "yours" has to be tried each time. (desk5 0316)
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -286,6 +297,14 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P82. ~~The three rare cards after a boss may all be of one kind: for a list of steps the great reward of act 3 was three cards about emails, and NONE OF THEM. (desk5 0182)~~ mended: each is of another kind (`apart`, packages/run)
 - P83. ~~A luxury apartment stood on 48 of 100 calendars of the first act.~~ mended (main, 28 December): on every one, and always on one road and not on all of them (1,000 calendars drawn: 1,000)
 - P84. While the night bus fades in over the won room, THE NIGHT BUS HOME and its text stand on top of THE TWELVE FOUNDERS WORK FOR YOU NOW., both half readable, at the best place of the run. (desk4 0353-film, 10505 ms)
+- P85. ~~The Bathrobe gives 4 patience back after each fight, and the board says "all of it back" and nothing of the Bathrobe: "it did nothing at all". (desk6, twice)~~ mended: "(Bathrobe up to 4)"
+- P86. ~~The bus beside a stop says nothing on the page, and it is the best reason of the whole calendar to go there. (desk6 0010)~~ mended on a desk: "8:30 The Run Club's Office, with Tess"
+- P87. ~~THIS WEEKEND begins with "and 2 more" where its first lines should be. (desk6 0076)~~ mended: the lines come closer before one is left out, and then it is "2 more above"
+- P88. ~~"All of it back" runs over the edge of the board beside a long line. (desk5, four times)~~ mended: what is said beside it is shorter
+- P89. ~~The page of a won run says nothing of the run but how many signed: "that is what I want to look at and show to a friend". (desk3 0663)~~ mended: how many hours they did in its biggest evening
+- P90. ~~Beside the title the room is cut off in the middle of its window. (desk3, 1728 wide)~~ mended: where there is room, up to the other curtain and the sign
+- P91. That Hard has been won is not to be seen on the title page, and there is nothing above it: "the game is over at this moment". (desk3 0673) For main: what comes after Hard.
+- P92. Go over your list on a phone: an arrow for more below, none for more above. (phone6 0116) The kit's.
 
 ## Great turns, and what they had cost
 

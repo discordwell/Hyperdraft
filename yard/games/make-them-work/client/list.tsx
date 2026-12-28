@@ -163,7 +163,9 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
 
 /** The foot of the list, `h` high: its last lines, and the place for the next one. `next`: the card that would be written there. */
 export function Foot(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly next: { readonly id: string; readonly level: number } | null; readonly large: boolean; /** A card is carried: whether it would be written if it were let go now. */ readonly takes?: boolean | undefined; readonly at?: Ref<HTMLDivElement> } & Size) {
-  const size = props.large ? 22 : 19, row = size * 1.5, lines = linesOf(props.deck, props.crossed), room = Math.max(1, Math.floor((props.h - size * 2.1 - 26) / row) - 1);
+  const size = props.large ? 22 : 19, lines = linesOf(props.deck, props.crossed), holds = (row: number): number => Math.max(1, Math.floor((props.h - size * 2.1 - 26) / row) - 1);
+  // Closer together before one of them is left out.
+  const row = size * (lines.length > holds(size * 1.5) ? 1.22 : 1.5), room = holds(row);
   // What does not fit is counted where the first of its lines would stand.
   const above = lines.length > room ? lines.length - room + 1 : 0, sized = (l: Pick<Line, "id" | "level">): number => Math.min(size, (props.w - 40) / (titled(l.id, l.level).length * 0.54));
   const more = props.deck.length - lines.slice(above).reduce((n, l) => n + (l.crossed ? 0 : l.n), 0);
@@ -171,7 +173,7 @@ export function Foot(props: { readonly deck: readonly CardInDeck[]; readonly cro
     <div ref={props.at} data-region="list-foot" data-drop="list" className="col" style={{ ...SHEET, ...(props.takes === undefined ? {} : { boxShadow: `0 0 0 ${props.takes ? 6 : 3}px ${props.takes ? "var(--hot)" : INK.paper}` }), flex: "none", width: props.w, height: props.h, padding: "8px 14px", gap: 6, alignItems: "stretch", overflow: "hidden" }}>
       <Head size={Math.round(size * 1.15)} />
       <div className="col" style={{ gap: 0, alignItems: "stretch" }}>
-        {above > 0 && <span style={{ height: row, fontFamily: HAND, fontSize: size * 0.85, color: PEN.first, opacity: 0.75 }}>and {more} more</span>}
+        {above > 0 && <span style={{ height: row, fontFamily: HAND, fontSize: size * 0.85, color: PEN.first, opacity: 0.75 }}>{more} more above</span>}
         {lines.slice(above).map((l) => <span key={`${l.uid}${l.crossed}`} style={{ height: row, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Name line={l} size={sized(l)} struck={l.crossed ? "all" : undefined} under={l.level > 0} /></span>)}
         <span data-next-line={props.next?.id ?? ""} style={{ height: row, whiteSpace: "nowrap", borderBottom: `2px solid ${PEN.later}`, background: INK.listed }}>{props.next !== null && <Name line={{ ...props.next, n: 1, pen: "later" }} size={sized(props.next)} under={props.next.level > 0} />}</span>
       </div>

@@ -46,13 +46,13 @@ export const NAMES: Readonly<Record<string, string>> = {
   agency: "Unpaid Internship", offer: "Job Offer", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
   nightshift: "Crate of Cans", quick: "One More Thing", noclocks: "Vending Machine", alarm: "Alarm, 4:55", everyone: "Everybody, Now",
   fasttrack: "Fast Track", titles: "Titles for All", month: "Employee of the Month", demotion: "Demotion", sametitle: "Same Title",
-  team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Five in the Morning",
-  copier: "Reply All", ooo: "Out of Office", everybody: "Cc Everybody", conference: "Conference Call", archive: "4,000 Unread", readout: "Per My Last Email",
+  team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Up at Five",
+  copier: "Reply All", ooo: "Out of Office", everybody: "Cc Everybody", conference: "Quick Call", archive: "4,000 Unread", readout: "Per My Last Email",
   hedge: "The Hedge", recycling: "The Recycling", sowhat: "So What", sleepin: "Sleep In", referral: "Referral Bonus",
   headcount: "Headcount", wedding: "Somebody's Wedding", friends: "Bring a Friend", letgo: "Let Him Go", party: "Block Party",
   treadmill: "The Treadmill", sleepwalk: "Sleepwalking", snooze: "Snooze", dayoff: "A Day Off", openbar: "Open Bar",
   attic: "The Attic", bookcase: "The Bookcase", passwords: "The Passwords", overqualified: "Overqualified", cake: "Birthday Cake", options: "Stock Options",
-  groupchat: "The Group Chat", parking: "The Parking Space", olympics: "Team Olympics", seating: "The Seating Plan", trophy: "The Trophy Shelf",
+  groupchat: "The Group Chat", parking: "The Parking Space", olympics: "Team Olympics", seating: "The Seating Plan", trophy: "Trophy Shelf",
   urgent: "URGENT", voicemail: "Forty Voicemails", unsubscribe: "Unsubscribe", thread: "The Long Thread", inboxzero: "Inbox Zero", receipts: "Read Receipts",
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
   boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
@@ -137,8 +137,8 @@ export const ENDINGS = {
   won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.`, father: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming his father mowing ${HERO}'s lawn.` },
   lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
 } as const;
-/** What a won run came to: how many signed. The days of the fights stay in the fights, for the story takes one week. */
-export const wonBy = (signed: number, hard: boolean): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.`;
+/** What a won run came to: how many signed, and its biggest evening. The days of the fights stay in the fights, for the story takes one week. */
+export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` In one evening they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
 /** How far a lost run came: which city, and how many had signed. */
 export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
@@ -150,8 +150,8 @@ export const QUIET = { title: "Another list" } as const;
 const LISTS = ["Somebody holds it out of the window.", "This one hung on their fridge too.", "It begins with SLEEP, underlined twice.", "The pen still hangs from it.", "Nobody up there has had a weekend since March.", "Somebody says: take all of it.", "There is jam on it, and it is not theirs.", "It was meant for last weekend.", "Every line has a number, and every number is 1.", "It smells of coffee.", "Half of it is written on the back."];
 export const listSays = ({ act, nth, run }: Turn): string => {
   const it = act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!;
-  // The board holds a long one or both, with the money and the patience behind them.
-  return it.length > 44 ? it : `${it} ${ONE_LINE}`;
+  // The board holds a long one, or a short one and what to do, with the money and the patience behind them.
+  return it.length > 30 ? it : `${it} ${ONE_LINE}`;
 };
 /** The same beside what his clothes have paid: the first says what to do, and then there is room for one short line. Four in an act said the same (a player by hand, 2026-12-27). */
 const SHORT = LISTS.slice(1).filter((x) => x.length < 32);
