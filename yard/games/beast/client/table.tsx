@@ -1268,7 +1268,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       return at < 0 || goes || row[at]!.inCage || row[at]!.plain === true ? null : (row.slice(at + 1).find((x) => !x.inCage)?.uid ?? null);
     };
     // SCP-173 while his last card was aimed at it, or the card held is: his eyes stay on it (its-eye.ts `watches`; 2026-12-23).
-    const looksAt = (x: CageThing): boolean => watches(x, held?.things[String(x.uid)], turn?.played.length ?? 0);
+    const looksAt = (x: CageThing): boolean => watches(x, held?.things[String(x.uid)], o?.out?.length ?? 0);
     const watched = (turn?.cage ?? cageOf(o))?.things.some(looksAt) === true;
     // What SCP-058 sees him with: an eye for each card of this turn that still reaches it, and the card held shuts one.
     const eyesOf = (uid: number): readonly Stance[] => {
@@ -1666,10 +1666,10 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   // Before the fight's first turn has folded in, the piles are not dealt: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null, exhausted: null, out: [], box: [] };
   // The cards played this turn lie in the discard pile until the turn ends (core `playedStaysOut`); the page draws them
-  // in `played`. Both turns are read, the page's and the newest, so a card played or a turn being replayed keeps each
-  // card in one pile only (shape.tsx `CageTurn.played`). A card counts as played from the moment it leaves the hand:
+  // in `played`. Both are read, the page's and the newest, so a card played or a turn being replayed keeps each
+  // card in one pile only (shape.tsx `BeastObs.out`). A card counts as played from the moment it leaves the hand:
   // while its play is replayed it is in neither the hand nor a pile of the presented view.
-  const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
+  const out = new Set<number>([...((m.shown as BeastObs | null)?.out ?? []), ...((m.obs as BeastObs | null)?.out ?? [])]);
   const away = new Set<number>([...v.hand.map((h) => h.uid as unknown as number), ...drawPile(v).map((u) => u as unknown as number), ...v.exhausted.map((u) => u as unknown as number)]);
   const lying = [...out].filter((u) => !away.has(u));
   const inDiscard = v.discard.filter((u) => out.has(u as unknown as number)).length;
@@ -1707,7 +1707,7 @@ export function pileCards(m: { readonly obs: Observation | null; readonly shown:
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;
   if (v === null || v.turn === 0 || o === null || encounterOf((m.shown ?? m.obs) as BeastObs | null) === null) return [];
-  const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
+  const out = new Set<number>([...((m.shown as BeastObs | null)?.out ?? []), ...((m.obs as BeastObs | null)?.out ?? [])]);
   const uids = pile === "draw" ? drawPile(v).map((u) => u as unknown as number) : v.discard.map((u) => u as unknown as number).filter((u) => !out.has(u));
   const deck = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
   return uids.flatMap((u) => {

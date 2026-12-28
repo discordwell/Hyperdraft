@@ -1322,20 +1322,20 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   }
   // One he played that comes back to him is laid back in its place, and not drawn (Got Your Nose!, 2026-12-24). Those of
   // this turn lie face up beside the piles, and come from there (Just a Rehearsal).
-  const lay = e.from === "discard" && e.to === "hand" && at.before?.turn?.played.includes(e.card as unknown as number) === true;
+  const lay = e.from === "discard" && e.to === "hand" && at.before?.out?.includes(e.card as unknown as number) === true;
   if (lay || (e.from === "resolving" && e.to === "hand")) return [{ beat: "card", uid: e.card, from: lay ? ZONE.played : from, to }, { beat: "sound", sound: "card.back", gain: 4, instead: true }];
   // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it. So does one that burns, and the fire is heard.
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall || to === ZONE.furnace ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
 
-/** As the turn ends, each card played (`CageTurn.played`, the step's first observation) flies from `played` to the discard pile, where it went; the last turn of a run ends on its ending, which no card crosses. */
+/** As the turn ends, each card played (`BeastObs.out`, the step's first observation) flies from `played` to the discard pile, where it went; the last turn of a run ends on its ending, which no card crosses. */
 function turnEndBeats(at: At): readonly Beat[] {
   if (at.obs?.screen.view === "over") return [];
   const before = at.before;
   const pile = before?.screen.view === "encounter" ? new Set(before.screen.discard.map((c) => c.uid as number)) : new Set<number>();
   // The one in a machine comes out of its right booth instead (signs.tsx `ComesOut`), whatever becomes of it.
   const inside = new Set((before?.turn?.signs ?? []).flatMap((s) => (isMade(s.kind) && "card" in s.on ? [s.on.card] : [])));
-  return (before?.turn?.played ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
+  return (before?.out ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
 }
 
 /**

@@ -17,7 +17,7 @@
 // would make their numbers (`CageTurn.previews`: the push a thing will have is on the screen before the play that pushes
 // it past its nerve, 2.4).
 
-import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel, sentence } from "../../../packages/core/src/index.ts";
@@ -498,8 +498,9 @@ const named = (cards: readonly HandCard[]): string => {
   return /[.!?]$/.test(names) ? names : `${names}.`;
 };
 
-/** What a press on a pile that opens says after its words. */
+/** What a press on a pile that opens says after its words, and on the cards played, which lie in the open. */
 export const PILE_OPENS = "Click it to see its cards.";
+const PLAYED_OPENS = "Click them to read them.";
 
 /** The cards he can still play this turn, of how many, where his deck is his hand and the pack says how many (`playsPerTurn`); null in any other run. */
 export function playsLeft(g: Game, enc: { readonly plays: { readonly played: number; readonly limit: number } | null } | null): { readonly left: number; readonly limit: number } | null {
@@ -540,11 +541,11 @@ function BetterMark(props: { readonly name: string }) {
 
 /**
  * A pile: its glyph and its count, its words a hover; a count not known yet (the fight's first turn has not begun) is left
- * blank. The draw and discard piles open a drawer of their cards while they hold one (`send`). Regression (G2 r1 p1, the
+ * blank. The draw and discard piles open a drawer of their cards while they hold one (`send`), the discard pile's also for the cards played and used up, which it lists too (`also`). Regression (G2 r1 p1, the
  * looker-rules, 2026-12-17): a click on either did nothing, so what was left to draw or had gone by was never seen.
  */
-function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: TipWords; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined; readonly style?: CSSProperties; readonly over?: ReactNode }) {
-  const opens = props.send !== undefined && props.n !== null && props.n > 0 ? props.send : undefined;
+function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: TipWords; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined; readonly also?: boolean; readonly style?: CSSProperties; readonly over?: ReactNode }) {
+  const opens = props.send !== undefined && props.n !== null && (props.n > 0 || props.also === true) ? props.send : undefined;
   const words = { title: props.words.title, line: opens === undefined ? props.words.line : `${props.words.line} ${PILE_OPENS}` };
   const tip = useSaid(words);
   const field = VALUE[props.pile];
@@ -1815,13 +1816,14 @@ const HORN_SEEN = 44;
  * each by its spine (its glyph and its Loud), fanned in the order played, the last on top, their names and words
  * behind the hover. The zone a card flies to as it is played (beats.tsx) and from as the turn ends. Regression (the
  * fight unit, T7 r10, 2026-12-15): the page drew only their count, while the facts place each at "played" and
- * `screen.installed-card-seen` holds every card placed off the chassis's piles to be drawn where it is.
+ * `screen.installed-card-seen` holds every card placed off the chassis's piles to be drawn where it is. A press on them opens the
+ * discard pile's drawer (`send`), which lists them too: a player pressed them and saw their names nowhere (2026-12-28).
  */
-export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; /** Of those in `back`, how many he may take. */ readonly picks?: number | undefined; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard>; /** The one that has just been made better as it was played, and how much of its length it takes at the replay's speed. */ readonly better?: { readonly uid: number; readonly rate: number } | null; /** Those the card held or pointed at would take back, each as it is then; and with it held, whether it is where it would be played. */ readonly back?: readonly TakenBack[] | undefined; readonly held?: { readonly over: boolean } | null; /** How wide they may open out while they would come back. */ readonly opens?: number; readonly style?: CSSProperties }) {
+export function OutCards(props: { readonly cards: readonly HandCard[]; readonly send?: (() => void) | undefined; readonly rect: Rect; readonly o: Observation | null; /** Of those in `back`, how many he may take. */ readonly picks?: number | undefined; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard>; /** The one that has just been made better as it was played, and how much of its length it takes at the replay's speed. */ readonly better?: { readonly uid: number; readonly rate: number } | null; /** Those the card held or pointed at would take back, each as it is then; and with it held, whether it is where it would be played. */ readonly back?: readonly TakenBack[] | undefined; readonly held?: { readonly over: boolean } | null; /** How wide they may open out while they would come back. */ readonly opens?: number; readonly style?: CSSProperties }) {
   const n = props.cards.length;
-  const words = PILE_TIPS.played;
+  const words = PILE_TIPS.played, send = n === 0 ? undefined : props.send;
   const raise = props.cards.map((c) => raisedOf(c, c.uid, props.o)).find((r) => r !== null) ?? null;
-  const tip = useSaid({ title: words.title, line: n === 0 ? words.line : raiseLine(`${named(props.cards)} ${words.line}`, raise) });
+  const tip = useSaid({ title: words.title, line: n === 0 ? words.line : raiseLine(`${named(props.cards)} ${words.line}${send === undefined ? "" : ` ${PLAYED_OPENS}`}`, raise) });
   // Where the run's deal says how many cards a turn (`playsLeft`), a place for each stands empty until it is played.
   const places = Math.max(n, props.most ?? 0);
   const lying = places <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (places - 1));
@@ -1834,7 +1836,13 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
   const backOf = (c: HandCard): TakenBack | undefined => props.back?.find((x) => x.uid === c.uid);
   const lies = (c: HandCard): ReactNode => <Card face={asItComesBack(faceOf(c, c.uid, props.o), backOf(c))} w={OUT_CARD.w} h={OUT_CARD.h} zone={ZONE.played} spine />;
   return (
-    <div {...tip} data-zone={ZONE.played} role="img" aria-label={n === 0 ? words.title : `${words.title}: ${n}`} style={{ ...at(props.rect), isolation: "isolate", ...props.style }}>
+    <div
+      {...tip}
+      data-zone={ZONE.played}
+      {...(send === undefined ? { role: "img" } : { role: "button", tabIndex: 0, "data-control": CONTROL.played, onClick: send, onKeyDown: (e: KeyboardEvent) => void ((e.key === "Enter" || e.key === " ") && (e.preventDefault(), send())) })}
+      aria-label={n === 0 ? words.title : `${words.title}: ${n}`}
+      style={{ ...at(props.rect), isolation: "isolate", ...(send === undefined ? {} : { cursor: "pointer" }), ...props.style }}
+    >
       {Array.from({ length: Math.max(0, (props.most ?? 0) - n) }, (_, i) => (
         <span key={`left:${i}`} aria-hidden="true" data-play-left="" style={{ position: "absolute", left: Math.round((n + i) * step), top: 0, width: OUT_CARD.w, height: OUT_CARD.h, boxSizing: "border-box", borderRadius: "var(--radius)", border: "var(--stroke-hair) dashed var(--ink)", background: "var(--ground)" }} />
       ))}
@@ -2304,6 +2312,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // each card lands. Regression (gfx:input tip-open at 1024 by 768, round 1, 2026-12-12).
   const dealtHand = dealtTo(m.obs, v?.turn ?? enc.turn);
   const slotCount = Math.max(one ? 2 * ONE_AT + 2 : 1, held.hand.length, dealtHand.length), textLarger = useTextFactor();
+  // A hand of one is read as a hand too: a face by itself has larger words, and the wordiest card no picture over them.
+  const readAs = Math.max(2, slotCount);
   const inRowNow = own.tray === null ? uids : uids.filter((uid) => uid !== own.tray);
   // A card that comes before its turn does (The Eye Pods' two) has no place in a row that is laid away, and is given one.
   const laidAway = !one && sameTurn && encounterOf(m.obs)?.turn !== (v?.turn ?? enc.turn) && inRowNow.every((uid) => row.now.uids.includes(uid));
@@ -2312,8 +2322,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     if (m.shell.intro || listAsked(m.obs) !== null) return false;
     // Enter on a control is that control's.
     if (e.key === "Enter" && e.target instanceof Element && e.target.closest("button, a[href], [role=button]") !== null) return false;
-  // A hand of one is read as a hand too: a face by itself has larger words, and the wordiest card no picture over them.
-  const readAs = Math.max(2, slotCount);
     // Shift and an arrow move the card that is up, or the one the keys are on, a place along the row.
     const by = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0, has = document.activeElement as HTMLElement | null;
     if (e.shiftKey === true && by !== 0 && own.ordered && choice === null) {
@@ -2605,7 +2613,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           {cage.oneHand !== undefined && !shutting && door === null && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} plate={l.plate} />}
         </CagePlate>
       )}
-      <TheFurnace m={m} at={l.furnace} cage={cage} now={signsNow} then={ends} played={shownTurn?.played ?? []} small={smallCard} u={1} />
+      <TheFurnace m={m} at={l.furnace} cage={cage} now={signsNow} then={ends} played={o.out ?? []} small={smallCard} u={1} />
       {things.map((e) => {
         const uid = e.uid as unknown as number;
         const t = l.things.find((x) => x.uid === uid);
@@ -2864,8 +2872,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       ) : (
         <Pile pile="draw" words={fewerSaid(pileTip("draw", played), cage?.fewer)} n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} over={<NextFewer now={cage?.fewer ?? 0} then={preview?.fewer} />} />
       )}
-      <Pile pile="discard" words={pileTip("discard", played)} n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} style={unlessCome(come, "discard")} />
-      <OutCards cards={held.out.filter((c) => c.uid !== m.told?.made?.card)} rect={l.piles.played} style={unlessCome(come, "played")} opens={Math.min(l.hand.w, ...(his === null ? inHand : [his]).map((x) => x.x)) + l.hand.x - l.piles.played.x - 12} o={o} most={toPlay?.limit ?? null} types={types} back={preview?.comesBack} picks={preview?.picks} held={on?.cards === true ? { over: overRoom } : null} better={m.told?.better === undefined || levelOf(m.shell.settings.motion) === "off" ? null : { uid: m.told.better, rate: speedFactor[m.shell.settings.speed] }} />
+      <Pile pile="discard" words={pileTip("discard", played)} n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} also={held.out.length + (held.exhausted ?? 0) > 0} style={unlessCome(come, "discard")} />
+      <OutCards cards={held.out.filter((c) => c.uid !== m.told?.made?.card)} rect={l.piles.played} style={unlessCome(come, "played")} send={on?.cards === true ? undefined : () => send({ kind: "drawer", open: DRAWER.discard })} opens={Math.min(l.hand.w, ...(his === null ? inHand : [his]).map((x) => x.x)) + l.hand.x - l.piles.played.x - 12} o={o} most={toPlay?.limit ?? null} types={types} back={preview?.comesBack} picks={preview?.picks} held={on?.cards === true ? { over: overRoom } : null} better={m.told?.better === undefined || levelOf(m.shell.settings.motion) === "off" ? null : { uid: m.told.better, rate: speedFactor[m.shell.settings.speed] }} />
       <Pile pile="exhausted" words={pileTip("exhausted", played)} n={held.exhausted} rect={l.exhausted} style={unlessCome(come, "exhausted")} />
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}
       {choice !== null ? (

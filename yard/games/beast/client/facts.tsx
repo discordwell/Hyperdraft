@@ -155,8 +155,8 @@ function seamScene(o: BeastObs): readonly { readonly id: string; readonly lines:
   return [{ id: `seam:${seam.ended}-${seam.began}`, lines: pictures.flatMap((p) => p.lines.map((l) => l.text)) }];
 }
 
-/** The cards played this turn that are out face up (`CageTurn.played`): the discard pile holds them until the turn ends. */
-const outNow = (o: BeastObs): ReadonlySet<number> => new Set(o.turn?.played ?? []);
+/** The cards played this turn that are out face up (`BeastObs.out`): the discard pile holds them until the turn ends. */
+const outNow = (o: BeastObs): ReadonlySet<number> => new Set(o.out ?? []);
 
 /** The things in the cage now, by uid. */
 const inCageNow = (o: BeastObs): ReadonlySet<number> => new Set((cageOf(o)?.things ?? []).filter((x) => x.inCage).map((x) => x.uid));
@@ -194,8 +194,7 @@ export const facts: FactsTable<Shape> = {
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
     // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in Wait For It's box
-    // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
-    // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
+    // (in the observation's exhausted pile, named by `standing`).
     // Those a thing took lie there too, and its line says them (mechanics/cage/foes; 2026-12-22).
     const back = e.standing?.length ?? 0;
     const boxed = back - heldNow(o).length;
@@ -205,11 +204,8 @@ export const facts: FactsTable<Shape> = {
     // would say that ending the choice frees four cards (a choice's DONE, 2026-12-22).
     if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, false, toPlay)?.n ?? 0;
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
-    if (o.turn !== null) {
-      const out = outNow(o);
-      const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
-      Object.assign(t, { [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
-    }
+    const out = outNow(o), played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
+    Object.assign(t, { [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
     if (e.pending !== null && e.pending.choice !== "scryPlace" && e.pending.list === undefined && !namesAll(e.pending.own?.ev)) t["choice-left"] = e.pending.remaining;
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));

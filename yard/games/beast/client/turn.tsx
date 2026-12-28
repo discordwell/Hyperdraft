@@ -577,7 +577,6 @@ export function turnFrom(game: Game, state: GameState, o: Observation, ahead = t
     ends: endsOf(game, state, o, cage, now),
     comes: comesIn(game, state),
     previews: ahead ? previewsOf(game, state, o.legal, now) : {},
-    played: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number),
     asked: askedIn(encSim({ game, state, log: createLog(false) })),
     // Ask T5-chalk-shown: the Stick of Chalk's waiting Fright, once the module's view carries it.
     chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
