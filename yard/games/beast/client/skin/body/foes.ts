@@ -62,6 +62,10 @@ export type Worn = {
   readonly pales: (much: number) => void;
   /** For a photograph: how far it is gone from the picture, 0 to 1, and how much larger than it came it is by now, 1 as it came. */
   readonly shows?: (gone: number, grown: number) => void;
+  /** For a photograph with a lever in its hand: how many teeth it is down. */
+  readonly drops?: (teeth: number) => void;
+  /** For a photograph with a hole in it: how far each door seen through it is open, 0 to 1, the nearest first. */
+  readonly opens?: (doors: readonly number[]) => void;
 };
 export type Wears = (him: Man, figure: Figure, fits: Fits, who: number) => Worn;
 /** What a figure that waits for its file is built with, for the stage to know when it can be built anew (the shell's `Cast.stale`, `Cast.comes`). */

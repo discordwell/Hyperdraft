@@ -99,19 +99,20 @@ it("has one that nobody sees go stand at home, then beside whom it strikes as th
 });
 
 // 2026-12-28, seen before it went out: as photographs both SCP-966 stood there whole, and which of them the next card misses was to be seen nowhere.
-it("shows in a photograph too what a rule has a thing be: gone for the next card, a puddle, its air out, fuller by what it ate", () => {
-  const seen = (art: string, ...so: Stance[]): { readonly alpha: number; readonly sheet: number; readonly high: number } => {
+it("shows in a photograph too what a rule has a thing be: gone for the next card, a puddle, its air out, fuller by what it ate, a lever down by every hit that got through", () => {
+  const seen = (art: string, ...so: Stance[]): { readonly alpha: number; readonly sheet: number; readonly high: number; readonly drops: number } => {
     const { root, animate } = makeCast(stanced(`enemy/beast_${art}`, ...so)), sheets: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
     for (const time of [0, 0.02, 1, 1.02, 2, 2.02]) animate(time, 0, 0);
     root.updateMatrixWorld(true);
     root.traverse((o) => { if (o instanceof Mesh && o.material instanceof MeshBasicMaterial && o.geometry.type === "PlaneGeometry") sheets.push(o as (typeof sheets)[number]); });
     const sheet = sheets.findIndex((s) => s.visible);
-    return { alpha: sheets[sheet]!.material.opacity, sheet, high: sheets[sheet]!.getWorldScale(new Vector3()).y };
+    return { alpha: sheets[sheet]!.material.opacity, sheet, high: sheets[sheet]!.getWorldScale(new Vector3()).y, drops: (sheets[sheet]!.userData as { uniforms: { drops: { value: number } } }).uniforms.drops.value };
   };
   // Off a page no picture comes, and until one is here the first stands in for it.
   for (const kind of ["squonk", "balloons"]) photograph(shotsOf("", kind, 0)!.frightened.file, false).here = true;
   expect([seen("shoes").alpha > 0.9, seen("shoes", "unseen").alpha < 0.3]).toEqual([true, true]);
   expect([seen("squonk").sheet, seen("squonk", "puddle").sheet, seen("balloons").sheet, seen("balloons", "popped").sheet]).toEqual([0, 2, 0, 2]);
+  expect([seen("director").drops, seen("director", "tooth_1", "tooth_2", "tooth_3").drops / seen("director", "tooth_1").drops]).toEqual([0, expect.closeTo(3)]);
   expect(seen("lizard", "fed_1", "fed_2").high).toBeGreaterThan(seen("lizard").high * 1.1);
 });
 

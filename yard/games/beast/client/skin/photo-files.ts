@@ -61,11 +61,11 @@ export function photosOf(backdrop: string, fight: string, stand: readonly string
     return his === null ? [] : [his];
   });
   const files = (of: (s: Shots) => readonly { readonly file: string }[]): string[] => shots.flatMap(of).flatMap(({ file }) => personPhoto(file)?.url ?? []);
-  const first = [...new Set([...(room === null ? [] : [room.url]), ...files((s) => [s.stands])])];
-  return { first, then: [...new Set(files((s) => [s.strikes, s.frightened, ...(s.more ?? [])]))].filter((url) => !first.includes(url)) };
+  const first = [...new Set([...(room === null ? [] : [room.url]), ...files((s) => [s.stands, ...(s.stands.behind === undefined ? [] : [{ file: s.stands.behind[0] }])])])];
+  return { first, then: [...new Set(files((s) => [s.strikes, s.frightened, ...(s.more ?? []), ...(s.stands.behind === undefined ? [] : [{ file: s.stands.behind[1] }])]))].filter((url) => !first.includes(url)) };
 }
 /** The kind of figure an art key stands for, as the photographs name it: `enemy/beast_a3_ruth` is `ruth`. */
-const kindOf = (art: string): string => art.split("+")[0]!.replace(/^.*beast_/, "").replace(/^a3_ruth$/, "ruth");
+const kindOf = (art: string): string => art.split("+")[0]!.replace(/^.*beast_/, "").replace(/^a3_ruth$/, "ruth").replace(/^enemy\/villain$/, "a3_gate_one");
 /** Whether a kind of figure stands on the stage in photographs, so that no body is fetched for him. */
 export const isPhotographed = (kind: string): boolean => Object.hasOwn(ALL, kind) || Object.hasOwn(ALL, `${kind}-1`);
 
