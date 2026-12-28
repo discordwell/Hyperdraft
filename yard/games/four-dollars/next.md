@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:44 UTC.
+Last changed: 28 December 2026, 04:58 UTC.
 
 ## Where it stands
 
@@ -37,6 +37,9 @@ Last changed: 28 December 2026, 04:44 UTC.
    the piece's own rule (`packages/content-noir/src/speaks.ts`) and says only what the piece says itself.
 6. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 17, one with a person's habits 16, a first run 5; on Regular a first run 14. On Hard 20 to 30 of 100 are meant for the strongest. If a first
    run is ever to be helped on Hard, Down Number Nine is made kinder first: it ends six of the seventeen that meet it.
+   Counted again on 28 December, forty first runs on Hard with nothing held back and the four new pieces in (a6822f4e38, the same starts): 2 won, 5 before; meant are 2 to 8 of 100. 3 end in Act 1 (5 before), 25 in Act 2 (20), 10 in
+   Act 3 (10). Down Number Nine ended one of the eighteen who met it, so it is no longer the first to be made kinder; Sluice Gate Nine and Election Night ended three of seven each. Dearest and seldom the end: Benny's Envelope
+   (38 health a fight), The Eleventh Day of the Dance (37), On the Book (35). Novocain lay in five kits and the Torn Photograph in one; none of the six won.
 7. The thread to Dot breaks on days 6 to 9, and a third of the steps are done to nobody ([later.md](../../../docs/yard/four-dollars/later.md)).
 8. One planted fault no test sees yet (B26, in later.md).
 9. One act of a whole run is played on the page by program beside every batch (`packages/client/e2e/acts.spec.ts`). Read what it says each time: on 28 December it found a page of June Lacey's draft that went blank for good, which
