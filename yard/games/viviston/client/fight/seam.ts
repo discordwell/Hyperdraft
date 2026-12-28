@@ -165,7 +165,9 @@ export interface Rules {
   /** The ship with the least hull, as the rules have it; undefined: none has a hull. */
   weakest(f: Fight): Foe | undefined;
   /** The blow that a ship still to come has ready, by the place kept for it: it lands in the turn that ship comes. null: every other one (asked for so, 2026-12-24). */
-  ready(f: Fight, slot: number): { readonly n: number; readonly blunt: boolean; readonly says: string } | null;
+  /** Where a ship that shows two turns strikes next turn, if it is one bay, and for how much. */
+  overNext(f: Fight, foe: Foe): { readonly rib: number; readonly n: number; readonly blunt: boolean } | null;
+  ready(f: Fight, slot: number): { readonly n: number; /** At so many bays. */ readonly times: number; readonly blunt: boolean; readonly says: string } | null;
   /** What a ship is built of that comes apart one piece a turn; null: every other one (asked for so, 2026-12-24). */
   pieces(f: Fight, foe: Foe): Pieces | null;
   /** Somebody aboard who stands in a bay where no blow lands, and for how many turns yet: Claire. */

@@ -18,8 +18,9 @@ import { SALVAGE } from "../content/salvage.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { IN_BAY } from "../rules/cubicles.ts";
 import { fill } from "../rules/fill.ts";
+import { hitsIn } from "../rules/reckon.ts";
 import { EACH, harderAt } from "../rules/siege.ts";
-import { ACT_NAMES, actsOf, besideLast, blowsIn, book, homeOf, nameOf } from "./source.ts";
+import { ACT_NAMES, actsOf, besideLast, book, homeOf, nameOf } from "./source.ts";
 import { CITY, inside, list, WHICH_HAND, words } from "./words.ts";
 
 const { start, port, relights } = NUMBERS;
@@ -54,7 +55,7 @@ export const NEXT = { grip: 10, pull: 12 } as const;
 /** A ship that strikes twice, and the lights at which its blows are told. */
 const DARKER = { foe: "wrecker", lights: 20 } as const;
 /** What each of its blows is on Hard, before the siege adds to the first. */
-const blow = Math.round(ship(DARKER.foe, "hit") * blowsIn(DARKER.foe, homeOf(DARKER.foe)));
+const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
 export const LAST: readonly string[] = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === NUMBERS.acts).map((g) => g.foes[0] as string);
 /** The ships whose own blows are blunt, by the act they are met in. The last ship's way of striking is a surprise, and is not told here (asked for so, 2026-12-24). */
@@ -403,7 +404,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:difficulty": [
     { id: "undo-on-regular", q: "How far back does Undo go?", a: "On Regular to where the fight or the stop you are at began: over the ends of turns, a whole fight and even a lost run. Once you set out for the next stop, what you did at the last one stands. On Hard it stops at the last time you saw something new.", also: ["what is different on Regular", "can I undo a whole fight", "can I undo when I died", "why can't I undo on Hard"] },
-    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `Yes: ships strike for less on Regular, most of all in ${inside(ACT_NAMES[0])}, and a missile hurts by the number it came with. Your hands, containers and wrecks do as much as on Hard.`, also: ["is Regular harder in any way", `does its iron hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
+    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `In ${inside(ACT_NAMES[0])}, yes: ships strike for less there, and a missile hurts by the number it came with. From ${inside(ACT_NAMES[1])} on they do as much as on Hard. Your hands, containers and wrecks always do.`, also: ["is Regular harder in any way", `does its iron hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
   ],
   "t:undo": [
     { id: "end-of-turn", q: "Can I take back the end of a turn?", a: "Yes, on Regular. On Hard it stands, for it has shown you what comes next.", also: ["I ended the turn too early", "can I undo ending the turn", "can I replay the last turn"] },
