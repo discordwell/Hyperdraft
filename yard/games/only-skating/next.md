@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 00:22 UTC.
+Last changed: 28 December 2026, 00:51 UTC.
 
 ## Where it stands
 
@@ -20,8 +20,8 @@ Last changed: 28 December 2026, 00:22 UTC.
    nobody had to earn when commons did it. The stop at 30 cards a turn goes with it. Meant: together in at most one run of ten by the end of Act 1, in a third to a half by the Last Park, among players who go for it.
    Its rule and its moment: docs/yard/only-skating/round.md.
    After it: the first boss falls while he has cost two health. His blows change, not his health. Scout and Mixtape stay as they are until they are counted.
-3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Being built on `skate/early`: doors by act go, rarity, price and what a
-   thing asks do their work. Then somebody new tries to break the first act.
+3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is, its price and what it asks
+   ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). Next: somebody new tries to break the first act.
 4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): three to six that are simply good and change what a deck wants, being designed; built on
    `skate/cream`. The line that names the cards of your deck a piece works with says only what the piece says itself, and a piece's own page in the wiki does not give away what it goes with.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
