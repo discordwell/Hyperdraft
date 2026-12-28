@@ -41,7 +41,7 @@ export function manaLine(fall: Pick<Left, "manaNow" | "mana" | "foodMana">): str
   // No "seam" (the module's word for a two-colour source, which no player is told; the first-timer's reading).
   // A player met 20 of any colour as Carmine's fight began, and never learned from where (P39, 2026-12-28).
   const { foodMana: f } = fall;
-  return `${each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`}${f === null ? "" : ` ${f.by} made ${f.n} of food as this turn started.`}`;
+  return `${each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`}${f === null ? "" : ` ${f.by} turned ${f.n} food into mana as this turn started.`}`;
 }
 
 /** Her sources of two colours with a mana still to give, by their pair: each pays for either, as a price takes it. */
