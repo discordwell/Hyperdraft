@@ -27,7 +27,7 @@ import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, in
 import { closeShutsWords } from "../phone/sheet.tsx";
 import { tallOf } from "../table.tsx";
 import type { El } from "./drawn.tsx";
-import { around, frame, pageOf, readOf, storeAt } from "./drawn.tsx";
+import { around, draw, frame, pageOf, readOf, storeAt } from "./drawn.tsx";
 import { script } from "./scripted.ts";
 
 /** The markup of frame `id` on a phone, its tags placed as the frames pass places them. */
@@ -127,6 +127,21 @@ describe("a card's sheet's close, after a hold", () => {
     // The close stands outside the card; the hold's own release, inside it, goes nowhere.
     expect([close.stopped, itself.stopped]).toEqual([false, true]);
   });
+});
+
+// Regression (a player on a phone, 2026-12-28): WORK stood as yellow as ever beside Wren's sheet, and the press on it did nothing but shut that.
+it("WORK rests while a press on it only shuts what is open, and not under its own words, which a tap presses through", () => {
+  const rests = (): boolean => draw(frame("fell-row"), "phone").includes("data-work-rests"), on = (control: string | null) => ({ isConnected: true, closest: (sel: string) => (control !== null && sel.includes(`"${control}"`) ? {} : null) }) as unknown as HTMLElement;
+  expect(rests()).toBe(false);
+  try {
+    tips.show(tips.id(), { title: "Wren", line: "You have 70 of 70 health." }, on(null), true);
+    expect(rests()).toBe(true);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, on("work"), true);
+    expect(rests()).toBe(false);
+  } finally {
+    tips.clear();
+  }
+  expect(rests()).toBe(false);
 });
 
 describe("a phone", () => {

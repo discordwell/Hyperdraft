@@ -1257,7 +1257,19 @@ export function workFace(w: number, h: number, phone: boolean): { readonly glyph
  */
 const workWaits = (replay: "own" | "other" | null, step: string | null): boolean => replay === "other" && !isWork(step);
 
-function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null; readonly by: ActionKey }) {
+/**
+ * Whether the next press beside what is open only shuts it, on Work too: words a finger opened or a right click holds (the shell's Tip.tsx
+ * `tapWhilePinned`), but for a finger's on Work's own. Regression (a player on a phone, 2026-12-28): Work stood as yellow as ever
+ * beside Wren's sheet, and the press on it did nothing but shut that.
+ */
+const shutsFirst = (): boolean => {
+  const o = tips.get();
+  return o?.pinned === true && (o.by === "mouse" || (o.from ?? o.el).closest?.(`[data-control="${CONTROL.work}"]`) == null);
+};
+
+/** `held`: a card is picked up or read by a finger, and a press beside it puts it back. */
+function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null; readonly by: ActionKey; readonly held: boolean }) {
+  const asleep = useSyncExternalStore(tips.subscribe, shutsFirst, shutsFirst) || props.held;
   const snap = useSnap(), legal = snap.legal.some((x) => x.key === KEY.work), waits = workWaits(snap.shell.replayKind, useStore().lastStep()?.key ?? null);
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
@@ -1266,7 +1278,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const phone = isPhone(props.l);
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
-    <ActionButton actionKey={props.by} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": props.l.work.h < BOLTED ? "" : "bolted" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+    <ActionButton actionKey={props.by} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": props.l.work.h < BOLTED ? "" : "bolted", ...(asleep ? { "data-work-rests": "" } : {}) }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
       <WorkLamp lit={legal && nothingToLay(props.turn)} room={props.l.work.y - props.l.course.y} phone={phone} />
       <Glyph name="work" size={face.glyph} />
       WORK
@@ -1317,7 +1329,7 @@ export type Hands = { readonly onDown: ((uid: number, at: number) => (e: Pointer
  * `m` is the page as it is shown: while a card is held over a place, the row and its forecast as if it were laid there
  * (fight.tsx `Fight`). `real` is the row as it is: what a hand picks up, and which places take the card held.
  */
-export function Course(props: { readonly m: Model; readonly real: Model; readonly l: FightLayout; readonly act: (key: ActionKey) => void; readonly say: Say; readonly hands: Hands }) {
+export function Course(props: { readonly m: Model; readonly real: Model; readonly l: FightLayout; readonly act: (key: ActionKey) => void; readonly say: Say; readonly hands: Hands; /** A finger has a card picked up or open to read. */ readonly held: boolean }) {
   const { m, l } = props;
   // The card held: picked up by a click, or dragged. Each block shows whether it takes it, and why not, in both (T7 r2
   // fixer, 2026-12-09, looker-screen 6, looker-rules 6: a drag outlined no block, and a block under a dragged Rubble
@@ -1625,7 +1637,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {noise !== null && l.den.w > 0 && <Den m={m} o={o} l={l} place={course.place} />}
       </CourseWindow>
       <Beside m={m} o={o} l={l} pl={course.place} firing={besideFiring} />
-      <Work l={l} turn={turn} by={workOf(props.real.obs)} />
+      <Work l={l} turn={turn} by={workOf(props.real.obs)} held={props.held} />
     </div>
   );
 }
