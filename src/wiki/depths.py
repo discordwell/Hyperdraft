@@ -51,7 +51,7 @@ MANUAL = (
         ("Can I look on their turn?", "Only at a boat that has just fired at you from the dark."),
         ("Are some boats never a secret?", "Yes. A boat that changes others around it, as Pack Leader does, is known from the start. It is still dark, "
          "and cannot be fired at, until it is seen."),
-        ("How do I find their boats?", "Press the green circle on a dark shape. It costs as much Sonar as the number says, and then you see the boat, and can fire at it.",
+        ("How do I find their boats?", "Press the green circle on a dark shape, and then once more. It costs as much Sonar as the number says, and then you see the boat, and can fire at it.",
          "how do i see their boats", "how do i find their boats", "how do i use sonar", "how do i look", "spend sonar", "search for a boat",
          "how do i find his flagship", "find their flagship", "where is their flagship",
          "how do i see what is dark"),

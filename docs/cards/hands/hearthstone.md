@@ -388,19 +388,36 @@ expected: "a 1/1 Shade with Charge for each card they have taken back from their
 saw: "Ember: They summon one. (Now: 2)"; it may count this card itself being taken back, but the text does not say so
 **looked up:** mended in e4e72ce527: the number was right (taking this card back counts too), "Now" was the wrong word for a stone; it says "If taken back: 2"
 
-### ~~R3 CANNOT TELL: the same press on a stone melts it at once for one card and only marks it for another~~
+### ~~R3 CANNOT TELL: the same press on a stone melts it at once for one card and only marks it for another~~  (also R7)
 where: match 1, turn 7, pictures 067 to 070
 did: pulled Molten Steel onto a stone, pressed the other side's dragon, then under "Which stone do you melt?" pressed my dragon's stone and went on with other orders
 expected: melted by that press, as with Anvil Brute in turns 3 and 4, where one press on the stone was enough
 saw: the stone was only marked and a button "Melt Red Sky Dragon" came at the bottom right (picture 069-1); my next presses elsewhere took the mark away again without a word, and the question stood there as before (picture 069)
 **looked up:** mended in 73c4d77952: with a mouse one press answers now wherever Undo can take it back, for pointing has shown what it does; a finger still sees it first
+**looked up:** R7: match 1 and 2 were played on the page from before the mend 73c4d77952, match 3 on the one after it: now one press of a mouse is enough every time, and Undo takes it back. Tried in match 2 at the question of picture 158: one press melts
 
 ### ~~R4 WRONG: Forge Maiden gives no further burn when I melt a stone with Stone Breaker~~
 where: match 1, turn 7, pictures 073, 076, 077
 did: with Forge Maiden in play, played Stone Breaker and melted the other side's stone Silent Visitor
 expected: one more burn, since the Maiden says "Whenever you melt a stone, you may burn one more card this turn" and Stone Breaker says "Melt a stone in the enemy's hearth"; it had come a moment before when I melted my own stone with Molten Steel
 saw: the stone is gone, but the fire stays dark and Red Mask and Hearth Keeper in my hand cannot be burned; nothing says that only my own stones count
+added (match 3, turn 6, pictures 225 and 227): Ember Blade, "+1 Attack for each stone you have melted this match", rose from 4 to 5 in my hand when Stone Breaker melted a stone of the Mage. So for the Blade the melting of a stone of the other side does count as mine, and the word "melt" is the same on both cards
 **looked up:** mended in 73c4d77952: whoever melts a stone has melted it, whosever it was: the Maiden gives the burn, Ember Blade and Plate Up count it, Master of the Forge brings you their card; what the enemy melts of yours is no longer counted as your doing
+
+### ~~R5 WRONG: a press on "End turn" right after my power did nothing, and nothing said so~~
+where: match 2 (road, Warlock), turn 7, pictures 161 to 163
+did: pressed my power Plate Up, then in the same command pressed "End turn"
+expected: the turn ends, as it did with the same two presses in match 1, turn 5
+saw: Plate Up was carried out (armor 6, a card from the deck burned), but it was still my turn 7, "End turn" bright and waiting; the list "What happened" ends with "You use Plate Up"; the difference to match 1 is that this time the power also burned the top card of my deck
+cleared up (match 3, turn 4, picture 211): when the power will also burn the top card of the deck, pressing it only shows what it would do, and the button "End turn" becomes "+3 Armor" in the same place; my press on "End turn" was the press on that button. In match 1 the power had worked at once, so I did not expect a second press
+**looked up:** meant so: a stone had been melted that turn, so Plate Up would burn the top card of the deck too, and what shows a card cannot be undone. Such a power is only taken up by the first press; the big button then says "+3 Armor" in gold and makes it, and that is what the second press did. In match 1 nothing had been melted: Undo could take it back, so one press was enough. Played again with nine pauses from 0 to 5 s: always the same, no press is lost
+
+### ~~R6 WRONG: the headings "Warlock" and "Your deck" run into the first card's cost diamond~~
+where: road, page after match 2, "Take up to 3 cards, each for one of yours", picture 177
+did: pressed "To their cards" and looked
+expected: headings standing free above the cards
+saw: the diamond "1" of the first card in each half touches and covers the lower edge of the heading above it
+**looked up:** mended by the road's builder in 43e6a9f6ac: the names over the two decks have a line of their own at every size, no cost diamond touches them
 
 
 ## After each fight
@@ -484,4 +501,24 @@ Regular. My deck Warrior, the other side's Rogue. Lost, 13 turns.
 - Turns in which there was nothing to decide: turn 13. Turn 1 nearly so.
 - The best turn of the other side: turn 6. It played Red Sky Dragon (which had burned before), took Silent Visitor back and killed my own Red Sky Dragon with it, then Out of the Dark for four Shades with Charge, which hit me at once. It needed several cards already taken back that match, and stones that had become cheap.
 - My best turn: turn 7. Burned Red Sky Dragon for 2 on Silent Visitor, Ring of the Hammer swept away four Shades, Forge Maiden, Molten Steel melting the dragon's stone for 8 on their dragon, then a Stone Breaker taken back for 0. It needed the dragon in my hand and the Maiden giving the fire a second time. Turn 11 was close to it: Last One Standing took four minions from the other side.
+
+## Match 2 (first on the road)
+Regular. My deck Warrior, the other side's Warlock. Won, 9 turns.
+- What it asked of me: clearing the other side's board nearly every turn while the Warlock paid his own life for speed, choosing which stone to melt for exactly enough damage, and keeping cheap old stones to take back.
+- How I stood: at the beginning 30 life against 30. After turn 6: 13 against 19, with a skull and -12 beside my hero. That 13 was the lowest. At the end 13 life and 2 armor against 0.
+- From which turn I knew the end: turn 9, when Last One Standing cost 1 to take back and dragon 7 and blade 6 made exactly his 13. It had turned in my favour in turn 7.
+- Cards I did not want by then: The Old River (10 mana, never playable), the second Stone Breaker (4 mana for a 4/3, nothing worth melting).
+- Turns in which there was nothing to decide: none; turns 3 and 4 were nearly the same turn (burn a General, Anvil Brute melts it).
+- The best turn of the other side: turn 4. Feed the Fire burned Burning Mare and killed my Anvil Brute, the Mare was taken back at once and played, hit me for 5, and its attack burned Coal Thrower for 1 more. It needed the Mare in hand together with Feed the Fire.
+- My best turn: turn 7. Forge Maiden and two Molten Steels: the Master's stone for 5 on Burning Mare, a dragon's stone for 8 on Pit Lord, each melt giving one more burn, then Plate Up for 3 armor and a card burned from the deck. It needed five stones and the Maiden together with both Steels in hand. Turn 9 as above.
+
+## Match 3 (second on the road)
+Regular. My deck Warrior with two Drink the Heart and a Pit Lord taken from the Warlock, the other side's Mage. Won, 11 turns.
+- What it asked of me: answering one big minion after another, staying above the Mage's direct damage (Falling Star, embers, Moonbeam), and deciding when to keep armor and when to go for her life.
+- How I stood: at the beginning 30 life against 30. After turn 7: 16 against 30, with a skull beside my hero. After turn 9: 6 against 28. At the lowest and at the end 4 life against 0.
+- From which turn I knew the end: turn 11, on seeing Last One Standing at cost 2 and Molten Steel in hand: dragon 7 and stone 8 made exactly her 15. Until turn 10 it could have gone either way.
+- Cards I did not want by then: Master of the Forge in the early turns (5 mana, burned), Pit Lord (4 of my own life for a minion that was gone in the same round).
+- Turns in which there was nothing to decide: turn 1.
+- The best turn of the other side: turn 9. Mirror Maiden became a copy of my Red Sky Dragon, and Falling Star, taken back from the hearth, took 8 life from me, 14 down to 6. It needed my own dragon in play and Falling Star lying in the hearth for some turns.
+- My best turn: turn 8. Master of the Forge taken back for 0, Forge Maiden, Anvil Brute melting Last One Standing, which came to my hand at cost 2 through the Master; the Maiden gave another burn; the Brute killed their dragon and the Blade took 3 armor and 2 life. It needed the Master at cost 0 after six turns in the hearth. That Last One Standing at cost 2 won the match in turn 11.
 

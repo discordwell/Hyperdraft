@@ -32,7 +32,8 @@ AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
          "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
-         "stands": "As the attack stands, {what}."}
+         "stands": "As the attack stands, {what}.",
+         "through": "What is left of the hit goes on into the workshop."}
 #: What a program says that changes a whole side: by that, and by what it costs, the page knows for whom the whole hall stirs (2026-12-24).
 FOR_ALL = re.compile(r"\b(every robot|your (other )?robots|every part)\b", re.I)
 #: The five cards that make a deck, its face in the middle: they come forward on the door.
@@ -40,7 +41,7 @@ FIVES = {"forge": ("Modular Railgun", "Forge-Cannon", "Heavy Assembly", "Apex Co
          "ethos": ("Heuristic Lance", "Loop Engine", "Subroutine Core", "Reroute Power", "Subroutine Cascade"),
          "mirth": ("Joybuzzer", "Crowd Marcher", "Hum-Swarm Alpha", "Skitterswarm", "Swarm Surge"),
          "bulwark": ("Riot Mortar", "Embankment", "Vault Chassis", "Workshop Sprinkler", "Repair Subroutine")}
-PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
+PAINTED = {"Affection Module": "affectionexe_add_on", "Maintenance Frame": "bulwark_frame"}  # the paintings that are not called what their card is
 
 
 def picture(name: str) -> str:
@@ -151,6 +152,7 @@ class Clankers(TableGame):
                 "power_this_turn_only": r.turn, "parts": layers,
                 "mounts": C.mounts(r) if c.kind == C.CHASSIS else 0, "free_mounts": C.free_mounts(r) if c.kind == C.CHASSIS else 0,
                 "ready": r.ready, "built_this_turn": r.fresh and s.active == i, "stays_exhausted_next_turn": r.stuck,
+                "stays_exhausted_this_turn": not r.ready and r.id in s.kept,
                 "may_attack": i == s.active and why is None and not s.fought, "why_it_may_not_attack": why,
                 "may_attack_next_turn": not (r.stuck or C.flag(r, "rooted") or C.shut(r)),
                 "may_block": C.why_no_block(r) is None, "held_by": C.shut(r), "sent": r.id in s.sent,
@@ -244,7 +246,9 @@ class Clankers(TableGame):
             elif lane and told["what"] == "off" and told["robot"] in (lane["attacker"], lane["blocker"]):
                 lane["off"].append(told["part"])
             elif lane and told["what"] == "hit" and told["robot"] in (lane["attacker"], lane["blocker"]):
-                continue
+                lane["arrives" if told["robot"] == lane["blocker"] else "arrives_back"] = told["arrives"]
+                if "stops" in told:
+                    lane["stops" if told["robot"] == lane["blocker"] else "stops_back"] = told["stops"]
             elif lane and told["what"] == "workshop" and told.get("by") == lane["attacker"]:
                 lane["through"], lane["side"] = told["amount"], told["side"]
             else:
@@ -346,7 +350,7 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
             "workshop_after": then.seats[1 - s.active].life,
-            "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
+            "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True, surely=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
 
 
 # ── the board in words ──────────────────────────────────────────────────────
@@ -389,7 +393,8 @@ def _told(board: dict[str, Any]) -> str:
         marks = ["ready" if c["ready"] is True else "exhausted" if c["ready"] is False else "?"]
         if c["built_this_turn"] is True and c["may_attack"] is False:
             marks.append("built this turn, so it cannot attack yet")
-        marks += [words for key, words in (("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
+        marks += [words for key, words in (("stays_exhausted_this_turn", "stays exhausted this turn"),
+                                           ("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
                                            ("hits_the_chassis_first", "hits the chassis first")) if c[key] is True]
         if c["held_by"]:
             marks.append(f"{val(c['held_by'])} keeps it from attacking and blocking")

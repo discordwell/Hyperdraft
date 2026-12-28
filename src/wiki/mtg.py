@@ -191,7 +191,7 @@ WORDS = (
     ("Affinity", "Costs {ONE} less for each of these you have."),
     ("Level", "Pay for the next one in your main phase. What the ones before it do goes on."),
     ("Lesson", "Does nothing by itself. Other cards count them."),
-    ("Planeswalker", "A card that stands beside your creatures. Once in each of your turns you use one of its lines, and its loyalty goes up or down. Creatures can attack it, and at no loyalty it is gone."),
+    ("Planeswalker", "Once in each of your turns you use one of its lines, and its loyalty, the number in its corner, goes up or down by as much. Creatures can attack it, and at no loyalty it is gone."),
     ("Basic land", "Plains, Island, Swamp, Mountain or Forest."),
     ("Map", "A token. Pay {ONE}, tap it and give it up: a creature of yours explores."),
     ("Food", "A token. Pay {TWO}, tap it and give it up to gain {THREE} life."),

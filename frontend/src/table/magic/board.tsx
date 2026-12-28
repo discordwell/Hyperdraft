@@ -33,8 +33,8 @@ import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf, unsaid } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
-import { answerSays, awayIn, countersSay, layingSays, lifeSays, throughSays } from './says';
-import { Signs } from './signs';
+import { answerSays, asking, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
+import { SignOf, Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
 import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, lastTold, outOfIt, spent, SPENT, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
@@ -197,11 +197,12 @@ function Horizon({ who }: { who: Who }) {
 function Mana({ who }: { who: Who }) {
   const { board, preview } = usePlay<MagicBoard>();
   const mana = board[who].mana;
-  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => (then ?? mana)[c]); // the colours of as much as stands there: what a land that is held will give, and none that is spent by then
-  if (!board[who].lands.length && !preview) return null;
+  const next = preview?.board as MagicBoard | undefined, later = !!next && next.active !== board.active; // it goes on into the next turn, in which all lands stand up: no price of this card
+  const then = later ? undefined : next?.[who].mana, colours = COLOURS.filter((c) => (then ?? mana)[c]); // the colours of as much as stands there: what a land that is held will give, and none that is spent by then
+  if (!board[who].lands.length && !then?.total) return null; // before the first land there is none to count
   return (
     <div className="mx-mana" aria-label={`${mana.total} mana`} title="Mana still to be had">
-      <Stat of={`${who}.mana.total`} floats={false} />
+      {later ? <span className="t-stat">{mana.total}</span> : <Stat of={`${who}.mana.total`} floats={false} />}
       {colours.map((c) => <Pip key={c} of={c} />)}
     </div>
   );
@@ -243,13 +244,13 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
 function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) {
   const { board } = usePlay<MagicBoard>(), down = useFallen();
   const real = now?.lanes.find((l) => l.attacker === lane.attacker);
-  const through = lane.most ? `${lane.through}–${lane.most}` : lane.through;
+  const through = lane.most ? `${lane.through}–${lane.most}` : lane.through, flies = lane.past && pastBy(board.cards[lane.attacker]);
   const attacker = <div className="mx-end" key="a"><Creature id={lane.attacker} ghost={!real} doom={lane.dies} maybe={lane.maybe?.includes(lane.attacker)} />{lane.instead && <span className="mx-instead"><Creature id={lane.instead} ghost /></span>}</div>;
   const block = (
     <div className="mx-end" key="b" data-open={lane.blockers.length ? undefined : ''}>
       {lane.blockers.length
         ? lane.blockers.map((b) => <Creature key={b} id={b} ghost={!real?.blockers.includes(b)} doom={lane.kills.includes(b)} maybe={lane.maybe?.includes(b)} />)
-        : !lane.struck && through !== null && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{through}</b></span>}
+        : !lane.struck && through !== null && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{flies && <SignOf word={flies} />}{through}</b></span>}
     </div>
   );
   const spills = lane.blockers.length > 0 && (lane.most ?? lane.through ?? 0) > 0;
@@ -381,7 +382,7 @@ function Stack() {
           <Thing key={it.id} id={it.id} className="t-announce-card mx-hangs" data-card={it.id} data-own-way="" data-comes-to={comesToNothing(play, it.id)} label={it.name} style={at}>
             <span className="t-announce-face"><Held id={it.id} card={face} size={read ? 'large' : 'hand'} /></span>
             {comesToNothing(play, it.id) === 'countered' && <Undone />}
-            {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
+            {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} name={it.name} draw={game.signs} /></p>}
           </Thing>, frame, it.id);
       })}
       {out && top.by === 'foe' && top.text && told.current !== out && <Says of={out} text={top.text} />}
@@ -509,13 +510,6 @@ export function Uses() {
   );
 }
 
-/** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
-function asking(prompt: string, text = ''): string {
-  const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));
-  const said = part?.replace(/^(When|Whenever|At|If you do)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
-  return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
-}
-
 const TO: Readonly<Record<string, string>> = { top: 'Keep it on top', bottom: 'Put it on the bottom', grave: 'Into the graveyard' };
 
 /** The top cards of the library, looked at. One or two, it is one question and has one shape (2026-12-24): over each where it comes to lie, under it the
@@ -583,6 +577,8 @@ const SHORT: Record<string, string> = { '["pick",true]': 'Yes', '["pick",false]'
 function answerOf(m: Move, asks = '', some = false): ReactNode {
   if (m.kind === 'mulligan') return <span className="mx-new-hand">New hand<small>seven cards, and each time one goes to the bottom</small></span>;
   const said = m.label.replace(`${asks}: `, '');
+  const many = /^(\d+) Myr tapped$/.exec(said)?.[1];
+  if (many) return <span aria-label={said}>{many}</span>; // "Tap how many Myr?": one row of numbers, clear of the Myr
   return SHORT[m.id] ?? (/^no more$/i.test(said) ? (some ? 'No more' : 'None') : withSigns(said[0].toUpperCase() + said.slice(1)));
 }
 
@@ -616,7 +612,8 @@ const alike = (c: Card | undefined): string | null => (c?.token ? [c.name, c.pow
 /** Who stands in a side's row, in order: creatures (tokens that are alike in a bunch), then what else stands there, then who comes with the fight. */
 interface Bunch { cards: { id: string; ghost: boolean }[]; what: 'creature' | 'other' }
 interface InRow { bunches: Bunch[]; comes: NonNullable<NonNullable<Combat['result']>['comes']>; wide: number[] }
-const WIDE = { creature: (n: number) => 0.7 + 0.3 * n, other: () => 0.7 };
+const WIDE_MORE = 0.3; // of each further one in a bunch so much is seen at least
+const WIDE = { creature: (n: number) => 1 + WIDE_MORE * (n - 1), other: () => 0.7 };
 
 function rowOf({ zone, board }: Play<MagicBoard>, who: Who, now: Combat | null, fight: Combat | null): InRow {
   const comes = fight?.result?.comes?.filter((c) => c.by === who) ?? [];
@@ -664,7 +661,8 @@ function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null
       {row.comes.map((c, i) => <span key={c.name} className="mx-comes" title={`${c.name} comes with this fight`} {...stands(row.bunches.length + i)}><Painting art={drawn(c.art)} width={120} /><b>+{c.n > 1 && `${c.n} `}{c.name}</b></span>)}
     </>
   );
-  const style = ranks(row.wide);
+  const more = row.bunches.reduce((n, b) => n + b.cards.length - 1, 0);
+  const style = { ...ranks(row.wide), '--more': Math.max(1, more), '--full': row.wide.reduce((a, b) => a + b, 0) + more * (1 - WIDE_MORE) } as CSSProperties;
   return who === 'you' ? <Place name="home" label="Your creatures stand here" className="mx-row" data-who={who} style={style}>{cards}</Place>
     : <div aria-label="Their creatures stand here" className="mx-row" data-who={who} style={style}>{cards}</div>;
 }

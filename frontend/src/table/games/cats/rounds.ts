@@ -96,8 +96,8 @@ function sentBy(cat: string, beats: readonly CatBeat[]): CatBeat[] {
 const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceName }, came: boolean) => string> = {
   landlord: (_, { side }, came) => `${came ? `came to ${HOUSE[side]} house, and gets` : `gets ${THEM[side]}`} a point for each cat on ${HOUSE[OTHER[side]]} couch`,
   tabitha: (_, { side }, came) => (came ? `came to ${HOUSE[side]} house, and is worth 5 points there` : `is worth 5 points in ${HOUSE[side]} house`),
-  mittens: ({ after }, { side }) => `makes each of the ${after[side].counts.couch} cats on ${HOUSE[side]} couch worth 2 points`,
-  loafington: ({ after }, { side }) => `makes each of the ${after[side].counts.sunbeam} cats in ${HOUSE[side]} sunbeam worth ${after[side].sun_each} points`,
+  mittens: (_, { side }) => `makes each cat on ${HOUSE[side]} couch worth 2 points`, // how many count there is not how many lie there (a player, 2026-12-28)
+  loafington: ({ after }, { side }) => `makes each cat in ${HOUSE[side]} sunbeam worth ${after[side].sun_each} points`,
   eclipse: (_, { side }) => `makes each cat in ${HOUSE[side]} sunbeam worth less`,
   cinnamon: (_, { side }) => `is worth 5 points at ${HOUSE[side]} bowl`,
   toby: (_, { side, place }) => `counts as two cats ${at(side, place)}`,
@@ -109,7 +109,7 @@ const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceNam
 };
 
 /** Who does it for their own house by lying there, and who to the house they lie in. The others may do either. */
-const HELPS = ['landlord', 'tabitha', 'mittens', 'loafington', 'cinnamon', 'snuggles'], HARMS = ['eclipse', 'hairball'];
+const HELPS = ['landlord', 'tabitha', 'mittens', 'loafington', 'cinnamon', 'snuggles'], HARMS = ['eclipse', 'hairball'], CROWDS = ['toby', 'dinners'];
 
 /** What a cat had to do with a round, said after its name: what happened through it, or what it does where it lies. Null where one does not see it. */
 function doing(cat: string, round: Round, card: (id: string) => CatCard | undefined, name: (id: string | null | undefined) => string): string | null {
@@ -131,6 +131,7 @@ function doing(cat: string, round: Round, card: (id: string) => CatCard | undefi
   // It counts by what it changed since the round began: where its good deed came to an end, that is not what it is told by (a player, 2026-12-28).
   const gave = Math.sign(round.swing - (round.without.cats[cat] ?? round.swing)) * (here?.side === 'foe' ? -1 : 1);
   if (here && ((HELPS.includes(key) && gave < 0) || (HARMS.includes(key) && gave > 0))) return null;
+  if (here && CROWDS.includes(key) && before[here.side].sick && !after[here.side].sick) return null; // it had made the bowl sick, and somebody else ended that
   if (here) return BY_LYING[key]?.(round, here, ![best, other].includes(cat) && was?.side !== here.side) ?? null;
   return was && BY_LYING[key] ? `is not ${at(was.side, was.place)} any more` : null;
 }
@@ -157,7 +158,7 @@ export function tellOf(round: Round, card: (id: string) => CatCard | undefined):
   const tells = ({ cat, does }: (typeof cats)[number], alone: boolean) => {
     if (/^(you|they)\b/.test(does!)) return `${beat}, and ${does}`;
     if (/^won\b/.test(does!) || (alone && (cat === other ? / \d+ cats from / : /^(sent|drove|took|went|came)\b/).test(does!))) return `${name(cat)} ${does}`;
-    if (cat === other) return `${beat}, who ${does}`;
+    if (cat === other) return `${name(other)} lost to ${name(best)}, and ${does}`; // whose head stands there is named first: it was taken for the cat that won (a player, 2026-12-28)
     if (alone && winner === fav && cat !== best) return `${name(cat)} ${does}`;
     return `${over}, ${winner === fav ? 'and' : 'but'} ${cat === best ? '' : `${name(cat)} `}${does}`;
   };
@@ -172,7 +173,7 @@ export function tellOf(round: Round, card: (id: string) => CatCard | undefined):
   };
   if (decides(sick, 0)) return ill();
   if (most && most.left <= 0) return tell(tells(most, true), most.cat);
-  if (well <= 0) return tell(`nobody at ${HOUSE[fav]} bowl is sick any more`);
+  if (well <= 0) return most && most.left <= half ? tell(tells(most, true), most.cat) : tell(`nobody at ${HOUSE[fav]} bowl is sick any more`);
 
   if (winner === fav) {
     if (most && most.left <= half) return tell(tells(most, false), most.cat);

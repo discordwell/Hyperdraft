@@ -1,7 +1,7 @@
 /** `/play/<match>`: a board with the frame around it. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { DRAFT, doorOf } from '../routes';
+import { DRAFT, decksOf, doorOf } from '../routes';
 import { useCovered, useTurning } from '../turning';
 import { useWikiHere, useWikiSoon } from '../wiki/here';
 import { table as server, type TableError } from './api';
@@ -178,7 +178,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} />)}
           {(ended === 'told' || ended === 'again') && over && (
             <End
-              seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
+              seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(decksOf(game.id))}
               onLookBack={(n) => {
                 setEnded('aside');
                 if (n === undefined) setPanel('log');
@@ -244,12 +244,14 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
       if (isAside()) return;
       if (e.key === 'ArrowLeft') live.current(at - 1);
       else if (e.key === 'ArrowRight') live.current(at + 1);
-      else if (e.key === 'Escape') table.revisit(null);
+      else if (e.key === 'Escape') (onEnd ?? (() => table.revisit(null)))();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [table, at]);
+  }, [table, at, onEnd]);
   const toggle = (p: Panel) => setPanel(panel === p ? null : p);
+  /** Back to the last page, from the last board and from a look back: "Back to now" led to a board without its buttons (Cats, 2026-12-28). */
+  const end = onEnd && <button type="button" className="t-button t-main" onClick={onEnd}><Back />{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>;
 
   if (table.lookingBack) {
     return (
@@ -258,7 +260,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
         <button type="button" className="t-icon" aria-label="The next step" onClick={() => to(at + 1)}>›</button>
         <span ref={words} className="t-strip-said">{said ?? step?.label}</span>
         <button type="button" className="t-icon" aria-label="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
-        <button type="button" className="t-button t-main" onClick={() => table.revisit(null)}>Back to now</button>
+        {end ?? <button type="button" className="t-button t-main" onClick={() => table.revisit(null)}>Back to now</button>}
       </header>
     );
   }
@@ -271,14 +273,14 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = turnIn(game, board!);
   return (
-    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''}>
+    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''} data-ended={end ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
       <span className="t-strip-turn">{turn}</span>
       <span ref={words} className="t-strip-said" aria-live="polite">
         {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
       {calls && <button type="button" className="t-button t-main t-strip-call" data-opens="call" onClick={() => setPanel('call')}>Call it back</button>}
-      {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}><Back />{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
+      {end}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <SoundSwitch game={game.id} />
@@ -352,7 +354,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
-        {table.over ? <Link className="t-button" to={doorOf(game.id)}>Other decks</Link> : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
+        {table.over ? <Link className="t-button" to={decksOf(game.id)}>Other decks</Link> : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
         {!table.over && !page.watch && (sure
           ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}

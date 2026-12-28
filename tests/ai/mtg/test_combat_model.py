@@ -9,6 +9,7 @@ import random
 from src.ai.mtg.combat import (
     KEYWORDS, Snapshot, Unit, attack_is_legal, blocks_are_legal, may_block, plan_attack, plan_blocks, resolve, snapshot_of,
 )
+from src.ai.mtg.worth import BLIND
 from src.cards.mtg import CARDS
 from src.engine import AttackDeclaration, BlockDeclaration, Game
 from src.engine.planeswalker import get_loyalty
@@ -109,3 +110,11 @@ def test_a_creature_is_given_for_a_planeswalker_that_would_die():
 # A planeswalker returned to the hand after the attack was declared stopped the bot, and with it the match.
 def test_an_attack_on_a_planeswalker_that_has_left_strikes_nobody():
     assert dict(fought((("big", "gone"),), BIG, SMALL).outcome.life) == {"A": 20, "D": 20}
+
+
+def test_whoever_does_not_look_at_the_strike_back_does_not_fear_it_either():
+    """Regular cast Craterhoof Behemoth, eight power with trample before one small creature, and stayed at home: the strike
+    back, which it is not to see, was held against every attack and not against staying (2026-12-28)."""
+    hoof, elves = Unit("hoof", "A", 8, 8, 0, frozenset({"trample"}), True, True, 10.0), Unit("elves", "D", 1, 1, 0, frozenset(), False, True, 2.0)
+    wall = Unit("wall", "D", 7, 7, 0, frozenset({"menace"}), False, False, 13.0)
+    assert plan_attack(Snapshot("A", "D", (hoof, elves, wall), (("A", 14), ("D", 20)), ()), BLIND).attacks == (("hoof", "D"),)

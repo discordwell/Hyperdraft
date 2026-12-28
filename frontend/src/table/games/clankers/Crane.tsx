@@ -435,28 +435,17 @@ export const Hook = () => (
   </svg>
 );
 
-/** The eyes of the sign, by what goes on in the hall. */
-const EYES: Record<string, string> = {
-  o: 'M-5 0A5 6 0 1 0 5 0 5 6 0 1 0-5 0',
-  O: 'M-8-1A8 8 0 1 0 8-1 8 8 0 1 0-8-1M-1-1A1 1 0 1 0 1-1 1 1 0 1 0-1-1',
-  '^': 'M-6 3 0-5 6 3',
-  x: 'M-5-5 5 5M5-5-5 5',
-};
-
-/** The sign on its two chains: the question that is asked, or what they build, or the shop's face where a blow or the end moves it. With none of these it is drawn up:
- * a face that said nothing hung there all the match, and three of three new players asked what it wants to tell them (2026-12-27). */
-export function Plate({ hall, words, tells, eyes, shop, order, up }: { hall: Hall; /** It has nothing to say. */ up: boolean; words: ReactNode; /** What is told of it where it shows a sign and no words. */ tells: { name: string; says?: string } | null; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
-  const { s, phone } = hall, w = phone ? 66 : 128;
-  const top = hall.girder * s;
+/** The sign on its two chains: the question that is asked, or what they build. With neither it is drawn up, with what it said last on it: a face hung there, and four of
+ * six new players asked what it wants to tell them (2026-12-28). */
+export function Plate({ hall, words, tells, shop, order }: { hall: Hall; words: ReactNode; /** What is told of it where it shows a sign and no words. */ tells: { name: string; says?: string } | null; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
+  const { s, phone } = hall, top = hall.girder * s, last = useRef<ReactNode>(null);
+  useEffect(() => { if (words) last.current = words; }, [words]);
+  const shown = words || last.current;
   if (order) return <div className="clk-plate" key={order.id} data-shop={shop} data-order="" data-lies-over="" data-look={order.id} style={{ top, left: hall.mid * s }}><Bill {...order} /></div>;
+  if (!shown) return null;
   return (
-    <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} data-up={up ? '' : undefined} aria-hidden={up || undefined} role={tells ? 'img' : undefined} aria-label={tells?.name} data-say={tells?.says} style={{ top, left: hall.mid * s, fontSize: Math.max(13, (phone ? 13.5 : 19) * s), ...(words ? { maxWidth: Math.max(phone ? 0 : 330, (phone ? 250 : 620) * s) } : { width: w * s, height: w * 0.42 * s }) }}>
-      {words ? <span>{words}</span> : (
-        <svg viewBox="-59 -25 118 50">
-          <path d="M-32-14H-41V14H-32M32-14H41V14H32M-6 9H6" />
-          <path d={EYES[eyes]} transform="translate(-17 -1)" /><path d={EYES[eyes]} transform="translate(17 -1)" />
-        </svg>
-      )}
+    <div className="clk-plate" data-shop={shop} data-asks="" data-up={words ? undefined : ''} aria-hidden={!words || undefined} role={tells ? 'img' : undefined} aria-label={tells?.name} data-say={tells?.says} style={{ top, left: hall.mid * s, fontSize: Math.max(13, (phone ? 13.5 : 19) * s), maxWidth: Math.max(phone ? 0 : 330, (phone ? 250 : 620) * s) }}>
+      <span>{shown}</span>
     </div>
   );
 }

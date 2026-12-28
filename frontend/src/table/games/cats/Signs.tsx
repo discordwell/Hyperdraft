@@ -61,12 +61,13 @@ type When = readonly [sign: string, words: string];
 const WINS: Record<Who, When> = { you: ['rosette', 'you win'], foe: ['torn', 'they win'] };
 const ASKS: Record<Who, When> = { you: ['head:?', 'you choose'], foe: ['head:? theirs', 'they choose'] };
 
-/** A ticket with what a move would change here: green when that is good for you, red when it is not. `by` null: it cannot be told. `say`: what it means. How much better the couch makes the cats has a coin of its brass before it; `tile`: points at the couch, which may give both, have a bit of their plate (a player could not tell which of the two it was, 2026-12-27). */
-export function Ticket({ by, who, kind = 'points', tile, when, size, say, children }: { by: Span | null; who: Who; kind?: 'points' | 'better'; tile?: boolean; when?: When | null; size?: number; say?: string; children: string }) {
+/** A ticket with what a move would change here: green when that is good for you, red when it is not. `by` null: it cannot be told. `say`: what it means. How much better the couch makes the cats has a coin of its brass before it; `tile`: points at the couch, which may give both, have a bit of their plate (a player could not tell which of the two it was, 2026-12-27). `cat`: the key of the one that brings its bad end. */
+export function Ticket({ by, who, kind = 'points', tile, when, size, say, cat, children }: { by: Span | null; who: Who; kind?: 'points' | 'better'; tile?: boolean; when?: When | null; size?: number; say?: string; cat?: string; children: string }) {
   return (
     <span className="cats-ticket" data-way={by ? wayOf(by, who) : 'open'} data-kind={kind} role="img" aria-label={when ? `${when[1]} ${children}` : children} data-say={say}>
       {when && <Mark of={when[0]} size={size ?? 24} />}
       {(kind === 'better' || tile) && <i className="cats-of" />}
+      {cat && <span className="cats-danger" style={{ width: size, height: size }}><Head k={cat} u={(size ?? 24) / 72} style={{ left: '50%', top: '54%' }} /></span>}
       <b>{children.split(' to ').map((n, i) => <Fragment key={i}>{i > 0 && <Num size=".8em">…</Num>}<Num size="1em">{n}</Num></Fragment>)}</b>
     </span>
   );
@@ -189,6 +190,8 @@ export function Mouths({ eat, then, holds: now, thenHolds, says }: { eat: number
 export function Score({ who, house, told, grown, late, size, over, style }: { who: Who; house: House; told?: boolean; grown?: number; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
   const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, late), { score, points: { more } } = house;
   const bet = hold && betOf(board, hold, over), there = !!over && !!betAt(board, hold, over), lead = there && bet && isLead(bet) ? bet : null, brings = lead && leadBrings(lead, who, 'points'); // against a blanket the place says it
+  // Which cat it is that would cost you so much has its face there: the faces by the window are those that beat yours, and it need not be one of them (a player, 2026-12-28).
+  const costs = who === 'you' && lead && brings && brings.by[0] < 0 && brings.by[0] < brings.by[2] && lead.rivals.length > 1 ? lead.answered.you.by ?? undefined : undefined;
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       <span className="cats-grows" style={{ scale: `${grown ?? 1}` }}>
@@ -199,7 +202,7 @@ export function Score({ who, house, told, grown, late, size, over, style }: { wh
       <span ref={told ? undefined : bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''}>
         <Deeds n={more} />
       </span>
-      {lead ? brings && <Ticket by={brings.by} who={who} say={answeredSays(lead, board.cards, 'points')}>{between(brings.by)}</Ticket> : there ? null : bet ? <Torn bet={bet} who={who} size={Math.max(24, size * 0.36)} /> : <Sure by={change} who={who} />}
+      {lead ? brings && <Ticket by={brings.by} who={who} cat={costs} size={Math.max(26, size * 0.38)} say={answeredSays(lead, board.cards, 'points')}>{between(brings.by)}</Ticket> : there ? null : bet ? <Torn bet={bet} who={who} size={Math.max(24, size * 0.36)} /> : <Sure by={change} who={who} />}
     </span>
   );
 }
@@ -233,6 +236,7 @@ export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; b
             <Head k={key} u={r / 72} style={{ left: '50%', top: '54%' }} />
             {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} idle={!blanket && board.cards[`~${key}`].breed !== 'fluffy'} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
             {number !== null && r > 30 && <Tag r={r * 0.19} style={{ left: '80%', top: '80%' }}>{number}</Tag>}
+            {blanket && held && beats === false && <span className="cats-beaten"><Mark of="rosette" size={r * 0.5} /></span>} {/* the count's own sign on each it counts: the ringed ones were taken for them (a player, 2026-12-28) */}
           </span>
         ))}
       </span>
