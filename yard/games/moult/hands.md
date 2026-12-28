@@ -73,6 +73,16 @@ did: looked at the top left, where fence and spare shell hung in the fights befo
 expected: three things side by side, since there is room for them; the 3 looked like a counter on the splint
 saw: only the Arm Splint with "3"; a tap opens the page Relics with all of them. The fence no longer shows by itself whether it has been used up this fight
 
+### P29 CANNOT TELL: a Cut held over the headless beetle takes the other beetle, and nothing says why
+where: act 2, stop 1, turn 1
+did: held Cut over the left, headless Blackbeetle (1/46)
+expected: it to be lit, or a sign that it cannot be hit; the box said only "gets up headless and kicks that turn and the next"
+saw: the right one lit instead. Here too the foes' signs lie over the held card: "13" on top of its name, "5" on top of "9 x2"
+
+on 21: seen again here.
+
+on 11: again with three foes (act 2, stop 2): only the first says "Victualler's Man", the other two are "36/36" without a name.
+
 ## UNFINISHED
 
 ### D7 UNFINISHED: small bits of the cards stay on the empty page after the winning blow
@@ -121,6 +131,15 @@ expected: to stand on the map, because above the cards it said "Nothing else her
 saw: the shop again with everything pale and too dear, and I had to press Leave myself
 **looked up:** mended in 14511dc00e: nothing says any more that you leave; the shop stays open until you do
 
+### ~~D11 WRONG: the last line of a card lies on the card's picture~~
+where: act 1, stop 15 (The Wallfish), turn 3
+did: played Climb Back In, so that six cards were left in the hand
+expected: the words of Point of the Elbow to stand clear above its picture as on the other cards
+saw: "Cracked 2." is printed across the top edge of the picture
+
+(6 again, act 2, stop 1, turn 2: the Undo button touches the words "room left in your shell" on Room to Swing, sixth in the hand)
+**looked up:** mended in eba4f39340: the count of a card's lines took the space of the bold letters, which is the narrower
+
 ### ~~H1 CANNOT TELL: a small red "1" stands above the Deck ribbon and nothing says what it is~~
 where: act 1, map before the first stop
 did: rested the mouse on the red "1" at 1406,12
@@ -135,6 +154,14 @@ expected: the foe's move and my turn 2
 saw: the first page of the game with "Continue 1 stop into act one, 68 health"
    added to 1: in the second fight it reads "2", so I take it for the number of the stop; nothing on the page says so.
 **looked up:** mine, not the game's: the seat was opened anew under the player at 22:50
+
+### ~~H4 CANNOT TELL: with a hit of 13 coming, the Shell line did not say what would be left, and stood with a small "25" beside it~~
+where: act 2, stop 17, turn 4 (before it:, "138 -> 116")
+did: killed Long-legs; the headless Blackbeetle alone was left, sign "13" over it
+expected: "138 -> 125", as the arrow has shown the rest in every turn before
+saw: "Shell 138" and a small 25 with a line over it, no arrow, no hatched pieces in the bar
+   added to 4: the small number is how much my shell can hold (25 since the Horn of the Stag); why the arrow was missing I still cannot tell.
+**looked up:** mended in eba4f39340: a turn's end that wins the fight says what is left of the Shell, and pointing at End turn says that it wins
 
 ### ~~P1 WRONG: the word "Map" on the green tab runs over the tab's right edge~~
 where: act 1, before stop 1
@@ -307,6 +334,9 @@ saw: "+2" green beside the heart, 68/68
 - act 1, stop 12, rest at full health: upgraded Come Out Swinging.
 - act 1, stop 13, four Pismires (14 each): won, 3 turns; asked me to wound them all and kill them at once, because each death makes the others hit harder; health 68, lowest 68, end 68; unwanted: Cover Up on turn 1, shell full. Offered Climb Back In, Here It Comes, Come On, Then: took Climb Back In.
 - act 1, stop 14, rest at full health: upgraded Split the Back (1 Might for every 3 Shell).
+- act 1, stop 15, The Wallfish (285): won, 3 turns; asked me to choose when to moult, because it smells one, and to break a lid of 55 Shell at half its health; health 68, lowest 59, end 65 (+6 after); unwanted: two Plates and Cover Up on turn 1, shell full. Got Pickling Vinegar; offered The Wallfish's Tongue, The Key to Your Room, Camp Bed: took Camp Bed.
+  and offered Two Grew Back, Clear the Slab, Feel It Tomorrow: took Clear the Slab.
+- act 2, stop 1, two Blackbeetles (46 each): won, 2 turns; asked me to kill both in one turn, as a killed one gets up headless and kicks; health 68, lowest 62, end 68 (+6 after); unwanted: Climb Back In and Cover Up on turn 1 (nothing to wear, shell full), two Plates on turn 2 (Camp Bed lets me gain no Shell after a moult). Offered Barely Felt It, Small Claw First, Down to the One Claw: took Small Claw First.
 
 ### H
 
@@ -329,6 +359,9 @@ saw: "+2" green beside the heart, 68/68
   after The Stag: offered Horn of the Stag, Camp Bed, Pot of Axle Grease; took Horn of the Stag. Got a jar and 17 pearls.
   cards: offered Rivet It Shut, Out Through the Hole, The Lot; took a second Rivet It Shut.
 - act 2, stop 16: three Victualler's Men, won, 4 turns; asked for Shell on while they wait, and enough of it for when one dies and the others cut (16 each); health 67, lowest 67, end 67; unwanted: Another One Under It once Rivet It Shut was down. Offered Put My Back Out, Don't Let It Set, You Should See the New One+; took none.
+- act 2, stop 17: Long-legs and Blackbeetle, won, 4 turns; asked for spacing my hits (every second one on Long-legs misses) and Shell for the headless kick; health 67, lowest 67, end 67; unwanted: Another One Under It (dead after Rivet It Shut). Offered The Old Claw Will Do, One Is Plenty+, Skin and All; took The Old Claw Will Do.
+- act 2, stop 18: two Chuckers-out, won, 4 turns; asked for finding which claw is real and Shell for 26 in one turn; health 67, lowest 65, end 65; unwanted: Grit in the Joint. Offered The Old Claw Will Do, Pad It Out, Clout Him With It; took Pad It Out.
+- act 2, stop 19: event Eleven Acres, South Side; offered +4 Shell at every start for 12, 30 pearls with a Grit in the Joint, +3 health; bought the +4 Shell.
 
 ### P
 
@@ -349,6 +382,10 @@ act 1 stop 13: Squires, by the Year: foes Cracked 2 for four fights (6 pearls), 
 act 1 stop 14: campfire: Straight Off the Stool to Straight Off the Stool+.
 act 1 stop 15: The Wallfish, won, 4 turns; asked for a lot of damage, to break its lid of 55 Shell at half health, to have Shell or misses against the darts; health 68 / 60 / 68 (all back after); Plates and Cuts not wanted in turns 3 and 4. Offered The Wallfish's Tongue, Gin Trap, The Key to Your Room: took Gin Trap. 14 pearls, Snail Slime.
 (card after The Wallfish: On Second Thoughts, Get It Over With, Shut Him In It: took Shut Him In It)
+act 2 stop 1: two Blackbeetles, won, 3 turns; asked not to kill both at once, for each gets up headless and kicks, and to have Shell for the kick; health 68 / 65 / 68 (3 back after); Shut Him In It not wanted, no old shell lay there; attack cards dead in the last turn. Offered All Four at Once, Small Claw First+, On Second Thoughts: took All Four at Once. 7 pearls.
+act 2 stop 2: three Victualler's Men, won, 3 turns; asked to choose when to kill the first, for then the others cut for 12; health 68 / 62 / 68 (6 back after); Shut Him In It and Split the Back dead, no shell; Plates not wanted. Offered Still Holding+, The Arm as Well+, Eat the Old Shell+: took The Arm as Well+. 7 pearls.
+act 2 stop 3: market: five cards, Shell Buyer's Token, a sword, Oilcloth Cover, Squid Ink, Quicklime, a card out for 14: took Oilcloth Cover (42).
+act 2 stop 4: Dubber and Sabre Wasp, won, 2 turns; asked to have Shell after the moult because both come for a moult, and to kill the Dubber first; health 68 / 68 / 68; Shut Him In It and Is That It? not wanted, it was over too soon. Offered The Arm as Well, Put My Back Out, Feel It Tomorrow: took Put My Back Out. 6 pearls.
 
 ## Their fights
 
@@ -372,6 +409,9 @@ act 1 stop 15: The Wallfish, won, 4 turns; asked for a lot of damage, to break i
 - act 1, stop 12, rest at full health: upgraded Come Out Swinging.
 - act 1, stop 13, four Pismires (14 each): won, 3 turns; asked me to wound them all and kill them at once, because each death makes the others hit harder; health 68, lowest 68, end 68; unwanted: Cover Up on turn 1, shell full. Offered Climb Back In, Here It Comes, Come On, Then: took Climb Back In.
 - act 1, stop 14, rest at full health: upgraded Split the Back (1 Might for every 3 Shell).
+- act 1, stop 15, The Wallfish (285): won, 3 turns; asked me to choose when to moult, because it smells one, and to break a lid of 55 Shell at half its health; health 68, lowest 59, end 65 (+6 after); unwanted: two Plates and Cover Up on turn 1, shell full. Got Pickling Vinegar; offered The Wallfish's Tongue, The Key to Your Room, Camp Bed: took Camp Bed.
+  and offered Two Grew Back, Clear the Slab, Feel It Tomorrow: took Clear the Slab.
+- act 2, stop 1, two Blackbeetles (46 each): won, 2 turns; asked me to kill both in one turn, as a killed one gets up headless and kicks; health 68, lowest 62, end 68 (+6 after); unwanted: Climb Back In and Cover Up on turn 1 (nothing to wear, shell full), two Plates on turn 2 (Camp Bed lets me gain no Shell after a moult). Offered Barely Felt It, Small Claw First, Down to the One Claw: took Small Claw First.
 
 ### H: reads the wiki first, plays to win, on Hard
 
@@ -394,6 +434,9 @@ act 1 stop 15: The Wallfish, won, 4 turns; asked for a lot of damage, to break i
   after The Stag: offered Horn of the Stag, Camp Bed, Pot of Axle Grease; took Horn of the Stag. Got a jar and 17 pearls.
   cards: offered Rivet It Shut, Out Through the Hole, The Lot; took a second Rivet It Shut.
 - act 2, stop 16: three Victualler's Men, won, 4 turns; asked for Shell on while they wait, and enough of it for when one dies and the others cut (16 each); health 67, lowest 67, end 67; unwanted: Another One Under It once Rivet It Shut was down. Offered Put My Back Out, Don't Let It Set, You Should See the New One+; took none.
+- act 2, stop 17: Long-legs and Blackbeetle, won, 4 turns; asked for spacing my hits (every second one on Long-legs misses) and Shell for the headless kick; health 67, lowest 67, end 67; unwanted: Another One Under It (dead after Rivet It Shut). Offered The Old Claw Will Do, One Is Plenty+, Skin and All; took The Old Claw Will Do.
+- act 2, stop 18: two Chuckers-out, won, 4 turns; asked for finding which claw is real and Shell for 26 in one turn; health 67, lowest 65, end 65; unwanted: Grit in the Joint. Offered The Old Claw Will Do, Pad It Out, Clout Him With It; took Pad It Out.
+- act 2, stop 19: event Eleven Acres, South Side; offered +4 Shell at every start for 12, 30 pearls with a Grit in the Joint, +3 health; bought the +4 Shell.
 
 ### P: on a phone held sideways, on Regular
 
@@ -414,3 +457,7 @@ act 1 stop 13: Squires, by the Year: foes Cracked 2 for four fights (6 pearls), 
 act 1 stop 14: campfire: Straight Off the Stool to Straight Off the Stool+.
 act 1 stop 15: The Wallfish, won, 4 turns; asked for a lot of damage, to break its lid of 55 Shell at half health, to have Shell or misses against the darts; health 68 / 60 / 68 (all back after); Plates and Cuts not wanted in turns 3 and 4. Offered The Wallfish's Tongue, Gin Trap, The Key to Your Room: took Gin Trap. 14 pearls, Snail Slime.
 (card after The Wallfish: On Second Thoughts, Get It Over With, Shut Him In It: took Shut Him In It)
+act 2 stop 1: two Blackbeetles, won, 3 turns; asked not to kill both at once, for each gets up headless and kicks, and to have Shell for the kick; health 68 / 65 / 68 (3 back after); Shut Him In It not wanted, no old shell lay there; attack cards dead in the last turn. Offered All Four at Once, Small Claw First+, On Second Thoughts: took All Four at Once. 7 pearls.
+act 2 stop 2: three Victualler's Men, won, 3 turns; asked to choose when to kill the first, for then the others cut for 12; health 68 / 62 / 68 (6 back after); Shut Him In It and Split the Back dead, no shell; Plates not wanted. Offered Still Holding+, The Arm as Well+, Eat the Old Shell+: took The Arm as Well+. 7 pearls.
+act 2 stop 3: market: five cards, Shell Buyer's Token, a sword, Oilcloth Cover, Squid Ink, Quicklime, a card out for 14: took Oilcloth Cover (42).
+act 2 stop 4: Dubber and Sabre Wasp, won, 2 turns; asked to have Shell after the moult because both come for a moult, and to kill the Dubber first; health 68 / 68 / 68; Shut Him In It and Is That It? not wanted, it was over too soon. Offered The Arm as Well, Put My Back Out, Feel It Tomorrow: took Put My Back Out. 6 pearls.

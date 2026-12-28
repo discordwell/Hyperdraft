@@ -38,6 +38,12 @@ export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb}
 export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly fine?: boolean; readonly paint?: Picture };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
+/** A photograph as a drawing: a place that was only ever built has no other, where a screen has no stage for it. */
+async function framed(url: string): Promise<string> {
+  const file = await (await fetch(url)).blob();
+  const data = await new Promise<string>((done, failed) => { const r = new FileReader(); r.onload = () => done(r.result as string); r.onerror = () => failed(new Error(`${url} was not read`)); r.readAsDataURL(file); });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDE}" height="${HIGH}" viewBox="0 0 ${WIDE} ${HIGH}"><image href="${data}" width="${WIDE}" height="${HIGH}" preserveAspectRatio="xMidYMid slice"/></svg>`;
+}
 /** `out`: its left part, with what is taken there gone. */
 export const pictureOf = (id: string, act: number, out = false): Picture => ({
   key: `${id}-${act}${out ? "-out" : ""}`,
@@ -47,7 +53,8 @@ export const pictureOf = (id: string, act: number, out = false): Picture => ({
     await DRAWINGS.want();
     const { it } = DRAWINGS.now();
     if (it === null) throw new Error("the places' drawings did not come");
-    return it.picture(id, act as 1 | 2 | 3, out);
+    const photo = it.isPainted(id) ? undefined : photoOf(id);
+    return photo === undefined ? it.picture(id, act as 1 | 2 | 3, out) : framed(photo);
   },
 });
 

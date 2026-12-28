@@ -68,6 +68,8 @@ export type Hand = { readonly id: number; x: number; y: number; order: OrderChoi
 type Pose = "tense" | "reach" | "coil" | "strike" | "hit" | "leave" | "dead" | "tired" | "doze";
 export type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
 
+/** Where a strike comes to one of the hunter's other bodies. */
+const sideOf = (part: Pick<Actor, "x" | "y" | "w">): Pt => ({ x: part.x - part.w * 0.3, y: part.y });
 const still = (x: number, y: number): Goal => ({ x, y, rot: 0, s: 1, f: 1, w: 9, z: 3, up: 0, fade: 1, beside: false, tense: 0, reach: 0, coil: 0, strike: 0, hit: 0, leave: 0, dead: 0, tired: 0, doze: 0 });
 
 /** Whose back a guest is on, and which of how many places there (saddle.ts). */
@@ -365,7 +367,7 @@ export class Scene {
   drops: Drop[] = [];
   lineup: number[] = [];
   /** What has already played out this turn. */
-  readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  readonly past = { attack: false, hunt: false, /** The hunter's own body is down, and others of it are not. */ down: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   /** Where Maren looks from straight before her, across and up (skin/poses.ts `look`). */
   readonly gaze: Moving & { x: number; y: number } = { v: {}, x: 0, y: 0 };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; swift: number; two: boolean } = { v: {}, swift: 0, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
@@ -475,6 +477,7 @@ export class Scene {
       this.gulped = 0;
       this.past.attack = false;
       this.past.hunt = false;
+      this.past.down = false;
       this.past.raked = false;
       this.past.jetted = false;
       this.blow = null;
@@ -2274,7 +2277,8 @@ export class Scene {
   }
   /** Where a fish's own strike comes to the hunter. */
   private runEnd(fish: number, hunter: Actor): Pt {
-    return this.runs.get(fish)?.end ?? struckAt(this.board, this.m, hunter.w * 0.42);
+    // One that has struck once already has no run any more: a second strike of it at a part of the Man o' War went to the body (by hand, 2026-12-27).
+    return this.runs.get(fish)?.end ?? (this.isPart(hunter.id) ? sideOf(hunter) : struckAt(this.board, this.m, hunter.w * 0.42));
   }
 
   /** One comes: brought by a creature it comes out of that, by Maren out of her arms; kin come from the open water. */
@@ -2515,13 +2519,14 @@ export class Scene {
     const to = bedded(goes, its, a, this.m);
     const weight = weightOf(this.board.hunter?.foe.enemy as string), part = partsOf(weight), secs = told / toldOf(weight);
     const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
-    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}) };
     // The number of the blow is the one there is to read: what came before it here makes way.
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
+    const limp = last !== undefined && this.past.down ? { x: last.x, y: last.y + 40 } : undefined;
+    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}), ...(limp === undefined ? {} : { limp }) };
     if (last !== undefined) {
       last.last = true;
       // One that is felled away from its place, by a bite it swam into, has it by its body all the same.
-      if (Math.hypot(last.x - a.x, last.y - a.y) > a.w) Object.assign(last, { x: a.x, y: a.y - a.h * 0.5 });
+      if (limp === undefined && Math.hypot(last.x - a.x, last.y - a.y) > a.w) Object.assign(last, { x: a.x, y: a.y - a.h * 0.5 });
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
     if (this.board.hunter?.fate?.word === "clasp") {
@@ -2532,8 +2537,8 @@ export class Scene {
     const own = !this.calm && bloodOf(this.board) !== null;
     this.after(hold, () => {
       this.mood.quake = Math.max(this.mood.quake, 1);
-      this.burst(a.x, a.y, WATER.theirs, 26, 460);
-      this.fizz(a.x, a.y, 12);
+      this.burst(limp?.x ?? a.x, limp?.y ?? a.y, WATER.theirs, 26, 460);
+      this.fizz(limp?.x ?? a.x, limp?.y ?? a.y, 12);
       if (own) this.eaten(a, to, lands - hold);
       // The water it shoves goes over everyone.
       for (const c of this.actors.values()) if (c !== a && !c.gone && c.on === null) {
@@ -2992,7 +2997,9 @@ export class Scene {
       const turned = turnedBy(this, H);
       H.goal = { ...still(lair.x + (loses && !this.calm ? 12 + 5 * Math.sin(this.clock * 7) : 0), lair.y), f: -1, rot: loses ? 0.02 : 0.1, w: 6, z: 2, tense: (h.does === "strike" || h.does === "hidden") && !felled ? 1 : 0, dead: felled ? 1 : 0, leave: h.leaves && !b.playing && h.own?.count?.what === "toughness" ? 0.2 : 0 };
       // Her sail is down, and what hangs from it goes on.
-      if (h.body !== null && h.body.plate.toughness === 0 && !felled) Object.assign(H.goal, { y: H.goal.y + 10, tense: 0, doze: 1 });
+      // The view has no body any more with the last blow, and it is down all the same.
+      if (h.body !== null) past.down = h.body.plate.toughness === 0;
+      if (past.down) Object.assign(H.goal, { y: H.goal.y + 10, tense: 0, doze: 1 });
       if (rests(h) && !this.calm && !b.playing) H.goal.s = 1.015 + 0.035 * Math.sin(this.clock * 2.6);
       // What its rule has put on it is seen on it.
       if (h.own !== null && h.own.grown > 0) H.goal.s = 1 + Math.min(0.24, h.own.grown / 300);
@@ -3197,7 +3204,7 @@ export class Scene {
       follow(a, "dead", g.dead, 12, dt);
       follow(a, "wan", this.fear(a), 10, dt);
       follow(a, "tired", g.tired, 5, dt);
-      follow(a, "doze", a.gone || g.dead > 0 ? 0 : g.doze, g.doze > 0 ? 5 : 16, dt);
+      follow(a, "doze", a.gone || (g.dead > 0 && a.side === "hers") ? 0 : g.doze, g.doze > 0 ? 5 : 16, dt);
       follow(a, "roll", g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, 11, dt, 0.75);
       if (a.out) a.fade = 0;
       else follow(a, "fade", g.fade, a.gone ? 7 : 14, dt);
@@ -3520,7 +3527,7 @@ export class Scene {
       const S = r.from === null ? { x: from.x + from.w * 0.5, y: from.y + from.w * 0.5 * Math.sin(from.rot) } : { x: from.x + from.w * 0.46, y: from.y };
       // Down to one that lies under the foot of the water, a strike comes from above.
       const part = r.to === null ? undefined : this.actor(FIG.foe(r.to));
-      const at = part === undefined ? struckAt(b, m, (H?.size.w ?? 300) * 0.38) : { x: part.x - part.w * 0.3, y: part.y };
+      const at = part === undefined ? struckAt(b, m, (H?.size.w ?? 300) * 0.38) : sideOf(part);
       const same = ids.filter((o) => this.runs.get(o)!.to === r.to);
       const aside = same.indexOf(id) - (same.length - 1) / 2;
       const high = tall(b.hunter) && H !== undefined;
