@@ -35,7 +35,8 @@ declare module "*/run/road.mjs" {
   export type Happened = { readonly t: string; readonly [k: string]: unknown };
   export type Door = { readonly deck: readonly string[]; readonly parts: readonly string[]; readonly sits: readonly (string | null)[]; readonly hull: number; readonly steel: number; readonly left: readonly string[] };
   export type Road = {
-    /** lost: the ship of the run that was lost last */ start(seed: number, hard: Hard, lost?: Ship | null): Run;
+    /** lost: the ship of the run that was lost last. ships: those of beaten captains in which one can set out, by their ids in `starters` */ start(seed: number, hard: Hard, lost?: Ship | null, ships?: readonly string[]): Run;
+    /** the ships of captains one can set out in: the first deck, and who has to be beaten for it */ readonly starters: Readonly<Record<string, { readonly deck: readonly string[]; readonly beaten: string; readonly great: string }>>;
     /** a run that stands before this end of an act, with what a real one had there */ meets(seed: number, end: string, door: Door, before?: Ship): Run;
     /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
     /** who holds the end of an act in this run, of the act she is in or of another */ holds(s: Run, act?: number): string;
@@ -52,6 +53,7 @@ declare module "*/run/road.mjs" {
     plain(id: string): string;
     isShip(id: string): boolean;
     readonly PARTS: Readonly<Record<string, "small" | "great">>;
+    /** the same without those that only one of `starters` can have */ readonly COMMON: Readonly<Record<string, "small" | "great">>;
     readonly REFITTED: Readonly<Record<string, string>>;
   };
   export const VERSION: number;
