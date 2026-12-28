@@ -123,7 +123,7 @@
     {
       "id": "cage.cornered",
       "by": "cage",
-      "text": "A thing hits half again as hard for each burst it got out in, until a door shuts on it.",
+      "text": "A thing hits half again as hard for each burst it got out in, until a door shuts on it. A card that makes everything loose hit harder counts as one burst more.",
       "kind": "stacks",
       "examples": [
         "burst",
