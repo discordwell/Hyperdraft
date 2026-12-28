@@ -167,6 +167,14 @@ export const CHART = {
   /** Under the row of containers in the bar, on the first map anybody sees. */ cargo: (n: number): string => `${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] ?? n} ${n === 1 ? "container, a light" : "containers, each a light"} for Viviston.`,
 } as const;
 
+/** What she was told of a stop ahead (news.tsx). */
+export const NEWS = {
+  of: { port: "You were told what it has", graveyard: "You were told what lies there", lifeboat: "You were told who is in it" },
+  better: "Make a part better", blood: (n: number): string => `+${n} blood`,
+  known: "You were told of it.",
+  /** Of stops that this act has none of any more. */
+  next: (what: readonly string[]): string => { const all = what.flatMap((w) => ({ lifeboat: "who is in the escape pods", ports: "what the docks have", graveyard: "what lies in the wreck field" } as Readonly<Record<string, string>>)[w] ?? []); return `In the next act you will know ${[all.slice(0, -1).join(", "), all.at(-1)].filter((x) => x !== "").join(" and ")}.`; },
+} as const;
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Your hands are empty" : n === 1 ? "Choose one thing" : "Choose one thing for each wreck"),
   graft: "Graft",
@@ -186,7 +194,7 @@ export const WRECKS = {
 export const ROOM = {
   takes: (n: number): string => `A part takes a cubicle for good. ${n === 1 ? "One is" : `${n} are`} free.`,
   overboard: "No cubicle is free. You say what is cut loose for it.",
-  title: "What goes?", waits: (name: string): string => `${name} needs a cubicle, and none is free: what you press is cut loose.`, lost: "You hold more than you have cubicles for: what you press is cut loose.", goes: "Cut loose", container: "A container",
+  title: "What goes?", waits: (name: string): string => `${name} needs a cubicle, and none is free: what you press is cut loose.`, lost: "You hold more than you have cubicles for: what you press is cut loose.", goes: "Cut loose", container: "A container", old: (name: string): string => `Let the old ${name} go`, orOld: "Or let the old one go.", /** On a phone. */ it: "Let it go",
 } as const;
 
 /**
