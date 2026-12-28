@@ -65,7 +65,7 @@ export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = 
   const [l, r, foot] = [Math.min(first.x - first.w / 2, u.maren.x - 84), Math.max(arms.x + arms.w, body.x + body.w), body.y + body.h];
   const her = { drop: DROP.maren, rect: { x: l, y: arms.y, w: r - l, h: foot - arms.y } };
   if (!wild) return [her];
-  return [her, ...orbsAt(takes, u).map((o) => ({ drop: DROP.pearl(o.c), rect: orbRect(o) }))];
+  return [her, ...orbsAt(takes, u, inkPainter.row).map((o) => ({ drop: DROP.pearl(o.c), rect: orbRect(o) }))];
 }
 
 type Props = {
@@ -443,7 +443,7 @@ export function Ink(props: Props) {
         );
       })}
       {props.planning && held === null && given.flatMap((c, i) => {
-        if (i === open) return orbsAt(takes, u).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} idle={idle.includes(q.c)} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook((was) => (!on ? null : was?.arm === i && was.colour === q.c ? was : { arm: i, colour: q.c }))} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
+        if (i === open) return orbsAt(takes, u, inkPainter.row).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} idle={idle.includes(q.c)} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook((was) => (!on ? null : was?.arm === i && was.colour === q.c ? was : { arm: i, colour: q.c }))} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
         return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * 1.9, y: q.y - q.r * 0.9, w: q.r * 3.8, h: q.r * 1.8 }) })).map((q) => <Gives key={`${c.card}:${i}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(i) : takeBack(c.card))} />);
       })}
       {wrung.map((it) => {

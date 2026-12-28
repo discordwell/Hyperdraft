@@ -4,10 +4,12 @@
 // the scene (draw.ts `ink`); then they sleep until her next turn. It is told what is held (ink.tsx) and decides nothing:
 // what an ink would do is the engine's answer, on the board already (live.ts `hold`). Drawn by the stage, a frame at a time.
 
+import type { Rect } from "../../../../../packages/shell/src/game.ts";
 import type { FallView } from "../../../mechanics/fall/observe.ts";
 import type { Colour } from "../../../mechanics/types.ts";
 import type { Coat } from "../../../skin/cuttle.ts";
 import type { Act } from "../../../skin/palette.ts";
+import { over } from "../clear.ts";
 import { IN_INK, pooled, veil } from "../skin-cloud.ts";
 import type { Measure, Pt } from "../measure.ts";
 import { TAU, clamp, lerp, smooth } from "../measure.ts";
@@ -69,12 +71,25 @@ const WEARS = 0.9;
 /**
  * The three things a card of no colour may do, out in the open water past her arms, each a drop of her ink with what it does
  * and its number: large enough to be seen for what they are, and to be hit by a finger. The lead, 2026-12-24, of a stranger
- * who found three small signs over the card: "Ink's three are large and out in the water".
+ * who found three small signs over the card: "Ink's three are large and out in the water". `row`: how high (`orbRow`).
  */
-export function orbsAt(n: number, m: Measure): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
+export function orbsAt(n: number, m: Measure, row: number | null): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
   const r = Math.max(56, m.phone ? 31 / m.k : 0);
   const first = slotsBox(n, m).r + r + 26;
-  return COLOURS.map((c, i) => ({ c, r, x: first + i * r * 2.3, y: Math.max(r * 1.16, m.zone.cy - 16) + (i === 1 ? 10 : 0) }));
+  return COLOURS.map((c, i) => ({ c, r, x: first + i * r * 2.3, y: Math.max(r * 1.16, row ?? orbRows(m)[0]!) + (i === 1 ? 10 : 0) }));
+}
+
+/** How high the three may stand: where hers strike from, and with somebody there further down. */
+const orbRows = (m: Measure): readonly number[] => [m.zone.cy - 16, ...Array.from({ length: 21 }, (_, i) => m.y(300 + i * 10))];
+
+/**
+ * How high they stand so that they hide as little as can be of each in the water and of its numbers (`taken`, in the
+ * stage's units). Regression (a player, 2026-12-28): they lay on the followers sent to strike, and what they would do is
+ * told by those numbers.
+ */
+export function orbRow(n: number, m: Measure, taken: readonly Rect[]): number {
+  const lies = (row: number): number => orbsAt(n, m, row).reduce((sum, o) => sum + taken.reduce((s, t) => s + over({ x: o.x - o.r, y: o.y - o.r, w: 2 * o.r, h: 2 * o.r }, t) / (t.w * t.h), 0), 0);
+  return orbRows(m).reduce((best, row) => (lies(row) < lies(best) ? row : best));
 }
 
 /**
@@ -101,6 +116,8 @@ export class InkPainter {
   told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, parts: {}, idle: [], look: null, held: null };
   /** Where the held card is, in the stage's units. */
   at: Pt | null = null;
+  /** How high the three stand (`orbRow`): the page says it, for the places they take there. */
+  row: number | null = null;
   private arms: ArmNow[] = [arm()];
   private pour: { readonly at: number; readonly cards: readonly InArm[]; readonly n: number } | null = null;
   /** When the arm the next ink wants more went up: null while the ink is made, long ago where it was made before this page. */
@@ -259,7 +276,7 @@ export class InkPainter {
     const n = this.arms.length;
     const box = placeOf(n - 1 - this.from, n, m, armSlot(n, m, this.from), this.doing(a));
     const k = smooth(0, 1, this.wild);
-    orbsAt(n, m).forEach((o, j) => {
+    orbsAt(n, m, this.row).forEach((o, j) => {
       const q = inPlace(box, j);
       const at = { x: lerp(q.x, o.x, k), y: lerp(q.y, o.y, k) + (this.calm ? 0 : 5 * k * Math.sin(clock * 2 + o.x)) };
       choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.parts[o.c] ?? this.told.gives[o.c], this.told.idle.includes(o.c));
