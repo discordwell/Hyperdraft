@@ -21,7 +21,7 @@ export const PLAIN_KINDS = {
   take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, block(7), c("keepBlock", 0)), upgraded: face(0, block(11), c("keepBlock", 0)) },
   // 2026-12-22 (the cards round, 2a): a bad hand traded in. As asked, 2026-12-27: as many drawn as discarded and not one more, so the
   // card itself is its price; its better face puts up bars for each.
-  read_rules: { name: "New Plan", group: "plain", aimed: false, rarity: "common", base: face(0, c("trade", 0), c("drawTraded", 0)), upgraded: face(0, c("trade", 0), c("barsByTraded", 2), c("drawTraded", 0)) },
+  read_rules: { name: "New Plan", group: "plain", aimed: false, rarity: "common", base: face(0, c("trade"), c("drawTraded")), upgraded: face(0, c("trade"), c("barsByTraded", 2), c("drawTraded")) },
   // 2026-12-22 (the cards round, 2a): it counts the cards a turn drew, where it drew them.
   previously_on: { name: "Extra! Extra!", group: "plain", aimed: true, rarity: "uncommon", base: face(0, c("scare", 4), c("scareByDrawn", 3)), upgraded: face(0, c("scare", 4), c("scareByDrawn", 5)) },
   // 2026-12-22: its better face is the noise a full cage can stand.

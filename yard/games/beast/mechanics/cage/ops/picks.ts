@@ -25,7 +25,7 @@ import { FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Family, PointCtx, Quantity } from "./family.ts";
 import { famOf } from "./index.ts";
-import { NOTHING_BACK, worthOf } from "./turn.ts";
+import { worthOf } from "./turn.ts";
 
 export type PicksState = {
   /** The cards that lie on Free Samples' page until he takes one, by kind; none before it is first opened. */
@@ -60,7 +60,7 @@ function bringBack({ port, kit }: Pick<PointCtx, "port" | "kit">, ev: string, n:
     port.remake(uid, "louder", n);
     if (ev === "betterByHeads") port.remake(uid, "better", 0);
   }
-  port.emit("turn:back", cards.length);
+  port.emit("picks:back", cards.length);
   port.give(cards);
   kit.gotCards();
 }
@@ -212,11 +212,15 @@ export const picks: Family = {
     if (out !== null && out.length <= w.kit.heads()) bringBack(w, ev, w.n, out);
     else w.port.askPick(ev, w.n);
   },
-  refuse: (ev, { s, port, ctx }) => (!isBack(ev) ? null : port.playedOut().length === 0 ? NOTHING_BACK : countHeads(s, port, ctx) === 0 ? "the cage is empty: it takes back a card for each thing in there" : null),
+  refuse: (ev, { s, port, ctx }) => (!isBack(ev) ? null : port.playedOut().length === 0 ? "no card you played this turn is in your discard pile" : countHeads(s, port, ctx) === 0 ? "the cage is empty: it takes back a card for each thing in there" : null),
   text,
   worth,
   grows: { pickDraw: "your Hype", backByHeads: "things in the cage", betterByHeads: "things in the cage" },
-  line: (ev, n) => (ev === "picks:laid" ? `Free Samples: ${n === 1 ? "1 card" : `${n} cards`} to pick from.` : null),
+  line: (ev, n) => {
+    if (ev === "picks:laid") return `Free Samples: ${n === 1 ? "1 card" : `${n} cards`} to pick from.`;
+    if (ev === "picks:back") return `${n === 1 ? "1 card comes" : `${n} cards come`} back from your discard pile, louder.`;
+    return null;
+  },
   counts: () => [],
   value: () => 0,
   at: {},

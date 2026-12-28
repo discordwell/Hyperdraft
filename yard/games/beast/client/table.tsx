@@ -1900,8 +1900,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByLeft: { glyph: "hype", per: "deck" },
   blockByLeft: { glyph: "block", per: "deck" },
   leftBack: { glyph: "box", bare: true },
-  takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
-  takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
   // The prices of five cards that draw (as asked, 2026-12-27). Sneak Peek's, a card fewer next turn, has no glyph: its words say it, and the draw pile while it is held.
   backByHeads: { glyph: "played", per: "cage", n: 1, more: { glyph: "loud", per: "played" } },
   betterByHeads: { glyph: "played", per: "cage", n: 1, more: { glyph: "loud", per: "played" } },

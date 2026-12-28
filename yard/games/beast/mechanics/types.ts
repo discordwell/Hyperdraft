@@ -422,8 +422,7 @@ const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   move and puts up n bars). 2026-12-24: `backIfCalm` (where its thing runs in with no panic, n cards drawn and the card is back in his hand).
  * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
  *   `barsNext`, `barsAfter`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `hypeByLeft`, `blockByLeft`, `leftBack`,
- *   `creepByQuiet`, `leftAlone` (Cardboard Box). 2026-12-24: `takeBack` (every card played this turn that lies in his discard pile comes back to his hand, and for
- *   this fight each is Loud n more), `takeBetter` (the same, each made better too until the fight closes).
+ *   `creepByQuiet`, `leftAlone` (Cardboard Box).
  *   2026-12-27: `drawFewer` (his next turn deals n fewer), `barsByTraded` (n bars for each card discarded for the trade).
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
@@ -447,7 +446,7 @@ export const POOL_WORDS = {
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
   build: ["spareExact", "blockHolds", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast", "shutFit"],
   giveaway: ["scareByUsed", "barsByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "clearName", "giveMoney"],
-  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "leftAlone", "takeBack", "takeBetter", "drawFewer", "barsByTraded"],
+  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "leftAlone", "drawFewer", "barsByTraded"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars", "unstarLoose", "scareByBlow"],
   picks: ["pickDraw", "pickUsed", "pickNew", "pickNewBetter", "backByHeads", "betterByHeads"],
 } as const;

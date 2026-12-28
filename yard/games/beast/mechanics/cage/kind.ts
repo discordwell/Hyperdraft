@@ -38,9 +38,7 @@ export type KindOp =
   // A3 r1 (synthesis 12.2): core's look at the top of the draw pile, and a give-away (core `exhaustFromHand`: up to n
   // cards of the hand used up for the fight).
   | { readonly scry: number }
-  | { readonly giveAway: number }
-  // The place of a word that only a measuring tuning puts in the face (variants/free.ts): it goes out with them.
-  | { readonly off: CageCardEv };
+  | { readonly giveAway: number };
 
 /** One face: what it does, and its Loud number (0: quiet). `again`: on a used-up card, this face is not used up as it is played (Squeeze In's better one, which its own word uses up on its second play). */
 export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number; readonly again?: true };

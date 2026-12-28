@@ -280,8 +280,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   barsByTraded: BARS,
   drawFewer: NONE,
   leftBack: NONE,
-  takeBack: { reads: [T.loud] },
-  takeBetter: { reads: [T.loud] },
   hypeByLeft: { later: [T.hype] },
   blockByLeft: { later: [T.block] },
   creepByQuiet: CREEP,

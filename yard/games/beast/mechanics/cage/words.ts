@@ -495,9 +495,6 @@ export const holdsNoise = (face: CardFace): "one" | "others" | null =>
 /** A card's face with the numbers its words say, for the signs of a narrow face. */
 export const shownFace = (game: Game, face: CardFace, held?: readonly string[]): CardFace => ({ ...face, effect: shownOps(game, face, saidIn(game, held)) });
 
-/** The place of a word that a measuring tuning took out of the face (variants/free.ts): it goes out with them. */
-const isOff = (op: Op): boolean => op.op === "scry" && op.n === 0;
-
 /** A face's words; `now`, the numbers that stand in the place of those it prints, by operation. Null for a card the cage does not word. */
 function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly string[], now: ReadonlyMap<number, number> = new Map()): Worded | null {
   if (card.type === "junk") return null;
@@ -524,7 +521,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     named = true;
   }
   for (const [i, op] of shown.entries()) {
-    if (i < (hits?.end ?? 0) || isOff(op)) continue;
+    if (i < (hits?.end ?? 0)) continue;
     if (op.op !== "mech") {
       // A3 r2 (judge-true-text TT-6): Gift Card's draw and Block are one sentence, so it does not open "Draw a card." as
       // Encore and Check the Locks do, which stay (page.look-alike).

@@ -30,7 +30,7 @@ const LIT = {
     "scareByLost", "prizeBack", "scareByStars", "unstarLoose", "payIn", "moveOut", "moveIn", "eitherSide", "runAgain", "scareByBlow", "louder",
   ],
   heard: ["saves"],
-  played: ["takeBack", "takeBetter", "backByHeads", "betterByHeads"],
+  played: ["backByHeads", "betterByHeads"],
   floor: ["letIn", "letInByHeads"],
   him: [
     "hype", "draw", "drawByCalm", "echo", "wild", "amp", "megaphone", "cooldown", "doubleHype", "alone",

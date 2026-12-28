@@ -124,7 +124,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "rile": {
-      if (n <= 0) return;
       const m = marksOf(s), reached = new Set(kit.reached().map((th) => th.uid));
       m.riled = (m.riled ?? 0) + n;
       for (const { uid } of kit.loose()) {
