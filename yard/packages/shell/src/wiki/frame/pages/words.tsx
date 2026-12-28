@@ -1,10 +1,10 @@
 // The game's words: the ones that are needed first in plain sentences, the signs over a foe, and all of them by what they
 // are about, each sign beside its word; and one of them, with the cards that speak of it.
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { WordEntry } from "../../../../../wiki/src/entries.ts";
 import { bare, signAt } from "../../../../../wiki/src/entries.ts";
-import { Cards, Copy, Exact, Gl, Head, Plain, SmallAsks, Things, To, cls, unsaid } from "../bits.tsx";
+import { Cards, Copy, Exact, Gl, Head, Plain, SmallAsks, Things, To, cls, unsaid, useInSight } from "../bits.tsx";
 import { cap, entry, headOf, once, signTold, untold } from "../made.ts";
 import { useFrame, useReading } from "../state.ts";
 
@@ -20,9 +20,7 @@ export function WordsPage(props: { readonly asked?: string | null }) {
   const first = words.filter((x) => x.first !== undefined).sort((a, b) => a.first! - b.first!);
   const groups = [...wordGroups.map((g) => ({ ...g, words: words.filter((x) => x.group === g.id) })), { id: "", name: wordGroups.length === 0 ? "" : "Others", words: words.filter((x) => !wordGroups.some((g) => g.id === x.group)) }].filter((g) => g.words.length > 0);
   const lit = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    lit.current?.scrollIntoView({ block: "center" });
-  }, [props.asked]);
+  useInSight(lit, props.asked);
   const large = form !== "desk" ? 38 : 50, small = form !== "desk" ? 26 : 34;
   return (
     <div className="wk-words">

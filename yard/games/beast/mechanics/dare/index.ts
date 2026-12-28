@@ -355,11 +355,8 @@ export type DareView = {
   readonly due: readonly number[];
   /** The health the forfeits owed from the last fight took as this one began (`DareState.took`). */
   readonly took?: number;
-  /**
-   * Null since A3 r1: the Stunt Mat took the first forfeit of a fight, and now halves every forfeit as its dare is taken,
-   * so it has no state to show. Kept for the client, which reads it, until graphics drops it (ask A3-mat-halves).
-   */
-  readonly mat: boolean | null;
+  /** Whether he holds the Stunt Mat, which has halved every forfeit here as its dare was taken. */
+  readonly mat: boolean;
   /**
    * The stakes a dare card played now takes (A3 r1; synthesis 10, B5.29-page-says): `forfeit`, the one that would land
    * (the step for each dare open, the Stunt Mat's half and Prize Budget's price in it), as a card of his hand says it (`betText`). `most`: the most heads the next door could shut in (cage/words.ts `mostAtDoor`), null where that can still grow.
@@ -655,7 +652,7 @@ export const dare: Mechanic = {
       }),
       due: [...d.due],
       ...(d.took === undefined ? {} : { took: d.took }),
-      mat: null,
+      mat: holds(es.run.relics, "stunt_mat"),
       lands: landsNow(es),
       next: { forfeit: forfeitFor(es, openNow(es, d).length), most: mostAtDoor(es) },
     };

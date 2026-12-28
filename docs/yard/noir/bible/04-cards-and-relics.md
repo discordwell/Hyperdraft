@@ -380,7 +380,7 @@ Sold only at the Fence, at the common price.
 
 Most share Spire's pattern: the same upside, a different drawback, so the drawback is what changes the run.
 
-Five want a deck built round them: Gin Mill, Desk Drawer, Lamp Pin, Old Badge and Revolver. In each act one of them, drawn by the seed, may lie on a hard fight's table too, so a run can meet it before its first boss. The other seven make any deck stronger as they come, and stay with a boss.
+Five want a deck built round them: Gin Mill, Desk Drawer, Lamp Pin, Old Badge and Revolver. In each act one of them, drawn by the seed, may lie on a hard fight's table, or among the relics a caller lets you choose from, so a run can meet it before its first boss. The other seven make any deck stronger as they come, and stay with a boss.
 
 | Relic | Rarity | Job | Text | "Now I want to ..." |
 |---|---|---|---|---|
@@ -586,7 +586,7 @@ Each pairing is two cards whose texts never mention each other; they combine thr
 **Others to watch.**
 - **Master Plan + The Fix Is In** keeps the whole hand; the 10-card cap (rule 18) and the unchanged 3 energy and 2 spends are the brakes.
 - **Master Plan + On the Payroll** draws a card for every card held, every turn; both rare, both Habits that cost energy, and the hand stops at 10 (rule 18).
-- **Gin Mill + Dutch Courage** is Grit 10 to 18 on turn 1 of every fight (the burst design): rare and boss relic together, about 4% of runs; read as a named build in Acts 2 and 3, not capped.
+- **Gin Mill + Dutch Courage** is Grit 10 to 18 on turn 1 of every fight (the burst design): rare and boss relic together, about 4% of runs; read as a named build, not capped.
 - **The Long Con + Con Artist + Switchblade** is 3 Bleeding, 4 and 2 damage to every enemy every turn: three rares and a common relic.
 - **Prize Belt** in a swarm case is a spend per kill, bounded by the cards left in hand.
 - **Clear Your Head** late in an Exhaust deck is a big energy turn once a fight.

@@ -393,6 +393,16 @@ export const SmallAsk = ({ ask }: { readonly ask: Ask }) => (
   </>
 );
 
+/**
+ * What led to this page is in sight on it: the page rolls no further than it has to. Regression (a newcomer, 2026-12-28): it
+ * rolled to put a line in the middle that was in sight already, and the page began in the middle of its own name.
+ */
+export function useInSight(lit: { readonly current: HTMLElement | null }, asked: string | null | undefined): void {
+  useEffect(() => {
+    lit.current?.scrollIntoView({ block: "nearest" });
+  }, [lit, asked]);
+}
+
 /** How many questions stand open; the rest behind a press. */
 const FEW = 5;
 /** The small questions about a thing. `asked`: the one that led here stands open and lit. */
@@ -403,9 +413,7 @@ export function SmallAsks(props: { readonly on: string; readonly title?: string;
   const at = all.findIndex((a) => a.id === props.asked);
   const [more, setMore] = useState(false);
   const lit = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    lit.current?.scrollIntoView({ block: "center" });
-  }, [props.asked]);
+  useInSight(lit, props.asked);
   if (all.length === 0) return null;
   const shown = more || at >= FEW ? all : all.slice(0, FEW);
   return (
@@ -540,8 +548,8 @@ export function Things(props: { readonly of: readonly string[] }) {
 
 // ---- the row of a list -----------------------------------------------------------------------------------------------
 
-/** A text's sentences, each whole. */
-const sentencesOf = (text: string): readonly string[] => text.match(/\S.*?(?:[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
+/** A text's sentences, each whole: "Mr. Skelling" ends none. */
+const sentencesOf = (text: string): readonly string[] => text.match(/\S.*?(?:(?<!\b(?:Mr|Mrs|Ms|Dr|St|Lt|Sgt|Capt|Prof|vs))[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
 
 /** From this share of a sentence's words on, a line that has them says the same. */
 const SAME_SAID = 0.8;
