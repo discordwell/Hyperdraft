@@ -16,13 +16,14 @@ import { depthOf } from "../skin/places.ts";
 import { coast, svg } from "../skin/sea.ts";
 import { makesWebgl2 } from "../skin/theatre.ts";
 import { lostNow } from "./bar.tsx";
+import { costsArm } from "./ends.ts";
 import type { Cast, Figure } from "./board/cast.ts";
 import { castFlat, eyeMark, onSheet } from "./board/cast.ts";
 import type { Beaten, Solid } from "./board/left.ts";
 import { lainIn, lying, takes } from "./board/left.ts";
 import type { Measure, Pt } from "./board/measure.ts";
 import { clamp, lerp } from "./board/measure.ts";
-import { RIDER, WHISK, costsArm, gripOn, ridesOn } from "./board/parting.ts";
+import { RIDER, WHISK, gripOn, ridesOn } from "./board/parting.ts";
 import type { Moving } from "./board/scene.ts";
 import { LATE, follow } from "./board/scene.ts";
 import { eyeAt, sizeOf } from "./board/size.ts";
@@ -61,6 +62,12 @@ function homeToHer(f: Figure, t: number, to: Pt): Figure | null {
   const k = t / BACK, e = k * k * (3 - 2 * k);
   if (k >= 1) return null;
   return { ...f, x: lerp(f.x, to.x, e), y: lerp(f.y, to.y, e) - 46 * Math.sin(Math.PI * k), h: f.h * lerp(1, 0.7, e), rot: lerp(f.rot, 0.5, e), motion: { ...f.motion, t: f.motion.t + 2 * t } };
+}
+
+/** Whisk, `k` of the way from where he fought to where he rides: he is there at once if he did not fight. */
+function comes(from: Figure | null, k: number, to: Pt & { readonly h: number }): Pt & { readonly h: number } {
+  const e = from === null ? 1 : k * k * (3 - 2 * k), { x, y, h } = from ?? to;
+  return { x: lerp(x, to.x, e), y: lerp(y, to.y, e) - 60 * Math.sin(Math.PI * e), h: lerp(h, to.h, e) };
 }
 
 /** What is pointed at on the page, in the water's units, for her to hold an arm out to: kept outside the page, which is not drawn anew for it. */
@@ -122,8 +129,10 @@ export function Stilled(props: StilledProps) {
     }
     const beaten: Beaten | null = had?.beaten ?? (known ? lainIn(hunt, u) : null);
     // At the end of Act 2 one of her arms is in the grip of the one that lies here, and Whisk is with her (board/parting.ts).
-    const cost = costsArm(hunt), rider = cost && (had?.whisk ?? true);
-    const was = had?.hers.find((f) => f.id === FIG.hero) ?? null, own = had?.hers.filter((f) => f.id !== FIG.hero) ?? [];
+    const cost = costsArm(hunt), rides = (f: Figure): boolean => cost && f.art === WHISK;
+    const was = had?.hers.find((f) => f.id === FIG.hero) ?? null, own = had?.hers.filter((f) => f.id !== FIG.hero && !rides(f)) ?? [];
+    /** Where he was in the hunt, if he fought in it: from there he comes to her. */
+    const whisk = had?.hers.find(rides) ?? null;
     const size = sizeOf("maren", "maren"), whole = beaten === null ? null : sizeOf(beaten.art, "boss"), big = whole === null ? 1 : whole.w / whole.h;
     const { clock } = store, began = clock.now();
     const start = was ?? latest.current.her;
@@ -177,7 +186,7 @@ export function Stilled(props: StilledProps) {
         ...(calm ? [] : (had?.kin ?? []).flatMap((f) => away(f, t / pace, u.W) ?? [])),
         { id: FIG.hero, art: cost ? LATE : "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up), given: calm ? 0 : (was?.motion.given ?? 0) * (1 - clamp((t / pace - 0.8 * BACK) / (0.4 * BACK))) } },
         ...(lain === null ? [] : [{ ...lain.figure, light: lain.figure.light * (1 - SHADE.by * (calm ? 1 : clamp(t / pace / SHADE.secs))) }]),
-        ...(rider ? [{ id: "freed", art: WHISK, ...ridesOn({ x: her.x, y: her.y, h: size.h }), h: RIDER, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 2.4), strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 } }] : []),
+        ...(cost ? [{ id: "freed", art: WHISK, ...comes(whisk, calm ? 1 : clamp(t / pace / BACK), { ...ridesOn({ x: her.x, y: her.y, h: size.h }), h: RIDER }), rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 2.4), strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 } }] : []),
         ...(calm ? [] : (had?.held ?? []).flatMap((f) => away(f, t / pace, 0) ?? [])),
       ], p.u);
       // Her plate goes with her.

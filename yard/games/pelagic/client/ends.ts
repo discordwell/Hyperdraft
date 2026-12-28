@@ -60,6 +60,21 @@ export const heardOfHers = (ms: number): readonly (SoundAsk & { readonly sound: 
   { sound: "end.settles", rate: 0.8, after: ms * HERS.lands },
 ];
 
+/** How Maren loses her arm as the one at the foot of Act 2 goes down, in seconds after the last blow at Normal: it has hold of it, and it is off. Mother Holdfast had hold of it before. */
+export const TEARS = { shuts: 0.78, till: 1.36, held: { from: 0.34, till: 0.98 } } as const;
+/** How a hunt is named at whose end she loses it: any of the four who may sit there. */
+export const costsArm = (hunt: string): boolean => /^(?:hunter_)?boss[-_]2/.test(hunt);
+/** What is heard of that, at Normal: what shuts on it, and the arm coming off (its own sound is 0.27 s in, `boss.jaws` in audio/patches.ts). */
+export function heardOfArm(foe: string): readonly SoundAsk[] {
+  if (!costsArm(foe)) return [];
+  const held = foe === "hunter_boss_2b", off = 1000 * (held ? TEARS.held.till : TEARS.till);
+  return [
+    ...(held ? [] : [{ sound: "boss.jaws", after: 1000 * (TEARS.shuts - 0.27) }]),
+    { sound: "works.snap", rate: 0.6, gain: 4, after: off },
+    { sound: "maren.heavy", after: off + 40 },
+  ];
+}
+
 /** Whether it comes down on the bed with all it weighs. */
 export const hard = (goes: Goes): boolean => goes === "over" || goes === "folds" || goes === "ploughs" || goes === "dims";
 

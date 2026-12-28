@@ -5,18 +5,15 @@
 // skin-parting.ts's.
 
 import { figureOf } from "../../skin/roster.ts";
-import { endMs } from "../ends.ts";
+import { TEARS, endMs } from "../ends.ts";
 import type { Figure } from "./cast.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import { animal } from "./stand.ts";
 
-/** How a hunt is named at whose end she loses it: any of the four who may sit at the foot of Act 2. */
-export const costsArm = (hunt: string): boolean => /^(?:hunter_)?boss[-_]2/.test(hunt);
-
 /** In seconds after the last blow at Normal: her arm sets out, is in there, it shuts, and she is free of it. */
-export const REACHES = { from: 0.3, there: 0.7, shuts: 0.78, till: 1.36 } as const;
+export const REACHES = { from: 0.3, there: 0.7, shuts: TEARS.shuts, till: TEARS.till } as const;
 /** Whisk as he is drawn, by the card he is. */
 export const WHISK = figureOf("follower", "goatfish");
 /** How long the arm takes from her to where it stays, and Whisk from there to Maren. */
@@ -34,7 +31,7 @@ const GRIPS: Readonly<Record<string, Pt & { readonly rot: number }>> = {
   glim: { x: -0.24, y: 0.19, rot: 0.34 },
   holdfast: { x: -0.2, y: 0.2, rot: 0.9 },
   flasher: { x: -0.3, y: 0.1, rot: -0.3 },
-  fire_body: { x: -0.48, y: 0.3, rot: 0.3 },
+  fire_body: { x: -0.47, y: 0.18, rot: 0.3 },
 };
 export type Grip = Pt & { readonly rot: number };
 /** Where the arm is in the one with this drawing, as it hangs or lies there. */

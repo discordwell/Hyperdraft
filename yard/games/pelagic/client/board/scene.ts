@@ -14,7 +14,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG, readKept } from "../shape.tsx";
 import { GIVEN } from "../works.ts";
 import type { Goes } from "../../skin/goes.ts";
-import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf, toldOf } from "../ends.ts";
+import { HERS, OWN_END, TOUCHES, costsArm, goesOf, hard, partsOf, toldOf } from "../ends.ts";
 import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
@@ -32,7 +32,7 @@ import { armRoot, isHeld, newWorks, stepWorks, stings, works } from "./works.ts"
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import type { Parting } from "./parting.ts";
-import { REACHES, WHISK as FREED, costsArm, gripOn, paceOf } from "./parting.ts";
+import { REACHES, WHISK as FREED, gripOn, paceOf } from "./parting.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, holdsPiece, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";

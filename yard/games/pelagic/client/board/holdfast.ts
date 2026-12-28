@@ -5,6 +5,7 @@
 // boss.ts is; what it looks like is skin-holdfast.ts's.
 
 import type { StrikeRef } from "../../mechanics/types.ts";
+import { TEARS } from "../ends.ts";
 import { FIG } from "../shape.tsx";
 import type { Inside } from "./fate.ts";
 import type { Pt } from "./measure.ts";
@@ -211,7 +212,7 @@ export function lost(s: Scene, H: Actor): void {
   if (!now.let && !s.calm) now.jelly = { at: s.clock, from: lapOf(s, H) };
 }
 /** How long the arm that has not let go drags Maren down with her, and when Maren leaves her own arm in it. */
-export const DRAGS = { from: 0.34, till: 0.98 } as const;
+export const DRAGS = TEARS.held;
 /** Maren has left it: that arm goes home with what it has, and nothing more comes round her. */
 export function parted(s: Scene): void {
   const now = s.boss.hold;
