@@ -31,9 +31,9 @@ a sheet of its pictures, small and side by side (JOBS.sheet.jpg). After --stop-a
 fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
 
-gen and batch paint on the plan's allowance and on nothing else: with it used up (FULL), no
-picture is begun until its five hours, or its week, start anew. What is used is read from the
-record of the last picture and kept beside the lock (codex-allowance.json).
+gen and batch paint on the plan's allowance, and with it used up (FULL) on the credits the login
+holds. With both used up no picture is begun until the plan's five hours, or its week, start anew.
+What is left is read from the record of the last picture and kept beside the lock (codex-allowance.json).
 
 gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
 ~/.cache/yard/codex-image.lock, whatever TMPDIR is) while they run, so one batch runs at a time on the
@@ -365,9 +365,11 @@ def lock_path():
     return folder / "codex-image.lock"
 
 
-# With the plan's allowance used up, Codex paints on from the credits the login holds and says nothing (seen on 27 December 2026).
-# So no picture is begun with this much used, in percent; one takes about 1 of the five hours, and three are painted at once.
+# With the plan's allowance used up, Codex paints on from the credits the login holds, about 7 a picture, and says nothing (seen on
+# 27 December 2026). That is meant to be so since the 28th. With fewer credits left than this, no picture is begun while this much of
+# the plan is used, in percent; one takes about 1 of the five hours, and three are painted at once.
 FULL = {"primary": 94, "secondary": 97}
+CREDITS = 500
 
 
 def allowance_path():
@@ -381,6 +383,7 @@ def note_allowance(rollout):
         return
     limits = (json.loads(said[-1]).get("payload") or {}).get("rate_limits") or {}
     noted = {k: {"used": limits[k]["used_percent"], "anew": limits[k]["resets_at"]} for k in FULL if limits.get(k)}
+    noted["credits"] = float((limits.get("credits") or {}).get("balance") or 0)
     path = allowance_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}")
@@ -389,20 +392,22 @@ def note_allowance(rollout):
 
 
 def wait_for_allowance():
-    """Returns when the plan has room for one more picture."""
+    """Returns when the plan, or what the login holds of credits, has room for one more picture."""
     said = None
     while not STOPPING.is_set():
         try:
             noted = json.loads(allowance_path().read_text())
         except (OSError, ValueError):
             return
-        until = max((w["anew"] for k, w in noted.items() if w["used"] >= FULL[k]), default=0)
+        if noted.get("credits", 0) > CREDITS:
+            return
+        until = max((noted[k]["anew"] for k in FULL if k in noted and noted[k]["used"] >= FULL[k]), default=0)
         left = until - time.time()
         if left <= 0:
             return
         if said != until:
             said = until
-            print(f"codex_image: the plan's allowance is used up; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}, and none is painted on credits", file=sys.stderr, flush=True)
+            print(f"codex_image: the plan's allowance is used up; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}", file=sys.stderr, flush=True)
         STOPPING.wait(min(left + 1, 30))
 
 
