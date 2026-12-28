@@ -49,7 +49,7 @@ import { wornNow } from "./stale.ts";
 import { roundTold, wheelNow, wheelSays } from "./wheel.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
-import { inside, takesBlockWords, whoCloses } from "./say.ts";
+import { inside, ofNoCard, takesBlockWords, whoCloses } from "./say.ts";
 
 // ---- names -------------------------------------------------------------------------------------------------------------
 
@@ -745,7 +745,8 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (v.cards.length === 0) out.push(v.points.tricks > 0 ? `The line: no card, and ${v.points.tricks} points on it already.` : "The line: empty.");
   else {
     const plain = v.points.plain > 0 ? `, ${v.points.plain} plain` : "";
-    out.push(`The line: ${v.cards.map((c) => `${c.name} ${c.points}`).join(", ")}. ${v.points.tricks} in tricks${plain}.`);
+    const none = ofNoCard(v);
+    out.push(`The line: ${v.cards.map((c) => `${c.name} ${c.points}`).join(", ")}${none > 0 ? `, and ${none} without a card` : ""}. ${v.points.tricks} in tricks${plain}.`);
   }
   const bar = barWords(v.bar);
   out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
