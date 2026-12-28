@@ -64,6 +64,7 @@ The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `
 
 ## For whoever builds on
 
+- **What new players ran into** on 28 December 2026 stands in `docs/cards/hands/finance.md`, what their six matches say about the decks in `finance.balance.md` beside it. Nothing of the balance was changed for it.
 - **Counted in whole matches (28 December 2026, [count.md](count.md)):** the six decks are even on the whole (45 to 55 of 100), but Old Money wins only 26 ±17 between two Hard players, 23 matches; its Golden Goose is played in 36 ±8 of 100 times it comes to a hand. No trick rules it; the Vulture Fund's Zombie Company comes nearest (28 great turns in 100 matches of the deck, 33 would).
 - **The bot's judge is older than the rules it judges.** `src/ai/finance/judge.json` was learned with 1 Cash on the first turn (`FIRST_CASH` is 2). A card that is not in the file looks worthless to the bot, in the hand and on the floor: after a new card run `scripts/table/learn.py play finance` and `fit finance`, and let the new judge play the old one.
 - **Regular blocks by a simple rule on purpose.** This is its weakness against Hard, chosen because it costs all six decks about the same. When it tried every block as Hard does, the decks that attack fell behind, Quick Money to 42 of 100. Hard wins 75 against it.
@@ -80,4 +81,5 @@ The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `
 - A second Compound Interest in Bear Raid: it helps on Hard, and on Regular Bear Raid then wins 69 against Old Money.
 - Choosing a list by 45 matches a pairing: three that looked mended fell back by 10 to 25 points on fresh deals. Take 100, and prove the pick on deals it was not picked by.
 - A mood for Regular, its weights a little off in each match: the table no more even over 9,000 matches, and Regular weaker.
+- For a finger that wanders on the second Trader of a Merger: to see at the end of the press where it ended. That end never comes when a press lasts over half a second, because the browser takes it for its own (`pointercancel`). A press on what is asked for counts as still for 18 px instead (`WANDERS` in `play.tsx`).
 - More care before a face-down order on Hard: sending the cheapest Trader first is worth 6.7 points of chance less than what it does.
