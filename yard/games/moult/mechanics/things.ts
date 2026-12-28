@@ -314,7 +314,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     owner(es, _s, n) {
       const pays = Math.min(n, es.run.gold);
       if (pays <= 0) return;
-      emitMech(es, MOULT, "paysOwner", pays, () => `You pay the owner ${pearls(pays)}.`);
+      emitMech(es, MOULT, "paysOwner", pays, () => `${es.game.content.relics["cuirass" as never]!.name}: you pay the owner ${pearls(pays)}.`);
       gainGold(es, -pays);
     },
     hush(es, s, _n, ctx) {

@@ -68,7 +68,7 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
         left={
           <>
             <aside className="m-margin" data-in={fight ? "fight" : undefined} data-form={f.phone ? "phone" : "desk"}>
-              <Health hp={hp} run={run} healed={healed} />
+              <Health hp={hp} run={run} healed={healed} won={props.map !== true && !fight} />
               <Purse gold={gold} run={run} fight={fight} />
               {!fight && <Jars jars={run.favors ?? []} {...(f.phone ? { onAll: opens("relics") } : {})} />}
               <Hers o={o} f={f} size={wholeOf(props.box).size} fight={fight} onAll={opens("relics")} />
@@ -111,9 +111,14 @@ function leafOn(run: Run): number {
   return (act - 1) * ((map?.rows ?? 0) + 1) + (row === undefined ? 1 : row + 1);
 }
 
-function Health(props: { readonly hp: number; readonly run: Run; readonly healed: number }) {
-  const { hp, run, healed } = props, back = gameIn(run).content.economy.healAfterCase[run.difficulty];
-  const tip = useTip({ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}` });
+/** The relics that heal her when she has won a fight. */
+const MENDS: readonly string[] = ["moss", "shirt"];
+/** `won`: what healed her is the fight she won. */
+function Health(props: { readonly hp: number; readonly run: Run; readonly healed: number; readonly won: boolean }) {
+  const { hp, run, healed, won } = props, back = gameIn(run).content.economy.healAfterCase[run.difficulty], by = run.relics.filter((r) => MENDS.includes(r.relic));
+  // "+43" stood there after a hard fight, and nothing said that the Moss Bandage had given most of it (a player, 2026-12-28).
+  const rest = !won || healed <= back || by.length === 0 ? "" : ` The rest of these ${healed} came from ${by.length > 1 ? "your relics" : by[0]!.name}.`;
+  const tip = useTip({ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}${rest}` });
   return (
     <span {...tip} className="m-heart" role="img" aria-label={`Health ${hp} of ${run.maxHp}`}>
       <Glyph name="health" size={38} />

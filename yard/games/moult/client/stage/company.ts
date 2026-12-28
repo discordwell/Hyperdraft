@@ -17,6 +17,7 @@ import type { Held } from "./limbs.ts";
 import { limbsOf } from "./limbs.ts";
 import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
+import { dirOf } from "./alone.ts";
 import { PARTS, SUIT, lordOf } from "./suit.ts";
 import type { Hers } from "./reach.ts";
 import { AWAY, castsAt, fromAbove, opensAt, reachOf, risesOf, roomOf, standsAt, tallAs } from "./reach.ts";
@@ -352,13 +353,6 @@ const picOf = (key: string) => PICTURES[key] ?? (key.startsWith("foe/") && PICTU
 const has = (key: string): boolean => picOf(key) !== undefined;
 /** Whom one leaves standing that climbs out a size larger, where that is painted. */
 export const emptyOf = (foe: string): string | null => { const left = foe.replace(/_(\d)$/, "_empty_$1"); return left !== foe && has(`foe/${left.replaceAll("_", "-")}/rest`) ? left : null; };
-/** Where a foe's pictures are. Loy in the shell of a boss has that boss's own. */
-/** Where a foe's pictures are filed. */
-export const dirOf = (foe: string): string => {
-  // What she left him he wears as he wore her old one.
-  const id = foe === "loy_cast" && PICTURES["foe/loy-her/rest"] !== undefined ? "loy-her" : foe.replaceAll("_", "-"), boss = id.replace(/^loy-/, "");
-  return `foe/${PICTURES[`foe/${id}/rest`] === undefined && PICTURES[`foe/${boss}/rest`] !== undefined ? boss : id}`;
-};
 
 const kinOf = (f: StageFigure): number => f.mood?.["kin"] ?? 0;
 /** Where the pictures of the second or third of a kind are, where it has a face of its own (`foe/chucker-out-2`). */

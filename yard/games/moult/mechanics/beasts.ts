@@ -51,7 +51,7 @@ const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule
 
 /** A beast's rules in words, for its plate and the wiki. */
 export const traitsOf = (rules: readonly Rule[]): readonly TraitDef[] =>
-  rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: calledBy(words, r), says: words.says(r) }]; });
+  rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: calledBy(words, r), says: words.says(r), ...(words.hard === undefined ? {} : { hardSays: words.hard(r) }) }]; });
 
 const SMELLS = "smells_moult";
 /** What is true of a beast's rules and is not on the fight's page, for the wiki: each rule's name, and what else there is to it. */

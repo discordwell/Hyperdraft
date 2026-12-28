@@ -86,6 +86,7 @@ function undone(a: At, fallen: FallenFoe): void {
   a.s.broke = { foe: a.e.uid };
   const man = risesAs(a, fallen, MAN, "sits");
   Object.assign(man.mine, { n: a.es.enc.turn, done: true });
+  a.s.ate = a.s.ate?.filter((foe) => foe !== man.e.uid) ?? [];
   breaksBy(man);
   say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
 }
@@ -220,6 +221,11 @@ function downNow(a: At, as: string): readonly FoeTrait[] {
   return [{ id: "down", name: "Comes down for", n: all, says: `Broken now, it comes down as this turn ends, for ${all}${times > 1 ? `, ${times} times ${n}` : ""}.` }];
 }
 
+/** How many of his hits find her. The wiki had Regular's number for it with Hard lit (a player, 2026-12-28). */
+/** `piles`: the old shells in front of her take these hits too (shells.ts). */
+const knows = (n: number, piles = false): string =>
+  ((no) => (n === 1 ? `Loy's first hit each turn cannot miss, and no ${no} takes it for you.` : `Loy's first ${n} hits each turn cannot miss, and no ${no} takes them for you.`))(piles ? "limb" : "limb or old shell");
+
 /** The shells after the one he wears or runs for. */
 const rest = (a: At): readonly Coming[] => a.s.beasts.loy!.shells.slice(a.s.beasts.loy!.at + 1).map((id) => whole(a.es, id));
 
@@ -300,15 +306,15 @@ export const LOY: Table<LoyRule> = {
   // move's hits asks for Shell, and no more than that one: whoever lives by misses gains none at all, and has the rest of the blow to live by.
   // On Hard it is three of them (moult.ts `FINDS`), and the fight's page has the number.
   knows: {
-    words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => `On Hard that is Loy's first ${FINDS.hard} hits each turn. You can still shut Loy in a shell, feed Loy, turn the blow or put it off.` },
+    words: { name: "Knows you", says: () => knows(FINDS.regular), hard: () => knows(FINDS.hard), more: () => "You can still shut Loy in a shell, feed Loy, turn the blow or put it off." },
     over: () => true,
     marks(a, r) {
-      const n = findsOf(a.es), move = shows(a.e), no = kindOf(a.es.game).piles ? "limb" : "limb or old shell", first = n === 1 ? `first hit each turn cannot miss, and no ${no} takes it for you` : `first ${n} hits each turn cannot miss, and no ${no} takes them for you`;
+      const n = findsOf(a.es), move = shows(a.e);
       // Kept from moving, Loy still has the shell to come first (a player, 2026-12-25).
       if (a.e.intent !== null && r.but?.includes(a.e.intent.action as string) === true) return [];
       const more = n > FINDS.regular && a.es.enc.turn <= MORE_HITS ? " Loy hits once more each turn at first." : "", harder = move === null ? 0 : a.grows(move);
       // Loy's shells have no page in the wiki: the Boathook of 20 came the next time as 23, and nothing had said so (a player, 2026-12-25).
-      return [{ id: "knows", name: "Knows you", n, says: `Loy's ${first}.${more}${harder > 0 ? ` Each time Loy makes this move it hits ${harder} harder.` : ""}` }];
+      return [{ id: "knows", name: "Knows you", n, says: `${knows(n, kindOf(a.es.game).piles)}${more}${harder > 0 ? ` Each time Loy makes this move it hits ${harder} harder.` : ""}` }];
     },
   },
   // n: her attacks this turn; more: her other cards. A jar is none.
@@ -417,5 +423,5 @@ export const LOY_DEEDS = {
   takes_cast: { says: (n) => (n > 0 ? "pulls on your old shell" : "pulls on the next shell"), now: (a) => castOf(a.es, atDusk(a.es, a.s))?.n ?? 0 },
   // Two of four who had beaten Loy did not know what to expect then, and held a card back or waited a turn (hand players, 2026-12-24).
   sits: { says: () => "Loy is beaten and will not strike again. Next turn you can kill Loy, or let Loy go" },
-  goes: { says: () => "Any hit kills Loy. End your turn without one and Loy goes" },
+  departs: { says: () => "Any hit kills Loy. End your turn without one and Loy goes" },
 } satisfies Record<string, DeedOf>;

@@ -3,11 +3,11 @@
 // them is ../beasts.ts.
 
 import type { CardUid, EffectCtx, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, relicId, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, dealHit, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, relicId, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
 import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
-import { limbsOf } from "../moult.ts";
+import { holdsRule, inHerTurn, limbsOf } from "../moult.ts";
 
 /** Said of every foe that draws a blow back. */
 export const STAYS_DRAWN = "The blow it was winding up still comes.";
@@ -98,7 +98,7 @@ export const whole = (es: EncSim, id: string): Coming => ({ enemy: id as EnemyId
 /** A rule: its words, and what it answers. The first group changes nothing; the second may write `mine` and the fight. */
 export type RuleOf<R> = {
   /** Null for a rule that is told by another's words. */
-  readonly words: { readonly name: string | ((r: R) => string); /** On the fight's page: two plain sentences at most (test/road.test.ts). */ readonly says: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
+  readonly words: { readonly name: string | ((r: R) => string); /** On the fight's page: two plain sentences at most (test/road.test.ts). */ readonly says: (r: R) => string; /** That on Hard, where Hard has another number in it. */ readonly hard?: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
   /** Its own count as it comes in. */
   readonly from?: (r: R) => number;
   /** Its move may turn into another in the middle of her turn. */
@@ -267,6 +267,13 @@ export function atDusk<T extends Pick<S, "cast" | "stand">>(es: EncSim, s: T): T
 /** She has a limb to spare. */
 export const spare = (a: Pick<At, "s">): boolean => limbsOf(a.s) > 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
+/** It strikes her in her own turn, for `n`. */
+export const strikesNow = (a: Pick<At, "es" | "e">, n: number, attack: boolean, flags: readonly string[] = []): void =>
+  inHerTurn(a.es, () => void dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, n, attack, flags));
+/** So much of a foe's blow comes down on her when she is Soft in this turn: the hurdle takes half (moult.ts `inHerTurn`). */
+export const onSoft = (a: Pick<At, "es" | "s">, n: number): number => (a.s.wedge === 0 && holdsRule(a.es, "wedge") ? Math.floor(n / 2) : n);
+/** The same as she stands now. */
+export const asNow = (a: Pick<At, "es" | "s">, n: number): number => (soft(a.es) ? onSoft(a, n) : n);
 /** The move its order stands at, `ahead` turns from the one it shows. */
 export function ordered({ then, opener }: EnemyDef["pattern"], e: EnemyState, ahead: number): string {
   if (then.kind !== "cycle") throw new Error("a beast's moves go round in order");

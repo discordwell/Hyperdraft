@@ -120,6 +120,8 @@ it("every shell of his but the King's has its turn, whatever she does; her own i
     const s = go(wears(third(card, { relics: ["couple"] }), 0, HEAVY), card), after = beats(end(beats(s)));
     expect([is(s), loy(s).hp, is(after), loy(after).hp], card).toEqual([SHELLS.hers, loy(s).maxHp, SHELLS.hers, Math.ceil(loy(s).maxHp / 4)]);
     expect(is(beats(end(after)))).toBe("loy");
+    // A player with 834 twice in hand saw no sign of it while Loy was whole (2026-12-28).
+    expect(page(s).enemies[0]!.traits!.find((t) => t.id === "strikesFirst"), card).not.toHaveProperty("rests");
   }
 });
 
