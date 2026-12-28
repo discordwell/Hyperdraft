@@ -186,7 +186,8 @@ const act1: Scene[] = [
       // LN213 (2026-12-13): the owner's line, exactly as given: keep it.
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
       // He asks for a lift: nobody had seen him before.
-      say("ox", "Room for one more? I'm Buck. I laid this track. It goes up, and out over the Devil's cattle guard."),
+      // The rim is named here, for the Lookout sees it in Act 3.
+      say("ox", "Room for one more? I'm Buck. I laid this track. It goes up to the rim, and out over the Devil's cattle guard."),
       // Over the three cards he holds out, of which she takes one (mechanics/train/runstate.ts `BUCKS_CARDS`).
       say("ox", "These were lying by the switch. Take one, couple it on and see what it does."),
     ],
@@ -432,7 +433,8 @@ const act3: Scene[] = [
   // The act's short scene for the two in the cab: he has never enjoyed a job before.
   {
     key: "a3-late", act: 3, day: 10, slot: "late", title: "The Burning Trestle", fight: false,
-    opening: say("stoker", "He's set the trestle alight. We'll have to go across flat out."),
+    // It has burnt since the act's first picture, and behind its fights (a reader of a whole run, 2026-12-28: "He's set the trestle alight" came ten stops late).
+    opening: say("stoker", "The trestle's still burning. We'll have to go across flat out."),
     lines: [say("player", "Then shovel.")],
     close: shown("the train going out onto the burning trestle"),
     drawn: [{ what: "He sits his horse at the canyon's edge with the fire behind him, as tall as the trestle's towers, and says nothing.", hint: { cover: null } }],
@@ -567,7 +569,7 @@ export const story: Bible = {
     { path: "loss/line", text: "Back in line, nine hundred and four.", story: true },
     { path: "loss/answer", text: "I'll take it again.", story: true },
     // Said once, under both of the Devil's offers (content/events/offers.ts), whatever the two are.
-    { path: "offer/price", text: "I'll have it back before the rim.", story: true },
+    { path: "offer/price", text: "I'll collect before you get out.", story: true },
     // A fitting on a carriage somebody left by the line (client/find.tsx); one had anywhere else comes up under that stop's own name.
     { path: "find/title", text: "Left on a siding", story: false },
     // The Slag Run opened by itself (content/starts.ts; client/start.tsx): the page it waits on, what the crew say as fire,

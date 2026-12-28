@@ -68,7 +68,7 @@ import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
 import { kindOf, useGoings, useOpens, useShown } from "./going.ts";
-import { picturesOver } from "./pages.tsx";
+import { closingOver, picturesOver } from "./pages.tsx";
 import { pageLate } from "./arrive.ts";
 import { useKeysGoOn } from "./keys.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
@@ -433,7 +433,7 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
   const shows = useGoings(props.model, box, bar, barNumbers(props.model, props.o), props.up ?? 0);
   return (
     <div ref={bar} style={{ display: "contents" }}>
-      <BarItems {...props} shows={shows} under={giftOver(props.model) !== null} />
+      <BarItems {...props} shows={shows} under={giftOver(props.model) !== null || (box?.form === "phone" && closingOver(props.model))} />
     </div>
   );
 }
