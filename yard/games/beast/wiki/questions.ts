@@ -909,7 +909,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "loud-points",
       q: `Does ${cardName("air_horn")} count loud cards or Loud points?`,
       a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing.`,
-      also: ["What does for each Loud this turn mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
+      also: ["What does times this turn's Loud mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
     },
     {
       id: "echo-once",
@@ -1369,7 +1369,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
 
-  // 2026-12-23: a trophy of Act 2 or 3 is not in Act 1's offers, and nothing on its page said so.
+  // 2026-12-23: a trophy that not every act offers, and nothing on its page said so. 2026-12-28: The Loud Hawk is the only one left, and its answer said
+  // "only in the last act" where it is what the first boss leaves.
   ...Object.fromEntries(
     inSomeActs.map(({ id, name, from }) => [
       `r:${id}`,
