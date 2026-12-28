@@ -96,7 +96,8 @@ function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number;
       {preview?.fate(id)?.kind === 'leaves' && <span className="t-fate" data-kind="dies"><Skull /></span>}
       {falls && <span className="scp-falls scp-sent-slab" aria-hidden><i /><i /></span>}
       {sees ? <><Sign is={door.door!} /><Stat of={`${id}.strength`} floats={false} /></> : <span className="scp-door-blind">?</span>}
-      {mine && sees && !shut && <Closes at={door.cost} />}
+      {mine && sees && !shut && (board.run?.dark && board.run.place === `cell/${place}` // it had its price there still, and the guards waited to be asked (2026-12-28)
+        ? <span className="scp-door-price" data-stays="" data-say={SAYS.stays}><Sign is="close" not /></span> : <Closes at={door.cost} />)}
       {aimed && shut && <span className="scp-door-toll" data-no={price === null ? '' : undefined}>{price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
     </Thing>
   );
