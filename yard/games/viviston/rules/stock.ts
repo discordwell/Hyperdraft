@@ -43,12 +43,12 @@ export function show(book: Book, s: RunState, d: Die, from: readonly string[], n
 }
 /** What she may grow where she lies still: each comes better already, in her own way, as no part torn off a ship does. (2026-12-24: growing is to give what metal cannot.) */
 export const layGrown = (book: Book, s: RunState): CardOffer[] => show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown, 1).map((c) => (c.level === 1 ? { ...c, way: "own" } : c));
-/** Takes one out of `left`, each as likely as its rarity makes it, or all alike (`even`), more if it goes with what she set out with or has begun, unless it is to be `free` of that, and less with each one of it that is in `deck` already. */
-function draw(book: Book, s: RunState, d: Die, left: string[], deck: RunState["deck"] = [], free = false, even = false): string {
+/** Takes one out of `left`, each as likely as its rarity makes it, or as `odds` say, more if it goes with what she set out with or has begun, unless it is to be `free` of that, and less with each one of it that is in `deck` already. */
+function draw(book: Book, s: RunState, d: Die, left: string[], deck: RunState["deck"] = [], free = false, odds?: ReadonlyMap<string, number>): string {
   const hers = withHers(book, s), goWith = [...(s.start === undefined ? [] : (book.starts[s.start]?.goWith ?? [])), ...(free ? [] : hers.parts)];
   const weight = (id: string): number => {
     const r = book.cards[id]?.rarity;
-    return isShown(r) ? (even ? 1 : book.numbers.weight[r]) * (goWith.includes(id) ? book.numbers.leans : 1) * (hers.waits[id] ?? 1) * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
+    return isShown(r) ? (odds?.get(id) ?? book.numbers.weight[r]) * (goWith.includes(id) ? book.numbers.leans : 1) * (hers.waits[id] ?? 1) * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
   };
   let at = d() * left.reduce((sum, id) => sum + weight(id), 0);
   const i = left.findIndex((id) => (at -= weight(id)) < 0);
@@ -62,28 +62,45 @@ function offer(book: Book, s: RunState, d: Die, id: string, grown: number): Card
 }
 
 /**
- * What the wrecks she holds show: first one part of that ship's own (`Foe.parts`), each as likely, however rare it is; then others out of all that its people make, as likely as their rarity makes them, and now and then one
- * that they have stolen (`Book.beside`). (Asked for so by the owner, 2026-12-28: "Maybe it's a part from a list and then parts from sort of a random list.") No two wrecks of a fight show the same, as long as there are others.
+ * What the wrecks she holds show: first one part of that ship's own (`Foe.parts`), as likely as `ownOdds` has it; then others out of all that its people make, as likely as their rarity makes them, and now and then one
+ * that they have stolen (`Book.beside`). (Asked for so by the owner, 2026-12-28: "Maybe it's a part from a list and then parts from sort of a random list.") No two wrecks of a fight show the same, as long as there are enough others (`unlike`).
  * A part she has left lying `leaves` times in this act is not shown, unless the ship has no other of its own (asked for so, 2026-12-23), and one that does nothing without others of its kind comes rarely (`withHers`).
  */
 export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe: string; readonly parts: readonly string[]; readonly at?: number }[], rank: Rank, more: number): Wreck[] {
   const d = die(s.dice, "wrecks"), shown = new Set<string>(), often = (id: string): boolean => (s.shown.left?.[id] ?? 0) >= book.numbers.leaves;
   /** One of the first of these lists that has any. */
-  const one = (lists: readonly (readonly string[])[], even = false): string[] => {
+  const one = (lists: readonly (readonly string[])[], odds?: ReadonlyMap<string, number>): string[] => {
     const from = lists.find((ids) => ids.length > 0); if (from === undefined) return [];
-    const id = draw(book, s, d, [...from], s.deck, false, even); shown.add(id); return [id];
+    const id = draw(book, s, d, [...from], s.deck, false, odds); shown.add(id); return [id];
   };
   const isNew = (ids: readonly string[]): string[] => ids.filter((id) => !shown.has(id)), wanted = (ids: readonly string[]): string[] => isNew(ids).filter((id) => !often(id));
-  // The own ones of all come first, so that no other wreck has shown them already.
-  const own = held.map(({ parts }) => one([wanted(parts), isNew(parts), parts], true));
+  // The own ones of all come first, so that no other wreck has shown them already. A rare one that alone is left is not sure for that.
+  const own = held.map(({ foe, parts }) => { const odds = ownOdds(book, parts, rankFor(book, foe, rank)), most = Math.max(...odds.values()), seldom = (ids: readonly string[]): boolean => ids.every((id) => (odds.get(id) ?? 0) < most); return one([wanted(parts), isNew(parts)].filter((ids) => !seldom(ids)).concat([[...parts]]), odds); });
   return held.map(({ foe, at }, i) => {
-    const { made, stolen } = book.beside(foe), ids = [...(own[i] as string[])], n = showsOn(book, foe, rank) + more;
-    while (ids.length < n) { const next = one(d() < book.numbers.stolen ? [wanted(stolen), wanted(made)] : [wanted(made), wanted(stolen)]); if (next.length === 0) break; ids.push(...next); }
+    const { made, stolen } = book.beside(foe), odds = besideOdds(book, [...made, ...stolen]), ids = [...(own[i] as string[])], n = showsOn(book, foe, rank) + more;
+    const from = (all: readonly string[]): string[] => unlike(all, shown, ids, odds).filter((id) => !often(id));
+    while (ids.length < n) { const next = one(d() < book.numbers.stolen ? [from(stolen), from(made)] : [from(made), from(stolen)], odds); if (next.length === 0) break; ids.push(...next); }
     return { foe, parts: ids.map((id) => offer(book, s, d, id, book.numbers.furthered[s.act - 1] ?? 0)), fate: null, ...(at === undefined ? {} : { at }) };
   });
 }
-/** How many parts a wreck shows after such a fight. A ship that stands in no group and comes only when it is called shows what one does after a plain fight. */
-const showsOn = (book: Book, foe: string, rank: Rank): number => book.numbers.shows[Object.values(book.groups).some((g) => standsIn(g, foe)) ? rank : "fight"];
+/**
+ * How likely each of a ship's own parts is. At a plain fight a rare one comes `rareAt.own` of the time and the others share the rest; at a prison ship and at the way out, where it was fought for, all are alike. (Asked for so by the lead,
+ * 2026-12-28: a great find may come early, and its price is how rare it is. With all alike everywhere 72 of 96 decks had two rares or more at the end, where 20 had them before; now it is about one in three, by whoever takes what is rare.)
+ */
+export function ownOdds(book: Pick<Book, "cards" | "numbers">, own: readonly string[], rank: Rank): ReadonlyMap<string, number> {
+  const rare = own.filter((id) => book.cards[id]?.rarity === "rare"), others = own.length - rare.length, all = rank === "fight" && rare.length > 0 && others > 0 ? book.numbers.rareAt.own : rare.length / Math.max(1, own.length);
+  return new Map(own.map((id) => [id, rare.includes(id) ? all / rare.length : (1 - all) / others]));
+}
+/** What each of the others weighs. */
+export const besideOdds = (book: Pick<Book, "cards" | "numbers">, ids: readonly string[]): ReadonlyMap<string, number> => new Map(ids.map((id) => { const r = book.cards[id]?.rarity; return [id, !isShown(r) ? 0 : r === "rare" ? book.numbers.rareAt.beside : book.numbers.weight[r]]; }));
+/** Those that the wrecks before have not shown; and once they have shown the better half of them, any but those of this very wreck: else the ninth ship of The Muster had all that is rare, for nothing else was left. */
+export function unlike(all: readonly string[], shown: ReadonlySet<string>, mine: readonly string[], odds: ReadonlyMap<string, number>): string[] {
+  const much = (ids: readonly string[]): number => ids.reduce((sum, id) => sum + (odds.get(id) ?? 0), 0), left = all.filter((id) => !shown.has(id));
+  return 2 * much(left) >= much(all) ? left : all.filter((id) => !mine.includes(id));
+}
+/** What a wreck counts for after such a fight: a ship that stands in no group and comes only when it is called is one of a plain fight. */
+const rankFor = (book: Book, foe: string, rank: Rank): Rank => (Object.values(book.groups).some((g) => standsIn(g, foe)) ? rank : "fight");
+const showsOn = (book: Book, foe: string, rank: Rank): number => book.numbers.shows[rankFor(book, foe, rank)];
 /** All the numbers of parts that wrecks of a fight with these ships show, the least first. Whatever a ship of them calls stands in no group. */
 export const showsIn = (book: Book, foes: readonly string[], rank: Rank): readonly number[] => {
   const called = foes.some((id) => book.foes[id]?.wrecks === "more");

@@ -25,7 +25,7 @@ export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOr
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
- * A ship's own parts, by the kind of foe, those that rest last: what one sees on it, and what it does to her. Each wreck shows one of these first, one as likely as the other, however rare it is; what else it shows is
+ * A ship's own parts, by the kind of foe, those that rest last: what one sees on it, and what it does to her. Each wreck shows one of these first; a rare one seldom, but at a prison ship and at the way out (`ownOdds` in rules/stock.ts); what else it shows is
  * anybody's guess (`beside`). So who has met a ship knows what may be cut out of it, and the chart says nothing of it any more. (Asked for so by the owner, 2026-12-28: "I'd like the loot that ships drop to be a bit
  * more random. Maybe it's a part from a list and then parts from sort of a random list." "It just becomes something you have to learn, like Spire.") A few Melk carry a stolen piece here, too.
  * The last fight pays nothing, so the three last ships are not here.
@@ -43,7 +43,7 @@ const ROWS = {
   limpet: ["hatStand", "jackInTheBox"],
   fireship: ["stillTicking", "dogLead"],
   // Melk in Bitaxi pay.
-  boom: ["tugOfWar", "keelhaul", "somebodysAnchor", "halfABridge"],
+  boom: ["tugOfWar", "keelhaul", "goodSilver", "somebodysAnchor", "halfABridge"],
   loft: ["jackInTheBox", "dogLead"],
   bouncer: ["frontDoor", "bootScraper"],
   tick: ["teaUrn", "coldHands"],
@@ -58,7 +58,7 @@ const ROWS = {
   oyster: ["letterbox", "convoyLine"],
   hospital: ["bilgePump", "doorstop"],
   blockship: ["convoyLine", "doorstop"],
-  duellist: ["sundayBest", "letterbox"],
+  duellist: ["sundayBest", "letterbox", "oneWithButtons"],
   relief: ["captainsChair", "trapeze"],
   ram: ["bootScraper", "pileUp", "goodBoots"],
   lighter: ["cargoVise", "coatHooks"],
@@ -74,12 +74,12 @@ const ROWS = {
   weDontDoThatHere: ["captainsChair", "oneWithButtons", "kettleLid"],
   sentence: ["kettleLid", "captainsChair"],
   // At the end of an act.
-  usualChannels: ["somebodysAnchor", "stillTicking", "captainsChair"],
+  usualChannels: ["somebodysAnchor", "captainsChair", "niceGun"],
   capstan: ["keelhaul", "tugOfWar", "somebodysAnchor"],
   muster: ["oneWithButtons", "bagOfBolts", "jackInTheBox"],
   properDistance: ["longNose", "inTow", "churchOrgan"],
   orchard: ["coatHooks", "cargoVise", "teaUrn"],
-  glasshouse: ["frontDoor", "somebodysAnchor"],
+  glasshouse: ["frontDoor", "bootScraper", "somebodysAnchor"],
   // Those that come only when they are called, and the line to The Heron.
   clerk: ["bootScraper", "jackInTheBox"],
   porter: ["looseOne", "tinOpener"],
