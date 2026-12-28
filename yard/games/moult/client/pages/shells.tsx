@@ -96,7 +96,7 @@ export const SHELLS_DRESS: DealDress = {
 
 const { fillet } = MANNER.book, P = '.m-shells[data-form="phone"]', u = (n: number): string => `calc(${n} * var(--u))`;
 export const SHELLS_CSS = `
-:is(.m-figure[data-of="her"], .m-figure[data-of="cast"], .m-frieze, .m-hers-initial) > img, .m-walker > span, img[data-art^="card/"] { filter: var(--m-dye, none); }
+:is(.m-figure[data-of="her"], .m-figure[data-of="cast"], .m-frieze, .m-hers-initial) > img, .m-run-fight > :is([data-of="her"], [data-of="cast"]), .m-walker > span, img[data-art^="card/"] { filter: var(--m-dye, none); }
 /* The kit's bar names the run's deal; here it hangs in her margin. */
 [data-region="run-bar"] > [data-run-deal] { display: none !important; }
 .m-empty { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; }

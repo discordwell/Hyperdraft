@@ -91,7 +91,7 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
     ...(throws ? [["hit", back ? props.hurls ?? 0 : pays, "damage"] as const] : []),
     ...(back ? [["energy", pays, "energy"] as const, ["draw", pays, pays === 1 ? "card" : "cards"] as const] : throws ? [] : [["grit", pays, "Might"] as const]),
   ];
-  // Might stands in one with that of the moult, and by itself where that gives none.
+  // Might stands in one with that of the moult, and by itself where that gives none; beside three others there is no room for it, and its note says it.
   const plus = !throws && !back ? cord : 0, alone = cord - plus;
   // On a phone what the cord adds and what stays on her go into one line with it only smaller.
   const full = phone && ((cord > 0 && (stays > 0 || back || throws)) || (throws && back)), sign = full ? 18 : low ? 22 : 26;
@@ -109,7 +109,7 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
                 <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{n}{plus > 0 && `+${plus}`}</span>
               </Fragment>
             ))}
-            {alone > 0 && <><Glyph name="grit" size={sign} /><span className="display">{alone}</span></>}
+            {alone > 0 && !(throws && back) && <><Glyph name="grit" size={sign} /><span className="display">{alone}</span></>}
             {/* What it leaves on her stood nowhere before the press (player 10, 2026-12-24). */}
             {stays > 0 && <span data-stays={stays} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6 }}><Glyph name={SHELL} size={sign} /><span className="display">{stays}</span></span>}
           </span>
