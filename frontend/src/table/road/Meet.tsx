@@ -1,7 +1,8 @@
 /** Two decks to choose between: each with its painting, what is worth taking out of it, and what it has taken itself. */
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { playOf } from '../../routes';
 import { Painting } from '../kit/face';
+import { Sheet } from '../kit/Sheet';
 import type { GameModule } from '../module';
 import type { Opening } from '../opening';
 import { LEVEL_WORDS, type Board, type Level } from '../types';
@@ -11,18 +12,25 @@ import { Laid } from './Laid';
 
 const LEVELS = Object.keys(LEVEL_WORDS) as Level[];
 
-export function Meet({ road, game, strip, opening: { busy, open } }: { road: Road; game: GameModule; strip: ReactNode; opening: Opening }) {
+export function Meet({ road, game, strip, opening: { busy, open } }: { road: Road; game: GameModule; strip: (more: ReactNode) => ReactNode; opening: Opening }) {
   const { offers, matches } = road.stops[road.stops.length - 1];
   const took = useMemo(() => offers.map((offer, i) => pilesOf(`took/${i}`, offer.took, road.faces)), [offers, road.faces]);
+  const mine = useMemo(() => pilesOf('mine', road.cards, road.faces), [road.cards, road.faces]);
   const best = useMemo(() => offers.map((offer, i) => pilesOf(`best/${i}`, (offer.best ?? []).map((c) => [c, null] as const), road.faces)), [offers, road.faces]);
   const cards = useMemo(() => {
     const out: Board['cards'] = {};
-    for (const { id, card } of [...best, ...took].flat()) out[id] = road.faces[card];
+    for (const { id, card } of [...best, ...took, mine].flat()) out[id] = road.faces[card];
     return out;
-  }, [best, took, road.faces]);
+  }, [best, took, mine, road.faces]);
+  const [seen, setSeen] = useState(false), you = road.decks[road.deck];
+  const yours = (
+    <button type="button" className="t-button rd-yours-way" data-opens="yours" aria-label="Your deck" title="Your deck" onClick={() => setSeen((is) => !is)}>
+      <span className="rd-portrait"><Painting art={you.art} width={60}><b>{you.name.charAt(0)}</b></Painting></span><span>Your deck</span>
+    </button>
+  );
   const play = (foe: number, level?: Level) => open(`${foe} ${level}`, async () => ({ to: playOf((await roads.play(road, foe, level)).match) }));
   return (
-    <Laid road={road} game={game} cards={cards} strip={strip}>
+    <Laid road={road} game={game} cards={cards} strip={strip(yours)}>
       <div className="rd-meet">
         {offers.map((offer, i) => {
           const deck = road.decks[offer.deck], lost = matches.some((m) => m.foe === i && m.won === false);
@@ -43,6 +51,11 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
           );
         })}
       </div>
+      {seen && (
+        <Sheet title="Your deck" onClose={() => setSeen(false)} className="rd-yours" opened="yours">
+          <div className="rd-yours-cards">{mine.map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={p.whose ? road.decks[p.whose] : undefined} />)}</div>
+        </Sheet>
+      )}
     </Laid>
   );
 }

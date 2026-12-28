@@ -68,6 +68,10 @@
 .rd-took[data-many] { --w: min(60px, 3.7vw, 7vh); }
 .rd-best > div, .rd-took > div { display: flex; flex-wrap: wrap; gap: calc(var(--w) * .16); }
 
+.rd-yours-way { gap: 8px; min-height: 32px; padding: 2px 12px 2px 4px; } .rd-yours-way .rd-portrait { width: 26px; height: 26px; box-shadow: none; }
+.t-sheet.rd-yours { width: min(1120px, 94vw); }
+.rd-yours-cards { display: grid; grid-template-columns: repeat(auto-fill, var(--w)); justify-content: space-between; gap: 14px; padding: 8px 6px; --w: min(104px, 11vh); }
+
 /* ---- the end */
 .rd-over { position: absolute; inset: 0; display: grid; grid-template: auto auto minmax(0, 1fr) / 100%; gap: 10px; padding: 18px 28px 12px; overflow: clip; }
 .rd-over > header { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; }
@@ -92,6 +96,7 @@
   .rd-take .t-controls { position: static; grid-area: controls; flex-direction: row; align-items: center; justify-content: flex-end; gap: 10px; width: auto; padding: 0 10px; }
   .rd-take .t-controls .t-end { min-height: 48px; min-width: 150px; font-size: 18px; }
   .rd-meet { grid-template: 1fr 1fr / 100%; }
+  .rd-yours-way { padding: 2px; border-radius: 50%; } .rd-yours-way > :last-child { display: none; } .rd-yours-cards { --w: 58px; }
   .rd-offer { gap: 8px; padding: 10px 14px 12px; }
   .rd-offer header p { font-size: 16px; line-height: 1.25; } .rd-offer-cards { gap: 12px; } .rd-offer h3 { margin-bottom: 8px; font-size: 16px; }
   .rd-best { --w: 56px; } .rd-took { --w: 42px; } .rd-best:has(+ [data-many]) { --w: 48px; } .rd-took[data-many] { --w: 40px; } /* twelve kinds of card beside three have room */
@@ -104,6 +109,7 @@
   .rd-pairs { --w: 60px; gap: 8px; padding: 4px 4px 60px; }
   .rd-take .t-controls { flex-direction: row; align-items: stretch; right: 6px; bottom: 6px; width: 200px; gap: 6px; } .rd-take .t-controls > * { min-width: 0; padding-inline: 8px; }
   .rd-take .t-controls .t-end { flex: 1; min-height: 48px; font-size: 17px; }
+  .rd-yours-cards { --w: 58px; }
   .rd-offer { gap: 6px; padding: 8px 16px 10px; } .rd-offer header h2 { font-size: 30px; } .rd-offer header p { margin-top: 2px; font-size: 16px; line-height: 1.2; } .rd-offer h3 { margin-bottom: 6px; font-size: 16px; }
   .rd-offer-cards { gap: 12px; } .rd-best { --w: 56px; } .rd-took { --w: 42px; } .rd-best:has(+ [data-many]) { --w: 48px; } .rd-took[data-many] { --w: 37px; } .rd-offer .t-start { min-height: 46px; }
   .rd-over { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; padding: 8px 12px 6px; gap: 6px; } .rd-over > header { grid-column: 1 / -1; } .rd-over h1 { font-size: 28px; }
