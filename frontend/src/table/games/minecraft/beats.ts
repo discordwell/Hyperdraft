@@ -249,6 +249,8 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
   const there = id in board.cards;
   const { also, told, goesOn, from, lands, blows, gone, beside = [], burn = [], fall = [] } = partsOf(step, board).get(raw) ?? {};
   if (told) return null;
+  /** What did it, where no blow did: "Compleated Dominion: health 1 → 0" stood on the last page, and nobody knew that it was their own Phyrexian Arena (27 December 2026). */
+  const cause = (does: string) => { const by = (board.cards[log.by ?? ''] ?? step.board.cards[log.by ?? ''])?.name; return by ? { by: side, says: `${does} ${by}` } : {}; };
   const fallen = (ids: string[]) => ids.reduce<Record<string, unknown>>((all, one) => ({ ...all, ...without(patched(board, all), one) }), {});
   /** What the same blow does all around. */
   const round = { blast: !!gone, beside: Object.fromEntries(beside.map((l) => [l.id!, l.n ?? 1])) };
@@ -289,7 +291,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       return card?.kind === 'event' && met.length ? { kind: 'cast', source: id, spell: card.name, lasts: CAST[own ? 0 : 1], targets: met } : null;
     }
     case 'reaches': return there ? { kind: 'reaches', source: id, targets: [figure(side)], lasts: SHOT, ...(log.good ? { good: true } : onYou(other(side))) } : null;
-    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
+    case 'player': return { kind: 'hurt', ...cause(`loses ${log.n} health to`), lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;
       const set = fallen([id, ...fall]);
@@ -326,8 +328,8 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const { id: now = '', side: to = 'you', place = '' } = lands ?? {}, then = without(board, id);
       return there && place ? { kind: 'carry', source: log.by, block: id, lands: now, lasts: CARRIES, targets: [id], set: { ...then, [`cards.${now}`]: step.board.cards[now], ...into(board, now, to, place) } } : null;
     }
-    case 'oil': return { kind: 'oil', targets: [figure(side)], ...(Number(log.now) >= board[side].oil_limit && { last: true, lasts: LAST }), set: { [`${side}.oil`]: log.now } };
-    case 'heal': return board[side].health < board[side].max_health ? { kind: 'heal', targets: [figure(side)], good: true, set: { [`${side}.health`]: Math.min(board[side].max_health, board[side].health + (log.n ?? 0)) } } : null;
+    case 'oil': return { kind: 'oil', ...cause(`gets ${log.n} oil from`), targets: [figure(side)], ...(Number(log.now) >= board[side].oil_limit && { last: true, lasts: LAST }), set: { [`${side}.oil`]: log.now } };
+    case 'heal': return board[side].health < board[side].max_health ? { kind: 'heal', ...cause(`gets ${log.n} health from`), targets: [figure(side)], good: true, set: { [`${side}.health`]: Math.min(board[side].max_health, board[side].health + (log.n ?? 0)) } } : null;
     case 'mend': return there ? { kind: 'heal', targets: [id], good: true, set: { [`${id}.health`]: log.now } } : null;
   }
   if (is === 'come') {

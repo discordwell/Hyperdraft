@@ -89,6 +89,10 @@ const LINE = 19;
 /** So wide are a mob's two numbers with their signs (minecraft.css). With less room beside the next mob's they draw closer, and where there is none at all the signs go. */
 export const PLATE = { small: { whole: 52, least: 38, line: 22 }, large: { whole: 78, least: 42, line: 30 } };
 export const plateFor = ({ phone, tight }: Places) => PLATE[phone || tight ? 'small' : 'large'];
+export const GHOST = '~';
+/** A player hid the monster on the square behind them, and their number lay on its health (27 December 2026): they stand a step farther out. In a crowd there is no room for it. */
+const aside = (board: McBoard, who: Who, n: number) => board.lanes[n][who].mobs.length < 3 && !!board[who].base[n].piece && !board[who].base[n].piece!.startsWith(GHOST);
+export const homeOf = (board: McBoard, places: Places, who: Who): P3 => places.home(who, aside(board, who, 1));
 /** Where everybody of a side stands in a lane: its mobs in the order they came, whoever of them is tired, and its player when they are out there. `room`: how far
  * apart the numbers of two of them are that stand on one line. Before a lane on a wide screen that is one line, and where they have no room on it every second mob has
  * its own a line higher (`high`), at the feet of who stands behind: three pairs lay on one another there (27 December 2026). */
@@ -96,7 +100,7 @@ export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mo
   const lane = board.lanes[n];
   const ids = lane[who].mobs.filter((id) => known(board.cards[id]));
   const out = board[who].stands === lane.name;
-  const player = out ? places.out(who, n, ids.length) : null;
+  const player = out ? places.out(who, n, ids.length, aside(board, who, n)) : null;
   const at = standIn(places, who, n, ids.map((id) => { const card = board.cards[id], fig = figOf(card); return { fig, size: sizeOf(card, places, ids.length), up: upOf({ ...card, tired: false }, fig) }; }), player);
   const feet = at.map((p) => places.cam.project(p)), none = ids.map(() => false);
   const roomOf = (high: readonly boolean[]) => Math.min(...feet.flatMap(([x, y], i) => feet.slice(i + 1).flatMap((other, k) => (
@@ -173,7 +177,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
     const out = board.lanes.findIndex((lane) => lane.name === side.stands);
     const mines = out >= 0 && board.lanes[out][who].mined;
     actors.push({
-      id: side.id, fig: hero(decks[who], wornBy(board, who), who === 'foe'), at: (out < 0 ? null : rowOf(board, places, who, out).player) ?? places.home(who), yaw: places.yaw(who) * (who === 'you' && !phone ? 0.8 : 1),
+      id: side.id, fig: hero(decks[who], wornBy(board, who), who === 'foe'), at: (out < 0 ? null : rowOf(board, places, who, out).player) ?? homeOf(board, places, who), yaw: places.yaw(who) * (who === 'you' && !phone ? 0.8 : 1),
       how: out < 0 ? 'stand' : mines ? 'work' : 'guard', size: size.you, as: 'folk', up: 0, shadow: 0.46, weight: 0.45,
     });
   });
