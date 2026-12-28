@@ -49,6 +49,8 @@ ${P} nav:is([data-saved], [data-played]) .m-start:not([data-asking]) > .m-start-
 ${P} .m-start[data-asking] > .m-start-line { position: absolute; z-index: 1; left: -8px; right: -4px; top: 100%; box-sizing: border-box; min-height: 48px; margin: 0; padding: 6px 8px 7px; font-size: 15px; }
 ${P} .m-start-line > .m-slip.m-slip { display: block; left: 0; top: 0; width: 100%; height: 100%; opacity: 1; } ${P} .m-start-line > span { position: relative; }
 ${P} .m-smalls { margin: 2px 0 0 -9px; flex-wrap: nowrap; } ${P} .m-smalls .m-way { min-width: 44px; padding: 4px 9px 7px; font-size: 17px; white-space: nowrap; }
+/* Five of them and the sound are longer than the narrowest leaf. */
+@media (max-width: 760px) { ${P} .m-smalls:has([data-control="continue"]) .m-way { padding-inline: 5px; } } @media (max-width: 700px) { ${P} .m-smalls:has([data-control="continue"]) { flex-wrap: wrap; } }
 ${P} .m-before { margin-top: 5px; line-height: 1.16; } ${P} nav[data-saved] ~ .m-before > [data-region="last-runs"] { display: none !important; }
 ${P} .m-noted { position: absolute; z-index: 2; left: ${u(96)}; right: 8px; bottom: 5px; line-height: 1.16; pointer-events: none; } ${P} .m-noted .small { font-size: 15px; }
 /* So low, the two lines under Regular and Hard had Settings and the wiki half out of the window. */

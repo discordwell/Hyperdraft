@@ -461,7 +461,7 @@ const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 /** Between two tabs. */
 const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
-const TAB_MARKS_H = 13;
+export const TAB_MARKS_H = 13;
 /**
  * The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23), and the
  * first number of what it does where that has room beside the noise (2026-12-26: from eight cards on a hand told none).

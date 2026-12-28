@@ -272,13 +272,14 @@ function riderRects(riding: readonly Riding[], phone: boolean): readonly Rect[] 
 /**
  * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose, the riders on them and
  * each foe (as its plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
- * `aimed`: the foe the sight is on while a press on another moves it there. Regression (a player's run on Hard,
- * 2026-12-23): a press on it, to be sure of the sight, opened its wiki page over the lever, which took the next pull.
+ * `aiming`: a press on a foe is for the sight, so it opens nobody's page. Regressions (a player's run on Hard,
+ * 2026-12-23): a press on the one the sight is on, to be sure of it, opened its wiki page over the lever, which took the
+ * next pull; (a player by hand, 28 December): so did a press on the Town while its model stood in the way.
  * Regression (a player's look, 2026-12-24): in a fight the riders on the caboose said nothing, and only the map's bar did.
  * `count`: the train's, which the caboose says. Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a
  * carriage, the fight after it had as many as the one before, and nothing in the fight said why: the Hangman had one.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly says: (e: EnemyView, place: FoePlace) => TipWords; readonly aimed: number | null; readonly count: TrainCount | undefined; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly says: (e: EnemyView, place: FoePlace) => TipWords; readonly aiming: boolean; readonly count: TrainCount | undefined; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
   const { l, riding } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
@@ -294,7 +295,7 @@ export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid:
       })}
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
-        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={props.says(e, f.place)} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
+        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={props.says(e, f.place)} page={foePage(String(e.enemy))} acts={props.aiming} />;
       })}
     </>
   );

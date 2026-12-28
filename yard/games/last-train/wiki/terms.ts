@@ -787,7 +787,7 @@ export const terms: GameTerms = {
       id: T.rattled,
       name: "Rattled",
       kind: "status",
-      forms: ["Rattled?"],
+      forms: ["Rattle[ds]?"],
       short: "The foe's hits deal a quarter less, for as many turns as it says. This turn is the first.",
       page: [
         `Its hit of 8 does ${rattled(8)}. Anything over a whole number is lost: its hit of 10 does ${rattled(10)}.`,

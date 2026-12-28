@@ -42,13 +42,13 @@ export function onHer(v: Seen): readonly Waits[] {
   // Loy's first hits come to her whatever she has for them (beasts/loy.ts `knows`): the note under her said that they miss (a player, 2026-12-25).
   const butLoys = finds === 0 ? "" : ` Not Loy's first ${finds === 1 ? "hit" : `${finds} hits`} each turn.`;
   if (cut !== null) out.push(sign("worst", cut, "Hurt the worst", `As it stands, the Headsman cuts you for ${cut}, past Shell: no other foe has lost more health.`));
-  if (beasts?.sewn === true) out.push(sign("sewn", v.moult.torn ?? 0, "Sewn shut", `A moult now costs you ${v.moult.torn ?? 0} health: 1 for each Might your Shell gives.`));
+  if (beasts?.sewn === true) out.push(sign("sewn", v.moult.torn ?? 0, "Sewn shut", `A moult now costs you ${v.moult.torn ?? 0} health${v.part === undefined ? ": 1 for each Might your Shell gives" : ""}.`));
   if (v.due > 0) out.push(sign("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));
   if (v.owed > 0) out.push(sign("wOwed", v.owed, "It can wait", `${v.owed} damage waits till the end of your next turn. A moult gets you out of it.`));
   if (v.chin) out.push(bare("wChin", "Chin out", "This turn your Shell stops nothing."));
   if (v.tight > 0) out.push(sign("wTight", v.tight, "Too tight", `Each attack costs you ${v.tight} health until you moult.`));
   if (v.eyes > 0) out.push(sign("wEyes", v.eyes, "Put by for the next moult", `Straight after your next moult you gain ${v.eyes} Shell.`));
-  if (v.moult.gets !== undefined) out.push(bare("wWind", "Get My Wind Back", `Your next moult gives 1 energy and a card for every ${v.moult.per} Shell instead of Might.`));
+  if (v.moult.gets !== undefined) out.push(bare("wWind", "Get My Wind Back", `Your next moult gives 1 energy and a card for every ${v.moult.per} Shell${v.moult.hurls === undefined ? " instead of Might" : ""}.`));
   for (const per of v.bets ?? []) out.push(bare("wMissed", "Missed Me", `End this turn Soft, and next turn you gain 1 Might for every ${per} damage thrown at you that did not hurt.`));
   if (v.next.happens > 1) out.push(sign("wAgain", v.next.happens, "And again", `Your next attack this turn happens ${v.next.happens} times.`));
   if (v.next.hits > 1) out.push(sign("wTwice", v.next.hits, "More hits", `Each hit of your next attack lands ${v.next.hits === 2 ? "twice" : `${v.next.hits} times`}.`));
@@ -78,16 +78,18 @@ export function onFoe(v: Seen, foe: number): readonly Waits[] {
 
 /** Why she cannot moult now, or how what she would get comes about and what it costs beside the energy: all of it that her own shell says, and not the foes. */
 export function moultSays(v: MoultView): readonly string[] {
-  const { why, once, health, lent = 0, hurt = 0, gets, might, each, per, cord = 0, back = 0, taken = 0 } = v.moult;
+  const { why, once, health, lent = 0, hurt = 0, gets, hurls, might, each, per, cord = 0, back = 0, taken = 0 } = v.moult;
   if (why !== null) return [why];
+  const wind = gets === undefined ? null : `${gets} energy and ${gets} ${gets === 1 ? "card" : "cards"}, one of each for every ${per}`;
+  const comes = hurls !== undefined ? `${hurls.n} damage to the nearest foe${wind === null ? "" : `, and ${wind}`}` : wind ?? `${might} Might, ${each} for every ${per}`;
   return [
     // The grey button was the first to say so (player 10, 2026-12-24).
     once === true && "Once a turn.",
     health > 0 && `Costs ${health} health.`,
-    `${v.shell + lent} Shell off${hurt > 0 ? `, ${hurt} more for lost health` : ""}${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${gets === undefined ? `${might} Might, ${each} for every ${per}` : `${gets} energy and ${gets} ${gets === 1 ? "card" : "cards"}, one of each for every ${per}`}.`,
-    v.idle > 0 && `${v.idle} of it gives none this turn.`,
-    cord > 0 && `${cord} of it is the Trophy Cord's.`,
-    back > 0 && `${back} ${gets === undefined ? "of it" : "Might"} as your limbs grow back.`,
+    `${v.shell + lent} Shell off${hurt > 0 ? `, ${hurt} more for lost health` : ""}${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${comes}.`,
+    v.idle > 0 && `${v.idle} of it ${hurls === undefined ? "gives none" : "counts for nothing"} this turn.`,
+    cord > 0 && (hurls === undefined ? `${cord} of it is the Trophy Cord's.` : `The Trophy Cord gives ${cord} Might.`),
+    back > 0 && `${back} ${gets === undefined && hurls === undefined ? "of it" : "Might"} as your limbs grow back.`,
     taken > 0 && `The other ${taken} Might goes to them.`,
   ].filter((x) => x !== false);
 }
@@ -109,7 +111,7 @@ function lines(v: Seen): string[] {
   return [
     [`${worn}.`, drawsSay(v), inItSays(v)].filter((x) => x !== null).join(" "),
     `Moult${why === null ? `, ${cost} energy` : ""}: ${[...moultSays(v), ...moult].filter((x) => x !== false).join(" ")}`,
-    ...(measure === null ? [] : [namedSays(measure.n, Math.abs(v.shell - measure.n))]),
+    ...(measure === null ? [] : [namedSays(measure.n, Math.ceil(Math.abs(v.shell - measure.n) / (v.part ?? 1)))]),
     // Where it lies between the two is only drawn on the page.
     ...(ball === null ? [] : [`The ball lies ${ball.far - ball.n} damage away from you.`]),
     ...(v.halved && v.soft ? [`Bit of Fence: ${FENCE}`] : []),

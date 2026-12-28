@@ -7,19 +7,21 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePainting } from "../book/Painting.tsx";
 import type { At } from "./acts.ts";
-import { cutTo, left, pinned } from "./acted.tsx";
+import { cutTo, hair, left, pinned } from "./acted.tsx";
 import { EDGES } from "./cuts.ts";
 import { usePace } from "./goes.tsx";
 import { SHAPES } from "./pictures.ts";
 
 /** From one to the next, in `ms`; a length in it is in `u`, the picture's own measure, or in hundredths of it. `over`: there and back for as long as the page is up. */
 export type Move = { readonly after?: number; readonly ms: number; readonly ease?: string; readonly over?: true; readonly frames: readonly (string | readonly [at: number, how: string])[] };
+/** What is painted so far to the right of here, and so far down; `within`: and it is laid no further than this. */
+export type Lent = { readonly from: At; readonly within?: readonly At[] };
 export type Limb = {
   /** Along the line where it is joined, and round the rest of it anywhere on clear ground: its own edge is followed by tools/limbs.mjs. */
   readonly cut: readonly At[];
   readonly pin: At;
-  /** What is seen where it was, while it is away, where more than the leaf is behind it: a colour, or what is painted so far to the right of here, and so far down. */
-  readonly ink?: string | At;
+  /** What is seen where it was, while it is away, where more than the leaf is behind it: a colour, or what is painted elsewhere in the picture. */
+  readonly ink?: string | readonly Lent[];
   /** So much of what is painted round it is cut out with it, in pixels of the picture: for one that lies on painted ground and leaves it. */
   readonly margin?: number;
   readonly lives?: Move;
@@ -62,6 +64,7 @@ function Jointed(props: { readonly url: string; readonly h: number; readonly u: 
 /** The picture `of` at `url`, `w` px wide where its frame is laid by `style`. `since`: how long ago she did it, ms. */
 export function Lively(props: { readonly of: string; /** How wide it is for its height, where the painter's table has it not. */ readonly shape?: number; readonly url: string; readonly w: number; readonly limbs: Limbs; readonly does?: Moves | undefined; /** What all of it does. */ readonly whole?: Move | undefined; readonly since?: number; readonly className?: string; readonly style?: CSSProperties }): ReactNode {
   const { of, url, w, limbs } = props, pace = usePace(), h = W / (props.shape ?? SHAPES[of]!), here = usePainting(url, { fit: "fill" }), [come, setCome] = useState(false), all = useMemo(() => Object.entries(limbs).map(([id, l]) => [id, { ...l, cut: edgeOf(of, id, l) }] as const), [of, limbs]), on = useMoved<HTMLDivElement>(props.whole, w / W, props.since);
+  const holeOf = (l: Limb): readonly At[] => (l.ink === undefined ? hair(l.cut, w / W) : l.cut);
   useEffect(() => {
     let gone = false;
     const img = new Image();
@@ -73,10 +76,13 @@ export function Lively(props: { readonly of: string; /** How wide it is for its 
     <div ref={on} className={`m-lively ${props.className ?? ""}`} data-of={of} style={props.style}>
       {!come || pace === 0 || all.length === 0 ? <img ref={here.ref} src={here.src} alt="" draggable={false} onLoad={here.onLoad} onError={here.onError} style={here.style} /> : (
         <>
-          {all.map(([id, l]) => typeof l.ink === "string" ? <div key={`ink ${id}`} style={{ clipPath: cutTo(h, l.cut), background: l.ink }} />
-            : l.ink !== undefined && <div key={`ink ${id}`} style={{ clipPath: cutTo(h, l.cut) }}><img src={url} alt="" draggable={false} style={{ transform: `translate(${(-100 * l.ink[0]) / W}%, ${(-100 * l.ink[1]) / h}%)` }} /></div>)}
+          {all.map(([id, l]) => l.ink !== undefined && (
+            <div key={`ink ${id}`} style={{ clipPath: cutTo(h, hair(l.cut, w / W, true)), ...(typeof l.ink === "string" ? { background: l.ink } : {}) }}>
+              {typeof l.ink !== "string" && l.ink.map(({ from: [x, y], within }, i) => <div key={i} style={within === undefined ? {} : { clipPath: cutTo(h, within) }}><img src={url} alt="" draggable={false} style={{ transform: `translate(${(-100 * x) / W}%, ${(-100 * y) / h}%)` }} /></div>)}
+            </div>
+          ))}
           {/* One cut with a margin has a sheet of its own to be cut out of: where two in one sheet lie over each other by a hair, what lies there is left (the lid under a waiter's hand, 2026-12-24). */}
-          {all.reduce<ReactNode>((sheet, [id, l]) => (l.margin === undefined ? sheet : <div key={id} style={{ clipPath: left([l.cut], h) }}>{sheet}</div>), <div style={{ clipPath: left(all.flatMap(([, l]) => (l.margin === undefined ? [l.cut] : [])), h) }}><img src={url} alt="" draggable={false} decoding="sync" /></div>)}
+          {all.reduce<ReactNode>((sheet, [id, l]) => (l.margin === undefined ? sheet : <div key={id} style={{ clipPath: left([holeOf(l)], h) }}>{sheet}</div>), <div style={{ clipPath: left(all.flatMap(([, l]) => (l.margin === undefined ? [holeOf(l)] : [])), h) }}><img src={url} alt="" draggable={false} decoding="sync" /></div>)}
           {all.map(([id, l]) => <Jointed key={id} url={url} h={h} u={w / W} limb={l} does={props.does?.[id]} since={props.since ?? 0} />)}
         </>
       )}

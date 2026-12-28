@@ -18,7 +18,7 @@ import type { Box } from "./gave.tsx";
 import { usePace } from "./lively.ts";
 import { nextFace } from "./peek.tsx";
 import { useReplayed } from "./replayed.ts";
-import type { DelveObs, Model, Raised } from "./shape.tsx";
+import type { DelveEvent, DelveObs, Model, Raised } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { hammer } from "./skin/cards.ts";
 import { faceOf } from "./table.tsx";
@@ -42,6 +42,12 @@ const times = (): typeof STONE | typeof TILE => (atStone ? STONE : TILE);
 const raises = (o: DelveObs | null | undefined, uid: number): boolean => o?.legal.some((l) => l.key === `mech:${COURSE}:raise:${uid}`) === true;
 
 type Upgraded = Extract<GameEvent, { readonly e: "cardUpgraded" }>;
+/** Whether the card goes up as a copy of one `told` to have gone up right before it in the same step (Clay Mould). */
+export const upAsCopy = (e: DelveEvent, told: readonly DelveEvent[], before: DelveObs | null | undefined): boolean => {
+  if (e.e !== "cardUpgraded" || before == null) return false;
+  const was = (uid: number) => before.inner.run.deck.find((c) => (c.uid as unknown as number) === uid), it = was(e.card as unknown as number);
+  return it !== undefined && told.some((x) => x.e === "cardUpgraded" && x.card !== e.card && was(x.card as unknown as number)?.card === it.card);
+};
 /** The page's wait and what is heard in it where the forge on the page strikes the card; one raised any other way is heard at once. */
 export function raiseBeats(e: Upgraded, before: DelveObs | null | undefined, level: MotionLevel): readonly Beat[] {
   if (level === "off" || !raises(before, e.card as unknown as number)) return [{ beat: "sound", sound: "forge.raise" }];

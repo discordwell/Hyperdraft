@@ -3,11 +3,13 @@
 // the end of a turn and then the moult, never the moult alone. Every number in it is read from the pack (wiki/reads.ts).
 
 import { expect, it } from "vitest";
+import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import { describeEnemy } from "../../../packages/wiki/src/behaviour.ts";
 import { game } from "../content/index.ts";
 import { hints } from "../wiki/hints.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { called } from "../wiki/when.ts";
+import { fight, mark, says } from "./helpers/fight.ts";
 import { PROOFS as AGAINST } from "./questions/against.ts";
 import { PROOFS as FIRST } from "./questions/first.ts";
 import { PROOFS as TOGETHER } from "./questions/together.ts";
@@ -36,4 +38,14 @@ it("what a hint names is in the game", () => {
 it("a move that a foe's own rule puts in is told with what brings it on", () => {
   const enemies = Object.values(game.content.enemies);
   expect(enemies.flatMap((e) => describeEnemy(game, e).setByFight.filter((move) => called(e.id, move) === undefined).map((move) => `${e.id}: ${move}`))).toEqual([]);
+});
+
+// 28 December 2026: with Hard lit, Loy's page said that his first hit finds her and that his shell comes down for 40. In the fight it was three, and 55.
+it("what the wiki says of Loy is what the fight says, on Regular and on Hard", () => {
+  const { traits = [] } = game.content.enemies["loy_king" as never] as EnemyDef, knows = traits.find((t) => t.id === "knows")!;
+  for (const hard of [false, true]) {
+    const s = fight("a3_loy", "", { hard });
+    expect(says(s, "loy_king", "knows")).toContain(hard ? knows.hardSays : knows.says);
+    expect(hints.helps["loy_king"]).toMatch(new RegExp(`\\b${mark(s, "loy_king", "down")}\\b`));
+  }
 });

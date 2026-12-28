@@ -151,7 +151,7 @@ export function Killed(props: { readonly foes: readonly string[]; readonly her: 
   return (
     <div className="m-standing m-killed" aria-hidden="true" style={{ width: w, height: h }}>
       <Bodies foes={one === null ? foes : [one]} room={{ w: w - from, h: h * (one === null ? 0.86 : 0.94) }} {...(one === null ? { most: tall } : { his })} />
-      {her !== undefined && <span className="m-figure" style={{ height: tall }}><img src={her.url} alt="" draggable={false} /></span>}
+      {her !== undefined && <span className="m-figure" data-of="her" style={{ height: tall }}><img src={her.url} alt="" draggable={false} /></span>}
     </div>
   );
 }

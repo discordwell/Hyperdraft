@@ -16,18 +16,21 @@ import { asksAt, keptFromSwap, swapsAt } from "../mechanics/cage/index.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { stampedeNow } from "../mechanics/cage/ops/crowd.ts";
 import { fieldAhead, fieldStands } from "../mechanics/cage/field.ts";
-import { burstOnly, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { burstOnly, signIn, signsUnseen } from "../mechanics/cage/foes/forecast.ts";
 import { hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { shotsAhead } from "../mechanics/cage/moves.ts";
 import { READS_USED } from "../mechanics/cage/box.ts";
+import { cageOps } from "../mechanics/cage/data.ts";
 import { ALONE, strikesAlone } from "../mechanics/cage/ops/dread.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
+import { leftToTake } from "../mechanics/cage/ops/picks.ts";
+import { fewerNext } from "../mechanics/cage/ops/turn.ts";
 import { endsSaid } from "../mechanics/cage/tells.ts";
 import type { MoveShown } from "../mechanics/cage/turn-end.ts";
 import { turnEnd } from "../mechanics/cage/turn-end.ts";
 import { hornNow } from "../mechanics/cage/words.ts";
-import type { Arrival, Asked, Blow, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, RunsAfter, ThingAfter, TurnOf, WithNone, ByName } from "./shape.tsx";
+import type { Arrival, Asked, BeastObs, Blow, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, RunsAfter, TakenBack, ThingAfter, TurnOf, WithNone, ByName } from "./shape.tsx";
 import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf, namesAll } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
@@ -158,11 +161,11 @@ function hearRuns(): { readonly hear: (e: GameEvent, signs: readonly FoeSign[]) 
 
 /** The door he may hold, played in the press's place: every sign of the things' rules, and who runs in after it. */
 function heldAhead(es: EncSim): { readonly signs: readonly FoeSign[]; readonly runs: readonly number[] } {
-  const signs: FoeSign[] = [], after = hearRuns();
+  const signs: FoeSign[] = [], after = hearRuns(), signOf = signsUnseen();
   forecastTurn(es, {
     payload: "hold",
     listen: (e) => {
-      const now = signsIn([e]);
+      const now = [signOf(e)].filter((s) => s !== null);
       signs.push(...now);
       after.hear(e, now);
     },
@@ -173,7 +176,7 @@ function heldAhead(es: EncSim): { readonly signs: readonly FoeSign[]; readonly r
 /** `holds`: he may hold the door, so what only the cage that bursts brings is marked so (mechanics/cage/foes/forecast.ts `burstOnly`). */
 function aheadOf(game: Game, state: GameState, holds = false): Ahead {
   const es = encSim({ game, state, log: createLog(false) });
-  const signs: FoeSign[] = [];
+  const signs: FoeSign[] = [], signOf = signsUnseen();
   const typed: Record<string, number> = {};
   const alone: Record<string, number> = {};
   // From a Sound Man's sign, or the vents', until what it scared runs in, all the Fright there is is that one's.
@@ -186,7 +189,7 @@ function aheadOf(game: Game, state: GameState, holds = false): Ahead {
   const nerve = new Map(es.enc.enemies.map((e) => [e.uid, e.maxHp]));
   const listen = (e: GameEvent): void => {
     doors?.hear(e);
-    const now = signsIn([e]);
+    const now = [signOf(e)].filter((s) => s !== null);
     signs.push(...now);
     after.hear(e, now);
     if (now.length > 0) into = now.at(-1)!.kind === "types" ? typed : null;
@@ -298,8 +301,8 @@ export function byName(game: Game, state: GameState, legal: readonly LegalAction
   );
 }
 
-/** The signs among some events, in order. */
-const signsIn = (events: readonly (GameEvent | EventBlock)[]): FoeSign[] => events.flatMap((e) => ("block" in e ? signsIn(e.children) : [signIn(e)].filter((x) => x !== null)));
+/** The signs among a play's events, in order, told before it is made. */
+const signsIn = (events: readonly (GameEvent | EventBlock)[]): FoeSign[] => ((signOf) => flat(events).flatMap((e) => signOf(e) ?? []))(signsUnseen());
 
 /** What a fight holds after a play, all but its things: the cage's numbers, his Block and his health, and what the turn's end then does. */
 const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
@@ -362,6 +365,40 @@ function comesBackIn(game: Game, was: GameState, then: GameState): Pick<PlayPrev
       return { uid: uid as unknown as number, loud: n, ...(hushed === undefined ? {} : { hushed }), ...(then.run.deck[uid]!.tier > was.run.deck[uid]!.tier ? { better: true as const } : {}) };
     }),
   };
+}
+/** Each card that the page a rehearsal opens would give back, with what it is then: every pick stepped on a copy. */
+const eachBack = (game: Game, was: GameState, opened: GameState): readonly { readonly then: GameState; readonly back: TakenBack }[] =>
+  legalActions(game, opened).flatMap((l) => {
+    const took = l.action.t === "chooseCard" ? step(game, opened, l.action) : null;
+    const back = took !== null && took.ok ? comesBackIn(game, was, took.state).comesBack?.[0] : undefined;
+    return back === undefined ? [] : [{ then: (took as { readonly state: GameState }).state, back }];
+  });
+/** The cards a rehearsal's page can give back, in the order he played them, and how many of them he may take. */
+function picksIn(game: Game, was: GameState, opened: GameState): Pick<PlayPreview, "comesBack" | "picks"> {
+  const picks = toTake(game, opened), out = was.screen.screen === "encounter" ? (was.screen.enc.turnState.out ?? []).map(Number) : [];
+  const back = eachBack(game, was, opened).map((x) => x.back).sort((a, b) => out.indexOf(a.uid) - out.indexOf(b.uid));
+  return picks === null || back.length === 0 ? {} : { comesBack: back, picks };
+}
+/** How many cards he can still take off the page that is open (`BeastObs.toTake`). Null with none open, and where no count of them is kept. */
+export function toTake(game: Game, state: GameState): number | null {
+  const s = cageStateOf(state), ask = state.screen.screen === "encounter" ? listOpen(state.screen.enc) : null;
+  return s === null || ask === null ? null : leftToTake(encSim({ game, state, log: createLog(false) }), s, { ev: ask.by.ev, n: ask.n, taken: ask.taken, laid: ask.laid });
+}
+/** The cards on the page a rehearsal opened, each as it would be in his hand (`BeastObs.asTaken`). Null with no such page open. */
+export function asTaken(game: Game, state: GameState): NonNullable<BeastObs["asTaken"]> | null {
+  if (state.screen.screen !== "encounter" || listOpen(state.screen.enc) === null) return null;
+  const each = eachBack(game, state, state).flatMap(({ then, back }) => {
+    const { screen } = observe(game, then), card = screen.view === "encounter" ? screen.hand.find((c) => (c.uid as unknown as number) === back.uid) : undefined;
+    return card === undefined ? [] : [[back.uid, { card, back }] as const];
+  });
+  return each.length === 0 ? null : Object.fromEntries(each);
+}
+/** What a card takes that is no number of the cage (`PlayPreview.gold`, `fewer`). It comes after the card's choice, so the first there is is made for it. */
+function priceIn(game: Game, state: GameState, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }, face: Pick<CardFace, "effect"> | null): Pick<PlayPreview, "gold" | "fewer"> {
+  const asks = face === null ? [] : cageOps(face.effect).filter((o) => o.ev === "giveMoney" || o.ev === "drawFewer");
+  if (asks.length === 0) return {};
+  const then = chosen(game, r).state, s = cageStateOf(then), fewer = s === null ? 0 : fewerNext(s);
+  return { ...(then.run.gold === state.run.gold ? {} : { gold: then.run.gold }), ...(fewer === 0 ? {} : { fewer }) };
 }
 /** Whom a play lets into the room (`PlayPreview.arrives`): as asked, 2026-12-24, the places where they will stand are lit while the card is held. */
 function arrivesIn(was: GameState, then: GameState, cage: CageView): Pick<PlayPreview, "arrives"> {
@@ -478,7 +515,8 @@ function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[],
       ...bonusBy(seen, cage.step?.now),
       ...swapIn(encSim({ game, state: tried.state, log: createLog(false) }), l.action.card, l.action.target),
       ...(r.state.screen.enc.piles.hand.some((h) => h.uid === (l.action as { readonly card: CardUid }).card) ? { back: true as const } : {}),
-      ...comesBackIn(game, tried.state, r.state),
+      ...(opens ? picksIn(game, tried.state, played.state) : comesBackIn(game, tried.state, r.state)),
+      ...priceIn(game, tried.state, r, faceIn(game, state, l.action.card)),
       ...arrivesIn(tried.state, r.state, cage),
       does,
       takes: takenIn(r.events),
