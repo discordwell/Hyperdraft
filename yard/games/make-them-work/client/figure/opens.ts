@@ -10,7 +10,7 @@ export const OPENS_SIZE = { w: 640, h: 360 } as const;
 type Stand = { /** Where his feet are. */ readonly x: number; readonly y: number; readonly zoom: number; /** Seen from behind: 180. */ readonly yaw: number; /** So small that his sign would hide him: he has put it down. */ readonly small?: true };
 const HE: Readonly<Record<string, Stand>> = {
   1: { x: 152, y: 234, zoom: 1, yaw: 0 }, 2: { x: 214, y: 244, zoom: 0.72, yaw: 158 }, 3: { x: 236, y: 246, zoom: 0.42, yaw: 165, small: true },
-  newyork: { x: 316, y: 306, zoom: 0.27, yaw: 172, small: true }, sanfrancisco: { x: 316, y: 306, zoom: 0.27, yaw: 172, small: true },
+  newyork: { x: 318, y: 258, zoom: 0.27, yaw: 172, small: true }, sanfrancisco: { x: 318, y: 258, zoom: 0.27, yaw: 172, small: true },
 };
 /** Bryce's lawn: from where to where he mows, and how long he takes for it, there and back. */
 const MOWS = { from: 380, to: 560, y: 240, zoom: 0.96, seconds: 14 } as const;

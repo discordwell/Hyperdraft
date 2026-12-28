@@ -12,6 +12,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { RARITIES } from "../content/words.ts";
 import type { Looks } from "../client/figure/index.tsx";
+import { roomIsPainted } from "../client/figure/index.tsx";
 import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
@@ -334,14 +335,15 @@ function Lines({ f, l }: { readonly f: Fight; readonly l: Lay }) {
 export function Board(props: { readonly s: Scene; readonly l: Lay; readonly windows: number; readonly looks: Looks; readonly pose: string; readonly act: string; readonly pointed: number | null; readonly onPoint: (id: number | null) => void }) {
   const { s, l, pointed, onPoint } = props, { f } = s, dot = useDot(l.phone ? 1 : 2);
   const band = (r: Rect, day: string): CSSProperties => at(r, { background: s.night ? "color-mix(in srgb, var(--ink) 70%, transparent)" : day, borderBottom: "3px solid var(--game-kerb)", boxSizing: "border-box", transition: "background .5s" });
-  const desks = f.crew.length;
+  // A painted room has two floors of its own, and is left to be seen.
+  const tint = roomIsPainted(f.group) ? { theirs: 20, his: 24 } : { theirs: 34, his: 58 }, desks = f.crew.length;
   const me = <Me looks={props.looks} h={l.figure * (l.phone && !f.sits ? 0.96 : 1)} dot={dot} sits={f.sits} pose={props.pose} act={props.act} sign={!l.phone} />;
   // Both rows in one list, so that whoever signs is the same somebody who walks over.
   const all = [...f.room.map((m, i) => ({ m, i, side: 1 as const, of: f.room.length })), ...f.crew.map((m, i) => ({ m, i, side: 0 as const, of: desks }))].sort((a, b) => a.m.id - b.m.id);
   return (
     <div data-region="board">
-      <div style={band(l.theirs, "color-mix(in srgb, var(--ink) 34%, transparent)")} />
-      <div style={band(l.his, "color-mix(in srgb, color-mix(in srgb, var(--game-week) 42%, var(--game-kerb)) 58%, transparent)")} />
+      <div style={band(l.theirs, `color-mix(in srgb, var(--ink) ${tint.theirs}%, transparent)`)} />
+      <div style={band(l.his, `color-mix(in srgb, color-mix(in srgb, var(--game-week) 42%, var(--game-kerb)) ${tint.his}%, transparent)`)} />
       {s.late && !s.night && !s.playing && <span className="display" style={{ ...tag(l, "var(--game-dusk)"), position: "absolute", left: l.phone ? 2 : 8, top: l.phone ? l.his.y + l.his.h - 15 : l.his.y + 8, zIndex: 5, fontSize: l.phone ? 9 : 13 }}>all night</span>}
       <Tray f={s.then ?? f} side={1} l={l} />
       <Tray f={s.then ?? f} side={0} l={l} />

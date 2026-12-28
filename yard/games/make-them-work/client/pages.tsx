@@ -36,7 +36,7 @@ import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
-import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Room, Shift, Striver, Tag } from "./figure/index.tsx";
+import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
@@ -125,11 +125,33 @@ const cityName = (id: string): string => CITIES[id]?.name ?? "";
 /** The column beside the plan, and in it, before a desk, whoever's day it is: he is not Doug, whose picture stands under theirs. */
 const BESIDE = { desk: 176, phone: 92, boss: 100 } as const;
 
+/** The calendars that have been opened since the page was: each act begins once. */
+const begun = new Set<string>();
+/** An act begins: he stands before what he has to take on, and then its calendar opens (pictures.md, 2 to 5). */
+export function ActBegins(props: Props & { readonly him: Looks; readonly on: () => void }) {
+  const { model: { obs }, box: { size: { w, h } }, him, on } = props, phone = useForm() === "phone";
+  if (obs === null) return null;
+  const city = cityOf(obs.chart);
+  return (
+    <div data-region="begins">
+      <Told w={w} h={h} top={barOf(phone)} right={<UiButton control="home" onClick={on} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => <Opens act={obs.act} city={city} him={him} w={w} h={h} part={OPENS_PART} />}>
+        <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{DAYS[obs.act - 1]}, {HOURS[obs.act - 1]?.[0]}</h1>
+        <p style={{ margin: 0 }}>{cityName(city)}</p>
+      </Told>
+      <Bar {...props} />
+    </div>
+  );
+}
+/** What of such a picture is always in sight. */
+const OPENS_PART = { x0: 80, x1: 560, y0: 90, y1: 270 } as const;
+
 export function MapPage(props: Props) {
   const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone", side = BESIDE[phone ? "phone" : "desk"];
-  const map = mapOf(m), him = looksOf(m);
+  const map = mapOf(m), him = looksOf(m), [, goOn] = useState(0);
   if (map === undefined || m.obs === null || him === null) return null;
   const city = cityOf(m.obs.chart), owns = GROUPS[m.obs.chart.boss]?.foes[0] ?? "";
+  const now = `${m.obs.act} ${m.obs.chart.stops.map((s) => s.group ?? s.kind).join()}`;
+  if (map.at === null && m.shell.coached === null && hasOpening(m.obs.act, city) && !begun.has(now)) return <ActBegins {...props} him={him} on={() => (begun.add(now), goOn((n) => n + 1))} />;
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
       <div style={{ position: "absolute", left: side, top: barOf(phone) }}>

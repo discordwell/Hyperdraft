@@ -237,8 +237,12 @@ const worn = ({ far, gear }: Looks): SceneAsk => ({ day: far, gear });
 export type { GroundFacts, PlaceName, Scenery };
 /** A place of the city he is in, all grey but for the lawns that are mown, as large as its box: what a page stands before. */
 export const Place = ({ at, town, ...box }: { readonly at: PlaceName; readonly town: Scenery; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name={at} size={PLACE} painted={PAINTED[`room/${town.building ?? ""}`] ?? PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} />
+  <Frame {...box} {...(town.tight === true && roomIsPainted(town.building) ? { part: ROOM_LOW } : {})} name={at} size={PLACE} painted={PAINTED[`room/${town.building ?? ""}`] ?? PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} />
 );
+/** A fight's room that is painted has two floors, one for each row. */
+export const roomIsPainted = (building: string | undefined): boolean => PAINTED[`room/${building ?? ""}`] !== undefined;
+/** On a phone all of such a room is seen, and it stands a little higher, so that both rows have their feet on its floors. */
+const ROOM_LOW = { y0: -11, y1: 246 } as const;
 const today = ({ far, gear, slippers = false, signed = [] }: Looks): Today => ({ far, gear, slippers, lanyards: signed });
 /** What each city has for him to lie on, and he on it: a hammock, a motel's bed, and better ones. She has gone to her bus, and her cap is on the pillow. */
 export const Bedroom = ({ town, him, lies, ...box }: { readonly town: Scenery; /** Or he stands before it still. */ readonly lies: boolean; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
@@ -307,8 +311,10 @@ export const Room = ({ at, him, mows, ...box }: { readonly at: keyof typeof ROOM
  * the last one he is very small. The city is painted, `opens/1` to `opens/3` and `opens/newyork` or `opens/sanfrancisco`; he
  * is drawn, in what he wears that day, and on the first morning so is Bryce with his mower.
  */
+const opening = (act: number, city: string): Paint | undefined => PAINTED[`opens/${city}`] ?? PAINTED[`opens/${act}`];
+export const hasOpening = (act: number, city: string): boolean => opening(act, city) !== undefined;
 export const Opens = ({ act, city, him, ...box }: OnBus & { readonly act: number; readonly city: string }) => (
-  <Frame {...box} name="opens" size={OPENS_SIZE} painted={PAINTED[`opens/${city}`] ?? PAINTED[`opens/${act}`]} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
+  <Frame {...box} name="opens" size={OPENS_SIZE} painted={opening(act, city)} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
 );
 /** The kitchen on the first morning: on the fridge hangs his list, and he takes it along as he goes out (letter 699). */
 export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} />;
