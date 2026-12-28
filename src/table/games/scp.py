@@ -17,12 +17,13 @@ from src.ai.scp.bot import Budget, choices, play_on, reader, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, move_of, redeal
 from src.ai.scp.read import reading
 from src.ai.scp.win import staying, winning
-from src.cards.scp.site import CREWS, DECKS, SITES
+from src.cards.scp.site import CREWS, DECKS, FRONT, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.sides import told_to
+from src.table.road import Way
 from src.table.telling import value
 
 MOST_LINES, MOST_IN_A_LINE, FEW = 8, 12, 3
@@ -53,17 +54,26 @@ def worded(text: str, side: int, me: int) -> dict[str, str]:
     return {"text": text} | ({"across": turned} if side != me and (turned := across(text, side)) else {})
 
 
+def printed(card: C.Card) -> dict[str, Any]:
+    """What is printed on a card."""
+    out = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "art": art(card), "cost": card.cost, "text": card.text}
+    if card.kind == MONSTER:
+        out.update(need=card.need, worth=card.worth)
+    if card.door:
+        out.update(door=card.door, strength=card.strength, bite=card.bite, printed=card.cost, cost_by=[])
+    if card.kind == C.CREW:
+        out.update(breaks=list(card.breaks), power=card.power)
+    return out
+
+
 def face(s: Any, c: int, me: int) -> dict[str, Any]:
     """What is printed on a card, with what this match has changed about it, as ``me`` reads it."""
     card = s.cards[c]
-    out = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "art": art(card), "cost": card.cost,
-           **worded(card.on["spent"] if c in s.marks and "spent" in card.on else card.text, card.side, me)}
+    out = {**printed(card), **worded(card.on["spent"] if c in s.marks and "spent" in card.on else card.text, card.side, me)}
     if card.kind == MONSTER:
-        out.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
+        out.update(worth=s.plus[c] if c in s.plus else card.worth)
     if card.door:  # closing it is all it is ever paid for, and the leader has a say in that
-        out.update(door=card.door, strength=card.strength, bite=card.bite, cost=s.price(c, -1), printed=card.cost, cost_by=priced(s, c))
-    if card.kind == C.CREW:
-        out.update(breaks=list(card.breaks), power=card.power)
+        out.update(cost=s.price(c, -1), cost_by=priced(s, c))
     return out
 
 
@@ -248,10 +258,31 @@ def thieves_in(s: Any, me: int, known: Optional[dict[int, float]]) -> dict[str, 
     return SLY if me == GUARDS else reader(s, known)
 
 
+class Robbed(Way):
+    """A site takes cards from sites and a crew from crews: neither can use what belongs to the other side."""
+
+    takes = 3
+
+    def list_of(self, deck: str) -> Sequence[str]:
+        return [card.key for card in DECKS[deck].cards]
+
+    def most(self, card: str) -> int:
+        """Four, as many as there are of The Paperclip Colony and of The Volunteer Bell."""
+        d = C.BOOK.get(card)
+        return 4 if d and d.kind != C.BOSS and d is not FRONT else 0
+
+    def face(self, card: str) -> dict[str, Any]:
+        return printed(C.BOOK[card])
+
+    def fell(self, deck: str) -> str:
+        return "robbed" if DECKS[deck].side == GUARDS else "caught"
+
+
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
     passing = {"Site.log": None, "Game.read": None}
     enough = 8000
+    way = Robbed()
 
     def decks(self) -> list[Deck]:
         return [Deck(d.key, d.name, d.line, art=art(d.boss), side="guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]

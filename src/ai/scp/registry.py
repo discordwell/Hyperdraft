@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional, Sequence
 
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
@@ -39,11 +39,16 @@ def deck_list(deck: str) -> list[str]:
     return [c.name for c in DECKS[deck].cards]
 
 
-def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> Match:
+def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any, lists: Optional[Sequence[Sequence[str]]] = None) -> Match:
+    """``lists``: other cards for the two leaders, by their keys, in place of what the decks hold (the road's)."""
     guards, thieves = DECKS[deck_a], DECKS[deck_b]
     if (guards.side, thieves.side) != (C.GUARDS, C.THIEVES):  # their cards mean nothing on the other side, and every move with one of them breaks
         raise ValueError(f"{guards.name} and {thieves.name} cannot play each other so: the guards sit in seat 0, the thieves in seat 1")
-    site = C.deal((guards.boss, list(guards.cards)), (thieves.boss, list(thieves.cards)), seed, FRONT)
+    cards = [[C.BOOK[key] for key in own] for own in lists] if lists else [guards.cards, thieves.cards]
+    for deck, own in zip((guards, thieves), cards):
+        if any(c.side != deck.side for c in own):
+            raise ValueError(f"{deck.name} cannot use a card of the other side")
+    site = C.deal((guards.boss, list(cards[0])), (thieves.boss, list(cards[1])), seed, FRONT)
     return Match(Game(site), {SEATS[0]: bot_a(SEATS[0]), SEATS[1]: bot_b(SEATS[1])})
 
 

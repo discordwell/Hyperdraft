@@ -99,9 +99,10 @@
 [data-game=scp] .t-door-foot .t-button { border-radius: 2px; }
 [data-game=scp] .t-ways { order: 1; gap: calc(12 * var(--u)); }
 [data-game=scp] .t-door-ai { order: 2; }
+[data-game=scp] :is(.rd-offer, .rd-over) .t-ways { --u: 1px; gap: 10px; } /* the door's sizes are the door's */
 [data-game=scp] .t-start { min-width: calc(200 * var(--u)); min-height: max(46px, 66 * var(--u)); font-size: max(21px, 29 * var(--u)); }
-[data-game=scp] .t-door .t-start { background: linear-gradient(#f7e26a, #d9b92c); color: #26241c; box-shadow: 0 calc(5 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / .45); }
-[data-game=scp] .t-door .t-start:hover { background: linear-gradient(#ffee86, #e6c738); }
+[data-game=scp] :is(.t-door, .rd-offer, .rd-over) .t-start { background: linear-gradient(#f7e26a, #d9b92c); color: #26241c; box-shadow: 0 calc(5 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / .45); }
+[data-game=scp] :is(.t-door, .rd-offer, .rd-over) .t-start:hover { background: linear-gradient(#ffee86, #e6c738); }
 [data-game=scp] .t-door .t-learn, [data-game=scp] .t-door-ai .t-button:not(.t-main) { background: #ece5d3; color: #2b2a25; }
 [data-game=scp] .t-learn { min-height: max(46px, 66 * var(--u)); font-size: max(16px, 19 * var(--u)); }
 [data-game=scp] .t-door .t-learn[data-new] { box-shadow: 0 0 0 3px #f0d64a; }
@@ -136,6 +137,7 @@
   [data-game=scp] :is(.t-ways, .t-door-ai) { justify-self: stretch; }
   [data-game=scp] .t-ways > .t-button { min-width: 0; min-height: 52px; padding-inline: 14px; }
   [data-game=scp] .t-start { font-size: min(23px, 6vw); }
+  [data-game=scp] .t-ways:has(.t-road) { gap: 7px; } [data-game=scp] .t-ways:has(.t-road) > .t-start { font-size: min(20px, 5.1vw); } [data-game=scp] .t-ways:has(.t-road) > .t-learn { font-size: 15px; }
   /* what goes on lies in the free half of the drain */
   [data-game=scp] .t-door .t-continue { position: absolute; bottom: calc(100% + 4px); right: max(12px, 50% - 215px); display: block; box-sizing: border-box; width: calc(166 * var(--u)); padding: 8px 10px; font-size: 13px; line-height: 1.2; text-align: left; white-space: normal; }
   [data-game=scp] .t-door:has(.scp-front[data-guards=left]) .t-continue { right: auto; left: max(12px, 50% - 215px); }
