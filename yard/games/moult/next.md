@@ -3,7 +3,7 @@
 What is true of the game stands in [own.md](own.md) (the owner's words, whole, and what this game does its own way), [DESIGN.md](DESIGN.md) and [names.md](names.md);
 what players ran into in [hands.md](hands.md); ideas nobody has missed yet in [LATER.md](LATER.md). This page is where the work stands.
 
-## Where it stands (28 December, 04:03 UTC)
+## Where it stands (28 December, 05:03 UTC)
 
 It is on the public site and plays from the title to the last page: Regular, Hard, a tutorial, a wiki, 45 stops, five bosses in each of the first two acts and Loy in
 three last fights. The evening's round is done and nothing is half built.
@@ -28,7 +28,7 @@ three last fights. The evening's round is done and nothing is half built.
 
 1. **Three more new players.** One of them in the shells, from the page alone: do they understand what a moult is in each? One from a kept moment late in Act 3 on Hard, since few hands have seen the last
    fight there. Watch what they do with Rag Bag, Wrist Loop and Knotted Laces.
-2. **The shells' balance.** The numbers are in own.md, and so is the condition they stand under. The Wallfish's won clearly more than her own for the strongest player, the Dor's and Forty-legs' for a first run, and all three have a higher price since 28 December.
+2. **The shells' balance.** The numbers are in own.md, and so is the condition they stand under. The Wallfish's won clearly more than her own for the strongest player, the Dor's and Forty-legs' for a first run, and all three have a higher price since 28 December. The Hornet's is the weakest for a first run (4 of 40, her own 9 on the same starts) and has a warning on its hook and no change of rule.
    What the Dor's taught: the number a shell holds is a price for whoever plays well and hardly one for a newcomer; what a newcomer feels is the first turn. In the Hornet's a foe that takes limbs takes her energy with them, down to 1. The Old Claw Will Do with a big pile in the Dor's is worth a look. For each shell eight cards want
    counting: those that do little without it and are taken with it.
 3. **Pictures.** Asked for and not in: the gold chain on Loy's shell in the last fight and the King's door with the shell standing empty (139; it goes into `content/story.ts`, `DOOR`, as a second picture under the

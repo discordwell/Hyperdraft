@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { HIRED, drawnAs } from "../../content/keys.ts";
-import { ON_THE_LAND } from "../../content/seams.ts";
 import { art, figureUrl } from "../art.tsx";
 import client from "../index.tsx";
 import { panelKey } from "../pages.tsx";
@@ -38,7 +37,7 @@ describe("this client's pages, every card kind", () => {
     const cards = Object.keys(game.content.cards).map((x) => ({ x, url: art.picture(`card/${x}`) }));
     const all = [...cards, ...scenes, ...Object.keys(game.content.relics).map((x) => ({ x, url: art.picture(`relic/${x}`) })), ...Object.keys(game.content.enemies).map((x) => ({ x, url: figureUrl(drawnAs(x), "idle") }))];
     expect(all.filter(({ url }) => url === null).map(({ x }) => x)).toEqual(["boxcar"]);
-    // A foe hired rides with the picture of the card that hired it; over the open land a scene has the land behind it.
-    for (const each of [cards.filter(({ x, url }) => x !== HIRED && url !== null), scenes.filter(({ x }) => !x.endsWith(ON_THE_LAND))]) expect(new Set(each.map(({ url }) => url)).size).toBe(each.length);
+    // A foe hired rides with the picture of the card that hired it.
+    for (const each of [cards.filter(({ x, url }) => x !== HIRED && url !== null), scenes]) expect(new Set(each.map(({ url }) => url)).size).toBe(each.length);
   });
 });

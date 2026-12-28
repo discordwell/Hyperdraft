@@ -20,6 +20,8 @@ const ALONE = 44;
 
 /** Narrower than this, over a number with four signs on it nothing of the wheel would be seen: they hang under it, beside the wheel. */
 const SLIM = 60;
+/** So far past the picture's foot what hangs is still clear of the name's letters. */
+const OVER_FOOT = 5;
 
 type Lies = { readonly left: number; readonly top: number; readonly px: number };
 /**
@@ -88,6 +90,10 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
     // 2026-12-28): it was as large as its number asks for then, and lay over the card's name and its points.
     const { w } = lay(false).box, small = Math.min(at.least, px, (right - at.in) / Math.max(w, 0.1)), is = alone ?? { left: right - w * small, top, px: small };
     Object.assign(el.style, { fontSize: `${is.px}px`, left: `${is.left}px`, top: `${is.top}px` });
+    // Four signs that hang are left away where they would hang over the card's name: the raised card has them. Regression
+    // (played, 2026-12-28): eight cards on a phone, each with what it costs over its picture, read "FUL SEND" and "BLIN SIDE".
+    const hung = el.querySelector<HTMLElement>("[data-four]");
+    if (hangs && hung !== null) hung.style.visibility = boxOf(hung).bottom > foot + OVER_FOOT ? "hidden" : "";
   });
   if (!shows) return null;
   return (
