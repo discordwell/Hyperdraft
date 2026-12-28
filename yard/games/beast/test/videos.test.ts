@@ -15,6 +15,7 @@ import type { CageView } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState } from "../mechanics/types.ts";
 import { VIDEOS } from "../videos/index.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
+import type { FoeFightOpts } from "./helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn, press, shown } from "./helpers/foe-fight.ts";
 
 const MORE = "mech:cage:one-more";
@@ -102,12 +103,17 @@ describe("an act shot as a video", () => {
   });
 
   // Regression (2026-12-28): a player aimed the card with ×2 at SCP-966 and it landed once: the second half was the turn's second card to it.
+  // And SCP-738, who hands back the first card of a turn, kept it and hit harder, as if it had been played again.
   it("counts a card that works twice as one card", () => {
-    const f = foeFight(["shoes", "monitor"], ["surprise", "surprise"], { before: (es, c) => void (c.video = { id: "subscribers-pick", n: 0, marked: Number(Object.keys(es.run.deck)[0]) }) });
+    const marked: FoeFightOpts = { before: (es, c) => void (c.video = { id: "subscribers-pick", n: 0, marked: Number(Object.keys(es.run.deck)[0]) }) };
+    const f = foeFight(["shoes", "monitor"], ["surprise", "surprise"], marked);
     const first = playIn(f, 0, 0), second = playIn(first, 1, 1);
     expect(lineOf(first, 0).inCage).toBe(true);
     // The next card is his second, and that one misses it: its noise in the cage too.
     expect(lineOf(second, 0).panic).toBe(lineOf(first, 0).panic);
+    const wish = playIn(foeFight(["gold"], ["duck"], marked), 0);
+    expect(wish.signs.map((x) => x.kind)).toEqual(["handsBack"]);
+    expect(wish.s.screen.screen === "encounter" && wish.s.screen.enc.piles.hand.map((h) => h.uid)).toEqual(wish.hand);
   });
 
   it("is asked for before anything else, by a run begun with the videos and by no other", () => {
