@@ -3,7 +3,7 @@
 What is true of the game stands in [own.md](own.md) (the owner's words, whole, and what this game does its own way), [DESIGN.md](DESIGN.md) and [names.md](names.md);
 what players ran into in [hands.md](hands.md); ideas nobody has missed yet in [LATER.md](LATER.md). This page is where the work stands.
 
-## Where it stands (28 December, 03:19 UTC)
+## Where it stands (28 December, 04:03 UTC)
 
 It is on the public site and plays from the title to the last page: Regular, Hard, a tutorial, a wiki, 45 stops, five bosses in each of the first two acts and Loy in
 three last fights. The evening's round is done and nothing is half built.
@@ -28,7 +28,8 @@ three last fights. The evening's round is done and nothing is half built.
 
 1. **Three more new players.** One of them in the shells, from the page alone: do they understand what a moult is in each? One from a kept moment late in Act 3 on Hard, since few hands have seen the last
    fight there. Watch what they do with Rag Bag, Wrist Loop and Knotted Laces.
-2. **The shells' balance.** The numbers are in own.md. In the Hornet's a foe that takes limbs takes her energy with them, down to 1. The Old Claw Will Do with a big pile in the Dor's is worth a look. For each shell eight cards want
+2. **The shells' balance.** The numbers are in own.md, and so is the condition they stand under. The Wallfish's won clearly more than her own and has a higher price since 28 December. Forty-legs' won 7 of 40 on Hard, where her own won 2: chance alone could bring
+   that, so it stays, and it is the next one to count with more runs. In the Hornet's a foe that takes limbs takes her energy with them, down to 1. The Old Claw Will Do with a big pile in the Dor's is worth a look. For each shell eight cards want
    counting: those that do little without it and are taken with it.
 3. **Pictures.** Asked for and not in: the gold chain on Loy's shell in the last fight and the King's door with the shell standing empty (139; it goes into `content/story.ts`, `DOOR`, as a second picture under the
    condition `boss`, `a3_loy_squire`); the three relics (140); the acres without what moves in front of them, Loy at the Hornet and Loy at the Porter (141; `client/pages/acts.ts` holds the parts that move over the first, look that they still
@@ -70,6 +71,7 @@ All from `yard/`. Three heavy things at once are enough for one machine; whole s
 | Every event on its page, one sheet | `ONLY=scales node games/moult/tools/see-events.mjs SAVE OUT 844x390f 1500x811`, SAVE being any kept moment at an event |
 | New players, press by press | [`tools/hands/README.md`](../../tools/hands/README.md) |
 | Whole runs on Hard: the strongest (`knows`), one who goes by habit (`keen`), a first run (`blind`) | `node games/moult/players/table.ts play --pilots knows,keen,blind --seeds 1-40 --minutes 9 --workers 3 > runs.jsonl`, then `... table.ts read runs.jsonl` |
+| Whole runs in a boss's shell | the same with `--shell stag` (`wallfish`, `hornet`, `dor`, `forty-legs`); for a first run `node packages/sim/bin/play-build.ts --game moult --player genre --regular --tuning deal-stag --seeds dev --runs 40 --commit SHA --out runs.jsonl`. A price is tried without a commit by a dial: `shell.wallfish.swells.hard=4` (`players/dial.ts`) |
 | Somebody who reads and thinks turn by turn | `players/careful.ts`; not run again until the owner has said how hard Hard shall be |
 | A boss at once, with a deck a run really brought there | the address `?start=stag`, `?start=loy-squire` and so on (`client/starts.ts`); any other fight in a test by `test/helpers/fight.ts` |
 
