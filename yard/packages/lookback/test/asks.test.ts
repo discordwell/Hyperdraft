@@ -1,5 +1,6 @@
-// A card that asks something ("burn a card") in a lost fight looked back at: the turn goes on past the question. The cards
-// are made up here, on the probe's yard (content-probe, no game anyone plays), and every fight is made here too.
+// A lost fight looked back at: a card that asks something ("burn a card") in it, whose turn goes on past the question, and a
+// device that is slow. The cards are made up here, on the probe's yard (content-probe, no game anyone plays), and every fight
+// is made here too.
 
 import { describe, expect, it } from "vitest";
 import type { ActionCardDef, Game, GameState, Op } from "../../core/src/index.ts";
@@ -13,9 +14,9 @@ import { encounterState } from "../../sim/src/index.ts";
 import { everyChange } from "../src/changes.ts";
 import type { Rules } from "../src/fight.ts";
 import { markOf, turnsOf } from "../src/fight.ts";
-import type { Job } from "../src/look.ts";
-import { answer, lookBack } from "../src/look.ts";
 import { taken } from "../src/play.ts";
+import type { Play } from "./in-node.ts";
+import { askedInNode } from "./in-node.ts";
 
 const asks: Op = { op: "exhaustFromHand", n: 1 };
 const made = (id: string, name: string, effect: Op[]): ActionCardDef => ({ id: cardId(id), name, rarity: "common", archetype: "neutral", type: "skill", symbols: [], base: { cost: 0, keywords: [], effect }, upgraded: { cost: 0, keywords: [], effect } });
@@ -65,16 +66,26 @@ function lostFrom(base: GameState): FightKept {
   return { id: "x", name: "x", hp: base.run.hp, whole: true, base, keys, before: [], lost: true };
 }
 
-type Play = Extract<Job, { t: "play" }>;
-/** The answer, with how the plays come out as `won` says, or as they do. */
-async function toldOf(fight: FightKept, won: ((job: Play) => boolean) | null = null): Promise<Told> {
-  const turns = turnsOf(r, fight)!, all: Told[] = [];
-  let ms = 0;
-  await lookBack(r, fight, { now: () => (ms += 1), tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "play" && won !== null ? { won: won(job), hp: 10, turns: 1 } : answer(r, turns, job))) });
-  return all.at(-1)!;
-}
+/** All that is told, where a play takes `ms`, with how the plays come out as `won` says. */
+const askedWith = (fight: FightKept, won: (job: Play) => boolean, ms = 1) => askedInNode(r, fight, { ms, plays: (job) => ({ won: won(job), hp: 10, turns: 1 }) });
+const toldOf = async (fight: FightKept, won: (job: Play) => boolean): Promise<Told> => (await askedWith(fight, won)).told.at(-1)!;
 
 const uidOf = (s: GameState, id: string): number => Number(Object.values(s.run.deck).find((c) => (c.card as string) === id)!.uid);
+
+// Regression (a player by hand in a slow browser, 2026-12-28): the turn came after four minutes, and after ten the page still said that
+// it was looking. The owner, 2026-12-24: "tells each finding as soon as it has it, and is done in about a minute and a half".
+describe("on a slow device", () => {
+  it.each([
+    ["the turn", 2_000, /^Turn 2 decided this fight\.$/, /what would have won it\.$/],
+    ["that it was lost by turn 4", 6_000, /^When turn 4 began, /, /the turn that lost it\.$/],
+    ["nothing", 40_000, null, /the turn that lost it\.$/],
+  ])("the last word comes in a minute and a half, with what is known by then: %s, where a play takes %i ms", async (_, ms, known, missing) => {
+    const base = fightOf(40, ["x_wick", START.strike, START.strike, START.guard, START.guard]);
+    const { told, at } = await askedWith(lostFrom(base), (job) => job.keys.length === 0 && job.turn < 2, ms), last = told.at(-1)!;
+    expect(at).toBeLessThanOrEqual(90_000 + ms);
+    expect(last).toEqual({ lines: [...(known === null ? [] : [expect.stringMatching(known)]), expect.stringMatching(missing)], end: "nothing" });
+  });
+});
 
 describe("a card that asks", () => {
   // Regression (a game's lead, 2026-12-24): "Show me" ended at the question, with the hand still waiting for the card to burn, while its line said what the turn would have come to.

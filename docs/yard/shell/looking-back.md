@@ -51,12 +51,19 @@ often it tried, and not that the fight was lost: this player is a quick one, and
 it won none of 16.
 
 While it looks, one small sign stands by the words "Still looking". It counts nothing: how long it takes is not known. The
-page can be used meanwhile, and AGAIN or the title ends the looking.
+page can be used meanwhile, and AGAIN or the title stops the looking. What was found by then stays: whoever opens the page again, or
+the same run among the kept ones, sees it at once, and the looking goes on from there. Only a reload of the page begins it anew.
+
+**A minute and a half is the end of it, on every device** (`IN_ALL` in `packages/lookback/src/look.ts`). Where the time is over first, what
+is known by then stays as the last word, with one line under it: "Turn 2 decided this fight. In a minute and a half the game did not
+find what would have won it."
 
 Up to four workers share the plays, one fewer than the machine has cores. Each finding is told as soon as it is there. The script of the
-workers is about 390 KB, and is fetched on the press, not before. A fight the player thinks long over (one turn takes the machine more
-than a second and a half) is played by one that looks less far ahead, 600 steps a turn in place of 1500. A game that such a
-player plays too badly says `full` in its `Rules`, and waits longer instead.
+workers is about 390 KB, and is fetched on the press, not before. The first play is timed, and where the whole answer would take
+this device too long the strong player looks less far ahead: 600 steps for an action in place of 1500, or 300, or 150. Counted on 20 lost
+fights of five games, and on the clock of a device 30 times slower than the machine they were made on, every answer was whole within
+80 seconds, and all but one were the same. A game that such a player plays too badly says `full` in its `Rules`; on a slow device its answer may
+be cut short instead.
 
 In Chromium, four workers, a built page on an 8-core machine with other work on it (load 8 to 28):
 
@@ -125,8 +132,8 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
   won run's could be already.
 - A run carried over in the middle of a fight, from a build that kept none or that played this one otherwise, is gone through from where it
   stood then, or from the oldest step in that fight the save's undo has at hand. One lost before it was carried over has no button.
-- How deep it looks depends on how fast the device is: a slow one looks 600 steps ahead where a fast one looks 1500, so the same lost fight can
-  get another answer on another machine. Seen with the last boss.
+- How deep it looks depends on how fast the device is, so the same lost fight can get another answer on another machine. Seen with
+  the last boss.
 - A card can show something new, as one that draws does. The strong player then has the rest of the turn, and the line says so: "Had you
   played it on Lab Specimen 2 and gone on from there, you would have lived through that turn."
 - With four plays a turn is a sample, not a proof. That is why a change is judged on fresh shuffles and must win by
@@ -134,5 +141,6 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
 - Workers have no disk. `node/worker-files.ts` puts the two tables the strong player reads into the script as it is built: the prior,
   and the game's own `players/run-policy.json` where it has one.
 - `packages/shell/test/lookback.test.ts` proves what is kept and how the pool shares the work;
-  `packages/lookback/test/asks.test.ts` has made-up cards that ask and draw;
+  `packages/lookback/test/asks.test.ts` has made-up cards that ask and draw, and a device that is slow. `askedInNode`
+  (`packages/lookback/test/in-node.ts`) gives a game's own test the whole answer, a play taking as long as the test says;
   `games/last-train/client/test/lookback.test.tsx` loses fights on purpose, one with a planted blunder, and reads the lines.
