@@ -208,6 +208,17 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F185. The Twelve Founders: the full ones are half free again in the morning, and the button says one number for all three. Which of them the night will fill had to be reckoned on the fingers, in the turn the whole run hung on. (phone3 0618)
 - F186. A hand of 13 on a phone: twelve strips without a name, no two to be told apart. (phone3 0629) The kit's, with F106.
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
+- F187. ~~"7 TO PICK FROM" on the winning button and six stand there: it counted heads and the page each kind once. (desk6 0416, phone3 0687)~~ mended
+- F188. On Regular patience hardly matters from act 3 on: 115 of 115 after every fight, two fights running without losing a point, "the 115 has become a decoration"; "lying down gives 20% more" is worth nothing to somebody who is full. (desk6, phone3, phone6)
+- F189. Alarm 4:55+ (0, nobody sleeps in, draw) and Sleep In+ (0, the boss does nothing, draw) are played whenever they come, "without thinking, and the two dangers of this game, the morning after and the boss, are gone". (phone3 0667, 0745, 0749)
+- F190. The Chief Efficiency Officer on a chair with cards that give threads: a night of eleven rounds that wins on day 2 or 3, three fights running, "nothing stops it but a bad first hand". (phone6)
+- F191. Doug sits down on day 1 because it costs nothing, and stays sitting: "the hero of the game does nothing in the last three fights". (desk6 0398, 0410, 0414)
+- F192. The -2 of each chair flies over the +3 h of the same person as a fight begins: "+32 H" is read. (desk7 0115, only with the price on)
+- F193. With five up there the labels run into each other: the boss's arrow lies on the next one's red label, "rks 2 times". (desk7 0132, desk)
+- F194. Senior Partner and Side Hustler both take all calls: who gets them cannot be told before the evening. (phone3 0698)
+- F195. Whom one had pressed in between stands second in "goes first", and nothing shows a second place. (desk6 0359)
+- F196. Whoever is still up there when the boss signs fades out, and nobody learns where they go. (desk6 0342)
+- F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)
 
@@ -315,7 +326,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P88. ~~"All of it back" runs over the edge of the board beside a long line. (desk5, four times)~~ mended: what is said beside it is shorter
 - P89. ~~The page of a won run says nothing of the run but how many signed: "that is what I want to look at and show to a friend". (desk3 0663)~~ mended: how many hours they did in its biggest evening
 - P90. ~~Beside the title the room is cut off in the middle of its window. (desk3, 1728 wide)~~ mended: where there is room, up to the other curtain and the sign
-- P91. That Hard has been won is not to be seen on the title page, and there is nothing above it: "the game is over at this moment". (desk3 0673) For main: what comes after Hard.
+- P91. ~~That Hard has been won is not to be seen on the title page, and there is nothing above it: "the game is over at this moment". (desk3 0673)~~ mended (727): after Hard the title is Saturday, 11:40, he asleep and they mow; after Regular the first morning with his lawn mown
 - P92. Go over your list on a phone: an arrow for more below, none for more above. (phone6 0116) The kit's.
 - P93. ~~Which line do you cross off: the 15th line of the list is not there, and nothing says so. (desk6 0269)~~ mended in the kit (ScrollMore): a list 2 px too long hid its last line, and drew no arrow for so little
 - P94. ~~In Raleigh and Washington the names of the stops lie on each other and on the next stop. (desk6 0149, 0317)~~ mended: every stop moves aside until nothing lies on anything, in all cities and sizes
@@ -323,6 +334,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P96. ~~Pushing the list with a finger lights the line the finger began on, as if it were chosen. (phone3 0478)~~ mended
 - P97. An elevator asks something and there is no answer: "I asked the man who retired at forty what comes after this, and got +9 and the map." (phone3 0471)
 - P98. The boss of an act ends on the same green strip as any fight, and "It is quiet" every time. (phone6 0150-film, 0358-film)
+- P99. ~~A finger that begins low on the list of cards, beside the round arrow, moves nothing. (phone6 0448, five of five)~~ mended in the kit's ScrollMore: the strip and the room over it take the list along
+- P100. The "-5" from the elevator hangs over the first letter of YOU WEAR for two seconds. (desk7 0102)
+- P101. Go over your list: the page closes at once, and nothing says which card got better. (phone6 0374)
+- P102. The page of a person opens over OVERTIME and END TURN on a phone. (phone6 0496)
 
 ## Great turns, and what they had cost
 
@@ -416,3 +431,5 @@ Great turns and tricks of the third round, second half:
 - Hard, desk, act 4's Apartment with the Pool: YOU GIVE IN on END TURN and +1,892 WINS on OVERTIME, 22 patience and a quiet first day. "The most earned turn of the act, against the one boss who plays against a list of many people."
 - Regular, phone, act 4: +917, 959 after 257 by hand, and 1,200 with 2 patience left after six days, "earned as no other, for the button had said YOU GIVE IN the day before with the same people".
 - A trick that wins by itself, three fights running (phone, acts 3 and 4): sign everybody but one harmless person, send all to the boss, and END TURN costs 1 a day for as long as one likes while the cans pile up. The same seen at the desk in act 2's Triplex: "-1 a day". Only the Philanthropist and the Investor make one pay for waiting.
+- Regular, phone, act 4's Help Line: about 1,050 h on the day on which his slept after an overtime, for no patience and one energy unspent: Sleepwalking, Alarm 4:55+, Mine Too, Overqualified. "In my first try such a night needed five days." It had cost two days.
+- Regular, phone, act 4's Garden on the Roof: +546 to +1.2K and WINS IN ROUND 1 with six cards for 0 or 1 and four energy unspent (Sleep In+, Somebody's Wedding+, Let Him Go+, Reply All+, Cc Everybody+, Alarm 4:55+). 18 patience in four days.

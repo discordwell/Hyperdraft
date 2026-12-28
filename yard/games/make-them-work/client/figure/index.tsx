@@ -20,6 +20,7 @@ import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
+import { drawWon } from "./won.js";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
@@ -295,6 +296,10 @@ const ROOMS = {
  */
 export const Room = ({ at, him, mows, ...box }: { readonly at: keyof typeof ROOMS; readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
   <Scene {...box} name={ROOMS[at][0]} says={ROOMS[at][1]} asks={{ ...worn(him), strivers: mows }} />
+);
+/** His room beside the title, once he has won on `on` (letter 727). */
+export const RoomWon = ({ on, ...box }: { readonly on: "regular" | "hard"; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="won" size={SCENE_SIZE} says={on === "hard" ? `${NAME} sleeps, and outside they mow` : `${NAME} lies awake, and outside his grass is short`} paint={(canvas, t, wide, high) => drawWon(canvas, on, { w: wide, h: high, t })} />
 );
 /** The kitchen on the first morning: on the fridge hangs his list, and he takes it along as he goes out (letter 699). */
 export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} />;

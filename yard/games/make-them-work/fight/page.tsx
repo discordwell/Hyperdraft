@@ -33,7 +33,8 @@ import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { CARDS, dropOn } from "./cards.ts";
-import { type Shown, canCome, signedOf } from "./door.ts";
+import { type Shown, signedOf } from "./door.ts";
+import { mayCome } from "./along.ts";
 import { Flying } from "./fx.ts";
 import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
@@ -375,7 +376,7 @@ function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fi
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? `${signedOf(t.end).filter(canCome).length} to pick${phone ? "" : " from"}` : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? `${mayCome(signedOf(t.end)).length} to pick${phone ? "" : " from"}` : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (

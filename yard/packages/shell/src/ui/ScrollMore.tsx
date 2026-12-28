@@ -216,6 +216,44 @@ export function onwards(el: HTMLElement, pieces?: string, ax: Axis = AXES.down, 
 }
 
 /**
+ * A finger that begins on the cue's strip, or on the room left over it, takes the list along as one that begins on the
+ * list does. Regression (a game's list by finger, 844x390, 2026-12-28): the lowest 90 px of what looks like the list, where
+ * a thumb begins, did nothing.
+ */
+function takesAlong(el: HTMLElement, ax: Axis): () => void {
+  const around = el.parentElement, client = ax === AXES.down ? "clientY" : "clientX";
+  if (around === null) return () => {};
+  let last: { readonly at: number; readonly when: number } | null = null, speed = 0;
+  const begins = (e: TouchEvent) => {
+    const t = e.touches[0]!, end = el.getBoundingClientRect()[ax.to];
+    last = e.touches.length === 1 && !el.contains(e.target as Node) && t[client] >= end - 1 ? { at: t[client], when: e.timeStamp } : null;
+    speed = 0;
+  };
+  const moves = (e: TouchEvent) => {
+    if (last === null) return;
+    const now = e.touches[0]![client], by = last.at - now;
+    speed = 0.7 * speed + 0.3 * (by / Math.max(8, e.timeStamp - last.when));
+    last = { at: now, when: e.timeStamp };
+    // Each of these would go on to the next whole piece (`standWhole`), which stands again once the list rests.
+    if (el.style.scrollSnapType !== "") el.style.scrollSnapType = "none";
+    el.scrollBy({ [ax.from]: by, behavior: "instant" });
+  };
+  // Let go of in the middle of a swipe, it runs on a little.
+  const ends = () => {
+    if (last !== null && Math.abs(speed) > 0.2) el.scrollBy({ [ax.from]: speed * 200, behavior: "smooth" });
+    last = null;
+  };
+  around.addEventListener("touchstart", begins, { passive: true });
+  around.addEventListener("touchmove", moves, { passive: true });
+  for (const end of ["touchend", "touchcancel"] as const) around.addEventListener(end, ends);
+  return () => {
+    around.removeEventListener("touchstart", begins);
+    around.removeEventListener("touchmove", moves);
+    for (const end of ["touchend", "touchcancel"] as const) around.removeEventListener(end, ends);
+  };
+}
+
+/**
  * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
  * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
  * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
@@ -316,7 +354,9 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     for (const end of ENDS) el.addEventListener(end, onLanded);
     const ro = new ResizeObserver(onSize);
     ro.observe(el);
+    const letGo = takesAlong(el, ax);
     return () => {
+      letGo();
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("scrollend", onEnd);
       for (const end of ENDS) el.removeEventListener(end, onLanded);

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IntroDrawn, MapFacts } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -37,7 +37,7 @@ import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
 import { dotOf, useSharp } from "./figure/canvas.tsx";
-import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Room, Shift, Striver, Tag } from "./figure/index.tsx";
+import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Room, RoomWon, Shift, Striver, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
@@ -54,17 +54,23 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 // Before a run, and the map.
 
 /** Of the first picture beside the title: from his bed to the window she looks out of, and on a desk up to the foot of the bed. */
-const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 } } as const;
+const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 }, /** From his shoulder to the first who mow: they are the news in it. */ asleep: { x0: 66, x1: 268 } } as const;
 /** All of it, up to the other curtain and the sign, where it stands beside the title at the same size of dot. */
 const WHOLE = 434;
 const besideTitle = (room: number, sharp: number): { readonly x1: number } => ((dot) => ({ x1: dot(WHOLE) === dot(BESIDE_TITLE.desk.x1) ? WHOLE : BESIDE_TITLE.desk.x1 }))((x1: number) => dotOf(sharp, room / x1 + 0.001, Math.floor));
-/** The first page: his room, a Saturday at seven in the morning, and one mower outside. */
+/**
+ * The first page: his room, a Saturday at seven in the morning, and one mower outside. The owner's agent, 2026-12-28, of
+ * whoever has won on Hard: "from then on the title shows Saturday, 11:40, he asleep and the strivers mowing, and not the
+ * street of the first morning. Whoever won on Regular sees the street with one lawn mown. No word about it anywhere."
+ */
 export function TitlePage({ box: { size: { w, h } } }: Props) {
   // The shell's title is a column of 440 on a desk, and on a phone two of them, its name and what can be pressed.
   const phone = useForm() === "phone", sharp = useSharp(), room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
+  const { hard, regular } = useStore().past.streaks, won = hard.wins > 0 ? "hard" : regular.wins > 0 ? "regular" : null;
+  const box = { w: room, h, part: phone ? BESIDE_TITLE[won === "hard" ? "asleep" : "phone"] : besideTitle(room, sharp) };
   return (
     <>
-      <div style={{ position: "absolute", left: 0, top: 0 }}><Room at="7:00" w={room} h={h} him={FIRST_DAY} mows={[]} part={phone ? BESIDE_TITLE.phone : besideTitle(room, sharp)} /></div>
+      <div style={{ position: "absolute", left: 0, top: 0 }}>{won === null ? <Room at="7:00" {...box} him={FIRST_DAY} mows={[]} /> : <RoomWon on={won} {...box} />}</div>
       <div style={{ position: "absolute", left: room, right: 0, top: 0, bottom: 0, background: "var(--ground)" }}><Title /></div>
     </>
   );
