@@ -105,7 +105,7 @@ export type Thing = {
  * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
  * `counts`: its number says how many there are of something on the board, and neither the difficulty nor the siege makes it another one (asked for so, 2026-12-23).
  */
-export type Act = { /** It is said over the ship as an act is, and is nothing the ship does: what Talok is ready for. */ readonly sign?: true; readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true; /** So much of `n` is what the ship that let it out adds (`harder`), and so much of that is off again for as long as that one is caught (Appeal on Hard). */ readonly adds?: number; readonly eased?: number; /** It comes even if its ship is broken before (a shutter on Hard). */ readonly sure?: true };
+export type Act = { /** `even` of the ship whose act this is, where another does it. */ readonly even?: number; /** It is said over the ship as an act is, and is nothing the ship does: what Talok is ready for. */ readonly sign?: true; readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true; /** So much of `n` is what the ship that let it out adds (`harder`), and so much of that is off again for as long as that one is caught (Appeal on Hard). */ readonly adds?: number; readonly eased?: number; /** It comes even if its ship is broken before (a shutter on Hard). */ readonly sure?: true };
 
 export type Foe = {
   readonly id: string;
@@ -205,6 +205,8 @@ export type State = {
   readonly hulls?: number;
   /** The ships are as they are on Hard (`FoeKind.hard`). Left out: this is Regular, or an older build saved the fight, and it goes on by the rules it began with. */
   readonly hard?: true;
+  /** On Regular: what the ships of this act strike for there, as a share of that on Hard (`evened`). Left out: this is Hard, or the fight began before 28 December 2026, and it keeps the blows it began with. */
+  readonly even?: number;
   /** The last ship broke as a turn ended, and no hand had its wreck: there is one turn more to take it, on which nothing else happens (asked for so, 2026-12-27). */
   remains?: true;
   /** Another ship lies behind this one, and comes as this one breaks (asked for so, 2026-12-24). */
@@ -645,7 +647,7 @@ export type FoeOf<N> = {
   /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
   readonly asks?: { readonly icon: "catch" | "thick"; readonly n: number };
   /** What is otherwise about it on Hard, where the end of a run asks more of whoever knows the game (`onHard`; asked for so, 2026-12-24). What is left out is as on Regular; `plan`, `does` and `on` stand whole in the place of its own. A ship that comes back is without all of it (`kindIn`). */
-  readonly hard?: { readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number; readonly aims?: true } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
+  readonly hard?: { /** Its blow by its numbers on Regular, as a share of that by these (`evened`). Left out: 1, the same. */ readonly even?: number; readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number; readonly aims?: true } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
@@ -689,12 +691,17 @@ export type FoeOf<N> = {
   readonly fruits?: Readonly<Record<string, { readonly name: string; readonly text: string; when(x: SeenThing, n: N): string }>>;
 };
 export type FoeKind = FoeOf<any>;
+/** A number of a run that an older build saved, whole: until 2026-12-28 the Eider burned for 5.2 on Hard, and what was left of her blood stood on every page after it as 59.599999999999994. Whoever has any blood has 1. */
+export const whole = (n: number): number => (Number.isInteger(n) ? n : n > 0 ? Math.max(1, Math.round(n)) : Math.round(n));
+export const wholes = (of: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(of).map(([k, n]) => [k, whole(n)]));
 /** So much of the blood that a ship once took is hers again when it breaks. */
 export const repays = (blood: number): number => Math.ceil(blood / 2);
 /** The hull a ship begins with where every hull is multiplied by `share`. */
 export const fullHull = (k: Pick<FoeKind, "hull" | "tally">, share: number): number => (k.tally === true ? k.hull : Math.round(k.hull * share));
 /** The hull it begins with in this fight. One that comes back for the blood it took has all of that on top, but on Hard none of it: whoever had bled most in a run met the longest last fight (asked for so, 2026-12-25). */
 export const hullHere = (k: Pick<FoeKind, "hull" | "tally">, s: Pick<State, "hard" | "hulls">, back: Memo | Coming = {}): number => fullHull(k, s.hulls ?? 1) + (s.hard === true ? 0 : Number(back["blood"] ?? 0)) + Number(back["armour"] ?? 0);
+/** No ship strikes a harder blow on Regular than on Hard: in acts 2 and 3 most of them did, for the shares of the difficulty were set apart from the ships (counted 2026-12-27). Regular gives way, and nothing on Hard: raised there, the blows cost whoever is new two runs of five, and whoever is strong nothing (three counts, 2026-12-28). `of`: `hard.even` of the ship. `even`: `State.even`. What its blows on Regular are multiplied by. */
+export const evened = (of: number = 1, even: number): number => Math.min(1, 1 / (even * of));
 /** A ship as it is on Hard. Its words can say `{pieces}`. */
 export const onHard = (k: FoeKind): FoeKind => (k.hard === undefined ? k : { ...k, ...k.hard, n: { ...k.n, ...k.hard.n, ...(k.hard.pieces === undefined ? {} : { pieces: k.hard.pieces }) } });
 /** The hull it has left once each of its pieces is gone, the first to go first; the last is 0. */

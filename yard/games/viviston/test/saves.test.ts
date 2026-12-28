@@ -68,6 +68,19 @@ test("a run saved on the way keeps the last ship it was shown", () => {
   expect(run.observe(slot.envelope.state).last).toBe((was as unknown as { readonly last: string }).last); goesOn(slot.envelope.state);
 });
 
+// Until 2026-12-28 the Eider burned for 5.2 on Hard, and whoever had met it went on with 59.599999999999994 blood.
+test("a run that was saved with a broken number has the nearest whole one, and nobody who lives has none", () => {
+  const { hash, saves } = kept("48cafe0af"), broken = (was: RunState, blood: number): RunState => { const s = structuredClone(was) as any; s.blood = blood; s.cost = { ...s.cost, leastSaid: 10.4 }; s.tally.bloodLost += 0.4; if (s.place.at === "fight") { s.place.fight.blood = blood; for (const f of s.place.fight.foes) f.acts.push({ t: "graze", n: 5.2, always: true }); } return s; };
+  const chart = saves["hard chart"]!, fight = Object.values(old.saves).find((s) => s.place.at === "fight" && s.place.rank !== "boss")!; let fights = 0;
+  for (const [was, by] of [[chart, hash], [fight, old.hash]] as const) for (const [blood, now] of [[59.599999999999994, 60], [38.4, 38], [0.3, 1]] as const) {
+    const slot = opened(broken(was, blood), by); if (slot.kind !== "ok") throw new Error(slot.kind);
+    const s = slot.envelope.state; expect([s.blood, s.tally.bloodLost, s.cost?.["leastSaid"]]).toEqual([now, was.tally.bloodLost, 10]);
+    if (s.place.at === "fight") { fights += 1; const f = s.place.fight as any; expect([f.blood, f.foes.flatMap((x: any) => x.acts).filter((x: any) => x.n !== undefined && !Number.isInteger(x.n))]).toEqual([now, []]); }
+    goesOn(s);
+  }
+  expect(fights).toBe(3);
+});
+
 // Until 2026-12-23 a part went home from a dock for nothing.
 test("a run saved in the middle of a dock goes on, and what went home before is reckoned in", () => {
   const port = old.saves["3 port"] as RunState, s = inTheSlot(port as unknown as Old), { page } = run.observe(s);

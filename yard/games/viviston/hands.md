@@ -1,156 +1,156 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 49 of 151 so far.
+Crossed out is mended, with its commit. 136 of 151 so far.
 
-- D1 the ships drawn beside the first two circles on the map say nothing when I point at them: with the new map and loot
-- D2 the name "The Winch" runs into the edge of the planet: with the new map and loot
-- D3 the Snatcher's hook lies over the first letter of its name: with the new map and loot
-- D4 the enemies at the top are cut off by the bar: LEFT, the tips of the engines of two kinds go under the bar: below there is no room for their rings
+- ~~D1 the ships drawn beside the first two circles on the map say nothing when I point at them~~ 1e4fe85910
+- ~~D2 the name "The Winch" runs into the edge of the planet~~ ebea3b5050
+- ~~D3 the Snatcher's hook lies over the first letter of its name~~ 1e4fe85910, the map tells how many wait and not which
+- ~~D4 the enemies at the top are cut off by the bar~~ c176a131c7
 - ~~D5 the small grey words "7 after next" cannot be read~~ 5ce194b7b8
 - ~~D6 a Sling that carries a container is drawn as a plain hand~~ 68319426b0
-- D7 a ship I caught cannot be thrown the turn after
-- D8 the two ways a part can get better stand crooked at the foot
-- D9 a small oval in the row of containers
-- D10 pictures of the parts in the prison ship's box are cut off: with the new map and loot
+- ~~D7 a ship I caught cannot be thrown the turn after~~ e7087ecea8
+- ~~D8 the two ways a part can get better stand crooked at the foot~~ the new page of the wrecks
+- D9 a small oval in the row of containers: LEFT, the player found it: the oval says that the part fills that place
+- ~~D10 pictures of the parts in the prison ship's box are cut off~~ 1e4fe85910, the map tells how many wait and not which
 - ~~D11 the Cargo Vise does not squeeze harder with a wreck beside it~~ 5ce194b7b8
 - ~~D12 a hand let go on a container closes the wound below it instead~~ fe22cafb1f, 5008a5fcf8
 - D13 the Cargo Vise did not come back the turn after its ship broke: LEFT, it did come back: the save of that moment shows it on the wreck of the ship it had broken
 - ~~D14 a hand let go on the wound lifts a container instead~~ fe22cafb1f, 5008a5fcf8
-- D15 the box over the dock lies on the big ship: with the new map and loot
-- D16 bits of the city's words stick out from behind the box: with the new map and loot
-- D17 pressing the Keelhaul takes hold of the Sling beside it
-- D18 how the Keelhaul drags what it holds
-- D19 the ship on the page of the second act is not my ship
-- D21 the little box "A fight 2" hides the picture of the person beside that stop
-- D23 the hand in the Great Shoulder does not act twice after a throw
-- D24 a Chain Stopper and two Twin Lances that hold a wreck are drawn as plain hands
+- ~~D15 the box over the dock lies on the big ship~~ afc8b8e5c9
+- ~~D16 bits of the city's words stick out from behind the box~~ afc8b8e5c9
+- D17 pressing the Keelhaul takes hold of the Sling beside it: LEFT, taken back by the player: the chain was pulled, not the hand
+- D18 how the Keelhaul drags what it holds: LEFT, taken back by the player
+- ~~D19 the ship on the page of the second act is not my ship~~ 150b384b67
+- ~~D21 the little box "A fight 2" hides the picture of the person beside that stop~~ afc8b8e5c9
+- ~~D23 the hand in the Great Shoulder does not act twice after a throw~~ f423278cc5
+- ~~D24 a Chain Stopper and two Twin Lances that hold a wreck are drawn as plain hands~~ 68319426b0, with D6
 - ~~D25 the Heavy Lid on the Swift does not stop its largest blow~~ 05ffd4e4ca
-- D26 the Swift's "Can't be caught" is crossed by its own wing
+- ~~D26 the Swift's "Can't be caught" is crossed by its own wing~~ e7087ecea8
 - ~~D27 a hand in the Great Shoulder gives back the load it took when it acts a second time~~ 05ffd4e4ca
 - ~~D28 the words of a box run out over both its sides~~ 05ffd4e4ca
 - ~~D29 what "the fruit" is~~ 05ffd4e4ca
 - ~~D30 the two rings beside a wound come up in different places from one hand to the next~~ 05ffd4e4ca
 - ~~D31 hands moved to a wound made a ship that was marked as broken live on~~ 05ffd4e4ca
 - ~~D32 three containers I held at the end of a fight were lost~~ 05ffd4e4ca
-- D33 Doctor Weight is see-through on the page after act 2: with the comic of the run
-- D34 the words under the city run into the frame of the map: with the new map and loot
-- D35 the last line in Absolute's box is cut by its lower edge: with the new map and loot
+- ~~D33 Doctor Weight is see-through on the page after act 2~~ 32c9dde0fb
+- ~~D34 the words under the city run into the frame of the map~~ 1e4fe85910
+- ~~D35 the last line in Absolute's box is cut by its lower edge~~ 1e4fe85910, the map tells how many wait and not which
 - ~~D36 whether the count of my broken ships is right~~ 68319426b0
 - ~~D37 a hand let go on a shutter goes to the wreck piece hanging below it~~ 5ce194b7b8
 - ~~D38 a shutter still shows that it puts a light out when it no longer does~~ 5ce194b7b8
-- D39 the closing story tells of a wreck in the Wreck Driver that was not there: with the comic of the run
-- D40 why Miss Lunt comes after the Leech and the Looter
-- D41 the lamps of the city are white where all forty are lit: with the comic of the run
-- D42 names on the last page lie across the lamps of the city: with the comic of the run
-- D43 in the kept run the hands are cut off at the top: with the comic of the run
-- D44 day numbers on the maps of the kept run lie on the pictures of the stops: with the comic of the run
-- H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers: LEFT, true so far, and a fault of the rules: no ship may strike harder on Regular than on Hard. Both sides are brought together once the new loot is counted
-- H2 a small grey dash stands in the button "Common" and in no other button of its row
-- H3 the mark of rarity cannot be seen for uncommon and rare
-- H4 the picture of Chain is of another kind than all the others
-- H5 ships' pictures lie over their names
-- H6 the parts in the card of The Muster are cut off at their sides: with the new map and loot
-- H7 the card "Now" lies under Undo and Back and runs out of the picture
-- H8 "+0 with your hands" on Shared Tendon
-- H9 the last line in the card of a prison ship lies on the card's lower edge: with the new map and loot
+- ~~D39 the closing story tells of a wreck in the Wreck Driver that was not there~~ 32c9dde0fb
+- ~~D40 why Miss Lunt comes after the Leech and the Looter~~ 32c9dde0fb
+- ~~D41 the lamps of the city are white where all forty are lit~~ 32c9dde0fb
+- D42 names on the last page lie across the lamps of the city: LEFT, each name has a plate and can be read, but one or two still cover half of a lamp
+- ~~D43 in the kept run the hands are cut off at the top~~ 32c9dde0fb
+- ~~D44 day numbers on the maps of the kept run lie on the pictures of the stops~~ 32c9dde0fb
+- ~~H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers~~ 8c4a9884a8
+- ~~H2 a small grey dash stands in the button "Common" and in no other button of its row~~ 3052e06d83
+- ~~H3 the mark of rarity cannot be seen for uncommon and rare~~ 3052e06d83
+- ~~H4 the picture of Chain is of another kind than all the others~~ 150b384b67
+- ~~H5 ships' pictures lie over their names~~ d97af9c0ab
+- ~~H6 the parts in the card of The Muster are cut off at their sides~~ 1e4fe85910, the map tells how many wait and not which
+- ~~H7 the card "Now" lies under Undo and Back and runs out of the picture~~ d97af9c0ab
+- ~~H8 "+0 with your hands" on Shared Tendon~~ 13afafa6e5
+- ~~H9 the last line in the card of a prison ship lies on the card's lower edge~~ 1e4fe85910, the map tells how many wait and not which
 - ~~H11 numbers and hands lie on one another when several hands hold one ship over one bay~~ 5ce194b7b8
-- H12 the page did not answer after "The whole wiki", and a minute later the title stood there
-- H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands
-- H14 the panel about the captain's head shows an empty room
-- H15 words on the chart lie on a way
-- H16 the wiki says twice what the Eider does, with two different numbers
-- H17 the picture shows other ships than the words, and a ship with fewer arms than mine
-- H18 the chart says another number than the ship: with the new map and loot
-- H19 no way to refuse the old part when a part gets better
+- H12 the page did not answer after "The whole wiki", and a minute later the title stood there: LEFT, taken back: the browser had been opened anew
+- ~~H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands~~ e7087ecea8
+- ~~H14 the panel about the captain's head shows an empty room~~ 32c9dde0fb
+- ~~H15 words on the chart lie on a way~~ 1e4fe85910, the map writes nothing under a fight any more
+- ~~H16 the wiki says twice what the Eider does, with two different numbers~~ bf05e98712
+- ~~H17 the picture shows other ships than the words, and a ship with fewer arms than mine~~ 13afafa6e5
+- ~~H18 the chart says another number than the ship~~ 739bd94a58, the map tells how many wait and not which
+- ~~H19 no way to refuse the old part when a part gets better~~ 13afafa6e5
 - ~~H20 when a Station Keeper gives the Long Lance its second act~~ 05ffd4e4ca
-- H21 one press on "eat" did nothing, the second did it
-- H22 pictures lie over the first letters in the wiki's search
-- H23 the card of Appeal runs out below its frame and out of the page: with the new map and loot
+- H21 one press on "eat" did nothing, the second did it: LEFT, meant so: the wreck came under a pointer that lay still, and the first press only picks it, or a double press would eat two
+- ~~H22 pictures lie over the first letters in the wiki's search~~ 3052e06d83
+- ~~H23 the card of Appeal runs out below its frame and out of the page~~ 1e4fe85910, the map tells how many wait and not which
 - ~~H24 a container broken under a Station Keeper+ did not come back~~ 05ffd4e4ca
 - ~~H25 the Cargo Vise+ adds nothing for the container before my bay~~ 5ce194b7b8
-- H26 a hand that lies under others is not taken where it is drawn
+- ~~H26 a hand that lies under others is not taken where it is drawn~~ 5ce194b7b8, with P62
 - ~~H27 words of a blow to come lie under hands and numbers~~ 5ce194b7b8
 - ~~H28 a hand pulled to the lance takes hold of another hand whose arm crosses there~~ 5ce194b7b8
 - ~~H29 pulling a hand off a won field brought both broken ships back~~ 5ce194b7b8
 - ~~H30 the Ship Hook caught a ship that "can't be caught"~~ 5ce194b7b8
-- H31 the page did not answer in the middle of my orders, then had done them all
+- H31 the page did not answer in the middle of my orders, then had done them all: LEFT, taken back: a wait of the machine
 - ~~H32 the words at the lower edge lie under "End the turn"~~ 5ce194b7b8
-- H33 the last comic shows the ship with five arms and the city half dark: with the comic of the run
-- H34 the last comic shows another container than I threw: with the comic of the run
-- H35 names lie on the lamps of the city on the last page: with the comic of the run
-- P1 the words on the opening story page are too small to read on the phone
-- P2 the sound and Skip buttons lie on a speech bubble of the story
-- P3 "Drag the hand onto the ship" and two numbers on the attacker nobody explains
+- ~~H33 the last comic shows the ship with five arms and the city half dark~~ 32c9dde0fb
+- ~~H34 the last comic shows another container than I threw~~ 32c9dde0fb
+- H35 names lie on the lamps of the city on the last page: LEFT, as D42
+- P1 the words on the opening story page are too small to read on the phone: LEFT, the whole page comes first, and a tap brings each picture close
+- ~~P2 the sound and Skip buttons lie on a speech bubble of the story~~ 32c9dde0fb
+- ~~P3 "Drag the hand onto the ship" and two numbers on the attacker nobody explains~~ f423278cc5
 - P4 the attacking ship is a blurred picture beside my sharply drawn one: LEFT, a machine without a graphics card
-- P5 "It took 3 off the hull, and is 1 weaker now" does not say who took it off whose hull
-- P6 the same blow is written twice, so I first counted five blows instead of three
+- ~~P5 "It took 3 off the hull, and is 1 weaker now" does not say who took it off whose hull~~ f423278cc5
+- ~~P6 the same blow is written twice, so I first counted five blows instead of three~~ 70af1f95f4
 - ~~P7 the small round "6 NEXT" is too small to read on the phone~~ 5ce194b7b8
-- P8 a wreck at the right edge with a hammer, 6 and "AFTER NEXT"
-- P9 the thrown ship stands free again
+- ~~P8 a wreck at the right edge with a hammer, 6 and "AFTER NEXT"~~ 70af1f95f4
+- ~~P9 the thrown ship stands free again~~ f423278cc5
 - ~~P10 the help page explains keys and a pointer to somebody holding a phone~~ 5ce194b7b8
-- P11 a tap on another stop only shuts the open plate: with the new map and loot
+- ~~P11 a tap on another stop only shuts the open plate~~ ebea3b5050
 - ~~P12 the Lurker's plate says one sentence three times over~~ 68319426b0
 - ~~P13 pulling the caught ship took one hand off it, and over the other ship the first offer was not the throw~~ fe22cafb1f, 5008a5fcf8
 - ~~P14 the held wreck lies on a missile, their numbers 4 and 3 on one another~~ 5ce194b7b8
-- P15 what wrecks are good for
+- ~~P15 what wrecks are good for~~ 150b384b67
 - ~~P16 "Undo" lies on the words that say what will come~~ 68319426b0
-- P17 that a new hand takes away a hold place is only shown, not said
-- P18 what the round garden in the first bay is
-- P19 the three people's plates run into one another and their pictures are cut off by the top bar
+- ~~P17 that a new hand takes away a hold place is only shown, not said~~ 150b384b67
+- P18 what the round garden in the first bay is: LEFT, it is the cubicle of the part she took: each has one of its own, and that is drawn there
+- ~~P19 the three people's plates run into one another and their pictures are cut off by the top bar~~ 13afafa6e5
 - ~~P20 a hint says "this bay" and its line ends in the open sky~~ 5ce194b7b8
-- P21 the ships at the top are cut off by the bar: LEFT, as D4
+- ~~P21 the ships at the top are cut off by the bar~~ c176a131c7
 - ~~P22 a hand meant for the ship took hold of the wreck beside it~~~~ fe22cafb1f, 5008a5fcf8
-- P23 a tap on "One way" does not choose it
+- ~~P23 a tap on "One way" does not choose it~~ d97af9c0ab
 - ~~P24 a hand pulled right after a throw did not go; the Snatcher's plate opened instead~~ fe22cafb1f, 5008a5fcf8
 - ~~P25 "Only just taken, and it breaks as the turn ends."~~ 5ce194b7b8
-- P27 the colours in the hold and in the bar at the top do not tell of the same containers
-- P28 the attacker of the prison stop lies under the line about the lights and is cut off by the edge: with the new map and loot
-- P29 words run onto the frames of the Drift's plates
+- ~~P27 the colours in the hold and in the bar at the top do not tell of the same containers~~ 150b384b67
+- ~~P28 the attacker of the prison stop lies under the line about the lights and is cut off by the edge~~ 1e4fe85910
+- ~~P29 words run onto the frames of the Drift's plates~~ d97af9c0ab
 - ~~P30 a ship flew in behind a loose wreck, and the wreck hides it~~ 5ce194b7b8
 - ~~P32 the ship can be grabbed only beside itself, in the empty sky, not where it is drawn~~ fe22cafb1f, 5008a5fcf8
 - ~~P33 held things pile up over the fourth bay and their numbers cannot be read~~ 5ce194b7b8
-- P35 pulling the list up also chose a part
-- P36 the first parts (Hand, Sling, Suture, Great Arm) are not in the list of what can be cut loose
-- P37 "Cut Ship Hook loose ^" does not cut it loose
-- P38 a tap on the arm I want seems to do nothing
-- P39 "45 blood or more." and "Up to 65 blood." on the plates of two fights: with the new map and loot
+- ~~P35 pulling the list up also chose a part~~ d97af9c0ab
+- ~~P36 the first parts (Hand, Sling, Suture, Great Arm) are not in the list of what can be cut loose~~ d97af9c0ab
+- ~~P37 "Cut Ship Hook loose ^" does not cut it loose~~ d97af9c0ab
+- ~~P38 a tap on the arm I want seems to do nothing~~ d97af9c0ab
+- ~~P39 "45 blood or more." and "Up to 65 blood." on the plates of two fights~~ 739bd94a58, the map tells how many wait and not which
 - ~~P40 when hands hold a ship, a pull at the ship takes a hand off it instead~~ fe22cafb1f, 5008a5fcf8
 - ~~P42 a hand that got an order cannot be taken where it hangs; the finger takes the Command off it again~~ 68319426b0
-- P43 "leave it" turns into "Eat 0"
-- P44 "NEEDS HITS OF 9" is printed across the ships it is about: with the new map and loot
-- P45 "Hardly any blood." cost me 24: with the new map and loot
-- P46 the map stands too far right after a fight, words and city are cut off
-- P47 the fight ended without a page for the spoils and without a word why: with the new map and loot
-- P48 the button says "Choose Or the other ->"
-- P50 the caption lies over what the picture shows: with the comic of the run
-- P51 the picture about the pilot shows neither him nor who was found: with the comic of the run
-- P52 the Auditor is blown up so far that its edges are steps: with the comic of the run
-- P53 the map of act 3 comes up with a plate open that I did not ask for: with the new map and loot
-- P54 the last stops of the map are drawn over the city and hard to tell from it: with the new map and loot
-- P55 with a hand away and a plate open, the top bar runs into itself
-- P56 the tops of the drawings in "May carry" are cut off: with the new map and loot
-- P57 with the finger on the wound of the fourth bay the page offers the hands of the first
-- P58 letting go of a Champion that is about to leave keeps it here
-- P59 what is due next is hard to read at this size
-- P60 a hand let go on the bleeding bay took the container instead of closing the wound
+- ~~P43 "leave it" turns into "Eat 0"~~ d97af9c0ab
+- ~~P44 "NEEDS HITS OF 9" is printed across the ships it is about~~ 739bd94a58, the map tells how many wait and not which
+- ~~P45 "Hardly any blood." cost me 24~~ 739bd94a58, the map tells how many wait and not which
+- P46 the map stands too far right after a fight, words and city are cut off: LEFT, taken back by the player: the map was still coming nearer
+- ~~P47 the fight ended without a page for the spoils and without a word why~~ ed798a8fb0
+- ~~P48 the button says "Choose Or the other ->"~~ d97af9c0ab
+- ~~P50 the caption lies over what the picture shows~~ 32c9dde0fb
+- ~~P51 the picture about the pilot shows neither him nor who was found~~ 32c9dde0fb
+- ~~P52 the Auditor is blown up so far that its edges are steps~~ 32c9dde0fb
+- ~~P53 the map of act 3 comes up with a plate open that I did not ask for~~ cedeed7951
+- ~~P54 the last stops of the map are drawn over the city and hard to tell from it~~ 1e4fe85910
+- ~~P55 with a hand away and a plate open, the top bar runs into itself~~ cedeed7951
+- ~~P56 the tops of the drawings in "May carry" are cut off~~ 739bd94a58, the map tells how many wait and not which
+- ~~P57 with the finger on the wound of the fourth bay the page offers the hands of the first~~ db40e2db77
+- ~~P58 letting go of a Champion that is about to leave keeps it here~~ 70af1f95f4
+- ~~P59 what is due next is hard to read at this size~~ 5ce194b7b8, with P7
+- P60 a hand let go on the bleeding bay took the container instead of closing the wound: LEFT, meant so: the finger was on the container that stands before that wound
 - ~~P61 "It can act again", but the Ram Head cannot hit the same ship again~~ 5ce194b7b8
 - ~~P62 with seven hands on one ship the finger does not find the one it wants~~ 5ce194b7b8
 - ~~P64 "Take one of three rare parts of your own."~~ 5ce194b7b8
 - ~~P65 one hand of grip 5 breaks 270 hull, and nothing says how~~ 5ce194b7b8
 - ~~P66 "1 day" turns into "1 day?" when I tap the plate~~ 5ce194b7b8
-- P67 who says what over the container: with the comic of the run
-- P68 the last step of the story shows a small picture without its word, over half an empty page: with the comic of the run
+- ~~P67 who says what over the container~~ 32c9dde0fb
+- ~~P68 the last step of the story shows a small picture without its word, over half an empty page~~ 32c9dde0fb
 - ~~P69 the Absolute's plate runs out of the screen, its last lines cannot be read~~ 5ce194b7b8
 - ~~P70 held on the first shutter I got a window about its little sign instead of the shutter~~ 5ce194b7b8
 - ~~P71 a shutter behind my bays cannot be thrown at, the finger finds only "Cover" and the Absolute~~ 5ce194b7b8
-- P72 "It won't come home.": with the comic of the run
-- P73 half a container hangs in the sky of the victory picture: with the comic of the run
-- P74 the sound and Skip buttons lie on the last words of a caption: with the comic of the run
-- P75 "All our hands were busy, and it was still coming.": with the comic of the run
-- P76 the city is free with all its lights on, and in the story after it half of it is dark: with the comic of the run
-- P77 the plates of the last page lie on one another and on a face: with the comic of the run
-- P78 "3 containers arrived", though the bar said 2: with the comic of the run
-- P79 "1 2 3 4 5 6" with a dot under each: with the comic of the run
+- ~~P72 "It won't come home."~~ 32c9dde0fb
+- ~~P73 half a container hangs in the sky of the victory picture~~ 32c9dde0fb
+- ~~P74 the sound and Skip buttons lie on the last words of a caption~~ 32c9dde0fb
+- ~~P75 "All our hands were busy, and it was still coming."~~ 32c9dde0fb
+- ~~P76 the city is free with all its lights on, and in the story after it half of it is dark~~ 32c9dde0fb
+- ~~P77 the plates of the last page lie on one another and on a face~~ 32c9dde0fb
+- ~~P78 "3 containers arrived", though the bar said 2~~ 32c9dde0fb
+- P79 "1 2 3 4 5 6" with a dot under each: LEFT, each number is a turn, and under it stands what it cost
 - ~~P80 "won" stands on the lower frame of the Regular plate~~ 5ce194b7b8
 - ~~L1 an iron that is held and pulled into the ship is refused with a sentence that sends it there~~ 68319426b0

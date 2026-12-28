@@ -20,6 +20,7 @@ import type { Chain } from "./run.ts";
 import { newChain, sitsOut } from "./run.ts";
 import { IN_THE_PASS, sideOf } from "./side.ts";
 import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
+import { runRules, tellsTheirs } from "./whose.ts";
 
 /** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `by`: that it burned up. `fell`: the foe as it fell. `spoken`: as a fight starts, the places and the cards that something else has already. */
 export type About = { readonly by?: "fire"; readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1; readonly fell?: Fell; readonly spoken?: Spoken };
@@ -71,6 +72,11 @@ export function hearWon(ctx: TrainCtx): void {
   const after: TrainCtx = { ...ctx, port: { ...ctx.port, over: () => false } };
   const nth = tallied(after, "won");
   for (const b of after.port.bolted()) answer(after, b.rules, boltedAt(b), b.key, "won", {}, nth, newChain("hand"));
+  // The carriages the win is counted by (couple.ts `noteFirst`), each with its card of the first turn still on it.
+  for (const card of ctx.s.fight.firstOn ?? []) {
+    const flatcar = flatcarOf(ctx, card), whose = flatcar === null ? undefined : ctx.s.whose?.[at(flatcar)];
+    if (whose !== undefined && runRules(whose.rider).length > 0) ctx.port.emit("theirs", 0, { card, flatcar: flatcar! });
+  }
 }
 
 /** Whether anything hears a thing now: a carriage, what a card played left, or what is bolted on. */
@@ -86,7 +92,10 @@ export function answer(ctx: TrainCtx, side: readonly Act[], here: ActAt, by: str
   side.forEach((a, i) => {
     if (a.do !== "on" || ctx.port.over() || !answers(ctx, a, `${by}/${i}`, here, what, about, nth, chain)) return;
     const does = (): void => void (dealt += doActs(ctx, a.then, here, answering(chain, `${by}/${i}`), about));
-    if (here.face === "coupled") replies(ctx, here, does);
+    if (here.face === "coupled") {
+      tellsTheirs(ctx, a, here.card, here.flatcar);
+      replies(ctx, here, does);
+    }
     else if (here.face === "bolted") {
       ctx.port.emit("works", ctx.port.bolted().findIndex((b) => b.key === here.key), {});
       const promised = promisedBy(ctx, does);

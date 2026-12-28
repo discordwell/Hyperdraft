@@ -654,7 +654,7 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
   const said = goneSaid(gone, props.now, props.times);
   const tip = useTip(said, { focusable: false, page: "t:alight" });
   return (
-    <span {...tip} data-gone={gone.at} data-back={gone.back} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", left: 16, top: chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 2px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, lineHeight: 1, zIndex: 1 }}>
+    <span {...tip} data-gone={gone.at} data-back={gone.back} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", left: 16, top: footTop(chip), display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 2px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="light" size={look.px} />
       {!hot && <Glyph name="later" size={look.px} />}
       {gone.back && <Glyph name="hand" size={look.px} />}
@@ -667,6 +667,9 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
 const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", ends: "It is destroyed as this turn ends, and does its Play line", lost: "If it is destroyed it does its Play line", turn: "Each turn it does this Play line" };
 /** What the mark says: when, how often, and the line itself, as its card says it. */
 const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
+
+/** How far down a small card what stands at its foot begins: a Play line's mark, or a fire's. */
+export const footTop = (chip: Rect): number => chip.h - 11;
 
 /**
  * A carriage's Play line that nobody will ask about (mechanics/train/lines-now.ts): at the foot of its card, right of its number, the upper half
@@ -683,7 +686,7 @@ export function LineMark(props: { readonly line: LineNow; readonly face: Pick<Ca
   const tip = useTip({ title: line.by === undefined ? "Play line" : (props.face?.name ?? "Play line"), line: said }, { focusable: false, page: "t:play" });
   const signs = lineGives(words, line);
   return (
-    <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: chip.h - 11 + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
+    <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: footTop(chip) + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
       {line.by !== undefined && props.face !== undefined && <span data-line-card={props.face.card} style={{ flex: "none", width: look.h * 1.8, height: look.h + 3, marginLeft: -4, borderRadius: "3px 0 0 3px", overflow: "hidden" }}>{props.hired !== null ? <HiredFace foe={props.hired} w={look.h * 1.8} h={look.h + 3} alt="" /> : <Art artKey={`card/${props.face.card}`} w={look.h * 1.8} h={look.h + 3} fit="cover" alt="" />}</span>}
       <Glyph name="play-line" size={look.px} />
       {signs.map((s, i) => (

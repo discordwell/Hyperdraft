@@ -148,6 +148,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
+  better: "own",
   coached,
   // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
   comesIn: true,
@@ -156,7 +157,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   skin: skins,
   art,
-  glyphs,
+  // The page of a run kept looks for money's sign as `gold`, and for the plan's marks. Regression (a player on a phone, 2026-12-28): it wrote
+  // "Gold +2", and a square of dashes stood for the fights every way leads through and for the boss.
+  glyphs: { ...glyphs, gold: glyphs.prize },
+  stopGlyphs: () => mapGlyphs(),
   // The way back's lines have the signs of the plan of their act: Act 3's last stop is the gate (2026-12-24).
   stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o.run.map === undefined ? o : { ...o, run: { ...o.run, map: opened(o.run.map) } }),
   slice,

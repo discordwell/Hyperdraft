@@ -118,15 +118,29 @@ function Offer(props: { readonly offer: VideoOffer; readonly o: BeastObs; readon
   );
 }
 
+/** One shot in this run already: its thumbnail in the dark, and when. Regression (a player, 2026-12-28): it was gone from among them, and nothing said why. */
+function Shot(props: { readonly id: string; readonly act: number; readonly w: number; readonly s: (typeof SIZES)[keyof typeof SIZES] }) {
+  const { id, act, w, s } = props, textPx = useTextPx();
+  return (
+    <div data-video-shot={id} style={{ width: w, flex: "none", display: "flex", flexDirection: "column", gap: s.part }}>
+      <Thumb id={id} act={act} w={w} style={{ filter: "grayscale(0.7) brightness(0.4)" }} />
+      <span style={{ fontSize: textPx(s.rule), lineHeight: 1.32, opacity: 0.85 }}>Shot in act {act}</span>
+    </div>
+  );
+}
+
 /** Those offered side by side in the room `w` by `h`; as wide as three stand, however many there are, and the plaques of all on one line, however long a rule is. */
 export function VideoPick(props: { readonly offers: readonly VideoOffer[]; readonly o: BeastObs; readonly w: number; readonly h: number }): ReactNode {
-  const s = SIZES[useForm() === "phone" ? "phone" : "desk"], n = Math.max(LEAST_OF, props.offers.length);
+  const s = SIZES[useForm() === "phone" ? "phone" : "desk"], n = Math.max(LEAST_OF, props.offers.length), shot = (props.o.shot ?? []).slice(0, n - props.offers.length);
   const w = Math.floor(Math.min((props.w - (n - 1) * s.gap) / n, (props.h * THUMB_MOST * 16) / 9));
   return (
     <div data-region="videos" role="group" aria-label={`Pick a video for Act ${props.o.run.act}`} style={{ display: "flex", justifyContent: "center", gap: s.gap, color: "var(--on-back)" }}>
       <style>{CSS}</style>
       {props.offers.map((offer) => (
         <Offer key={offer.id} offer={offer} o={props.o} w={w} s={s} />
+      ))}
+      {shot.map((x) => (
+        <Shot key={x.id} {...x} w={w} s={s} />
       ))}
     </div>
   );

@@ -154,6 +154,15 @@ it("what was found stands on the lost run's last page from then on, in a later b
   expect([drawn(testStore({ game, storage }).store), drawn(testStore({ game: later, storage, by: "a later build" }).store)].map(has)).toEqual([[true, 0, 1], [true, 0, 0]]);
 });
 
+// Seen by the coordinator, 2026-12-28: after a release the last page of a lost run had no question any more, and did not say why.
+it("says in a sentence that it can't be asked any more, in a later build that can't begin the fight again", () => {
+  const { storage } = lost(), later: GameClient<TinyShape> = { ...game, engine: { ...engine, migrateSave: (s) => s as Envelope<TinyShape>["state"], step: () => ({ ok: false, reason: "otherwise" }) } };
+  const { store } = testStore({ game: later, storage, by: "a later build" });
+  store.send({ kind: "continue" });
+  const html = render(store, createElement(EndingParts));
+  expect([html.includes("an older version of the game"), tagsWith(html, { "data-control": "why-lost" })]).toEqual([true, []]);
+});
+
 // Regression (a player by hand in a slow browser, 2026-12-28): whoever opened an answer again that was not whole yet waited from the
 // beginning, and shutting the kept run emptied it on the last page too.
 it("an answer that is not whole stays when its page is left, and is gone on with from there for whoever opens it again, on the kept run's page too", async () => {

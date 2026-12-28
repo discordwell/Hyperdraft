@@ -18,7 +18,7 @@
 // 2026-12-23: the name stands on the hall itself, as large as the room left of his hand takes, over the dark the lamps
 // leave at the hall's near end. It stood on a sheet of white paper.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -220,6 +220,16 @@ export function Cover(props: ViewProps<Shape>) {
   // The gate's heading on its one line keeps left of that hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
+  // What is no way to play, the speaker first; over a run that is won nothing goes on: what is left of it is its ending.
+  const quiet: readonly ReactNode[] = [
+    <SoundKey key="sound" style={phone === null ? { minHeight: 40, padding: "0 12px", pointerEvents: "auto" } : { width: TAP, minHeight: TAP, padding: 0, pointerEvents: "auto" }} />,
+    ...(starts.ending === null ? [] : [<StartButton key="ending" way={starts.ending} style={keyStyle(starts.ending.word, phone?.keyPx ?? null)}>{starts.ending.word}</StartButton>]),
+    ...keys.map((k) => (
+      <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={keyStyle(k.word, phone?.keyPx ?? null)}>
+        {k.word}
+      </TipButton>
+    )),
+  ];
   return (
     <div data-region={signs ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -269,20 +279,13 @@ export function Cover(props: ViewProps<Shape>) {
             </div>
           </div>
           <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, pointerEvents: "none", fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
-          <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", pointerEvents: "none", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
-            <SoundKey style={phone === null ? { minHeight: 40, padding: "0 12px", pointerEvents: "auto" } : { width: TAP, minHeight: TAP, padding: 0, pointerEvents: "auto" }} />
-            {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
-            {starts.ending !== null && (
-              <StartButton way={starts.ending} style={keyStyle(starts.ending.word, phone?.keyPx ?? null)}>
-                {starts.ending.word}
-              </StartButton>
-            )}
-            {keys.map((k) => (
-              <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={keyStyle(k.word, phone?.keyPx ?? null)}>
-                {k.word}
-              </TipButton>
-            ))}
-          </div>
+          {[quiet.slice(0, phone?.up ?? 0), quiet.slice(phone?.up ?? 0)].map((some, k) =>
+            some.length === 0 ? null : (
+              <div key={k} data-region={k === 0 ? "cover-keys-up" : "cover-keys"} style={{ position: "absolute", display: "flex", flexWrap: k === 0 ? "nowrap" : "wrap", pointerEvents: "none", ...(phone === null ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: k === 0 ? phone.upRight : SIDE, top: k === 0 ? 12 : 12 + TAP + 6, gap: 6, maxWidth: k === 0 ? undefined : phone.keysW, justifyContent: "flex-end" }) }}>
+                {some}
+              </div>
+            ),
+          )}
         </div>
       )}
     </div>

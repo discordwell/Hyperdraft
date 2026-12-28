@@ -25,9 +25,9 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
   const saved = (): Envelope => { const l = readSave(store, noir); if (l.kind !== "ok") throw new Error("no save"); return l.envelope; };
   let s = Session.newRun(noir, { seed: n, difficulty }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: box });
   let state: GameState = newRun(noir, { seed: seed(n), difficulty, profile: NEW_CLIENT_PROFILE });
-  /** All of the run there is to see and to save, but the record, how many steps go back, and the day that led into a case. */
+  /** All of the run there is to see and to save, but the record, its story (kept.test.ts), how many steps go back, and the day that led into a case. */
   const seen = (): string => {
-    const { rec: _, eve: _eve, back: _back, ...rest } = JSON.parse(store.getItem(SAVE_KEY)!) as Envelope;
+    const { rec: _, tale: _tale, was: _was, eve: _eve, back: _back, ...rest } = JSON.parse(store.getItem(SAVE_KEY)!) as Envelope;
     return JSON.stringify([s.obs(), s.told(), rest]);
   };
   const r = rand(n * 17 + 3), did = new Set<string>();
@@ -41,7 +41,7 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
   for (let i = 0; i < steps; i++) {
     const over = s.obs().screen.view === "over";
     if (over || r.chance(0.03)) {
-      const now = saved(), { back: _, ...old } = now;
+      const now = saved(), { back: _, tale: _tale, was: _was, ...old } = now;
       // A save on Regular from before 2026-12-26 does not say how many go back.
       s = Session.resume(noir, difficulty === "regular" && (over || r.chance(0.5)) ? old : now, store, box);
       expect(seen()).toBe(page);

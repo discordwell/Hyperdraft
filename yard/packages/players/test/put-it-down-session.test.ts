@@ -24,14 +24,14 @@ import { keepApart } from "./apart.ts";
 const GAME = new URL("../../../games/put-it-down/", import.meta.url);
 const root = testDir("yard-pid-");
 keepApart();
-/** The command with `args`: how it ended, and what it said. */
-function pid(command: string, run: string, ...args: string[]): { readonly ok: boolean; readonly said: string } {
+/** The command with `args`: how it ended, what it said, and what of that is its answer: Node may write a warning of its own beside it. */
+function pid(command: string, run: string, ...args: string[]): { readonly ok: boolean; readonly said: string; readonly out: string } {
   const r = spawnSync("node", [fileURLToPath(new URL("../bin/put-it-down-session.ts", import.meta.url)), command, "--dir", join(root, run), ...args], { encoding: "utf8" });
-  return { ok: r.status === 0, said: r.stdout + r.stderr };
+  return { ok: r.status === 0, said: r.stdout + r.stderr, out: r.stdout };
 }
 
 const screenOf = (p: Pid, way: Way, all: boolean): string => tell(pidPage(p, way, { all }));
-/** A run by the quick player: from the street, or from the door of the lift, once for each of its two ways. */
+/** A run by the quick player: from the street, from the door of the lift, once for each of its two ways, or from the page after it. */
 async function* walk(p: Pid, from: string, seed: number): AsyncGenerator<Way> {
   const { crew } = (await import(new URL("players/run.ts", GAME).href)) as { crew: { looks(seed: number): (s: RunState) => string } }, { engine } = (await import(new URL("client/engine.ts", GAME).href)) as { engine: { starts: Readonly<Record<string, (seed: number) => RunState>> } };
   const choose = crew.looks(seed);
@@ -42,18 +42,18 @@ async function* walk(p: Pid, from: string, seed: number): AsyncGenerator<Way> {
     way = play(p, way, [offersOn(p, way).find((o) => o.key === key)!.id], 1).way;
   }
 }
-/** The same page over another truth: other luck, the other of the two last fights, and in a fight another pile and other boys. */
+/** The same page over another truth: other luck, the other of the morning's two last fights, and in a fight another pile and other boys. */
 function twin(s: RunState): RunState {
   const t = structuredClone(s) as any, { fight } = t.place;
-  Object.assign(t, { dice: { ...t.dice, seed: t.dice.seed + 99 }, boss: t.boss === "lift" ? "step" : "lift" });
+  Object.assign(t, { dice: { ...t.dice, seed: t.dice.seed + 99 }, boss: t.boss === "lift" ? "step" : t.boss === "step" ? "lift" : t.boss });
   if (fight !== undefined) { fight.dice = { seed: 99, rolled: {} }; fight.draw.reverse(); for (const w of fight.who) if (w.plan?.do !== "run" && w.plan?.do !== "jump") w.n++; }
   return t;
 }
 
 describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of PUT IT DOWN", () => {
   // Promise: whatever can be done has words of its own on the screen, and a run played in nothing but them comes to its end (2026-12-25).
-  // The quick player seldom comes as far as the lift, so he plays from its door too, once for each of its two ways.
-  it.each(["the street", "lift", "step"])("can be played to its end in the screen's words, from %s", async (from) => {
+  // The quick player seldom comes as far as the lift, so he plays from its door too, once for each of its two ways, and from the page after it and the door of the corner.
+  it.each(["the street", "lift", "step", "seam", "corner"])("can be played to its end in the screen's words, from %s", async (from) => {
     const p = await openPid(), seed = 8, { crew } = (await import(new URL("players/run.ts", GAME).href)) as { crew: { looks(seed: number): (s: RunState) => string } };
     const { engine } = (await import(new URL("client/engine.ts", GAME).href)) as { engine: { starts: Readonly<Record<string, (seed: number) => RunState>> } };
     const choose = crew.looks(seed), lost: string[] = [];
@@ -77,7 +77,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
   it("has nothing in its data that is hidden, and the same numbers as the screen", async () => {
     const p = await openPid(), wrong: string[] = [];
     let fights = 0, n = 0;
-    for (const from of ["the street", "lift", "step"]) for await (const way of walk(p, from, 8)) {
+    for (const from of ["the street", "lift", "step", "seam", "corner"]) for await (const way of walk(p, from, 8)) {
       if (n++ % 3 !== 0) continue;
       const s = twin(stateOf(way)), { fight } = s.place as unknown as { fight?: { stay: { third: number; half: number }; waits: { want: number }[] } }, other: Way = { difficulty: way.difficulty, start: s, steps: [] }, here: Way = { difficulty: way.difficulty, start: stateOf(way), steps: [] }, page = pidPage(p, here, { all: true }), { at, run } = page;
       // Where two come out in one turn the page draws where the second one gets on, so that is left as it is; and with If He Goes, I Go it tells what each wants.
@@ -86,8 +86,9 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
       if (run.clock !== undefined && run.money !== 0 && !run.clock.startsWith(`${run.money} minute`)) wrong.push(`${run.money} minutes, and "${run.clock}"`);
       if (at.place !== "fight") continue;
       if (fights++ % 10 === 0 && JSON.stringify(await withDoes(p, other, page)) !== JSON.stringify(await withDoes(p, here, page))) wrong.push("--does hangs on what is hidden");
-      const { lift, behind } = at, beside = lift === undefined ? [] : lift.is === "cage" ? [`${lift.heavier.each} more at each end`, `${lift.heavier.now} more by now`, `${lift.squares - lift.lit} more squares`] : lift.is === "here" ? [`With just ${lift.squares} in it`] : [];
+      const { lift, behind, corner } = at, beside = lift === undefined ? [] : lift.is === "cage" ? [`${lift.heavier.each} more at each end`, `${lift.heavier.now} more by now`, `${lift.squares - lift.lit} more squares`] : lift.is === "here" ? [`With just ${lift.squares} in it`] : [];
       for (const x of beside) if (!lift!.says.includes(x)) wrong.push(`the lift: "${x}", and "${lift!.says}"`);
+      if (corner !== undefined && !(corner.says.includes(`After ${corner.bits - corner.round} more`) && corner.says.includes(`at rung ${corner.mark} or lower`))) wrong.push(`the corner: ${JSON.stringify(corner)}`);
       if (behind !== undefined && !behind.says.includes(`gets on at ${behind.end}`)) wrong.push(`${behind.end}, and "${behind.says}"`);
     }
     expect([...new Set(wrong)]).toEqual([]);
@@ -99,7 +100,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
   it("tells who is where once the turn has ended, whoever comes in it too, and names every one who came", async () => {
     const p = await openPid(), wrong: string[] = [];
     let came = 0, together = 0, guessed = 0;
-    for (const from of ["the street", "lift", "step"]) for await (const way of walk(p, from, 8)) {
+    for (const from of ["the street", "lift", "step", "seam", "corner"]) for await (const way of walk(p, from, 8)) {
       const { at } = pidPage(p, way);
       if (at.place !== "fight" || at.endNow.over !== undefined) continue;
       const done = play(p, way, ["End the turn"], 1), then = pidPage(p, done.way).at, said = done.lines.flatMap((l) => l.happened).join("\n");
@@ -164,7 +165,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     }
     expect(wrong).toEqual([]);
     pid("new", "d", "--seed", "13", "--hard");
-    const { did, stopped, page } = JSON.parse(pid("act", "d", "--json", "go:9z; out:c1; pass:").said);
+    const { did, stopped, page } = JSON.parse(pid("act", "d", "--json", "go:9z; out:c1; pass:").out);
     expect({ did, stopped }).toEqual({ did: [], stopped: { command: "go:9z", refused: true, why: expect.any(String), notDone: ["out:c1", "pass:"] } });
     expect(page).toMatchObject({ line: 0, at: { place: "map" } });
   }, 120_000);
@@ -192,7 +193,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
   it("gives out the game's wiki by name, and says that Keep Playing holds and what it takes", async () => {
     for (const [run, knows] of [["asks", "all"], ["shut", "page"]] as const) pid("new", run, "--seed", "9", "--hard", "--knows", knows);
     expect(pid("wiki", "asks", "the boy").said).toMatch(/^The boy .*\n(.*\n)*.*on the first floor and \d+ on the eleventh/);
-    expect(JSON.parse(pid("wiki", "asks", "--json", "the boy").said)).toMatchObject({ pages: [{ kind: "foe", name: "The boy" }] });
+    expect(JSON.parse(pid("wiki", "asks", "--json", "the boy").out)).toMatchObject({ pages: [{ kind: "foe", name: "The boy" }] });
     expect(pid("wiki", "shut", "the boy")).toMatchObject({ ok: false, said: expect.stringContaining("only what its own pages have shown") });
     const p = await openPid(), start = structuredClone(stateOf(play(p, { difficulty: "hard", start: newRun(p, { seed: 9, difficulty: "hard" }), steps: [] }, ["1"], 1).way)), way: Way = { difficulty: "hard", start, steps: [] };
     expect(screenOf(p, way, false)).not.toContain("Keep Playing holds");
@@ -249,8 +250,71 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     expect(line).toContain("the last squares are lit");
     expect(line).not.toContain(" to 0");
     expect(won.said).toContain("The last squares are lit");
-    expect(p.run.ended(stateOf(won.way))).toBe("won");
-    expect(screenOf(p, won.way, false)).not.toMatch(/noon/);
+    expect(inFight(p, stateOf(won.way))).toBeNull();
+    expect(p.run.ended(stateOf(won.way))).toBeNull();
+  }, 60_000);
+
+  // Found 2026-12-28: the game went on past the lift, and the session could not open a page of it any more. What the page says between the acts, by
+  // which hour people come home, what the corner's sign says and how it ends is said here in the game's own sentences.
+  it("goes on past the lift: up to the next act, by its hour, round the corner and to the last page", async () => {
+    const p = await openPid(), { engine } = (await import(new URL("client/engine.ts", GAME).href)) as { engine: { starts: Readonly<Record<string, (seed: number) => RunState>> } }, { says, words } = p;
+    const from = (start: RunState): Way => ({ difficulty: "hard", start, steps: [] }), seam = from(engine.starts["seam"]!(8)), { page } = p.client.engine.observe(stateOf(seam)), mends = "at" in page && page.at === "seam" ? page.mends : 0;
+    const between = screenOf(p, seam, false);
+    expect(mends).toBeGreaterThan(0);
+    for (const x of [says.onFloor(13), words.wonAt(1), says.SEAM.says, says.SEAM.rested(words.rungs(mends)), says.KEYS.up, says.TELLS.up, says.till(60, 1)]) expect(between).toContain(x);
+    expect(screenOf(p, from({ ...stateOf(seam), health: 16 }), false)).toContain(says.SEAM.rested(null));
+
+    const up = play(p, seam, [says.KEYS.up], 1).way, map = screenOf(p, up, false), next = stateOf(up);
+    expect(pidPage(p, up).run).toMatchObject({ act: 2, floor: 13, clock: says.till(next.gold, 2) });
+    for (const x of ["Go up to 14a", words.stopIn("boss", 2).name, words.stopIn("boss", 2).says]) expect(map).toContain(x);
+    expect(map).not.toMatch(/\bnoon\b|the lift/i);
+    expect(screenOf(p, from({ ...next, gold: 0, own: { ...next.own, late: true } }), false)).toMatch(/It is five\. (.*\n)*People have come home at five/);
+
+    // Past the lift the answers are tried against those who come there, and at the corner.
+    const tried = (await weigh(p, from({ ...next, path: [next.chart.stops[0]!.id], place: { at: "rest" } }), "all")).lines[0]!;
+    expect(tried).toMatch(/\bthe corner, \d+ times in \d+/);
+    expect(tried).not.toContain("the lift");
+
+    // Up from the lift after noon: there are five more hours, and nobody is home yet.
+    const noon = stateOf(seam), late = from({ ...noon, gold: 0, own: { ...noon.own, late: true } });
+    expect(screenOf(p, late, false)).toMatch(/It is noon\. (.*\n)*People have come home at noon/);
+    expect(screenOf(p, play(p, late, [says.KEYS.up], 1).way, false)).not.toContain("People have come home");
+
+    const corner = play(p, from(engine.starts["corner"]!(8)), ["go up to 26a"], 1).way, start = structuredClone(stateOf(corner)), { fight } = start.place as unknown as { fight: { corner: { n: number; been: boolean[] }; stay: { slick: number } } };
+    expect(screenOf(p, corner, false)).toMatch(/The corner: 0 of 5 bits round\. Neither end has been at its mark yet\./);
+    // Whoever has let go slides at once, and a mark counts with the throw.
+    fight.corner.been = [true, false];
+    fight.stay.slick = 1;
+    const once = play(p, from(start), ["her end down to rung 3"], 1);
+    expect(screenOf(p, from(start), false)).toMatch(/Her end down to rung 3: .*it comes round a bit, 1 of 5 then/);
+    expect(screenOf(p, from(start), false)).not.toMatch(/Her end down to rung 4: .*comes round/);
+    expect(once.lines.flatMap((l) => l.happened)).toContain("The piano comes round a bit: 1 of 5");
+    fight.corner.n = 4;
+    const line = screenOf(p, from(start), false).split("\n").find((l) => l.includes("Her end down to rung 3"))!, won = play(p, from(start), ["her end down to rung 3"], 1);
+    expect(line).toMatch(/it is round the corner, and .* go home, whatever they still want/);
+    expect(line).not.toContain("round the corner then");
+    expect(won.lines.flatMap((l) => l.happened).join("\n")).toMatch(/It is round the corner, and .* go home/);
+    let last = won.way;
+    while (p.run.ended(stateOf(last)) === null) last = play(p, last, [offersOn(p, last).find((o) => !/^(Undo|Take none)$/.test(o.words))!.id], 1).way;
+    expect(p.run.ended(stateOf(last))).toBe("won");
+    for (const x of [words.wonAt(2), says.cleared(26)]) expect(screenOf(p, last, false)).toContain(x);
+    expect(screenOf(p, last, false)).not.toMatch(/till (noon|five)|It is (noon|five)/);
+  }, 240_000);
+
+  // Found 2026-12-28 with the second act: who sleeps on the lid is woken by a hit, and on washed stairs everybody lets go one rung sooner. The page
+  // shows both beforehand, over his head and beside what the hand tries.
+  it("says who sleeps, what wakes him, and from which slope he slides on wet stairs", async () => {
+    const p = await openPid(), { engine } = (await import(new URL("client/engine.ts", GAME).href)) as { engine: { starts: Readonly<Record<string, (seed: number) => RunState>> } };
+    const met = (group: string): Way => ((way: Way) => play(p, way, [offersOn(p, way).find((o) => o.key.startsWith("go:"))!.id], 1).way)({ difficulty: "hard", start: engine.starts[group]!(8), steps: [] });
+    const naps = met("winks"), { at, acts } = pidPage(p, naps), sleeper = at.place === "fight" ? at.foes.find((b) => b.move?.says.startsWith("Sleeps") === true)! : undefined;
+    expect(sleeper!.move!.is).toBe("none");
+    const waker = acts.find((a) => a.tried?.who?.some((w) => w.id === sleeper!.id && (w.wakes ?? 0) > 0) === true)!, then = waker.tried!.who!.find((w) => w.id === sleeper!.id)!;
+    expect(screenOf(p, naps, false)).toContain(`wakes, and wants it ${then.wakes} more for that`);
+    const done = play(p, naps, [waker.id], 1), after = pidPage(p, done.way).at;
+    expect(done.lines.flatMap((l) => l.happened).join("\n")).toContain(`wakes up, and wants it ${then.wakes} more`);
+    expect(after.place === "fight" && after.foes.find((b) => b.id === sleeper!.id)!.want).toBe(then.want!.then);
+    const wet = pidPage(p, met("washing")).at, keeper = wet.place === "fight" ? wet.foes.find((b) => b.kind === "the caretaker") : undefined;
+    expect(keeper!.slides!.from).toBe(p.foes.KINDS["keeper"]!.grip - 1);
   }, 60_000);
 
   // Promise: what look and weigh tell is typed as it stands, and is the same whatever the page hides (BRIEF 5.174, 2026-12-25).

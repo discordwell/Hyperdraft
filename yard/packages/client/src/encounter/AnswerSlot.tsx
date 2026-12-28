@@ -167,6 +167,9 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   if (a === null) return null;
   const spot = hand?.places.get(boxAt(uid, later));
   const takes = spot !== undefined;
+  // A card that would stop him lies on the clip, for the case: his slot stays lit. Regression (a newcomer, 2026-12-28): he spent two keys
+  // on the case, took them for the one the slot over the man asks for, and both men hit him.
+  const lies = !later && a.symbol !== null && snap.staging.spend.some((card) => a.cards.includes(card));
   /** An open choice has him give the card he is asked for. */
   const now = spot?.goes.zone === "now";
   const hot = takes && hand?.held?.zone === (now ? "now" : later ? "ahead" : "answer") && hand!.held!.target === uid;
@@ -196,7 +199,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
       }}
       style={{
         // Shut: nothing in the hand answers him, or no spend is left.
-        ...slotLook(u, { takes, strong: spot?.strong === true, hot, meets, shut: !a.open }),
+        ...slotLook(u, { takes: takes || lies, strong: spot?.strong === true, hot, meets, shut: !a.open && !lies }),
         // Next turn's, until a card for it is in the air or raised.
         filter: later && !takes ? "grayscale(0.9)" : undefined,
       }}

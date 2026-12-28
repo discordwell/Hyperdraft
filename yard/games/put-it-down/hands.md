@@ -98,6 +98,9 @@ door: he fell off there and climbed on again, as it showed.
 - ~~53. (H, P, the rules) The pictures of How it goes were black boxes with a small sign.~~ `c970f88d91`: they are pictures of the game.
 - ~~54. (P, floor 13) Crate Under It put a plain gold block under the piano.~~ `13438b003a`: painted crates.
 - ~~55. (D, the title after a win) SEE THE ENDING showed the last page again and nothing played.~~ `6e0a33793e`: the key says "Last page".
+- ~~58. (the lead of the players, by program, floor 22) The wiki said that everybody wants it 12 more when the widow has played, and the sign over her head said 66.~~ `27dc933c69`: 12 more, in the
+  afternoon 48 to 82, worked out as the fight does it.
+- ~~59. (the same) "It takes 1 minutes."~~ `27dc933c69`: one minute.
 
 ## Left as it is
 

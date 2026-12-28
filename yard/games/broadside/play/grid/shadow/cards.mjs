@@ -43,6 +43,7 @@ export const CARDS = {
   call: { cost: 1, order: 'way' }, // she says which way he swings next, whenever that is, and where she is right he has no orders in that turn (duel.mjs, calls). For the turn after this one alone he had an order left for a swing in one turn of three, and it lay in the hand
   hitrun: { cost: 0, order: 'me' }, // her ships work at once and not when the turn ends, and then each can go its whole way once more (ships.mjs, raid)
   wait: { cost: 1, order: 'me' }, // once a fight: whatever is small of theirs, their torpedoes and their guns do nothing this turn and stay where they are, and next turn all of that does everything twice (core.mjs, dawns; ships.mjs, stilled)
+  scuttle: { cost: 1, order: 'me' }, // every ship of hers that strikes this turn blows up as it does: what hull it has left comes on top of its hit, and it is lost (ships.mjs). One of three finds that make a turn greater. (The owner: "It's fun to hit big combos and chunk through enemies but you have to earn it". Until 28 December 2026 nothing one found but Again did, and the great turn got rarer from act to act: half of his hull in one turn in 31, 15 and 19 of 100 matches.)
   seam: { cost: 1, order: 'me', open: 1 }, // open: what is hit this turn is not whole again in the next, and armor that was used up there stays used up (core.mjs, keeps)
   loose: { cost: 0, order: 'gun' }, // a loaded gun leaves its bay at once and is a small ship, `cannon` below: it goes off out there when she fires, and an order loads it again (ships.mjs, unbolts and shotFrom)
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
@@ -88,6 +89,7 @@ up('jettison', { every: 1 }) // out of every side of her at once, each card out 
 up('call', { more: 1 }) // and she has hers twice over
 up('hitrun', { gives: 1 }) // an order for every foe they break
 up('wait', { both: 1 }) // and hers does everything twice in that turn too
+up('scuttle', { cost: 0 })
 up('seam', { open: 2 }) // and so on, for as long as something hits there again in every turn
 up('loose', { side: 1 }) // every loaded gun of one side
 up('hold', { stays: 1 }) // and what fires then stays loaded
@@ -112,7 +114,10 @@ export const PARTS = {
   patrol: { ship: 'fighters', bay: 1, fuel: 1, out: 0 }, // ship: it is out beside that bay when a fight begins. fuel: every flight of hers has so much more. out: a switch, not counted yet: with 1 it takes no place of the five (letter 30 of the lead); the fuel goes then, and the words say "One more ship can be out."
   escort: { ship: 'frigate', bay: 4, out: 0 }, // out: as for the Patrol. a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
   bulkheads: { most: 4 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
+  watch: {}, // what is left of her orders when a turn ends she has on top of those of the next, and in that one only (core.mjs, spared)
+  spotter: { from: 3, more: 1 }, // from the third hit of hers on one and the same foe in a turn on, each brings so much more
   arm: {}, // the second arm of a ship that has set out with one (starters.mjs): only that ship can have it
+  slept: {}, // a gun that wakes brings one more for each turn it has slept (core.mjs, gunsOf): only a ship that begins with bays asleep can have it
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
 /** from: the act a thing can first be met in, 1 where nothing is said. Only the Throttle waits, for it does nothing in a small deck, and three cards that no pool has any more. What was held back only because it is strong is met from the first stop on, and how rare it is, is its price: "if you find a combo enabler early you can build your run around it. ... it's totally fine to allow a skilled player to just get lucky!" (the owner, 27 December 2026). */

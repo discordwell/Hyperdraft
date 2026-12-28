@@ -6,6 +6,7 @@ import { runVerbs, tongue, verb } from "../../../packages/run/src/index.ts";
 import type { Piano } from "../fight/cards.ts";
 import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
 import { ARTIFACTS } from "./artifacts.ts";
+import { minutes } from "./says.ts";
 
 // One word for each thing, here and wherever a player reads: a card is a key, to upgrade is to tune, health is the rungs of the two ladders,
 // an artifact is a thing on the lid.
@@ -13,7 +14,7 @@ const keys = (n: number): string => (n === 1 ? "a key" : `${n} keys`);
 export const rungs = (n: number): string => (n === 1 ? "1 rung" : `${n} rungs`);
 
 const RUN_VERBS = runVerbs({
-  gold: (n) => `Save ${n} minutes`, pay: (n) => `Takes ${n} minutes`, heal: (n) => `Get ${rungs(n)} back`, mend: (p) => `Get ${p}% of your rungs back`, hurt: (n) => `Break ${rungs(n)}`,
+  gold: (n) => `Save ${minutes(n)}`, pay: (n) => `Takes ${minutes(n)}`, heal: (n) => `Get ${rungs(n)} back`, mend: (p) => `Get ${p}% of your rungs back`, hurt: (n) => `Break ${rungs(n)}`,
   healthMax: (n) => (n < 0 ? `Lose ${rungs(-n)} for good` : `Get ${n} more ${n === 1 ? "rung" : "rungs"} for good`), card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
   remove: (n) => `Take ${keys(n)} out of your deck`, upgrade: (n) => `Tune ${keys(n)}`, copy: () => "Copy a key of your deck",
   gain: (name) => `Get ${name}`, artifact: () => "Find a thing to take up", offer: (n) => `${n} more ${n === 1 ? "key" : "keys"} to choose from after a fight`, price: (p) => `Open doors take ${-p}% less time`,

@@ -1,6 +1,6 @@
 // The words of the game: ../names/shadow.json, with the color of each card. brief: one sentence, true by itself, for the face of the card; text: the whole rule. short: the name where there is little room.
 import given from '../names/shadow.json' with { type: 'json' }
-import { CARDS, plain } from './cards.mjs'
+import { CARDS, PARTS, plain } from './cards.mjs'
 import { RULES } from './core.mjs'
 import { INK } from '../pieces/palette.js'
 import { TAKEN } from '../../run/table.mjs'
@@ -26,6 +26,12 @@ export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards, parts: given.parts,
+  /** The words of a card as her parts have it: with a Magazine a torpedo brings 2 more and turns once more, and the card says so wherever it is read. (A player by hand, 28 December 2026: with the Magazine aboard every Torpedo still said 4.) */
+  tuned(w, id, parts = []) {
+    const K = CARDS[id], { hits, turns } = PARTS.magazine; if (!w || !K?.torp || !parts.some((p) => (p?.id ?? p) === 'magazine')) return w
+    const more = (t) => { if (!t) return t; const s = t.replace(/\b(\d+)(?= to the first thing)/, (n) => Number(n) + hits).replace(/(torpedoes of )(\d+)/, (_, a, n) => a + (Number(n) + hits)).replace(/\b([Tt])urns once\b/, (_, a) => `${a}urns twice`); return /urns twice/.test(s) || !turns || t.length > 90 ? s : `${s} Turns once toward a foe.` }
+    return { ...w, text: more(w.text), brief: more(w.brief) }
+  },
   /** A part where it hangs: what works on its own bay says which one that is. (The lead, 2026-12-23.) */
   hung(id, bay) { const w = this.parts[id], at = (t) => t?.replace('the bay it hangs at', `her ${BAYS[bay]} bay`); return w && { ...w, text: at(w.text), brief: at(w.brief) } },
   ships: given.ships, // the ships one can set out in, hers first: name, line (the plate on which one is chosen), text (its box in a fight)

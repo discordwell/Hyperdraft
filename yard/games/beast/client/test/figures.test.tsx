@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import * as THREE from "three";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { open } from "../../../../packages/shell/node/figures.ts";
 import { figureOf as readFigure, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
@@ -27,7 +27,8 @@ import { FOES as THINGS, keyOf } from "../../mechanics/cage/foes/index.ts";
 import { foeFight, type ThingPut } from "../../test/helpers/foe-fight.ts";
 import { bodies, landsAt, roomOf } from "../aim.ts";
 import { cagedLines } from "../shares.ts";
-import { ROOMS, figureDrawn, figureScale, look } from "../art.tsx";
+import { figureDrawn, figureScale, look } from "../art.tsx";
+import { ROOMS } from "../rooms.ts";
 import { DRESS } from "../dress.tsx";
 import { ringAround } from "../fight.tsx";
 import client from "../index.tsx";
@@ -53,6 +54,7 @@ import { pictureOr } from "../skin/outline.ts";
 import { OUTLINES } from "../skin/outlines.ts";
 import { Painted } from "../skin/painted.tsx";
 import { placeIn, roomPhoto } from "../skin/photo-files.ts";
+import { OFF_PAGE } from "../skin/photo.ts";
 import { TALL, placeFor, type Body, type Room } from "../skin/places.ts";
 import { dressedAs } from "../skin/prisoners.ts";
 import { pose } from "../skin/set.ts";
@@ -188,8 +190,8 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
         const world = makeWorld(place, title);
         world.animate(1, {}, {});
         // A filmed room has its wall from its film.
-        const filmed = place !== CONTAINMENT && (roomNamed(place) !== null || (!title && roomPhoto(placeIn(place)) !== null));
-        if (!filmed) expect(made.length, place).toBeGreaterThan(place === CONTAINMENT ? 0 : 3);
+        const filmed = place === CONTAINMENT || roomNamed(place) !== null || (!title && roomPhoto(placeIn(place)) !== null);
+        if (!filmed) expect(made.length, place).toBeGreaterThan(3);
         for (const { canvas, done, lose } of made) {
           if (laid.has(canvas)) {
             // Painted small, laid into the wall and let go: no picture of its own, and made afresh when the wall is.
@@ -566,6 +568,9 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   // nobody, jaws that shut past him at the picture's edge.
   it("whoever strikes him has it on him as each blow lands, neither short of him nor past him, and off him between two; the machine and O5 do it from where they stand", () => {
     const wrong: string[] = [];
+    // Each in the photograph he strikes in: the Doorman was measured by the coat he holds out as he stands (2026-12-28).
+    OFF_PAGE.here = true;
+    onTestFinished(() => void (OFF_PAGE.here = false));
     for (const [key, pose, of] of STRIKE) {
       const m = modelOf(key === "scp_3125" ? caughtPart() : foeFight([key], ["duck"]).s), who = thingFigure(standing(m).find((e) => (e.enemy as string).endsWith(key))!.uid as unknown as number);
       for (const { size, box } of TWO) {

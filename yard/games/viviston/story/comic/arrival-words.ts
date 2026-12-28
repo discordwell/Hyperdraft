@@ -15,7 +15,7 @@ export const ARRIVED = {
   // What the lights are, and what she brings for them, is the owner's (2026-12-27): they are "the strength of the human resistance", she delivers "a bunch of weapons", "all right, go throw off your oppressors now, we'll prevent you from being orbital bombarded".
 city: { lit: "The siege has ordered Viviston dark. Every light is a district that still fights. With all forty lit, the city is free.", none: "The siege has ordered Viviston dark. A light is a district that still fights. Forty of them would free the city. We saw none." },
   brings: { lot: "Guns. One for everybody.", little: "Guns. There were more when we left.", none: "Just us." },
-  bargain: "You throw them out. We'll keep the bombs off you.",
+  /* "You throw them out": which of the two was to do what, and to whom, could not be told (a player, 2026-12-28). */ bargain: "Take your streets back. We'll keep the bombs off you.",
   lunch: "That'll do. Have you eaten?",
   rage: "That's Jennifer. Give her a minute.",
   stands: {

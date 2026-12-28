@@ -31,7 +31,7 @@ describe("a run that is kept while the line is down", () => {
       clock.advance(1_000);
     }
     const { run, lines } = store.endedRun()!, ask = () => tellKept(store, run.runId, run.endedAt);
-    expect(store.shelf.keep(lines)).toBe("kept");
+    expect(store.shelf.keep(lines, null)).toBe("kept");
     let told: unknown = "not yet";
     void ask().then((t) => (told = t));
     await vi.advanceTimersByTimeAsync(5_000);

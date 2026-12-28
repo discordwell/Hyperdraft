@@ -1584,7 +1584,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "price-tag",
       q: "What is a price tag?",
-      a: `It hangs in some rooms of Act 3 on Hard, and one kind of trick costs nothing there. The first trick you play of any other kind costs you ${PRICE} health, each turn. A second one of that kind costs nothing, and Block doesn't stop it.`,
+      a: `It hangs in some rooms of Act 3 on Hard, and one kind of trick costs nothing there. Each turn, your first trick of each other kind costs you ${PRICE} health, so all three cost ${3 * PRICE}. A second one of a kind costs nothing, and Block doesn't stop it.`,
       also: ["Why did my trick cost me health?", "Why do I lose health when I play a trick?", "What does the tag on the map mean?", "How do I not pay a price tag?", "Which kind of trick costs nothing here?", "Does Block stop a price tag?"],
     },
   ],
@@ -1604,7 +1604,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "new-act-keeps",
       q: "What do I keep when a new act starts?",
-      a: `Your cards, your parts, your coin, your blessings and your debts. You also get back ${back(2, "regular")} the health you've lost, but only ${back(4, "regular")} of it before the Last Park. On Hard it's ${back(2, "hard")} going into Act 2, ${back(3, "hard")} into Act 3 and ${back(4, "hard")} before the Last Park.`,
+      a: `Your cards, your parts, your coin, your blessings and your debts. You also get back ${back(2, "regular")} the health you've lost, but only ${back(4, "regular")} of it before the last fight. On Hard it's ${back(2, "hard")} going into Act 2, ${back(3, "hard")} into Act 3 and ${back(4, "hard")} before the last fight.`,
       also: ["Do I lose my coin after the boss?", "Am I back at full health in the next act?", "Do my cards and parts come with me?", "Should I spend my coin before the boss?", "Do I heal when a new act starts?"],
     },
   ],
@@ -1928,7 +1928,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-bailiffs",
       q: "Do all my Bailiffs come at once?",
-      a: `No. As a fight starts, ${numberWord(d.bailiff.door[0])} stands there in Act 1, ${numberWord(d.bailiff.door[1])} in Act 2, ${numberWord(d.bailiff.door[2])} in Act 3 and ${numberWord(d.bailiff.door[3])} at the Last Park, the oldest debts first. One more walks in each turn.`,
+      a: `No. As a fight starts, ${numberWord(d.bailiff.door[0])} stands there in Act 1, ${numberWord(d.bailiff.door[1])} in Act 2, ${numberWord(d.bailiff.door[2])} in Act 3 and ${numberWord(d.bailiff.door[3])} in the last fight, the oldest debts first. One more walks in each turn.`,
       also: ["Do the Bailiffs all come at once?", "Do all the Bailiffs come at once?", "How many Bailiffs come?", "How many Bailiffs come to a fight?", "Which Bailiff comes first?", "What happens if I owe two debts?", "What happens if I have two debts?", "Why did another Bailiff walk in?"],
     },
     {

@@ -51,6 +51,7 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Hit and Run | 0 | 0 seldom | Her ships that have something to do where they lie do it at once, she alone and not he, and only his Close Guns and his Hold Fire are faster. Then each of her ships can go its whole way once more from where it is. One that has done its work does nothing more when the turn ends, but for a second time that is ordered (Again, or the order for one ship); one that had nothing to do still works then. Bombers strike, come aboard and go out loaded in one turn. It costs no order: at one order it was laid in 10 to 17 of 100 hands, at none in 41 to 47, and saves less than one hull a match (+) An order for every small foe, every small ship of his and the half of a ship that is gone by it |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |
+| Scuttle | 1 | 1 old | Every ship that strikes this turn blows up as it does: what hull it has left comes on top of its hit, and it is lost. A Corvette brings 4 and not 2. One of three finds for the great turn (28 December). (+) For no order |
 | Run Again | 1 | not offered since 24 December, The Salvo has it | Every torpedo of yours that is out runs twice this turn |
 | Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. A swing for the next turn can be ordered beside it (until 23 December only with the +); not in the turn she swings. (+) A ram does not stop her: she pushes him before her for what is left of the four, 2 a space past any armor. Bow against bow too, unless both burn |
 | Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none; what it stops at the bow costs no plate. Nothing leaves the bays. (+) It does all the same |
@@ -65,11 +66,15 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 
 ## Parts (they are no cards; each gives something and takes something)
 
-The owner, 23 December: each part is good by itself in most decks, and what it does with one certain card is on top of that. A pair that breaks the game stays as strong as it is, and its two pieces are met far apart: `from` in `play/grid/shadow/cards.mjs` says in which act a thing can first be met.
+The owner, 23 December: each part is good by itself in most decks, and what it does with one certain card is on top of that. A pair that breaks the game stays as strong as it is. says in which act a thing can first be met.
 
 | Part | Gives | Takes | From act |
 |---|---|---|---|
-| Second Hangar | Seven ships out, not five (until 23 December each had 1 more hull as well: it was taken 8 of 8 times) | Nothing | 2 |
+| Second Watch | Orders not given stay for one more turn, on top of its own, and are gone then (28 December) | Nothing | 1 |
+| Range Finder | From the third hit on the same foe in a turn on, every hit brings 1 more (28 December) | Nothing | 1 |
+| Second Arm | Only for whoever has set out in The Rake: an arm to port as well, and both sweep for one order (28 December) | Nothing | the end of 1 |
+| Long Sleep | Only for whoever has set out in Cold Start: a gun that wakes brings 1 more for each turn it has slept (28 December) | Nothing | the end of 1 |
+| Second Hangar | Seven ships out, not five (until 23 December each had 1 more hull as well: it was taken 8 of 8 times) | Nothing | 1 |
 | Long Tanks | Every ship goes two spaces further (one until 23 December: taken 0 of 8 times) | A hit on a bay with something in it takes that, and hull as well | 1 |
 | Launch Rail | What is laid on the bay it hangs at leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing (until 23 December her bow began a match with 2 armor, not 4: taken 0 of 7 times) | Nothing | 1 |

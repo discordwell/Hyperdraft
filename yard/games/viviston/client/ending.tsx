@@ -141,7 +141,7 @@ export function EndPage(props: Props) {
         <h1>{won ? END.won : obs.lights <= -WHOLE ? END.fallen : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
         <ul className="hf-sums">
           {sum(count, (won ? END.arrived : END.carried)(all))}
-          {sum(lit, END.lights(lit))}
+          {sum(lit, (won ? END.held : END.lights)(lit))}
         </ul>
         {won && <div className="hf-landed" style={{ top: base }}>{Array.from({ length: tale.boxes }, (_, i) => <Landed key={i} i={i} racks={obs.racks.all} comes={tale.lights === 0} style={spot(i, across, wide)} />)}</div>}
         <figure className="hf-before" style={{ top: limb.y(0) - h * (phone ? 0.09 : 0.065) }}>{before !== null && <img src={before} alt="" />}<figcaption>{END.before}</figcaption></figure>

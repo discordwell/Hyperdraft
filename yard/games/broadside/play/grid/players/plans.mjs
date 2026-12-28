@@ -19,6 +19,7 @@ export const partFor = (plan, id) => PLANS[plan].parts[id] ?? null
 /** What one more of a card was worth to her in a match (the parts are in IN below), in sections of hull: `node grid/shadow/count.mjs values`. Measured and not guessed:
  *  some 3100 matches against all twenty-one captains on 23 December, decks and parts by lot, all weighed at once, 0.1 to 0.3 either way. What got another job that day (Ram, Gun Deck, Launch Rail, Repair Ship, Slow, Spread, Hold Fire, Close) is weighed by the last 658 alone. */
 export const VALUES = {
+  scuttle: 0.4, scuttle2: 0.6, // guesses, until they are counted
   destroyer2: 1.1, slow2: 1, bombers2: 0.5, seal2: 0.9, again2: 0.9, slow: 0.8, destroyer: 0.8, corvette2: 0.8, frigate2: 0.7, frigate: 0.6,
   lead2: 0.6, lead: 0.6, again: 0.5, drones2: 0.5, corvette: 0.5, fighters2: 0.5, tender2: 0.4, bombers: 0.4, long2: 0.3, seal: 0.3, ahead: 0.3,
   aboard2: 0.3, drones: 0.3, over2: 0.3, ahead2: 0.2, grapple2: 0.2, hold: 0.2, gun2: 0.2, fighters: 0.2, aboard: 0.1,
@@ -39,7 +40,7 @@ export const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'],
 /** What each part saved her in a match, by `count.mjs wear` against the same deck without any part: [cards for it in the deck, hull], the fewest cards first. 52 to 104 matches a deck on 23 December 2026 (COUNTS.md), pooled where the decks hold about as many, and drawn toward the mean of all by how far off each may be (0.2 to 0.7). One number: the same in every deck.
  *  The first number of Repair Crew, Deck Guard, Long Tanks, Patrol, Throttle, Launch Rail, Mine Rack and Bow Thrusters is of the night of 23 December: decks as real runs had them in act 1 and early in act 2 (15 to 21 cards), with the part and without, 96 to 120 matches each, 0.4 either way. The lead put them in (letter 44): decks of acts 2 and 3 alone had said 0 or less, and one part was bought in 54 foundries. */
 export const IN = {
-  arm: [[0, 1.4]] /* a guess: only a ship that has set out with one arm is ever offered it */, bulkheads: [[0, 1.4]], crew: [[0, 0.85]], rail: [[0, 0.6]], magazine: [[5, 0.9], [14, 1.3]], deck2: [[6, -0.1], [14, 0.7]], bunkers: [[9, 0.7], [14, 0.3]], escort: [[6, 0.7], [14, -0.2]], patrol: [[4, 0.85], [12, 0]],
+  watch: [[0, 0.8]], spotter: [[0, 0.8]] /* guesses, until they are counted */, arm: [[0, 1.4]] /* a guess: only a ship that has set out with one arm is ever offered it */, slept: [[0, 0.8]] /* the same, for one that begins with bays asleep */, bulkheads: [[0, 1.4]], crew: [[0, 0.85]], rail: [[0, 0.6]], magazine: [[5, 0.9], [14, 1.3]], deck2: [[6, -0.1], [14, 0.7]], bunkers: [[9, 0.7], [14, 0.3]], escort: [[6, 0.7], [14, -0.2]], patrol: [[4, 0.85], [12, 0]],
   telegraph: [[4, 0], [15, 0.8]], gundeck: [[5, 0.2], [16, 0.6]], plates: [[6, 0.1], [16, 0.6]], catapult: [[4, 0.6], [16, 0.7]], rack: [[4, 0.5], [14, 0.4]], ram: [[2, 0.1], [12, 0.4]], bowTugs: [[1, 0.5], [12, 0.5]],
 }
 /** How many cards of these plans lie in the deck. */

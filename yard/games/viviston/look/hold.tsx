@@ -53,6 +53,7 @@ import type { Berths } from "./stows.ts";
 import { berthsBy, cubicleOf } from "./stows.ts";
 import { brings, picturesOf, useTogether } from "./there.ts";
 import { type By, prize } from './prize.ts';
+import { inked } from './dress.ts';
 
 /** Where a thing can be pulled to, and what comes of it there. */
 type Goal = "ribs" | "mouth" | "racks";
@@ -104,7 +105,8 @@ function Held(props: Of) {
   const many = every[shown]?.parts.length ?? 0, out = useOut(`${obs.city} ${obs.day} ${obs.chart.at} ${shown}`, many, come), isOut = (t: HandSpot): boolean => t.card === null || up.indexOf(t) < out, hands = all.filter((_, i) => i >= up.length || isOut(up[i]!));
   const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* a part joins her, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   /** All that can come of it: where that is one thing only, a press on it does that. */
-  const goalsOf = (t: HandSpot): readonly Goal[] => GOALS.filter((g) => can(g, t)), /** The one of a wreck's buttons that the mouse is on. */ [aims, aim] = useState<Goal | null>(null);
+  /** Her blood is full, and there is no container in it: to eat it is to leave it, and "leave it" turned into "Eat 0" under the finger (a player, 2026-12-28). */
+  const nothing = page.eat <= 0 && !(page.feasts && page.strip.n > 0), goalsOf = (t: HandSpot): readonly Goal[] => GOALS.filter((g) => can(g, t)), /** The one of a wreck's buttons that the mouse is on. */ [aims, aim] = useState<Goal | null>(null);
   /** The cubicles where what is left of a wreck can stand: the free ones, and only where none is left the one of a wreck that waits. */
   const empty = cargoIn(hold.all, hold.parts, hold.containers).filter((n) => !berths.includes(n)), lone = empty.filter((n) => !stowed.some((i) => inHer[i] === n)), takes = lone.length > 0 ? lone : empty;
   /** Where its containers would stand, the first of them where it is let go of. */
@@ -185,7 +187,7 @@ function Held(props: Of) {
                 <Find t={t} held={t.card === null && (now === null || now.id === t.id) || now?.id === t.id} />
               </button>
               {t.card === null && now === null && looked?.id === t.id && <span className="hf-hold-told hf-outs" style={{ fontSize: phone ? 12 : 18 }}><b aria-hidden="true">{nameOf(t.foe)}</b><span>{goalsOf(t).toReversed().map((g) => (
-                <span key={g} onPointerEnter={(e) => { if (e.pointerType !== "touch") aim(g); }} onPointerLeave={() => aim(null)}><ActionButton actionKey={keyOf(t, g)} className="hf-press" control={`now-${DOES[g]}-${t.wreck}`} tip={null}>{g === "mouth" ? <>{PICKS.eat} <Mark name="blood" size={phone ? 11 : 17} />{page.eat}</> : <>{PICKS.strip} <Icon id="box" size={phone ? 13 : 20} />{page.strip.n}</>}<Mark name="go" size={phone ? 11 : 15} /></ActionButton></span>
+                <span key={g} onPointerEnter={(e) => { if (e.pointerType !== "touch") aim(g); }} onPointerLeave={() => aim(null)}><ActionButton actionKey={keyOf(t, g)} className="hf-press" control={`now-${DOES[g]}-${t.wreck}`} tip={null}>{g === "mouth" ? (nothing ? WRECKS.leaves : <>{PICKS.eat} <Mark name="blood" size={phone ? 11 : 17} />{page.eat}</>) : <>{PICKS.strip} <Icon id="box" size={phone ? 13 : 20} />{page.strip.n}</>}<Mark name="go" size={phone ? 11 : 15} /></ActionButton></span>
               ))}</span></span>}
             </span>
           ))}
@@ -195,13 +197,13 @@ function Held(props: Of) {
         {looked !== null && <Lit all={opens(looked)} up={now !== null} box={box} />}
         <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} presses={(g) => { if (looked === null || model.shell.busy || !can(g, looked)) return; puts(looked, g); rests(); }} says={{
           ribs: page.graft.overboard ? <small><Exchange obs={obs} room={page.graft} /></small> : null,
-          mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
+          mouth: nothing ? <>{WRECKS.leaves}</> : <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
           racks: page.strip.open ? <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></> : <>No free cubicle</>,
         }} full={!page.strip.open && !page.feasts} eats={() => took.current?.key.startsWith("eat:") === true && performance.now() - took.current.at < 300}>
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
         {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
-        {says && out === many && page.strip.open && !page.feasts && page.wrecks.some((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
+        {says && out === many && page.strip.open && !page.feasts && page.wrecks.some((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one. {/* the row of cubicles was one shorter afterwards, and no word had said so (a player, 2026-12-28) */}A part takes a cubicle for good.</p>}
       </div>
     </Page>
   );
@@ -256,7 +258,7 @@ const wholeOf = (t: HandSpot): InHand["whole"] => (t.card === null ? null : part
 const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm, waits: t.waits, dot: t.dot, leans: t.leans, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card === null && shipOf(t.foe, 0)?.level === true ? { block: true as const } : {}), ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const }) });
 
 /** How wide the words over one may be: over a broad thing no broader than over the others, and they may reach into the gap beside them. */
-const wordsOf = (t: HandSpot, phone: boolean): number => Math.min(t.all.w, WIDE[phone ? "phone" : "desktop"] + (phone ? 0 : 16));
+const wordsOf = (t: HandSpot, phone: boolean): number => Math.min(t.all.w, WIDE[phone ? "phone" : "desktop"] + (phone ? 0 : 16)) - /* the frames of two of them stood edge to edge on a phone (2026-12-28) */ (phone && inked ? 9 : 0);
 /** How large the words over all of them are: as large as the longest can be (asked for so, 2026-12-23). */
 const LETTERS = { desk: [16, 18], phone: [12, 13] } as const, lettersFor = (t: HandSpot, phone: boolean, brief = false): number => { const [least, most] = LETTERS[phone ? "phone" : "desk"]; return t.card === null ? most : lettersIn(toldOf(t.card, brief), wordsOf(t, phone), t.words, least, most, true, 1.4); };
 const lettersOf = (up: readonly HandSpot[], phone: boolean, brief: boolean): number => Math.min(...up.map((t) => lettersFor(t, phone, brief))) || LETTERS[phone ? "phone" : "desk"][0];

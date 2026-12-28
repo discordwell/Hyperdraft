@@ -33,7 +33,7 @@ export const usualChannels = foe({
     },
     putsOff: (c, f, n) => !c.caught(f) && asked(c) - Number(f.memo["late"] ?? 0) < n.late,
   },
-  hard: { n: { big: 11, ram: 24 } },
+  hard: { even: 0.878, n: { big: 11, ram: 24 } },
 });
 
 /** Whoever is sent out to whatever touched it. */
@@ -63,7 +63,7 @@ export const properDistance = foe({
   act: 2, hull: 92, pull: 23, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 9.5, big: 19, small: 4.5, bays: 3, cables: 1, porters: 2, taut: 3 },
   text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => lances(turn, roll, n),
-  hard: {
+  hard: { even: 1,
     hull: 109, pull: 28, n: { first: 12.6, big: 12.6, small: 6.2, bays: 2, porters: 1 },
     text: "Out of reach until its tether is hauled in. Until then it strikes {taut:word} bays the first turn, and every bay after. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, never more than {porters:word} at a time.",
     // As the fight begins the tether is not there yet: it comes in after the ship.

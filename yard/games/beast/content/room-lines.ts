@@ -60,7 +60,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   catcher: { in: [it(one("moth"), "Run! There's a house after me!"), he("How big?"), it(one("moth"), "Two bedrooms!")] },
   drains: { comes: [it(one("guard"), "I wasn't asleep."), he("You were snoring!")] },
   // Why somebody of the Foundation stands beside an SCP is seen in the room and never said (2026-12-27, the owner: "invisible lore"
-  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Flagpole's are jokes and no reasons.
+  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Open Box's are jokes and no reasons.
   guards: { in: [it(GUARD, "It thinks I'm its mother.")] },
   wish: { in: [it(SHIELD, "I read most of it.")] },
   wheels: { in: [he("Hi, Doctor! Your legs just growled at me!")] },
@@ -104,6 +104,9 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   a3_gate: gate(ruth("You told me that was everybody."), he("They looked busy!")),
   a3_gate_chains: gate(ruth("It's all right. It's on seven chains."), he("I can see one.")),
   a3_gate_fire: gate(he("Sir! You're on fire!"), ruth("He knows.")),
+  // 2026-12-27, the owner on whoever sees SCP-3125 whole: "Not for you, … you're built different!" It is seen whole once, as ENTER goes down
+  // (client/script-stage.tsx `SeenWhole`).
+  a3_last: { in: [ruth("Whoever sees all of it dies."), he("I'm built different.")] },
   // The famous ones.
   room_173: { in: [ruth("Keep looking at it. Don't blink."), he("What happens if I blink?"), ruth("You won't have time to ask.")] },
   room_096: { in: [ruth("Don't film its face. It kills anybody who sees it."), he("How many viewers have we got?"), ruth("Turn it off.")] },

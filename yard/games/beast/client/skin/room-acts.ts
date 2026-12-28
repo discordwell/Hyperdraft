@@ -31,7 +31,19 @@ const stoolSeen = (() => {
  */
 export const RUTH = { lets: 320, open: 780, out: 700, walks: 860, there: 2460, up: 2360, ms: 3500, turns: 260, back: 1560, seats: 1500, sat: 2350, keys: 2300, sitting: 2600, wakes: 2380 } as const;
 /** Where her feet are, from the middle of the computer, in the units the two are drawn in, and how large she is: in the hatch, which is far off, where she stops, and at the stool. */
-export const RUTH_AT = { hatch: { x: 25, y: 32, size: 0.5 }, stops: { x: -104, y: -29, size: 1 }, stool: { x: stoolSeen.x, y: stoolSeen.y, size: 1 } } as const;
+export const RUTH_AT = { hatch: { x: -91, y: 52.5, size: 0.58 }, stops: { x: -104, y: -29, size: 1 }, stool: { x: stoolSeen.x, y: stoolSeen.y, size: 1 } } as const;
+/** Where she sits at the machine in the room's photograph (machine.ts), between her feet and her chair's. */
+export const SITS_AT = 50;
+/** The middle of her chair there, with nobody on it. */
+export const CHAIR_AT = 70;
+/** Which photograph of hers she is in there: on her feet, turned to him, or on her chair; and where, in the units of `DESK_ROOM`. As a film has it, she is in the hatch, then in the room, then on her chair, and is not seen to go. */
+export function ruthFilmed(is: RuthPose): { readonly here: boolean; readonly x: number; readonly y: number; readonly size: number; readonly as: "sits" | "stands" | "looksUp" } {
+  const { hatch, stops } = RUTH_AT;
+  if (is.does === "types" || is.does === "sitsDown" || is.does === "overKey") return { here: is.here, x: SITS_AT, y: DESK_ROOM.low[1], size: 1, as: "sits" };
+  // On her way out of the hatch she is still in it for the first half, and then where she stops.
+  const at = is.does !== "hurries" ? is : is.size < (hatch.size + stops.size) / 2 ? hatch : stops;
+  return { here: is.here, x: at.x, y: at.y, size: at.size, as: is.does === "looksUp" ? "looksUp" : "stands" };
+}
 /** The hatch round her there: its middle over her feet, and half its width and height. */
 export const HATCH = { up: 29, w: 23, h: 36 } as const;
 /** What she does, by the names her body has them under (ruth.ts). */

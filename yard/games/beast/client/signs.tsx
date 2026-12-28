@@ -23,6 +23,7 @@ import type { Asked, Blow, CageThing, CageTold, CageTurn, FoeSign, MadeSign, Pla
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { shotsOf } from "./skin/photo-files.ts";
 import { SEAT_SHAPE } from "./seat.ts";
 import { Sunk } from "./behind.tsx";
 import { HeldSlip, filledBy } from "./slip.tsx";
@@ -31,6 +32,8 @@ import { tipOf } from "./who.ts";
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
 export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** It stands in the cage by now, as the turn's end is told: what said that it would go in is done. */ readonly in?: boolean; /** It sits on the floor, and what goes by behind it is hidden (seat.ts). */ readonly seated?: true; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean; /** Its kind flies in behind whoever runs in (`Foe.follows`), wherever nothing keeps it. */ readonly follows?: boolean };
 export type SignsProps = {
+  /** The fight, by its case. */
+  readonly kase: string;
   readonly things: readonly Signed[];
   readonly cage: Rect;
   readonly stage: Rect;
@@ -397,14 +400,21 @@ function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly big
   );
 }
 
-/** A thing that walks in by itself as his turn ends (mechanics/cage/foes/tapper.ts), or once it has hurt him (gorilla.ts, whose `tip` says so): its steps from where it stands to the open cage, and what it will push with. */
-export function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly tip?: TipWords; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+/**
+ * On the sign of whoever goes into the cage in the things' own turn (gorilla.ts, and one that another of them breaks, `RunsAfter`), when the door has been
+ * judged, and in its note. Regression (a player, 2026-12-28): "WALKS IN 11" stood on the way to the open cage, and he counted on that turn's door for it.
+ */
+export const AFTER_DOOR = "IN AFTER THE DOOR";
+export const tooLate = (push: number): string => `That is too late for this turn's door, so it pushes with ${push} at your next one.`;
+
+/** A thing that walks in by itself as his turn ends (mechanics/cage/foes/tapper.ts), or once it has hurt him (gorilla.ts, whose note `late` is): its steps from where it stands to the open cage, and what it will push with. */
+export function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly late?: TipWords; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, faint, cage, stage, u } = props;
   const from = { x: t.box.x + t.box.w * 0.24, y: t.box.y + t.box.h - 16 * u };
   const to = { x: cage.x + cage.w + 34 * u, y: cage.y + cage.h - 14 * u };
   const n = Math.max(2, Math.round((from.x - to.x) / (44 * u)));
   const feet = Array.from({ length: n + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n + (i % 2 === 0 ? -7 : 7) * u }));
-  const tip = props.tip ?? { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
+  const tip = props.late ?? { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push} at this turn's door. A Loud card stops it.` };
   const mid = (from.x + to.x) / 2;
   return (
     <>
@@ -414,7 +424,7 @@ export function WalksIn(props: { readonly t: Signed; readonly faint: boolean; re
         </g>
       </svg>
       <Said tip={tip} attrs={{ "data-walks-in": String(t.x.push), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: mid - 80 * u, y: Math.min(from.y, to.y) - 58 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
-        <Tag faint={faint} u={u}>WALKS IN <Glyph name="push" size={18 * u} />{t.x.push}</Tag>
+        <Tag faint={faint} u={u}>{props.late === undefined ? "WALKS IN" : AFTER_DOOR} <Glyph name="push" size={18 * u} />{t.x.push}</Tag>
       </Said>
     </>
   );
@@ -565,13 +575,14 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
  * hook sits on the gate's edge for as long as he is loose, on a line from the hook of the pole he holds (units1.ts).
  * With a card held that runs something in, the way he throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; /** Who sits before the rope. */ readonly before: readonly Signed[]; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** The fight, by its case. */ readonly kase: string; /** Who sits before the rope. */ readonly before: readonly Signed[]; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
   // Where the hook is from his middle and over his feet, in his heights; with his pole up for a blow it is higher and nearer to him.
-  const [out, up] = t.strikes === true ? [0.3, 0.43] : [0.48, 0.335], end = { x: t.box.x + t.box.w / 2 - out * t.box.h, y: t.box.y + (1 - up) * t.box.h };
+  // Photographed, he has it where that picture has his hook or his hand.
+  const [out, up] = shotsOf(props.kase, "guard", 0)?.stands.holds ?? (t.strikes === true ? [0.3, 0.43] : [0.48, 0.335]), end = { x: t.box.x + t.box.w / 2 - out * t.box.h, y: t.box.y + (1 - up) * t.box.h };
   const eye = { x: gate.x + 13 * u, y: gate.y - 9 * u };
   // Slack in the middle, the longer the more: a line and no second pole.
   const line = `M${end.x} ${end.y}Q${(end.x + eye.x) / 2} ${(end.y + eye.y) / 2 + Math.min(34 * u, Math.abs(end.x - eye.x) * 0.12)} ${eye.x} ${eye.y}`;
@@ -685,13 +696,13 @@ export function LetsOut(props: { readonly things: readonly Signed[]; readonly pr
 }
 
 /** The Site Security at the cage's door, and over each thing that walks straight out of it with the card held, that it does. */
-export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The front loose Site Security, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; /** His pole says what it is (`HisDoor`). */ readonly tips?: boolean; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The fight, by its case. */ readonly kase: string; /** The front loose Site Security, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; /** His pole says what it is (`HisDoor`). */ readonly tips?: boolean; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { things, does, cage, stage, u } = props;
   const him = things.find((t) => t.x.uid === props.him);
   const out = walkOutOf(does);
   return (
     <>
-      {him !== undefined && <HisDoor t={him} before={things.filter((t) => t.seated === true)} tips={props.tips === true} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
+      {him !== undefined && <HisDoor t={him} kase={props.kase} before={things.filter((t) => t.seated === true)} tips={props.tips === true} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
       {/* Regression (a player by mouse, 2026-12-25): he took the hits of a turn sooner than run the guard in one bar short, for his words said the door would shut on him. */}
       {him !== undefined && him.after?.inCage === true && doorHeOf(does) === null && (
         <Said tip={{ title: "Nobody shuts the door", line: `${him.x.name} lets go of it as he runs in. It stays open until you end your turn.` }} attrs={{ "data-stays-open": String(him.x.uid), "data-preview": "" }} at={shortAt({ x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 }, cage, u)} style={{ display: "flex", justifyContent: "center" }}>
@@ -1210,7 +1221,7 @@ export function Signs(props: SignsProps) {
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe && t.in !== true).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       <OtherDoorway things={props.things} out={doorwayOf(ending("stepsOut"))} door={props.preview?.door ?? props.door} held={props.preview !== null} cage={props.cage} u={u} />
       <Pulls things={props.things} ends={ending("pulled")} cage={props.cage} stage={props.stage} u={u} />
-      <AtTheDoor things={props.things} him={props.atDoor} tips={props.held !== true} does={does} cage={props.cage} stage={props.stage} u={u} />
+      <AtTheDoor things={props.things} kase={props.kase} him={props.atDoor} tips={props.held !== true} does={does} cage={props.cage} stage={props.stage} u={u} />
       <Threads things={props.things} stage={props.stage} u={u} />
       {props.door !== null && <OutAtTheGate things={props.things} door={props.door} then={props.preview?.door ?? null} cage={props.cage} u={u} />}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}

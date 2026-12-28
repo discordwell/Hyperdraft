@@ -11,7 +11,7 @@ import { nameOf } from "./words.ts";
 
 /** Whom the player has heard of: these kinds of people, or everybody the wiki has. */
 export type Heard = readonly string[] | null;
-/** One fight: with what, against whom, on which floor (from 0), how many times what the game has them want it, and with which luck. `noon`: it is past, and one more of them is there; `wants`: how much, as if it were written on him, null for what is written on his kind. */
+/** One fight: with what, against whom, on which floor (from 0, through both acts), how many times what the game has them want it, and with which luck. `noon`: it is past, and one more of them is there; `wants`: how much, as if it were written on him, null for what is written on his kind. */
 export type Order = {
   readonly deck: RunState["deck"]; readonly artifacts: RunState["artifacts"]; readonly healthMax: number; readonly difficulty: Difficulty; readonly noon: { readonly wants: number | null } | null;
   readonly group: string; readonly floor: number; readonly times: number; readonly seed: number; readonly heard: Heard;
@@ -20,11 +20,11 @@ export type Job = { readonly look: { readonly at: Dealt; readonly heard: Heard; 
 export type Did = LookDid | number;
 
 /** The game's own files that only a tool needs. */
-export type Kit = { readonly p: Pid; readonly rules: Rules; readonly start: (o: object) => Dealt; readonly rulesOf: (s: Pick<Order, "difficulty" | "artifacts">) => object; readonly groups: Readonly<Record<string, { readonly rank: "fight" | "hard" | "boss"; readonly foes: readonly string[]; readonly soft?: boolean }>>; /** It lies in the first hand. */ readonly first: (id: string) => boolean };
+export type Kit = { readonly p: Pid; readonly rules: Rules; readonly start: (o: object) => Dealt; readonly rulesOf: (s: Pick<Order, "difficulty" | "artifacts">) => object; readonly groups: Readonly<Record<string, { readonly act: number; readonly rank: "fight" | "hard" | "boss"; readonly foes: readonly string[]; readonly soft?: boolean }>>; /** Whether this group is met on that floor, from 0: some of the second act's only where the stairs are dry, and the others where they are wet. */ readonly stands: (group: string, floor: number) => boolean; /** It lies in the first hand. */ readonly first: (id: string) => boolean };
 export async function openKit(p: Pid): Promise<Kit> {
   const at = (file: string): Promise<any> => import(new URL(`../../../../games/put-it-down/${file}`, import.meta.url).href);
-  const [rules, { book }, { door }, { CARDS }, { rulesOf }] = await Promise.all([openRules(), at("content/index.ts"), at("fight/door.ts"), at("fight/cards.ts"), at("../../packages/run/src/index.ts")]);
-  return { p, rules, start: door.start, rulesOf: (s) => rulesOf(book, s), groups: book.groups, first: (id) => CARDS[id].stays === true };
+  const [rules, { book }, { door }, { CARDS }, { rulesOf }, foes] = await Promise.all([openRules(), at("content/index.ts"), at("fight/door.ts"), at("fight/cards.ts"), at("../../packages/run/src/index.ts"), at("fight/foes.ts")]);
+  return { p, rules, start: door.start, rulesOf: (s) => rulesOf(book, s), groups: book.groups, stands: (group, floor) => book.groups[group].act === 1 || book.groups[group].rank === "boss" || foes.WASHING.includes(group) === (floor >= foes.WET), first: (id) => CARDS[id].stays === true };
 }
 
 /** The door with the session's names for people: two boys have a letter each there. */
@@ -38,11 +38,11 @@ export function doorOf({ p, rules }: Kit, heard: Heard): FightDoor<Dealt> {
 
 /** The fight as it begins, by its luck. */
 export function begun(kit: Kit, o: Order, door: FightDoor<Dealt> = doorOf(kit, o.heard)): Dealt {
-  const { KINDS } = kit.rules.foes, { rank, foes } = kit.groups[o.group]!;
+  const { KINDS } = kit.rules.foes, { act, rank, foes } = kit.groups[o.group]!;
   // Who comes at noon, and how much he wants it, the game has written down (fight/door.ts `late`), and no page tells it: so he is put to the group here.
   const more = o.noon === null ? [] : [comesAtNoon(kit.rules, o.heard === null ? null : new Set(o.heard), o.seed)];
   const opened = kit.start({
-    seed: o.seed, act: 1, rank, group: o.group, foes: [...foes, ...more], deck: o.deck, artifacts: o.artifacts, health: o.healthMax, healthMax: o.healthMax, rules: kit.rulesOf(o), begins: [], own: { late: false, floor: o.floor },
+    seed: o.seed, act, rank, group: o.group, foes: [...foes, ...more], deck: o.deck, artifacts: o.artifacts, health: o.healthMax, healthMax: o.healthMax, rules: kit.rulesOf(o), begins: [], own: { late: false, floor: o.floor },
   });
   const late = more.length === 0 ? null : opened.who[foes.filter((id) => KINDS[id]!.way !== "lift").length]!, lateTimes = late === null || o.noon!.wants === null ? 1 : o.noon!.wants / KINDS[late.id]!.want;
   const wanting = (want: number, times = 1): number => Math.round(want * o.times * times);

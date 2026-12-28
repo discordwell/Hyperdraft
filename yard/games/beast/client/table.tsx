@@ -53,7 +53,7 @@ import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { asWho } from "./who.ts";
 import type { OfCard } from "./card-now.ts";
-import { cageOf, defOf, encounterOf, heldBy, madeHere, wordsNow } from "./card-now.ts";
+import { aboutThis, cageOf, defOf, encounterOf, heldBy, madeHere, wordsNow } from "./card-now.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
@@ -840,7 +840,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
   // Reserve each limb's 86 px minimum plate and its gap before fitting Ruth's desk.
-  const { from, to, row, spots, ceiling, furnace, gapAt } = lastRoom(i, win.x + w * ACROSS.things + further + asideW, edge, stage.y + head, ground, heroH, 86 + GAP);
+  const { from, to, row, spots, ceiling, furnace, gapAt } = lastRoom(i, win.x + w * ACROSS.things + further + asideW, edge, stage.y + head, ground, heroH, 86 + GAP, 0, stage);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -902,7 +902,8 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const box = boxOf(s, size(uid).reach);
     stands.set(s.id, s);
     homes.push(box);
-    lines.set(uid, { x: box.x, y: Math.round(s.feet.y), w: box.w, h: PLATE_H });
+    // The computer stands where its room's photograph has it (skin/machine.ts), near the picture's edge.
+    lines.set(uid, { x: box.x, y: Math.round(s.feet.y), w: Math.min(box.w, win.x + win.w - box.x), h: PLATE_H });
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
   const doors: Stand[] = [];
@@ -1559,7 +1560,7 @@ export function signNow(m: Pick<Model, "obs" | "shown" | "view" | "told">, kase:
   return !unlit(m) && here.includes(GREY_MAN) ? HIS_SIGN : nameOver(m, kase, here);
 }
 
-/** Where the sign of SCP-3125's field stands: over the eye that is in the dark behind the gap (skin/whole-now.ts `BEHIND_THE_GAP`). */
+/** Where the sign of SCP-3125's field stands: over the tear its limbs come out of (skin/whole-now.ts `THE_TEAR`). */
 export const overItsEye = (stage: Rect): Point => ({ x: stage.x + stage.w / 2, y: stage.y + stage.h * 0.165 });
 
 /** One the card held would let in, dark where it will stand: a figure of its own, so that whoever then comes walks in from the side everybody comes in from. */
@@ -1732,7 +1733,7 @@ export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: 
 function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {
   const all = o === null ? undefined : (o as Partial<BeastObs>).numbers, def = defOf(o, c.card as string);
   if (o === null || all === undefined || def === null || c.uid === undefined || encounterOf(o as BeastObs)?.hand.every((h) => h.uid !== c.uid) !== false) return {};
-  const numbers = all[String(c.uid)] ?? [], text = cardPrinted(gameAt(o), def, c.tier, heldBy(o), numbers);
+  const numbers = all[String(c.uid)] ?? [], prints = cardPrinted(gameAt(o), def, c.tier, heldBy(o), numbers), text = prints === null ? null : aboutThis(o, c.uid, prints);
   // The deck's page says the same card's rule, not what it gives now.
   if (text === null || text === c.text || wordsNow(o, c, numbers) !== c.text) return {};
   const printed = loudSaid(gameAt(o), def, c.tier);
@@ -2409,6 +2410,16 @@ export function traitsLine(enemy: string, g: Game = game): string | null {
   const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
   if (traits.length === 0) return null;
   return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]"?$/.test(t.says) ? "." : ""}`).join(" ");
+}
+
+/**
+ * What wins SCP-3125's second fight, to open the terminal's note with; "" for any other thing. Regression (two players,
+ * 2026-12-28): nothing on the page said how long that fight lasts, nor on its last turn that only END TURN was left.
+ */
+export function holdOut(enemy: string, cage: Pick<CageTurn["cage"], "gate"> | null): string {
+  if (enemy !== BOSSES_LATER.enemies.terminal || cage?.gate?.stage !== "script") return "";
+  const more = LAST_TURN - cage.gate.turn;
+  return more <= 0 ? "You win as this turn ends." : `Hold out for this turn and ${more} more, and you win.`;
 }
 
 /** The most lines a thing's hover holds at 1728 (the coordinator, 2026-12-22): its name, these, and the line that keeps it open. */

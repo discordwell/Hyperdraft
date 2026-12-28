@@ -29,6 +29,7 @@ import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { OverEdge, PageCard } from "./pick.tsx";
 import { Strip } from "./cost.tsx";
+import { ZONE } from "./shape.tsx";
 import { ROUND, Slip } from "./slip.tsx";
 import { copyOf } from "./takings.tsx";
 import { cornerSizes, underCorner } from "./margins.ts";
@@ -136,10 +137,13 @@ function endsAt(name: string): number {
 /** How it goes: put down, or taken. */
 type Leaves = "back" | "taken";
 
-/** What has come up: a press on it is one on the button that takes it. */
-function Again(props: { readonly box: { readonly current: HTMLElement | null }; readonly style: CSSProperties; readonly children: ReactNode }) {
+/** The places where things lie to be taken or bought (`WithCloser`'s zone). */
+const OFFERS: ReadonlySet<string> = new Set([ZONE.reward, ZONE.shop, "offer"]);
+
+/** What has come up: a press on it is one on the button that takes it. `offered`: a finger's tap on an underlined word of it is the word's (the shell's ui/asked.ts). */
+function Again(props: { readonly box: { readonly current: HTMLElement | null }; readonly offered?: boolean; readonly style: CSSProperties; readonly children: ReactNode }) {
   return (
-    <div data-control={CLOSER.again} {...{ [TAP_WHOLE]: "" }} onClick={() => props.box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.click()} style={{ cursor: "pointer", ...props.style }}>
+    <div data-control={CLOSER.again} {...{ [TAP_WHOLE]: "" }} {...(props.offered === true ? { "data-offer": "" } : {})} onClick={() => props.box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.click()} style={{ cursor: "pointer", ...props.style }}>
       {props.children}
     </div>
   );
@@ -206,7 +210,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", ...fades }} />
       <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: u(at.gap), padding: pad, paddingTop: head, paddingRight: pad + beyond, boxSizing: "border-box", ...unit(k), ...fades }}>
         {!again ? shown : (
-          <Again box={box} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>{shown}</Again>
+          <Again box={box} offered={OFFERS.has(props.zone)} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>{shown}</Again>
         )}
         {up.says !== undefined && (
           <p data-words="rules" style={{ flex: "none", margin: 0, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0 } : {}) }}>

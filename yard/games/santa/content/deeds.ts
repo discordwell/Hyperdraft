@@ -2,7 +2,7 @@
 // until the reset, what waits for the reset or for the dry turn. Each word is one entry of DOES, by the name `limit(...)` gives it on a
 // card; what they keep in a fight is `deeds` of the fight (night.ts). limit.ts asks here at the places its rule has anyway.
 
-import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, FoeHit, FoeTrait, Game, GameState, Mechanic, Op, PlayWay, RunState } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, FoeHit, FoeTrait, Game, GameState, Mechanic, Op, PlayWay } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, endTurn, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, leastToMost, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, redrawPiles, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
@@ -431,9 +431,6 @@ const again = (es: EncSim, card: CardUid): void => { const kind = kindOf(es, car
 /** The number one power has under this name. */
 const numberOf = (es: EncSim, uid: CardUid, of: string): number => { const def = defOf(es.game, es.run, uid), face = es.run.deck[uid]!.tier > 0 ? "upgraded" : "base"; return def.type !== "habit" ? 0 : sum(def[face].passives.statics.flatMap((m) => (m.mod === "mech" && m.of === of ? [m.n] : []))); };
 
-/** All Hands is offered from the second act on: with Sync Up in the first it ends every fight there. */
-const LATER: readonly string[] = ["allhands"];
-export const offered = (run: Pick<RunState, "act">, card: string): boolean => run.act > 1 || !LATER.includes(card);
 /** Half a present, as a card for this fight. */
 export const HALF = "half";
 function lends(es: EncSim, id: string, tier: number): void {

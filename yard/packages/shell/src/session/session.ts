@@ -12,11 +12,13 @@
 import type { ClientInfo, RunMark } from "@yard/protocol";
 import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameClient, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
-import { ENVELOPE_VERSION, offeredAs } from "../game.ts";
+import { ENVELOPE_VERSION, KEY, offeredAs, storageKey } from "../game.ts";
 import type { RecordLine } from "./record.ts";
 import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
-import { actsBehind } from "../kept/acts.ts";
+import { roomFor } from "../kept/shelf.ts";
+import type { Tale } from "../kept/story.ts";
+import { taleFrom, taleOf, toldOn } from "../kept/tale.ts";
 import type { FightKept, FightsKept } from "../lookback/kept.ts";
 import { keptAfter, keptAt, keptBack, keptOn } from "../lookback/kept.ts";
 import type { Told } from "../lookback/talk.ts";
@@ -37,7 +39,7 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 export type SessionMode = "run" | "fixture";
 
 /** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace, and whether it can look back at a lost fight (game.ts `GameClient.lookback`), which its runs' fights are then kept for. */
-export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown } & Pick<GameClient<G>, "sort" | "kept">;
+export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown } & Pick<GameClient<G>, "sort" | "kept" | "wiki" | "upgradesOf">;
 
 export type SessionInit<G extends GameShape> = {
   readonly mode: SessionMode;
@@ -59,6 +61,8 @@ export type SessionInit<G extends GameShape> = {
   readonly at?: (obs: ObsOf<G>) => string | null;
   /** The stop the run stands at (stood.ts `stopOf`): where another begins UNDO goes no further back on Regular, and its save keeps the state. */
   readonly place?: (obs: ObsOf<G>) => string | null;
+  /** The page's model now, which some games read a card's better face with as a run is told (kept/tale.ts). */
+  readonly model?: () => unknown;
 };
 
 /** An accepted step: what the slice and the cue table see, and what its replay plays and must end on. */
@@ -85,10 +89,12 @@ type Moment<G extends GameShape> = {
   readonly run: RunKept | null;
   /** The fight the run stands in, to be begun again once it is lost (Envelope.fights); null for a game that does not look back, and in a fixture. */
   readonly fights: FightsKept<G> | null;
+  /** The run's story until here (Envelope.tale); null in a fixture, and for a run that is not recorded, which nobody can keep. */
+  readonly tale: Tale | null;
 };
 
-/** Where a fight or a stop of the way began, after so many of its keys: the state, and the run's fights until then. */
-type Post<G extends GameShape> = { readonly at: number; readonly state: StateOf<G>; readonly before: FightsKept<G>["before"] };
+/** Where a fight or a stop of the way began, after so many of its keys: the state, and the run's fights and its story until then. */
+type Post<G extends GameShape> = { readonly at: number; readonly state: StateOf<G>; readonly before: FightsKept<G>["before"]; readonly tale: Tale | null };
 
 /**
  * The way before the oldest moment held here: a run gone on with holds the last of its steps at once, and those before them
@@ -104,12 +110,15 @@ const NEAR = 24;
 /** The step over keys that this build plays otherwise. `stop`: a fight or a stop begins where they lead. */
 const leap = (over: readonly ActionKey[], stop: boolean): Taken => ({ key: over[0]!, undoable: true, won: false, fight: true, stop, over });
 
-/** A run before its end was counted, with these acts behind it. */
-const going = (run: RunKept | null, acts: RunKept["acts"]): RunKept | null => {
+/** A run before its end was counted. */
+const going = (run: RunKept | null): RunKept | null => {
   if (run === null) return null;
-  const { end: _, ...rest } = run;
-  return acts === undefined ? rest : { ...rest, acts };
+  const { end: _, acts: __, ...rest } = run;
+  return rest;
 };
+
+/** After how many saves it is asked again whether the run's story still finds room in them. */
+const ROOM_EVERY = 20;
 
 /** Whether two moments stand in the same fight, or between the same two. */
 const sameFight = <G extends GameShape>(a: FightsKept<G> | null, b: FightsKept<G> | null): boolean => a === b || (a !== null && b !== null && a.now?.base === b.now?.base && a.before === b.before);
@@ -117,7 +126,10 @@ const sameFight = <G extends GameShape>(a: FightsKept<G> | null, b: FightsKept<G
 export class Session<G extends GameShape> {
   readonly mode: SessionMode;
   private readonly engine: Engine<G>;
-  private readonly game: Pick<GameClient<G>, "sort" | "kept">;
+  private readonly game: SessionGame<G>;
+  private readonly model: () => unknown;
+  /** Whether the run's story lies in its save: only while another game's save would find room beside it. */
+  private story = { room: false, saves: 0 };
   private readonly ns: Namespace;
   private legalNow: readonly Legal<G>[] | null = null;
   /** Where the run stands, what it can be taken back to and what lies ahead again (way.ts). */
@@ -142,9 +154,10 @@ export class Session<G extends GameShape> {
   /** The last save error, shown on the run bar ("Not saving: ..."). */
   saveError: string | null = null;
 
-  constructor(game: SessionGame<G>, state: StateOf<G>, init: SessionInit<G> & { readonly won?: boolean; readonly fights?: FightsKept<G> | null; readonly begins?: Begins }) {
+  constructor(game: SessionGame<G>, state: StateOf<G>, init: SessionInit<G> & { readonly won?: boolean; readonly fights?: FightsKept<G> | null; readonly begins?: Begins; readonly tale?: Tale | null }) {
     this.engine = game.engine;
     this.game = game;
+    this.model = init.model ?? (() => null);
     this.ns = game.ns;
     this.mode = init.mode;
     this.store = init.store;
@@ -154,7 +167,7 @@ export class Session<G extends GameShape> {
     this.place = init.place ?? (() => null);
     const run = init.run ?? null;
     this.difficulty = run?.difficulty ?? difficultyIn(game.engine, state) ?? "hard";
-    this.way = wayFrom({ state, obs: seenIn(this.engine, state), profile: init.profile, won: init.won === true, run, fights: init.fights ?? null }, init.begins);
+    this.way = wayFrom({ state, obs: seenIn(this.engine, state), profile: init.profile, won: init.won === true, run, fights: init.fights ?? null, tale: init.tale ?? null }, init.begins);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
     if (this.box !== null && init.rec !== undefined && init.rec !== null) this.recorder = RunRecord.resume<G>(init.rec, this.box.now);
     // Switched off since, on another page: nothing more of it is sent.
@@ -169,7 +182,8 @@ export class Session<G extends GameShape> {
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
     const fights = init.mode === "run" && game.lookback !== undefined ? keptAt(game.engine, state) : null;
-    const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false }, fights });
+    const tale = box === null ? null : taleOf(game, seenIn(game.engine, state), init.model ?? (() => null));
+    const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false }, fights, tale });
     // The profile newRun read, not the one it returns: a replay starts the run from the same one. A run started while
     // RECORD RUNS is off names no player, and nothing of it is ever sent, though it be switched on later.
     if (s.box !== null) {
@@ -184,8 +198,10 @@ export class Session<G extends GameShape> {
   static resume<G extends GameShape>(game: SessionGame<G>, env: Envelope<G>, init: Omit<SessionInit<G>, "mode" | "profile" | "rec" | "run">): Session<G> {
     // Read again by the engine: a run carried over has the profile an earlier build wrote.
     const fights = game.lookback === undefined ? null : keptOn(game.engine, env.fights ?? null, env.state, env.undo, env.by === undefined || env.by !== init.by);
-    const s = new Session(game, env.state, { ...init, mode: "run", profile: game.engine.profiles.parse(env.profile), rec: env.rec, run: env.run ?? null, won: env.won === true, fights, begins: env.undo === null ? (env.begins ?? null) : null });
-    if (env.undo !== null) s.wayOf(env.undo, env.begins ?? null);
+    // What the builds before this one have told goes on from here. A run of a build that told none has its story from here on.
+    const tale = env.rec === null || (init.runlog ?? null) === null ? null : (env.tale ?? taleFrom(game, seenIn(game.engine, env.state), init.model ?? (() => null), { acts: env.run?.acts, fights: env.fights }));
+    const s = new Session(game, env.state, { ...init, mode: "run", profile: game.engine.profiles.parse(env.profile), rec: env.rec, run: env.run ?? null, won: env.won === true, fights, tale, begins: env.undo === null ? (env.begins ?? null) : null });
+    if (env.undo !== null) s.wayOf(env.undo, env.begins ?? null, env.tale !== undefined);
     return s;
   }
 
@@ -243,11 +259,11 @@ export class Session<G extends GameShape> {
 
   /** Whether this action shows nothing hidden (`Engine.undoable`), so that UNDO could take it back in every run: read on a copy, nothing is taken. */
   takesBack(key: string): boolean {
-    return this.from(this.now, key as ActionKey)?.taken.undoable ?? false;
+    return this.from(this.now, key as ActionKey, false)?.taken.undoable ?? false;
   }
 
-  /** The moment a step leads to, what the way keeps of it and all that the engine says of it; null for one the engine refuses. */
-  private from(was: Moment<G>, key: ActionKey): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null; readonly fought: Accepted<G>["fought"] } | null {
+  /** The moment a step leads to, what the way keeps of it and all that the engine says of it; null for one the engine refuses. `tells`: the run's story has it. */
+  private from(was: Moment<G>, key: ActionKey, tells = true): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null; readonly fought: Accepted<G>["fought"] } | null {
     const { engine } = this;
     const r = engine.step(was.state, key);
     if (!r.ok) return null;
@@ -260,8 +276,9 @@ export class Session<G extends GameShape> {
         obs,
         profile: ended !== null && this.mode === "run" ? engine.profiles.afterRun(was.profile, r.state, ended) : was.profile,
         won: ended === null ? was.won : ended === "won",
-        run: going(was.run, actsBehind(this.game, was.run?.acts, was.obs, obs)),
+        run: going(was.run),
         fights: was.fights === null ? null : keptAfter(was.fights, key, marks, r.state, ended),
+        tale: was.tale === null || !tells ? was.tale : toldOn(this.game, was.tale, key, was.obs, obs, marks, r.log, this.model),
       },
       taken: { key, undoable: engine.undoable(r.action, r.log, was.state), won: ended === "won", fight: marks.some((m) => m.t !== "play"), stop: marks.some((m) => m.t === "fight") || (!marks.some((m) => m.t === "fought") && this.comesTo(obs, was.obs)) },
       action: r.action,
@@ -561,7 +578,7 @@ export class Session<G extends GameShape> {
   recall(on: () => boolean = () => true): boolean {
     while (this.behind !== null) {
       const { way, behind } = this, { moments, steps, keys } = behind, first = way.moments[0]!;
-      const to = behind.posts?.[behind.past] ?? { at: keys.length, state: first.state, before: null }, last = to.at === keys.length;
+      const to = behind.posts?.[behind.past] ?? { at: keys.length, state: first.state, before: null, tale: first.tale }, last = to.at === keys.length;
       if (!on()) return false;
       const r = this.again(moments.at(-1)!, keys[behind.at]!);
       if (r !== null) {
@@ -582,7 +599,7 @@ export class Session<G extends GameShape> {
         moments.splice(from + 1);
         steps.splice(from);
         const { fights } = moments[0]!;
-        moments.push({ ...moments[0]!, state: to.state, obs: seenIn(this.engine, to.state), fights: fights === null ? null : keptAt(this.engine, to.state, to.before) });
+        moments.push({ ...moments[0]!, state: to.state, obs: seenIn(this.engine, to.state), fights: fights === null ? null : keptAt(this.engine, to.state, to.before), tale: to.tale });
         steps.push(leap(over, !last && this.startsAt(moments.at(-1)!.obs, moments[from]!.obs)));
       }
       Object.assign(behind, { at: to.at, past: behind.past + 1, from: steps.length });
@@ -616,23 +633,25 @@ export class Session<G extends GameShape> {
     // The page that opens it steps from here on: nothing this build plays otherwise is in it.
     let near = Math.max(Math.min(Math.max(0, at - NEAR), turn?.from ?? at), steps.slice(0, at).findLastIndex((s) => s.over !== undefined) + 1);
     while (near < at && !sameFight(moments[near]!.fights, now.fights)) near++;
-    const { now: fight = null, before = null } = first.fights ?? {};
+    const { now: fight = null, before = null } = first.fights ?? {}, tale = this.tells ? now.tale : null;
+    const told = (moment: Moment<G>): { readonly tale?: Delta } => (tale === null || moment.tale === null ? {} : { tale: deltaOf(tale, moment.tale) });
     return {
       base: first.state,
       keys: [...(behind?.keys ?? []), ...keysOf(steps.slice(0, at))],
       ...(ahead.length === 0 ? {} : { ahead, end: this.beyond.length > 0 && this.end !== null ? this.end : stateHash(moments.at(-1)!.state) }),
       ...(turn === null ? {} : { turn: turn.name, ...(this.keysTo(turn.from) === 0 ? {} : { from: this.keysTo(turn.from) }) }),
-      ...(this.keysTo(near) === 0 ? {} : { near: { at: this.keysTo(near), state: moments[near]!.state } }),
+      ...(this.keysTo(near) === 0 ? {} : { near: { at: this.keysTo(near), state: moments[near]!.state, ...told(moments[near]!) } }),
+      ...told(first),
       ...(first.profile === now.profile ? {} : { profile: first.profile }),
-      ...(this.difficulty === "hard" || behind?.posts === null ? {} : { stops: this.stopsKept({ state: first.state, before }) }),
+      ...(this.difficulty === "hard" || behind?.posts === null ? {} : { stops: this.stopsKept({ state: first.state, before, tale: first.tale }) }),
       ...(first.fights === null ? {} : { fights: { before, now: fight === null ? null : { ...fight, base: fight.base === first.state ? "here" : fight.base === now.fights?.now?.base ? "now" : { state: fight.base } } } }),
     };
   }
 
   /** Where each fight and each stop up to here began, and both ends of what this build plays otherwise, as `UndoHistory.stops` has them: the first told by `was`. */
-  private stopsKept(was: Pick<Post<G>, "state" | "before">): NonNullable<UndoHistory<G>["stops"]> {
+  private stopsKept(was: Omit<Post<G>, "at">): NonNullable<UndoHistory<G>["stops"]> {
     const { moments, steps, at } = this.way;
-    const posts = steps.slice(0, at).flatMap((s, i): Post<G>[] => (s.stop !== true && steps[i + 1]?.over === undefined ? [] : [{ at: this.keysTo(i + 1), state: moments[i + 1]!.state, before: moments[i + 1]!.fights?.before ?? null }]));
+    const posts = steps.slice(0, at).flatMap((s, i): Post<G>[] => (s.stop !== true && steps[i + 1]?.over === undefined ? [] : [{ at: this.keysTo(i + 1), state: moments[i + 1]!.state, before: moments[i + 1]!.fights?.before ?? null, tale: moments[i + 1]!.tale }]));
     return [...(this.behind?.posts ?? []), ...posts].map((post) => {
       const is = this.toldBy(was, post);
       was = post;
@@ -641,16 +660,16 @@ export class Session<G extends GameShape> {
   }
 
   /** A post by the one before it. */
-  private toldBy(was: Pick<Post<G>, "state" | "before">, { state, before }: Post<G>): Delta {
+  private toldBy(was: Omit<Post<G>, "at">, { state, before, tale }: Post<G>): Delta {
     const by = was.state as object, made = this.told.get(state as object);
     if (made?.was === by) return made.is;
-    const is = deltaOf([was.state, was.before], [state, before]);
+    const is = deltaOf([was.state, was.before, was.tale], [state, before, tale]);
     this.told.set(state as object, { was: by, is });
     return is;
   }
 
-  /** The posts a save kept, as this build has their states: one it cannot carry over is none. Null in a save of before they were kept. */
-  private postsOf({ base, stops, fights, carried }: UndoHistory<G>): Post<G>[] | null {
+  /** The posts a save kept, as this build has their states: one it cannot carry over is none. Null in a save of before they were kept. `told`: the run's story at the oldest state, where the save has it. */
+  private postsOf({ base, stops, fights, carried }: UndoHistory<G>, told: Tale | null): Post<G>[] | null {
     if (stops === undefined) return null;
     const { engine } = this, hash = engine.contentHash(engine.variantOf(this.now.state)) ?? "";
     const mine = (state: StateOf<G>): StateOf<G> | null => {
@@ -663,11 +682,11 @@ export class Session<G extends GameShape> {
         return null;
       }
     };
-    let was: unknown = [carried?.base ?? base, fights?.before ?? null];
+    let was: unknown = [carried?.base ?? base, fights?.before ?? null, told];
     try {
       return stops.flatMap(({ at, is }): Post<G>[] => {
-        const [kept, before] = (was = patched(was, is)) as readonly [StateOf<G>, Post<G>["before"]], state = mine(kept);
-        return state === null ? [] : [{ at, state, before }];
+        const [kept, before, tale] = (was = patched(was, is)) as readonly [StateOf<G>, Post<G>["before"], Tale | null | undefined], state = mine(kept);
+        return state === null ? [] : [{ at, state, before, tale: (told && tale) ?? this.late(state, { now: null, before }) }];
       });
     } catch {
       // Not as this shell writes them.
@@ -675,11 +694,18 @@ export class Session<G extends GameShape> {
     }
   }
 
-  /** The way a save kept: its last steps are here at once, the ones before them once they are asked for (`recall`). */
-  private wayOf(undo: UndoHistory<G>, begins: Begins): void {
+  /** The story from a state on, of a run whose save has none of it there. */
+  private late(state: StateOf<G>, fights: FightsKept<G> | null): Tale | null {
+    const { tale, run } = this.now;
+    return tale === null ? null : taleFrom(this.game, seenIn(this.engine, state), this.model, { acts: run?.acts, fights });
+  }
+
+  /** The way a save kept: its last steps are here at once, the ones before them once they are asked for (`recall`). `tells`: the run's story is in it. */
+  private wayOf(undo: UndoHistory<G>, begins: Begins, tells: boolean): void {
     const { now } = this;
     const keys = undo.keys as readonly ActionKey[];
-    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: seenIn(this.engine, state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run, now.run?.acts), fights });
+    const told = (is: Delta | undefined): Tale | null => (!tells || is === undefined ? null : (patched(now.tale, is) as Tale));
+    const moment = (state: StateOf<G>, fights: FightsKept<G> | null, tale: Tale | null): Moment<G> => ({ state, obs: seenIn(this.engine, state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run), fights, tale: tale ?? this.late(state, fights) });
     const started = (): FightsKept<G> | null => {
       if (now.fights === null || undo.fights === undefined) return now.fights === null ? null : keptBack(now.fights, keys.length);
       const { before, now: fight } = undo.fights;
@@ -687,11 +713,11 @@ export class Session<G extends GameShape> {
       const base = fight.base === "here" ? undo.base : fight.base === "now" ? now.fights.now?.base : fight.base.state;
       return { before, now: base === undefined ? null : ({ ...fight, base } as FightKept<G>) };
     };
-    const posts = this.postsOf(undo), began = posts === null ? [] : [...posts];
+    const oldest = told(undo.tale), posts = this.postsOf(undo, oldest), began = posts === null ? [] : [...posts];
     // The last steps, from a moment on: `whole` where they lead to where the run stands. The record says what was played, and the
     // way back is only a convenience, so what leads elsewhere is not trusted.
-    const heldFrom = ({ at, state }: { readonly at: number; readonly state: StateOf<G> }) => {
-      const moments = [at === 0 ? moment(state, started()) : moment(state, now.fights === null ? null : keptBack(now.fights, keys.length - at))], steps: Taken[] = [];
+    const heldFrom = ({ at, state, tale }: Pick<Post<G>, "at" | "state" | "tale">) => {
+      const moments = [at === 0 ? moment(state, started(), oldest) : moment(state, now.fights === null ? null : keptBack(now.fights, keys.length - at), tale)], steps: Taken[] = [];
       for (const key of keys.slice(at)) {
         const r = this.again(moments.at(-1)!, key);
         if (r === null) break;
@@ -700,7 +726,7 @@ export class Session<G extends GameShape> {
       }
       return { n: at, moments, steps, whole: at === keys.length || (steps.length === keys.length - at && this.endOf(moments.at(-1)!, now.state) !== null) };
     };
-    const near = undo.near ?? { at: 0, state: undo.base };
+    const near = undo.near === undefined ? { at: 0, state: undo.base, tale: oldest } : { ...undo.near, tale: told(undo.near.tale) };
     let held = heldFrom(near);
     if (!held.whole) {
       if (posts === null) return void (this.way = { ...this.way, begins: "changed" });
@@ -709,11 +735,13 @@ export class Session<G extends GameShape> {
       if (last !== undefined) held = heldFrom(last);
       const { n, moments, whole } = held;
       if (!whole) held = { ...held, moments: [moments[0]!, now], steps: [leap(keys.slice(n), false)] };
-      if (n > 0 && posts.every((p) => p.at !== n)) posts.push({ at: n, state: near.state, before: moments[0]!.fights?.before ?? null });
+      if (n > 0 && posts.every((p) => p.at !== n)) posts.push({ at: n, state: near.state, before: moments[0]!.fights?.before ?? null, tale: near.tale });
     }
     const { n, moments, steps, whole } = held;
-    this.way = { moments: [...moments.slice(0, -1), now], steps, at: steps.length, turn: undo.turn === undefined || !whole || n > (undo.from ?? 0) ? null : { name: undo.turn, from: (undo.from ?? 0) - n }, begins };
-    if (n > 0) this.behind = { keys: keys.slice(0, n), posts: posts?.filter((p) => p.at <= n) ?? null, moments: [moment(undo.base, started())], steps: [], at: 0, past: 0, from: 0 };
+    // A story that begins here has the steps that are here.
+    const stands = !tells && whole ? { ...now, tale: moments.at(-1)!.tale } : now;
+    this.way = { moments: [...moments.slice(0, -1), stands], steps, at: steps.length, turn: undo.turn === undefined || !whole || n > (undo.from ?? 0) ? null : { name: undo.turn, from: (undo.from ?? 0) - n }, begins };
+    if (n > 0) this.behind = { keys: keys.slice(0, n), posts: posts?.filter((p) => p.at <= n) ?? null, moments: [moment(undo.base, started(), oldest)], steps: [], at: 0, past: 0, from: 0 };
     this.beyond = (undo.ahead ?? []) as readonly ActionKey[];
     this.end = undo.end ?? null;
     if (this.difficulty === "regular" && this.behind !== null) this.behind = this.sinceStop(this.behind, began.filter((p) => p.at <= n));
@@ -728,7 +756,7 @@ export class Session<G extends GameShape> {
     this.way = { ...this.way, begins: "stop" };
     const n = behind.keys.length, { fights } = this.now;
     if (post.at === n) return null;
-    const first: Moment<G> = { ...behind.moments[0]!, state: post.state, obs: seen[from + 1]!, fights: fights === null ? null : keptAt(this.engine, post.state, post.before) };
+    const first: Moment<G> = { ...behind.moments[0]!, state: post.state, obs: seen[from + 1]!, fights: fights === null ? null : keptAt(this.engine, post.state, post.before), tale: post.tale };
     return { ...behind, keys: behind.keys.slice(post.at), posts: behind.posts!.filter((p) => p.at > post.at).map((p) => ({ ...p, at: p.at - post.at })), moments: [first], steps: [] };
   }
 
@@ -771,6 +799,16 @@ export class Session<G extends GameShape> {
     return this.now.run;
   }
 
+  /** The run's story until here, for whoever keeps it (kept/telling.ts); null for a run that is not recorded. */
+  tale(): Tale | null {
+    return this.now.tale;
+  }
+
+  /** Whether the run's story lies in the save written now. */
+  private get tells(): boolean {
+    return this.story.room && this.now.tale !== null;
+  }
+
   /**
    * The run's first fight has begun, or its end was counted: kept with its save. `difficulty`: for a save that names none. An
    * end is that moment's alone; a fight has begun for the moments before it too, which he can go back to: given up there, it is
@@ -785,7 +823,8 @@ export class Session<G extends GameShape> {
   /** Writes the slot now (a run's slice changed what it keeps). */
   save(): void {
     if (this.mode !== "run" || this.store === null) return;
-    const { state, obs, profile, won, run, fights } = this.now;
+    const { state, obs, profile, won, run, fights, tale } = this.now;
+    if (tale !== null && this.story.saves++ % ROOM_EVERY === 0) this.story.room = roomFor(this.store, storageKey(this.ns, KEY.room));
     const variant = this.engine.variantOf(state), at = this.at(obs);
     const env: Envelope<G> = {
       v: ENVELOPE_VERSION,
@@ -804,6 +843,7 @@ export class Session<G extends GameShape> {
       ...(this.by === undefined ? {} : { by: this.by }),
       ...(at === null ? {} : { at }),
       ...(fights === null ? {} : { fights }),
+      ...(tale === null || !this.tells ? {} : { tale }),
     };
     this.saveError = writeSlot(this.store, env);
   }

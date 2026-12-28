@@ -131,7 +131,8 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
 - The lost run's ending can be opened again after a reload, by SEE THE ENDING on the title, for as long as no new run is begun. A
   won run's could be already.
 - A run carried over in the middle of a fight, from a build that kept none or that played this one otherwise, is gone through from where it
-  stood then, or from the oldest step in that fight the save's undo has at hand. One lost before it was carried over has no button.
+  stood then, or from the oldest step in that fight the save's undo has at hand. One lost before it was carried over, which this build can't
+  begin again, has a sentence in the button's place that says so.
 - How deep it looks depends on how fast the device is, so the same lost fight can get another answer on another machine. Seen with
   the last boss.
 - A card can show something new, as one that draws does. The strong player then has the rest of the turn, and the line says so: "Had you

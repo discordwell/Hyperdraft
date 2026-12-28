@@ -19,7 +19,7 @@ const LAST = "everythingInItsPlace";
 it("what a card says is added to its grip now is what is added", () => {
   let added = 0;
   for (const id of Object.keys(PARTS)) for (const way of ["", "+own", "+metal"]) for (const on of ["f1", "w1"]) {
-    const s = board({ hand: [id + way, "pinkie", "palm", "palm"], foes: [POST], crates: 5, wounds: { 1: 8, 3: 4 }, things: [{ kind: "wreck", in: "a3" }], on: { a0: on, a1: on, a2: on }, turn: 2 }), a = s.arms[0]!, said = /^\+(\d+) (?:now|with your hands)\./.exec(tell(K, s, "a0").now ?? "");
+    const s = board({ hand: [id + way, "pinkie", "palm", "palm"], foes: [POST], crates: 5, wounds: { 1: 8, 3: 4 }, things: [{ kind: "wreck", in: "a3" }], on: { a0: on, a1: on, a2: on }, turn: 2 }), a = s.arms[0]!, said = /^\+(\d+) now\./.exec(tell(K, s, "a0").now ?? "");
     if (said !== null) { expect(ask(s).power(a) - a.grip, `${id}${way} on ${on}`).toBe(Number(said[1])); added += Number(said[1]); }
   }
   expect(added).toBeGreaterThan(0);

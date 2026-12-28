@@ -31,7 +31,7 @@ describe("the music", () => {
   // Regression (2026-12-24): the Yard's bed played already under the picture that closes the Offices.
   it("keeps an act's bed under its closing, and has the next act's from that act's own first page", () => {
     const o = fightIn(BOSSES_LATER.cases.gate), picture = { picture: "scene/a2-close", lines: [] };
-    const seam = { ended: 2, began: 3, name: "The Yard", closing: 2, pictures: [picture, picture, picture] };
+    const seam = { ended: 2, began: 3, name: "The Way Out", closing: 2, pictures: [picture, picture, picture] };
     expect([0, 1, 2, 3].map((scene) => audio.at!(o, { seam, scene } as never).act)).toEqual([2, 2, 3, 3]);
   });
 

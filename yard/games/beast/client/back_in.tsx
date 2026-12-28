@@ -15,7 +15,7 @@ import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, Stroke, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { blockRows } from "./phone/views.tsx";
 import { listedWords } from "./phone/parts.tsx";
-import type { BlockCell } from "./shape.tsx";
+import type { BeastObs, BlockCell } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import type { Seat } from "./skin/back_in.ts";
@@ -29,6 +29,15 @@ const ELSEWHERE: ReadonlySet<string> = new Set([foeId("gate_one"), ...Object.val
 /** The cells of a block with somebody in them on day one, each with its place in the block and its things. */
 export const whoIsIn = (block: readonly BlockCell[]): readonly { readonly i: number; readonly cell: BlockCell; readonly things: readonly string[] }[] =>
   block.map((cell, i) => ({ i, cell, things: cell.kinds.filter((k) => !ELSEWHERE.has(k)) })).filter((c) => c.things.length > 0);
+
+/**
+ * On a won run, each cell nobody is in any more, by who was: the count of his cells says so (grid.tsx `CellsItem`).
+ * Regression (a player, 2026-12-28): "37 cells" stood over a picture of 34, and nothing said where the other three were.
+ */
+export function outAgain(o: BeastObs, game: Game): readonly string[] {
+  if (o.screen.view !== "over" || o.screen.result !== "won") return [];
+  return (o.block ?? []).filter((c) => c.kinds.length > 0 && c.kinds.every((k) => ELSEWHERE.has(k))).map((c) => cellTip(c, game).title);
+}
 
 /** Asks for the pictures of everything in a block, so that they are drawn before its page is reached; draws again as each comes. */
 export const useCaughtPictures = (block: readonly BlockCell[]): void => usePicturesOf(whoIsIn(block).flatMap((c) => c.things));
@@ -133,11 +142,21 @@ export const BackIn = (props: Shown) => (
   </div>
 );
 
-/** On a phone, one tap anywhere on it lists every cell: its cells are under a finger's size. */
+/** The cell a finger at this point of the window is on, by its place in the block, or null. */
+function cellUnder(wall: Element, x: number, y: number): number | null {
+  const on = [...wall.querySelectorAll("[data-block-cell]")].find((c) => ((r) => x >= r.left && x < r.right && y >= r.top && y < r.bottom)(c.getBoundingClientRect()));
+  return on === undefined ? null : Number(on.getAttribute("data-block-cell"));
+}
+
+/**
+ * On a phone a finger reads the cell it comes down on; beside them all, on his own in the middle, it lists every cell, for they are under a finger's size.
+ * Regression (a player, 2026-12-28): on each of them it opened that one list, which ends before the later cells.
+ */
 export function PhoneBackIn(props: Shown) {
-  const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, props.at.h), "ending-block"), { acts: false });
+  const [on, setOn] = useState<number | null>(null), cell = on === null ? undefined : props.block[on];
+  const tip = useTip(cell === undefined ? listedWords(LOCKED_UP, blockRows(props.block, props.at.h), "ending-block") : cellTip(cell, props.game), { acts: false });
   return (
-    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", inset: 0 }}>
+    <div {...tip} onPointerDownCapture={(e) => setOn(cellUnder(e.currentTarget, e.clientX, e.clientY))} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", inset: 0 }}>
       <div style={{ pointerEvents: "none" }}>
         <Block {...props} reads={false} />
       </div>

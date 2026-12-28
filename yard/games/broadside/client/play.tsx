@@ -15,7 +15,7 @@ import type { Run } from "../play/run/road.mjs";
 import { HIS } from "../play/run/undo.mjs";
 import { fileName, saveFile } from "../../../packages/shell/src/kept/file.ts";
 import { textOfRun } from "../../../packages/shell/src/kept/shelf.ts";
-import { tellKept } from "../../../packages/shell/src/kept/telling.ts";
+import { keepEnded } from "../../../packages/shell/src/kept/telling.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
@@ -148,13 +148,12 @@ export function Game(props: ViewProps<Shape>) {
       taught: () => void store.leaveTutorial(),
       kept,
       keeps() {
-        const { run, lines } = store.endedRun()!;
+        const ended = store.endedRun()!, { run, lines } = ended;
         const now = kept();
         if (now === "open") return store.openKept(run.runId);
         if (now !== "keep") return saveFile(fileName(store.game.id, run), textOfRun(lines));
-        const is = store.shelf.keep(lines);
-        if (is === "kept") void tellKept(store as never, run.runId, run.endedAt, store.getSnapshot().obs);
-        else refused = { of: run.runId, why: is };
+        const is = keepEnded(store as never, ended, store.getSnapshot().obs);
+        if (is !== "kept") refused = { of: run.runId, why: is };
       },
       stands() {
         drawn = true;

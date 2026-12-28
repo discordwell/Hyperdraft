@@ -34,7 +34,11 @@ export const TITLE_WORDS = {
   go: { title: "Continue", line: "Go on with the run you left." },
   /** A run on Regular that is over: he stands there one step before its end (asked for so, 2026-12-24). */
   lost: { title: "Go back into the run you lost", line: "You stand one step before the end of it.", where: (act: number, day: number): string => `act ${act}, day ${day}` },
-  /** Under the ship that lies far off there, and behind the word of a difficulty. */
+  /** A run that was won, until a new one is begun: whoever closed the page after its comic could neither look at it again nor keep it (2026-12-28). */
+  won: { title: "Look at the run you won", line: "Its comic and its last page. There you can keep it.", where: (day: number): string => `day ${day}` },
+  /** A run that was lost, by her ship that lies far off there: on Hard nothing led back to it, on Regular only the way back into it (2026-12-28). */
+  ended: { title: "Look at the run you lost", line: "Its last page. There you can keep it." },
+  /** Under that ship, and behind the word of a difficulty. */
   last: (won: boolean, day: number): string => (won ? `Your last run: there on day ${day}` : `Your last run: lost on day ${day}`), row: (n: number): string => (n === 1 ? "won" : `won ${n} in a row`),
   /** `start`: the way it set out, unless it is the usual one. */
   waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
@@ -167,6 +171,14 @@ export const CHART = {
   /** Under the row of containers in the bar, on the first map anybody sees. */ cargo: (n: number): string => `${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] ?? n} ${n === 1 ? "container, a light" : "containers, each a light"} for Viviston.`,
 } as const;
 
+/** What she was told of a stop ahead (news.tsx). */
+export const NEWS = {
+  of: { port: "You were told what it has", graveyard: "You were told what lies there", lifeboat: "You were told who is in it" },
+  better: "Make a part better", blood: (n: number): string => `+${n} blood`,
+  known: "You were told of it.",
+  /** Of stops that this act has none of any more. */
+  next: (what: readonly string[]): string => { const all = what.flatMap((w) => ({ lifeboat: "who is in the escape pods", ports: "what the docks have", graveyard: "what lies in the wreck field" } as Readonly<Record<string, string>>)[w] ?? []); return `In the next act you will know ${[all.slice(0, -1).join(", "), all.at(-1)].filter((x) => x !== "").join(" and ")}.`; },
+} as const;
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Your hands are empty" : n === 1 ? "Choose one thing" : "Choose one thing for each wreck"),
   graft: "Graft",
@@ -174,7 +186,7 @@ export const WRECKS = {
   strip: "Strip",
   gives: { eat: (n: number): string => `+${n} blood`, strip: (n: number): string => `+${boxes(n)}` },
   /** What the drop and the container at a wreck mean, said when one points at them (asked for so, 2026-12-23). `strip`: null: no rack is free. */
-  leave: "leave it", none: "no free cubicle",
+  leave: "leave it", leaves: "Leave it", none: "no free cubicle",
   worth: (eat: number, strip: number | null, feasts: boolean): string => (eat <= 0 && strip === null ? "Your blood is full, and no cubicle is free for a container." : strip === null ? `You eat it for ${eat} blood. No cubicle is free for a container.` : `You eat it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strip it for ${boxes(strip)}`}.`),
   /** Somebody aboard keeps the smallest wreck of a fight. */
   kept: (name: string): string => `${name} keeps it.`,
@@ -186,7 +198,7 @@ export const WRECKS = {
 export const ROOM = {
   takes: (n: number): string => `A part takes a cubicle for good. ${n === 1 ? "One is" : `${n} are`} free.`,
   overboard: "No cubicle is free. You say what is cut loose for it.",
-  title: "What goes?", waits: (name: string): string => `${name} needs a cubicle, and none is free: what you press is cut loose.`, lost: "You hold more than you have cubicles for: what you press is cut loose.", goes: "Cut loose", container: "A container",
+  title: "What goes?", waits: (name: string): string => `${name} needs a cubicle, and none is free: what you press is cut loose.`, lost: "You hold more than you have cubicles for: what you press is cut loose.", goes: "Cut loose", container: "A container", old: (name: string): string => `Let the old ${name} go`, orOld: "Or let the old one go.", /** On a phone. */ it: "Let it go",
 } as const;
 
 /**
@@ -335,7 +347,10 @@ export const END = {
   /** Under her small picture. */
   before: "As you set out",
   /** 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number; readonly ships?: true } | null): string => `Against ${amid(who)}.${near === null ? "" : near.ships ? ` It had ${near.left} of ${near.of} ships left.` : ` It had ${near.left} of ${near.of} left.`}`,
-  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} lost with you`, lights: (n: number): string => (n < 0 ? `${s(-n, "light")} black` : n === WHOLE ? `${lights(n)} lit, all of them` : `${lights(n)} still lit`),
+  /** Those that she set down as she landed, before the last battle: "3 containers arrived" was held against the 2 that the bar had shown in it (a player, 2026-12-28). */
+  arrived: (n: number): string => `${boxes(n)} unloaded in the city`, carried: (n: number): string => `${boxes(n)} lost with you`, lights: (n: number): string => (n < 0 ? `${s(-n, "light")} black` : n === WHOLE ? `${lights(n)} lit, all of them` : `${lights(n)} still lit`),
+  /** After a battle that was won every one of them is lit again, and here is how many had held until then: "19 lights still lit" stood under a city that was free (a player, 2026-12-28). */
+  held: (n: number): string => (n < 0 ? `${s(-n, "light")} black at the end` : n === WHOLE ? `${lights(n)} lit, all of them` : `${lights(n)} held to the end`),
   aboard: "Still aboard", nobody: "Nobody", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`, fresh: (hard: boolean): string => `New run, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number, /** Of that, out of the wounds; the rest was blows. */ open = n): string => (wounds === 0 ? `You lost ${n} blood on the last turn.` : ((out: string) => (open === n ? `You bled ${n} on the last turn, ${out}.` : `You lost ${n} blood on the last turn, ${open} of it ${out}.`))(wounds === 1 ? "out of one wound" : `out of ${wounds} wounds`)), title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
 } as const;

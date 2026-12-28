@@ -5,9 +5,10 @@ import type { DealFile } from "../../../packages/core/src/index.ts";
 
 export const FORTY_LEGS: DealFile = {
   name: "Forty-legs' Shell",
-  face: "You have 15 health, and no hit takes more than 1 of it.",
+  face: "You have 10 health, and no hit takes more than 1 of it.",
   sets: {
-    "economy.maxHp": 15,
+    // At 15 a first run won 21 of 38 in it on Regular and 8 in her own on the same starts: the harder they hit, the more it saves her (2026-12-28; own.md).
+    "economy.maxHp": 10,
     "economy.healAfterCase.regular": 2,
     // Leaking is no hit, and four of it were ten health.
     "enemies.bet_hannaway.pattern.actions.0.effect.1.stacks": 1,

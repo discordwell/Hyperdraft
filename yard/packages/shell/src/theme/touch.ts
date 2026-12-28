@@ -49,15 +49,89 @@ const TAPS = 8;
 
 const elementOf = (e: Event): Element | null => (typeof Element !== "undefined" && e.target instanceof Element ? e.target : null);
 
-/** Whether the browser has something to do with a finger's way over this: a field, or a box that scrolls with nothing nearer that takes no pan. */
-function theBrowsers(on: Element | null): boolean {
-  if (on?.closest(FIELD) != null) return true;
+/**
+ * Whose a finger's way over this is: the browser's in a field and in a box that scrolls, with nothing nearer that takes no pan;
+ * that of a thing which takes none, as a card a press drags does; or nobody's, on the empty room of a page.
+ */
+function whose(on: Element | null): "browser" | "thing" | null {
+  if (on?.closest(FIELD) != null) return "browser";
   for (let el = on; el !== null; el = el.parentElement) {
     const { touchAction, overflowX, overflowY } = getComputedStyle(el);
-    if (touchAction === "none") return false;
-    if ((/auto|scroll/.test(overflowY) && el.scrollHeight > el.clientHeight) || (/auto|scroll/.test(overflowX) && el.scrollWidth > el.clientWidth)) return true;
+    if (touchAction === "none") return "thing";
+    if ((/auto|scroll/.test(overflowY) && el.scrollHeight > el.clientHeight) || (/auto|scroll/.test(overflowX) && el.scrollWidth > el.clientWidth)) return "browser";
   }
-  return false;
+  return null;
+}
+
+/** What a list is read by, along the way it goes. */
+const WAYS = {
+  y: { client: "clientY", to: "top", holds: "scrollHeight", room: "clientHeight", overflow: "overflowY" },
+  x: { client: "clientX", to: "left", holds: "scrollWidth", room: "clientWidth", overflow: "overflowX" },
+} as const;
+type Way = keyof typeof WAYS;
+
+/** The list of the page that goes this way and lies nearest to a finger; none that lies under something opened over it. */
+function listNear(doc: Document, { clientX: x, clientY: y }: Pick<Touch, "clientX" | "clientY">, way: Way): HTMLElement | null {
+  const { holds, room, overflow } = WAYS[way];
+  let near: HTMLElement | null = null, least = Infinity;
+  for (const el of doc.body.querySelectorAll<HTMLElement>("*")) {
+    if (el[holds] - el[room] <= 4 || !/auto|scroll/.test(getComputedStyle(el)[overflow]) || el.closest("[inert]") !== null) continue;
+    const { left, right, top, bottom } = el.getBoundingClientRect(), far = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+    if (right > left && bottom > top && far < least) [near, least] = [el, far];
+  }
+  return near;
+}
+
+/** A list carries this while a finger beside it takes it along: it comes to rest once that lets go (ui/ScrollMore.tsx). */
+export const ROLLED = "data-rolled";
+
+/**
+ * A finger that begins on the empty room of a page, beside a list, over it or on the strip under it, takes the nearest list along
+ * as one that begins on the list does. Regressions: a phone's shelf, pulled from the room over its panels, and a list of cards to be
+ * made better, from the room beside them, did not move (new players of two games, 2026-12-28), nor did one from the lowest 90 px of
+ * what looks like the list, where a thumb begins (the same day).
+ */
+function rollsLists(doc: Document): () => void {
+  let from: Pick<Touch, "clientX" | "clientY"> | null = null;
+  let goes: { readonly list: HTMLElement; readonly way: Way; readonly at: number; readonly when: number; readonly speed: number } | null = null;
+  const begins = (e: TouchEvent) => {
+    lets();
+    const t = e.touches[0];
+    from = t !== undefined && e.touches.length === 1 && whose(elementOf(e)) === null ? { clientX: t.clientX, clientY: t.clientY } : null;
+  };
+  const moves = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (from === null || t === undefined) return;
+    if (goes === null) {
+      const across = Math.abs(t.clientX - from.clientX), down = Math.abs(t.clientY - from.clientY), way: Way = across > down ? "x" : "y";
+      if (Math.max(across, down) <= TAPS) return;
+      const list = listNear(doc, from, way);
+      // Its way is decided with its first move, as on a list.
+      if (list === null) return void (from = null);
+      list.setAttribute(ROLLED, "");
+      goes = { list, way, at: from[WAYS[way].client], when: e.timeStamp, speed: 0 };
+    }
+    const { list, way, at, when, speed } = goes, now = t[WAYS[way].client];
+    // Each of these would go on to the next whole piece of a list that rests at one.
+    if (list.style.scrollSnapType !== "") list.style.scrollSnapType = "none";
+    list.scrollBy({ [WAYS[way].to]: at - now, behavior: "instant" });
+    goes = { list, way, at: now, when: e.timeStamp, speed: 0.7 * speed + 0.3 * ((at - now) / Math.max(8, e.timeStamp - when)) };
+  };
+  const lets = () => {
+    if (goes !== null) {
+      const { list, way, speed } = goes;
+      list.removeAttribute(ROLLED);
+      // Let go of in the middle of a swipe, it runs on a little.
+      if (Math.abs(speed) > 0.2) list.scrollBy({ [WAYS[way].to]: speed * 200, behavior: "smooth" });
+      list.dispatchEvent(new Event("scroll"));
+    }
+    from = goes = null;
+  };
+  const hears = [["touchstart", begins], ["touchmove", moves], ["touchend", lets], ["touchcancel", lets]] as const;
+  for (const [type, hear] of hears) doc.addEventListener(type, hear as (e: Event) => void, { passive: true });
+  return () => {
+    for (const [type, hear] of hears) doc.removeEventListener(type, hear as (e: Event) => void);
+  };
 }
 
 /**
@@ -79,7 +153,7 @@ function keepMoves(doc: Document): () => void {
     if (t === undefined || e.touches.length > 1) return;
     on?.removeEventListener("touchmove", keep);
     on = elementOf(e);
-    from = theBrowsers(on) ? null : { x: t.clientX, y: t.clientY };
+    from = whose(on) === "browser" ? null : { x: t.clientX, y: t.clientY };
     if (from !== null) on?.addEventListener("touchmove", keep, { passive: false });
   };
   doc.addEventListener("touchstart", down, { passive: true });
@@ -157,10 +231,10 @@ function keepFinger(doc: Document): () => void {
   };
 }
 
-/** What a finger does on the page beyond the stylesheet's rules: no pinch, no throw where nothing scrolls, no menu, and heard to its end. Returns the uninstall. A no-op without a document (Node). */
+/** What a finger does on the page beyond the stylesheet's rules: no pinch, no throw where nothing scrolls, the list beside it taken along, no menu, and heard to its end. Returns the uninstall. A no-op without a document (Node). */
 export function installTouchPage(doc: Document | undefined = globalThis.document, touchable: () => boolean = () => fingerCanTouch()): () => void {
   if (doc === undefined) return () => {};
-  const ends = [noPinch(doc, touchable), keepMoves(doc), noMenu(doc), keepFinger(doc)];
+  const ends = [noPinch(doc, touchable), keepMoves(doc), rollsLists(doc), noMenu(doc), keepFinger(doc)];
   return () => {
     for (const end of ends) end();
   };

@@ -43,3 +43,6 @@
 :root[data-text] .phone .tb-guide.back .turns button{grid-template-rows:calc(16px + 16px*var(--text-more)) repeat(2,calc(12px + 12px*var(--text-more)))}
 :root[data-text] .phone .tb-guide.back .turns b{line-height:calc(16px + 16px*var(--text-more))}:root[data-text] .phone .tb-guide.back .turns :is(i,u){line-height:calc(12px + 12px*var(--text-more))}
 :root[data-text] .phone .tb-guide.back{max-height:calc(108px + 50px*var(--text-more))}:root[data-text] .phone .tb-guide.back :is(nav,section){max-height:calc(96px + 50px*var(--text-more))}
+
+/* Undo gives way to what her steel will be, which is wider */
+:root[data-text] .tb.phone .road>.undo{right:calc(min(318px,100vw - 366px) + 80px*var(--text-more));width:calc(104px - 80px*var(--text-more))}

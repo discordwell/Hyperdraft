@@ -36,13 +36,20 @@ export function writeSlot<G extends GameShape>(store: KeyValueStore, env: Envelo
     write();
     return null;
   } catch {
-    // Without room for both, a save set aside gives way to the run being played.
+    // Without room for all of it the run's own story gives way first (kept/tale.ts), then a save set aside: the run being played goes before both.
+    const { tale: _, ...run } = env;
+    const bare = () => store.setItem(storageKey(env.game, KEY.save), JSON.stringify(run));
     try {
-      store.removeItem(storageKey(env.game, KEY.aside));
-      write();
+      bare();
       return null;
-    } catch (e) {
-      return e instanceof Error ? e.message : String(e);
+    } catch {
+      try {
+        store.removeItem(storageKey(env.game, KEY.aside));
+        bare();
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : String(e);
+      }
     }
   }
 }

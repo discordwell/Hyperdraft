@@ -17,6 +17,7 @@
 import type { Action, EventBlock, Game, GameState, LogEntry, Observation } from "@yard/core";
 import { lookOffDuty, observe, publicSample, seed, step, takesBack } from "@yard/core";
 import type { Told } from "@yard/content-noir";
+import type { Tale } from "../../../../shell/src/kept/story.ts";
 import type { Place } from "../app/store.ts";
 import type { JournalEntry } from "./journal.ts";
 import type { RunEnd } from "./past.ts";
@@ -31,6 +32,8 @@ export type Step = {
   readonly prior: GameState | null;
   readonly journal: number;
   readonly receipt: CaseReceipt | null;
+  /** The run's story as it was before it (kept.ts). */
+  readonly tale: Tale | null;
   readonly told: { readonly told: Told; readonly place: string | null } | null;
   readonly guideAt: number;
   /** The stop it was taken at, a day of the run, and in a case the turn. */

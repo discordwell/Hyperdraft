@@ -8,13 +8,13 @@
 export type Round = readonly [left: number, right: number, up: number];
 
 export const CAST_DRAWN: Readonly<Record<string, Readonly<Record<string, Round>> & { readonly rest: Round }>> = {
-  "enemy/beast_a2_scp_1471": { rest: [0.38, 0.38, 0.99], lays: [0.68, 0.38, 0.99], lays_by: [0.76, 0.38, 0.99], sleeps: [0.39, 0.37, 0.77] },
-  "enemy/beast_a2_scp_3199": { rest: [0.34, 0.32, 1], cranes: [0.15, 0.49, 0.93], egg: [0.27, 0.26, 0.71], tiny: [0.56, 0.33, 1.05], sleeps: [0.19, 0.32, 0.7], "egg+cranes": [0.24, 0.3, 0.71], "tiny+cranes": [0.31, 0.38, 0.89] },
-  "enemy/beast_a3_gate_two": { rest: [0.53, 0.54, 1], bows: [0.64, 0.54, 0.98], flaps: [0.53, 0.54, 1.01], winds: [0.42, 0.71, 1.09], rings: [0.53, 0.55, 1.05], reaches: [0.7, 0.49, 1.04], opens: [0.62, 0.63, 0.95], sleeps: [0.58, 0.59, 0.99] },
-  "enemy/beast_director": { rest: [0.27, 0.27, 1], braced_2: [0.27, 0.27, 1], orders: [0.27, 0.28, 1], switches: [0.27, 0.28, 0.99], sleeps: [0.27, 0.28, 1] },
-  "enemy/beast_grey": { rest: [0.22, 0.59, 1], sleeps: [0.36, 0.57, 0.88] },
-  "enemy/beast_scp_2006": { rest: [0.49, 0.5, 1], boos: [0.49, 0.5, 1], gathers: [0.49, 0.49, 1.01], seen_it: [0.41, 0.5, 0.97], sleeps: [0.41, 0.34, 0.63] },
-  "enemy/beast_scp_939": { rest: [0.54, 0.58, 1], springs: [0.4, 0.74, 0.83], hears: [0.56, 0.59, 0.97], sleeps: [0.45, 0.43, 0.6], "hears+springs": [0.4, 0.74, 0.83] },
-  "enemy/scp_3125": { rest: [0.46, 0.46, 0.99], sleeps: [0.46, 0.46, 0.99] },
-  "enemy/villain": { rest: [0.27, 0.27, 1], bows: [0.31, 0.19, 0.96], flaps: [0.27, 0.25, 1], winds: [0.17, 0.37, 1.03], rings: [0.28, 0.29, 1.04], reaches: [0.42, 0.17, 1], opens: [0.26, 0.3, 0.94], sleeps: [0.25, 0.27, 1] },
+  "enemy/beast_a2_scp_1471": { rest: [0.54, 0.28, 1], lays: [0.54, 0.28, 1], lays_by: [0.54, 0.28, 1], sleeps: [0.78, 0.31, 0.94] },
+  "enemy/beast_a2_scp_3199": { rest: [0.83, 0.26, 1], cranes: [0.79, 0.3, 1], egg: [0.83, 0.26, 1], tiny: [0.83, 0.26, 1], sleeps: [0.83, 0.26, 1] },
+  "enemy/beast_a3_gate_two": { rest: [0.5, 0.5, 1.02], bows: [0.55, 0.5, 1.03], flaps: [0.55, 0.5, 1.05], winds: [0.4, 0.75, 1.14], rings: [0.52, 0.55, 1.07], reaches: [0.68, 0.46, 1.08], opens: [0.5, 0.55, 1.02], sleeps: [0.5, 0.5, 1.02] },
+  "enemy/beast_director": { rest: [0.27, 0.31, 1], braced_2: [0.27, 0.3, 1], orders: [0.27, 0.3, 1], switches: [0.28, 0.29, 1], sleeps: [0.27, 0.3, 1] },
+  "enemy/beast_grey": { rest: [0.31, 0.61, 1], sleeps: [0.57, 0.62, 1.05] },
+  "enemy/beast_scp_2006": { rest: [0.41, 0.58, 1], boos: [0.41, 0.58, 1], gathers: [0.42, 0.59, 1.02], seen_it: [0.41, 0.58, 1], sleeps: [0.41, 0.58, 1] },
+  "enemy/beast_scp_939": { rest: [0.62, 0.57, 1], springs: [0.58, 0.62, 1], hears: [0.62, 0.57, 1], sleeps: [0.62, 0.57, 1] },
+  "enemy/scp_3125": { rest: [0.47, 0.47, 0.99], sleeps: [0.47, 0.47, 0.99] },
+  "enemy/villain": { rest: [0.42, 0.27, 1], bows: [0.47, 0.19, 0.99], flaps: [0.48, 0.25, 1], winds: [0.41, 0.37, 1.11], rings: [0.44, 0.29, 1.04], reaches: [0.6, 0.17, 1.01], opens: [0.43, 0.29, 0.99], sleeps: [0.43, 0.27, 1] },
 };

@@ -52,6 +52,7 @@ import { choiceOf, stopOf, wayKey, waysOf } from "./stopnow.ts";
 import { useWayOn } from "./way.tsx";
 import type { Staging, Stood } from "./staged.tsx";
 import { Wreck } from "./wreck.tsx";
+import { OwnSign, brings, ownSaid } from "./whose.tsx";
 import { Front, Moving, ON_RAIL, PAINTED_LOW, PLACE, Standing, moves, painted, shownOf, standsStill, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
@@ -112,12 +113,6 @@ export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: 
     }),
   );
   return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail, cars };
-}
-
-/** Her train as it is now on an act's land, as wide as a window: what a scene with no picture of its own yet is told over. */
-export function trainOnLand(o: LtObs, act: number): Staging {
-  const at = { x: 0.06, w: 0.88, feet: ON_RAIL, h: 0.17 };
-  return { picture: backdropOf(act), low: STOP_LOW.desk, focus: 0.5, stood: trainWith(trainNow(o), at).map((f): Stood => ({ ...f, goes: "in" })) };
 }
 
 /** The stop's own picture for what one of its choices is told, by its scene's id (`<the stop>/<the choice>`); null for a scene that is no stop's. */
@@ -241,10 +236,11 @@ export function fittingIn(gives: string): string | null {
   return relic === undefined ? null : (relic.id as string);
 }
 
-/** What a choice asks and gives in its own words, in signs and numbers where it has them: on its ticket here, and in the map's list of what stands at a stop ahead (told.tsx). `bill`: what his bill takes, where that is said elsewhere. `hp`: her health, which a price in it is said against. */
-export function WayTold(props: { readonly way: WayWords; readonly bill: string | null; readonly px: { readonly name: number; readonly words: number; readonly sign: number; readonly picture: number }; readonly near: boolean; readonly hp: number | null }) {
+/** What a choice asks and gives in its own words, in signs and numbers where it has them: on its ticket here, and in the map's list of what stands at a stop ahead (told.tsx). `bill`: what his bill takes, where that is said elsewhere. `hp`: her health, which a price in it is said against. `rider`: who comes aboard by it with a carriage of her own: its sign and its sentence stand first, and what else is said of her is smaller. */
+export function WayTold(props: { readonly rider?: RiderKey; readonly way: WayWords; readonly bill: string | null; readonly px: { readonly name: number; readonly words: number; readonly sign: number; readonly picture: number }; readonly near: boolean; readonly hp: number | null }) {
   const { way: w, px, near } = props;
-  const { marks, text } = givenMarks(w.gives, [...(props.bill === null ? [] : [props.bill]), `Give him ${w.asks}.`]);
+  const own = props.rider === undefined ? null : brings(props.rider);
+  const { marks, text } = givenMarks(w.gives, [...(props.bill === null ? [] : [props.bill]), `Give him ${w.asks}.`, ...(own === null ? [] : [ownSaid(own.whose)])]);
   const fitting = fittingIn(w.gives);
   return (
     <>
@@ -263,12 +259,22 @@ export function WayTold(props: { readonly way: WayWords; readonly bill: string |
             <Art artKey={`relic/${fitting}`} w={px.picture} h={px.picture} fit="contain" alt="" />
           </span>
         )}
+        {own !== null && (
+          <span data-whose-sign={own.whose.rider} style={{ flex: "none" }}>
+            <OwnSign whose={own.whose} h={px.picture} />
+          </span>
+        )}
         <span style={{ display: "flex", flexDirection: "column", gap: near ? 1 : 2, minWidth: 0 }}>
           {marks.length > 0 && (
             <span style={{ display: "flex", flexWrap: "wrap", columnGap: 16 }}>
               {marks.map((m) => (
                 <MarkSaid key={m.glyph + m.text} mark={m} px={px.sign + 1} />
               ))}
+            </span>
+          )}
+          {own !== null && (
+            <span data-own-carriage="" style={{ ...SENTENCE, fontWeight: WORDS_HEAVY.own, fontSize: asText(px.words + 2), lineHeight: 1.25 }}>
+              <Words text={ownSaid(own.whose)} />
             </span>
           )}
           {text !== "" && (
@@ -285,11 +291,11 @@ export function WayTold(props: { readonly way: WayWords; readonly bill: string |
 /** The ground of a ticket that can't be taken now: grey, and as solid as the others, for its words are read too. */
 const SHUT = "color-mix(in srgb, var(--game-ink-bone) 58%, var(--game-ink-steel))";
 /** A choice's ticket: its name and what it asks, and what it gives. `bill`: what his bill takes, where the page says that at the card. `hp`: her health, which a price in it is said against. */
-export function Ticket(props: { readonly way: Way; readonly bill: string | null; readonly phone: boolean; readonly hp: number | null }) {
+export function Ticket(props: { readonly way: Way; readonly bill: string | null; readonly phone: boolean; readonly hp: number | null; /** Who comes aboard by it with a carriage of her own. */ readonly rider?: RiderKey }) {
   const { way: w, phone } = props;
   return (
     <span data-ticket="" data-region="stop-way" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: phone ? 2 : 5, padding: phone ? "5px 8px" : "11px 15px", minHeight: phone ? TAP : 0, boxSizing: "border-box", borderRadius: "var(--radius)", background: w.can ? "var(--game-ink-bone)" : SHUT, color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum)", textAlign: "left", textTransform: "none", letterSpacing: 0 }}>
-      <WayTold way={w} bill={props.bill} px={WAY_PX[phone ? "phone" : "desk"]} near={phone} hp={props.hp} />
+      <WayTold way={w} bill={props.bill} px={WAY_PX[phone ? "phone" : "desk"]} near={phone} hp={props.hp} {...(props.rider === undefined ? {} : { rider: props.rider })} />
     </span>
   );
 }
@@ -416,7 +422,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
         <div data-ways="" data-leaves={leaves ? "" : undefined} style={{ position: "absolute", left: L.pad, right: props.box.size.w - leverAt(props.box).r.x + L.gap, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}
           {stop.kind === "pickup" ? (
-            choices.map((c, i) => <RiderChoice key={c.payload} way={c} stop={stop} column={i + 1} phone={phone} />)
+            choices.map((c, i) => <RiderChoice key={c.payload} way={c} stop={stop} column={i + 1} phone={phone} own={lt.ownCars === true} />)
           ) : (
             <>
               {stop.kind === "wreck" && (
@@ -471,7 +477,7 @@ export const BillWords = (props: { readonly words: string; readonly px: number; 
 );
 
 /** A rider by the line, the control that picks her up: she stands over what she brings, and what she calls out stands over her, or beside her on a phone, which has no room over her. */
-function RiderChoice(props: { readonly way: Way; readonly stop: StopNow; readonly column: number; readonly phone: boolean }) {
+function RiderChoice(props: { readonly way: Way; readonly stop: StopNow; readonly column: number; readonly phone: boolean; /** The riders have carriages of their own. */ readonly own: boolean }) {
   const { phone } = props;
   const key = choiceOf(props.way);
   if (!isRider(key)) return null;
@@ -486,7 +492,7 @@ function RiderChoice(props: { readonly way: Way; readonly stop: StopNow; readonl
         <Calls lines={hailOf(props.stop, key)} style={{ flex: phone ? "0 1 auto" : "none", alignSelf: phone ? "center" : "flex-start" }} />
       </span>
       <span style={{ gridRow: 2, display: "grid" }}>
-        <Ticket way={props.way} phone={phone} bill={null} hp={null} />
+        <Ticket way={props.way} phone={phone} bill={null} hp={null} {...(props.own ? { rider: key } : {})} />
       </span>
     </Choice>
   );

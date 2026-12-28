@@ -44,6 +44,7 @@ import { ctxOf, findsNone } from "./port.ts";
 import { dataOfCard, tierOf } from "./side.ts";
 import { trainTuning } from "./tuning.ts";
 import { noHandNext, passesNext } from "./turn.ts";
+import { allPlaceRules } from "./whose.ts";
 import type { Work, WorkKind, Works } from "./works-now.ts";
 import { WORK_KINDS, addWork, firstWorks, playWorks, watchWorks } from "./works-now.ts";
 
@@ -1058,7 +1059,7 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played 
   });
   const card = played === null ? undefined : deck[played as CardUid];
   const first = card === undefined ? [] : (cardData(game.content.cards[card.card]!)?.played[tierOf(card.tier)] ?? []);
-  const own = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
+  const own = flatActs([...first, ...sides, ...allPlaceRules(train?.whose).flat(), ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
   const acts = own.some(givesPlayLines) || train?.laid.some((l) => l.lines !== undefined) === true ? [...own, ...flatActs(playSides)] : own;
   if (acts.some((a) => a.do === "discard")) return "all";
   // A pass of the lever's or a card's throws some.
@@ -1086,7 +1087,7 @@ const turnsHers = (game: Game, state: GameState, played: boolean): boolean =>
 
 /** Whether anything that may be on the train by the next pass does one of these, or a card just played (`played`). */
 function mayDo(game: Game, state: GameState, played: boolean, what: readonly Act["do"][]): boolean {
-  const lasting = trainOn(state)?.lasting.map((l) => l.rule) ?? [];
+  const lasting = [...(trainOn(state)?.lasting.map((l) => l.rule) ?? []), ...allPlaceRules(trainOn(state)?.whose).flat()];
   const sides = Object.values(state.run.deck).flatMap((c) => cardData(game.content.cards[c.card]!) ?? []);
   const coupled = sides.flatMap((d) => d.coupled.flat());
   const playSides = sides.flatMap((d) => d.played.flat());

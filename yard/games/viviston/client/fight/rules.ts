@@ -212,7 +212,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     if (to[0] === "r" && rules.hauls(f, a as unknown as Hand)) return no("Catch the ship first. Then this hand can drag it along your bays.");
     // By name: of two that lie over each other it must be plain which is meant (asked for so by the lead, 2026-12-22).
     const it = called(a);
-    if (a.limp) return else_(`${it} is done for this turn.`);
+    // A hand lets go too when another throws what both held: why it may do nothing more was not said (a player, 2026-12-28, of one in the Great Shoulder).
+    if (a.limp) return else_(a.on === null && !a.acted ? `${it} let go this turn, and is done until the next.` : `${it} is done for this turn.`);
     if ((a.out ?? 0) > 0) return else_(`${it} is ${outFor(a as unknown as Hand)}.`);
     if (a.acted && a.on === null) return else_(`${it} has had its act this turn.`);
     if (a.on !== null) {
@@ -343,6 +344,8 @@ const canBe = (f: Fight, id: string): string => {
   if (stands !== "") return [stands, of("throw") ? `It can be thrown${of("stow") ? `, or ${into}` : ""}.` : of("stow") ? `It can be ${into}.` : ""].filter((q) => q !== "").join(" ");
   return of("throw") ? `It can be thrown${of("stow") ? `, or ${into}` : ""}.` : of("stow") ? `It can be ${into}.` : takes === undefined ? "" : bringsHome(f, takes.split(":")[1]!, id) ? "A hand can take it, and stow it at once." : "A hand can take it.";
 };
+/** What a wreck is for after the fight: one could throw it, stand it before a bay and stow it, and no word said why one would stow it (a player, 2026-12-28). The last battle brings nothing home. */
+const brings = (f: Fight, x: { readonly kind: string }): string => (x.kind === "wreck" && state(f).battle === undefined ? "Held or stowed as the fight ends, it gives you a part, blood or a container." : "");
 /** What a hand that waits will do with this, or has it for (asked for so, 2026-12-24). */
 function awaited(f: Fight, id: string): string {
   const m = f.arms.flatMap((a) => (a.waits == null ? [] : (moveOf(a.waits) ?? []))).find((q) => q.who === id || (q.to === id && thingOf(f, id) !== undefined));
@@ -510,9 +513,15 @@ export const rules: Rules = {
     if (is === undefined) { const it = bruise(door.known, state(f), rib, x, by); all.set(key, (is = it === null ? null : { n: it.n, hand: tongue.name(it.hand.card) })); } return is;
   },
   weakest: (f) => foeOf(f, ask(f).weakest()),
+  overNext(f, foe) {
+    // Of one that strikes several bays the sign at the ship says enough, and one that will be held strikes none.
+    const { state: then } = rules.ends(f), x = foeOf(then, foe.id); if (x === undefined || then.over !== null || rules.caught(then, x)) return null;
+    const blows = (ahead(f, foe.id) ?? []).filter((a) => a.t === "shot" && !((a.in ?? 0) > 0)), [one] = blows;
+    return blows.length !== 1 || one?.rib == null || one.n === undefined || one.n <= 0 ? null : { rib: one.rib, n: one.n, blunt: rules.blunt(f, foe, one) };
+  },
   ready(f, slot) {
     // It is asked in every frame.
-    let all = readied.get(f); if (all === undefined) readied.set(f, (all = new Map((state(f).comes ?? []).map((x) => { const a = comesWith(door.known, state(f), x); return [x.slot, a === null ? null : { n: a.n ?? 0, blunt: a.blunt ?? KINDS[x.kind]?.blunt ?? false, says: ask(f).tell(lateAs(x.slot)).now ?? "" }]; }))));
+    let all = readied.get(f); if (all === undefined) readied.set(f, (all = new Map((state(f).comes ?? []).map((x) => { const a = comesWith(door.known, state(f), x); return [x.slot, a === null ? null : { n: a.n ?? 0, times: a.times, blunt: a.blunt ?? KINDS[x.kind]?.blunt ?? false, says: ask(f).tell(lateAs(x.slot)).now ?? "" }]; }))));
     return all.get(slot) ?? null;
   },
   pieces: (f, foe) => { const k = kindIn(door.known, state(f), foe.kind, foe.memo?.["blood"]); return k === undefined ? null : piecesOf(k, { ...foe, lost: foe.lost ?? 0 }); },
@@ -549,7 +558,7 @@ export const rules: Rules = {
       if (foe !== undefined) return once({ title: it.title, words: [/* whom it waits for is said by name under that */ rules.reach(f, foe) === null ? it.words : it.words.replace(/Out of reach until [^.]*\.\s*/, ""), pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : "", awaited(f, foe.id), /* what the sign on it says, for a phone has no other place for it */ ...(id !== foe.id ? [] : (rules.battle(f)?.shades ?? []).flatMap((x) => (x.id === id ? [BATTLE.shades(x.n)] : [])))].filter((q) => q !== "").join(" "), ...((next) => (next === "" ? {} : { next: `Next turn: ${next}` }))(it.next ?? plans(door.known, state(f), foe as never, ahead(f, foe.id) ?? [])) });
       if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", fedIn(f, hand), hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has ${(hand.out ?? 0) > 0 ? `shut it in: ${outFor(hand)}` : "it fast"}.` : hand.limp ? "Done for this turn." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.waits != null ? `${nextTurn(moveOf(hand.waits) as Move)}. ${putOffBy(f)}`.trim() : hand.acted && hand.on === null ? (stowedIn(hand) === null ? "It has had its act." : "It has had its act. It stays, and can act again next turn.") : /* it was taken for one that is done (asked for so, 2026-12-24) */ hand.on === null && typeof (hand as unknown as Arm).memo["stowed"] === "number" ? "It can act again. It stayed after stowing, so no new hand came for it." : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
       const full = thing !== undefined && takenIn(f, id) === "full" ? noRoom(f) : "";
-      return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", awaited(f, id), will, full, canBe(f, id)].filter((q) => q !== "").join(" ") };
+      return thing === undefined ? it : { title: it.title, words: [it.words, brings(f, thing)].filter((q) => q !== "").join(" "), now: [it.now ?? "", awaited(f, id), will, full, canBe(f, id)].filter((q) => q !== "").join(" ") };
     }
     const names = new Map<string, number>();
     for (const c of lie) names.set(partName(c), (names.get(partName(c)) ?? 0) + 1);

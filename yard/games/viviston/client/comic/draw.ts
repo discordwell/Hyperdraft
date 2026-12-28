@@ -9,7 +9,12 @@ export const INK = "#15120f", PAPER = "#f5efe1", WHITE = "#fffdf6", TOLD = "#f6e
 export const FACE = "Hold Fast Album";
 
 /** A picture that is there: where it is and how large, in dots. A stand-in is drawn instead of loaded. */
-export type Art = { readonly w: number; readonly h: number } & ({ readonly url: string } | { readonly svg: string; /** It stands for a painting of this name that is on its way, which is laid over it (`art.ts`). */ readonly comes?: string });
+export type Art = { readonly w: number; readonly h: number } & ({ readonly url: string } | { readonly svg: string; /** It stands for a painting of this name that is on its way, which is laid over it (`art.ts`). */ readonly comes?: string; /** The same, for whoever is laid into a picture: with a line round them so thick, in its own measure. */ readonly lined?: (pen: number) => string });
+/** The page's ink, round whoever is laid into one of its pictures: so small as they stand there their own fine lines are lost, and an old man in a pale coat before a pale deck was taken for a ghost (a player, 2026-12-28). `pen`: how thick, in the measure of what is drawn. */
+export function contoured(image: string, pen: number): string {
+  const r = Math.max(0.05, pen), id = `hf-line-${Math.round(r * 100)}`;
+  return `<filter id="${id}" x="-6%" y="-4%" width="112%" height="108%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${(r * 0.8).toFixed(2)}"/><feComponentTransfer><feFuncA type="linear" slope="8" intercept="-0.9"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#${id})">${image}</g>`;
+}
 export type Drawn = {
   readonly art: (name: string) => Art | null;
   /** Sets this page's names apart from another's in the same document. */
@@ -157,18 +162,20 @@ const EMPTY = "#cfc8ba";
 /** What is laid in, by the name `art` finds it by: one half of something broken is a thing of its own (`chapter/things.ts`). */
 export const nameOf = ({ put, half }: Lay): string => (half === undefined ? put : `half:${half}:${put}`);
 /** Something set into a picture that is `w` by `h`. */
-function laid(lay: Lay, w: number, h: number, art: Drawn["art"]): string {
+function laid(lay: Lay, w: number, h: number, art: Drawn["art"], scale: number): string {
   const { at = [0.5, 0.5], w: wide = 1, tall, turn = 0, flip, dark, lies = 1 } = lay, it = art(nameOf(lay));
   if (it === null) return "";
   const k = Math.min((wide * w) / it.w, tall === undefined ? Infinity : (tall * h) / it.h);
-  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})"><g${dark === true ? ' filter="url(#hf-dark)"' : ""}>${bodyOf(it)}</g></g>`;
+  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})"><g${dark === true ? ' filter="url(#hf-dark)"' : ""}>${dark !== true && "lined" in it && it.lined !== undefined ? it.lined(PEN / (k * scale)) : bodyOf(it)}</g></g>`;
 }
+/** How thick the line round somebody is, in units of the page: that of the shots (`saga/shot.ts` PEN). */
+const PEN = 2.6;
 /** A picture, or the part of it that is shown, filling a box. */
 function picture({ of, shows = [0, 0, 1, 1], lays = [] }: Picture, [x, y, w, h]: Box, art: Drawn["art"], id: string): string {
   const it = art(of);
   if (it === null) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${EMPTY}"/>`;
   const view = `${n(shows[0] * it.w)} ${n(shows[1] * it.h)} ${n(shows[2] * it.w)} ${n(shows[3] * it.h)}`;
-  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${"comes" in it ? `<rect width="${it.w}" height="${it.h}" fill="${EMPTY}"/>` : ""}${bodyOf(it)}${lays.map((l) => laid(l, it.w, it.h, art)).join("")}</svg>`;
+  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${"comes" in it ? `<rect width="${it.w}" height="${it.h}" fill="${EMPTY}"/>` : ""}${bodyOf(it)}${lays.map((l) => laid(l, it.w, it.h, art, Math.max(w / (shows[2] * it.w), h / (shows[3] * it.h)))).join("")}</svg>`;
 }
 
 function panel(p: Panel, uid: string, { art, mute = false }: Drawn): string {

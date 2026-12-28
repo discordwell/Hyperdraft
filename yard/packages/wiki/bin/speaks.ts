@@ -25,7 +25,7 @@ const relics: readonly Piece[] = (Object.values(game.content.relics) as readonly
 const words = (what: string, all: readonly Word[]): string[] => (all.length === 0 ? [] : [`${what} ${all.map((w) => (w.on === null ? w.term : `${w.term} (${w.on})`)).join(", ")}`]);
 
 for (const piece of [...(of === "cards" ? [] : relics), ...(of === "relics" ? [] : cards)]) {
-  const { kinds, asks, brings } = saidIn(terms, piece.text), its = cards.filter((c) => c !== piece && goTogether(terms, piece, c)).map((c) => c.name);
+  const { kinds, asks, brings } = saidIn(terms, piece), its = cards.filter((c) => c !== piece && goTogether(terms, piece, c)).map((c) => c.name);
   const read = [...(kinds.length === 0 ? [] : [`names ${kinds.length} kind${kinds.length > 1 ? "s" : ""} of card`]), ...words("asks for", asks), ...words("brings", brings)];
   console.log(`${piece.name}: ${piece.text.replaceAll("\n", " / ")}\n    ${read.length === 0 ? "names nothing" : read.join("; ")} -> ${its.length}${its.length === 0 ? "" : `: ${its.slice(0, most).join(", ")}${its.length > most ? ", ..." : ""}`}`);
 }

@@ -89,6 +89,7 @@ const client: GameClient<Shape> = {
   // What a phone held upright shows until it is turned.
   cover: { scene: Upright, early: true },
   upgradesOf,
+  better: "own",
   // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
   wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },

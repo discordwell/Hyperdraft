@@ -583,13 +583,17 @@ const gluedNow = (es: EncSim, s: S): CardUid[] => s.beasts.glued.filter((uid) =>
 
 const hasCast = (es: EncSim): boolean => { const s = es.enc.mech?.[MOULT] as unknown as Fight | undefined; return s !== undefined && (s.cast > 0 || s.stand !== null); };
 
+const DRAG_ON = { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. On Hard all but the bosses do from turn ${DRAGS.hard[1]} in the second act and ${DRAGS.hard[2]} in the third, and the last boss does from turn ${DRAGS.loy}. A Young Earwig gains none.` };
+
 /** The moult with the beasts round it: what the moult's own module does comes first, then what a beast makes of it. */
 export function withBeasts(moult: Mechanic): Mechanic {
   const m = moult as unknown as Mechanic<S & Json>;
   const mechanic: Mechanic<S & Json> = {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
-    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. On Hard all but the bosses do from turn ${DRAGS.hard[1]} in the second act and ${DRAGS.hard[2]} in the third, and Loy does from turn ${DRAGS.loy} and keeps it from one shell to the next. A Young Earwig gains none.` }],
+    rules: [...m.rules, DRAG_ON],
+    // A game is asked for the rules of the shell it is played in, and `rules` is not looked at then (core `rulesOf`).
+    rulesAt: (game) => [...(m.rulesAt?.(game) ?? m.rules), DRAG_ON],
     init(es, run) {
       if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
       const porter = takenAtTheDoor(es), foes = opensEither(es);

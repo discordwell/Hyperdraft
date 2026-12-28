@@ -14,12 +14,12 @@ import { foot } from './foot.js'
 import { corner } from './corner.js'
 import { icon, told as signed } from './icons.js'
 import { bodyOf, hung, plate, plates, said, stand } from './hangs.js'
-import { cards, page, tile } from './list.js'
+import { cards, page, tile, trims } from './list.js'
 import { WELD } from './weld.js'
 import { SWINGS } from './alongside.js'
 import { TAKES } from './there.js'
 import { chart as space, OPENS, RISES, STANDS } from './chart.js'
-import { mark, starter } from './marks.js'
+import { mark, berth, starter } from './marks.js'
 import { named as plussed, takesBack } from './named.js'
 import { take } from './take.js'
 import { notches, ship as cutOpen } from './frame.js'
@@ -59,7 +59,7 @@ export function makeRoad(table, toy, words) {
 
   // ------------------------------------------------ words
   /** The words of a card. parts: of whoever has it, for with some a ship goes further. */
-  const card = (id, { parts } = s ?? { parts: [] }) => { const w = words.cards?.[id]; return w ? (w.far && R.isShip(id) ? { ...w, far: toy.goesOf({ parts }, id) } : w) : { name: id, text: '' } }, part = (id, bay = null) => (bay !== null && words.hung?.(id, bay)) || (words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }), fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
+  const card = (id, { parts } = s ?? { parts: [] }) => { const w = words.tuned?.(words.cards?.[id], id, parts) ?? words.cards?.[id]; return w ? (w.far && R.isShip(id) ? { ...w, far: toy.goesOf({ parts }, id) } : w) : { name: id, text: '' } }, part = (id, bay = null) => (bay !== null && words.hung?.(id, bay)) || (words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }), fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
   const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a]))
   const actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
   const partFace = (id, bay) => cardFace(id, { tone: 'var(--bay)', lies: ['part'], ...part(id, bay) }, { cls: ' part' }) // bay: where it hangs, if that is known by now
@@ -94,7 +94,7 @@ export function makeRoad(table, toy, words) {
     if (q.kind === 'signal') return `${name(esc(SIGNALS[q.signal].name))}${Object.values(SIGNALS[q.signal].choices).map(([does, costs, brings]) => box('way', `<b>${esc(does)}</b>`, `<p>${G.costs(costs)}${G.gives(brings) || (Object.keys(costs).length ? '' : icon('nothing'))}</p>`)).join('')}`
     if (q.kind === 'wreck') { const { part: p, card: c, steel: lies } = R.lies(hence(), q), [first, ...further] = WRECK.looks, costs = (n) => icon('hull', minus(n), { harm: true }); return `${name('Wreck')}${box('gets', lies ? steel(plus(lies)) : pair(G.pic(p ?? c, { is: !!p, cls: 'large' }), costs(first)), ...further.map((n) => pair(unseen(null, 'One thing more. What it is one sees when it is paid for.'), costs(n))))}` }
     if (q.kind === 'quiet') return `${name('Cover', icon('hour', QUIET.watches))}${box('gets', icon('mend', plus(QUIET.mend.hull)), icon('refit', 1), icon('jammed', minus(1), { says: 'One Jammed card goes out of her deck.' }), pair(icon('strike', 1, { says: 'One of her ships is broken up, and its card goes out of her deck.' }), icon('mend', plus(QUIET.strip.hull))), sparse(at))}`
-    if (q.kind === 'yard') { const dear = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0, { price, cards: { price: each } } = YARD; return `${name('Foundry')}${box('gets', pair(icon('part'), steel(price.small + dear, price.great + dear)), pair(icon('card', null, { name: 'A card', says: 'One of each family, refitted.' }), steel(...new Set(Object.values(each).map((n) => n + dear)))), pair(icon('mend', plus(YARD.plates.hull)), steel(YARD.plates.price + dear)), pair(icon('strike', 1), steel(YARD.strike + YARD.more * s.struck + dear)), pair(icon('build', 1), steel(YARD.rebuild + dear)), sparse(at))}` }
+    if (q.kind === 'yard') { const said = (w) => `<small class="what">${w}</small>` /* five signs with prices, and no word of what is sold (a player by hand on a phone, 28 December 2026) */, dear = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0, { price, cards: { price: each } } = YARD; return `${name('Foundry')}${box('gets', pair(icon('part') + said('Part'), steel(price.small + dear, price.great + dear)), pair(icon('card', null, { name: 'A card', says: 'One of each family, refitted.' }) + said('Card'), steel(...new Set(Object.values(each).map((n) => n + dear)))), pair(icon('mend', plus(YARD.plates.hull)) + said('Hull'), steel(YARD.plates.price + dear)), pair(icon('strike', 1) + said('Card off'), steel(YARD.strike + YARD.more * s.struck + dear)), pair(icon('build', 1) + said('Lost ship'), steel(YARD.rebuild + dear)), sparse(at))}` }
     return s.act + 1 < ACTS.length && !q.last ? him(q.id, END, `Behind him lies ${ACTS[s.act + 1].name}.`) : him(q.id, {}, 'When he is beaten, the run is won.')
   }
 
@@ -136,7 +136,7 @@ export function makeRoad(table, toy, words) {
   const hauls = () => { const along = s.act ? [] : [[0, null, 3]] /* the three that lie behind her on the first page come after her through the first act (a stranger, 27 December 2026: there they are behind her, and on the map ahead) */; const all = s.chart.rows.flatMap((row, r) => row.map((q, l) => [r + 1, l, /^(yard|wreck)$/.test(q.kind) ? 0 : [1, 1, 2, r > 1 ? 0 : 1, 1][(s.seed + r * 7 + l * 3) % 5]])).filter((q) => q[2]), been = ([at, l]) => s.way[at - 1] === l && (at < s.at || (at === s.at && s.place === 'stop') || s.at > rows()); return { stuck: all.filter((q) => !been(q)), free: [...along, ...all.filter(been)] } }
   /** The freighters have their name once on a map, at some that still sit fast: in the upper lane, for over that one nothing else is written, and the farthest ahead, where Cover ends the lane and no ship lies that could be taken for one; where all of that lane is behind her, at some she has gone past. (A fresh reader, 2026-12-27: they are on every map and nobody says what they are.) */
   const freighters = () => {
-    const { stuck } = hauls(), some = stuck.findLast(([at, l]) => at > s.at && l === 0 && !/^(captain|fight)$/.test(s.chart.rows[at - 1][l].kind)) ?? stuck.findLast(([at]) => at <= s.at) ?? stuck.find(([, l]) => l === 0); if (!some) return ''
+    const { stuck } = hauls(), free = stuck.filter(([at]) => (at < s.at || at > s.at + 2) && (at < rows() || s.at < rows() - 1)) /* the next two stops have names and prices, and so has the end of the act (two players by hand, 28 December 2026: "Freighters, fro") */, some = free.findLast(([at, l]) => at > s.at && l === 0 && !/^(captain|fight)$/.test(s.chart.rows[at - 1][l].kind)) ?? free.findLast(([at, l]) => at < s.at && l === 0) ?? free.findLast(([at]) => at < s.at); if (!some) return ''
     const [x, y] = W.fast(...some).map(Math.round); return `<span class="freighters" style="left:${x}px;top:${phone ? Math.max(y, 50) /* clear of the bar */ : y}px">${some[2] > 1 ? 'Freighters' : 'Freighter'}, frozen in</span>` /* what they are to her: she breaks the ice, and they follow (a player by hand, 28 December 2026: "nothing says what they are or do") */
   }
   /** Whom she has broken lies at his stop, and at the beginning of an act he who held the end of the last one. */
@@ -303,7 +303,7 @@ export function makeRoad(table, toy, words) {
   /** The run has not begun: she lies where she was built, and one card goes with her. */
   const berthed = () => s.place === 'stop' && !s.act && !s.at && !!s.here?.offer
   /** The ships of captains she has beaten: at the first stop one says in which of them one sets out. Each plate has the captain as one met him, and beside him the ship as it begins: small, with what it has yet to earn dashed. */
-  const fleet = () => (!berthed() || !s.ships?.length || side !== 'stop' ? '' : `<div class="ships" role="group" aria-label="The ship">${['hers', ...s.ships].map((id) => { const w = words.ships[id], on = (s.want.ship ?? 'hers') === id, { beaten } = R.starters[id] ?? {}; return `<button data-road="ship:${id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><i>${beaten ? `${mark({ kind: 'end', id: R.captain(beaten).great })}<s></s>` : ''}${starter(id)}</i><b>${esc(w.name)}</b><small>${esc(w.line)}</small></button>` }).join('')}</div>`)
+  const fleet = () => (!berthed() || !s.ships || side !== 'stop' ? '' : `<div class="ships" role="group" aria-label="The ship">${['hers', ...s.ships].map((id) => { const w = words.ships[id], on = (s.want.ship ?? 'hers') === id, { beaten } = R.starters[id] ?? {}; return `<button ${s.ships.length ? `data-road="ship:${id}" aria-pressed="${on}"` : 'tabindex="-1"' /* there is nothing to choose yet */} class="${on ? 'on' : ''}"><i>${beaten ? `${mark({ kind: 'end', id: R.captain(beaten).great })}<s></s>` : ''}${starter(id)}</i><b>${esc(w.name)}</b><small>${esc(w.line)}</small></button>` }).join('')}${Object.keys(R.starters).some((id) => !s.ships.includes(id)) ? `<span class="berth" aria-hidden="true">${berth()}</span>` /* somebody's ship can lie there: that one is to be had says the place, and no word (the owner, 27 December 2026: "if you beat the boss ... you get to start in the starter version") */ : ''}</div>`)
   /** Her hull is that of the ship she has set out in, on every page of the run. */
   const sails1 = (q) => table.scene.flagship?.(R.starters[q.ship]?.great ?? null, T.arms?.(q.ship, q.parts) ?? null)
   /** What can be had here hangs in cranes. */
@@ -459,7 +459,7 @@ export function makeRoad(table, toy, words) {
   /** No name of a place on her lies on a plate: where the page is low and the sentences are long it stands just under them. */
   const under = () => {
     const w = sheet.querySelector('.wares'), rack = sheet.querySelector('.hangs .rack'), all = sheet.querySelector('.hangs .cards'), go = sheet.querySelector('.sail'), own = sheet.currentCSSZoom ?? 1; if (w && !phone && rack) w.style.top = `${rack.offsetTop + rack.offsetHeight + 14}px`
-    const e = w ?? rack, low = e ? e.offsetTop + e.offsetHeight : 0; if (all) { const { style } = all.parentNode; if (rack) { style.setProperty('--low', `${low}px`); style.setProperty('--from', `${low + (phone ? 4 : 12)}px`) } style.setProperty('--go', `${Math.round((sheet.getBoundingClientRect().bottom - go.getBoundingClientRect().top) / own) + 10}px`) } // the list begins under the plates, and what it shows large ends over Go
+    const e = w ?? rack, low = e ? e.offsetTop + e.offsetHeight : 0; if (all) { const { style } = all.parentNode; if (rack) { style.setProperty('--low', `${low}px`); style.setProperty('--from', `${low + (phone ? 4 : 12)}px`) } style.setProperty('--go', `${Math.round((sheet.getBoundingClientRect().bottom - go.getBoundingClientRect().top) / own) + 10}px`); if (!phone) trims(all.querySelector('.large')) } // the list begins under the plates, and what it shows large ends over Go
     if (e) for (const b of sheet.querySelectorAll('.bays button')) b.style.top = `${Math.max(b.offsetTop, low + b.offsetHeight / 2 + 6)}px`
   }
   /** Something as it hangs on the beam, for where only its picture is: a plate as in every list (list.js). */
@@ -601,7 +601,7 @@ export function makeRoad(table, toy, words) {
   /** What Undo takes back now, by its name, or null. */
   const undoes = () => { if (!on || !s) return null; if (host) return host.takes(); const all = since(); if (!all.length) return null; const q = all[undone(all.map((q) => q.key)).named]; return undoName(q.s, q.key) }
   /** It stands at one place on every page of a stop and on the map, with what it takes back, as in a match. */
-  const undoB = () => { const what = undoes(); return `<button class="undo" data-road="undo"${what === null ? ' disabled' : ''}><span>${what === null ? 'Undo' : takesBack(what, phone)}</span>${HIT}</button>` }
+  const undoB = () => { const what = undoes(); return `<button class="undo" data-road="undo"${what === null ? ' disabled' : ''}><span>${what === null ? 'Undo' : takesBack(what === 'the turn' ? 'the last turn of the fight' /* it is over, and here stand the finds (a player by hand, 28 December 2026) */ : what, phone)}</span>${HIT}</button>` }
   function undo() {
     const was = s; do { if (host) { if (!host.undo()) break; s = host.run() } else { const all = since(); if (!all.length) break; const n = all.length - undone(all.map((q) => q.key)).steps; s = all[n].s; past = all.slice(0, n) } } while (alike(s, was) && undoes() !== null) /* a run of the slider that came back to where it began is no choice */
     if (s === was) return; keep(); table.scene.sound('taken'); shown(was)

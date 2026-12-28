@@ -18,6 +18,7 @@ import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { STOP_GLYPHS, glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson/waters.ts";
+import { askForLight } from "./light-trial.ts";
 import { PILE_NAMES } from "./pages/deck.tsx";
 import { installPress } from "./press.ts";
 import { STORY } from "./story.tsx";
@@ -78,6 +79,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   upgradesOf,
+  better: "own",
   slice,
   cues: heard(cues),
   stage,
@@ -86,6 +88,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     const at = `[data-action-key="${l.key}"]`;
+    if (a.t === "mech" && obs.screen.view === "encounter") return { kind: "click", at };
     // An answer that burns a card is asked for first, then the card.
     const [, burning] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
     const asks = a.t === "removeCard" ? ["burn"] : burning !== undefined ? [`ask-${burning}`] : [];
@@ -107,4 +110,5 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { ground: "title", figure: "hero" },
 };
 
+askForLight();
 export default defineGame<Shape>(clientWith(DRESS));

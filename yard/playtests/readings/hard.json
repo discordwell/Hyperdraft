@@ -120,16 +120,16 @@
    "counted": "2026-12-25 05:32"
   },
   "genre": {
-   "build": "7ccb60314",
-   "won": 5,
+   "build": "a6822f4e38",
+   "won": 2,
    "n": 40,
    "lost": [
-    5,
-    20,
+    3,
+    25,
     10
    ],
    "note": "",
-   "counted": "2026-12-25 15:57"
+   "counted": "2026-12-28 04:46"
   },
   "genre-regular": {
    "build": "0a3669f96",
@@ -206,16 +206,16 @@
    "counted": "2026-12-25 11:58"
   },
   "genre": {
-   "build": "f1f7caa1de",
-   "won": 9,
+   "build": "b083a1337b",
+   "won": 20,
    "n": 40,
    "lost": [
     0,
-    11,
-    20
+    5,
+    15
    ],
-   "note": "",
-   "counted": "2026-12-28 02:02"
+   "note": "9 of the same forty on f1f7caa1de, before the stop at the whale",
+   "counted": "2026-12-28 06:26"
   }
  },
  "mothlight": {
@@ -268,16 +268,16 @@
    "counted": "2026-12-25 03:53"
   },
   "genre": {
-   "build": "8853192147",
-   "won": 5,
+   "build": "b39e9f1020",
+   "won": 3,
    "n": 40,
    "lost": [
     0,
-    16,
-    19
+    14,
+    23
    ],
    "note": "",
-   "counted": "2026-12-28 02:59"
+   "counted": "2026-12-28 05:09"
   },
   "genre-regular": {
    "build": "6d988b6c3",
@@ -356,16 +356,16 @@
  },
  "viviston": {
   "strong": {
-   "build": "7957bc957",
-   "won": 242,
-   "n": 384,
+   "build": "a6889f29b",
+   "won": 27,
+   "n": 40,
    "lost": [
     0,
-    19,
-    123
+    1,
+    12
    ],
-   "note": "",
-   "counted": "2026-12-27 12:00"
+   "note": "242 of 384 on 7957bc957, before the new loot.",
+   "counted": "2026-12-28 04:40"
   },
   "habits": {
    "build": "a6889f29b",
@@ -541,17 +541,17 @@
  },
  "only-skating": {
   "strong": {
-   "build": "b34f8f3f6",
-   "won": 8,
+   "build": "3b0e78bed5",
+   "won": 9,
    "n": 40,
    "lost": [
-    0,
-    9,
-    7,
-    16
+    4,
+    5,
+    12,
+    10
    ],
-   "note": "",
-   "counted": "2026-12-25 12:20"
+   "note": "by the road it chooses for itself; 8 of 40 on b34f8f3f6, made to take the bolder road",
+   "counted": "2026-12-28 06:23"
   },
   "beginner": {
    "build": "e381be605",
@@ -643,16 +643,16 @@
    "counted": "2026-12-25 11:57"
   },
   "genre": {
-   "build": "68d9b275d",
-   "won": 5,
+   "build": "541821008c",
+   "won": 9,
    "n": 40,
    "lost": [
-    4,
-    25,
+    5,
+    20,
     6
    ],
    "note": "",
-   "counted": "2026-12-26 12:00"
+   "counted": "2026-12-28 04:50"
   },
   "genre-regular": {
    "build": "68d9b275d",

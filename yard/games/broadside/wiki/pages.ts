@@ -44,7 +44,9 @@ const cardPage = (id: string): Page => {
     lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`${WORDS.cards[better]!.name}, refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...goesWith(id), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.${ROAD.theirs[id] === undefined ? "" : " It is offered nowhere: a captain who has one can leave it."}`])],
   }, pairLinks(id));
 };
-const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, ...goesWith(id), `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] }, pairLinks(id));
+/** The parts that only the ship of a captain can have, by their ids: whose it is. */
+const OWN: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(run.starters).flatMap(([ship, { own = {} }]) => Object.keys(own).map((id) => [id, WORDS.ships[ship]!.name])));
+const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, ...goesWith(id), OWN[id] === undefined ? `${YARD.price[size]} steel in a Foundry.` : `Only for whoever has set out in ${OWN[id]}. The captain at the end of an act holds it out, until she has it. In a Foundry it is ${YARD.price[size]} steel.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] }, pairLinks(id));
 /** What helps against whom: nothing for somebody who is met nowhere. */
 const helpsWith = (id: string): readonly string[] => (hints.helps[id] === undefined ? [] : [`What helps: ${hints.helps[id]}`]);
 /** Who comes with a shell in some fight: the sixth number of a foe in road.mjs. */
@@ -54,7 +56,7 @@ const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => p
 const onHard = (id: string): readonly string[] => [id, ROAD.again[id]].flatMap((q) => (q !== undefined && ROAD.harder[q] !== undefined ? [`On Hard${q === id ? "" : ", met an act later"}: ${run.captain(ROAD.harder[q]!).now}`] : []));
 const captainPage = (id: string, act: number): Page => {
   const c = run.captain(id), later = ROAD.again[id], then = later === undefined ? undefined : run.captain(later);
-  return page({ id: captainId(id), kind: "foe", title: calledOf(id), shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act as soon as you have lost a run, and comes with the last ship you lost, however long ago that was."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${c.brings?.length && !then.brings?.length ? "None of his small ships is out from the start. " : ""}${shipOf(later!).join(" ")}`]), ...onHard(id)] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
+  return page({ id: captainId(id), kind: "foe", title: calledOf(id), shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act as soon as you have lost a run, and comes with the last ship you lost, however long ago that was."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${c.brings?.length && !then.brings?.length ? "None of his small ships is out from the start. " : ""}${shipOf(later!).join(" ")}`]), ...onHard(id), ...Object.entries(run.starters).filter(([, q]) => q.beaten === id).map(([ship]) => `Beat him, and from then on you can set out in his ship. ${WORDS.ships[ship]!.text}`)] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
 };
 
 /** The captains of an act, him at its end with them. */
@@ -84,7 +86,7 @@ export const PAGES: readonly Page[] = [
   page({ id: "u:match", kind: "rule", title: "Against a captain", shelf: "turn", under: "Against a captain", lines: WORDS.match }),
   ...terms.terms.map((t) => page({ id: `t:${t.id}`, kind: "term", title: t.name, shelf: "words", short: t.short, lines: t.page })),
   ...[...Object.keys(MET), "jammed", ...HIS].map(cardPage),
-  ...Object.entries(run.COMMON).map(partPage),
+  ...Object.entries(run.COMMON).map(partPage), ...Object.values(run.starters).flatMap(({ own = {} }) => Object.entries(own)).map(partPage),
   ...ACTS.flatMap((_, act) => captainsOf(act).map((id) => captainPage(id, act))),
   ...Object.entries(FOES).map(foePage),
   ...plan.stops.map((s) => page({ id: `u:stop-${s.id}`, kind: "rule", title: s.name, shelf: "stops", lines: [...(s.gives ?? []), ...(s.id === "yard" ? [`Sells up to ${YARD.parts} parts: ${YARD.price.small} steel for a small one, ${YARD.price.great} for a great one.`] : [])] })),

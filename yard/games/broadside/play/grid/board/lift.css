@@ -37,7 +37,7 @@
 .tb-hand .card.lift .wall :is(.all,strong),.phone .tb-hand .card.lift .wall footer{display:none}
 .tb .tb-hand .card.lift{pointer-events:auto}.tb .tb-lift .card.lift{pointer-events:none}
 /* what cannot be laid stands lower, out of the light, and keeps its words */
-.lift.off{--wall:#1c2331;--lit:#2a3446;--dim:#131924;--floor:#2f3540;--rim:#625c55;--edge:#8a857c;filter:none}.tb-hand .lift.off{transform:translateY(var(--low))}.lift.off .wall{color:#bfc9dc}.card.lift.off .wall header{color:#cfd8e8}.lift.off .thing{filter:brightness(.5)}.tb-hand .lift.off footer{visibility:hidden}
+.lift.off{--wall:#1c2331;--lit:#2a3446;--dim:#131924;--floor:#2f3540;--rim:#625c55;--edge:#8a857c;filter:none}.tb-hand .lift.off{transform:translateY(var(--low))}.lift.off .wall{color:#bfc9dc}.card.lift.off .wall header{color:#cfd8e8}.lift.off .thing{opacity:.5}.tb-hand .lift.off footer{visibility:hidden}
 /* the sign of an order, painted on its plate: seen from a little above, as the plate is, and upright while it is carried */
 .plate .thing{display:grid;place-items:center}.sign{width:58px;height:40px;fill:#fbf5ea}.phone .sign{width:30px;height:19px}.tb-ghost .sign,.tb-flier .sign{width:46px;height:46px}.phone :is(.tb-ghost,.tb-flier) .sign{width:28px;height:28px}
 /* what is held, or looked at: the light falls on it */
@@ -56,7 +56,7 @@
 /* what lies below deck: a plate at the end of its edge */
 .tb-below{position:absolute;right:20px;bottom:0;z-index:7;width:212px}.tb .tb-below .piles{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:14px;justify-content:center;align-items:center;width:100%;height:27px;font:500 16px/1 Barlow;color:#dfe7f4;background:linear-gradient(var(--hers-side),var(--hers-side)) 0 0/100% 1.5px no-repeat,var(--her-dark)}.tb .tb-below button.piles:hover{color:#fff;background:linear-gradient(#fff,#fff) 0 0/100% 1.5px no-repeat,#1f2738}.piles span{display:block;transform-origin:0 60%}
 .tb .tb-right{bottom:36px;z-index:1}.tb.phone .tb-right{bottom:15px}
-.phone .tb-below{position:static}.tb.phone .tb-below .piles{display:none}.tb.phone .tb-below button.piles{display:flex;position:fixed;top:4px;height:30px;width:auto;padding:0 9px;gap:9px;font-size:12px;z-index:9;background:#111a29}
+.phone .tb-below{position:static}.tb.phone .tb-below .piles{display:none}.tb.phone .tb-below button.piles{display:flex;position:fixed;top:4px;height:30px;width:auto;padding:0 9px;gap:9px;font-size:12px;z-index:9;background:#111a29}.tb.phone .tb-below button.piles.tall{flex-direction:column;align-items:flex-start;justify-content:center;height:46px;gap:5px;padding:0 8px}
 /* what she has to give, in the dots a card costs: it stands on her deck beside the first lift, where the eye comes from, and never under one (the lead, 2026-12-23, letter 38: "the second thing one sees in her deck"). Its place is told by table.js, fit */
 .crew{pointer-events:none;position:fixed;left:20px;bottom:calc(var(--lip) - 1px);z-index:7;box-sizing:border-box;padding:9px 12px 9px;display:grid;justify-items:center;gap:6px;font:700 24px/1 "Barlow Condensed";color:#fff;white-space:nowrap;background:linear-gradient(var(--her-edge),var(--her-edge)) 0 0/100% 2px no-repeat,linear-gradient(var(--her),var(--her)) 0 0/100% 7px no-repeat,var(--her-dark)}.crew::before{content:'';height:4px}
 .crew .pips{margin:0;gap:7px}.crew .pips i{width:20px;height:20px;box-sizing:border-box}.crew .outs{margin:0;font:500 16px/1 Barlow;color:#c9d3e6}

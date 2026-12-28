@@ -58,7 +58,7 @@ const bothIn = (one: Item): readonly Column[] => {
 };
 
 /** All that can be chosen, to be read at once, and what is pointed at at the foot in one place, in the one hand that she raises. It is pulled to where it goes; to her heart it is only chosen, and nothing is paid by that. `waits`: what has no rack yet. */
-function Asks({ props, at, all, waits = null, goal, does, title, under, back, shows }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly waits?: Item | null; readonly goal: Goal; /** What a press does with one of them. */ readonly does: keyof Pick<typeof PICKS, 'better' | 'home' | 'send' | 'use' | 'loose'>; readonly title: string; readonly under: ReactNode; readonly back: boolean; /** What stands at the foot of the one that is pointed at. */ readonly shows: (one: Item) => readonly Column[] }) {
+function Asks({ props, at, all, waits = null, goal, does, title, under, back, foot, shows }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly waits?: Item | null; readonly goal: Goal; /** What a press does with one of them. */ readonly does: keyof Pick<typeof PICKS, 'better' | 'home' | 'send' | 'use' | 'loose'>; readonly title: string; readonly under: ReactNode; readonly back: boolean; /** What can be pressed at the foot instead of one of them. */ readonly foot?: ReactNode; /** What stands at the foot of the one that is pointed at. */ readonly shows: (one: Item) => readonly Column[] }) {
   const { box, send } = props, root = useRef<HTMLDivElement>(null), phone = isPhone(box), items = all.map((a) => a.one), listed = useListed(box, [{ items }], barOf(box)), { stand, raised, place, title: top, asked } = listed, goes = PULLS[phone ? 'phone' : 'desk'][goal];
   const pulled = usePull(props, root, Object.fromEntries(all.map(({ one, tells }) => [one.id, { open: true, way: () => ({ x: goes.x * box.scale, y: goes.y * box.scale }), tells }])), { takes: () => (goal === 'heart' ? 480 : 620) }), { held } = pulled, /* It stays until another is pointed at: its words can be read, and pointed at themselves. */ [last, sees] = useState<string | null>(null), near = pulled.near ?? (items.some((one) => one.id === last) ? last : null);
   useEffect(() => { if (pulled.near !== null) sees(pulled.near); }, [pulled.near]);
@@ -66,7 +66,7 @@ function Asks({ props, at, all, waits = null, goal, does, title, under, back, sh
   // It goes along with the pointer behind her back, a little on its way, or all of it.
   const by: Spot = held === null ? { x: 0, y: 0 } : held.is === 'pulled' && held.by !== undefined ? { x: held.by.x / box.scale, y: held.by.y / box.scale } : { x: goes.x * held.far + (held.is === 'done' && goal === 'black' ? 0.3 * box.size.w : 0), y: goes.y * held.far };
   return (
-    <Page {...props} at={at} made="list" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : undefined}>
+    <Page {...props} at={at} made="list" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : foot}>
       <Dust obs={props.model.obs!} />
       <Hands things={has === null || !there(has.pictures) ? [] : [{ ...has, thing: { ...has.thing, x: has.thing.x + by.x, y: has.thing.y + by.y } }]} arms={1} box={box} root={root} />
       {goal === 'heart' && <Heart on={pulled.near !== null} box={box} />}
@@ -78,7 +78,7 @@ function Asks({ props, at, all, waits = null, goal, does, title, under, back, sh
         }} />
         {/* The hand that she raises has it: a press on that is one on it, for that is where one presses next (2026-12-23). */}
         {near !== null && <span className="lk-raised" data-solid="" data-deed={near} style={{ left: raised.x, top: raised.y, width: raised.w, height: raised.h }} onPointerEnter={(e) => { if (e.pointerType !== 'touch') pulled.points(near); }} onPointerLeave={(e) => { if (e.pointerType !== 'touch') point.leave(); }} onPointerDown={pulled.grips(near)} onClickCapture={pulled.catches} />}
-        <Place at={place} all={up === null ? [] : near === null ? [{ tag: NEEDS, way: 'waits', one: up }] : [...shows(up), ...(waits === null ? [] : [{ tag: NEEDS, way: 'waits', one: waits } as const])]} phone={phone}><p>{HINT[phone ? 'phone' : 'desk']}</p></Place>
+        <Place at={place} all={up === null ? [] : near === null ? [{ tag: NEEDS, way: 'waits', one: up }] : [...shows(up), ...(waits === null ? [] : [{ tag: NEEDS, way: 'waits', one: waits } as const])]} phone={phone} {...(does === 'better' && near !== null ? { /* what it becomes looked like a button, and a tap on it only took the part away again (a player, 2026-12-28): it leads on to where the two ways are chosen between, and nothing is paid by that */ goes: () => pulled.goes(near) } : {})}><p>{HINT[phone ? 'phone' : 'desk']}</p></Place>
       </div>
     </Page>
   );
@@ -113,7 +113,8 @@ export function AskRoom(props: Props) {
   const parts = askedOf(props, piles(racks.flatMap((r) => (r.holds === 'part' ? [r.card] : []))), 'over', (c) => ({ will: { goes: rackOf(c.uid) } }));
   const waits: Item | null = page.card === null ? null : { is: 'part', id: 'waits', n: 1, card: page.card };
   const box: readonly Asked[] = last < 0 ? [] : [{ one: { is: 'container', id: 'container', n: obs.containers, note: SEAM.brings(obs.containers), box: [last, racks.length] }, k: 'over:container', control: 'over', tells: { will: { containers: obs.containers - 1, goes: last } } }];
-  return <Asks props={props} at="room" goal="black" does="loose" back={false} {...ASKS.room(page.card === null ? null : faceOf(page.card).name)} waits={waits} shows={(one) => [{ tag: GOES, way: 'goes', one: { ...one, n: 1 } }]} all={[...box, ...parts]} />;
+  const name = page.card === null ? null : faceOf(page.card).name, asks = ASKS.room(name), old = page.from === 'twin' && name !== null;
+  return <Asks props={props} at="room" goal="black" does="loose" back={false} title={asks.title} under={old ? `${asks.under} ${ROOM.orOld}` : asks.under} foot={old ? <Choice k="none" className="hf-plain" control="none">{isPhone(props.box) ? ROOM.it : ROOM.old(name)}</Choice> : undefined} waits={waits} shows={(one) => [{ tag: GOES, way: 'goes', one: { ...one, n: 1 } }]} all={[...box, ...parts]} />;
 }
 /** Over the one that goes. */
 const GOES = 'cut loose';
@@ -143,7 +144,7 @@ function Fork({ props, page, card, pays }: { readonly props: Props; readonly pag
         {all.map(({ way, tag, face, at, has }) => {
           if (!there(has.pictures)) return null;
           const told = (
-            <span className="hf-hold-told" style={{ fontSize: letters, top: under, bottom: 'auto' }}><i className="lk-way" data-way={way}>{way === 'now' ? tag : <Named {...PICKS.way(tag)}>{tag}</Named>}</i><b><span className="lk-grip" data-by=""><Grip face={face} size={phone ? 17 : 30} /></span><Signed>{face.name}</Signed></b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
+            <span className="hf-hold-told" style={{ fontSize: letters, top: under, bottom: 'auto' }}><i className="lk-way" data-way={way}>{way === 'now' ? tag : <Named {...PICKS.way(face.way ?? tag)}>{tag}</Named>}</i><b><span className="lk-grip" data-by=""><Grip face={face} size={phone ? 17 : 30} /></span><Signed>{face.name}</Signed></b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
           );
           return way === 'now'
             ? <span key={way} className="hf-thing-at lk-now" data-solid="" style={{ left: at.all.x - at.all.w / 2, top, width: at.all.w, height: back - top, opacity: 1 - share }}>{told}</span>

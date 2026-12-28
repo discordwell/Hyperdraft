@@ -1,11 +1,31 @@
 import * as THREE from "three";
-import { OPEN_CEILING, polygon, shades, walls } from "./drawn-room.ts";
+import { CONTAINMENT, OPEN_CEILING, polygon, shades, walls } from "./drawn-room.ts";
+import { filmRoom, partOf } from "./film-room.ts";
 import { hatchWay } from "./hatch.ts";
 import { ownPlace } from "./own-place.ts";
+import { hatchNow } from "./whole-now.ts";
 
 /** `onWall`: a wall as a texture, painted by its own px (world.ts). */
 export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => void) => THREE.CanvasTexture) {
-  const root = new THREE.Group();
+  const root = new THREE.Group(), film = filmRoom(CONTAINMENT);
+  const room = film === null ? drawn(onWall) : film.root;
+  // In the photograph its hatch is shut, and as Ruth comes in it is as another one has it; without it, it is the drawn one.
+  const open = film === null ? null : partOf("containment-open", [1325, 225, 325, 475]), way = film === null ? hatchWay() : null;
+  if (way !== null) root.add(way.root);
+  if (open !== null) room.add(open.mesh);
+  const { behind, place, animate } = ownPlace();
+  root.add(room, behind, place);
+  return {root, animate(t: number) {
+    const gone = animate(t);
+    way?.animate();
+    open?.shows(Math.min(1, hatchNow() * 2.5));
+    room.visible = behind.visible = !gone;
+    if (gone && way !== null) way.root.visible = false;
+  }};
+}
+
+/** Its wall as it was drawn, for a build without its photograph. */
+function drawn(onWall: Parameters<typeof containment>[0]): THREE.Group {
   const map = onWall((paint) => {
     const fills: Record<string, CanvasGradient> = {};
     for (const [name,[a,b,...colors]] of Object.entries(shades)) {
@@ -63,15 +83,6 @@ export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => v
   map.offset.x = (1-map.repeat.x)/2;
   const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({map, alphaTest:.5}));
   wall.position.z = -5.8;
-  const way = hatchWay();
   room.add(wall);
-  root.add(way.root);
-  const { behind, place, animate } = ownPlace();
-  root.add(room, behind, place);
-  return {root, animate(t: number) {
-    const gone = animate(t);
-    way.animate();
-    room.visible = behind.visible = !gone;
-    if (gone) way.root.visible = false;
-  }};
+  return room;
 }

@@ -16,4 +16,6 @@ export const TOLD_WORDS = {
   old: "The game has changed since. How this run went, step by step, can't be told any more.",
   noLines: "This browser had no room for the steps of this run. Only how it ended is known.",
   part: "The game has changed since. This run can be told only as far as this.",
+  late: "You began this run on an older version of the game. How its first part went, step by step, can't be told any more.",
+  why: "You played your last fight on an older version of the game. Why you lost it can't be worked out any more.",
 } as const;

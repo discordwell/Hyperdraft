@@ -85,6 +85,10 @@ The longest turn of 32 runs had 11 cards. **It can go**, and nothing has to beco
 
 ## One thing to try
 
+**Tried on 28 December and left out.** On Hard those two houses hit 1.25 to 2.4 times as hard, 32 runs each on the same starts. Whoever gives every present away won 12 instead of 16, whoever keeps one present an act for its last house 13 instead of 12: the two ways came together only
+because the one lost more. First runs that got past Act 2 fell from 23 to 12. And the question is less one-sided than this page said: keeping *one* an act wins about as often as giving all away; the 6 of 32 above is for somebody who keeps all four. The counts stand in
+`yard/games/santa/own.md`. What was thought before:
+
 **Let the last houses of Acts 1 and 2 hit as Krampus does.** Their blows, not their health: today they cost a strong player 10 and 3 health, and Krampus costs him 30. At about 25 a present kept for the end of an act saves what a gift is worth, and Acts 1 and 2 ask the question the last act asks today. Nobody who wants to break a boss is curbed, and no gift loses anything.
 A first run comes to them with less health already, so the harder blow belongs to Hard alone, and is counted with first runs too.
 

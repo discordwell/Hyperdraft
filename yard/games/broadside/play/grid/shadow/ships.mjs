@@ -33,7 +33,7 @@ export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) 
 /** Who lies at this bay and holds it shut, or null: a Boarder, and a Boarding Pod of the other side from its first turn there. */
 export const holder = (s, b) => { if (has(s, 'rail')) return null; const p = (s.him?.ships ?? []).find((p) => CARDS[p.card].boards && !p.rests && partOf(s, p.x, p.y) === b), f = !p && s.foes.find((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })); return p ? sid(p) : f ? fid(f) : null }
 const boarded = (s, b) => holder(s, b) !== null
-export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
+export const shutBy = (s, b) => s.shut[b] ?? (sleeps(s, b) ? 'asleep' : boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
 /** The bay a part works on that works on one (PARTS, `bay`), or -1: the one it hangs at. A captain's is the bay the table names, always, and so is hers in a match that began before 23 December 2026. One rule for the Launch Rail, the Standing Patrol and the Standing Escort. (The lead, that day: "a place she chooses for a part must mean something".) */
 export const worksOn = (s, id) => (!has(s, id) ? -1 : s.chair ? PARTS[id].bay : s.works?.[id] ?? PARTS[id].bay)
@@ -72,7 +72,7 @@ export function unbolts(s, from) {
 /** It goes off without Fire, and stays loaded: a Close Gun, and with a Gun Deck every gun, but none under Hold Fire. So it is in a bay as well (core.mjs, own). */
 const byItself = (s, p) => !!p.gun && !s.aim && (!!CARDS[p.gun].itself || has(s, 'gundeck'))
 /** What ship p brings to whoever it works on now. A gun that is out is always alone there, and brings nothing until it goes off. */
-export const bringsOf = (s, p) => { const G = CARDS[p.gun]; return !G ? CARDS[p.card].hits ?? 0 : p.load && (s.fire || byItself(s, p)) ? shotFrom(s, p) : 0 }
+export const bringsOf = (s, p) => { const G = CARDS[p.gun]; return !G ? (CARDS[p.card].hits ?? 0) + (s.took.blast && CARDS[p.card].hits ? p.hull : 0) : p.load && (s.fire || byItself(s, p)) ? shotFrom(s, p) : 0 }
 export const shotFrom = (s, { gun }) => CARDS[gun].brings + (CARDS[gun].alone ?? 0) + (s.aimed ? CARDS.hold.adds : 0)
 /** It has struck with what it had loaded. */
 const spends = (s, p) => { if (CARDS[p.card].loads && !byItself(s, p) && !(p.gun && s.aimed === 2)) p.load-- }
@@ -424,6 +424,7 @@ export function fights(s, i, alone = false) {
       if (m.f) { if (holds) { m.f.held = Math.max(m.f.held, holds); say({ t: 'state', id: m.id, is: 'held' }) } reach(s, m.f, n, sid(p)) }
       else if (m.q) { if (holds) m.q.held = Math.max(m.q.held ?? 0, holds + 1) /* this turn is counted off when it ends (bays), and it has gone already: with one less it was free again before it could be sent (23 December) */; them(s, () => hurt(s, m.q, n, sid(p))) }
       else { const c = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1); them(s, () => hitHer(s, ...c, facing(c[0] - x, c[1] - y), n, sid(p), !!G?.through)) }
+      if (s.took.blast && !p.gun) lose(s, p, 'destroyed') // Scuttle
     }]
   })))
   // boarding: two turns at the same bay, and it is out of the match
@@ -479,7 +480,7 @@ export function work(s, i = 0) {
   for (const p of mine()) {
     const K = CARDS[p.card], f = target(s, p), hits = bringsOf(s, p), holds = K.holds ?? CARDS[p.gun]?.hold; if (p.gun && f) on(p, f); if (!hits || !f || (K.loads && p.load <= 0)) continue
     const n = K.clears && isFlight(f) ? sizeOf(f) : hits + (K.leads ? others(p, f) : 0); on(p, f); if (K.loads) spends(s, p)
-    say({ t: 'work', id: sid(p), to: fid(f), n, how: 'hit' }); if (holds) { f.held = Math.max(f.held, holds); say({ t: 'state', id: fid(f), is: 'held' }) } reach(s, f, n, sid(p))
+    say({ t: 'work', id: sid(p), to: fid(f), n, how: 'hit' }); if (holds) { f.held = Math.max(f.held, holds); say({ t: 'state', id: fid(f), is: 'held' }) } reach(s, f, n, sid(p)); if (s.took.blast && !p.gun) lose(s, p, 'destroyed') // Scuttle
   }
   for (const p of mine()) {
     const K = CARDS[p.card], f = K.boards && target(s, p); if (!f) { p.boarded = 0; continue } if (sizeOf(f) > K.upto) continue

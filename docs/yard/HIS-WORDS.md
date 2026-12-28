@@ -13,6 +13,13 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - Of a bonus that stopped at the tenth: it "absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!" (12-26)
 - Of a cost with a pile and a rule of its own: "too complicated and unnecessary"; it goes into your discard pile, one energy removes it, and parts turn it "into a boon but it requires more of an investment." (12-26)
 - "You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that." (12-10)
+- "There is a bit of a dynamic tension where you want to allow players to feel like they're breaking the game, but you don't want to make it too easy or have one trick that's dominant. It's fun to hit big combos and chunk through
+  enemies but you have to earn it." (12-27)
+- Cards "that give you something with no cost or that pay for themselves should be more limited. Pot of Greed is the best card in the world for a reason." (12-27)
+- No "from act 2 on": "if you find a combo enabler early you can build your run around it. [...] it's totally fine to allow a skilled player to just get lucky!" Pieces that only come late
+  "are generally kinda meh because you will likely have already established your deck's identity". (12-27)
+- Of the bear that wakes when one digs too much: "if it's a fixed thing, the bear, then it needs to be a real threat". And of whoever digs everything up on purpose: "what do we get if
+  we're playing as "strong build, win more"?" (12-28, Delve!)
 - "Use the extra overtuned as a base and then dial it slightly down because that's easier than dialing up." (12-08)
 - "If you *don't* take some risks early on, you end up with a deck that's just a bit too weak by act 3." (12-21)
 - "Honestly having something where you can decide not to take it is a good game decision!" (12-13)
@@ -32,6 +39,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - "Using a mechanic doesn't mean just having a keyword." (12-02)
 - "Cards should have sort of a distinctive role even if we're doing the basics." (12-22)
 - "Everything, in some sense, is like a potential combo piece." (12-22) Not everything has to be exponential.
+- "I do like my "unstated combos" where you kind of have to figure it out. For example ice cream in Slay the Spire is just a good card but there are definitely decks that build around it
+  better than others. I would like more pieces like that in general." A sign that names the cards a piece works with stays, "but make sure that you're not relying on the feature". (12-28)
 - An offer should make him think: "Okay I might be able to try and draft this kind of deck." (12-22)
 - "I want skip to be a meaningful choice." (12-22) A middling card has to cost the deck something. Passing pays nothing, but where a taken card can be left at home (Pelagic).
 - "Take 1 leave 2 *in order* feels unsatisfying, even if it is weaker": every choice of an offer is shown at once. (12-22)
@@ -108,6 +117,10 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - "Too many of the enemies are the generic monster guy." (12-21)
 - "The images get samey. [...] Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is
   fine as a default but it can't just be that." (12-23)
+- Of sixteen rooms of one act: "all of these look kinda samey and, other than concrete, don't really feel Foundation." The reptile is "in, like, a big ol' acid bath in a cell surrounded by
+  concrete". And of a computer that somebody needs in the last room: "the room should be set up so that having a computer makes sense", from the first fight there. (12-28)
+- Of a heroine who was first a cartoon's sweetheart and then "a middle aged seen some shit": "you went a bit *too* far in the other direction [...] She can be young and pretty she just works"
+  there. (12-27) A correction goes as far as he said.
 - "There are way too many teakettles in these games. [...] it doesn't need to be a thing." (12-24) No kettle or teapot anywhere, and no other homely
   thing that stands there only because something had to: it belongs to this very place, or tells the rule.
 - "I do think that agents do too much with light": nobody and nothing glows, shines or throws a beam because it matters. (12-25)

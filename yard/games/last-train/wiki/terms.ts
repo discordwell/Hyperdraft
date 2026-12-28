@@ -22,7 +22,7 @@ import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
-import { carriedWords } from "../mechanics/road/terms.ts";
+import { riderWords } from "../mechanics/road/terms.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
@@ -32,6 +32,7 @@ import { HOOKED, ONE_WAITS, bossNames, runLines } from "./parts.ts";
 import { QUESTIONS, STARTS_WITH } from "./questions.ts";
 import type { TermId } from "./reads.ts";
 import { CLIMBS_AGAIN, T, actOn, cardsThat, fittingNumber, limitWith, numberOn, reading } from "./reads.ts";
+import { BUCKS_TOO, OWN, STANDS } from "./road.ts";
 
 export { T, reading } from "./reads.ts";
 
@@ -144,7 +145,8 @@ export const terms: GameTerms = {
       forms: ["carriages?"],
       short: "A place on your train for one card. The card you couple there activates as you end your turn, then at the start of every turn.",
       page: [
-        `You start a run with ${START}, numbered from the locomotive back. Buck brings one more at the first switch, and so does each rider from a Pick-up, until you have ${MOST}. Then your train is full, and a rider brings ${t.pickUpAtCap} money instead.`,
+        `You start a run with ${START}, numbered from the locomotive back. Buck brings one more at the first switch, and so does each rider from a Pick-up, until you have ${MOST}. Then your train is full, and ${OWN ? `a rider's carriage takes the place of a plain one, and you get ${t.pickUpAtCap} money` : `a rider brings ${t.pickUpAtCap} money instead`}.`,
+        ...(OWN ? [`A rider's carriage has a rule of its own for the card on it, and the sign over it is that rider's face. ${STANDS} ${BUCKS_TOO}`] : []),
         `${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
         `A fitting that adds a carriage or takes one moves the limit too. With ${fit("old_flatcar")} you can have ${limitWith("old_flatcar")}, with ${fit("flying_switch")} or ${fit("gravity_yard")} ${limitWith("flying_switch")}. Your riders bring as many as without it.`,
         `The boxcars of ${fit("long_siding")} ride behind your train and take hits. They hold no card and don't count.`,
@@ -888,7 +890,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Pick-ups?"],
       short: "A stop where two riders wait, and you can stop for one.",
-      page: ["A rider brings one more carriage, and helps you for the rest of the run.", "The one you leave is at the act's next Pick-up, beside another.", `A train takes ${MOST} carriages at most. Once yours is full, a rider brings ${t.pickUpAtCap} money instead of a carriage. The stop on the map and each rider's ticket say so before you choose.`],
+      page: [OWN ? "A rider brings one more carriage for the rest of the run, with a rule of its own for the card on it." : "A rider brings one more carriage, and helps you for the rest of the run.", "The one you leave is at the act's next Pick-up, beside another.", `A train takes ${MOST} carriages at most. Once yours is full, ${OWN ? `a rider's carriage takes the place of a plain one, and you get ${t.pickUpAtCap} money` : `a rider brings ${t.pickUpAtCap} money instead of a carriage`}. The stop on the map and each rider's ticket say so before you choose.`],
       rules: ["train.cars", "train.pick-up", "train.pick-up-cap", "train.fitting-cars"],
     }),
     row({
@@ -896,8 +898,8 @@ export const terms: GameTerms = {
       name: "rider",
       kind: "term",
       forms: ["[Rr]iders?"],
-      short: "Someone you stop for at a Pick-up. A rider brings one more carriage, and helps you for the rest of the run.",
-      page: [`Three wait along each act, two at a time. The one you leave is at the act's next Pick-up, beside the third.`, ...RIDER_KEYS.filter((k) => RIDERS[k].act < 3).map((k) => `${RIDERS[k].name.replace(/^The /, "The ")}, in Act ${RIDERS[k].act}: ${carriedWords(game, RIDERS[k])}`)],
+      short: OWN ? "Someone you stop for at a Pick-up. A rider brings one more carriage, with a rule of its own for the card on it." : "Someone you stop for at a Pick-up. A rider brings one more carriage, and helps you for the rest of the run.",
+      page: [`Three wait along each act, two at a time. The one you leave is at the act's next Pick-up, beside the third.`, ...RIDER_KEYS.filter((k) => RIDERS[k].act < 3).map((k) => `${RIDERS[k].name.replace(/^The /, "The ")}, in Act ${RIDERS[k].act}: ${riderWords(game, k)}`)],
       rules: ["train.pick-up", "train.pick-up-cap"],
     }),
     row({

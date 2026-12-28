@@ -285,12 +285,12 @@ const act2: Scene[] = [
   hard("a2-rot", 2, 7, "Through the Walls"),
 ];
 
-// ---- 7.3 Act 3, the Yard --------------------------------------------------------------------------------------------
+// ---- 7.3 Act 3, the Way Out -----------------------------------------------------------------------------------------
 
 const act3: Scene[] = [
   {
     // The yard at night in the rain: he stands on a van with a microphone, everybody runs for the gate, and the Doorman holds it.
-    key: "a3-open", act: 3, day: 0, slot: "cutscene", title: "The Yard",
+    key: "a3-open", act: 3, day: 0, slot: "cutscene", title: "The Way Out",
     lines: [
       say("villain", "After you. After you. After you, madam."),
       host("Come back! You can all still win!", { when: "on the yard's loudspeakers" }),
@@ -307,13 +307,14 @@ const act3: Scene[] = [
       say("keeper", "Nothing. Good luck tomorrow."),
     ],
   },
+  // 2026-12-28: the act was The Yard until each of its rooms showed what was kept in it; its name and eleven of its fights' are after the places they stand in now.
   open("a3-first-dogs", 3, "Loose Dogs"),
-  open("a3-first-dock", 3, "The Loading Dock"),
+  open("a3-first-dock", 3, "Too Many Doors"),
   middle("a3-mid", 3, "First One Out"),
-  middle("a3-pole", 3, "The Flagpole"),
-  middle("a3-watchtower", 3, "The Old Watchtower"),
+  middle("a3-pole", 3, "The Open Box"),
+  middle("a3-watchtower", 3, "The Bigger Boat"),
   post("a3-late", 3, "The Queue"),
-  post("a3-gatehouse", 3, "The Gatehouse"),
+  post("a3-gatehouse", 3, "The Control Hall"),
   post("a3-extra-dog", 3, "The Extra Dog"),
   // A4 r3, the act-three author (2026-12-21, LN696, LN697): the gate's fight is the Doorman's, in two forms, and then, if the
   // Beast goes on, SCP-3125's room. What is said there is content/act3/script.ts, and so is the owner's scene after the
@@ -385,17 +386,17 @@ const act3: Scene[] = [
     lines: [say("keeper", "Subject has returned to his cell. Nobody asked him to.", { when: "writing" })],
   },
   { key: "a3-day-one", act: 3, day: 13.5, slot: "ending", title: "Day One", lines: [host("Day one!", { when: "up at the camera in the corner of his cell" })] },
-  room("a3-fence", 3, 2, "Over the Fence"),
+  room("a3-fence", 3, 2, "The Boathouse"),
   room("a3-parts", 3, 2, "Spare Parts"),
   room("a3-bowls", 3, 2, "Four Bowls"),
-  room("a3-kept", 3, 2, "Left at the Gate"),
-  room("a3-floodlights", 3, 3, "The Floodlights"),
+  room("a3-kept", 3, 2, "Personal Effects"),
+  room("a3-floodlights", 3, 3, "Speed Check"),
   room("a3-assembly", 3, 3, "Some Assembly Required"),
   room("a3-kennels", 3, 3, "The Kennels"),
   // 2026-12-25: four more, of whom there are several.
   room("a3-parking", 3, 2, "Visitor Parking"),
-  room("a3-marquee", 3, 2, "The Marquee"),
-  room("a3-cash", 3, 3, "The Cash Machine"),
+  room("a3-marquee", 3, 2, "Low Tide"),
+  room("a3-cash", 3, 3, "Coins Only"),
   room("a3-raining", 3, 3, "It's Been Raining"),
   // Who got out (2026-12-25), as Act 1's.
   room("a3-out-173", 3, 2, "Not Where I Left It"),
@@ -409,12 +410,12 @@ const act3: Scene[] = [
   room("a3-out-682", 3, 8, "Walkies"),
   // 2026-12-22: from the third row, where Left at the Gate was: a kind of room he has not met comes first, and on the second
   // row that made the van Act 3's first Unknown room in half the runs.
-  room("a3-more", 3, 3, "The Last Van"),
+  room("a3-more", 3, 3, "The Last Wagon"),
   room("a3-storm-drains", 3, 3, "The Storm Drains"),
   hard("a3-machine-room", 3, 4, "The Machine Room"),
   // A4, the act-three author (2026-12-19; ask G2-act3-unknown): on row 2, so that the plan's Unknown rooms, which stand from
   // row 2, have a room of Act 3 from there.
-  room("a3-radio", 3, 2, "The Radio Room"),
+  room("a3-radio", 3, 2, "The Crossroads"),
   hard("a3-mask", 3, 7, "The Mask"),
   // LN716: SCP-682 late.
   hard("a3-reptile", 3, 7, "Hard to Destroy"),

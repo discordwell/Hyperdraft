@@ -155,8 +155,9 @@ check: try {
   const sail = async () => { for (let i = 0; i < 12 && (await mine()).place === 'stop'; i++) { must(await T(() => { const r = window.table.road, R = r.rules, seen = new Set(); let front = [[r.state, []]]; for (let deep = 0; deep < 8 && front.length; deep++) { const more = []; for (const [q, keys] of front) for (const { key } of R.legal(q)) { if (key === 'sail') { for (const k of [...keys, key]) r.act(k); return true } if (key === 'look') continue; const s = R.step(q, key).state, k = JSON.stringify(s.want); if (!seen.has(k)) { seen.add(k); more.push([s, [...keys, key]]) } } front = more } return false }), 'there is no way on from a stop'); await rest() } }
   await sail(); must((await mine()).place === 'fight', 'no fight came'); await rest(); await agree('as the fight begins'); await shot('fight')
   // a card laid by hand: lifted, then put down where the page lights a place
-  const before = JSON.stringify((await mine()).fight), place = await T(() => { const t = window.table, k = t.keys().map((key) => key).find((key) => /^card:/.test(key)); return k })
-  must(place, 'no card can be laid'); const uid = await T(() => { const c = [...document.querySelectorAll('.tb-hand .card:not(.off):not(.fixed)')][0]; return c.dataset.uid })
+  await until(() => T(() => window.table.state.seed === window.table.road.state.fight?.seed), 'the table still has the lesson, and the run has its fight') // the run is there a moment before the table
+  const before = JSON.stringify((await mine()).fight), place = await T(() => { const t = window.table, k = t.keys().map((key) => key).find((key) => /^card:[^:]+:\d$/.test(key)); return k }) // on a bay
+  must(place, 'no card can be laid'); const uid = place.split(':')[1]
   await press(game().locator(`.tb-hand .card[data-uid="${uid}"]`)); await page.waitForTimeout(400); await shot('lifted')
   const at = await T(() => { const s = window.table.spots().find((q) => q.pts?.length); return s?.pts[0] }); if (phone) await page.touchscreen.tap(...at); else await page.mouse.click(...at)
   await until(async () => JSON.stringify((await mine()).fight) !== before, 'the press on the board laid nothing'); await agree('after a card'); await shot('laid')
@@ -165,7 +166,7 @@ check: try {
   await press(game().locator('[data-do=end]')); await rest(); await agree('after the turn'); await shot('turn')
   await drawer(true); await press(title('lesson')); await lesson('in a fight'); await shot('fight-again')
   const stood = JSON.stringify(await saved())
-  await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); { const said = await title('continue').innerText(); must(/^Continue\s+Act 1,.* \d+ hull$/.test(said), `the title says of the saved run: ${said}`) } await lit('continue', ['continue', ...WAYS]); await shot('title-saved')
+  await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); { const said = await title('continue').innerText(); must(/^Continue\s+Act 1,.* \d+ hull, Hard$/.test(said), `the title says of the saved run: ${said}`) } await lit('continue', ['continue', ...WAYS]); await shot('title-saved')
   // Another run while one is saved: the same button asks once more, nothing moves, and it can be taken back
   const kept = await page.evaluate(() => localStorage.getItem('yard.broadside.save')), way = title('new-regular'), asks = () => page.locator('[data-asking]').count()
   { const places = () => page.locator('.sa-title :is(button,h1)').evaluateAll((e) => e.map((q) => { const r = q.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(' ') }).join()), stands = await places()

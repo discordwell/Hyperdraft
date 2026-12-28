@@ -1,6 +1,6 @@
-# What first-time players of Everybody Back In stumbled over
+# What new players of Everybody Back In stumbled over
 
-People who had never seen the game played whole runs of it by hand from 27 December 2026 on: every point here is a place where one of them met something wrong, or something they could not tell. A point keeps its number.
+The players are agents, not people. Each is told nothing of the game, sits at a real browser, sees only pictures of the page and makes every press itself (`yard/tools/hands/README.md`). They have played whole runs since 27 December 2026: every point here is a place where one of them met something wrong, or something they could not tell. A point keeps its number.
 
 ## Wrong
 
@@ -82,8 +82,34 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    It stands over the name's line (017d2b38c1).
 73. ~~The wiki, searched for "05", as the boss's name looks on the map, found nothing (H20).~~
    It finds her by that too (313119b727).
-83. ~~The last fight: Bump in the Night+ and Echo+ said 0 and frightened the limb by 8 and by 67 (P50).~~
+83. ~~The last fight: Bump in the Night+ and Echo+ said 0 and frightened the limb by 8 and by 67 (P50, H28).~~
    They say what they do. The number was read on the gap in the wall, which no card reaches (9b5053469c).
+84. On a phone, act 3, stop 2: three signs over the narrowest line take two rows, and the upper one lies on the tag of what the thing pays, "$ 10".
+   Open. What I would do: hang the tag as much higher as the signs under it have rows (`PhoneLine` and its `CHIPS_OVER`, client/phone/play.tsx).
+87. ~~On a phone, the wall of cells on the ending's last pages: a finger on any cell opened the same list, which ends before the later cells (P53).~~
+   It says who is in that cell; a finger beside the cells opens the list (f64c5c2199).
+88. ~~After the last boss, "Take the W" was marked by a press that was for CONTINUE, and one more press there would have ended the run (D19, H26).~~
+   The two ways come by themselves after some seconds, and that one lies where CONTINUE stood. The first press there is CONTINUE's now (ec237b8d9e).
+89. ~~A run kept, on a phone: a tap on a stop opened a note and not that stop, and the ring stood on another than the one told of (P56).~~
+   For the shell, and mended there: a tap goes to the stop, and the ring goes along (packages/shell/src/kept/Kept.tsx, 1e4ff0ea43).
+90. On a phone, the title after a run: PAST VIDEOS and THE BOOK lie over his hand, SETTINGS over his arm, THE STORY over the corner of the cage (P62).
+   Open, the Mac's: the title's picture and its buttons belong together.
+103. ~~I'll Pay You to Get In was grey, "Nothing is loose to aim it at right now", with SCP-4723 loose, whom ONE MORE! had called (V19).~~
+   Right that it is grey, for it is aimed, and what is aimed goes over him. It says so now, as his note and the button that calls him do (924a082704).
+106. ~~SCP-3586 in the cage: "every card you play brings one more gull", and after the third no more came (V21).~~
+   Three come in a fight. Its note says "3 at most" now (a8b066a084).
+107. ~~The last fight: Echo+ said "(0 now)" with Loud 6 made, and Hello, Everybody!+ too, while the forecast over the limb had the right 27 (D21).~~
+   They were worked out on the gap in the wall, which nothing reaches. They count the limb now (9b5053469c, its test 4ddf052590).
+108. ~~Double Up with 6 bars up: "Put up 3 bars. Double your bars (9 now)", and 18 stood (V22).~~
+   The 9 was what it doubles. It says "(to 18)" now, what then stands, and Go Viral the same of Hype (ce1a5e8b90).
+109. ~~A room where everybody sleeps: the box under one of them grew to three lines and rose over the lower half of its prize, "$ 10" (H21).~~
+   The door at the end of its bar had taken a line of its own. It has its room now, and the box stays at two (44121abc0a).
+110. ~~The last fight: "-25 HEALTH" under HOLD DOOR, and its words said "You lose 26 health" (D22).~~
+   Catch and Release heals 1 as the door shuts. The words say both, and then "That is 25 health in all" (d3f2e8f32a).
+112. ~~SCP-3092: "WALKS IN 11" and footprints to the open cage, and the door of that turn shut without it (H23).~~
+   It goes in once its hit has hurt him, after the door. Its sign says "IN AFTER THE DOOR" now, and its note which door it pushes at (8f20368799).
+114. ~~Behind the vault door, the second fight on Hard: the Giant Limb's page in the wiki, with HARD marked on it, gave 95 Fright to break, and the one that came had 165 (H27).~~
+   It has Hard's number for the first one now, and the line under it all five, as before (0c4ccadc57).
 
 ## Can't tell
 
@@ -149,20 +175,55 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    The words a note explains are bold there, without the line (c84ffe2fd4).
 67. ~~Cards to choose from: with the pointer in the gap between two, the deck's number went up (H16).~~
    Only a card one can take does that now (512ecc4de7).
-74. On a phone, the list in the shop of cards to take out: an arrow down and none up (P40).
-   Open. The list and its arrows are the shell's (`TakeOut`, `ScrollMore`), so it is with whoever works on the shell: the same arrow at the top once the list has left its first row.
+74. ~~On a phone, the list in the shop of cards to take out: an arrow down and none up (P40).~~
+   Once the list has left its first row a way up stands beside the way down, in every game (34e4042732).
 75. On a phone, the Doorman's door coming back at him, with "+65" on it: a finger on it brings no note (P41).
    Open. The note is among his signs, where a finger on the shield finds it. What I would do: open that same note from the door too (`own-door.tsx`, `tips`).
 76. The Doorman: 57 bars as the turn ended were 30 as the next began (P43).
    Open. The 57 were 30 bars and the 27 Block that Brace Yourself+ lets hold the door for this turn. What I would do: draw the Block in the cage's number apart from the bars, which stay.
 77. The shop: Duck+ may not be taken out, for "every deck needs a way to calm", and Hold Still+ calms too (D15).
    Open, and meant so: every deck keeps its last Duck. What I would do: ask whoever chose the sentence for one that says so.
-78. Act 2, stop 10: "Frighten a thing 18" became 11 while only the pointer moved (H19).
-   Open, and meant so: while a thing is pointed at, a card says what it does to that one. What I would do: mark the number as that thing's while it does.
+78. ~~"Frighten a thing 18" became 11 while only the pointer moved, and "Frighten a thing 26" was right for only one of the two that were loose (H19, H22).~~
+   While a thing is pointed at, a card says what it does to that one. It says "Frighten this thing 26" then (f655fb90bb).
 79. ~~Put Up Bars+ said "14 now" where one reckoned 13: 6, 3 for each of two, and 1 for Duct Tape (D17).~~
    Duct Tape adds its 1 to the 6 and to the other 6. It says "each time a card puts up bars" now (555e95c2b7).
+113. ~~The Doorman, with Everybody Back In played earlier in the fight: paid into the cage at 68 of 290, he gave the one still outside 96 Fright, and the cage needed 117 where 34 was looked for (H24).~~
+   His whole 290 counts, paid in or not. While a card is held over somebody the page is what the play then makes of it: every box, the cage's number and the end of the turn. This one was pulled and let go in one go; UNDO gave it back.
 80. The last fight, turn 1: nobody is there to fight, and nothing says that the turn is there to get ready (P47).
    Open. The first hand comes as that turn ends. What I would do: the arrow that announces whoever comes next, at the hole in the wall.
+85. ~~The last fight, turn 8: the fifth limb is shut in, a box asks for the camera and goes by itself, and nothing says what the fight still wants (P51).~~
+   That turn is free, and its end wins. The terminal's note says "You win as this turn ends" (b2dbde864e).
+86. The ending, "Day one!": over each cell on the wall stands a pink stroke and a number, "/ 35", which reads as the second half of "x / 35" (P52).
+   Open. The stroke is a tally mark, and the number the days since that cell was shut. What I would do: write "35 days" there, or on the first cell at least.
+91. ~~The Doorman Unlocked, start of turn 2: the furnace held up a card nobody had played, and his page told only of the last one played (D18).~~
+   Until a card that burns is played he takes the biggest number in the hand, and both pages say so now (2f81ac845a).
+92. ~~The ending: 42 cells in the bar, 39 with somebody in them on the wall (P54, D24).~~
+   The Doorman, the Doorman Unlocked and SCP-3125 are elsewhere by then. The count's words say that they got out again and three cells are empty (b0002ffe01).
+93. ~~The last page, "CAUGHT AT THE GATE: 2": which gate, and when, was not said (P55).~~
+   It says that they came back in the Doorman's fight and were shut in there (1428eb74b8).
+94. ~~The page that pays a video's gold plaque said only HIGH SECURITY, and nothing that the video had earned the two trophies (V15).~~
+   The sign says VIDEO: GOLD PLAQUE (ce5d836b40), in Act 3 too, where a plaque pays after any fight (f1c483ebef).
+95. ~~Before Act 2 the video already shot was gone from among them, and nothing said why (V16).~~
+   It stands there in the dark, "Shot in act 1" (ac979fbc25).
+96. ~~ONE MORE!: whether one may refuse to call, and who comes, was not said (V17).~~
+   The rule says "you may", and that it has to be frightened in; its note says who comes (1128cc6a8e).
+97. ~~The title after a run: the box with a tick beside "You won your last run" does not say what a press on it does (P61).~~
+   Its note says it now, in every game: "Press to see how it went." (34e4042732)
+98. ~~A run kept, on a phone: eleven trophies in a row, and nothing said that five more lay to the right (P60).~~
+   For the shell, and mended there: they stand in two rows, all of them (packages/shell/src/kept/Kept.tsx, ed90ce1964).
+102. ~~ONE MORE!: everything in and the bars hold, and no button to call with, for one was still to come (V18).~~
+   The rule says "Nobody left outside, and the bars hold?", and its note that nobody may be still to come (04cdd7a88d).
+104. ~~With only SCP-4723 loose, the figure in brackets on two cards fell to "(0 now)" and "(2 now)", and nothing said why (V20).~~
+   It says "(0 now: it goes over)" and "(2 now: only its noise)" (924a082704). A number with no brackets still falls without a word.
+105. ~~The last fight, turns 1 and 2: nothing says what ends it, or how long it lasts (D20).~~
+   The terminal's note opens with it, and counts down: "Hold out for this turn and 5 more, and you win" (b2dbde864e). On turn 1 it is not at work yet (80).
+111. ~~The last fight, its last turn: nobody is left there, and nothing says what the turn wants (D23).~~
+   The terminal's note opens with "You win as this turn ends" (b2dbde864e). The hole in the wall still says nothing.
+115. ~~The last fight: "Enemies that burst are stunned", and the limb that got out stood there in the next turn with 35 over it (H29).~~
+   It had made no move as that turn ended, as END TURN said, and the 35 was its next one. The limb's page in the wiki says now which move is lost (b324a2354e).
+116. After a won run, the three contracts over the buttons: nothing says that one of them is signed for the next run, or on which level that run would be (H30).
+   Open. The player guessed it from NEXT VIDEO, NO DEAL beside them. One line over the three, or in the note of each, as the buttons have theirs ("Start a new run on Regular now."). The page is the shell's (`Deals.tsx`), its words for
+   this game are given in `client/deals.tsx` (`DEALS_DRESS`).
 
 ## Unfinished
 
@@ -172,10 +233,16 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    The button is as high as its three lines need, with room over and under them (389799e24c).
 24. ~~On a phone, in the Shop: Triple Dog Dare, raised with its tray, had no picture and an empty space for it (P15).~~
    A raised tray is as tall as the page, so the card with the most words has its picture, larger in the others too (285cbfdbca).
-81. The story after act 3, stop 12, "Wait." and "Breathe in. I'm right behind you.": his arm and his shoulder are roughly cut out (P44).
+81. The story after act 3, stop 12, "Wait." and "Breathe in. I'm right behind you.": his arm and his shoulder are roughly cut out (P44, H25).
    Open. The story pages are made elsewhere, so it is with whoever makes them.
 82. The story after the first fight behind the door: a grey hand with skin and hair stands in the cage, and the one caught was bare bone (P45).
    Open. The story pages are made elsewhere, so it is with whoever makes them.
+99. ~~A run kept: a square of dashes stood for six stops of the way, the first fight and the boss among them (P57).~~
+   They have the plan's marks (4cc73e3772).
+100. ~~A run kept: "Gold +2" in small letters where the round dollar sign stands everywhere else (P58).~~
+   The sign stands there too (4cc73e3772). The boxes of the turns that were empty say 0 now, by the shell.
+101. ~~A run kept: Echo Chamber's picture was a grey bar at the edge of an empty ring (P59).~~
+   Its rings were ink on a dark page, and are lilac with an edge of ink now (2eeb7e8c43).
 
 ## Great turns
 

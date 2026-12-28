@@ -37,6 +37,7 @@ import type { FoeData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
 import { STOPS, fightParts, foeParts, runParts } from "./parts.ts";
+import { BUCKS_TOO, OWN, STANDS } from "./road.ts";
 
 /** The rule sections by the player's words: the train's rules, and the ash's. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { train: "The train", ash: "Cinders" };
@@ -171,7 +172,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}, and to a full train ${t.pickUpAtCap} money instead. Some fittings add a carriage or take one, and the limit moves with it. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
+        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. ${OWN ? `A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}. A rider's carriage has a rule of its own for the card on it. On a full train it takes the place of a plain one, and you get ${t.pickUpAtCap} money. ${STANDS} ${BUCKS_TOO}` : `A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}, and to a full train ${t.pickUpAtCap} money instead.`} Some fittings add a carriage or take one, and the limit moves with it. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
         rules: rules("train.cars", "train.pick-up", "train.pick-up-cap", "train.fitting-cars", "train.berth"),
       },
     ],

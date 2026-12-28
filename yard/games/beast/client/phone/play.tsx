@@ -79,7 +79,7 @@ import { snapsNow, staysFor, withEye } from "../its-eye.ts";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
 import { NO_WIN, NO_WIN_W, NoWinTab, noWinOf } from "../dare-no-win.tsx";
 import type { NoWin } from "../dare-no-win.tsx";
-import { OUT_CARD, atTheDoor, signNow, turnToEnd, betOf, platesRule, cageOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
+import { OUT_CARD, holdOut, atTheDoor, signNow, turnToEnd, betOf, platesRule, cageOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { CAPTION_PX, END_ROW, beyondRow, HELD_PX, TAB_IN, TAB_LINE, TAB_MARKS_H, TAB_PAD, TAB_SAYS_W, TAB_TOP, TAB_TRAY, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import { movedTo } from "../../../../packages/shell/src/ui/hand/order.ts";
@@ -531,7 +531,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
             </CagePlate>
           )}
           {!shutting && door !== "there" && b.barsThen.counted !== undefined && (b.preview === null || b.barsThen.then) && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
-          {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={signsIn} u={0.7} />}
+          {!shutting && door !== "there" && <AtTheDoor things={b.signed} kase={b.enc.case.id as string} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={signsIn} u={0.7} />}
           {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} back={b.back} cage={l.cage} stage={signsIn} u={0.6} />}
           {!shutting && door !== "there" && <Houses things={b.signed} preview={b.preview} cage={l.cage} stage={signsIn} u={0.7} />}
           {!shutting && door !== "there" && <Prices things={b.signed} asked={b.asked} stage={signsIn} u={0.7} />}
@@ -610,7 +610,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.choice === null && <PhoneCaptions r={l.phone.caption} said={b.said} />}
       {m.told?.opens !== undefined && <LastOpens which={m.told.opens.on} l={l} u={0.7} />}
       <ScriptOver m={m} cut={cut} {...talkRoom} />
-      <RoomSays m={m} {...talkRoom} />
+      <RoomSays key={enc.case.id as string} m={m} {...talkRoom} />
       <GateSays m={m} l={l} px={14} w={230} />
       <Lamps m={m} l={l} />
       <Films m={m} />
@@ -1015,7 +1015,8 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     // A prop has no Fright line. Its trait carries the promise of what comes next. Any other
     // thing says what the desk's hover does (table.tsx `hoverSays`).
     const stands = c !== undefined || e === undefined ? figureLine("shut", null, name) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
-    const line = e === undefined ? stands : ((x === null ? traitsLine(e.enemy as string, b.played) : null) ?? hoverSays({ enemy: e.enemy as string, stands, asks: asksOf(x) !== "", next: e, loses: x?.loses, caught: t.stand === "cage" }, b.played));
+    const prop = x === null && e !== undefined ? traitsLine(e.enemy as string, b.played) : null;
+    const line = e === undefined ? stands : prop !== null ? `${holdOut(e.enemy as string, b.cage)} ${prop}`.trim() : hoverSays({ enemy: e.enemy as string, stands, asks: asksOf(x) !== "", next: e, loses: x?.loses, caught: t.stand === "cage" }, b.played);
     const key = free?.key ?? aims.find((k) => k.target === t.uid)?.key ?? null;
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
     const enemy = (e?.enemy as string | undefined) ?? c?.enemy;

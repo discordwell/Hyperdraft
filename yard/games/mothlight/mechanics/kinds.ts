@@ -21,6 +21,8 @@ export type Does =
   | "firefly" | "brighter" | "shadow"
   /** 1: the lantern keeps its lights however the fight is won. 2: it gains one. */
   | "cover"
+  /** The cards of lights spent at a beacon that the hand now has room for. */
+  | "due"
   /** Put out n lights; or one, or lose n health in the dark. */
   | "putOut"
   /** All Block goes; `dropped` is what went. n Flame goes. */

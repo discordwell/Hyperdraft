@@ -159,11 +159,12 @@ describe("what stands under END TURN and HOLD DOOR", () => {
 
   // Regression (a player, 2026-12-28): "-2 HEALTH" stood under HOLD DOOR, its words said "You lose 4 health", and that Catch and Release healed 2 of it stood nowhere.
   it("says what a door heals, which its number has taken off", () => {
-    const at = (bars: number, inside: number) => foeFight(["moth", "moth", "moth"].map((key, i) => ({ key, in: i < inside })), ["duck"], { bars, trophies: ["catch_release"], hp: 50, before: (es) => void (es.enc.player.block = 300) }).s;
+    const at = (bars: number, inside: number) => foeFight(["moth", "moth", "moth"].map((key, i) => (i < inside ? { key, in: true as const } : key)), ["duck"], { bars, trophies: ["catch_release"], hp: 50, before: (es) => void (es.enc.player.block = 300) }).s;
     for (const [s, payload] of [[at(6, 2), "hold"], [at(99, 2), "press"]] as const) {
       const o = turn(s).ends.find((e) => e.payload === payload)!, says = endLine(o), [lose, heal] = [/You lose (\d+) health/, /\bheal (\d+)/].map((is) => Number(is.exec(says)?.[1] ?? 0));
       expect([payload, o.does, heal, Math.max(0, lose! - heal!), o.costs]).toEqual([payload, "shut", 2, o.costs, Math.max(0, did(s, payload).costs)]);
       expect(lose! > 0).toBe(payload === "hold");
+      expect(/That is (\d+) health in all/.exec(says)?.[1]).toBe(o.costs > 0 ? `${o.costs}` : undefined);
     }
   });
 

@@ -68,8 +68,11 @@ function gives(f: FoeFight, on: number, give = 0): Gives | null {
 }
 
 const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+)(?: cards?|, keep)/, chills: /Give (?:a thing|a loose thing|every loose thing|loose things) (\d+) Chills?/ } as const;
-/** What the words say it gives of one thing, all their sentences together. Null where they say none, or leave it to what it finds. */
-function said(text: string, what: keyof typeof GAIN): number | null {
+/** What the words say it gives of one thing, all their sentences together; `had`: what he has of it before. Null where they say none, or leave it to what it finds. */
+function said(text: string, what: keyof typeof GAIN, had = 0): number | null {
+  // A doubling says what he then has.
+  const to = what === "bars" || what === "Hype" ? new RegExp(`ouble your ${what} \\(to (\\d+)\\)`).exec(text)?.[1] : undefined;
+  if (to !== undefined) return Number(to) - had;
   let sum: number | null = null;
   // The cards he may use up first are his to choose.
   if (what === "cards" && text.includes("You may use up")) return null;
@@ -106,7 +109,7 @@ describe("a card of the hand gives what its words say", () => {
         if (got === null) continue;
         const loud = Number(/Loud (\d+)[^.]*\.(?: Used up\.)?$/.exec(text)?.[1] ?? 0);
         const pairs: (readonly [string, number | null, number])[] = [
-          ...(["Block", "Hype", "bars", "cards"] as const).map((q) => [q, said(text, q), got[q]] as const),
+          ...(["Block", "Hype", "bars", "cards"] as const).map((q) => [q, said(text, q, q === "Hype" || q === "bars" ? has(f)[q] : 0), got[q]] as const),
           ["Chills", /All Chills double|Double its Chills/.test(text) ? null : said(text, "chills"), got.chills[on]!],
           ["noise", loud, got.noise],
           ["Fright", /righten (a|it|every|all)/.test(text) ? faceFright(text) : null, got.fright[on]!],
@@ -225,7 +228,7 @@ describe("off the fight a card says what it prints", () => {
 
   it("which is what it says in the hand, in a fight that adds nothing", () => {
     const other = FACES.flatMap(([k, tier]) => {
-      const printed = cageCardText(game, game.content.cards[kindId(k)]!, tier)!, held = says(room(k, tier, {}), null).replace(/ \([\d and]+ now\)/g, "");
+      const printed = cageCardText(game, game.content.cards[kindId(k)]!, tier)!, held = says(room(k, tier, {}), null).replace(/ \((?:[\d and]+ now|to \d+)\)/g, "");
       // One that lasts the fight counts itself.
       return printed === held || printed.startsWith("This fight") ? [] : [`${printed} / ${held}`];
     });

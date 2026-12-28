@@ -102,6 +102,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   goesOn,
   wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, thingPage: pageNamed, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...lore },
   upgradesOf,
+  better: "own",
   lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).
   sort: "own",

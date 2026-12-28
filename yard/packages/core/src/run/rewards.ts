@@ -38,7 +38,7 @@ import { waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
 import { mapRulesOf, namesOff, playOpening, shopAhead, stopPay } from "./map.ts";
-import { closed, keepSeen, mayOffer } from "./met.ts";
+import { closed, keepSeen, mayOffer, strangerNames, strangersTo } from "./met.ts";
 import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -920,6 +920,7 @@ export function endingPanels(game: Game, run: RunState): EndingPanel[] {
  * content marks its narration, Content.narration). Rule 186's closings and openings, and the ending.
  */
 export function panelsOf(game: Game, run: RunState, slots: readonly EndingSlot[]): EndingPanel[] {
+  const strangers = strangerNames(strangersTo(game.content, run));
   return slots.flatMap((slot) => {
     const pick = slot.find((c) => c.when.every((cond) => runCondition(game, run, cond)));
     if (pick === undefined) return [];
@@ -927,7 +928,7 @@ export function panelsOf(game: Game, run: RunState, slots: readonly EndingSlot[]
     const narrated = (l: Line): boolean => l.narrated === true || (l.who.by === "augie" && game.content.narration !== "marked");
     const named = (l: Line) => {
       const { who, says } = l;
-      const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
+      const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (strangers[who.person] ?? game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
       return narrated(l) ? { name, says, narrated: true as const } : { name, says };
     };
     return [{ panel: pick.panel, lines: endingLines(pick.says).map(named) }];

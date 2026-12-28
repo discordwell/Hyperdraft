@@ -500,3 +500,26 @@ test.each(phones)("a hand let go of anywhere on a long chain joins its end, also
     stage.dispose();
   }
 });
+
+// In the lesson the ships hang lower, under its words, and what each strikes with stood between the signs of the bays: three blows were read as five (a player on a phone, 2026-12-28).
+test("on a phone what a ship strikes with stands over the signs at her bays and never among them, however low the ships hang", async () => {
+  let own = 0;
+  for (const bar of [34, 60, 78]) for (const foes of [["picket", "bumboat"], ["picket", "picket", "picket"], ["monitor"], ["cutter", "picket"]]) {
+    const s = board({ hand: ["palm"], foes, turn: 1, crates: 2 }), { stage } = await page(s, { phone: true }); stage.size(844, 390, bar, true); draw(20);
+    const at = [...(stage as unknown as { readonly incoming: ReadonlyMap<string, { readonly y: number }> }).incoming], bays = (stage as unknown as { readonly columns: ReadonlyMap<string, unknown> }).columns, low = at.filter(([id]) => bays.has(id)).map(([, q]) => q.y), high = at.filter(([id]) => /^x[^.]+\.(?:edge|block)$/.test(id)).map(([, q]) => q.y); own += high.length;
+    if (low.length > 0) for (const y of high) expect(Math.min(...low) - y, `${foes.join()} under ${bar}`).toBeGreaterThan(12); stage.dispose();
+  }
+  expect(own).toBeGreaterThan(4);
+});
+
+// On a phone what strikes the next bay in a later turn is broader than its bay: "18" and "27 after next" stood side by side in one line and were read as one number (2026-12-28).
+test("on a phone a blow of a later turn never stands in one line with the blow of this turn at the bay beside it", async () => {
+  let beside = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const s = board({ hand: ["palm"], foes: ["picket", "ram", "picket"], turn: 2, crates: 3, seed }), { stage } = await page(s, { phone: true }), at = (stage as unknown as { readonly columns: ReadonlyMap<string, { readonly y: number }> }).columns;
+    const signs = s.foes.flatMap((f) => f.acts.flatMap((a, i) => { const q = at.get(`x${f.id}.${i}`); return q === undefined || typeof a.rib !== "number" ? [] : [{ y: q.y, rib: a.rib, later: (a.in ?? 0) > 0 }]; }));
+    for (const a of signs) for (const b of signs) if (a.later && !b.later && Math.abs(a.rib - b.rib) === 1) { beside += 1; expect(b.y - a.y, `seed ${seed}, bays ${a.rib} and ${b.rib}`).toBeGreaterThan(9); }
+    stage.dispose();
+  }
+  expect(beside).toBeGreaterThan(0);
+});

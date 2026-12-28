@@ -157,7 +157,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** Where the middle of the free part of the page looks at, on an open board. */
   const lens = () => { cam.near = eye.far * 0.12; cam.far = eye.far * 6 + 3000; cam.setViewOffset(W, H, W / 2 - (eye.mx ?? (box[0] + box[2]) / 2), H / 2 - (eye.my ?? (box[1] + box[3]) / 2), W, H); cam.updateProjectionMatrix() } // mx, my: where on the page the middle of the picture is
   /** How far up a thing of so many pixels at this place across the page has to stay for the lifts of her hand (box[4]: [left, their top, right]). Only what one has to see does (clear): the empty spaces round her may lie behind them. */
-  const laps = (X, { pad, clear }) => { const lap = clear && box[4], x = (box[0] + box[2]) / 2 + X; return lap && x + pad[2] > lap[0] && x - pad[0] < lap[2] ? Math.max(0, box[3] - lap[1]) : 0 }
+  const laps = (X, { pad, clear }) => { const lap = clear && box[4], x = (box[0] + box[2]) / 2 + X; return lap && x + pad[2] > lap[0] && x - pad[0] < lap[2] ? Math.max(0, box[3] - (lap[3] ? Math.min(lap[4], ...lap[3].filter(([l, , r]) => x + pad[2] > l && x - pad[0] < r).map(([, top]) => top)) : lap[1])) : 0 }
   /** The nearest the camera can come, looking down as steeply as it does, so that everything wanted lies in the free part of the page: { far, u, v }. */
   const frustum = () => ({ k: H / 2 / Math.tan((cam.fov * Math.PI) / 360), n: Math.sin(pitch), c: Math.cos(pitch), wide: box[2] - box[0], deep: box[3] - box[1] })
   /** Does the picture as it stands hold everything that is wanted? */
@@ -195,7 +195,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const musts = () => { const must = wants.filter((w) => w.must); const fits = () => holds(nearest(must), must); tight = 1; if (!fits()) tight = phone ? 0.85 : 0.66; if (phone && must.some((w) => w.him) && !fits()) tight = 0.62 /* but whoever has a ship as large as hers is seen whole */ /* on a phone she is the largest thing there is, and whoever has no room beside her then stands at the rim (a player by hand, 28 December 2026: her bays could not be made out) */; return must }
   /** From a picture that holds whoever must be seen to one that holds as many of the others as may be, the nearest to her first: moved over for them, and a little farther off, but no more. Whoever has no room even so lies outside, with a name at the rim. (A foe under Swing and Fire, a torpedo behind the hand: they were neither seen nor pointed at, 21 times in three first games. 24 December 2026) */
   const FARTHER = phone ? { here: 1.8, comes: 1.4 } : { here: 1.6, comes: 1.22 } /* here: who lies there now. A Launcher lay wholly under the hand while a space was a hundred pixels wide (a newcomer, 25 December 2026) */; function wider(view, must) {
-    const list = [...must], first = view.far, room = S * frustum().k / least() * (phone ? 1 : 1.14); for (const w of wants.filter((w) => !w.must).sort((a, b) => a.x * a.x + a.z * a.z - b.x * b.x - b.z * b.z)) { const more = [...list, w], to = holds(view, more) ? view : least1(view, more, Math.min(first * FARTHER[w.here ? 'here' : 'comes'], room)); if (to) { list.push(w); view = to } } return { view, list }
+    const list = [...must], first = view.far, room = S * frustum().k / least() * (phone ? 1 : 1.14); for (const w of wants.filter((w) => !w.must).sort((a, b) => (phone ? b.foe - a.foe : 0) /* whoever lies there now before whoever comes, and both before where somebody will lie: of five boards two had a ship of his under the bar or the cards (28 December 2026) */ || a.x * a.x + a.z * a.z - b.x * b.x - b.z * b.z)) { const more = [...list, w], to = holds(view, more) ? view : least1(view, more, Math.min(first * FARTHER[w.here ? 'here' : 'comes'], room)); if (to) { list.push(w); view = to } } return { view, list }
   }
   /** The picture stays as it is, or moves over by the least that brings in whoever must be seen. False: that cannot be had. (24 December 2026: it was picked anew whenever the row of her cards got longer or shorter, and so she lay elsewhere on the glass, larger or smaller, in more than half of all turns.) */
   function keeps(s, must) {
@@ -208,7 +208,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function hold(her, places, s = 0, calm = false) {
     if (!B?.open) return
     const [x, z] = flat(her.at), to = face(her.face), c = Math.cos(heads(to)), n = Math.sin(heads(to)), i = Math.cos(to - heads(to)), j = Math.sin(to - heads(to))
-    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, h = 0, pad, clear, must, own, here, him }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: h * S, pad, clear, must, own, here, him } })]
+    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, h = 0, pad, clear, must, own, here, him, foe = 0 }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: h * S, pad, clear, must, own, here, him, foe } })]
     if (guest) return; const now = goes?.to ?? eye, must = musts(), all = nearest(wants), fits = holds({ ...all }, wants), small = S * frustum().k / now.far < least() / tight * 0.98 /* he began far off, and a space is smaller than it should be */; wide1 = calm && now.far > all.far * (small ? 1.2 : 1.7) ? wide1 + 1 : 0; aims1 = fits ? wants : wider(nearest(must), must).list
     if (calm && wide1 < 2 && keeps(s, must)) return
     wide1 = 0; airy = calm ? 1.15 : 1; nears(s)
@@ -458,6 +458,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         for (const d of a.does) { d.f = at(d).in / span; d.from = at(d).from } for (const c of a.cells.map(flat)) void wait(ball.meets(p, c, clock).in).then(() => live() && ridges.shot([c], [p.at0.x, p.at0.z]))
         does(span); if (a.does.length) await wait(span + 0.15)
       }
+      else if (a.do === 'arm' && p) { ship.swingsOut(p); sound('deep', p); does(0.5); await wait(a.does.length ? 0.9 : 0.6) }
       else if (a.do === 'haul') { // it lies there already where one has pointed: then it only lets go
         const from = flat(a.from), h = coming?.id === a.id && a.id ? coming.h : (() => { const t = load(a.thing, from) ?? load(a.thing, flat(a.at)); return t && hauler.takes(p ?? null, t, from) })(); coming = null; if (h) await hauler.goes(h, flat(a.at), p ? flat(a.to) : null, true)
       }

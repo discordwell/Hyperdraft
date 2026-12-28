@@ -1,12 +1,13 @@
 // The bosses, each opened directly (trying.ts): on Hard, with a deck, fittings, carriages and health as runs bring them to
 // the end of that act. It is one of the engine's `starts` (packages/shell/src/engine.ts), so nothing of it is saved, counted
 // or recorded, and his own run waits as he left it. A new boss is here by itself, from content/fights. New cards are opened
-// the same way, by the fight content/starts.ts has for them.
+// the same way, by the fight content/starts.ts has for them, and each rider's own carriage (variants/riders-carriages.ts) by
+// a hard fight of her act, with one of the same trains.
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import type { GameState, Json, RelicId } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, SCHEMA, actionKey, contentHash, initialRun, makeMap, seed as seedOf } from "../../../packages/core/src/index.ts";
+import type { DealtPlaces, Game, GameState, Json, RelicId } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, actionKey, contentHash, initialRun, makeMap, seed as seedOf, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../packages/shell/src/app/store.ts";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -14,8 +15,11 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { FIGHTS, card, fight, foe } from "../content/keys.ts";
+import type { RiderKey } from "../content/riders.ts";
+import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, startRun } from "../content/starts.ts";
+import { carriageWords } from "../mechanics/road/terms.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { LtObs, LtState, Shape } from "./shape.tsx";
@@ -71,46 +75,61 @@ export const NAMES: readonly (readonly [name: string, boss: Boss])[] = BOSSES.ma
 /** The boss that a name asks for: its short name, its whole name or its fight's key. */
 const bossOf = (name: string): readonly [string, Boss] | null => NAMES.find(([n, b]) => n === name || dashed(b.called) === name || b.key === name) ?? null;
 
-/** The run as it stands before that boss: at the last stop but one of its act, with only the boss before it. */
-export function doorOf(boss: Boss, from: number): GameState {
-  const it = COMES[boss.act][from % COMES[boss.act].length]!;
-  const run = initialRun(game, {
+/** A run as one of those came, in this act, standing before the first stop of a kind with only that before it. */
+function before(g: Game, act: 1 | 2 | 3, kind: Way, from: number, places: DealtPlaces, train: Partial<TrainRun>): GameState {
+  const it = COMES[act][from % COMES[act].length]!;
+  const run = initialRun(g, {
     seed: seedOf(from >>> 0),
     difficulty: "hard",
-    deal: { places: { [boss.act]: { boss: fight(boss.key) } }, last: [] },
+    deal: { places: { [act]: places }, last: [] },
     deck: it.cards.map((c) => ({ card: card(c.replace("+", "") as CardKey), upgraded: c.endsWith("+") })),
     relics: it.fittings as readonly string[] as readonly (RelicId & FittingKey)[],
     hp: it.health,
   });
-  run.act = boss.act;
-  run.mech = { ...run.mech, [TRAIN]: { flatcars: it.carriages, backCar: "home", berths: {}, byFive: true } satisfies TrainRun as unknown as Json };
-  const map = makeMap(game, run, boss.act);
-  const last = map.stops.find((s) => s.kind === LAST_STOP)!;
-  const before = map.stops.find((s) => s.to.includes(last.id))!;
-  run.day = last.row + 1;
-  run.map = { ...map, at: before.id, taken: [before.id] };
-  return { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  run.act = act;
+  run.mech = { ...run.mech, [TRAIN]: { flatcars: it.carriages, backCar: "home", berths: {}, byFive: true, ...train } satisfies TrainRun as unknown as Json };
+  const map = makeMap(g, run, act);
+  const there = map.stops.filter((s) => s.kind === kind).sort((a, b) => a.row - b.row)[0]!;
+  const last = map.stops.find((s) => s.to.includes(there.id))!;
+  run.day = there.row + 1;
+  run.map = { ...map, at: last.id, taken: [last.id] };
+  return { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
 }
 
+/** The run as it stands before that boss: at the last stop but one of its act. */
+export const doorOf = (boss: Boss, from: number): GameState => before(game, boss.act, LAST_STOP, from, { boss: fight(boss.key) }, {});
+
+/** What a start stands before. */
+type Way = typeof LAST_STOP | "hard";
 /** The key that goes from there into the fight. */
-export const wayIn = (stops: readonly { readonly id: string; readonly kind: string }[]): ActionKey => actionKey({ t: "travel", stop: stops.find((s) => s.kind === LAST_STOP)!.id }) as string as ActionKey;
+export const wayIn = (map: { readonly stops: readonly { readonly id: string; readonly kind: string }[]; readonly next?: readonly string[] }, kind: Way): ActionKey => actionKey({ t: "travel", stop: map.stops.find((s) => s.kind === kind && map.next?.includes(s.id) === true)!.id }) as string as ActionKey;
+
+/** Each rider by the name her carriage is asked for. */
+export const RIDER_STARTS: readonly (readonly [name: string, rider: RiderKey])[] = RIDER_KEYS.map((k) => [k.replaceAll("_", "-"), k]);
+const riderOf = (name: string): RiderKey | null => RIDER_STARTS.find(([n, k]) => n === name || k === name)?.[1] ?? null;
+/** The game her carriage is in. */
+const theirs = withNamedTuning(game, "riders-carriages");
+/** The run as it stands before a hard fight of her act, with her aboard. */
+const withRider = (rider: RiderKey, from: number): GameState => before(theirs, RIDERS[rider].act, "hard", from, {}, { riders: [rider] });
 
 /** The fights that show new cards, each by its start's name, and the card its button is called by. */
 export const CARD_STARTS: Partial<Readonly<Record<StartId, CardKey>>> = { milk: "milk_it", cook: "twice_cooked", hired: "youre_hired", ringers: "dead_ringers" };
 const cardStarts = Object.entries(CARD_STARTS) as readonly (readonly [StartId, CardKey])[];
 const cardStart = (name: string): StartId | null => cardStarts.find(([id]) => id === name)?.[0] ?? null;
 
-/** What `store.openStart` opens them by: each boss's name, and each new card's start, which waits at its fight. */
+/** What `store.openStart` opens them by: each boss's name, each rider's, and each new card's start, which waits at its fight. */
 export const TRIAL_STARTS: Readonly<Record<string, (seed: number) => LtState>> = Object.fromEntries([
   ...NAMES.map(([name, b]) => [name, (n: number): LtState => ({ inner: doorOf(b, n), seam: [] })] as const),
+  ...RIDER_STARTS.map(([name, k]) => [name, (n: number): LtState => ({ inner: withRider(k, n), seam: [] })] as const),
   ...cardStarts.map(([id]) => [id, (n: number): LtState => ({ inner: startRun(game, id, n), seam: [], start: { id, opened: false } })] as const),
 ]);
 
-/** Opens a boss by any name it goes by, and goes in, or a start of new cards; false for a name neither has. */
+/** Opens a boss by any name it goes by, and goes in, or a rider's carriage or new cards; false for a name none has. */
 function opens(store: Store<Shape>, name: string): boolean {
-  const cards = cardStart(name.toLowerCase()), own = cards ?? bossOf(name.toLowerCase())?.[0];
+  const asked = name.toLowerCase(), cards = cardStart(asked), rider = riderOf(asked);
+  const own = cards ?? (rider === null ? bossOf(asked)?.[0] : RIDER_STARTS.find(([, k]) => k === rider)![0]);
   if (own === undefined || !store.openStart(own)) return false;
-  store.send({ kind: "act", key: cards === null ? wayIn(store.getSnapshot().obs!.inner.run.map!.stops) : openKey(cards) });
+  store.send({ kind: "act", key: cards === null ? wayIn(store.getSnapshot().obs!.inner.run.map!, rider === null ? LAST_STOP : "hard") : openKey(cards) });
   return true;
 }
 
@@ -127,15 +146,16 @@ const PRESS: CSSProperties = { fontSize: 18, minHeight: 44, padding: "0 14px" };
 /** What a name's last fight is called on the page after it: `at` is that fight, where the page saw it end. */
 function calledBy(name: string, at: LtObs | undefined): string | null {
   const cards = cardStart(name.toLowerCase());
-  if (cards === null) return bossOf(name)?.[1].called ?? null;
+  if (cards === null && riderOf(name.toLowerCase()) === null) return bossOf(name)?.[1].called ?? null;
   const last = at?.inner.screen;
-  return last?.view === "encounter" ? last.case.name : game.content.cases[fight(STARTS[cards].fight)]!.name;
+  return last?.view === "encounter" ? last.case.name : cards === null ? null : game.content.cases[fight(STARTS[cards].fight)]!.name;
 }
 
-/** Every boss by its name, an act a line, and under them the new cards. */
+/** Every boss by its name, an act a line, and under them the riders' carriages and the new cards. */
 function Names(props: { readonly onPick: (name: string) => void; readonly but?: string | null }) {
   return (
-    <div data-region="bosses" style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "8px 14px", alignItems: "center", justifyContent: "start" }}>
+    // It rolls inside its plate and not with it: a plate that rolled took the picture behind the page away over itself.
+    <div data-region="bosses" style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "8px 14px", alignItems: "center", justifyContent: "start", minHeight: 0, overflowY: "auto" }}>
       {([1, 2, 3] as const).map((act) => (
         <div key={act} style={{ display: "contents" }}>
           <span style={{ fontSize: 18, textAlign: "right" }}>Act {act}</span>
@@ -148,6 +168,14 @@ function Names(props: { readonly onPick: (name: string) => void; readonly but?: 
           </div>
         </div>
       ))}
+      <span style={{ fontSize: 18, textAlign: "right" }}>Riders' carriages</span>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, maxWidth: 760 }}>
+        {RIDER_STARTS.map(([name, k]) => (
+          <TipButton key={name} words={{ title: RIDERS[k].name, line: `${carriageWords(theirs, k) ?? ""}\nOne hard fight of Act ${RIDERS[k].act} on Hard, with that carriage on the train. Your saved run waits.` }} data-control={`start:${name}`} aria-pressed={name === props.but} onClick={() => props.onPick(name)} style={PRESS}>
+            {RIDERS[k].name}
+          </TipButton>
+        ))}
+      </div>
       <span style={{ fontSize: 18, textAlign: "right" }}>New cards</span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {cardStarts.map(([id, key]) => (
@@ -161,7 +189,7 @@ function Names(props: { readonly onPick: (name: string) => void; readonly but?: 
 }
 
 /** On the title, where the address says `?trial`: it opens the boss that is named there, or lists their names. */
-export function Bosses({ style }: { readonly style: CSSProperties }) {
+export function Bosses({ style }: { readonly style: { readonly left: number; readonly top: number } }) {
   const open = useOpens();
   const [lists, setLists] = useState(false);
   useEffect(() => {
@@ -169,7 +197,7 @@ export function Bosses({ style }: { readonly style: CSSProperties }) {
     if (name === null || !open(name)) setLists(true);
   }, []);
   return lists ? (
-    <div className="plate" style={{ position: "absolute", zIndex: 5, padding: 14, borderRadius: "var(--radius)", ...style }}>
+    <div className="col plate" style={{ position: "absolute", zIndex: 5, padding: 14, borderRadius: "var(--radius)", boxSizing: "border-box", maxHeight: `calc(100% - ${style.top + 8}px)`, ...style }}>
       <Names onPick={open} />
     </div>
   ) : null;
@@ -185,7 +213,7 @@ export function AfterTrial(props: ViewProps<Shape>) {
   const lost = o.screen.view === "over" && o.screen.result === "lost";
   return (
     <div data-region="trial-over" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--game-ink-plum-deep)" }}>
-      <div className="col plate" style={{ gap: phone ? 12 : 24, padding: phone ? 14 : 32, borderRadius: "var(--radius)", alignItems: "center" }}>
+      <div className="col plate" style={{ gap: phone ? 12 : 24, padding: phone ? 14 : 32, borderRadius: "var(--radius)", alignItems: "center", boxSizing: "border-box", maxHeight: "100%" }}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 24 : 44 }}>{lost ? `${called} beat you.` : `You beat ${called.replace(/^The /, "the ")}, with ${o.run.hp} health left.`}</h1>
         <div className="row" style={{ gap: 12 }}>
           <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" onClick={() => props.send({ kind: "title" })} style={PRESS}>

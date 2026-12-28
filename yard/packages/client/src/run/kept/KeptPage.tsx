@@ -12,7 +12,7 @@ import { DISTRICT_IDS, noir, noirCity, whereOf } from "@yard/content-noir";
 import { SURE_MS } from "../../../../shell/src/app/starts.ts";
 import { fileName, saveFile } from "../../../../shell/src/kept/file.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "../../../../shell/src/kept/story.ts";
-import { useTold } from "../../../../shell/src/kept/telling.ts";
+import { useFar, useTold } from "../../../../shell/src/kept/telling.ts";
 import { useStore } from "../../shared/app/context.tsx";
 import { endScale } from "../../shared/layout/end.ts";
 import { PHONE, useFrameNow } from "../../shared/layout/phone.ts";
@@ -29,7 +29,7 @@ import { ScrollMore } from "../../shared/ui/ScrollMore.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { printedCard } from "../../shared/wiki/pages.ts";
 import { Plus } from "../../shared/ui/card/Name.tsx";
-import { cardName, cardWords } from "../../shared/ui/card/words.ts";
+import { cardName, pictureWords } from "../../shared/ui/card/words.ts";
 import type { TipWords } from "../../shared/ui/Tip.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { MapGround } from "../hub/CityMap.tsx";
@@ -61,12 +61,12 @@ export function KeptPage(props: { readonly runId: string }) {
 
 function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly phone: boolean }) {
   const store = useStore();
-  const told = useTold(store.keeps, run.runId, run.endedAt), story = told?.story ?? null;
+  const told = useTold(store.keeps, run.runId, run.endedAt), story = told?.story ?? null, far = useFar(run.runId);
   const acts = story === null ? [] : [...new Set(story.stops.map((s) => s.act))];
   const [picked, pick] = useState<number | null>(null);
   // A lost run lies open at the act it was lost in, any other where it began.
   const act = picked ?? (run.result === "lost" ? acts.at(-1) : acts[0]) ?? null;
-  const note = told === undefined ? null : told === null ? KEPT.told.noLines : told.from === "summed" ? KEPT.told.old : told.story.whole ? null : KEPT.told.part;
+  const note = told === undefined ? null : told === null ? KEPT.told.noLines : told.from === "summed" ? KEPT.told.old : told.story.whole ? null : told.story.late === undefined ? KEPT.told.part : KEPT.told.late;
   const [at, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const days = story?.stops.filter((s) => s.act === act).map(placed) ?? [];
@@ -81,6 +81,11 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
     const next = requestAnimationFrame(lay);
     return () => cancelAnimationFrame(next);
   }, [act, story === null]);
+  const says = note !== null && (
+    <p className="serif" data-kept-note="">
+      {note}
+    </p>
+  );
   const goTo = (i: number): void => list.current?.querySelector(`[data-kept-day="${i}"]`)?.scrollIntoView({ block: "start" });
   const ends = story?.end == null ? null : <Ends story={story} act={(acts.at(-1) ?? 1) as ActNo} />;
   return (
@@ -91,7 +96,7 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
       <i className="kept-staples" style={{ backgroundImage: `url(${STAPLES})` }} />
       {story === null || act === null ? (
         <p className="kept-note serif" role="status" data-kept-note="">
-          {told === undefined ? KEPT.told.coming : note}
+          {told !== undefined ? note : far === null ? KEPT.told.coming : `${KEPT.told.coming}: ${far}%`}
         </p>
       ) : (
         <div className="kept-spread">
@@ -108,14 +113,11 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
           </div>
           <div className="kept-side">
             <div ref={list} className="kept-days" data-region="kept-days" tabIndex={0}>
+              {story.late !== undefined && act <= story.late && says}
               {days.map((s, i) => (
                 <Day key={i} nth={i} stop={s} story={story} point={point} />
               ))}
-              {note !== null && (
-                <p className="serif" data-kept-note="">
-                  {note}
-                </p>
-              )}
+              {story.late === undefined && says}
               {phone && act === acts.at(-1) && ends}
             </div>
             <ScrollMore list={list} name="the days" />
@@ -385,7 +387,7 @@ function faceOf(story: KeptStory, c: CardKey): CardFaceView | null {
 /** A card by its picture; where one points at it, all it says. */
 function CardPicture(props: { readonly face: CardFaceView; readonly act: number; readonly n?: number; readonly as?: "taken" | "left" }) {
   const { face, n = 1 } = props;
-  const tip = useTip(cardWords(face)), name = cardName(face);
+  const tip = useTip(pictureWords(face)), name = cardName(face);
   return (
     <span {...tip} className="kept-card" data-kept-card={props.as ?? ""} role="img" aria-label={n > 1 ? `${name}, ${n}` : name}>
       <Art assetKey={`card/${face.card}`} act={props.act} within={{ w: 120, h: 90 }} />

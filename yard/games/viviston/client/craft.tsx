@@ -46,11 +46,31 @@ export function Craft({ id, w, n = 0, dead = false, own = false, afar = false }:
   // On trial a ship is the very one that is met then (asked for so, 2026-12-23).
   const its = smallShip(id, n, own, afar), corvette = useSoftly(its ?? []);
   if (its !== null) return <span className="pl-craft" data-ship={id} data-endless={endless(id) || undefined} data-level={isLevel(id) || undefined} data-dead={dead || undefined} style={{ display: "inline-block", width: w, height: w * 0.7, rotate: `${turnedBy(id)}deg`, background: corvette.map((x) => `url("${x}") center / contain no-repeat`).join() }} />;
+  if (LINES[id] !== undefined) return <span className="pl-craft" data-ship={id} data-dead={dead || undefined} style={{ display: "inline-block", width: w, height: w * 0.7 }}><svg viewBox="0 0 120 84" width="100%" height="100%" aria-hidden="true">{LINES[id]}</svg></span>;
   const url = own ? painted(`foe/${id}`) : craftOf(id);
   if (url !== null) return <img className="pl-craft" data-dead={dead || undefined} src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
   const people = peopleOf(id) ?? "melk";
   return <svg className="pl-craft" viewBox="0 0 120 84" width={w} height={w * 0.7} aria-hidden="true">{SHAPES[people](dead ? "transparent" : LIGHT[people])}</svg>;
 }
+
+/** What one of them holds her by is no ship and has no painting: in the line of the others, and not as the ship of an older look that stood here (a player, 2026-12-28). */
+const [INK, IRON, SHADE, BRIGHT] = ["#1d1722", "#8d7b74", "#6c5c58", "#aa9890"];
+const line = (d: string, wide: number, fill: string, edge = 1.7): ReactNode => <><path d={d} stroke={INK} strokeWidth={wide + 2 * edge} /><path d={d} stroke={fill} strokeWidth={wide} /></>;
+const LINES: Readonly<Record<string, ReactNode>> = {
+  chain: (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {[0, 1, 2, 3, 4].map((i) => <g key={i} transform={`translate(${45 + 15.4 * i} ${50 - 8.6 * i}) rotate(-29)`}>{i % 2 === 0 ? line("M-5.5-6H5.5A6 6 0 0 1 5.5 6H-5.5A6 6 0 0 1-5.5-6Z", 3.6, i === 2 ? BRIGHT : IRON) : line("M-8.5 0H8.5", 4.6, SHADE)}</g>)}
+      {line("M36 55C28 58 25 63 27 69C29 76 40 77 43 69", 5.4, IRON)}<path d="M43 71L46.5 62.5L38.5 65.5Z" fill={IRON} stroke={INK} strokeWidth={1.7} />
+    </g>
+  ),
+  cable: (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {line("M34 57C52 66 62 26 112 24", 6.4, IRON)}
+      <path d="M43 56L46 62M50 52L55 58M57 45L63 50M64 39L70 43M72 33L77 38M81 28L85 34M91 25L94 31M101 22.5L103 28.5" stroke={INK} strokeWidth={1.4} />
+      <path d="M36 48L20 44L9 50L16 54L25 53L27 57L17 62L14 70L20 68L27 63L38 65Z" fill={SHADE} stroke={INK} strokeWidth={1.8} /><path d="M30 47L40 50L41 65L31 64Z" fill="#c0563a" stroke={INK} strokeWidth={1.8} />
+    </g>
+  ),
+};
 
 /** What is left of it in a hand, `n` the wreck's number there: broken across, and dark. */
 export const Wreck = ({ id, n, w }: { readonly id: string; readonly n: number; readonly w: number }) => (

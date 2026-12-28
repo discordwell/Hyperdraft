@@ -1,4 +1,4 @@
-# Moult on Hard and on Regular (live 6ec2e52751 on 28 December 2026: its five new shells are off, and what a foe says it will do next is now what it does; the Bit of Fence halves every blow in her own turn too, and a turn has no limit of cards), counted by 00:46 UTC on 28 December 2026 before these
+# Moult on Hard and on Regular, in its own shell, counted by 00:46 UTC on 28 December 2026. Live 1fb7ca0736 plays the same in that shell, but that a turn has no limit of cards and the Bit of Fence halves every blow in her own turn too; whoever has broken the boss of Act 1 may wear one of five new shells, which only its lead has counted
 
 - **Hard is too hard for a first run:** none of 40 won on 8ef3b4a4e5, where about 4 of 100 is the aim. 8 ended in Act 1, 20 in Act 2, 12 in Act 3. The two builds before it: none of 40 each.
 - **Regular is near its aim or a little under it:** 7 of 40 won on 8ef3b4a4e5, 11 of 40 on each of the two builds before; the aim is about 30 of 100, and the difference is within chance. 2 ended in Act 1, 11 in Act 2, 19 in Act 3.

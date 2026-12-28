@@ -15,6 +15,7 @@ export default defineConfig({
     // One worker keeps the game, the shell and the pictures loaded for all its files: a file leaves nothing behind it.
     isolate: false,
     ...tmpTest,
+    setupFiles: [...tmpTest.setupFiles, "test/leaves-nothing.ts"],
     include: ["test/**/*.test.tsx"],
     exclude: ["**/node_modules/**"],
     testTimeout: 300_000,

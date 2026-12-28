@@ -165,8 +165,8 @@ function notThere(built: ReturnType<typeof cast>, key: string): ReturnType<typeo
   };
 }
 const LIMBS = ["enemy/beast_a3_spider", SMUDGE] as const;
-/** What light there is there: hardly any, cold, from nowhere; and its eye's, red, from up there on whoever it looks at. */
-const THERE = { sky: [0x9aa4b4, 0x2a0a08, 0.75], key: [0xff3a26, 2.7, [3.4, 3, 2.2]], rim: [0xd8dde6, 2.1, [-0.5, 5, -2]] } as const;
+/** What light there is there: that of a fog, dull and from nowhere, and a little of it back from the hand under his feet (own-place.ts). */
+const THERE = { sky: [0xa9afac, 0x54483f, 1.15], key: [0xc6cbc6, 0.8, [3.4, 3, 2.2]], rim: [0xd8dde0, 1.5, [-0.5, 5, -2]] } as const;
 /** The stage's lamps as they are in the room, by the stage. */
 const ROOMS_LAMPS = new WeakMap<Object3D, { readonly lamps: readonly { readonly light: Light; readonly color: number; readonly ground: number; readonly much: number; readonly from: readonly number[] }[]; there: boolean }>();
 function litThere(on: Object3D): void {
@@ -266,7 +266,7 @@ export function Theatre(props: StageProps) {
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
   // Its D-class each with his own face and number.
-  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures, (props.scene as CagedScene).nths) }), [props.scene]);
+  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures, (props.scene as CagedScene).nths, (props.scene as CagedScene).fight) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const seen = useRef<Seen | null>(null);

@@ -21,6 +21,7 @@ import { HAND_PLACE } from "../hand-on.ts";
 import { landWide } from "../land.tsx";
 import { position } from "../lesson.ts";
 import { overSpeaker, saidLines } from "../fight.tsx";
+import { cornerSizes } from "../margins.ts";
 import { MARK_H } from "../marks.tsx";
 import { ON_HEAD, STRIP_ON_HEAD } from "../on-head.ts";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
@@ -143,6 +144,9 @@ it("what the Receiver says as it comes stands whole on the page, clear of its si
   expect(over.top).toBeGreaterThan(0);
   expect(over.left as number).toBeGreaterThanOrEqual(velvet.x + velvet.wide / 2);
   expect((over.left as number) + (over.width as number)).toBeLessThanOrEqual(its.x - its.wide / 2);
+  // Far to the right, under the signs at the page's corner.
+  const far = { x: 1310, wide: 204 }, corner = cornerSizes(1500, false);
+  expect(overSpeaker(lines, { x: far.x, foot: 88, from: 20, signs: [velvet, far] }, 1, box)!.top as number).toBeGreaterThan(corner.foot);
   // With room over him it stands there, as everybody's does.
   expect(overSpeaker(lines, { x: its.x, foot: 200, from: 20, signs: [velvet, its] }, 1, box)!.bottom).toBeDefined();
 });

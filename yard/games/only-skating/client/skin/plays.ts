@@ -30,6 +30,12 @@ export const slam = (seven20: boolean, force: number): string => (seven20 ? SLAM
 const GUARD = 'guards/';
 export const guards = (ms: number): string => GUARD + ms;
 
+/** She rides once round all of them, in so many ms at Normal, and which round of her turn it is (No Brakes). */
+const ROUND = 'round/';
+export const goesRound = (ms: number, n: number): string => `${ROUND}${ms}/${n}`;
+export const whichRound = (name: string): number => Number(name.split('/')[2]);
+export const isRound = (name: string): boolean => name.startsWith(ROUND);
+
 /** She is off her board for good, by what the blow that ends her does to her. */
 const FALL = 'falls/';
 export const fallsBy = (downs: Downed): string => FALL + downs;
@@ -42,6 +48,7 @@ export function trickFor(slug: string): Trick {
   if (known) return known;
   const made = slug.startsWith(LINE) ? { ...trickFor(slug.slice(LINE.length)), inLine: true }
     : slug.startsWith(GUARD) ? guardOf(Number(slug.slice(GUARD.length)))
+    : isRound(slug) ? { ...trickFor('lap_of_honour'), ms: Number(slug.split('/')[1]) }
     : isFall(slug) ? fallOf(slug.slice(FALL.length) as Downed)
     : slug.startsWith(SLAM) ? slamOf(Number(slug.slice(SLAM.length))/10, false)
     : slug.startsWith(SLAM_720) ? slamOf(Number(slug.slice(SLAM_720.length))/10, true) : null;
@@ -53,4 +60,4 @@ export function trickFor(slug: string): Trick {
 }
 
 /** Whether she has a trick by this name: every card of the pool has, and so has each moment with a shape of its own. */
-export const plays = (name: string): boolean => name in POOL || ownShape(name) || name.startsWith(GUARD) || isFall(name) || name.startsWith(SLAM) || name.startsWith(SLAM_720) || (name.startsWith(LINE) && plays(name.slice(LINE.length)));
+export const plays = (name: string): boolean => name in POOL || ownShape(name) || name.startsWith(GUARD) || isRound(name) || isFall(name) || name.startsWith(SLAM) || name.startsWith(SLAM_720) || (name.startsWith(LINE) && plays(name.slice(LINE.length)));

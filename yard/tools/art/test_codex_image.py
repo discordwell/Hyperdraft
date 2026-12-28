@@ -6,6 +6,7 @@ PATH, stands in for the image tool.
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -77,6 +78,23 @@ class Batch(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(codex_image.main(["gen", "--prompt", "a parcel on a desk", "--out", str(self.dir / "c.png"), *flag]), 0)
         self.assertEqual([codex_image.PLAIN_LIGHT in order for order in self.calls], [True, False, True, False])
+
+    # Regression (sixteen rooms of one game, 28 December 2026): one camera, one light and one reference for all of them, and only the thing in the
+    # middle changed; the owner: "all of these look kinda samey". The advice there was did not count orders without a key picture, and lay in a log.
+    def test_a_set_that_is_the_same_words_with_another_thing_in_them_is_not_painted(self):
+        eye = "The camera looks straight at the wall at the height of a person's chest. The wall meets the floor two thirds of the way down. By night, one plain lamp."
+        order = lambda n, **more: {"prompt": f"{eye} What is there: thing {n}.", "out": f"raw/{n}.png", "key": False, **more}
+        f = self.dir / "jobs.json"
+        self.fake()
+        for jobs, painted in (([order(n) for n in range(9)], 0),
+                              ([order(n, **({"same": "poses of one figure"} if n == 0 else {})) for n in range(9)], 9),
+                              ([order(n) for n in range(4)], 4),
+                              ([{"prompt": f"Room {n}, seen from place {n} by lamp {n}. In it stands thing {n}.", "out": f"raw/{n}.png"} for n in range(9)], 9)):
+            shutil.rmtree(self.dir / "raw", ignore_errors=True)
+            self.calls.clear()
+            f.write_text(json.dumps(jobs))
+            code = self.run_batch(f)[0]
+            self.assertEqual((code, len(self.calls)), (0 if painted else 2, painted))
 
     # Regression (HB): a usage limit failed every one of a batch's jobs in turn, each a session started for nothing.
     def test_stops_after_jobs_in_a_row_fail_and_says_why(self):
@@ -242,7 +260,7 @@ class StandIn(unittest.TestCase):
             return [x for v in value for x in self.absolute(v)]
         return [value] if isinstance(value, str) and (os.path.isabs(value) or str(self.home) in value) else []
 
-    # Regression (2026-12-27): with the plan's allowance used up, a batch painted on from the credits the login holds and said nothing.
+    # Regression (2026-12-27): with the plan's allowance used up, a batch painted on and said nothing. (This login holds no credits; with some it goes on, since the 28th.)
     def test_with_the_plans_allowance_used_up_the_next_picture_waits_until_it_starts_anew(self):
         anew = time.time() + 3
         os.environ["FAKE_CODEX_USED"] = self.env["FAKE_CODEX_USED"] = f"96:{anew}"

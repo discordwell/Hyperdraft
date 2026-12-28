@@ -14,7 +14,7 @@ import { besideHer } from "./going.ts";
 import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Land, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { BLOCK, atStation, berthOfPayload, cardKind, fittingOf, isHouse, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, atStation, berthOfPayload, cardKind, fittingOf, isHouse, isTakes, placeRung, troubleOf } from "./shape.tsx";
 import { BOSSES, saysFalling } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { encounterOf } from "./table.tsx";
@@ -343,6 +343,8 @@ export const slice: Slice<Shape> = {
       const key = fittingOf(local.before, e.n);
       return key === null ? local : { ...local, rung: { ...local.rung, [key]: `${d.replay}/${d.seq}` } };
     }
+    // A rider's own carriage does what its rule says: its sign lights as a fitting's does.
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "theirs") return { ...local, rung: { ...local.rung, [placeRung((e.about?.block ?? -1) + 1)]: `${d.replay}/${d.seq}` } };
     // What a foe says as it falls goes with it, but where it goes under that.
     const { saying: _said, ...quiet } = local;
     return endsOn(e.e === "defeated" && !fallsSaying(local, e.enemy as unknown as number) ? quiet : local, e, view);

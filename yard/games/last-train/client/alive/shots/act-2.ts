@@ -47,8 +47,25 @@ export const ACT_2: Readonly<Record<string, Shot>> = {
     { kind: "light", in: { at: box(-10, 400, 860, 70), soft: 12 }, more: 0.14, less: 0.25, like: "fire" },
   ],
 
+  // The same without the Town: the wheels the cattle walk stand by the line. MOVES: every smoke, the fires far off. STANDS: she, Clinker, Buck, who looks over at them, and the oxen in the wheels.
+  "panel/a2_open_land": [
+    { kind: "lick", in: { at: [[0, 250], [60, 60], [260, -20], [620, -20], [560, 90], [320, 200], [200, 180], [90, 280]], soft: 12 }, by: 10, size: 100, speed: 34 },
+    { kind: "lick", in: { at: [[560, 230], [600, 130], [760, 20], [1000, -20], [1030, 30], [860, 130], [680, 220]], soft: 12 }, by: 10, size: 100, speed: 34 },
+    { kind: "lick", in: { at: [[1010, 120], [1060, 20], [1160, -20], [1672, -20], [1672, 90], [1560, 130], [1480, 170], [1330, 120], [1200, 160], [1130, 110]], soft: 12 }, by: 10, size: 90, speed: 38 },
+    { kind: "lick", in: { at: [[104, 500], [150, 420], [250, 400], [400, 470], [330, 500], [180, 510]], soft: 8 }, by: 8, size: 60, speed: 46 },
+    { kind: "light", in: { at: box(-10, 400, 860, 70), soft: 12 }, more: 0.14, less: 0.25, like: "fire" },
+  ],
+
   // Bright gets out of his wheel. MOVES: the smoke behind them, Buck's tail, the end of Clinker's neckerchief. STANDS: all four of them.
   "panel/a2_late": [
+    { kind: "lick", in: { at: [[0, 130], [120, 0], [560, -20], [500, 60], [300, 170], [90, 190], [20, 170]], soft: 12 }, by: 9, size: 90, speed: 34 },
+    { kind: "lick", in: { at: [[470, 230], [560, 120], [820, -20], [1270, -20], [1100, 120], [860, 240], [620, 330], [520, 250]], soft: 12 }, by: 9, size: 90, speed: 34 },
+    { kind: "sway", in: { at: [[616, 560], [650, 500], [676, 510], [664, 600], [640, 648], [612, 640]], soft: 8 }, root: [668, 506], tip: [626, 636], by: [6, 1], beat: { every: 1900, calm: 0.4, spell: 4200 }, lag: 0.25 },
+    { kind: "sway", in: { at: [[344, 490], [392, 480], [398, 548], [366, 560]], soft: 7 }, root: [374, 476], tip: [378, 552], by: [3, 2], beat: { every: 800, calm: 0.5, spell: 2600 }, lag: 0.1 },
+  ],
+
+  // The same without the Town: his wheel stands by the line. MOVES and STANDS as there.
+  "panel/a2_late_land": [
     { kind: "lick", in: { at: [[0, 130], [120, 0], [560, -20], [500, 60], [300, 170], [90, 190], [20, 170]], soft: 12 }, by: 9, size: 90, speed: 34 },
     { kind: "lick", in: { at: [[470, 230], [560, 120], [820, -20], [1270, -20], [1100, 120], [860, 240], [620, 330], [520, 250]], soft: 12 }, by: 9, size: 90, speed: 34 },
     { kind: "sway", in: { at: [[616, 560], [650, 500], [676, 510], [664, 600], [640, 648], [612, 640]], soft: 8 }, root: [668, 506], tip: [626, 636], by: [6, 1], beat: { every: 1900, calm: 0.4, spell: 4200 }, lag: 0.25 },

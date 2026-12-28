@@ -23,7 +23,8 @@ import { shownOf } from "../../look/parts.ts";
 import { Organ } from "../card.tsx";
 import { faceOf } from "../face.ts";
 import type { Painted } from "../hold-hand.ts";
-import { hangsDown } from "../hold-hand.ts";
+import { shownSmall } from "../hold-hand.ts";
+import { reach } from "../berths.ts";
 import { Craft } from "../craft.tsx";
 import { Face } from "../marks.tsx";
 import { Node } from "../node.tsx";
@@ -35,6 +36,7 @@ import { stopName } from "../stop.ts";
 import { grow, vessel } from "../vessels.ts";
 import { CHART, STOPS } from "../words.ts";
 import { KEPT_CSS } from "./css.ts";
+import { daysBeside } from "./days.ts";
 import type { ActTold, CardKey, FightTold, GoodsTold, Got, PartTold, StopTold, Story, TurnTold } from "./story.ts";
 import { storyOf } from "./story.ts";
 import { KEPT } from "./words.ts";
@@ -59,7 +61,7 @@ function Pic({ id, way, high }: { readonly id: string; readonly way: Way | null;
   const held = shownOf(id, faceOf({ id, way }).family);
   return held === null ? <Organ card={{ id, way }} /> : <InHand {...held} high={high} />;
 }
-const InHand = ({ hand, src, high }: { readonly hand: Pick<Painted, "w" | "h" | "ink">; readonly src: string; readonly high: number }) => <img src={src} alt="" draggable={false} style={{ width: (high / HANDFUL / hand.h) * hand.w, ...hangsDown(hand, high, high / HANDFUL) }} />;
+const InHand = ({ hand, src, high }: { readonly hand: Pick<Painted, "w" | "h" | "ink">; readonly src: string; readonly high: number }) => <img src={src} alt="" draggable={false} {...(hand.ink === true ? { "data-whole": "" } : {})} style={shownSmall(hand, high, HANDFUL)} />;
 /** An arm of a kind of its own: its hand at what it does. */
 function Arm({ story, id, took }: { readonly story: Story; readonly id: string; readonly took?: boolean | undefined }) {
   const phone = useForm() === "phone", name = nameIn(story, id), tip = useTip({ title: name, line: story.names[id]?.line ?? "" });
@@ -68,7 +70,7 @@ function Arm({ story, id, took }: { readonly story: Story; readonly id: string; 
 /** How much of a painted hand is hand and what it holds: the rest is its arm (chart.tsx `Carried`). */
 const HANDFUL = 0.66;
 /** How high a part's picture is; as in css.ts. */
-const HIGH = { desk: 62, phone: 48 } as const;
+const HIGH = { desk: 74, phone: 56 } as const;
 /** A part, small: its picture and its name under it. `took`: whether she took it, where it was hers to take or leave. */
 function Part({ story, of, took, n = 1, price, was }: { readonly story: Story; readonly of: CardKey; readonly took?: boolean | undefined; readonly n?: number; readonly price?: number; readonly was?: CardKey }) {
   const phone = useForm() === "phone", c = story.cards[of], old = was === undefined ? undefined : story.cards[was];
@@ -172,7 +174,7 @@ function Stop({ story, stop, lead, phone, near, onNear }: { readonly story: Stor
   const name = nameOfStop(story, stop), first = stop.parts.find((p) => p.t === "fight"), { days: _, ...way } = stop.got, sail = useTip({ title: KEPT.day(stop.day), line: KEPT.sailed(stop.days, stop.lights) });
   return (
     <section className="kp-stop" data-kept-stop={stop.at} data-near={near || undefined} onPointerEnter={() => onNear(stop.at)} onPointerLeave={() => onNear(null)}>
-      <span className="kp-mark"><Sign kind={stop.kind} lead={lead} size={phone ? 28 : 40} act={stop.act} /><span {...sail} className="kp-day"><Icon id="day" size={13} />{stop.day}</span></span>
+      <span className="kp-mark" style={{ /* clear of what is painted higher than its place: a dock stood in its day */ gap: 6 + Math.max(0, (reach(stop.kind, phone ? 28 : 40)[1] - (phone ? 28 : 40)) / 2) }}><Sign kind={stop.kind} lead={lead} size={phone ? 28 : 40} act={stop.act} /><span {...sail} className="kp-day"><Icon id="day" size={13} />{stop.day}</span></span>
       <div>
         <h3>{name}<Lost part={first} />{(way.blood ?? 0) !== 0 && <Num icon={way.blood! > 0 ? "gives" : "bleeds"} n={way.blood!} says={KEPT.onTheWay(way.blood!)} />}</h3>
         {stop.parts.map((p, i) => <Fragment key={i}>{p.t === "signal" && nameIn(story, p.id) !== name && <h4>{nameIn(story, p.id)}</h4>}{p.t === "fight" && p !== first && <h4>{nameIn(story, p.group)}<Lost part={p} /></h4>}{p.t === "fight" ? <Fight story={story} fight={p} phone={phone} /> : <div className="kp-row" data-part={p.t}><Laid story={story} part={p} phone={phone} /><Gains got={p.got} story={story} /></div>}</Fragment>)}
@@ -201,6 +203,8 @@ function Chart({ act, stops, w, h, phone, lost, near, onNear, onGo }: Size & { r
   }, [act, w, h]);
   const sailed = new Set(act.ways.flatMap((way) => way.slice(1).map((b, i) => nameOfWay(way[i]!, b)))), day = new Map(stops.map((s) => [s.at, s.day])), end = stops.at(-1)?.at, thick = phone ? 0.5 : 0.72;
   const gone = (a: string, b: string): boolean => sailed.has(nameOfWay(a, b));
+  const sizeOf = (s: ActTold["stops"][number]): number => (s.kind === "boss" ? 46 : 38) * (phone ? 0.62 : 1);
+  const days = useMemo(() => daysBeside(act.stops.map((s) => { const size = sizeOf(s), [wide, high] = s.kind === "gate" ? [10, 10] : s.kind === "boss" && s.lead !== null && has(KINDS, s.lead) ? [size * 1.6, size * 0.9] : reach(s.kind, size), came = day.get(s.id); return { id: s.id, ...spots.get(s.id)!, w: wide, h: high, ...(came === undefined ? {} : { day: came }) }; }), ways.flatMap((x) => x.fall.points), { w, h }, phone ? 14 : 16), [act, stops, spots, ways, w, h, phone]);
   return (
     <div className="kp-chart" style={{ width: w, height: h }}>
       <svg width={w} height={h} aria-hidden="true">
@@ -210,11 +214,11 @@ function Chart({ act, stops, w, h, phone, lost, near, onNear, onGo }: Size & { r
         })}
       </svg>
       {act.stops.map((s) => {
-        const at = spots.get(s.id)!, size = (s.kind === "boss" ? 46 : 38) * (phone ? 0.62 : 1), came = day.get(s.id), made = came !== undefined || s.kind === "gate";
+        const at = spots.get(s.id)!, size = sizeOf(s), beside = days.get(s.id), came = day.get(s.id), made = came !== undefined || s.kind === "gate";
         const style: CSSProperties = { left: at.x, top: at.y };
         return came === undefined
           ? <span key={s.id} className="kp-at" data-made={made} style={style}>{s.kind === "gate" ? <i className="kp-gate" /> : <Sign kind={s.kind} lead={s.lead} size={size} act={act.act} />}</span>
-          : <button key={s.id} type="button" className="kp-at" data-made data-kept-at={s.id} data-near={near === s.id || undefined} data-lost={lost && s.id === end || undefined} style={style} onPointerEnter={() => onNear(s.id)} onPointerLeave={() => onNear(null)} onClick={() => onGo(s.id)}><Sign kind={s.kind} lead={s.lead} size={size} act={act.act} /><b>{came}</b></button>;
+          : <button key={s.id} type="button" className="kp-at" data-made data-kept-at={s.id} data-near={near === s.id || undefined} data-lost={lost && s.id === end || undefined} style={style} onPointerEnter={() => onNear(s.id)} onPointerLeave={() => onNear(null)} onClick={() => onGo(s.id)}><Sign kind={s.kind} lead={s.lead} size={size} act={act.act} /><b style={{ left: `calc(50% + ${beside?.dx ?? 0}px)`, top: `calc(50% + ${beside?.dy ?? 0}px)` }}>{came}</b></button>;
       })}
     </div>
   );

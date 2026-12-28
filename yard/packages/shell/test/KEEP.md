@@ -57,6 +57,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
 - A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch
 - With words open a tap on open ground only shuts them, on a button it presses, on a thing one takes it reads (five games, 2026-12-28): tip-touch, gfx/tip.touch
+- A tap on an underlined word of a card on offer explains the word, 20 px round its middle, and the tap that shuts it takes nothing, on a control pressed whole too (seven games, as asked, 2026-12-28): tip-touch, gfx/explain.touch
 - A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch
 - ... a card that lies in a slot too, which its hold took back unread (2026-12-24): tip-touch
 - A tap on a word of a card in an opened deck picks the card (the Beast's shop, 2026-12-22): tip-touch
@@ -116,7 +117,15 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
+- A run that goes through releases is kept as it was played, every stop of it, in every game the shell draws (players of four games, 2026-12-28): kept-release; Harrow's: packages/client/test/shared/kept
+- A run that has ended is had from every game's title until another is begun, won or lost, on a desk and a phone, though its page was closed before it was kept (HOLD FAST's lost runs were not, 2026-12-28): kept-release
+- ... and one begun on a build that told none has the maps and the fights of what came before (2026-12-28): kept-late
+- A browser that is full loses the story of a run and never the run (as asked, 2026-12-28): kept
+- Where the lost fight can't be begun again a sentence says so, on the last page and the kept one (as asked, 2026-12-28): lookback, kept-page
 - The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
+- Both cards of a pair stand among those offered, a card made better by one raise of two levels at the level it had, and one that came better than it lay in a shop is framed as taken (players by hand and one game's lead, 2026-12-28): kept, kept-page
+- Each thing bought in a shop has its own price on a kept run's page, and the sum of them last (a player by hand, 2026-12-28): kept-page
+- After an upgrade the card that got better is seen as it was and as it is, and in no fight (players of two games, 2026-12-28): better
 - A card that was out of the last fight stands after the others in a kept run's deck, under the game's word for it (two players by hand, 2026-12-28): kept
 - What "Why did I lose?" found stands on the lost run's last page from then on, a new build between or not (the owner, 2026-12-24; a player by hand, 2026-12-28): lookback
 - What it has found before it is whole stays when its page is left, and it goes on from there for whoever opens it again, the kept run's page and the last page alike (a player by hand, 2026-12-28): lookback. That the whole of it takes a minute and a half at most is kept in packages/lookback/test/asks.test.ts

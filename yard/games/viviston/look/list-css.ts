@@ -3,7 +3,7 @@ const DARK = 'text-shadow: 0 0 3px #0d0310, 0 1px 7px #0d0310, 0 0 14px rgb(13 3
 export const LOOK_LIST_CSS = `
 .hf[data-made="list"] { --good: #a9e3d3; --bad: #ff9c8a; } .hf[data-made="list"] :is(.hf-tendon, .hf-further) { display: none; }
 /* What is behind it and what can be taken back stand together at the lower left. */
-.hf.hf[data-made="list"] .hf-foot { left: 214px; right: auto; } .hf[data-form="phone"][data-made="list"] .hf-undo { left: auto; right: 208px; } .hf.hf[data-form="phone"][data-made="list"] .hf-foot { left: auto; right: 208px; bottom: 44px; }
+.hf.hf[data-made="list"] .hf-foot { left: 214px; right: auto; } .hf[data-form="phone"][data-made="list"] .hf-undo { left: auto; right: 208px; } .hf.hf[data-form="phone"][data-made="list"] .hf-foot { left: auto; right: 208px; bottom: 44px; } .hf.hf[data-form="phone"][data-page="room"] .hf-foot { right: 196px; }
 .lk-title { position: absolute; display: flex; align-items: baseline; gap: 18px; white-space: nowrap; pointer-events: none; ${DARK}; } .lk-title h1 { margin: 0; font: 700 28px/1.1 var(--font-display); } .lk-title p { margin: 0; font-size: 19px; line-height: 1.2; /* a line that is too long goes on under itself, not off the page */ white-space: normal; text-wrap: balance; }
 .hf[data-form="phone"] .lk-title { display: block; white-space: normal; } .hf[data-form="phone"] .lk-title h1 { font-size: 15.5px; } .hf[data-form="phone"] .lk-title p { font-size: 12.5px; }
 /* It is moved by the wheel and by a finger, and never made smaller. Where it goes on it fades into the dark. */

@@ -28,6 +28,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
+import type { Rounds } from "./counted.ts";
+import { whole } from "./sum.tsx";
 import { Coins, kerbH } from "./kerb.tsx";
 import { cutOut } from "./art.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
@@ -302,7 +304,7 @@ function Reward(props: Props) {
   );
   // The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
   // looker-screen 10: a hard fight's part page had no heading).
-  const boss = m.beaten != null, won = (at?: CSSProperties) => m.won != null && <FightWon coin={m.won} gods={o === null ? [] : godsHeld(o.gods)} boss={m.beaten ?? null} paid={m.place ?? null} {...(at === undefined ? {} : { at })} />;
+  const boss = m.beaten != null, won = (at?: CSSProperties) => m.won != null && <FightWon coin={m.won} gods={o === null ? [] : godsHeld(o.gods)} boss={m.beaten ?? null} rounds={m.rounds ?? null} paid={m.place ?? null} {...(at === undefined ? {} : { at })} />;
   const paid = !boss && won({ left: 0, width: boardX, top: boardTop + (boardW * BOARD_HIGH) / 2, translate: "0 -50%" });
   if (choice?.choice === "card" && run !== undefined) {
     const n = choice.options.length, widest = Math.min(HANGS.w * k, (w - 2 * HANGS.edge * k - (n - 1) * HANGS.least * k) / n);
@@ -440,7 +442,7 @@ function Felled(props: { readonly enemy: string; readonly gods: readonly Kind[] 
  * The coin a fight paid, and which boss is beaten with his picture beside it. A fight that was no boss's says no more: its
  * words are there for who hears the page. `at`: where between two stickers it stands on the wall, in px from the page's body.
  */
-export function FightWon(props: { readonly coin: number; /** The gods she pays: she is in the picture of a beaten boss (given.tsx); a phone shows none. */ readonly gods?: readonly Kind[]; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** What its place paid for the trick, in the stamp every pay of a trick wears; alone, where this page is there for it. */ readonly paid?: PlacePaid | null; readonly phone?: boolean }) {
+export function FightWon(props: { readonly coin: number; /** The gods she pays: she is in the picture of a beaten boss (given.tsx); a phone shows none. */ readonly gods?: readonly Kind[]; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** The rounds of the landing that won it (No Brakes). */ readonly rounds?: Rounds | null; /** What its place paid for the trick, in the stamp every pay of a trick wears; alone, where this page is there for it. */ readonly paid?: PlacePaid | null; readonly phone?: boolean }) {
   const boss = props.boss ?? null, paid = props.paid ?? null, large = props.at !== undefined;
   const coin = useTip({ title: `+${props.coin} coin`, line: "You got it for this fight." }, { focusable: false, page: `t:${TERM.coin}` });
   const glyph = props.phone === true ? (large ? 24 : 20) : large ? 34 : 24;
@@ -459,6 +461,8 @@ export function FightWon(props: { readonly coin: number; /** The gods she pays: 
           <Coins n={props.coin} f={glyph * 1.3} paid />
         </span>
       )}
+      {/* 2026-12-28, the round's plan (round.md): "4 rounds, 3,420", chalked beside the coin. */}
+      {props.rounds != null && <span data-rounds={props.rounds.n} className="display" style={{ rotate: "-4deg", whiteSpace: "nowrap", fontSize: glyph * (props.phone === true ? 0.8 : 0.95), lineHeight: 1, color: "var(--paper)", opacity: 0.85, ...(large ? { position: "absolute", left: "50%", top: "100%", translate: "-50% 10px" } : {}) }}>{props.rounds.n} {props.rounds.n === 1 ? "round" : "rounds"}, {whole(props.rounds.sum)}</span>}
       {paid !== null && <PlacePays paid={paid} narrow={large} phone={props.phone === true} />}
     </h2>
   );
@@ -587,7 +591,9 @@ export function fixList(o: Observation, study: StudyView): readonly Listed[] {
   const does = workOf(study);
   return study.upgrades.map((c) => {
     const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === c.uid) : undefined, face = faceOf(c, c.uid), at = fixName(c.uid, does);
-    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: asItGoes(faceOf(was), face), at, tip: fixWords(was, c) };
+    if (was === undefined) return { uid: c.uid, face, at };
+    const now = faceOf(was), same = now.cost === face.cost && now.text === face.text && now.pinned === face.pinned;
+    return { uid: c.uid, face: fixedFrom(now, face), now: asItGoes(now, face), at, tip: fixWords(was, c), ...(same ? { same } : {}) };
   });
 }
 
@@ -617,7 +623,7 @@ export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | 
   if (was === null) return { title, line: `It becomes ${cardLabel(now)}: ${now.text}` };
   const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
   const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
-  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}, and nothing on it changes.` };
 }
 
 /** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */

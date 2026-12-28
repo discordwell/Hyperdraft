@@ -2,7 +2,7 @@
 
 import type { Thing } from "../../../protocol/src/page.ts";
 import { big, counted, list, s } from "../hold/say.ts";
-import type { Bears, Becomes, Blocked, Body, Building, Cost, EndName, EndNow, HandKey, It, Key, Offer, PidAct, PidFight, PidPage, PidPlace, Then, TurnEnds, Tried, Where } from "./page.ts";
+import type { Bears, Becomes, Blocked, Body, Building, Cost, EndName, EndNow, HandKey, It, Key, Offer, PidAct, PidFight, PidPage, PidPlace, Then, TurnEnds, Tried, Turns, Where } from "./page.ts";
 
 const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
 const names = (xs: readonly { readonly name: string }[]): string[] => xs.map((x) => x.name);
@@ -18,9 +18,9 @@ const once = <K extends Key>(keys: readonly K[], tell: (k: K) => string): string
 // ---------------------------------------------------------------------------
 // The rules. Their first pages are named after what they tell of; the words come after them.
 
-const PAGES = ["A fight", "A key", "Undo"];
+const PAGES = ["A fight", "A key", "Undo", "The afternoon"];
 function rules(page: PidPage): string[] {
-  const words = of(page.words), named = (is: boolean): string[] => words.filter((w) => w.name !== undefined && !PAGES.includes(w.name) === is).map((w) => `${is ? "  " : ""}${w.name}:${w.name === "A fight" ? "\n" : " "}${w.says}`);
+  const words = of(page.words), named = (is: boolean): string[] => words.filter((w) => w.name !== undefined && !PAGES.includes(w.name) === is).map((w) => `${is ? "  " : ""}${w.name}:${w.name === "A fight" || w.name === "The afternoon" ? "\n" : " "}${w.says}`);
   return [...words.filter((w) => w.name === undefined).map((w) => w.says), "", ...named(false), "", "Words:", ...named(true)];
 }
 
@@ -39,6 +39,9 @@ function lift(x: NonNullable<PidFight["lift"]>): string[] {
   if (x.is === "here") return [`The lift stands at her end: ${x.lit} of ${x.squares} squares lit, ${s(x.trips, "trip")} left.`, `  ${x.says}`];
   return [`The cage: ${x.lit} of ${x.squares} squares lit. It hangs ${s(x.hangs.now, "rung")} down, and ${x.hangs.then} next turn.`, `  ${x.says}`, ...(x.out === undefined ? [] : [`  Next out of it: ${x.out.name}, ${x.out.in === 1 ? "as this turn ends" : `in ${x.out.in} turns`}.`])];
 }
+
+const corner = (x: NonNullable<PidFight["corner"]>): string[] => [`The corner: ${x.round} of ${x.bits} bits round. ${x.been === undefined ? "Neither end has been at its mark yet" : `${big(x.been[0]!)} has been at its mark`}.`, `  ${x.says}`];
+const turns = (x: Turns): string => ("round" in x ? (x.round < x.bits ? `it comes round a bit, ${x.round} of ${x.bits} then` : "it is round the corner then") : `${list(x.been)} will have been at its mark`);
 
 function board(f: PidFight): string[] {
   const { slope: k, ends: [his, hers] } = f, seated = f.foes.flatMap((b) => ("seat" in b.at ? [{ ...b, n: b.at.seat }] : [])), below = (e: EndName): Body[] => f.foes.filter((b) => "floor" in b.at && b.at.floor === e);
@@ -86,12 +89,12 @@ function becomes(w: Then): string {
 }
 function endNow(e: EndNow, rungs: number): string[] {
   const others = [...of(e.who).map(becomes), ...of(e.comes).map((x) => `${x.name} comes, ${whereAt(x.at)}`)];
-  return [`If you end the turn now: ${turnEnds(e)}${e.over === "lost" || e.breaks === 0 ? "" : `, ${rungs} to ${rungs - e.breaks}`}.${others.length === 0 ? "" : ` ${big(others.join("; "))}.`}`, ...(e.ends === undefined ? [] : e.ends.map((b, i) => bears(b, ENDS[i]!)))];
+  return [`If you end the turn now: ${turnEnds(e)}${e.over === "lost" || e.breaks === 0 ? "" : `, ${rungs} to ${rungs - e.breaks}`}.${others.length === 0 ? "" : ` ${big(others.join("; "))}.`}${e.corner === undefined ? "" : ` ${big(turns(e.corner))}.`}`, ...(e.ends === undefined ? [] : e.ends.map((b, i) => bears(b, ENDS[i]!)))];
 }
 
 const fight = (f: PidFight, rungs: number): string[] => [
   `A fight: ${f.name}. Turn ${f.turn}.`, "",
-  ...(f.lift === undefined ? [] : lift(f.lift)), ...board(f),
+  ...(f.lift === undefined ? [] : lift(f.lift)), ...(f.corner === undefined ? [] : corner(f.corner)), ...board(f),
   ...(f.behind === undefined ? [] : [line(`Behind the doors: ${f.behind.name}, wants it ${f.behind.want}. ${f.behind.says}`, ...of(f.behind.after).map((w) => ("hidden" in w ? "" : `${big(w.name)} wants it ${w.want} and gets on at ${w.end}.`)))]),
   ...(f.grows === undefined ? [] : [f.grows]), ...of(f.counts).map((c) => `${c.name}. ${c.says}`),
   ...(f.kinds === undefined ? [] : ["", "Who they are:", ...f.kinds.map((k) => `  ${thingLine(k)}`)]),
@@ -106,11 +109,11 @@ function tried(t: Tried): string {
   const out = [
     ...(t.drops === undefined ? [] : [`${t.drops} slides off`]), ...(t.handsOn === undefined ? [] : [`${t.handsOn.from.name} hands it on to ${t.handsOn.to.name}`]),
     ...ENDS.flatMap((e) => (off(e).length === 0 ? [] : [`${its(off(e))} off ${e}`])),
-    ...of(t.who).map((w) => (w.jumps === true ? `${w.name} jumps and stays` : `${w.name} ${[...(w.want === undefined ? [] : [`${w.want.now} to ${w.want.then}${w.want.by === undefined ? "" : ` (${w.want.by.join(" + ")})`}`]), ...(w.to === undefined ? [] : [toWhere(w.to)])].join(", ")}`)),
+    ...of(t.who).map((w) => (w.jumps === true ? `${w.name} jumps and stays` : `${w.name} ${[...(w.want === undefined ? [] : [`${w.want.now} to ${w.want.then}${w.want.by === undefined ? "" : ` (${w.want.by.join(" + ")})`}`]), ...(w.to === undefined ? [] : [toWhere(w.to)]), ...(w.wakes === undefined ? [] : [w.wakes > 0 ? `wakes, and wants it ${w.wakes} more for that` : "wakes"])].join(", ")}`)),
     ...of(t.comes).map((x) => `${x.name} comes, ${whereAt(x.at)}`), ...of(t.behind).map((x) => `${x.name} behind the door ${x.want.now} to ${x.want.then}`),
     ...of(t.stays).map((x) => `${x.name} stays, ${x.by.name} is in the way`), ...(t.free === true ? ["nobody slides, so it is no throw yet"] : []), ...of(t.blocked).map(inTheWay),
     ...(t.lift === undefined ? [] : "takes" in t.lift ? [`the lift goes down with ${its(t.lift.takes)}`] : [`${t.lift.lit} in the lift, which takes ${t.lift.squares}`]),
-    ...(t.breaks === undefined ? [] : [`${s(t.breaks, "rung")} of yours at once`]), ...(t.home === undefined ? [] : [t.home]), ...(t.wins === true ? ["the fight is won"] : []), ...(t.squares === undefined ? [] : [`${s(t.squares, "square")} lit once it is level again`]),
+    ...(t.breaks === undefined ? [] : [`${s(t.breaks, "rung")} of yours at once`]), ...(t.home === undefined ? [] : [t.home]), ...(t.wins === true ? ["the fight is won"] : []), ...(t.squares === undefined ? [] : [`${s(t.squares, "square")} lit once it is level again`]), ...(t.corner === undefined ? [] : [turns(t.corner)]),
   ].join("; ");
   return t.ends === undefined ? out : `${out} | ${turnEnds(t.ends)}`.trim();
 }
@@ -139,7 +142,7 @@ function place(at: Exclude<PidPlace, PidFight>, map: Building | undefined): stri
     case "reward": return [line(at.choose, at.rule), ...at.offers.map((o) => offer(o, false))];
     case "work": return [`${at.choose}${at.left > 1 ? ` ${at.left} to pick.` : ""}`, ...once(at.cards, keyLine)];
     case "over": return [...of(at.ending)];
-    case "shop": case "stop": return [at.page === "on" ? at.says : `${at.name}. ${at.says}`, ...at.offers.map((o) => offer(o, at.page === "shop"))];
+    case "shop": case "stop": return [`${at.name}. ${at.says}`, ...at.offers.map((o) => offer(o, at.page === "shop"))];
   }
 }
 

@@ -23,8 +23,8 @@ export type Said =
 export type Act = { readonly key: string; readonly kind: string };
 export type Model = { readonly run: Run | null; readonly shell: ShellState };
 /** What a run leaves to the next one: the ship that was lost last, which The Other One may have (../play/run/road.mjs `start`). */
-/** ships: those of the captains beaten at the end of an act, in which one can set out. */
-export type Profile = { readonly lost: Ship | null; readonly ships: readonly string[] };
+/** beaten: every captain that was ever beaten, at the end of an act or on the way, by the id of his fight. In the ship of some of them one can set out. */
+export type Profile = { readonly lost: Ship | null; readonly beaten: readonly string[] };
 export type Shape = {
   readonly state: Run;
   readonly obs: Run;
@@ -61,8 +61,7 @@ const said = (log: Log<Said>): readonly Said[] => log.filter((x): x is Said => "
 const named = undoNames(run, WORDS, fight.ROAD.bays);
 const fightName = (id: string): string => run.lineup(id)?.name ?? id;
 
-/** Whether a new run offers the ships of the captains one has beaten (../play/grid/shadow/starters.mjs). Off until the owner has played one, and each is counted against hers; till then they are played beside the game, `?trial&start=ships`, on Regular `?trial&start=ships-regular`, all of them open and the saved run left alone. */
-const SHIPS = false;
+/** Every ship of a captain that one can set out in, open to whoever has the address, `?trial&start=ships`, on Regular `?trial&start=ships-regular`; the saved run is left alone. In the game a captain has to be beaten first (`profiles.afterRun`). */
 const SETS_OUT = { ships: "hard", "ships-regular": "regular" } as const;
 
 export const engine: Engine<Shape> = {
@@ -70,11 +69,12 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? CONTENT : null),
   migrateSave(saved) {
     const s = run.migrate(saved as Run);
-    return s !== null && run.legal(s).length > 0 ? s : null;
+    // One that has ended has nothing to choose any more, and its last page is where it is kept.
+    return s !== null && (s.end !== null || run.legal(s).length > 0) ? s : null;
   },
   variants: [],
   variantOf: () => null,
-  newRun: ({ seed, difficulty }, { lost, ships }) => run.start(seed, difficulty, lost, SHIPS ? ships : []),
+  newRun: ({ seed, difficulty }, { lost, beaten }) => run.start(seed, difficulty, lost, Object.keys(run.starters).filter((id) => beaten.includes(run.starters[id]!.beaten))),
   // Each who ends an act, opened directly by the page's address, for the owner and for test players: `?trial&start=carrier`. On Hard, with
   // what a real run had when it came to him, another one each time.
   starts: Object.fromEntries(DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)] as const)).concat(Object.entries(SETS_OUT).map(([name, hard]) => [name, (seed: number) => run.start(seed, hard, null, Object.keys(run.starters))] as const))),
@@ -131,10 +131,14 @@ export const engine: Engine<Shape> = {
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),
   profiles: {
-    fresh: { lost: null, ships: [] },
-    parse: (raw) => ({ lost: ship((raw as Partial<Profile> | null)?.lost), ships: ((q) => (Array.isArray(q) ? q.filter((id): id is string => id in run.starters) : []))((raw as Partial<Profile> | null)?.ships) }),
+    fresh: { lost: null, beaten: [] },
+    // For a day a profile kept the ships themselves, and not whom they are from.
+    parse: (raw) => {
+      const { lost, beaten, ships } = (raw ?? {}) as { lost?: unknown; beaten?: unknown; ships?: unknown }, ids = (q: unknown): string[] => (Array.isArray(q) ? q.filter((id) => typeof id === "string") : []);
+      return { lost: ship(lost as Parameters<typeof ship>[0]), beaten: [...new Set([...ids(beaten), ...ids(ships).flatMap((id) => run.starters[id]?.beaten ?? [])])] };
+    },
     started: (p) => p,
     // Whoever is beaten at the end of an act leaves his ship: from the next run on one can set out in it, as small as it was before him.
-    afterRun: (p, { deck, parts, log }, result) => ({ lost: result === "lost" ? { deck, parts } : p.lost, ships: Object.keys(run.starters).filter((id) => p.ships.includes(id) || log.some((q) => q.kind === "end" && q.id !== undefined && q.left > 0 && !q.away && q.id === run.starters[id]!.beaten)) }),
+    afterRun: (p, { deck, parts, log }, result) => ({ lost: result === "lost" ? { deck, parts } : p.lost, beaten: [...new Set([...p.beaten, ...log.flatMap((q) => (q.id !== undefined && /^(end|captain)$/.test(q.kind) && q.left > 0 && !q.away ? [q.id] : []))])] }),
   },
 };

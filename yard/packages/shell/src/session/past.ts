@@ -49,7 +49,7 @@ export type RunEnd = { readonly won: boolean; readonly difficulty: Difficulty; r
 /**
  * What a save keeps of its run for this (game.ts `Envelope.run`): its difficulty, whether its first fight has begun, and
  * once it has ended and been counted what that did, so its ending says it after a reload and no run counts twice. `acts`: the
- * maps of the acts it has behind it, for the run once it is kept (kept/acts.ts).
+ * maps of the acts it has behind it, in a save of before a run's story lay in it (kept/tale.ts `taleFrom`): read, and not written any more.
  */
 export type RunKept = { readonly difficulty: Difficulty; readonly fought: boolean; readonly end?: RunEnd; readonly acts?: readonly ActTold[] };
 

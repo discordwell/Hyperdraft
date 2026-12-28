@@ -247,7 +247,7 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
   const ways = turnedUp(first.events) ? waysUnseen(state) : 0;
   // What a landing would count of the cards it draws is not hers to know, however alike the few ways it is played come out.
   if (ways > 0) {
-    const had = handOf(state), [way] = answered(g, goes(first)!), bare = way === undefined ? null : without(way.s, (uid) => !had.has(uid));
+    const had = keptOf(state, first.events), [way] = answered(g, goes(first)!), bare = way === undefined ? null : without(way.s, (uid) => !had.has(uid));
     if (bare !== null && bare !== way!.s && !meet({ ...way!, s: bare })) return null;
   }
   let left = WAYS;
@@ -310,8 +310,9 @@ function* bringsAfter(state: GameState, key: string): Generator<undefined, Bring
   const copy = cloneState(state);
   redrawPiles(copy, SCREEN_SEED);
   madeUp(g, copy, hiding(g, state), false);
-  const r = step(g, copy, play.action, { events: false }), hand = handOf(state);
+  const r = step(g, copy, play.action);
   if (!r.ok || asks(r.state)) return null;
+  const hand = keptOf(state, r.events);
   // Nor what is left to bring where a landing counts what this one has drawn.
   if (without(r.state, (uid) => !hand.has(uid)) !== r.state) return null;
   const was = foursIn(g, r.state), lay = liesIn(g, r.state), all = new Map<number, Bring>();
@@ -353,6 +354,12 @@ function without(s: GameState, out: (uid: number) => boolean): GameState {
   const copy = cloneState(s);
   if (copy.screen.screen === "encounter") copy.screen.enc.piles.hand = copy.screen.enc.piles.hand.filter((h) => !out(h.uid as number));
   return copy;
+}
+/** The cards of her hand that stay in it through what happens: one she puts away and draws again (Switch Up) is one nobody could say she draws. */
+function keptOf(s: GameState, log: readonly LogEntry[]): ReadonlySet<number> {
+  const left = new Set<number>(), read = (all: readonly LogEntry[]): void => all.forEach((x) => ("block" in x ? read(x.children) : x.e === "cardMoved" && x.from === "hand" ? void left.add(x.card as number) : undefined));
+  read(log);
+  return new Set([...handOf(s)].filter((uid) => !left.has(uid)));
 }
 /** The cards of a fight's hand, by uid. */
 const handOf = (s: GameState): ReadonlySet<number> => new Set(s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid as number) : []);

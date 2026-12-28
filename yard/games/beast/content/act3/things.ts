@@ -256,7 +256,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   crawler: { name: "Mole Rat", role: "regular", nerve: 16, push: 4, cls: "safe", moves: [move("Squeeze Under", "reach", 5), move("Grab an Ankle", "reach", 4, 2)], waits: "Feel for the Gap" },
   // A step over, a leg lifted, then a stab down from the top of the fence: 9, none, 14. What it asks is in
   // mechanics/cage/foes/fence_walker.ts (2026-12-22).
-  // 2026-12-22, later: the lifted leg is new. Two of them hit for 18 and 28 in turn, and Over the Fence and the Queue were
+  // 2026-12-22, later: the lifted leg is new. Two of them hit for 18 and 28 in turn, and The Boathouse and the Queue were
   // the act's two common rooms that took over 12 health in hits (15 and 12 in test players' Hard runs).
   fence_walker: { name: "SCP-3008-2", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), windsFor("Lift a Leg", STAB_DOWN), STAB_DOWN] },
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
@@ -549,7 +549,8 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     acts: [3],
     role: t.role,
     hp: t.nerve,
-    ...hardNerveOf(3, key, t.nerve),
+    // The first limb's own on Hard, as `nerve` is its own on Regular: the gate gives each that comes its number, and the wiki has this one.
+    ...(key === "spider" ? { hardBaseHp: LIMB_NERVES.hard[0] } : hardNerveOf(3, key, t.nerve)),
     pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!, ...cycle.slice(1)] }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },

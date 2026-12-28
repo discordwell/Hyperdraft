@@ -24,14 +24,16 @@ sentence that says to paint in its hand (`with_key`): the game is --game's, or
 the one whose folder (games/<id>, art-runs/yard-<id>) the JSON file stands in.
 A job with "key": false is painted without it: the key pictures themselves are.
 Five orders or more
-that no table made (a job of `yard picture --set` has a "row") get a line of
-advice, and are painted. After --stop-after jobs in a row
+that are the same words with another thing in them (`same_words`) are refused, for they
+come back as one picture; a table (`yard picture --set` gives each a "row") or a
+reason ("same": "poses of one figure") lets them through. A set that is painted gets
+a sheet of its pictures, small and side by side (JOBS.sheet.jpg). After --stop-after jobs in a row
 fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
 
-gen and batch paint on the plan's allowance and on nothing else: with it used up (FULL), no
-picture is begun until its five hours, or its week, start anew. What is used is read from the
-record of the last picture and kept beside the lock (codex-allowance.json).
+gen and batch paint on the plan's allowance, and with it used up (FULL) on the credits the login
+holds. With both used up no picture is begun until the plan's five hours, or its week, start anew.
+What is left is read from the record of the last picture and kept beside the lock (codex-allowance.json).
 
 gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
 ~/.cache/yard/codex-image.lock, whatever TMPDIR is) while they run, so one batch runs at a time on the
@@ -60,6 +62,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import struct
@@ -70,6 +73,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -361,9 +365,11 @@ def lock_path():
     return folder / "codex-image.lock"
 
 
-# With the plan's allowance used up, Codex paints on from the credits the login holds and says nothing (seen on 27 December 2026).
-# So no picture is begun with this much used, in percent; one takes about 1 of the five hours, and three are painted at once.
+# With the plan's allowance used up, Codex paints on from the credits the login holds, about 7 a picture, and says nothing (seen on
+# 27 December 2026). That is meant to be so since the 28th. With fewer credits left than this, no picture is begun while this much of
+# the plan is used, in percent; one takes about 1 of the five hours, and three are painted at once.
 FULL = {"primary": 94, "secondary": 97}
+CREDITS = 500
 
 
 def allowance_path():
@@ -377,6 +383,7 @@ def note_allowance(rollout):
         return
     limits = (json.loads(said[-1]).get("payload") or {}).get("rate_limits") or {}
     noted = {k: {"used": limits[k]["used_percent"], "anew": limits[k]["resets_at"]} for k in FULL if limits.get(k)}
+    noted["credits"] = float((limits.get("credits") or {}).get("balance") or 0)
     path = allowance_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}")
@@ -385,20 +392,22 @@ def note_allowance(rollout):
 
 
 def wait_for_allowance():
-    """Returns when the plan has room for one more picture."""
+    """Returns when the plan, or what the login holds of credits, has room for one more picture."""
     said = None
     while not STOPPING.is_set():
         try:
             noted = json.loads(allowance_path().read_text())
         except (OSError, ValueError):
             return
-        until = max((w["anew"] for k, w in noted.items() if w["used"] >= FULL[k]), default=0)
+        if noted.get("credits", 0) > CREDITS:
+            return
+        until = max((noted[k]["anew"] for k in FULL if k in noted and noted[k]["used"] >= FULL[k]), default=0)
         left = until - time.time()
         if left <= 0:
             return
         if said != until:
             said = until
-            print(f"codex_image: the plan's allowance is used up; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}, and none is painted on credits", file=sys.stderr, flush=True)
+            print(f"codex_image: the plan's allowance is used up; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}", file=sys.stderr, flush=True)
         STOPPING.wait(min(left + 1, 30))
 
 
@@ -520,6 +529,42 @@ def with_key(job, key, base):
     return f"{HAND}\n\n{job['prompt']}", [key, *(r for r in refs if r != key)]
 
 
+SET = 4  # more orders than this are a set, and a set has to differ in more than the thing in the middle
+
+
+def same_words(jobs):
+    """The orders of a set most of whose words stand in more than SET of them: the camera, the light and the hand said once for all, and one sentence of their own."""
+    parts = [[s for s in re.split(r"(?<=[.:;])\s+|\n+", j["prompt"]) if s.strip()] for j in jobs]
+    held = Counter(s for p in parts for s in set(p))
+    return [j for j, p in zip(jobs, parts) if sum(len(s) for s in p if held[s] > SET) > 0.6 * max(1, sum(map(len, p)))]
+
+
+def contact_sheet(jobs, base, jobs_file):
+    """All pictures of a set small and side by side, the way whoever plays meets them one after another; None without Pillow or with too few."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    small = []
+    for p in ((base / j["out"]) for j in jobs):
+        try:
+            with Image.open(p) as im:
+                im = im.convert("RGB")
+                im.thumbnail((340, 340))
+                small.append(im)
+        except OSError:  # not painted, or no picture
+            continue
+    if len(small) <= SET:
+        return None
+    wide, high = max(i.width for i in small) + 6, max(i.height for i in small) + 6
+    sheet = Image.new("RGB", (4 * wide, -(-len(small) // 4) * high), (12, 12, 12))
+    for n, im in enumerate(small):
+        sheet.paste(im, (n % 4 * wide, n // 4 * high))
+    to = Path(jobs_file).with_suffix(".sheet.jpg")
+    sheet.save(to, quality=85)
+    return to
+
+
 def cmd_batch(a):
     base = Path(a.jobs).resolve().parent
     jobs = json.loads(Path(a.jobs).read_text())
@@ -528,9 +573,12 @@ def cmd_batch(a):
         print(f"codex_image: yard/games/{a.game}/key.png is not there; settle the game's key picture first (docs/yard/HOW.md, 4)", file=sys.stderr)
         return 2
     print(f"codex_image: {'no key picture: each job is painted as it says' if key is None or all(j.get('key') is False for j in jobs) else 'every job in the hand of ' + shown(key)}", file=sys.stderr)
-    loose = sum("row" not in j and j.get("key") is not False for j in jobs)
-    if loose > 4:
-        print(f"codex_image: {loose} orders and no table. The same words with another thing in them come back as one picture {loose} times: `pnpm yard picture --set` (docs/yard/HOW.md, 4)", file=sys.stderr)
+    alike = same_words([j for j in jobs if "row" not in j and not (base / j["out"]).exists()])
+    if len(alike) > SET and not any(j.get("same") for j in jobs):
+        print(f"codex_image: {len(alike)} of these {len(jobs)} orders are the same words with another thing in them. They come back as one picture {len(alike)} times (sixteen rooms of one game, "
+              f"28 December 2026: \"samey\"). Give each its own place of the eye, kind of space, light and colour (`pnpm yard picture --set` makes the table; docs/yard/HOW.md, 4), or say in one of them "
+              f"why they are alike on purpose: \"same\": \"poses of one figure\". Nothing was painted.", file=sys.stderr)
+        return 2
     lock = image_lock(not a.no_wait)
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
@@ -570,6 +618,9 @@ def cmd_batch(a):
     if state["stopped"] is not None:
         summary.update(not_started=not_started, stopped=f"{a.stop_after} jobs in a row failed; the last: {state['stopped']}")
     print(json.dumps(summary))
+    sheet = contact_sheet(jobs, base, a.jobs)
+    if sheet is not None:
+        print(f"codex_image: the set small and side by side: {shown(sheet)}. Look at it before anybody else does: which two could change places unnoticed?", file=sys.stderr)
     if a.game and summary["skipped"] + failed < len(results):
         print(f"codex_image: once they are in the game: `pnpm yard art people {a.game} [<name>]` shows who is in every picture of it, whoever is named nowhere first; "
               f"`pnpm yard film seams {a.game} run` has somebody who knows nothing go through a whole run", file=sys.stderr)

@@ -14,7 +14,7 @@ import { TipButton } from "../ui/Button.tsx";
 import { fileName, saveFile } from "./file.ts";
 import type { Keeping } from "./shelf.ts";
 import { textOfRun } from "./shelf.ts";
-import { tellKept } from "./telling.ts";
+import { keepEnded } from "./telling.ts";
 import { KEEP_WORDS } from "./words.ts";
 
 /** What the button says before it is pressed and after, where a game gives no words of its own for it. */
@@ -29,7 +29,7 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
   const [no, setNo] = useState<{ readonly of: string; readonly why: Exclude<Keeping, "kept"> } | null>(null);
   const ended = store.endedRun();
   if (ended === null) return null;
-  const { run, lines, acts } = ended, labels = props.labels ?? LABELS, { className } = props;
+  const { run, lines } = ended, labels = props.labels ?? LABELS, { className } = props;
   const look: CSSProperties = { ...(className !== undefined ? {} : { ...QUIET, ...(phone ? { fontSize: "var(--fs-md)", minHeight: PHONE.tap } : {}) }), ...props.style };
   if (runs.some((r) => r.runId === run.runId && r.endedAt === run.endedAt))
     return (
@@ -49,9 +49,8 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
       </div>
     );
   const keep = () => {
-    const kept = store.shelf.keep(lines);
-    if (kept !== "kept") return setNo({ of: run.runId, why: kept });
-    void tellKept(store, run.runId, run.endedAt, store.getSnapshot().obs, acts);
+    const kept = keepEnded(store, { ...ended, lost: store.lostFight() }, store.getSnapshot().obs);
+    if (kept !== "kept") setNo({ of: run.runId, why: kept });
   };
   return (
     <TipButton words={KEEP_WORDS.keep} data-control="keep-run" className={className} style={look} onClick={keep}>

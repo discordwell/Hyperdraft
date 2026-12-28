@@ -30,7 +30,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Words on a card that stay large whatever it costs the picture | `textLeast` with `wordsFirst` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
 | WHY DID I LOSE? on a lost run: the turn that lost it, and the one change that wins | `lookback`, one line, and a worker file of a few; `<WhyLost>` on an ending the game draws itself | [looking-back.md](looking-back.md) |
-| KEEP THIS RUN on an ending: the whole run stays in his browser, and its mark in the row of last runs opens its page | nothing; `<KeepRun>` on an ending the game draws itself; `kept.out` where cards of the deck stay out of a fight | [kept-runs.md](kept-runs.md) |
+| KEEP THIS RUN on an ending: the whole run stays in his browser, told by each version that played a part of it, and its mark in the row of last runs opens its page | nothing; `<KeepRun>` on an ending the game draws itself; `kept.out` where cards of the deck stay out of a fight | [kept-runs.md](kept-runs.md) |
 | Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
 | The ways by a stop of the map that is pointed at: those there, those on from it (BRIEF 5.178) | `usePointedStop()` for the element round the stops and `waysBy(map, id)` for which road is which; a map drawn by `<RunMap>` alone has them | [pages.md](pages.md#the-map) |
 | A stop of the map one can go to now, marked without going there | nothing with `<RunMap>`; `marking` on a map the game draws itself | [pages.md](pages.md#the-map) |

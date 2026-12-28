@@ -27,14 +27,14 @@ const GROUND: Readonly<Record<string, string | undefined>> = {
   "panel/intro_1": "#575548", "panel/together": "#595343",
   "scene/a1-close": "#4f4f48", "scene/a1-close-939": "#4d4d46", "scene/a1-close-2006": "#4f4f47", "panel/loss": "#545044",
   "panel/reading": "#63584a", "scene/a2-close": "#4f4d41", "scene/a2-close-1471": "#4d4c40", "scene/a2-close-1471-lens": "#59564a",
-  "scene/a2-close-3199": "#4e4c40", "scene/a2-close-book": "#46453f", "scene/a3-open": "#414542",
+  "scene/a2-close-3199": "#4e4c40", "scene/a2-close-book": "#46453f", "scene/a3-open": "#3d413f",
   "scene/a3-end-morning-99": "#4f4f45", "scene/a3-end-last": "#49473f", "scene/a3-end": "#3c3a34", "scene/a3-end-loose": "#3a3933",
   "scene/a3-end-kept": "#454038", "scene/a3-end-inside": "#545247",
-  "scene/a3-end-page": "#665f4f", "scene/a3-end-morning": "#4f4f45", "panel/day_one": "#585548",
+  "scene/a3-end-page": "#665f4f", "scene/a3-end-morning": "#4f4f45", "panel/day_one": "#575448",
   "panel/end_card": "#6b5947",
   "scene/a1-open": "#504d44", "scene/a1-plan": "#535349", "scene/a1-camera": "#4c4c42", "scene/a3-roof": "#353934",
-  "scene/a3-hatch": "#55584c", "scene/a3-all-of-it": "#736f64", "scene/a3-end-grass": "#5b5648", "scene/a3-end-w": "#46463c",
-  "scene/a3-front-door": "#3b3b34", "scene/a3-not-this-one": "#505247", "scene/a3-cell-3125": "#515145", "scene/a3-the-log": "#504f44",
+  "scene/a3-hatch": "#54584c", "scene/a3-all-of-it": "#736f64", "scene/a3-end-grass": "#5b5648", "scene/a3-end-w": "#46463c",
+  "scene/a3-front-door": "#3a3a34", "scene/a3-not-this-one": "#4f5247", "scene/a3-cell-3125": "#515145", "scene/a3-the-log": "#504f44", "scene/a3-whole": "#61584f",
 };
 
 /**

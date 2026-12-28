@@ -1,6 +1,9 @@
 // What a player sees of the train: the observation's `mech.train`, and the text game's lines for it.
 
 import type { Game, Json, Words } from "../../../../packages/core/src/index.ts";
+import type { RiderKey } from "../../content/riders.ts";
+import { RIDERS } from "../../content/riders.ts";
+import { carriageWords, ownersName, whoseSaid } from "../road/terms.ts";
 import type { Hired, Paint, TrainCtx, TrainState } from "../types.ts";
 import { COLOUR, at, countOf, flatActs } from "../types.ts";
 import { dataOf } from "./data.ts";
@@ -21,7 +24,7 @@ import type { NextTurn } from "./marks.ts";
 import { AS_EVER, nextTurn } from "./marks.ts";
 import type { Place } from "./rows.ts";
 import { numberWord, times } from "./say.ts";
-import { dataOfCard, goesOn, sideOf, tunedAsTheyStand, worksAs } from "./side.ts";
+import { cardSideOf, dataOfCard, goesOn, sideOf, tunedAsTheyStand, worksAs } from "./side.ts";
 import { soFar } from "./so-far.ts";
 import { coupledFlatcars, loadedCars } from "./who.ts";
 import { aflame, boardedSaid, carWords, noHandSaid, passesSaid, stillWords } from "./words.ts";
@@ -62,6 +65,8 @@ export type FlatcarView = {
   readonly plays?: readonly { readonly uid: number; readonly name: string; readonly key: string; readonly tier: number }[];
   /** It is not beside the foe's train, and can't touch it (foe-words/beside.ts); absent for one that can. */
   readonly far?: true;
+  /** Whose own carriage it is, loaded or empty: whose rule it has, whose it is said to be ("Nell's", "Buck's") and its sentence (content/riders.ts `Carriage`). `bucks`: it is Buck's, with that rider's rule. Absent for one with no rule. `chip` says nothing of it. */
+  readonly whose?: { readonly rider: RiderKey; readonly name: string; readonly says: string; readonly bucks?: true };
   /** The damage this carriage dealt in the last whole pass (its words in the text game). */
   readonly last: number;
 };
@@ -157,9 +162,16 @@ function sitsOutNow(game: Game, ctx: TrainCtx | null, uid: number, card: Observe
   return `Sits out: ${SITS[sits]}.${stillWords(game, key, tier, place, stops, whose)}${aflame(place.alight, 0, place.goesOut)}`;
 }
 
-/** Whether sitting out stops nothing of what a carriage does. */
+/** Whose a carriage is, and its sentence; nothing for one with no rule. */
+function whoseAt(game: Game, s: TrainState, flatcar: number): Pick<FlatcarView, "whose"> {
+  const w = s.whose?.[at(flatcar)];
+  const says = w === undefined ? null : carriageWords(game, w.rider);
+  return w === undefined || says === null ? {} : { whose: { rider: w.rider, name: ownersName(w.bucks === true ? "Buck" : RIDERS[w.rider].name), says, ...(w.bucks === true ? { bucks: true as const } : {}) } };
+}
+
+/** Whether sitting out stops nothing of what a card's carriage does. */
 function unstopped(ctx: TrainCtx | null, uid: number, stops: Sits): boolean {
-  const side = ctx === null ? null : sideOf(ctx, uid);
+  const side = ctx === null ? null : cardSideOf(ctx, uid);
   return side !== null && side.length > 0 && side.every((a) => goesOn(a, stops) === "on");
 }
 
@@ -209,7 +221,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
       const plays = l === undefined ? null : playsOf(l.card, f);
       const place: Place = { flatcar: f, coupled: loaded, ...blowOf(s, l?.card), ...counts(l?.card, f) };
       const chip = l === undefined ? "empty" : sits !== null ? sitsOutNow(game, coupledOn, l.card, cardOf(l.card), place, sits) : doesNow(game, coupledOn, l.card, cardOf(l.card), place) + (plays === null ? "" : doesAgain(plays));
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, ...(ctx !== null && ctx.port.room() <= 0 ? { noRoom: true as const } : {}), ...(better.includes(l.card) ? { better: true as const } : {}), paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)) });
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, ...(ctx !== null && ctx.port.room() <= 0 ? { noRoom: true as const } : {}), ...(better.includes(l.card) ? { better: true as const } : {}), paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)), ...whoseAt(game, s, f) });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
@@ -225,7 +237,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const makes = ctx === null || stands[String(f)]?.gives !== true ? [] : flatActs(sideOf(ctx, uid) ?? []);
     const gives = (["heat", "draw"] as const).filter((kind) => makes.some((a) => a.do === kind && !(a.do === "heat" && a.back === true)));
     const chip = `${far ? "It isn't beside him, so it can't hit him.\n" : ""}${sits !== null ? sitsOutNow(game, ctx, uid, cardOf(uid), place, sits, stops!) : doesNow(game, ctx, uid, cardOf(uid), place) + (plays === null ? "" : doesAgain(plays))}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, ...(stops !== null && stops !== "boarder" && unstopped(ctx, uid, stops) ? { unstopped: true as const } : {}), chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, ...(gives.length === 0 ? {} : { gives }), ...doesAs(uid), alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(ctx !== null && wouldActivate(ctx, uid) ? { movedActivates: true } : {}), ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}), ...(far ? { far: true as const } : {}) });
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, ...(stops !== null && stops !== "boarder" && unstopped(ctx, uid, stops) ? { unstopped: true as const } : {}), chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, ...(gives.length === 0 ? {} : { gives }), ...doesAs(uid), alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(ctx !== null && wouldActivate(ctx, uid) ? { movedActivates: true } : {}), ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}), ...(far ? { far: true as const } : {}), ...whoseAt(game, s, f) });
   }
   const view: TrainView = {
     heat: s.heat,
@@ -268,11 +280,13 @@ export function trainNarrate(view: Json, words: Words, { onIt, played }: OfTheFi
   const aboard = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard.`);
   const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} carriages empty.`];
   // Each carriage's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
+  // Whose carriage it is, and what that does for the card on it: last, for it goes on whatever the card's own line says.
+  const theirs = (f: FlatcarView): string => (f.whose === undefined ? "" : ` ${whoseSaid(f.whose.name, f.whose.says)}`);
   const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${COLOUR[c.paint]})`}`;
   for (const f of v.flatcars) {
-    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}${boarded(f)}${comesBack(f)}`);
-    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : f.laid.noRoom === true ? "your hand is full, so you can't take it back now" : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}${boarded(f)}`);
-    else lines.push(`  Carriage ${f.flatcar}: empty.`);
+    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}${boarded(f)}${comesBack(f)}${theirs(f)}`);
+    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : f.laid.noRoom === true ? "your hand is full, so you can't take it back now" : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}${boarded(f)}${theirs(f)}`);
+    else lines.push(`  Carriage ${f.flatcar}: empty.${theirs(f)}`);
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow. As your turn ends, it climbs" : `${v.cab} cows. As your turn ends, they climb`} aboard the front card you coupled this turn.`);
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);

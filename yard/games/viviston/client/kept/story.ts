@@ -1,5 +1,5 @@
-// A run a player kept, as its page tells it (asked for so, 2026-12-24). It is written once, by the build that played the run
-// (tell.ts), and lies in the browser as data: what a later build draws from it may be gone from the game by then, so all that is
+// A run a player kept, as its page tells it (asked for so, 2026-12-24). It is written while it is played, each step by the build
+// that plays it (tell.ts), and lies in the browser as data: what a later build draws from it may be gone from the game by then, so all that is
 // named here has its name and its rule with it.
 
 import type { Fate, Rank, StopKind, Way } from "../../rules/types.ts";

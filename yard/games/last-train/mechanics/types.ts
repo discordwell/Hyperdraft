@@ -19,6 +19,7 @@
 // fake one (test/helpers/fake-port.ts).
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
+import type { RiderKey } from "../content/riders.ts";
 import type { Act, ByTier, CarName, Hears, Listen, Rule, StandingName, Till } from "./language.ts";
 import type { Doing } from "./train/acts.ts";
 
@@ -308,7 +309,8 @@ export type Whistle = { readonly lays: readonly Lay[]; readonly lever: Lever };
  * hand and is paid for, and couples as the turn ends. Taking it back (`lift:<card>`) gives back the energy it took
  * (`paid`), or a use of each rule that made it free (`free`, by key), and puts it where it stood in the hand (`from`, from
  * 0). `read`: a card played since has counted the cards laid, so it stays laid. `lines`: how often it does its Play line
- * before it couples, and the uses of the rules that have it do so (`by`, by key), given back with it; absent where nothing does.
+ * before it couples by what holds for a card laid anywhere, and the uses of the rules that have it do so (`by`, by key), given back with it;
+ * absent where nothing does. What a rider's carriage adds goes by where it lies (train/lays.ts `linesDone`).
  */
 export type Laid = { readonly card: number; readonly flatcar: number; readonly paid: number; readonly free: readonly string[]; readonly from: number; readonly lines?: { readonly n: number; readonly by: readonly string[] }; read?: true };
 
@@ -358,7 +360,7 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballed`: the highballs of this turn, the whistle's and a
  *   hand's, those that throw nothing among them.
  * - `aimed`: the player has moved the sight this turn. `movers`: the cards of the carriages that have activated by being moved
- *   (the act `move:`), in order; absent until one is moved.
+ *   (the act `move:`), in order; absent until one is moved. One a rider's carriage had do so is none of them: that is a use of its place (`used`).
  * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
  *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
  *   hand. They are drawn cards all the same.
@@ -440,6 +442,8 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  *   (train/index.ts `closes`). `worn`: what each carriage has taken of the hits
  *   on it, for one that `holds` so much in all.
  * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
+ * - `firstOn`: the cards coupled in the first turn on the carriages that count them as the fight is won (train/couple.ts
+ *   `noteFirst`), those that still stand; absent until that turn has ended, and for good in a fight with no such carriage.
  * - `blockLeft`: the Block she still had (`n`) as a turn started (`turn`), before it went; absent until she has some.
  * - `heat`: something in it makes Heat or uses it, or has (train/heat-here.ts); absent until something does.
  */
@@ -455,6 +459,7 @@ export type FightTally = {
   worn: Record<string, number>;
   notes: Record<string, number>;
   worked: Record<string, number>;
+  firstOn?: number[];
   blockLeft?: { readonly turn: number; readonly n: number };
   heat?: true;
 };
@@ -475,6 +480,9 @@ export type Hires = { readonly foe: number; readonly blow: number | null; readon
 
 /** A foe that works on her train: what kind it was, which one, and the damage it had ready as it fell. */
 export type Hired = { readonly key: string; readonly foe: number; readonly blow: number };
+
+/** Whose rule a carriage has (content/riders.ts `Carriage`): a rider's, on her own or, with `bucks`, on Buck's. */
+export type Whose = { readonly rider: RiderKey; readonly bucks?: true };
 
 /**
  * The train in a fight (3.1 to 3.5, 10).
@@ -521,6 +529,8 @@ export type Hired = { readonly key: string; readonly foe: number; readonly blow:
  *   each until it leaves. Absent for none.
  * - `berthsDone`: the Berths' cards were coupled this fight (LN284: after the first draw).
  * - `holds`: under fork F4's arm `hold` only, the Hold each car has left, by flatcar (set to `hold` as it couples).
+ * - `whose`: whose rule each carriage has (`Whose`), by its place as `boarders` are: it stays with the place, whatever card stands
+ *   there. Absent where the riders have no carriages of their own, and in a fight begun before they had.
  * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards that came off the draw pile in it, into the hand or
  *   onto the train. Nobody knows which they will be, so one that couples does nothing in the reading, and the page says "a
  *   card from your pile". `unseen`: there too, the foes whose moves nobody knew as the reading began.
@@ -556,6 +566,7 @@ export type TrainState = {
   again?: Record<string, number>;
   hired?: Record<string, Hired>;
   dead?: number[];
+  whose?: Readonly<Record<string, Whose>>;
   berthsDone: boolean;
   blind?: number[];
   unseen?: number[];
@@ -571,7 +582,8 @@ export type TrainState = {
  * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
  * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
  * - `riders`: the riders aboard, by key, in the order picked up. `owed`: what the run owes or is owed, by key, and how long
- *   each runs (`Term`). Their rules are the content's (content/riders.ts), read as a fitting's are.
+ *   each runs (`Term`). Their rules are the content's (content/riders.ts), read as a fitting's are. `bucks`: whose rule the
+ *   carriage Buck brings has, where the riders have their own; absent for a plain one.
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
  * - `done`: what happens once a run and has happened, by the key of what did it (a `lastStand`).
  * - `road`: what the stops between the fights keep of the run (`RoadRun`); absent until one does.
@@ -587,6 +599,7 @@ export type TrainRun = {
   readonly gift?: readonly string[];
   readonly brought?: number;
   readonly riders?: readonly string[];
+  readonly bucks?: RiderKey;
   readonly owed?: Readonly<Record<string, Term>>;
   readonly cows?: number;
   readonly done?: readonly string[];
@@ -639,7 +652,7 @@ export type RoadRun = {
 // ---- what the train tells ------------------------------------------------------------------------------------------
 
 /** The page's marks of where an answer begins and ends (train/hear.ts), which do nothing: a forecast and an example's list of events pass them over. */
-export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked"]);
+export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked", "theirs"]);
 /**
  * The train's public events (port `emit`), each with n and what it is about; `words.ts` `TRAIN_TELLS` says each, and the
  * page and the forecast read them. Those of `first`, beside the ones run.ts, whistle.ts and foes.ts list:
@@ -669,6 +682,8 @@ export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", 
  *   starts): it has done it. The flatcar of both is the one it answered from. `works` (n which of `bolted` it is, from 0):
  *   what is bolted on is about to do what it does as it hears something, and `worked` (n as for `replied`): it has done it.
  *   All four are quiet, and told also where the answer comes to nothing.
+ * - `theirs` (card, flatcar): the rule of a rider's own carriage does something now, for the card that stands there or, as
+ *   the fight is won, stood there since the first turn (train/whose.ts `tellsTheirs`). Quiet.
  * - `moved` (card, flatcar; n the place it came from): you moved a carriage. What stood there, or was laid there, is where it came from.
  * - `out` (card, flatcar): the fire on a carriage goes out. `rest` (card, flatcar): a carriage misses its turn in the pass.
  * - `returned` (card): a card of the train is back in the hand.
@@ -767,6 +782,8 @@ export type TrainTuning = {
   readonly handedMore: readonly string[];
   /** Whether a stop, a rider and Buck give anything but carriages, money and health (variants/takes-nothing.ts). */
   readonly gives: boolean;
+  /** Whether each rider brings a carriage of her own, whose rule is for the card on it, in place of most of her help (content/riders.ts `Carriage`, `keeps`; variants/riders-carriages.ts). */
+  readonly ridersCarriages: boolean;
 };
 
 /** The ash's numbers and switches. `costs`: the energy a Cinder costs to play. Fork F2's other arm `stay`: a Cinder in the hand at the whistle goes to the discard pile and stays for the fight, costing nothing. */

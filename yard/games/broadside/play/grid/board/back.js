@@ -41,8 +41,9 @@ export function lookBack(t, turns, answer, leave) {
   const list = (who, cls, all) => `<section class="${cls}"><h3>${who}</h3>${all.length ? `<ul>${all.map((l) => `<li>${named(l)}</li>`).join('')}</ul>` : '<p>No orders</p>'}</section>`
   function draw(plays = false) {
     const q = turns[i], most = Math.max(...turns.map((n) => n.cost[0]))
+    const at = e.querySelector('.turns')?.scrollLeft ?? 0 // the row stays where one has pushed it: it went back to its beginning with every tap (a player by hand on a phone, 28 December 2026)
     e.innerHTML = `<nav><div class="turns">${turns.map(({ cost: [a, b] }, n) => `<button data-turn="${n}" class="${n === i ? 'on' : ''}${a && a === most ? ' most' : ''}${n === answer?.n && answer.ways.length ? ' could' : ''}"><b>${n + 1}</b><i>${a > 0 ? `−${a}` : ''}</i><u>${b > 0 ? `−${b}` : ''}</u></button>`).join('')}</div><div class="row"><button data-go="play" class="on">${plays ? 'Playing' : `Play turn ${i + 1}`}</button><button data-go="out">Done</button></div></nav>${list('Your orders', 'mine', q.mine)}${list('His orders', 'his', q.his)}`
-    e.querySelector('.turns .on').scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    e.querySelector('.turns').scrollLeft = at; e.querySelector('.turns .on').scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   const lay = (state, could) => t.begin({ ...state, shown: 1 }, undefined, { ...nobody, open: true, could, his: () => turns[i].next ?? 'his' })
   /** The turn in which it could be answered stands there as it was before her first order, with whoever could lit, and with her orders when its number is pressed once more; every other one as it was when End turn was pressed. */

@@ -4,8 +4,12 @@ import type { Build, Piece } from './kit.ts';
 import { coat, cream, ink, navy, slate, steel, white } from './kit.ts';
 import { room } from './fodder/coats.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { DESK_ROOM, RUTH, RUTH_TALL, SEEN, STOOL } from './room-acts.ts';
+import { CHAIR_AT, DESK_ROOM, RUTH, RUTH_TALL, SEEN, STOOL } from './room-acts.ts';
 import { DESK } from './ruth.ts';
+import { MACHINE, SCREEN } from './machine.ts';
+import { photograph } from './body/film-files.ts';
+import { isFilm } from './film.ts';
+import { shotsOf } from './photo-files.ts';
 import { corners, lastFight } from './whole-now.ts';
 
 // The computer in the room of SCP-3125 (2026-12-25, as asked, BRIEF 5.168: “The computer should be there the whole time; it's showing
@@ -102,10 +106,31 @@ function glass(c: CanvasRenderingContext2D): void {
   c.fillRect(0, 0, TUBE.w, TUBE.h);
 }
 
+/** Her chair at the machine with nobody on it, or null where there is no photograph of it. */
+function emptyChair(): THREE.Mesh | null {
+  const shot = shotsOf('', 'ruth-chair', 0)?.stands;
+  if (shot === undefined || typeof document === 'undefined') return null;
+  const tall = RUTH_TALL / shot.tall, [w, h] = shot.size, face = new THREE.PlaneGeometry(w * tall, h * tall).translate((w / 2 - shot.foot[0]) * tall + CHAIR_AT, DESK_ROOM.low[1] + (shot.foot[1] - h / 2) * tall, -1);
+  const material = new THREE.MeshBasicMaterial({ map: photograph(shot.file, true).texture, transparent: true, depthWrite: false, toneMapped: false, color: new THREE.Color().setScalar(1.12) });
+  isFilm(material);
+  return new THREE.Mesh(face, material);
+}
+
+/** The screen as the room's photograph has it, laid into its four corners, in the units the computer is drawn in: its room is as high as `MACHINE` says (packages/shell/src/cinema/stage.tsx `UNIT`, `MIDDLE`). */
+function inPicture(): THREE.PlaneGeometry {
+  const face = new THREE.PlaneGeometry(1, 1, 8, 6), at = face.getAttribute('position'), uv = face.getAttribute('uv'), high = DESK_ROOM.high[1] - DESK_ROOM.low[1], unit = high / (.92 * MACHINE.tall), middle = (DESK_ROOM.high[1] + DESK_ROOM.low[1]) / 2, [tl, tr, br, bl] = SCREEN as unknown as readonly [Point, Point, Point, Point];
+  for (let i = 0; i < at.count; i++) {
+    const u = uv.getX(i), v = 1 - uv.getY(i), mid = (k: 0 | 1): number => (1 - v) * ((1 - u) * tl[k] + u * tr[k]) + v * ((1 - u) * bl[k] + u * br[k]);
+    at.setXYZ(i, (mid(0) - MACHINE.x) * unit, middle + (MACHINE.y - .53 * MACHINE.tall - mid(1)) * unit, 0);
+  }
+  return face;
+}
+type Point = readonly [x: number, y: number];
+
 /** How long it takes to wake, in seconds, and how long the bar of a line fills. */
 const WAKES = .9, FILLS = .9;
 /** The tube's face on a piece: asleep, waking, or with Claude Code on it. */
-function screenOf(p: Piece, w: number, h: number) {
+function screenOf(p: Piece, w: number, h: number, picture: Piece) {
   const screen = new THREE.MeshBasicMaterial({ color: white });
   const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
   if (canvas) {
@@ -119,6 +144,7 @@ function screenOf(p: Piece, w: number, h: number) {
   const face = new THREE.PlaneGeometry(w, h, 12, 10), at = face.getAttribute('position');
   for (let i = 0; i < at.count; i++) at.setZ(i, 2.6 * (1 - (at.getX(i) / (w / 2)) ** 2 * .5 - (at.getY(i) / (h / 2)) ** 2 * .5));
   p.add(new THREE.Mesh(face, screen));
+  picture.add(new THREE.Mesh(inPicture(), screen));
   let shown: Lid | null = null, was = 0, share = 0, since = 0, began: number | null = null, fight: 0 | 1 = 0, asleep = false, woke = -9, painted = -1, left: number | null = null;
   if (canvas) keepPainted(canvas, () => { share = painted = -1; });
   return (t: number, sleeps_: boolean): number => {
@@ -216,7 +242,8 @@ export const computer: Build = ({ body, joint, move, turn, wears }) => {
   head.box(old, -20, -23.6, 10.9, 12, 2.6, .5);
   // A yellow slip somebody has stuck to it, long unreadable.
   head.box(0xf2d95c, -28, 21, 11.6, 8, 8, .4, -.12);
-  const tube = joint(head, 0, 2.4, 11.4), paints = screenOf(tube, 50.5, 38.6);
+  const tube = joint(head, 0, 2.4, 11.4), picture = joint(body), paints = screenOf(tube, 50.5, 38.6, picture);
+  picture.visible = false;
   // The keyboard, where her hands are, turned to her: ENTER is the coral one. The tube's light lies on it.
   const keys = joint(all, STOOL[0] - DESK.ahead * of - 1, top, STOOL[2] - 3);
   keys.rotation.y = -.72;
@@ -250,8 +277,24 @@ export const computer: Build = ({ body, joint, move, turn, wears }) => {
   seat.ring(steel, 0, 1.6, 0, 12.6, .6, PI / 2);
   turned(0xbc6949, [[0, high - 5], [11, high - 5], [12.6, high - 3.6], [12.8, high - 1.4], [11.8, high], [0, high]]);
   seat.ring(0xf4ab73, 0, high - 1, 0, 12.6, .5, PI / 2);
+  // Her chair, before she sits on it: then it is in her own picture (room-acts.ts `ruthFilmed`).
+  const chair = emptyChair();
+  if (chair !== null) {
+    seat.visible = false;
+    picture.add(chair);
+  }
+  // On the stage it is in the room's photograph, and only its screen is drawn; anywhere else it is drawn whole.
+  let there: boolean | null = null;
   move((t) => {
-    const much = paints(t, wears('empty', t) > .5);
+    if (t !== 0 && there === null) {
+      let up: THREE.Object3D | null = body;
+      while (up !== null && up.userData['hangs'] !== true) up = up.parent;
+      there = up !== null;
+      all.visible = !there;
+      picture.visible = there;
+    }
+    const empty = wears('empty', t) > .5, much = paints(t, empty);
+    if (chair !== null) chair.visible = empty;
     light.opacity = .30 * much;
     body.rotation.set(0, 0, 0);
   });

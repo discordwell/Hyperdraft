@@ -153,7 +153,7 @@ export const hints: Hints = {
     beast_a3_gate_fire: "He burns the last card you play each turn and hits harder by the biggest number on it. Play your large cards first and end on a small one you can do without. Play nothing, and he takes the largest from your hand.",
     beast_a3_scp_457: "It hits you only on the turns between the Doorman's hits. One scare runs it in, but its push comes on top of whatever is in your cage. Shut the Doorman in, and it runs off by itself.",
     beast_a3_scp_3125: "Each card you play costs you another from your hand and gives 2 Block. Of a hand of five you will play three, so start with the one you need most.",
-    beast_a3_spider: "Every one that is loose hits you, every turn. You need not shut them all in: hold out until the terminal is done. A cage that bursts costs whoever gets out its next move, so a full cage with no bars still buys you a turn.",
+    beast_a3_spider: "Every one that is loose hits you, every turn. You need not shut them all in: hold out until the terminal is done. What gets out of a cage that bursts makes no move as that turn ends, so a full cage with no bars still spares you its hits once.",
     beast_a3_terminal: "Nothing you play reaches it. Let it work: when it asks for permission, they are as good as gone.",
     beast_a3_portal: "Something comes through it as your next turn starts, and the first one hits you as that turn ends. An empty cage keeps its bars, so put some up now.",
   },

@@ -34,8 +34,9 @@ import { everybodyRises, fallEnds, getsUpOf, getsUpSays, lying, mayGetUp, sooner
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
-import { leadLifespan } from "./run/difficulty.ts";
+import { asked, leadLifespan } from "./run/difficulty.ts";
 import { hasFlag } from "./run/flags.ts";
+import { called, strangerNames, strangersTo } from "./run/met.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
@@ -338,6 +339,8 @@ export type StepLife = { readonly enemy: EnemyId; readonly name: string; readonl
 export type StepView = {
   readonly key: StepKey;
   readonly name: string;
+  /** Somebody rewrote it: what it was before, "“Out the side door”: 2 of boot or key". Absent on a step as it began. */
+  readonly was?: string;
   /** "2 of lens or book", for the log and the tooltip; the screen draws `goals`. */
   readonly text: string;
   /** Rule 37: its ways, either of which fills it. */
@@ -879,11 +882,17 @@ export function aheadView(game: Game, run: RunState): AheadView {
   };
 }
 
-/** The one a case is about: of its people, who comes in first and who comes later, the one with the most health. Null for a room with nobody in it. */
+/**
+ * The one a case is about: of its people, who comes in first, who comes later and whom a step wants beaten, the one with
+ * the most health. Null for a room with nobody in it. Regression (a newcomer, 2026-12-28): the last case of Act 3 stood on
+ * the map as Caspar Lund, who is in it only for one who let him go; Ashworth, who comes in through the glass, is it about.
+ */
 export function whoItIsAbout(game: Game, id: CaseId): { readonly enemy: EnemyId; readonly name: string } | null {
+  const def = caseDef(game.content, id);
+  const wanted = caseSteps(def).flatMap((s) => s.goals).flatMap((g) => (g.goal === "defeat" && typeof g.enemy === "string" ? [{ enemy: g.enemy, cast: null }] : []));
   let best: { readonly enemy: EnemyId; readonly name: string } | null = null;
   let most = 0;
-  for (const slot of caseSlots(caseDef(game.content, id))) {
+  for (const slot of [...caseSlots(def).filter((s) => s.ifFlag === undefined && s.ifFists === undefined), ...wanted]) {
     const def = game.content.enemies[slot.enemy];
     if (def === undefined || def.hp <= most) continue;
     most = def.hp;
@@ -1023,6 +1032,8 @@ export type RunView = {
   readonly onward?: CaseId;
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
+  /** What each person this run has not stood before is called, by id (content `PersonDef.unmet`); absent when there is none. */
+  readonly strangers?: Readonly<Record<PersonId, string>>;
   /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
   readonly flagNames?: Readonly<Record<string, string>>;
   /** What the player carries of the modules' run state, beside the gold ("ore: 5 bluesilver"; mechanic.ts carriedOf). Absent when nothing. */
@@ -1034,6 +1045,8 @@ export type RunView = {
   readonly map?: MapView;
   /** Who owes you one, the oldest first, and what each does tonight; absent when nobody does. */
   readonly favors?: readonly FavorView[];
+  /** A hot tip of his comes onto the board as this day ends (ops/tip.ts). */
+  readonly tip?: true;
   /** Rule 189: the kit, in the order its pieces went in; present, possibly empty, in the act that keeps one, from its day 1; absent before. */
   readonly kit?: readonly KitPieceView[];
 };
@@ -1313,9 +1326,9 @@ function stageView(es: EncSim): StageView {
   return {
     place: placeAt(kase, open),
     augie: { step: augie, at: spot.at, pose: spot.pose, faces: spot.faces ?? "right" },
-    people: peopleIn(kase, open, (s) => filled.has(s)).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
+    people: peopleIn(kase, open, (s) => filled.has(s)).map((p) => ({ who: p.who, name: personName(es, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
     waiting,
-    line: lineView(game, stageLine(kase, enc.stage.line)),
+    line: lineView(es, stageLine(kase, enc.stage.line)),
   };
 }
 
@@ -1326,18 +1339,19 @@ function stageLine(kase: CaseDef, line: EncounterState["stage"]["line"]): Line |
   return typeof line === "number" ? beatLine(kase, line) : stepLine(kase, line.step);
 }
 
-function lineView(game: Game, line: Line | null): StageView["line"] {
+function lineView(es: EncSim, line: Line | null): StageView["line"] {
+  const { game } = es;
   if (line === null) return null;
   const who = line.who;
   // The speaker key `augie` is the saves' and the content's; the name a screen shows is the game's word for its hero.
-  const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
+  const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(es, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
   return { who, name, says: line.says, ...(line.narrated === true ? { narrated: true as const } : {}) };
 }
 
-function personName(game: Game, who: PersonId): string {
-  const def = game.content.people[who];
+function personName(es: EncSim, who: PersonId): string {
+  const { content } = es.game, def = content.people[who];
   if (def === undefined) throw new Error(`unknown person ${who}`);
-  return def.name;
+  return strangerNames(strangersTo(content, es.run, es.enc.caseId))[who] ?? def.name;
 }
 
 
@@ -1771,6 +1785,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   };
   const onFillParts = (key: StepKey, effect: Effect): PartView[] =>
     partsOf({ es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, how: null, now: null }, [...effect, ...swapsOn(key)]);
+  const strangers = strangersTo(game.content, es.run, enc.caseId);
   const ends = endsWith(game.content, enc.caseId, enc.progress.beats, enc.progress.beats.length - 1);
   const closing = ends === null ? null : closingSays(es, ends);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
@@ -1780,11 +1795,13 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     steps: b.steps.map((s): StepView => {
       const spot = stepStaging(kase, s.key);
       // Rule 193: the kit's piece this step is worked with; rules 105, 141: what gave it its start.
-      const kind = caseSteps(kase).find((x) => x.key === s.key)?.piece;
+      const began = caseSteps(kase).find((x) => x.key === s.key);
+      const kind = began?.piece;
       const piece = kind === undefined ? undefined : (es.run.kit ?? []).find((p) => p.kind === kind);
       return {
         key: s.key,
         name: s.def.name,
+        ...(began === undefined || called(strangers, began.name) === s.def.name ? {} : { was: `“${called(strangers, began.name)}”: ${game.rules.goals.describeStep(game, asked(game, began, es.run.difficulty), 0)}` }),
         text: game.rules.goals.describeStep(game, s.def, s.placed),
         goals: goalsOf(es, s.def, s.deeds?.times),
         at: spot.at,
@@ -1794,7 +1811,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         size: stepSize(s.def),
         filled: s.filled,
         ...(s.over === true ? { over: true as const } : {}),
-        ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: enemyDef(game.content, s.def.life.rises).name, left: lifeLeft(es, s), lost: s.lost === true } }),
+        ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: called(strangersTo(game.content, es.run, enc.caseId), enemyDef(game.content, s.def.life.rises).name), left: lifeLeft(es, s), lost: s.lost === true } }),
         onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : [risesSays(es, s.def), onFill(s.key, s.def.onFill)].filter((x) => x !== null).join(" ") || null,
         onFillParts: onFillParts(s.key, s.def.onFill),
         ...(piece === undefined ? {} : { piece: kitPieceView(game, es.run, piece) }),
@@ -2198,6 +2215,7 @@ export function observe(game: Game, state: GameState): Observation {
   const played = playNames(game, state, legal);
   const wilds = relicWilds(game, run);
   const under = state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : null;
+  const strangers = strangersTo(game.content, run, state.screen.screen === "encounter" ? state.screen.enc.caseId : undefined);
   return {
     run: {
       act: run.act,
@@ -2216,7 +2234,8 @@ export function observe(game: Game, state: GameState): Observation {
         return promises.length === 0 ? {} : { promises };
       })(),
       ...(run.onward === undefined ? {} : { onward: run.onward }),
-      flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
+      flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, called(strangers, f.meaning)])),
+      ...(strangers.length === 0 ? {} : { strangers: strangerNames(strangers) }),
       ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
         const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));
         return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };
@@ -2229,6 +2248,7 @@ export function observe(game: Game, state: GameState): Observation {
         const map = mapView(game, run);
         return map === null ? {} : { map };
       })(),
+      ...(run.tip === undefined ? {} : { tip: true as const }),
       ...(favorsOf(run).length === 0 ? {} : { favors: favorsOf(run).map((f) => favorView(game, run, f)) }),
       // Rule 189: the kit, from the day 1 of the act that keeps it; a save from before the kit reads as empty.
       ...(actKeepsKit(game, run) ? { kit: (run.kit ?? []).map((p) => kitPieceView(game, run, p)) } : {}),

@@ -26,18 +26,19 @@ import { speaker } from './saying.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, RING, TEETH, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, FLINCH, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import { FIRST_NAMES } from './names.ts';
+import { DESK_ROOM, ruthBehind, ruthFilmed, type RuthPose } from './room-acts.ts';
 import { bodyNow, hasBody, onBody, type Heeds, type Man } from './body/man.ts';
 import { makeStill } from './body/still.ts';
 import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
-import { fights, filmFigure } from './body/film-figure.ts';
+import { SEEN_AS, fighting, filmFigure, jumping, shotsIn, type Pose, type Seen } from './body/film-figure.ts';
 import { photograph, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
@@ -211,6 +212,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   const carried = new THREE.Group();
   /** The trained man one of the others is built on, and what stands in his place out of a painting. */
   let trained: Trained | null = null, wearing: Worn | null = null;
+  /** What it is seen as in photographs beside its three; nothing for one who has none. */
+  let filmed: Seen = {}, jumps: ReturnType<typeof jumping> | null = null, seenAt: readonly [x: number, y: number] | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
   let goes: Goes | null = null;
   // How far to its side of the middle its blow ends, in the rig's units, where it has said so.
@@ -491,7 +494,13 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       own.copy(head.quaternion);
       if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
     }
-    wearing?.stands(time, leant);
+    // What its rule shows on its photographs, by how far it is into being so.
+    const sum = (of: Seen['gone']): number => Object.entries(of ?? {}).reduce((n, [so, much]) => { const way = ways.get(so as Stance); return n + (way === undefined ? 0 : much * into(way, time)); }, 0);
+    wearing?.shows?.(sum(filmed.gone), 1 + sum(filmed.grown));
+    if (filmed.lever !== undefined) wearing?.drops?.(sum(Object.fromEntries(TEETH.map((n) => [`tooth_${n}`, 1]))));
+    if (filmed.doors !== undefined) wearing?.opens?.(RING.map((n) => sum({ [`key_${n}`]: 1 })));
+    // In a move of its own that hits him it is in its blow, whether or not it leans into it (the scream of SCP-7598).
+    wearing?.stands(time, own !== null && act !== null && (act.blows?.of ?? 0) > 0 && act.at < 0.85 ? 1 : leant);
     wearing?.pales(mood.pale);
     if (hero !== null) {
       // The act a won fight ends in goes on for as long as its picture stands.
@@ -506,7 +515,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       const [across, up] = middleOf(pose);
       root.position.x += across;
       root.position.y += up;
-      root.rotation.y += pose.spin ?? 0;
+      // A photograph has no back: whoever turns round is turned round in it.
+      if (wearing?.shows === undefined) root.rotation.y += pose.spin ?? 0;
       root.rotation.z += pose.tip ?? 0;
       // Out of a painting he is a man of flesh and bone, whom nothing flattens or blows up.
       if (wearing === null) {
@@ -514,6 +524,11 @@ export function makeCast(key: string, close = false, once = false, prints = fals
         root.scale.z *= pose.wide ?? 1;
         root.scale.y *= pose.tall ?? 1;
       }
+    }
+    if (jumps !== null && on !== null) {
+      const seen = jumps.goes([here, on.position.y / (on.scale.y || 1)], took, leant);
+      seenAt = [on.position.x + (root.position.x + seen[0]) * on.scale.x, on.position.y + (root.position.y + seen[1]) * on.scale.y];
+      return seen;
     }
     if (goes === null) return;
     const [across, up] = goes(time);
@@ -571,9 +586,48 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     root.add(carried);
     // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
     const ruth = foe === 'ruth';
-    const pictures = [photograph(shots.stands.file, true), photograph(shots.strikes.file, false), photograph(shots.frightened.file, false)] as const;
-    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : fights(mood, leans)) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
-    waits = { comes: pictures[0].came };
+    filmed = SEEN_AS[foe ?? Object.entries(FIRST_NAMES).find(([, figure]) => figure === kind)?.[0] ?? kind] ?? {};
+    if (filmed.jumps === true && !small) {
+      jumps = jumping();
+      // Nor does it tip over as it strikes. The stage tips and moves whoever strikes once it has asked how he stands, so this is worked out as it is drawn.
+      const drawn = carried.updateMatrix.bind(carried);
+      carried.updateMatrix = () => {
+        const on = root.parent?.parent;
+        if (on != null && seenAt !== null) {
+          const tips = root.rotation.z + on.rotation.z, x = (seenAt[0] - on.position.x) / on.scale.x, y = (seenAt[1] - on.position.y) / on.scale.y;
+          // Where it is to be seen, as it is from the stage's group and from what it hangs in there.
+          const back = (by: number, [a, b]: readonly [number, number]): readonly [number, number] => [a * cos(by) + b * sin(by), b * cos(by) - a * sin(by)];
+          const [a, b] = back(on.rotation.z, [x, y]), [c, d] = back(root.rotation.z, [a - root.position.x, b - root.position.y]);
+          carried.position.set(c, d, 0);
+          carried.rotation.z = -tips;
+        }
+        drawn();
+      };
+    }
+    const now = (of: Seen['as']): Pose | null => (Object.entries(of ?? {}) as readonly (readonly [Stance, Pose])[]).find(([so]) => ways.get(so)?.on === true)?.[1] ?? null;
+    const DESK_TALL = DESK_ROOM.high[1] - DESK_ROOM.low[1];
+    // Ruth in SCP-3125's room, where she comes in and sits down (room-acts.ts `ruthFilmed`); in any other she stands behind him, and in a small picture by herself.
+    const there = kind !== 'a3_ruth' || him === null || small ? null : (): ReturnType<typeof ruthFilmed> => ruthFilmed((him.stage.userData['is'] as RuthPose | undefined) ?? ruthBehind(0));
+    const herPose = (): Pose => {
+      const says = speaker() === 'her' ? 1 : afraid() ? 2 : 0;
+      if (there === null || ways.get('behind')?.on === true) return says;
+      const { as } = there();
+      return as === 'sits' ? 3 : as === 'looksUp' ? 6 : (4 + says) as Pose;
+    };
+    // Its blow is seen as it was about to be when it began, to the end of it: how it stood is over once it has landed.
+    let blow: Pose | null = null;
+    const seenTo = fighting(jumps !== null);
+    const poses = (leans: number): Pose => {
+      // One that jumps is home again before the stage is done.
+      const does = seenTo(mood, jumps?.back() === true ? 0 : leans, last);
+      if (does !== 1) blow = null;
+      return does === 1 ? (blow ??= now(filmed.hits) ?? 1) : does || (now(filmed.as) ?? 0);
+    };
+    // One without a photograph of it asleep lies there as it does frightened, on the floor and curled up.
+    const asleep: Pose = shots.more?.[(filmed.as?.sleeps ?? 2) - 3] === undefined ? 2 : filmed.as!.sleeps!;
+    const pictures = shotsIn(shots).map((shot, k) => photograph(shot.file, k === 0));
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? asleep : poses(leans)) : herPose()), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, filmed, shots.stands.behind === undefined ? null : [photograph(shots.stands.behind[0], true), photograph(shots.stands.behind[1], false)], there === null ? null : () => { const at = there(); return { here: at.here, x: at.x / DESK_TALL, y: (at.y - DESK_ROOM.low[1]) / DESK_TALL, size: at.size }; });
+    waits = { comes: pictures[0]!.came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
     unseen(him.stage);

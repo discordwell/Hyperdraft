@@ -1,6 +1,6 @@
 # Everybody Back In: what he gets for nothing, and what the strongest card should cost
 
-2026-12-27. On paper only: no number of the game has been changed.
+2026-12-27, on paper. **What came of it, 28 December, after counting:** the six cards of the first table have a price each. Just a Rehearsal takes back two of the turn's cards and one more for each thing in the cage, and a run meets it once: with a card for each thing in the cage alone (way D below) it lay dark in four turns of ten and in two of three at bosses, and three in place of two made no larger turn. Nowhere to Hide makes what is loose hit half again as hard, Head Count is Loud 2 and gives no card for itself, Give It Away costs 3 prize money, New Plan draws as many as he discards and none for itself, Sneak Peek lends two cards of the next turn. The Eye Pods stays common: it saves 0.7 health a fight in Act 1. Counted in played runs, 5 of 40 first runs are won on Hard before and after, 20 and 18 on Regular.
 Every card and trophy here is quoted from the game's own wiki at trunk 459710a36d. "Of 100 runs" comes from a model of the game's own odds (last
 section), not yet from runs that were played.
 
@@ -137,4 +137,4 @@ turn the bosses fell.
 
 A model with the game's odds: 55, 38 and 7 in 100 for a common, an uncommon and a rare in a fight, 35, 45 and 20 in a hard one, three rares after each of the first two bosses, one point more for a
 rare with each common shown, five cards in a shop. I assumed four to six ordinary fights an act, one to three hard ones, a shop in two of three acts, and two to five cards a page. The pool: 43
-common, 46 uncommon, 28 rare. One given common is shown in 60 of 100 runs, one uncommon in 49, one rare in 44 (twice or more in 10). Still to be counted in played runs.
+common, 46 uncommon, 28 rare. One given common is shown in 60 of 100 runs, one uncommon in 49, one rare in 44 (twice or more in 10). Not counted in played runs.

@@ -43,6 +43,21 @@ export function filmRoom(backdrop: string): FilmRoom | null {
     },
   };
 }
+/** A part of a room as another photograph of it has it, over the first one: `[x, y, w, h]` in their px. `shows`: how much of it, 0 to 1. */
+export function partOf(name: string, [x, y, w, h]: readonly [x: number, y: number, w: number, h: number]): { readonly mesh: THREE.Mesh; shows(much: number): void } | null {
+  const its = roomPhoto(name);
+  if (its === null || typeof document === "undefined") return null;
+  const picture = pictureOf(its, false), { texture } = picture, k = HIGH / 758, plane = new THREE.PlaneGeometry(w * k, h * k).translate((x + w / 2 - 2075 / 2) * k, (758 / 2 - y - h / 2) * k, 0), uv = plane.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / 2075, 1 - (y + (1 - uv.getY(i)) * h) / 758);
+  const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }), mesh = new THREE.Mesh(plane, material);
+  isFilm(material);
+  mesh.position.z = FAR + 0.02;
+  mesh.visible = false;
+  // It is seen in this fight, so it comes next after the room itself.
+  picture.hurry();
+  return { mesh, shows(much) { material.opacity = much; mesh.visible = much > 0; } };
+}
+
 /** Where the two leaves stand in a hall's photograph: how far down their middle is, and their radius, both in px, 100 to a unit. */
 const LEAVES = { down: 517, radius: 250 } as const;
 /** The hall's first tube: where its middle is, and how wide it is dark under it, in units. */

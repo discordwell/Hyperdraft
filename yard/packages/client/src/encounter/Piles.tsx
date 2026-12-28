@@ -73,12 +73,15 @@ function Pile(props: { readonly kind: PileKind; readonly more: string | null; re
   );
 }
 
-/** Where they lie in the left column, `w` wide, from its foot up: the block, and the loose cards at its right shoulder. */
+/**
+ * Where they lie in the left column, `w` wide, from its foot up: the block, the discard pile at its right shoulder and the
+ * exhausted cards at its foot. Regression (a newcomer, 2026-12-28): they lay over the discard pile, where the window's cards are.
+ */
 export function pilePlaces(w: number, phone: boolean): { readonly [K in PileKind]: { readonly left: number; readonly bottom: number; readonly w: number; readonly h: number } } {
   if (phone) return PHONE_PILES;
   const block = { w: 0.84 * w, h: 0.546 * w };
   const card = { w: Math.max(36, 0.2 * w), h: Math.max(46, 0.255 * w) };
-  return { draw: { left: 0, bottom: 10, ...block }, discard: { left: w - card.w, bottom: 10 + 0.64 * block.h, ...card }, exhausted: { left: w - card.w, bottom: 22 + 0.64 * block.h + card.h, ...card } };
+  return { draw: { left: 0, bottom: 10, ...block }, discard: { left: w - card.w, bottom: 10 + 0.64 * block.h, ...card }, exhausted: { left: w - card.w, bottom: 10, ...card } };
 }
 
 export function Piles(props: { readonly m: EncounterModel; readonly reduced: boolean }) {

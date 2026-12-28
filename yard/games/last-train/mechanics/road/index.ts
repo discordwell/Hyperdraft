@@ -13,7 +13,7 @@ import { story } from "../../bible/story.ts";
 import type { TrainRun } from "../types.ts";
 import { inForce } from "../train/bolted.ts";
 import { handOver } from "./handed.ts";
-import { countParts, fullWords, trainCount } from "../train/carriages.ts";
+import { countParts, fullForRider, trainCount } from "../train/carriages.ts";
 import { restedOn, runNumber } from "../train/family/road.ts";
 import { asSheComes, berthsHeld, trainHub, trainRunInit } from "../train/runstate.ts";
 import { billWords, collect, rehang } from "./bills.ts";
@@ -47,7 +47,7 @@ export function owes(game: Game, run: RunState, r: TrainRun | null): string[] {
 function pickUpSays(game: Game, run: RunState, r: TrainRun, row: number): string {
   const there = asSheComes(game, run, r, row);
   const c = trainCount(game, run, there);
-  return c.full ? `one of two riders, with some help. ${fullWords(game, c, "a rider brings")}` : `one of two riders, with a carriage and some help. You ${there === r ? "have" : "come there with"} ${countParts(c)[0]!}`;
+  return c.full ? `one of two riders, with ${c.own === true ? "a carriage and " : ""}some help. ${fullForRider(game, c)}` : `one of two riders, with a carriage and some help. You ${there === r ? "have" : "come there with"} ${countParts(c)[0]!}`;
 }
 
 /** The module's acts between fights: the train's own, and the road's. */

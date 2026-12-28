@@ -158,7 +158,7 @@ type FurnaceProps = {
 /** What the card in his hand says: why it is this one, and what it does. */
 export function burnsTip(name: string, n: number, played: boolean): TipWords {
   const does = `It is gone for this fight, and he hits ${n} harder from then on.`;
-  return { title: `${name} burns as your turn ends`, line: `${played ? "It is the last card you played: play another and that one burns." : "You have played none, so he takes the one with the biggest number from your hand."} ${does}` };
+  return { title: `${name} burns as your turn ends`, line: `${played ? "It is the last card you played: play another and that one burns." : "You have played none that burns, so he takes the one with the biggest number from your hand."} ${does}` };
 }
 
 function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; /** He hits, and what he held is gone with it: never over his face (asked for so, 2026-12-24). The card is out of it at once. Regression (filmed that day): as he struck it stood in the flame whole again for one picture. */ readonly away: boolean; readonly still: boolean; /** The page has no 3D, so its fire is drawn here. */ readonly drawn: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {

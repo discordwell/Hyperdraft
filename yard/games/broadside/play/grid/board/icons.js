@@ -12,7 +12,7 @@ export const ICONS = {
   hour: { name: 'Hours', says: 'Each thing that is done at Cover takes one.' },
   turn: { name: 'Turn', says: 'This turn, and the last one. Each notch is one.' },
   order: { name: 'Orders', says: 'What she can still do this turn. A card costs the dots that stand on it. A swing costs one, and so does Fire.' },
-  out: { name: 'Ships out', says: 'So many of her small ships are out, and so many can be.' },
+  out: { name: 'Ships out', says: 'So many of her small ships are out, and so many can be. Torpedoes and mines do not count.' },
   draw: { name: 'To draw', says: 'Cards that are still to come. When none is left, the used ones are mixed in again.' },
   used: { name: 'Used', says: 'Cards that were played, or not kept at End turn. They come back when none is left to draw.' },
   card: { name: 'Cards', says: 'How many cards are in her deck.' },
@@ -43,7 +43,7 @@ export const ICONS = {
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
   stops: { name: 'Stopped', says: 'Something takes the blow, and what lies behind it loses nothing.' },
   leaves: { name: 'Leaves', says: 'He gets away when these turns are over, and nobody has won.' },
-  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he leaves after these turns.' },
+  beaten: { name: 'Beaten', says: 'With half of his hull gone he gives up. As things stand she has won when he leaves after these turns.' },
   comes: { name: 'Comes', says: 'It is there when these turns are over.' },
   // why one of hers does not go where it is held (the lead's letter 53, 2026-12-24: "too far: how many spaces are missing; full")
   far: { name: 'Too far', says: 'So many spaces are missing: it does not go so far in one turn.' },
@@ -87,7 +87,7 @@ export const ICONS = {
   mute: { name: 'Sound is off', says: 'Press it to turn it on.' },
   menu: { name: 'Menu', says: 'How loud she is, how quick a turn plays, and the way out.' },
   pic: { name: '', says: '' }, // a card, a part or a small foe by its own picture: its name and its sentence come with it
-  none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn.' },
+  none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn. Guns do not hit flights.' },
 }
 /** Words that have no sign, and stand in what is said of one: the first of them is explained under it. */
 const WORDS = {

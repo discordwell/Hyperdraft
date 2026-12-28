@@ -12,7 +12,8 @@ import type { RunLogBox } from "../session/runlog.ts";
 import type { RecordLine } from "../session/record.ts";
 import type { KeptRun } from "../kept/shelf.ts";
 import { keptDrawer, keptRunOf, Shelf } from "../kept/shelf.ts";
-import type { Beater, GivenUp, Past, PastRun, RunEnd, RunKept, RunSaid } from "../session/past.ts";
+import type { Tale } from "../kept/story.ts";
+import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
 import type { HardNow, HardRule, LevelKept } from "../session/harder.ts";
 import { hardNow, hardWon, levelKept } from "../session/harder.ts";
 import { calledNow, levelName, withRun, withoutRun } from "../session/past.ts";
@@ -178,7 +179,7 @@ const MARK_STANDS = 420;
 type SaveRead<G extends GameShape> = { readonly view: ShellState["save"]; readonly profile: unknown; readonly env: Envelope<G> | null };
 
 /** A run that has ended, as it is kept: what the index says of it, and its lines. */
-export type EndedRun = { readonly run: KeptRun; readonly lines: readonly RecordLine[]; /** The maps of the acts before its last (kept/acts.ts). */ readonly acts?: RunKept["acts"] };
+export type EndedRun = { readonly run: KeptRun; readonly lines: readonly RecordLine[]; /** Its story, as it was told on the way (kept/tale.ts). */ readonly tale: Tale | null };
 
 export class Store<G extends GameShape> {
   readonly game: GameClient<G>;
@@ -456,7 +457,7 @@ export class Store<G extends GameShape> {
     if (s === null || s.mode !== "run" || !s.over()) return null;
     const lines = s.recordLines(), end = lines?.at(-1);
     if (lines === null || end?.t !== "end") return null;
-    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run: keptRunOf(lines)!, lines, acts: s.runKept()?.acts };
+    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run: keptRunOf(lines)!, lines, tale: s.tale() };
     return this.endedNow;
   }
 
@@ -1735,7 +1736,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       setup,
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), difficulty, variant), place: this.stop, by: this.deps.by },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), difficulty, variant), place: this.stop, by: this.deps.by, model: () => this.snap.model },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -2069,7 +2070,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), env.run?.difficulty ?? "regular", env.variant), place: this.stop, by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), env.run?.difficulty ?? "regular", env.variant), place: this.stop, by: this.deps.by, model: () => this.snap.model }), kept ?? this.game.slice.init(), { resumed: true });
     this.recallSoon(this.session!);
     return true;
   }

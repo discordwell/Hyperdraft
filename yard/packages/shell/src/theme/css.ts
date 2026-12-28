@@ -245,6 +245,9 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 /* Once the control he pressed fills (ui/press-fill.ts) it says how far the next page is, and no line at the page's foot does, a game's own by \`html[data-waits] body::after\`: as before the script (node/early.ts). */
 :root:is([data-press-fills], :has([data-press-fills])) body::after { content: none !important; }
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
+/* The card that got better (ui/Better.tsx) stands through the turn as it is: over the page that goes, and once. */
+::view-transition-group(yard-better), ::view-transition-new(yard-better) { animation: none; }
+::view-transition-old(yard-better) { display: none; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }
 /* The room of what comes into a row and goes from it, the row's gap with it (ui/plate/PlateParts.tsx). */

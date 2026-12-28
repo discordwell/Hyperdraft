@@ -15,7 +15,8 @@ precision highp float;
 in vec2 v; out vec4 seen;
 uniform sampler2D pic;
 uniform vec4 shown; uniform float shut, met, red, alpha, dim;
-uniform vec4 lamp, breath[${BREATHS}];
+uniform vec3 lamp;
+uniform vec4 breath[${BREATHS}];
 const float ASPECT = ${(PAINTED.w / PAINTED.h).toFixed(5)};
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -45,10 +46,10 @@ void main() {
   vec2 q = shown.xy + v * shown.zw, s = leaves(q);
   for (int i = 0; i < ${BREATHS}; i++) { vec2 r = (s - breath[i].xy) * vec2(ASPECT, 1.); s -= (s - breath[i].xy) * breath[i].w * exp(-dot(r, r) / (breath[i].z * breath[i].z)); }
   vec3 c = texture(pic, s).rgb;
-  // The one lamp that is red shone green until it went red, and is lit from then on.
+  // The one lamp that is on, and red, was off until then: dark green glass, as the others are.
   if (lamp.z > 0.) {
     float far = length((s - lamp.xy) * vec2(ASPECT, 1.)), its = 1. - smoothstep(lamp.z * .8, lamp.z, far);
-    c = mix(c, mix(c.grb * .8, c * (1. + lamp.w * vec3(1., .15, .15)), red), its);
+    c = mix(c, mix(dot(c, vec3(.3, .59, .11)) * vec3(.48, .55, .46), c, red), its);
   }
   if (shut > .2) { float seam = abs(q.x * ${PAINTED.w}. - ${DOOR.meets}.); c *= 1. - .85 * smoothstep(.97, 1., shut) * (1. - smoothstep(1.5, 5., seam)) * (1. - smoothstep(${DOOR.foot - 12}., ${DOOR.foot + 4}., q.y * ${PAINTED.h}.)); }
   // The dust the two leaves press out of the joint between them, and what the lintel lets fall.
@@ -141,7 +142,7 @@ export function filmOn(canvas: HTMLCanvasElement): Film | null {
         gl.uniform1f(where.alpha, alpha);
         gl.uniform1f(where.dim, dim);
         const { lamp } = shot, chests = Array.from({ length: BREATHS }, (_, i) => shot.breathes[i]);
-        gl.uniform4f(where.lamp, ...(lamp === undefined ? ([0, 0, 0, 0] as const) : ([...lamp.at, lamp.far, lamp.lit(ms)] as const)));
+        gl.uniform3f(where.lamp, ...(lamp === undefined ? ([0, 0, 0] as const) : ([...lamp.at, lamp.far] as const)));
         gl.uniform4fv(where.breath, chests.flatMap((b) => (b === undefined ? [0, 0, 1, 0] : [...b.at, b.far, b.deep * Math.sin((2 * Math.PI * ms) / b.ms)])));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }

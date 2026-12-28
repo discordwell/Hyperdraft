@@ -95,11 +95,12 @@ function standing(events: readonly EventDef[], game: Game, run: RunState, r: Jso
   return def === undefined ? null : { def: partly(kindOf(game), def), stop };
 }
 
-/** An event as this shell has it: where she has a quarter of the health, what heals or hurts is a quarter too; and one she walks out in full can be worn with more in it only if it holds more. */
+/** An event as this shell has it: where she has a quarter of the health, what heals or hurts is a quarter too; one she walks out in full can be worn with more in it only if it holds more; and where she walks in with none on, a price of Shell is paid out of what it holds. */
 function partly(kind: Kind, def: EventDef): EventDef {
-  if (kind.part === 1 && kind.swells === null) return def;
-  const part = <T extends Cost | Gain>(x: T): T => ("health" in x ? { ...x, health: partOf(kind, x.health) } : "most" in x ? { ...x, most: partOf(kind, x.most) } : "wears" in x && kind.swells !== null ? ({ holds: x.wears, lasts: x.lasts } as T) : x);
-  return { ...def, choices: def.choices.map((c) => ({ ...c, pays: c.pays.map(part), gets: c.gets.map(part) })) };
+  const full = kind.swells !== null, bare = kind.wears === 0;
+  if (kind.part === 1 && !full && !bare) return def;
+  const part = (pays: boolean) => <T extends Cost | Gain>(x: T): T => ("health" in x ? { ...x, health: partOf(kind, x.health) } : "most" in x ? { ...x, most: partOf(kind, x.most) } : "wears" in x && (full || (bare && pays)) ? ({ holds: x.wears, lasts: x.lasts } as T) : x);
+  return { ...def, choices: def.choices.map((c) => ({ ...c, pays: c.pays.map(part(true)), gets: c.gets.map(part(false)) })) };
 }
 
 // ---- what a thing names ---------------------------------------------------------------------------------------------
