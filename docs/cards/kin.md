@@ -49,6 +49,7 @@ Which card can I do without? Everything in the hand is a card to play or a light
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Storm in a Jar is the weakest, 43 ±7 of 100, the other five stand at 49 to 54; Regular beats Hard in only 9 ±3. Call Them Back and Bad Bargain are played in 14 to 16 of 100 times they come to a hand of the Fen King or the Thieves.
 - **What the quick player never does, Hard hardly ever thinks of.** Hard makes up its turns with the rules of thumb in `src/ai/kindling/quick.py` and then plays them on. If it plays oddly, or never uses a new card well, look in `pick`, `_use` and `_rest` first, and not at its effort: mending them there won it 61.5 of 100 at the same effort (400 matches).
 - **No script in the repository makes `src/ai/kindling/worths.json`,** what a position is worth. It was fitted on who won some thousand matches of Hard with itself; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/kindling/`. A creature that is not in the file counts by its size, its lights and its health alone.
 - **Regular misses wins of several moves, and that is meant:** it looks for a sure win of one move only, and plays on one turn where Hard plays on two.

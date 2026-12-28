@@ -30,7 +30,7 @@ import { plain, type Dress } from './dress';
 import { Less, useRefuses, withLaid } from './lay';
 import { Loose } from './loose';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
-import { giftOf } from './rules';
+import { giftOf, unsaid } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
 import { answerSays, awayIn, countersSay, layingSays, lifeSays, throughSays } from './says';
@@ -599,7 +599,7 @@ function Buttons() {
   return (
     <div className="mx-buttons">
       <div className="mx-beside">
-        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
+        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`mx-small ${unsaid(m, main) ? 'mx-unsaid' : ''}`}>{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
         {gift && <MoveButton move={gift.no} className="mx-small mx-no" says="You do without it, and the match goes on.">No</MoveButton>}
         {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span data-say={wary ? 'On: you are asked each time you could answer. Off: only where it matters.' : 'Off: you are asked only where it matters. On: each time you could answer.'}>Ask me</span></MoveButton>}
       </div>

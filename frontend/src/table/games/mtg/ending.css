@@ -57,6 +57,15 @@
 .ty-end[data-phone] .ty-end-ways > .t-end-again { min-height: 54px; font-size: 26px; }
 .ty-end[data-phone] .ty-end-ways > span { font-size: 17px; gap: 0 20px; }
 
+/* On a phone on its side the letters are not as small as the units, and each way on is as large as a finger (a player, 2026-12-28). */
+@media (max-height: 500px) and (min-width: 701px) {
+  .ty-end-band { width: 640px; height: 112px; margin-left: -320px; bottom: 6px; grid-template-columns: auto minmax(0, 1fr) 236px; gap: 14px; padding: 0 28px 0 30px; }
+  .ty-end-band:not(:has(.ty-end-did)) { grid-template-columns: minmax(0, 1fr) 236px; }
+  .ty-end-why { gap: 4px; font-size: 13px; } .ty-end-why > p:first-child { font-size: 18px; } .ty-end .t-record { font-size: 13px; }
+  .ty-end-ways { gap: 0; } .ty-end-ways > .t-end-again { min-height: 42px; padding: 2px 12px; font-size: 19px; }
+  .ty-end-ways > span { width: 100%; gap: 0; font-size: 15px; } .ty-end-ways > span > button { flex: 1; min-height: 38px; }
+}
+
 /* The shuttle goes along the words, then the band is laid on. */
 .t-ending:not([data-again]) .ty-end-words > span { display: block; height: 100%; animation: ty-end-sews .4s cubic-bezier(.3, .2, .6, 1) backwards; }
 .t-ending:not([data-again]) .ty-end-band { animation: ty-end-lays .42s .32s cubic-bezier(.2, .8, .3, 1) backwards; }
