@@ -52,6 +52,9 @@ const ruled = (es: EncSim, e: Pick<EnemyState, "enemy">, is: HaspRule["is"]): bo
 /** Those that stand there and have their heads. */
 const whole = (a: At): EnemyState[] => a.es.enc.enemies.filter((e) => !headless(a.es, a.s, e));
 
+/** One whose claw she knows for empty, this turn or the next: the sign still said "Next turn: The Claw", and it kicked (a player, 2026-12-27). */
+const kicksInstead = (a: At, r: Extract<HaspRule, { readonly is: "sham" }>, picked: string): string | null => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null);
+
 /** Whom a headless one walks into this turn: her as often as not. */
 function walksInto(a: At): void {
   const others = whole(a).filter((e) => e.uid !== a.e.uid);
@@ -211,7 +214,7 @@ export const HASP: Table<HaspRule> = {
     rests: (a) => a.mine.done,
     live: true,
     // There is no scaring anybody with an empty claw she has seen into.
-    put: (a, r, picked) => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null),
+    put: kicksInstead, ahead: kicksInstead,
     size: (a, r, move, n) => (move === r.on && a.mine.done && a.mine.in ? r.n : n),
     // The forecast is told no more than she is: it reads the whole blow, where it is not asked for one truth or the other.
     acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && (a.es.run.ahead !== true || a.s.beasts.guess !== undefined) && found(a)),
