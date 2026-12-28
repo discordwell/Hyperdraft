@@ -876,9 +876,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const drawn = document.elementsFromPoint?.(x, y) ?? [document.elementFromPoint(x, y)]; // what is read lies over the hand, with its shade
       return drawn.map((at) => at?.closest<HTMLElement>('.t-hand-card')?.dataset.thing).find((id) => id !== undefined) ?? null;
     };
+    /** Where the hand ends, above it is the table: of a hand the game draws itself, the upper edge of what was pressed in it. */
+    const handTop = (press: Press) => (el('hand') ?? press.target.closest('[data-hand]'))?.getBoundingClientRect().top;
     /** Along the hand, and not up out of it: a finger that looks through it. */
     const sideways = (press: Press, x: number, y: number) => {
-      const top = el('hand')?.getBoundingClientRect().top;
+      const top = handTop(press);
       return press.touch && press.hand && !(y < press.y && top !== undefined && y < top - SLACK) && Math.abs(x - press.x) > (press.y - y) * UPWARD;
     };
     /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. */
@@ -982,7 +984,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
       // However it went, once it is out of the hand it has one: the card it came from in a straight line, or else the one it had come to.
       if (press.touch && press.hand) press.way.points.push({ x, y });
-      const top = el('hand')?.getBoundingClientRect().top;
+      const top = handTop(press);
       const aside = press.touch && press.hand && !s.hold && beside(press.way.from, x, y);
       const out = aside || (dy < 0 && top !== undefined && y < top - SLACK);
       if (press.touch && press.hand && out && press.slid && !s.hold) {

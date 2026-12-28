@@ -63,10 +63,12 @@
 .ty-shown .ty-face-in { --rim: #d9a392; box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold, #dcb25c), 0 5cqw 11cqw #0d061366; } .ty-shown .ty-face .mx-cost { left: auto; right: -2cqw; }
 .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -16px 0; padding: 10px 14px 13px; border: 3px solid #21172a; border-radius: 10px; }
 /* On a phone beside it: also while it hangs there and waits for what comes of it (`mx-hangs`, as wide as the cloth alone). */
-@media (max-width: 699px) {
+@media (max-width: 699px), (max-height: 500px) {
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { display: flex; align-items: flex-start; width: max-content; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-face { flex: none; width: 118px; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; margin: 0; padding: 7px 10px 9px; }
+}
+@media (max-width: 699px) {
   /* In a fight the banners fill the cloth: it lies across your hand, which has nothing to do just then, and its low words leave your flag free. */
   .t-table[data-game=mtg]:has(.ty-banner) .t-announce-card:has(.ty-shown) { top: auto; bottom: calc(100vw / 390 * 56); flex-direction: row-reverse; align-items: flex-end; }
 }

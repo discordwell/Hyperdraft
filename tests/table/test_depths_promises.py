@@ -420,6 +420,12 @@ def test_every_blow_is_told_with_the_boat_it_comes_out_of():
     assert [e["kind"] for e in said] == ["fire", "strike", "hurt", "run", "hurt"] and said[1]["sources"] == ["Triton"]
 
 
+def test_a_look_that_sets_something_off_says_so():
+    """Looking for 1 Sonar took all 3, and the boat sank by itself: nothing on the page said that it had been a Rubber Decoy (27)."""
+    found = lambda name: next(e for e in beats(sea({}, {name: MID}), f"look:{name}") if e["kind"] == "found")
+    assert found("Rubber Decoy").get("does") and not found("Triton").get("does")
+
+
 def test_an_order_to_dive_is_told_as_one():
     """Dive Order took two and a half seconds: each boat waited for all that came of the one before it (23)."""
     s = sea({"Black Demon": MID, "Pressure Hull Veteran": PERISCOPE, "Wolf Cub": SURFACE}, hand=("Dive Order",))

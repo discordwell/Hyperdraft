@@ -111,6 +111,8 @@ export interface MachineProps {
   way: Way;
   /** What the sizes are counted in: pixels, or `cqw` on a card. */
   unit?: string;
+  /** So far to both sides of its middle its own two numbers lie over what it stands on. */
+  stands?: number;
   /** The radius of the numbers on its parts; 0 draws none. */
   tag?: number;
   /** Parts a hit is about to take off. */
@@ -120,14 +122,14 @@ export interface MachineProps {
 }
 
 /** The figure alone: chassis, shadow and parts. */
-export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: MachineProps) {
+export function Machine({ robot, parts, w, h, way, unit = 'px', stands = 0, lost, part }: MachineProps) {
   const u = (n: number) => `${n.toFixed(2)}${unit}`;
   const body = bodyOf(robot), flip = body.looks !== way;
   return (
     <>
       <Cutout card={robot} shade flip={flip} className="clk-cast" />
       <span className="clk-whole">
-      {body.cart && <Cart w={w} h={h} unit={unit} />}
+      {body.cart && <Cart w={w} h={h} unit={unit} stands={stands} />}
       <Cutout card={robot} flip={flip} className="clk-body" />
       <Worn card={robot} flip={flip} level={wounds(robot.chassis_body, robot.chassis_full_body)} />
       {bolted(robot, parts, w, h, way).map((p) => {
@@ -140,13 +142,13 @@ export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: Ma
   );
 }
 
-/** What stands on wheels because its painting has no feet. */
-function Cart({ w, h, unit }: { w: number; h: number; unit: string }) {
-  const wide = w * 0.72, high = h * 0.17;
+/** What stands on wheels because its painting has no feet. The wheels stand outside its numbers: two of them between those were taken for a sign (2026-12-27). */
+function Cart({ w, h, unit, stands }: { w: number; h: number; unit: string; stands: number }) {
+  const high = h * 0.17, wheel = high * 0.3, wide = Math.max(w * 0.72, 2 * (stands + wheel)), low = high * 0.68;
   return (
-    <svg className="clk-cart" viewBox="0 0 120 30" preserveAspectRatio="none" style={{ width: `${wide}${unit}`, height: `${high}${unit}`, left: `${(w - wide) / 2}${unit}`, bottom: `${-high * 0.42}${unit}` }}>
-      <path d="M6 2H114L119 17H1Z" fill="#4b5455" stroke="#1d2324" strokeWidth="1.6" /><path d="M8 4H112" stroke="#a9b5ae" strokeWidth="1.4" />
-      {[16, 45, 75, 104].map((x) => <g key={x}><circle cx={x} cy="21" r="8" fill="#2a3031" stroke="#111516" strokeWidth="1.6" /><circle cx={x} cy="21" r="3" fill="#a08a5a" /></g>)}
+    <svg className="clk-cart" viewBox={`0 0 ${wide} ${high}`} style={{ width: `${wide}${unit}`, height: `${high}${unit}`, left: `${(w - wide) / 2}${unit}`, bottom: `${-high * 0.42}${unit}` }}>
+      <path d={`M${wheel * 0.6} ${high * 0.08}H${wide - wheel * 0.6}L${wide} ${high * 0.56}H0Z`} fill="#4b5455" stroke="#1d2324" strokeWidth={high * 0.055} /><path d={`M${wheel * 0.8} ${high * 0.14}H${wide - wheel * 0.8}`} stroke="#a9b5ae" strokeWidth={high * 0.05} />
+      {[wheel, wide - wheel].map((x) => <g key={x}><circle cx={x} cy={low} r={wheel} fill="#2a3031" stroke="#111516" strokeWidth={high * 0.055} /><circle cx={x} cy={low} r={wheel * 0.38} fill="#a08a5a" /></g>)}
     </svg>
   );
 }
@@ -155,7 +157,7 @@ function Cart({ w, h, unit }: { w: number; h: number; unit: string }) {
 export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
-  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card), disc: !!doingOf(card)?.when }));
+  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card), disc: !!doingOf(card)?.when || !!card.drone /* its rotor lay over the number above it (2026-12-27) */ }));
   const spread = (of: typeof pairs) => apart(of, tag, w, under > 0 ? Math.min(h * 0.66, under + tag * 1.2) : -Infinity, over - tag * 1.34);
   const free = (of: { x: number; y: number }[]) => of.map(({ x, y }, i) => {
     const [left, right] = keeps(y), half = (pairs[i].wide / 2) * tag;
@@ -185,13 +187,18 @@ export function Duo({ card, gone, ready }: { card: Card; gone?: boolean; /** The
   );
 }
 
+/** How its mounts stand: in so many columns, so many over one another. */
+const rowsOf = (n: number) => ({ cols: n > 3 ? 2 : 1, per: Math.ceil(n / (n > 3 ? 2 : 1)) });
+/** How far they reach over the middle of its two numbers, in the radius of these. */
+export const pipsReach = (robot: Robot, parts: readonly { card: Card }[]): number => rowsOf(parts.reduce((n, { card }) => n + (card.takes_mounts ?? 1), 0) + robot.free_mounts).per * 0.335;
+
 /** Its mounts, filled from below as they were welded: the uppermost filled one is hit first. */
 export function Pips({ robot, parts, lost, extra }: { robot: Robot; parts: readonly { id: string; card: Card }[]; lost?: ReadonlySet<string>; extra?: Card }) {
   const taken = parts.flatMap(({ id, card }) => Array.from({ length: card.takes_mounts ?? 1 }, () => ({ kind: card.kind, state: lost?.has(id) ? 'lost' : 'on' })));
   if (extra) for (let i = 0; i < (extra.takes_mounts ?? 1); i++) taken.push({ kind: extra.kind, state: 'comes' });
   const n = Math.max(taken.length, taken.length - (extra ? extra.takes_mounts ?? 1 : 0) + robot.free_mounts);
   if (!n) return null;
-  const cols = n > 3 ? 2 : 1, per = Math.ceil(n / cols), high = per * 2.6;
+  const { cols, per } = rowsOf(n), high = per * 2.6;
   return (
     <svg className="clk-pips" viewBox={`${-1.4 * cols} ${-high / 2} ${2.8 * cols} ${high}`} style={{ width: `${0.72 * cols}em`, height: `${per * 0.67}em` }} aria-hidden>
       {Array.from({ length: n }, (_, i) => {

@@ -128,7 +128,7 @@ class Hearthstone(TableGame):
                 if c.key in COUNTS and (now := _comes_to(g, i, c)) is not None:
                     if isinstance(now, tuple):
                         cards[id].update(attack=now[0], health=now[1])
-                        now = now[0] if c.d.kind == WEAPON else f"{now[0]}/{now[1]}"
+                        now = f"{now[0]} Attack" if c.d.kind == WEAPON else f"{now[0]}/{now[1]}"
                     cards[id]["now"] = now
                 return id
 
