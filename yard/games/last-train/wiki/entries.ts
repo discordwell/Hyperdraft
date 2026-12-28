@@ -24,6 +24,7 @@ import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
 import type { TermId } from "./reads.ts";
 import { signs } from "./signs.ts";
+import { OWN } from "./road.ts";
 
 const { herd: HERD } = ACT3_FOES.night_herd.data;
 /** What the Bailiff's bag takes. */
@@ -313,7 +314,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   "middle-carriage": "The card halfway along your train.",
   "carriage-ahead": "Ahead is the next card towards the engine, behind is the next one away from it.",
   fitting: "Something for your train that you keep for the whole run. It works by itself.",
-  rider: "Somebody who climbs aboard for the rest of the run. Each rider brings one more carriage, and helps you in a way of their own.",
+  rider: OWN ? "Somebody who climbs aboard for the rest of the run. Each rider brings one more carriage, and that carriage does something of its own for the card on it." : "Somebody who climbs aboard for the rest of the run. Each rider brings one more carriage, and helps you in a way of their own.",
   deck: "All the cards you own.",
   "draw-pile": "The cards you haven't drawn yet. When it is empty, the cards you used are shuffled and become the new one.",
   "discard-pile": "The cards you have used. They come round again.",

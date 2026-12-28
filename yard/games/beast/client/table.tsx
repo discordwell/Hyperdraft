@@ -53,7 +53,7 @@ import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { asWho } from "./who.ts";
 import type { OfCard } from "./card-now.ts";
-import { cageOf, defOf, encounterOf, heldBy, madeHere, wordsNow } from "./card-now.ts";
+import { aboutThis, cageOf, defOf, encounterOf, heldBy, madeHere, wordsNow } from "./card-now.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
@@ -1732,7 +1732,7 @@ export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: 
 function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {
   const all = o === null ? undefined : (o as Partial<BeastObs>).numbers, def = defOf(o, c.card as string);
   if (o === null || all === undefined || def === null || c.uid === undefined || encounterOf(o as BeastObs)?.hand.every((h) => h.uid !== c.uid) !== false) return {};
-  const numbers = all[String(c.uid)] ?? [], text = cardPrinted(gameAt(o), def, c.tier, heldBy(o), numbers);
+  const numbers = all[String(c.uid)] ?? [], prints = cardPrinted(gameAt(o), def, c.tier, heldBy(o), numbers), text = prints === null ? null : aboutThis(o, c.uid, prints);
   // The deck's page says the same card's rule, not what it gives now.
   if (text === null || text === c.text || wordsNow(o, c, numbers) !== c.text) return {};
   const printed = loudSaid(gameAt(o), def, c.tier);
@@ -2409,6 +2409,16 @@ export function traitsLine(enemy: string, g: Game = game): string | null {
   const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
   if (traits.length === 0) return null;
   return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]"?$/.test(t.says) ? "." : ""}`).join(" ");
+}
+
+/**
+ * What wins SCP-3125's second fight, to open the terminal's note with; "" for any other thing. Regression (two players,
+ * 2026-12-28): nothing on the page said how long that fight lasts, nor on its last turn that only END TURN was left.
+ */
+export function holdOut(enemy: string, cage: Pick<CageTurn["cage"], "gate"> | null): string {
+  if (enemy !== BOSSES_LATER.enemies.terminal || cage?.gate?.stage !== "script") return "";
+  const more = LAST_TURN - cage.gate.turn;
+  return more <= 0 ? "You win as this turn ends." : `Hold out for this turn and ${more} more, and you win.`;
 }
 
 /** The most lines a thing's hover holds at 1728 (the coordinator, 2026-12-22): its name, these, and the line that keeps it open. */

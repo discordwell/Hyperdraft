@@ -311,6 +311,8 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
   readonly numbers?: Readonly<Record<string, readonly AmountNow[]>>;
+  /** The cards whose words are, for now, about the thing he points at, for it gets another number than one with nothing on it (engine.tsx `pointedAt`). */
+  readonly onThis?: readonly string[];
   /** What a card that counts the cards used up gives where he uses up no more, and with one more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
   readonly withNone?: WithNone;
   /** What picking each card of his hand uses up, by card, while Clear the Shelves waits for his pick (turn.tsx `byName`); absent elsewhere. */
@@ -326,6 +328,8 @@ export type BeastObs = Observation & {
    * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
+  /** Before an act whose video is to be picked: those shot in this run that are not offered again (mechanics/cage/videos.ts `videosShot`). */
+  readonly shot?: readonly { readonly id: string; readonly act: number }[];
   /** The video the act he is in is shot as, and what it has counted (mechanics/cage/videos.ts); absent with none. */
   readonly video?: VideoView & { /** Whoever stays in the cage gets out as things stand (video-corner.tsx `filmedThen`). */ readonly goes?: true };
 };

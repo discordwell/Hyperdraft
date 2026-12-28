@@ -35,7 +35,7 @@ import { LIST } from "../list.tsx";
 import { rightCorner } from "../phone/bar.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { heldWords } from "../phone/trophies.tsx";
-import { type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
+import { type BeastObs, type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
 import { stills } from "../skin/site.tsx";
 import { stopNow } from "../stop-moves.ts";
 import { deckGroups, endingPagesOf, keptWhy, lockerSign, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
@@ -347,6 +347,14 @@ describe("what a room pays", () => {
       expect(choice(), fallback).toBe("bossRelic");
       expect(lockerSign(store.obs()!), fallback).toBe(bossOf(game, game.content.cases[fallback]!)!.name.toUpperCase());
     }
+  });
+
+  // Regression (a player, 2026-12-28): the trophies of the video's gold plaque stood under "HIGH SECURITY", as a Hard fight's do.
+  it("stands under the sign of the video whose gold plaque gave the trophies, after any fight, and a Hard fight's own under theirs", () => {
+    const [a, b, c, d] = Object.keys(game.content.relics) as [string, string, string, string];
+    const sign = (offered: readonly string[], gold?: readonly string[]): string =>
+      lockerSign({ screen: { view: "reward", choice: { choice: "eliteRelic", options: offered.map((relic) => ({ relic })) } }, ...(gold === undefined ? {} : { video: { id: "one-more", n: 7, gold } }) } as unknown as BeastObs);
+    expect([sign([a, b], [a, b]), sign([b], [a, b]), sign([c, d], [a, b]), sign([a, b])]).toEqual(["VIDEO: GOLD PLAQUE", "VIDEO: GOLD PLAQUE", "HIGH SECURITY", "HIGH SECURITY"]);
   });
 
   // A reader, 2026-12-26: over the three cards of a Hard room stood that they grow with what his fullest cell held.

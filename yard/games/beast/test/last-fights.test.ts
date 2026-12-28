@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, CaseId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, enemyDef, enemyMaxHp, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
 import { encounterState, evaluate } from "../../../packages/sim/src/index.ts";
 import { AFTER_FIVE, FIGHT_TURNS, SCRIPT } from "../content/act3/script.ts";
 import { SCP_3125_FIGHTS, foeId } from "../content/act3/index.ts";
@@ -14,6 +14,7 @@ import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
 import { fieldAhead } from "../mechanics/cage/field.ts";
 import { inThere } from "../mechanics/cage/gate.ts";
 import { landsNow } from "../mechanics/cage/lands.ts";
+import { cageCardText } from "../mechanics/cage/words.ts";
 import type { CageState, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -232,6 +233,12 @@ describe("SCP-3125's second fight", () => {
     expect([last.state.screen, last.state.run.flags.includes(WHOLE.won as never), last.state.run.flags.includes(WHOLE.kept as never)]).toEqual([{ screen: "over", result: "won" }, true, false]);
   });
 
+  // Regression (a player on Hard, 2026-12-28): the limb's page in the wiki had 95 to break with HARD marked on it, which is Regular's, and 165 stood in the fight.
+  it.each([["regular", false], ["hard", true]] as const)("begins with a limb that takes as much Fright to break as its wiki page says, on %s", (difficulty, hard) => {
+    const s = end(begin(AGAIN, [], [], hard)).state, limb = sim(s).enc.enemies.find((e) => (e.enemy as string) === WHOLE.limb)!;
+    expect(enemyMaxHp(game, { difficulty }, enemyDef(game.content, limb.enemy))).toBe(limb.maxHp);
+  });
+
   it("remembers a limb that was shut in, to the run's end", () => {
     let s = end(at(3), [WHOLE.limb]).state;
     expect(board(s).filter((e) => e === WHOLE.limb)).toHaveLength(1);
@@ -258,6 +265,7 @@ describe("SCP-3125's second fight", () => {
 // Regression (a player, 2026-12-28): Bump in the Night+ and Echo+ said 0 and frightened the limb by 8 and by 67, for the number was read on the gap in the wall.
 it("a card for every loose thing says in SCP-3125's second fight what the limb gets of it", () => {
   const cards = ["bump", "hello", "air_horn"] as const, s = act(begin(AGAIN, cards), "endTurn:press").state;
+  cage(s).noise = 6;
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   const { enc } = s.screen, limb = enc.enemies.find((e) => thingDataOf(game, e.enemy)?.aside !== true)!;
   expect(limb).toBeDefined();
@@ -267,6 +275,7 @@ it("a card for every loose thing says in SCP-3125's second fight what the limb g
     const says = landsNow(sim(s), uid, null, false).it, after = act(s, `play:${uid}`).state;
     if (after.screen.screen !== "encounter") throw new Error(k);
     expect(says, k).toBeGreaterThan(0);
+    expect(cageCardText(game, game.content.cards[kindId(k)]!, 0, s.run.relics, { run: s.run, fight: sim(s), inHand: uid, card: uid })!.match(/\d+/g)!.map(Number), k).toContain(says);
     expect(says, k).toBe(limb.hp - after.screen.enc.enemies.find((e) => e.uid === limb.uid)!.hp);
   }
 });

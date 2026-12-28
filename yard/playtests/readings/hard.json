@@ -206,16 +206,16 @@
    "counted": "2026-12-25 11:58"
   },
   "genre": {
-   "build": "f1f7caa1de",
-   "won": 9,
+   "build": "b083a1337b",
+   "won": 20,
    "n": 40,
    "lost": [
     0,
-    11,
-    20
+    5,
+    15
    ],
-   "note": "",
-   "counted": "2026-12-28 02:02"
+   "note": "9 of the same forty on f1f7caa1de, before the stop at the whale",
+   "counted": "2026-12-28 06:26"
   }
  },
  "mothlight": {
@@ -541,17 +541,17 @@
  },
  "only-skating": {
   "strong": {
-   "build": "b34f8f3f6",
-   "won": 8,
+   "build": "3b0e78bed5",
+   "won": 9,
    "n": 40,
    "lost": [
-    0,
-    9,
-    7,
-    16
+    4,
+    5,
+    12,
+    10
    ],
-   "note": "",
-   "counted": "2026-12-25 12:20"
+   "note": "by the road it chooses for itself; 8 of 40 on b34f8f3f6, made to take the bolder road",
+   "counted": "2026-12-28 06:23"
   },
   "beginner": {
    "build": "e381be605",

@@ -22,12 +22,13 @@ and four of Act 2, Carmine at the end of every run.
 
 ## Open, in this order
 
-1. **How hard Hard shall be, since the whale.** The lead `players` counted first runs on Hard by somebody who knows such games: 11 of 19 won with the whale's stop (`b083a1337b`), 4 of
-   the same 19 starts before it (`f1f7caa1de`). Seven are won only now, none only before. The boss of Act 1 costs 11 health in place of 19, the boss of Act 2 19 in place of 32, and
-   one run ends in Act 2 where seven did. No single thing does it: every run is sure of one of three, and before only 6 of the 19 had one of the twelve at all. `players` names 4 of
-   100 as the aim. Nothing was moved, because the owner has not yet said how hard Hard and Regular shall be. The stop is to stay as strong as it is; what may answer it is the hunt.
-   I would begin on Hard alone, with the bosses of Acts 1 and 2 and Carmine, and a little of three things at once: they grow sooner, strike a little harder, have a little more health
-   (docs/yard/BRIEF.md 5.198 and 5.199). One lever on one hunt at a time, or the count says nothing.
+1. **How hard Hard is, since the whale.** Meant is about 20 of 100 first runs won by somebody who knows such games (the owner's agent, 28 December). With the whale's stop it was 11 of 19
+   (`b083a1337b`), 4 of the same 19 starts before it. The stop stays as strong as it is: a power everybody gets is a good thing. Hard answers it, and Regular is not touched. Since
+   `05ebd4855b` every boss has a tenth more health on Hard, strikes a tenth harder, and from turn 3 on strikes as its row in `content/foes.ts` has it a turn later (`onHard`, `BOSS_ON_HARD`);
+   turn 2 stays soft, because it says what the hunt is. HARDCOUNT
+   If it is still too easy, the next lever is the plain fights of Act 3, and not a second round on the bosses. Under 10 of 100, take the bosses back a notch: `health` and `strike` in
+   `BOSS_ON_HARD` do most of it. Which turn is left out does little: with the last turn gone in place of the third (only the frenzy a turn sooner) six real decks paid 48 health to a boss of
+   Act 2, 52 as it is, 39 before (`players/measure.ts`, decks `end-1` to `end-3`, nothing from the whale in them). Act 1 is to stay a walk for whoever knows it: 47 of those 48 fights were won.
 2. What stands uncrossed in [hands.md](hands.md). The ones I would take first: the arrow and the curl on a strike's number decide the turn and were taken for ornaments (D76, F147); on
    a phone the hunter's name comes only at a finger's rest (F26 and six more).
 3. A second round of two or three new players, one of them from a kept moment in Act 3: the last fight on Hard has been seen by few hands. Two rounds that find nothing wrong and
@@ -43,7 +44,9 @@ made better, and it is foretold. It stays until the owner says otherwise.
 ## Counted
 
 **The four cards (28 December, `e2d8bfd5`).** The quick player of `pnpm yard count tricks`, Hard, 40 runs that go on though they are lost: whoever goes for it holds three of the six cards
-by the end of Act 2 in 42 of 100 runs, and two by the end of Act 1 in 35. Whoever takes what is good holds three in 6 of 100. The aim was a third. Whether it wins as often is being counted.
+by the end of Act 2 in 42 of 100 runs, and two by the end of Act 1 in 35. Whoever takes what is good holds three in 6 of 100. The aim was a third.
+Whoever goes for it wins as often as before, as far as so few runs can say: on Regular 7 of 9, and 7 of 8 without going for it, on the same starts. (That player took the cards as prizes
+and did not look for them in the shop, so it held three of the six at the end of Act 2 only once.)
 
 **Whole runs before the whale's stop (`a31fca0b`, 63 of them):**
 

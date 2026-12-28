@@ -32,6 +32,9 @@ export function rests(ms: number, free: () => void): () => void {
   let t = setTimeout(looks, Math.min(ms, LOOKS)); return () => clearTimeout(t);
 }
 
+/** Whether this lies in a list that is longer than its room. */
+const rolls = (el: HTMLElement): boolean => { const list = el.closest('.lk-list'); return list !== null && list.scrollHeight > list.clientHeight + 4; };
+
 /** `root`: the page's own element, in which each has an element with its id as `data-deed`, and in that the button that does it. */
 export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: RefObject<HTMLElement | null>, all: Readonly<Record<string, Pulled>>, { done, takes = () => DONE }: { /** It is done, and not sent yet. */ readonly done?: (id: string) => void; /** So long, in ms, it goes on until it is sent. A press meanwhile passes over that. */ readonly takes?: (id: string) => number } = {}) {
   const [held, hold] = useState<Held | null>(null), later = useRef<(() => void)[]>([]), el = usePoint().el;
@@ -62,6 +65,8 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
       const el = e.currentTarget, finger = e.pointerId, from = { x: e.clientX, y: e.clientY }; let up = false, share = 0, id = ways[0].id;
       const move = (m: PointerEvent): void => {
         const by = { x: m.clientX - from.x, y: m.clientY - from.y }; if (m.pointerId !== finger || (!up && Math.hypot(by.x, by.y) < 9)) return;
+        // A finger that goes up or down on a list that rolls rolls it: whoever wanted to see the rest had a part chosen (a player on a phone, 2026-12-28).
+        if (!up && m.pointerType === 'touch' && Math.abs(by.y) > Math.abs(by.x) && rolls(el)) { for (const [name, f] of ENDS) removeEventListener(name, f); point.leave(); return; }
         if (!up) { up = true; tips.lifted(finger); shut(); taken(); el.setPointerCapture(finger); } /* what is told of a word would lie over it */
         const was = id; share = -1; for (const w of ways) { const s = w.begins + (by.x * w.x + by.y * w.y) / (w.x * w.x + w.y * w.y); if (s > share) { share = s; id = w.id; } } const place = ways.find((w) => all[w.id]?.into?.({ x: m.clientX, y: m.clientY }) === true); if (place !== undefined) { id = place.id; share = 1; } share = clamp(share);
         // A captured pointer has left what it was over: what it would come to stays on the bar all the same.
@@ -76,6 +81,7 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
       };
       const ENDS = [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const; for (const [name, f] of ENDS) addEventListener(name, f);
     },
+    /** What a press on the one that is picked does. */ goes: (id: string): void => press(id, true),
     /** One is pointed at at another place than its own: her hand that has it. */ points: tells,
     /** For the page's own element, and whatever else stands for one: a click on it picks it, or does it. The second click of a double one would fall on what comes next. */
     catches: (e: MouseEvent): void => { const id = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] : undefined; if (id === undefined || all[id]?.open !== true) return; e.preventDefault(); e.stopPropagation(); if (e.detail < 2) press(id, e.detail === 0); },

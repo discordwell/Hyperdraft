@@ -5,7 +5,7 @@ import type { Foe } from "./foe.ts";
 
 export const gorilla: Foe = {
   about: "A toy gorilla that thinks it's at war. When a trap really hurt a doctor, it made him a card.",
-  says: () => "If it takes any health off you, it's sorry and walks into the cage by itself.",
+  says: () => "If it takes any health off you, it's sorry and walks into the cage by itself, too late for that turn's door.",
   more: [
     "It walks in right after its move, with the Fright it has and no extra push, and its push counts at your next door.",
     "Block all of the hit, and it isn't sorry.",

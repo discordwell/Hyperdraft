@@ -304,9 +304,9 @@ function takesAlong(el: HTMLElement, strip: () => HTMLElement | null, ax: Axis):
  * does by rows of cards in a list that names neither (`onwards`).
  * Regression (a stall by finger, 2026-12-24, at 667 by 331): the list of her cards ended in the middle of a card's sentence.
  * `across`: the list is a row that scrolls to its right, and the cue stands at its right end; `whole` and `foot` are for one
- * that scrolls down.
+ * that scrolls down. `wayUp`: the list has a way up of its own (`ScrollBack`), so at its end the cue is not seen: two alike would stand there.
  */
-export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean; readonly whole?: string; readonly pieces?: string; readonly across?: boolean }) {
+export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean; readonly whole?: string; readonly pieces?: string; readonly across?: boolean; readonly wayUp?: true }) {
   const { whole, pieces } = props;
   const across = props.across === true, ax = AXES[across ? "across" : "down"];
   const [more, setMore] = useState(false);
@@ -437,7 +437,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
           if (room !== null) setGiven(room);
           el.scrollTo({ [ax.from]: to, behavior: "smooth" });
         }}
-        style={{ minHeight: 0, minWidth: 0, width: phone && !across ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17 }}
+        style={{ minHeight: 0, minWidth: 0, width: phone && !across ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17, ...(!more && props.wayUp === true ? { visibility: "hidden" } : {}) }}
       >
         <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true" style={more ? {} : { rotate: "180deg" }}>
           <path d={ax.way} style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }} />

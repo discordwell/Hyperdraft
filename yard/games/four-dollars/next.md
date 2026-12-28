@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:58 UTC.
+Last changed: 28 December 2026, 05:54 UTC.
 
 ## Where it stands
 
@@ -16,7 +16,10 @@ Last changed: 28 December 2026, 04:58 UTC.
 
 ## What is open, in this order
 
-1. The points in [hands.md](hands.md) that are not struck out: what is wrong, then what nobody can tell, then what looks unfinished.
+1. Of 139 points in [hands.md](hands.md) nine are open. Eight wait for paintings: his tie is green in the fights, dark red and golden yellow in the story's pictures; his office has two telephones and two colours of wall; the furnace, the coat
+   of day 8, Hale's three portraits, the ballroom with Ashworth, the Ragman's book and the headlines of the newspaper differ between a fight and the picture after it. Look first whether the figure in the fights can take
+   the paintings' dark red tie: that one colour settles three of the eight. The ninth is small: on a phone the row of cards on YOU WON does not say how
+   many there are of each (`packages/client/src/run/end/CardRow.tsx`).
 2. **Somebody whom one can ask for a kind: first thing of the next round.** Counted on 27 December over 128 runs by program: the tricks are here and good, and nobody ever holds one. Rumor Mill twice and Twist the Knife take
    The Mayor's Special down with nothing beside them but the starting deck, and the two were never once both laid out. The game has 301 finds, twice as many as our others, and what it lays out takes no notice of the deck. Letting
    the rewards lean toward the deck by themselves was tried on 80 runs and does nearly nothing (both laid out by the end of Act 3 in 3 to 5 of 100 runs instead of 1). So: an informant, a stop of its own or a row at the Fence. For money
@@ -44,6 +47,8 @@ Last changed: 28 December 2026, 04:58 UTC.
 8. One planted fault no test sees yet (B26, in later.md).
 9. One act of a whole run is played on the page by program beside every batch (`packages/client/e2e/acts.spec.ts`). Read what it says each time: on 28 December it found a page of June Lacey's draft that went blank for good, which
    three hours of players had not met.
+10. In the games made from the shared kit a tap on an underlined word of something on offer explains the word on a phone (since 28 December). Harrow's page draws its own tooltips and has no line under its words on a phone,
+   so nothing there promises it: a tap is the card's, and a hold on the word explains it (`packages/client/src/shared/ui/Tip.tsx`, `actsOf`). If its words ever get a line on a phone, the tap comes with it.
 
 ## Tried, and it did not work
 
@@ -74,6 +79,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 
 - **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; under six hours, 22 cards, the last case closed on turn 1 at 86 of 86 health). Three times The Whole Story for the steps, drinks and Dutch
   Courage under Hit Him With Everything for the bosses. They never touched three favors they had earned, nor pressed a step to make it go first, and used the cot once.
+- **The other two did as well.** The one on a phone, on Regular, won too: the last case took two turns and no health, and from Act 2, stop 9, eleven of twelve cases cost none. The one on Hard with the wiki beside them won all 21 cases they
+  took and both bosses, and stopped on day 2 of Act 3 with 67 of 70 health. By program a first run on Hard wins 2 of 40, so a person who thinks a turn through is far better than the players we count with.
 - **By the tenth run nearly everything has been met** (73 runs dealt in four series that remember): of about 25 fights one is new, no hard case, no boss, 3 of 67 cards on offer. The four first rooms come round in a fixed order and play much alike.
 - **The great turn here is a good hand and not a find** (24 runs by the strongest player): a run's best turn is five times its usual one, and what lies in it is Jab and Case File, made better, under Bad Temper and The Long Con. Those
   two habits are taken every time they are offered; everything else that gives cards or energy back is refused more often than taken.

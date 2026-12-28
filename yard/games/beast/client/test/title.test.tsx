@@ -25,11 +25,13 @@ import { kindId, type KindKey } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { atAct, BOSSES_LATER, packRun } from "../acts.ts";
 import { audio } from "../audio.ts";
+import { outAgain, PhoneBackIn } from "../back_in.tsx";
 import { TERMS } from "../deals.tsx";
 import { beatsOf, CAPTION_LINES, CARRIED, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { lostAtGate } from "../facts.tsx";
+import { cellTip, LOCKED_UP } from "../grid.tsx";
 import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import { phoneTitleLayout } from "../phone/pages.tsx";
 import { TAP, wrap } from "../phone/rect.tsx";
@@ -40,12 +42,13 @@ import { type BeastObs, type BeastState, type BlockCell, CONTROL, type Model, ty
 import { CHALK } from "../skin.tsx";
 import { slice } from "../slice.tsx";
 import { cageOf, encounterOf } from "../table.tsx";
+import { himOn } from "../title-lies.ts";
 import { Ways } from "../title-ways.tsx";
 import { AGAIN_WORDS, atTheScene, ENDING_TIPS, endingPagesOf, scenesNow, usePurseWaits, viewsOf, WON_WORDS } from "../views.tsx";
 import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
 import { caught, inRoom } from "./rooms.ts";
 import { finished } from "./scripted.ts";
-import { stand } from "./stand.tsx";
+import { finger, layOut, stand } from "./stand.tsx";
 
 type Seen = TutorialSeen<Shape>;
 /** A page in a browser that keeps what `storage` holds. */
@@ -167,6 +170,19 @@ describe("the ways to begin on the title", () => {
         expect(foot(["title", "line", "hook"].flatMap((name) => l.parts.filter((p) => p.name === name))), `${at}: over the ways`).toBeLessThanOrEqual(part(l, "REGULAR").r.y);
         expect(part(l, "REGULAR").r.w, `${at}: a way`).toBeGreaterThanOrEqual(part(usual, "REGULAR").r.w * 0.85 - 1);
         expect(part(l, "hook").px!, at).toBeGreaterThanOrEqual(part(usual, "hook").px!);
+      }
+    }
+  });
+
+  // 2026-12-28, a new player's phone after a run: PAST VIDEOS and THE BOOK lay over his hand, SETTINGS over his arm, THE STORY over the corner of the cage.
+  it("leaves his fist, his arm and the cage free of its quiet keys on a phone, with a history to read too", () => {
+    const title = "Everybody Back In", hook = "You're the Beast of a video site, and a mass breach just ruined day 99 of \"100 Days Inside a Top-Secret Facility.\"";
+    for (const [w, h] of [[844, 390], [932, 430], [812, 375], [712, 353]] as const) for (const ran of [true, false]) {
+      // On the smallest THE STORY, the fifth of them, still touches his fist.
+      const keys = ["SETTINGS", "CREDITS", "PAST VIDEOS", "THE BOOK", ...(w > 712 ? ["THE STORY"] : [])], l = phoneTitleLayout({ w, h }, { keys, ran, title, hook, saved: false, notice: ran ? null : RECORD_NOTICE }), { middle } = himOn({ w, h }, true);
+      for (const name of keys) {
+        const { r } = l.parts.find((x) => x.name === name)!;
+        expect(r.y + r.h <= 0.38 * h || r.x + r.w <= middle, `${name}, ${w}x${h}: ${JSON.stringify(r)}, name ${l.titlePx}`).toBe(true);
       }
     }
   });
@@ -464,6 +480,21 @@ describe("a won run's last page", () => {
     expect(card).toContain(`data-value-of="cell-days:1">${BLOCK[1]!.days}<`);
   });
 
+  // Regression (a player on a phone, 2026-12-28): a finger on any cell opened one list of all, which ends before the later ones.
+  it("on a phone says of the cell a finger is on who is in it, and beside them all lists every cell", async () => {
+    const at = { w: 480, h: 320 }, lit = { n: BLOCK.length, line: true, moves: false } as never;
+    const t = await stand(store, boxAt("phone"), <PhoneBackIn block={BLOCK} game={game} at={at} lit={lit} />);
+    layOut();
+    const wall = () => t.having("data-block-read")[0]!, middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    for (const [i, cell] of BLOCK.entries()) {
+      await t.press("data-block-read", "", finger(middle(t.having("data-block-cell", String(i))[0]!.getBoundingClientRect() as DOMRect), { down: true }));
+      expect([wall().attrs.get("data-tip"), wall().attrs.get("data-tip-line")]).toEqual([cellTip(cell, game).title, cellTip(cell, game).line]);
+    }
+    await t.press("data-block-read", "", finger({ x: -5, y: -5 }, { down: true }));
+    expect(wall().attrs.get("data-tip")).toBe(LOCKED_UP.title);
+    vi.restoreAllMocks();
+  });
+
   // Regression (2026-12-17): the mark drew nothing, and no page of a won run ever showed them.
   it("says who of the Hard rooms he walked past was caught at the gate, and nothing where he walked past none", () => {
     const [rooms, flags] = [Object.keys, Object.values].map((of) => of(game.content.map!.passed!).slice(0, 2) as string[]), names = rooms!.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
@@ -479,7 +510,10 @@ describe("a won run's last page", () => {
     const caught = (block: readonly BlockCell[]) => tagged(draw(block, 2), "data-caught").map((t) => t.v);
     // The Doorman holds the Beast's own door and SCP-3125 is in its room, so neither has a cell of the block.
     const elsewhere = (["gate_one", "gate_two", "gate_chains", "gate_fire", "scp_3125"] as const).map((e): BlockCell => ({ heads: 1, kinds: [foeId(e)], classes: ["keter"], days: 0, hundred: false }));
-    for (const block of [BLOCK, [...BLOCK, ...elsewhere]]) expect(caught(block)).toEqual(BLOCK.flatMap((c) => c.kinds));
+    for (const block of [BLOCK, [...BLOCK, ...elsewhere]]) {
+      expect(caught(block)).toEqual(BLOCK.flatMap((c) => c.kinds));
+      expect(tagged(draw(block, 2), "data-block-cell").length + outAgain({ block, screen: { view: "over", result: "won" } } as unknown as BeastObs, game).length).toBe(block.length);
+    }
     expect([caught([]), draw([], 2).includes('data-back-in="0"')]).toEqual([[], true]);
   });
 

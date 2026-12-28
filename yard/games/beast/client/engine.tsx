@@ -24,7 +24,7 @@ import { firstPick } from "../mechanics/cage/ops/picks.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay, paidHeads } from "../mechanics/cage/value.ts";
-import { videoView } from "../mechanics/cage/videos.ts";
+import { picksVideo, videosShot, videoView } from "../mechanics/cage/videos.ts";
 import { unwished, wishing } from "./video-wish.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
@@ -208,8 +208,10 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
 
-/** The video the act is shot as (mechanics/cage/videos.ts): nothing in a run without them. */
-function videoOf(state: GameState): Pick<BeastObs, "video"> {
+/** The video the act is shot as (mechanics/cage/videos.ts), and before he has picked it those he can't pick again: nothing in a run without them. */
+function videoOf(state: GameState): Pick<BeastObs, "video" | "shot"> {
+  const kept = (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null;
+  if (kept?.video !== undefined && picksVideo.menu(state.run, kept).length > 0) return { shot: videosShot(kept.video, state.run.act) };
   const video = videoView(state.run, (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null, cageIn(state), state.screen.screen === "encounter" ? encSim({ game: gameOf(state), state, log: createLog(false) }) : null);
   return video === null ? {} : { video };
 }
@@ -256,14 +258,16 @@ export function pointedAt(o: BeastObs, on: number | null): BeastObs {
   pointed.set(o, known);
   let then = known.get(on);
   if (then === undefined) {
-    const there = numbersIn(state, on), numbers = { ...o.numbers };
+    const there = numbersIn(state, on), numbers = { ...o.numbers }, onThis: string[] = [];
     for (const { action: a } of o.legal) {
       if (a.t !== "play" || (a.target as unknown) !== on) continue;
       const uid = String(a.card);
       delete numbers[uid];
       if (there[uid] !== undefined) numbers[uid] = there[uid]!;
+      if (JSON.stringify(there[uid]) !== JSON.stringify(o.numbers?.[uid])) onThis.push(uid);
     }
-    then = { ...o, numbers, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(o, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
+    const page = { ...o, numbers, onThis };
+    then = { ...page, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(page, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
     known.set(on, then);
   }
   return then;

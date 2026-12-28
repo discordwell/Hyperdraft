@@ -135,8 +135,8 @@ function dealt(deck: readonly Card[], deal: number): Card[] {
 /** What a ship keeps back and does not show, with other bays. */
 function hides(f: Foe, deal: number, turn: number): Foe {
   const { ribs, blows } = f.memo, roll = luck(deal, turn, FOR.kept + f.slot);
-  // Conclave: a bay for each act too many. Those that have come of it already are on the page.
-  if (typeof ribs === "string") {
+  // Conclave: a bay for each act too many. Those that have come of it already are on the page. Talok notes under the same name, as a list, where he aims, and that the page shows.
+  if (typeof ribs === "string" && /^\d+$/.test(ribs)) {
     const out = Math.max(0, f.acts.filter((a) => a.t === "shot").length - 1);
     return { ...f, memo: { ...f.memo, ribs: ribs.slice(0, out) + Array.from({ length: Math.max(0, ribs.length - out) }, () => roll(BAYS)).join("") } };
   }

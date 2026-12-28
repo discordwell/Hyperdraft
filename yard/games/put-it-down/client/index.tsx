@@ -62,9 +62,9 @@ const figure = (key: string): string | null => ((id) => (id === "cage" ? whole("
 
 const fightOf = (o: Shape["obs"] | null): Fight | null => (o !== null && "at" in o.page && o.page.at === "fight" ? (o.page.fight as Fight) : null);
 const urls = (of: readonly (string | null | undefined)[]): readonly string[] => of.filter((url) => url != null);
-/** What a landing can't be seen without as they come to it: itself, the piano, the two as they carry it in, and whoever gets on, in each way he does. On a slow line they stand at the door on the map till it is here. */
+/** What a landing can't be seen without as they come to it: itself, the piano, the two as they carry it in, and whoever gets on, in each way he does, or lies there asleep (one whose picture came later stood on it wide awake, 12-28). On a slow line they stand at the door on the map till it is here. */
 const landingNeeds = (o: Shape["obs"], f: Fight): readonly string[] =>
-  urls([...[landingNow(o).replaceAll("/", "."), "grand", "grand.leg", "mover.0.shoulder", "mover.1.shoulder"].map(whole), ...f.who.flatMap(({ id }) => ["walks", "climbs", "stands", "sits"].map((way) => painted(`foe.${id}.${way}`)?.url))]);
+  urls([...[landingNow(o).replaceAll("/", "."), "grand", "grand.leg", "mover.0.shoulder", "mover.1.shoulder"].map(whole), ...f.who.flatMap(({ id, nap }) => (nap === undefined ? ["walks", "climbs", "stands", "sits"] : ["sleeps", "stands"]).map((way) => painted(`foe.${id}.${way}`)?.url))]);
 /** The keys are dealt once everybody stands: their pictures come right behind. */
 const handOf = (f: Fight | null): readonly string[] => urls((f?.hand ?? []).map((uid) => whole(`card.${f!.cards.find((c) => c.uid === uid)!.id}`)));
 

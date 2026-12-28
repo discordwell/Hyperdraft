@@ -36,7 +36,7 @@ import { fileName, saveFile } from "./file.ts";
 import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
-import { logOf, tellKept, useTold } from "./telling.ts";
+import { logOf, tellKept, useFar, useTold } from "./telling.ts";
 import { sameBuild } from "./tell.ts";
 import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
@@ -65,7 +65,7 @@ export function KeptRunPage(props: { readonly runId: string; readonly room: Room
 
 function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly room: Room; readonly phone: boolean }) {
   const store = useShell();
-  const told = useTold(store, run.runId, run.endedAt), story = told?.story ?? null;
+  const told = useTold(store, run.runId, run.endedAt), story = told?.story ?? null, far = useFar(run.runId);
   // The act it ended in has its map also where none of its steps could be told.
   const acts = story === null ? [] : [...new Set([...story.stops, ...(story.whole ? [] : story.acts)].map((s) => s.act))].sort((a, b) => a - b);
   const [picked, pick] = useState<number | "deck" | null>(null);
@@ -74,7 +74,7 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
   const note = told === undefined ? null : told === null ? TOLD_WORDS.noLines : told.from === "summed" ? TOLD_WORDS.old : told.story.whole ? null : TOLD_WORDS.part;
-  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{TOLD_WORDS.coming}</Looking></div>;
+  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{far === null ? TOLD_WORDS.coming : `${TOLD_WORDS.coming}: ${far}%`}</Looking></div>;
   return (
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />
@@ -434,22 +434,32 @@ function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Go
   );
 }
 
+/** The card of a key, whatever its tier. */
+const cardOf = (key: CardKey): string => key.replace(/\+\d+$/, "");
+
 function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly story: KeptStory; readonly phone: boolean }) {
-  const took = [...(offer.got.cards ?? [])];
-  // Of two alike on offer, as many are ringed as were taken.
-  const taken = offer.cards.map((c) => ((i) => i >= 0 && took.splice(i, 1).length > 0)(took.indexOf(c)));
+  const took = [...(offer.got.cards ?? [])], out = (i: number): CardKey | null => (i < 0 ? null : took.splice(i, 1)[0]!);
+  // Of two alike on offer, as many are ringed as were taken. One that came better than it lay there is the same card, and stands as it came.
+  const same = offer.cards.map((c) => out(took.indexOf(c))), taken = same.map((t, i) => t ?? out(took.findIndex((k) => cardOf(k) === cardOf(offer.cards[i]!))));
+  // What a visit to a shop cost in all is no price of the one card given away there (a player, 2026-12-28: "−225 Out" beside it).
+  const { gold, ...things } = offer.got, paid = offer.shop && gold !== undefined;
   return (
     <div data-kept-offer={offer.shop ? "shop" : ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
         {offer.cards.map((c, i) => (
-          <Face key={i} face={story.faces[c]} phone={phone} taken={taken[i]!} />
+          <Face key={i} face={story.faces[taken[i] ?? c]} phone={phone} taken={taken[i] !== null} />
         ))}
         {offer.relics.map((r) => (
           <Relic key={r} id={r} story={story} size={phone ? 36 : 40} left={offer.got.relics?.includes(r) !== true} />
         ))}
       </div>
+      {paid && (
+        <div style={ROW}>
+          <Change of="gold" n={gold} line={gold < 0 ? `You paid ${-gold} here.` : undefined} />
+        </div>
+      )}
       <div style={ROW}>
-        <Gains got={offer.got} story={story} phone={phone} shown={offer} />
+        <Gains got={paid ? things : offer.got} story={story} phone={phone} shown={{ cards: taken.flatMap((t) => t ?? []), relics: offer.relics }} />
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { CARDS, CINDER, card, fight, fitting } from "../../content/keys.ts";
 import { KINDS, cardOf } from "../../mechanics/train/cards.ts";
 import { cardData } from "../../mechanics/train/data.ts";
-import type { Act, ByTier, Rule } from "../../mechanics/types.ts";
+import type { Act, ByTier, Rule, TrainRun } from "../../mechanics/types.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import type { FightKey as FixtureFight } from "./train-fixture.ts";
@@ -59,6 +59,8 @@ export type Stands = {
   readonly fittings?: readonly FittingKey[];
   /** One of the fixture's fights, "first" unless said, or one of the game's own, on Hard. */
   readonly foes?: FixtureFight | FightKey;
+  /** The run's train before the fight starts, for one of the fixture's. */
+  readonly run?: (r: TrainRun) => TrainRun;
 };
 export type Stood = { readonly s: GameState; readonly hand: readonly CardUid[]; readonly cars: readonly CardUid[]; readonly draw: readonly CardUid[] };
 
@@ -77,7 +79,7 @@ export function fightWith(game: Game, o: Stands): Stood {
   const dealt = deck.map((k) => (couplesItself(k) ? "brace" : k));
   const { foes = "first", fittings = [] } = o;
   const fresh = ofFixture(foes)
-    ? fightOf(foes, dealt, { game, fittings })
+    ? fightOf(foes, dealt, { game, fittings, ...(o.run === undefined ? {} : { run: o.run }) })
     : fightStart(game, { caseId: fight(foes), deck: dealt.map((k) => ({ card: card(k), tier: 0 })), relics: fittings.map(fitting), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
   const out = { hand: [] as CardUid[], cars: [] as CardUid[], draw: [] as CardUid[] };
   const s = edit(

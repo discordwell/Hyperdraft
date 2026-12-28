@@ -8,7 +8,7 @@
 // - What a fight keeps is `CageState.video`, there while a video's rule holds in it (`videoInto`). The rules ask it in one
 //   line each: rules.ts (the door, the burst, the push, the turn's end), pays.ts and words.ts.
 
-import type { CardUid, Effect, EncSim, EnemyId, HubOffer, RngKey, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Effect, EncSim, EnemyId, HubOffer, RelicId, RngKey, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, canPlayCard, caseDef, defOf, enemyId, faceNow, gainGold, relicPool, rngKeys, rollFrom, rollOffered, toExhausted } from "../../../../packages/core/src/index.ts";
 import { PREFIX } from "../../content/keys.ts";
 import { VIDEOS } from "../../videos/index.ts";
@@ -30,8 +30,8 @@ import { COUNTS_TO, GIFTS, LAST_TO_LEAVE, ONE_MORE, PLAQUES } from "./videos-num
 /** One who stays in the cage (LAST TO LEAVE THE CAGE): by enemy id, and the rooms it has come through since it was shut in. */
 export type Sitter = { readonly enemy: string; readonly rooms: number };
 
-/** The video of one act: what it has counted, who stays in the cage, and while nobody does, who got out last. LAST TO LEAVE counts the longest stay of the act. */
-export type Shooting = { readonly id: string; readonly act: number; readonly n: number; readonly sits?: Sitter; readonly left?: Sitter };
+/** The video of one act: what it has counted, who stays in the cage, and while nobody does, who got out last. LAST TO LEAVE counts the longest stay of the act. `gold`: the trophies its gold plaque gave. */
+export type Shooting = { readonly id: string; readonly act: number; readonly n: number; readonly sits?: Sitter; readonly left?: Sitter; readonly gold?: readonly RelicId[] };
 
 /** What a run with videos keeps. */
 export type VideoRun = {
@@ -102,6 +102,12 @@ export function videosOffered({ before, shot }: Pick<VideoRun, "before" | "shot"
   const out: string[] = [];
   for (const id of inTurn) if (out.length < 3 && !out.some((x) => VIDEOS[x]!.asks === VIDEOS[id]!.asks)) out.push(id);
   return out.length === 1 ? [...out, ...shot.slice(0, 1)] : out;
+}
+
+/** Those shot in this run that are not offered before act `act`, each with the act it was shot in: one an act up to this one, but for a first run's first. */
+export function videosShot(video: Pick<VideoRun, "before" | "shot">, act: number): readonly { readonly id: string; readonly act: number }[] {
+  const offered = videosOffered(video);
+  return video.shot.map((id, i) => ({ id, act: act - video.shot.length + i })).filter((x) => !offered.includes(x.id));
 }
 
 /** What the board's act that shoots a video is called: `mech:cage:shoot-<id>`. */
@@ -181,7 +187,7 @@ const CALLS_FROM = 1000;
 /** The act that calls one more, in his turn: `mech:cage:one-more`. */
 export const callsMore = {
   menu: (es: EncSim, s: CageState): readonly string[] => (callsNow(es, s) === null ? [] : [MORE]),
-  problem: (es: EncSim, s: CageState, payload: string): string | null => (payload === MORE && callsNow(es, s) !== null ? null : "you can call one more once everything is in the cage and the bars hold"),
+  problem: (es: EncSim, s: CageState, payload: string): string | null => (payload === MORE && callsNow(es, s) !== null ? null : "you can call one more once everything is in the cage, nobody is still to come and the bars hold"),
   name: (es: EncSim, s: CageState): string => ((id) => (id === null ? "One more" : `One more: call ${es.game.content.enemies[id]!.name} to the door`))(callsNow(es, s)),
   /** Whoever comes is none of the room's own, as whoever moved in from an earlier fight is not. */
   apply: (es: EncSim, s: CageState): void => {
@@ -291,14 +297,12 @@ export function closeVideo(es: EncSim, s: CageState | null, kept: CageRun): { re
   const then = after(s, now, won), boss = won && caseDef(es.game.content, es.enc.caseId).tier === "boss";
   const paidBefore = plaquesAt(now.id, now.n), last = es.run.act === lastActOf(es.game);
   const reached = last ? plaquesAt(then.id, then.n).filter((p) => !paidBefore.includes(p)) : boss ? plaquesAt(then.id, then.n) : [];
-  if (reached.includes("gold")) {
-    const relics = rollOffered(es.game, es.run, trophyKey(es.run.act), relicPool(es.game, es.run, ["common", "uncommon", "rare"]), GIFTS.gold.trophies, 0);
-    es.enc.bonusRewards.push({ grant: "relicOf", relics });
-  }
+  const gold = !reached.includes("gold") ? null : rollOffered(es.game, es.run, trophyKey(es.run.act), relicPool(es.game, es.run, ["common", "uncommon", "rare"]), GIFTS.gold.trophies, 0);
+  if (gold !== null) es.enc.bonusRewards.push({ grant: "relicOf", relics: gold });
   if (reached.includes("diamond")) es.enc.bonusRewards.push({ grant: "card", tier: "rare" });
   const paid = reached.includes("silver") ? GIFTS.silver.money : 0;
   if (paid > 0) gainGold(es, paid);
-  return { video: { ...video, now: then }, paid };
+  return { video: { ...video, now: gold === null ? then : { ...then, gold } }, paid };
 }
 
 /** Whom he can call to the door now, seen before he does (ONE MORE!); `pays`: what the cell pays with it in there too. */
@@ -311,12 +315,12 @@ function callView(es: EncSim, s: CageState): Call | null {
   return { enemy, name: es.game.content.enemies[enemy]!.name, ...sizeOf(es, enemy), pays: cellPay({ heads }) };
 }
 
-/** The act's video as a page shows it now: what it has counted, this fight's in it; who stays in the cage, by uid in a fight; and while nobody does, who got out last, `last` where the act ends with this room. Null with none. */
-export type VideoView = { readonly id: string; readonly n: number; readonly sits?: Sitter & { readonly uid?: number }; readonly left?: Sitter & { readonly last?: true }; readonly calls?: Call; /** The card of his hand the viewers have marked. */ readonly marked?: number };
+/** The act's video as a page shows it now: what it has counted, this fight's in it; who stays in the cage, by uid in a fight; and while nobody does, who got out last, `last` where the act ends with this room; and the trophies its gold plaque gave. Null with none. */
+export type VideoView = { readonly id: string; readonly n: number; readonly sits?: Sitter & { readonly uid?: number }; readonly left?: Sitter & { readonly last?: true }; readonly calls?: Call; /** The card of his hand the viewers have marked. */ readonly marked?: number; readonly gold?: readonly string[] };
 export function videoView(run: Pick<RunState, "act">, kept: CageRun | null, s: CageState | null, es: EncSim | null): VideoView | null {
   const now = shootingIn(kept?.video, run.act);
   if (now === undefined) return null;
   const calls = es === null || s === null ? null : callView(es, s), fight = s?.video, marked = es === null || s === null ? undefined : (markedIn(es, s) as unknown as number | undefined);
   const sits = fight === undefined ? now.sits : fight.sits, left = sits === undefined ? (fight?.left ?? now.left) : undefined;
-  return { ...(calls === null ? {} : { calls }), ...(marked === undefined ? {} : { marked }), id: now.id, n: now.n + (fight?.n ?? 0), ...(sits === undefined ? {} : { sits }), ...(left === undefined ? {} : { left: { ...left, ...(fight?.final === true ? { last: true as const } : {}) } }) };
+  return { ...(calls === null ? {} : { calls }), ...(marked === undefined ? {} : { marked }), ...(now.gold === undefined ? {} : { gold: now.gold }), id: now.id, n: now.n + (fight?.n ?? 0), ...(sits === undefined ? {} : { sits }), ...(left === undefined ? {} : { left: { ...left, ...(fight?.final === true ? { last: true as const } : {}) } }) };
 }
