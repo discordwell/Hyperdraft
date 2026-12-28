@@ -52,6 +52,8 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
   }, [now?.at, told, snap.shell.busy]);
   const fresh = now?.at === told;
   const said = useRef("");
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (row.current === null ? undefined : besideCorner(row.current, props.box.w)));
   if (step === undefined) said.current = "";
   else if (fresh && !snap.shell.busy && !done) said.current = safeWords(() => step.says(seen));
   const end = now !== null && step === undefined ? store.game.coached?.end : undefined;
@@ -71,7 +73,7 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
           <end.View w={room.w} h={room.h} />
         </div>
       )}
-      <div data-region="guide" data-lesson-step={step?.id ?? "end"} style={{ position: "absolute", left: room.x, width: room.w, top: room.y + (phone ? 4 : 14), display: "flex", justifyContent: "center", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }}>
+      <div ref={row} data-region="guide" data-lesson-step={step?.id ?? "end"} style={{ position: "absolute", boxSizing: "border-box", left: room.x, width: room.w, top: room.y + (phone ? 4 : 14), display: "flex", justifyContent: "center", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }}>
         <div style={{ display: "flex", alignItems: "center", gap: phone ? 10 : 18, padding: phone ? "0 0 0 12px" : "6px 6px 6px 20px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))" }}>
           <span role="status" data-words="line" style={{ fontSize: asText(phone ? 17 : 27), lineHeight: 1.2 }}>
             {step !== undefined && now.wrong > 0 && <b>{BOARDS_SAY.again} </b>}
@@ -84,6 +86,28 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
       </div>
     </>
   );
+}
+
+/** Between SKIP and the corner's first sign, design px: a finger on one is not on the other. */
+const APART = 8;
+/**
+ * The sentence stands in the middle of the picture, and where it would reach under the corner's signs (ui/Corner.tsx) it has the room they leave and goes
+ * on in a second line. Read off the page `w` wide, for a game's own sheet may lay the row elsewhere. Gives back what ends its watch over the corner's size.
+ * Regression (a newcomer on a phone, 2026-12-27): with more than some thirty letters SKIP lay under the deck's sign. A finger there opened the deck, and
+ * nobody could leave.
+ */
+function besideCorner(row: HTMLElement, w: number): (() => void) | undefined {
+  const corner = row.closest('[data-region="app"]')?.querySelector<HTMLElement>('[data-region="corner"]'), box = row.firstElementChild as HTMLElement | null;
+  if (corner == null || box === null) return undefined;
+  const lays = (): void => {
+    row.style.paddingRight = "";
+    const signs = w - corner.offsetWidth, under = row.offsetLeft + box.offsetLeft + box.offsetWidth > signs - APART && row.offsetTop + box.offsetTop < corner.offsetHeight;
+    if (under) row.style.paddingRight = `${row.offsetLeft + row.offsetWidth - signs + APART}px`;
+  };
+  lays();
+  const watch = new ResizeObserver(lays);
+  watch.observe(corner);
+  return () => watch.disconnect();
 }
 
 const safeWords = (f: () => string): string => {

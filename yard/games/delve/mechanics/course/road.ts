@@ -65,6 +65,11 @@ export function waitWords(boss: string, who: ArrivalView, t: Pick<NoiseTuning, "
   const { He } = calledOf(who.kind);
   return { title: `${who.name} joins ${boss}`, line: `${He} steps in front of the boss ${stepsInWords(t)}. ${He} has ${weight(who)}.` };
 }
+/** Before anybody waits with a boss: whom the noise of her digging on would wake, how heavy, and when he comes in. */
+export function wakesWords(boss: string, who: ArrivalView, t: Pick<NoiseTuning, "waitTurn" | "waitPart">): Titled {
+  const { He } = calledOf(who.kind);
+  return { title: who.name, line: `${He} sleeps. Dig on, and the noise wakes ${calledOf(who.kind).him}: ${weight(who)}. ${He} steps in front of ${boss} ${stepsInWords(t)}.` };
+}
 /** He who waits in the next fight. */
 export const nextWords = (who: ArrivalView): Titled => ({ title: `${who.name} in your next fight`, line: `${calledOf(who.kind).He} stands there from the first turn, with ${weight(who)}.` });
 
