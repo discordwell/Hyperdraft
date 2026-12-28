@@ -94,7 +94,7 @@ const cast: Bible["cast"] = [
   { id: "villain", name: "Velvet", role: "villain", want: "to come down and land, once", fear: "the dark gods losing interest in her", voice: ["I can make it so you never fall again, if you want."] },
   { id: "tagalong", name: "Nibs", role: "ally", want: "a go on a board", fear: "the Cook's pot", voice: ["I'm not going to eat you."] },
   // A sergeant of the Levy. He never jokes and never catches her. She knows his kind from the fights, so he is called what his plate says there.
-  { id: "chaser", name: "Sergeant", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["Put her rucksack down as lost booty, lads."] },
+  { id: "chaser", name: "Sergeant", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["She can keep her rucksack, lads. Put it down as lost booty."] },
   { id: "boss-1", name: "Colonel Grimshaw", role: "boss", gone: "a1-close", want: "his men paid before they turn on him", fear: "his own men", voice: ["Bring it to me and you'll all be paid in full!"] },
   // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
   // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
@@ -414,7 +414,7 @@ const act3: Scene[] = [
     lines: [
       say("boss-3", "Don't clean that off. It's in my collection now.", { when: "Scuff carving the Deep End under the painted noon; over her the lord has got hold of the broom an Attendant is about to take her line off the wall with" }),
       // 2026-12-13, LN259, the owner's word, kept: "booty", in a sergeant's mouth, in earnest.
-      say("chaser", "Put her rucksack down as lost booty, lads.", { when: "on the plinth behind the pool, his section sitting on the coping to watch, their sacks still empty; he is the oldest of them, bareheaded, with the three stripes" }),
+      say("chaser", "She can keep her rucksack, lads. Put it down as lost booty.", { when: "on the plinth behind the pool, his section sitting on the coping to watch, their sacks still empty; he is the oldest of them, bareheaded, with the three stripes" }),
     ],
   },
 
@@ -447,11 +447,12 @@ const act4: Scene[] = [
   // in with the words Scuff said to her at the pool. What the gods
   // want there she says as the fight opens. It said here that she had sold to him too and the gods were taking the park for
   // it: no page shows that sale, and somebody new to it (2026-12-27) read the line three times and did not understand it.
+  // Nor does she ask to be helped "down" here: she hangs a finger's width over the floor, and two new readers looked for what from.
   {
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
-      say("villain", "This is the one park he never showed anybody. Skate it with me, and help me down.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
+      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
       say("player", "I will. I need a sit-down first."),
     ],
   },
@@ -471,7 +472,7 @@ const act4: Scene[] = [
   {
     key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
     meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
-    opening: say("villain", "They'll let me come down if I bring them you. Knock me down first, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
+    opening: say("villain", "They'll let me go if I bring them you. Knock me down first, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
     drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
     lines: [
       say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
