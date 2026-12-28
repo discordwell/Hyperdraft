@@ -135,7 +135,7 @@ export const SHIPS_SAY = {
   none: "Nothing can be cut out of it: the run ends with it.",
   stands: "Where it stands", on: { hard: "On Hard", regular: "On Regular" }, with: "Stands with", alone: "Alone",
   one: { fight: "A ship", hard: "A prison ship" }, across: (end: string): string => `It lies across ${inside(end)}`,
-  often: (how: string, act: string): string => (how === "always" ? `On every chart of ${act.replace(/^The/, "the")}.` : `On ${how} charts of ${act.replace(/^The/, "the")}.`),
+  often: (how: string, act: string): string => (how === "always" ? `On every chart of ${act.replace(/^The/, "the")}.` : how === "never" ? `On hardly any chart of ${act.replace(/^The/, "the")}.` : `On ${how} charts of ${act.replace(/^The/, "the")}.`),
   far: "Days from the way in", nearest: "nearest", farthest: "farthest",
   holds: "Whom it holds", pool: (n: number): string => `One of the ${n} people who are locked up in prison ships. When it is beaten they ask to come aboard.`, stranger: "Somebody nobody has met yet.", bossHolds: "Somebody is locked up in it. When it is beaten they ask to come aboard.", who: "who is locked up in it",
   pays: "What it pays", arm: (n: number): string => `One more arm, one of ${n} kinds.`,

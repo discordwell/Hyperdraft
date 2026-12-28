@@ -47,14 +47,14 @@ const shipFromAfar = (who: string | null): string => { const all = FROM_AFAR[isP
 const LIE: readonly (readonly (readonly [x: number, y: number])[])[] = [[], [[0, 0]], [[-19, -12], [19, 12]], [[-29, 0], [21, -17], [25, 17]], [[-32, -16], [24, -19], [-25, 17], [31, 14]]];
 const MELK: readonly People[] = ["melk", "melk", "melk"];
 /** The ships at a fight, for the chart tells how many wait there and whose, and not which (the owner, 2026-12-28). In a box of `FLEET` about its middle, as text, for the lines of the way back too (`way.ts`). */
-/** The ways end at a dot between them. */ const DOT = '<circle r="6.5" fill="#fbf0dc" stroke="#1d1722" stroke-width="3"/>';
-export const fleet = (whose: readonly (string | null)[] = MELK): string => (whose.length > 1 ? DOT : "") + whose.slice(0, LIE.length - 1).map((who, i) => { const [x, y] = LIE[Math.min(whose.length, LIE.length - 1)]![i]!; return `<g transform="translate(${x} ${y}) scale(${whose.length > 2 ? 0.92 : 1})">${shipFromAfar(who)}</g>`; }).join("");
+/** On the map the ways end at a dot between them. */ const DOT = '<circle r="6.5" fill="#fbf0dc" stroke="#1d1722" stroke-width="3"/>';
+export const fleet = (whose: readonly (string | null)[] = MELK, dot = false): string => (dot && whose.length > 1 ? DOT : "") + whose.slice(0, LIE.length - 1).map((who, i) => { const [x, y] = LIE[Math.min(whose.length, LIE.length - 1)]![i]!; return `<g transform="translate(${x} ${y}) scale(${whose.length > 2 ? 0.92 : 1})">${shipFromAfar(who)}</g>`; }).join("");
 /** What the chart fetches before it is seen. */
 export const STOP_PICTURES: readonly string[] = Object.keys(PAINTED).map((kind) => `stop-${kind}`);
 /** A stop, `size` across, on the chart and wherever the wiki shows one. `whose`: its rim has the colour of a people; `ships`: whose each of those is that wait there. A painted one goes out over both sides by `--over`. */
-export function Node({ kind, size, whose, ships, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly ships?: readonly (string | null)[] | undefined; readonly className?: string | undefined }) {
+export function Node({ kind, size, whose, ships, ends, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly ships?: readonly (string | null)[] | undefined; /** Ways end at it. */ readonly ends?: true; readonly className?: string | undefined }) {
   const paint = PAINTED[kind], [src] = useSoftly(paint === undefined ? [] : [url(`stop-${kind}`)]);
-  if (kind === "fight") return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", overflow: "visible", "--over": `${(((FLEET[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><g transform="translate(32 32)" dangerouslySetInnerHTML={{ __html: fleet(ships) }} /></svg>;
+  if (kind === "fight") return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", overflow: "visible", "--over": `${(((FLEET[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><g transform="translate(32 32)" dangerouslySetInnerHTML={{ __html: fleet(ships, ends) }} /></svg>;
   if (paint !== undefined) return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", "--over": `${Math.max(0, ((paint[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><image href={src} x={32 - paint[0] / 2} y={32 - paint[1] / 2} width={paint[0]} height={paint[1]} /></svg>;
   return (
     <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", ...(FOUGHT.has(kind) ? FOUGHT_IN : ELSE_IN) }}>

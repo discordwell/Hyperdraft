@@ -96,7 +96,7 @@ const RANK: readonly Flow[] = ["gone", "open", "next", "been", "later", "lit"];
 const Days = ({ n }: { readonly n: number }) => <i className="pl-n"><Icon id="day" size={15} />{n}</i>;
 
 /** The mark of a kind of stop on its round badge, `size` across, and of a fight as many ships as wait there. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are, where that is told. */
-const Sign = ({ kind, size, ships, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly ships: SeenStop["whose"]; readonly whose?: People | null }) => <Node className="pl-sign" kind={kind} size={size} ships={ships} whose={whose ?? undefined} />;
+const Sign = ({ kind, size, ships, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly ships: SeenStop["whose"]; readonly whose?: People | null }) => <Node ends className="pl-sign" kind={kind} size={size} ships={ships} whose={whose ?? undefined} />;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; /** Where the face lies of whoever has come back and stands there. */ readonly face: At | undefined; /** Whoever aboard could do something there now. */ readonly helps?: string | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean; /** A press goes there. */ readonly goes: boolean;
