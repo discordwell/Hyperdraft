@@ -43,7 +43,7 @@ function One({ of: Sign, one: { won, lost } }: { of: MatchSign; one: Pick<Shown,
   return <>{Array.from({ length: won + lost }, (_, i) => <Sign key={i} won={i < won} />)}</>;
 }
 
-/** What a mark says, beside it: at once while a mouse is on it, and under a finger until the next touch. It had a `title`: whoever pointed at it and pressed it
+/** What a mark says, beside it: at once while a mouse is on it, and under a finger, held or not, until the next touch. It had a `title`: whoever pointed at it and pressed it
  * saw nothing (Clankers, SCP; 2026-12-27). It hangs on the page itself, for a deck's picture cuts off what reaches out of it. `touched`: a finger may ask too. */
 function useTold<T extends HTMLElement>(touched = true) {
   const own = useRef<T>(null), [told, tell] = useState<{ words: string; at: Element } | null>(null);
@@ -58,8 +58,13 @@ function useTold<T extends HTMLElement>(touched = true) {
       const now = ask(e.target);
       tell((was) => (now?.at === was?.at ? null : now));
     };
-    window.addEventListener('pointerup', touch);
-    return () => window.removeEventListener('pointerup', touch);
+    const rolls = (e: PointerEvent) => { if (e.isTrusted) tell(null); }; // the finger was there to move the page (who only holds it is sent one too, by `reading.ts`)
+    window.addEventListener('pointerdown', touch);
+    window.addEventListener('pointercancel', rolls);
+    return () => {
+      window.removeEventListener('pointerdown', touch);
+      window.removeEventListener('pointercancel', rolls);
+    };
   }, [touched]);
   const mouse = {
     onPointerOver: (e: ReactPointerEvent) => { if (e.pointerType === 'mouse') tell(ask(e.target)); },

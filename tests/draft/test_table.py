@@ -349,3 +349,15 @@ def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
     assert not any(h.beats for h in t.do("Cast Phyrexian Rager")), "it was read as a spell"
     told = t.do("Cast Reanimate → Vorstclaw in your graveyard")
     assert [b["shows"] for h in told for b in h.beats if b["kind"] == "comes"] == [t.named("Vorstclaw")]
+
+
+# Reported 2026-12-28: Travel Preparations showed {1}{G} over the graveyard, and took {1}{W}.
+def test_a_card_that_is_played_from_elsewhere_shows_what_it_costs_from_there():
+    def shown(t: Table, name: str) -> tuple:
+        card = t.board["cards"][t.named(name)]
+        assert any(m.source == t.named(name) and m.disabled_reason is None for m in t.moves().values())
+        return card["cost"], card["printed"]
+    assert shown(Table(Scene(grave=["Travel Preparations"], mine=["Soul Warden"], colours="W", lands=2)), "Travel Preparations") == ("{1}{W}", "{1}{G}")
+    s = Scene(mine=["Fallen Shinobi"], lands=0)
+    s.g.obj[s.g.lib[1][0]].card = D.card_named("Attended Knight")
+    assert shown(Table(s.attack("Fallen Shinobi")), "Attended Knight") == ("{0}", "{2}{W}")

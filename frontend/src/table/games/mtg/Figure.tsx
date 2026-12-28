@@ -86,10 +86,10 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
   );
 }
 
-/** The sign on one of several that are chosen: another click takes it back. */
-export function Chosen({ id }: { id: string }) {
-  const { ask } = usePlay<MagicBoard>().board;
-  return ask?.kind !== 'divide' && ask?.picked.includes(id) ? <b className="ty-chosen" data-say="Chosen. Press it again to take it back.">✓</b> : null;
+/** The sign on one of several that are chosen: another click takes it back. `lies`: it is a card of the hand, where one that is only pointed out has no light of its own. */
+export function Chosen({ id, lies = false }: { id: string; lies?: boolean }) {
+  const { board: { ask }, marked } = usePlay<MagicBoard>();
+  return ask?.kind !== 'divide' && (ask?.picked.includes(id) || (lies && marked?.targets.includes(id))) ? <b className="ty-chosen" data-say="Chosen. Press it again to take it back.">✓</b> : null;
 }
 
 /** An aura or a weapon it wears: a round of its painting at its shoulder. */
@@ -161,7 +161,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, q
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
         <span className="ty-pt" aria-label={`${was.p ?? 'Unknown'} power, ${was.t ?? 'unknown'} toughness left${fall?.dies ? (fall.away ? ': it is exiled' : ': it dies') : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
           {fall?.dies ? <em className="ty-will" data-dies={fall.away ? 'away' : ''} data-say={fall.away ?? 'It dies of this.'}>{fall.away ? <Out /> : <Skull />}</em> : changes && <em className="ty-will" data-say={`After this it is ${will.p}/${will.t}.`}><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
-          <b data-way={way(was.p, p0)}>{was.p ?? '?'}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t ?? '?'}</b>
+          <b data-way={way(was.p, p0)}>{was.p ?? '?'}</b><i>/</i><b data-way={(was.t ?? 0) < (num(card.toughness) ?? 0) ? 'hurt' /* a counter does not hide what it has taken */ : way(was.t, t0)}>{was.t ?? '?'}</b>
           {!!more && <em className="ty-more" data-say={countersSay(stays ? next! : card)}>{more}</em>}
         </span>
         {(all.length > half || (spot.bare && waits(card, mine))) && <span className="ty-signs">{all.slice(half).map(sign)}{spot.bare && waits(card, mine) && SNAIL}</span>}
