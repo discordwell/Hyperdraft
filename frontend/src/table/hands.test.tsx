@@ -28,6 +28,16 @@ describe('one target', () => {
     await waitFor(() => expect(thing('imp')).toBeNull());
   });
 
+  // 28, Finance: a Trader pulled by its places for Debt, which are buttons, borrowed on the way and did not attack.
+  it.each(BY)('pulled by a button that lies on it, it comes along, and the button does nothing: %s', async (by) => {
+    const lends = move('lend', { source: 'orc' });
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><MoveButton move={lends} /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), lends);
+    await sit('orc');
+    drag(button('lend'), el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['strike']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
