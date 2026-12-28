@@ -1,4 +1,4 @@
-# PONDEROUS on Hard (81cc93738; live 7ec8639f97 since 23:37 UTC on 27 December has the same cards and foes), read by 14:45 UTC on 25 December 2026
+# PONDEROUS on Hard (81cc93738; live cfee090889 since 23:45 UTC on 27 December has the same cards and foes), read by 14:45 UTC on 25 December 2026
 
 - **For a first run Hard is where it should be.** Somebody who knows such games and has never seen this one won 1 of 40; 2 to 8 of 100 is the aim. 12 ended in Act 1, 18 in Act 2 and 9 in Act 3.
 - **The strongest player still wins too often:** 16 of 40, where 20 to 30 of 100 is the aim. 5 ended in Act 1, 6 in Act 2 and 13 in Act 3. By habit it was 9 of 40, on an older build.

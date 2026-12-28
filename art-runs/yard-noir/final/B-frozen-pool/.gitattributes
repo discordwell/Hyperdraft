@@ -543,6 +543,16 @@ dayoff.study.a3.webp -filter -diff -merge
 dayoff.tattoos.webp -filter -diff -merge
 dayoff.tonic.webp -filter -diff -merge
 dayoff.toole_table.webp -filter -diff -merge
+panel.a1.book.webp -filter -diff -merge
+panel.a1.lighter.webp -filter -diff -merge
+panel.a1.pages.webp -filter -diff -merge
+panel.a2.under.webp -filter -diff -merge
+panel.a3.office.webp -filter -diff -merge
+panel.a3.road.webp -filter -diff -merge
+panel.doorstep_home.webp -filter -diff -merge
+panel.doorstep_shut.webp -filter -diff -merge
+panel.intro.dot.webp -filter -diff -merge
+panel.intro.stove.webp -filter -diff -merge
 person.captain_toomey.webp -filter -diff -merge
 person.carmine.webp -filter -diff -merge
 person.cleo.webp -filter -diff -merge

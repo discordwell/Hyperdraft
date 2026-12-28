@@ -98,15 +98,6 @@ const HAND: Readonly<Record<string, string>> = {
 const both = (text: string): readonly [string, string] => [text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$1"), text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$2")];
 const count = (text: string): string => text.replace(/\d+/, "#");
 
-/**
- * One sentence for what is said of several foes: each number that is another for one of them from the least to the most. Null where they say other words.
- * A reader, 2026-12-27: with two foes there Force Quit said 8 and dealt 12, and Follow Up said 5 and dealt 28.
- */
-export function spread(texts: readonly string[]): string | null {
-  const plain = new Set(texts.map((t) => t.replace(/\d+/g, "#"))), all = texts.map((t) => (t.match(/\d+/g) ?? []).map(Number));
-  let i = 0;
-  return plain.size !== 1 ? null : texts[0]!.replace(/\d+/g, () => { const of = all.map((ns) => ns[i]!), [least, most] = [Math.min(...of), Math.max(...of)]; i++; return least === most ? `${least}` : `${least} to ${most}`; });
-}
 export const junkSays = (id: string): string | null => SAYS[id] ?? null;
 /** `hits`: its first verb is a hit, so the first number is what it lands for. */
 export function saidOn(id: string, hits: boolean): Said | undefined {

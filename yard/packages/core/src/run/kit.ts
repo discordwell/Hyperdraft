@@ -78,7 +78,7 @@ export function dealFind(kit: readonly KitPiece[], def: Finds): FindDeal | null 
 }
 
 /** What a piece is good for in the act's boss case (rule 193): `own`, a step of its own; the steps it starts, with how much; and whose action turns into which other. */
-export type PieceUse = { readonly own: boolean; readonly starts: readonly { readonly step: string; readonly n: number }[]; readonly swaps: readonly { readonly from: string; readonly to: string }[] };
+export type PieceUse = { readonly own: boolean; readonly starts: readonly { readonly step: string; readonly n: number }[]; readonly swaps: readonly { readonly by: string; readonly from: string; readonly to: string }[] };
 
 /** Rule 193, read from the act's boss case, or the form of it that asks for the piece. */
 export function pieceUse(game: Game, run: RunState, kind: PieceKind): PieceUse {
@@ -91,9 +91,9 @@ export function pieceUse(game: Game, run: RunState, kind: PieceKind): PieceUse {
     own: steps.some((s) => s.piece === kind),
     starts: steps.flatMap((s) => (s.startFrom ?? []).flatMap((f) => ("piece" in f && f.piece === kind ? [{ step: s.name, n: f.amount }] : []))),
     swaps: [...enemiesOfCase(content, form)].flatMap((id) => {
-      const { actions, swaps } = content.enemies[id]!.pattern;
+      const { name: by, pattern: { actions, swaps } } = content.enemies[id]!;
       const named = (a: ActionId): string => actions.find((x) => x.id === a)!.name;
-      return swaps.flatMap((s) => (s.when.swap === "piece" && s.when.kind === kind ? [{ from: named(s.from), to: named(s.to) }] : []));
+      return swaps.flatMap((s) => (s.when.swap === "piece" && s.when.kind === kind ? [{ by, from: named(s.from), to: named(s.to) }] : []));
     }),
   };
 }

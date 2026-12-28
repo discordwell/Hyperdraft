@@ -13,6 +13,7 @@ import { game } from "../content/index.ts";
 import { OWED, RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { Way } from "../mechanics/road/index.ts";
 import { turnHard } from "../mechanics/road/chart.ts";
+import { standsOnTrain } from "../mechanics/road/train.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { beatBoss, fightTrain, runTrain, take, toNextAct, winFight } from "./helpers/chart-walk.ts";
 import type { Has, Run } from "./helpers/road-stops.ts";
@@ -107,6 +108,7 @@ function told(said: string, before: GameState, after: GameState): void {
   // What is still to come has its own tests, below.
   if (/^He takes .+ as Act 3 starts$/.test(said)) return void expect(owes(after).some((o) => o.startsWith("The Devil has a bill of sale"))).toBe(true);
   if (/^(Win, and |It pays you both|If you still owe|Skip a row)/.test(said) || /is put on the line ahead on every track$/.test(said)) return;
+  if (said === "You keep the money you have") return void expect(after.run.gold).toBe(before.run.gold);
   if (/^You owe \d+ money/.test(said)) return void expect(owes(after)).toContain(`${said.replace("You owe", "You owe the Company Store")}.`);
   expect(owes(after)).toContain(`${said}.`);
 }
@@ -265,6 +267,27 @@ it("the Store's tab takes what she earns first, and where any is left the act's 
   };
   expect(last(1000)).toEqual([["fight", expect.stringMatching(/Repossession men.*Company Store/)]]);
   expect(last(1)).toEqual([["water", null]]);
+});
+
+// 27 December, a player: the page said +10 to the tab, and she owed 7 less. What Cow Magnet paid of it was gone.
+it("all that a fight pays while she owes the Store comes off what she owes, a fitting's money too", () => {
+  const { state, events } = winFight(inFight(between({ act: 2, money: 0, fittings: ["cow_magnet"], train: { road: { tab: 50 } } }), "a2_gang"));
+  const paid = events.reduce((n, e) => n + (e.e === "gold" && e.delta > 0 ? e.delta : 0), 0);
+  expect([state.run.gold, runTrain(state).road!.tab]).toEqual([0, 50 - paid]);
+});
+
+// 27 December, a player on a phone: the train that had just won stood on the map with other cards on it.
+it("between fights her train stands as it stood when she last won, whatever she coupled before that", () => {
+  const won = (s: GameState, on: Readonly<Record<string, number>>): GameState => {
+    const there = cloneState(s);
+    const train = fightTrain(there) as { cars: Record<string, number>; order: number[] };
+    train.cars = { ...on };
+    train.order = Object.values(on);
+    return winFight(there).state;
+  };
+  const first = won(inFight(between({ act: 1 }), "a1_gap"), { 1: 1, 2: 2 });
+  const again = won(inFight({ ...first, screen: { screen: "board" } }, "a1_gap"), { 1: 7, 3: 2 });
+  expect(standsOnTrain(again.run, runTrain(again), 3)).toEqual([7, null, 2]);
 });
 
 // A promise: a bill of sale is collected as it says.

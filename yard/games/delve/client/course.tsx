@@ -884,6 +884,7 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
     const kind = data?.ops.map(kindNamed).find((k) => k !== null) ?? null;
     return { title: IDLE_WORDS.empty.title, line: line ?? (kind === null ? IDLE_WORDS.empty.line : NOBODY[kind].idle) };
   }
+  if (idle.why === "still" && idle.over) return { title: IDLE_WORDS.still.title, line: "This Work ends the fight without it too." };
   if (idle.why === "still") return { title: IDLE_WORDS.still.title, line: data?.ops.map((x) => ("count" in x ? STILL_LINES[x.count] : STILL_LINES[x.op])).find((x) => x !== undefined) ?? IDLE_WORDS.still.line };
   if (idle.why === "short") {
     const costs = spends(data);
@@ -1578,7 +1579,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             {wall !== null && wall.health > 0 && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {back !== null && <BackChip said={back} />}
             {(empties.get(at) ?? []).map((c) => (
-              <Chip key={c.glyph} glyph={c.glyph} lead={<span>{c.mark}</span>} dashed u={0.7} tip={c.words} />
+              <Chip key={c.glyph} glyph={c.glyph} {...(c.mark === "" ? {} : { lead: <span>{c.mark}</span> })} dashed u={0.7} tip={c.words} />
             ))}
             {digsBy.has(at) && <FaceMark course={course} dig={digsBy.get(at)!} cover={null} floor={floor} diggers={diggers} soft={null} />}
             {face?.at === at && faceSays && <FaceMark course={course} dig={dig} cover={faceCover(o)} says={coverSays(o, dataOf)} floor={floor} diggers={diggers} soft={soft} />}

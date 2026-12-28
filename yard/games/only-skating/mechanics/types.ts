@@ -362,7 +362,7 @@ export type SpotTrickView = {
  */
 export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "heavier" | "lighter" | "up" | "plate" | "coin" | "short" | "stays" | "gate" | "grows" | "nets";
 /** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
-export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true; /** In a fight it stands on no sign and is said under the pointer alone: it shows on whoever it is done to, or it isn't so yet. */ readonly wordsOnly?: true };
+export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true; /** It is done by riding on, and not by a landing. */ readonly rides?: true; /** In a fight it stands on no sign and is said under the pointer alone: it shows on whoever it is done to, or it isn't so yet. */ readonly wordsOnly?: true };
 /**
  * What the small sign of a place shows (docs/yard/only-skating/signs.md): beside its own thing the number that counts now
  * (`n`), or none where the thing alone says it; and what the rule does. `kind`: the kind of trick it turns on. `card`: the
@@ -655,7 +655,7 @@ export type TimesPart = {
   readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "styles" | "hand" | "cards" | "crowd" | "closing" | "plain" | "hour" | "most";
   readonly n: number;
   readonly adds: number;
-  /** `tricks`: how many there are of each kind. (`hour`: the place's own, what the Town Clock's hand stands at.) */
+  /** `tricks`: how many there are of each kind. (`hour`: the place's own, what the Gatehouse Clock's hand stands at.) */
   readonly of?: BarRead;
   /** What cards and parts bring of it by their own words, each by its name. What is left of `adds` is so for anybody. */
   readonly from?: readonly Gives[];

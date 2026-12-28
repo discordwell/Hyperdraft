@@ -235,6 +235,11 @@ function payWords(w: Won): { readonly n: string; readonly tab: string | null; re
   const own = (w.pays ?? []).filter((p) => p.money > 0);
   const rest = w.gold - own.reduce((sum, p) => sum + p.money, 0);
   const pay = own.length === 0 ? "The fight's pay, to spend at a shop." : `${[`${rest} for the fight`, ...own.map((p) => `${p.money} from ${p.name}`)].join(", ")}.`;
+  // Regression (a player's run, 2026-12-27): 20 owed, 3 of them taken, and the page said "paid off" and no more.
+  if (w.torn === true) {
+    const took = w.tab === undefined ? "" : `${w.tab} of it went to the Company Store. `;
+    return { n, tab: w.tab === undefined ? "tab torn up" : `${w.tab} to the tab, the rest torn up`, tip: { title, line: `${took}You beat the men it sent, so you owe it nothing more.` } };
+  }
   if (w.tab === undefined) return { n, tab: null, tip: { title, line: pay } };
   const off = w.tab < w.gold;
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };

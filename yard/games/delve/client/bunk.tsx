@@ -60,7 +60,7 @@ import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { Forge } from "./forge.tsx";
-import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, allGoUp, forgeTop, goUpWith, pageObs, runForge, runParts } from "./views.tsx";
+import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, goUpWith, pageObs, runForge, runParts, whoGoesUp } from "./views.tsx";
 import { laidAs } from "./wide.ts";
 
 type Props = ViewProps<Shape>;
@@ -151,7 +151,7 @@ export function workLine(work: NightWork, o: DelveObs, cards: number): string {
 export const LIST_SAYS = { title: "The forge", line: "Pick the card you raise. It goes up a level, for no ore." } as const;
 
 /** A listed card's tooltip: what a press does to it. */
-export const pickWords = ({ card: c, many, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: `${allGoUp(many)}It costs no ore. You get no sleep.` });
+export const pickWords = ({ card: c, many, alike, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: `${whoGoesUp(many, alike)}It costs no ore. You get no sleep.` });
 
 /** What a night spent on a card did, once it is done; `n`: how many copies went up, or burned. */
 const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${n > 1 ? `${numberWord(n)} copies of ` : ""}${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);

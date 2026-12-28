@@ -39,11 +39,11 @@ const TALLIES: Readonly<Record<Tally, Reads>> = {
   heatRun: "any", heatCars: "any", otherHeatCars: "place", aheadHeat: "place", hitCars: "any", blockCars: "any",
   repeatsTurn: "any", repeatsSince: "place", cardsPlayed: "any", laid: "any", drawn: "any", drawnPast: "any", heatTurn: "any", spentTurn: "any",
   lostFight: "any", lostSelf: "any", lostLately: "any", burnedFight: "any", foeHits: "any",
-  cinders: "any", hand: "any", cars: "any", full: "any", atBack: "place", wallCars: "any", colours: "any",
+  cinders: "any", hand: "any", cars: "any", full: "any", atBack: "place", empty: "any", wallCars: "any", colours: "any",
   cows: "any", cowCars: "any", ownCows: "place", cowsThere: "cows", named: "any", flagged: "any", goesForTrain: "any",
   heat: "any", block: "any", blockLeft: "any", energy: "any", health: "any", scrip: "any",
   worked: "place", ownRepeats: "place", frontRepeats: "any", itsFires: "heard",
-  took: "taken", heard: "heard", blow: "any",
+  took: "taken", tookCost: "taken", heard: "heard", blow: "any",
 };
 const WHOS: Readonly<Record<WhoName, true>> = { ahead: true, behind: true, rear: true, front: true, self: true, heard: true, sides: true, all: true, others: true, allAhead: true, heaters: true, cowed: true };
 const HEARS: Readonly<Record<Hears, true>> = {
@@ -135,6 +135,8 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   drawTo: { n: SOME },
   shuffle: {},
   couple: { from: oneOf("draw", "discard", "lost", "hand", "cinder", "self"), n: must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1)), times: opt(SOME) },
+  stand: {},
+  away: {},
   change: { less: opt(SOME) },
   return: { who: oneOf("self", "heard"), to: oneOf("hand", "train"), free: opt(oneOf("couple", "both")) },
   next: { ...COUNT, what: oneOf("draw", "energy", "block", "passes") },
@@ -157,7 +159,7 @@ const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, keepEnergy: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, deadMirror: { better: opt(YES) }, cowsGive: { who: opt(oneOf("ahead")) }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, freeCinders: NONE, noHand: NONE, moves: { activate: opt(SOME) },
+  keepHand: NONE, keepEnergy: NONE, spills: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, deadMirror: { better: opt(YES) }, cowsGive: { who: opt(oneOf("ahead")) }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, freeCinders: NONE, noHand: NONE, moves: { activate: opt(SOME) },
   handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, startPasses: { n: EVERY }, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },
@@ -229,6 +231,7 @@ function misplaced(a: Act, w: Where): string | null {
   if (startsCoupled && (typeof a.n !== "number" || "times" in a)) return "a couple of itself that says all or times: so many cards come with it, and none activates before the first pass";
   if ((a.do === "scrip" || a.do === "heal") && !(w.under?.every((h) => h === "fight" || h === "won") ?? false)) return `a ${a.do} inside a fight, and she keeps it past the fight: ${NO_STAYING}`;
   if (a.do === "on" && hearsOf(a).includes("won") && [a.atLeast, a.first, a.nth, a.every, a.uses].some((x) => x !== undefined)) return `an on that hears only some fights won: ${NO_STAYING}`;
+  if ((a.do === "stand" || a.do === "away") && (w.face !== "played" || !w.top)) return `a ${a.do} that is no act of a Play side by itself: it is where the card played goes`;
   if (a.do === "change" && w.face !== "played") return `a change on ${w.face === "coupled" ? "a Couple side" : "a fitting"}: the train would come off with each pass`;
   if (a.do === "change" && w.under !== null) return "a change under an on: the train comes off as the card is played, and by no answer";
   if (a.do === "on" && a.by !== undefined && !hearsOf(a).every((h) => h === "lost")) return `an on that hears ${hearsOf(a).join(" or ")} by ${a.by}: only a carriage lost is lost by something`;

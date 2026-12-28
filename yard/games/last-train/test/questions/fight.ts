@@ -74,12 +74,12 @@ const SWITCHBACK = actOf("switchback", "played", "block").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
 const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
-const BLOWS = actOf("blowdown", "played", "throw").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
 const HOPPER_PLAYED = actOf("ash_hopper", "played", "hit").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit", 1).n;
 const RAKE = actOf("clinkers_rake", "played", "hit").n;
-const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
+/** Cut Loose gives what the card it takes off costs. */
+const CUT_ENERGY = KINDS.headbutt.cost[0];
 const RIVET = actOf("rivet_gun", "coupled", "hit").n;
 const POWDER = actOf("powder_car", "played", "hit").n;
 /** What Swing Coupling deals for each card coupled. */
@@ -347,11 +347,11 @@ export const PROOFS: Proofs = {
   },
   "cinder-why": {
     says: "fact",
-    shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Second Wind played drops ${BLOWS}. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one but Old Bessemer.`,
+    shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Second Wind played drops none. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one but Old Bessemer.`,
     plays: [
       ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("dropped:1"), lyingAre(1))] })),
       { setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), now(ashEvents("dropped:1"), lyingAre(1))] },
-      { setup: fightOf("a2_model", ONE, [c("Blow", "blowdown"), ...spare(14)]), script: [play("Blow"), now(ashEvents(`dropped:${BLOWS}`), lyingAre(BLOWS))] },
+      { setup: fightOf("a2_model", ONE, [c("Blow", "blowdown"), ...spare(14)]), script: [play("Blow"), now(lyingAre(0))] },
       ...(["open_her_up", "blowdown"] as const).map((k): Play => ({
         // One as it couples and one in the pass, then one in the next pass.
         setup: fightOf("a2_model", ONE, [c("Card", k), ...spare(14)]),
@@ -1643,7 +1643,7 @@ export const PROOFS: Proofs = {
           // 1 more for the one it holds, and 1 for the one the bird before it takes first this turn.
           now(car(1, null), car(2, "headbutt"), { check: "intent", actor: "VultureC", is: `Main Course: ${blow("vulture", 3, 2) + 2 * t.hangmanStep} damage and gains 2 Strength` }),
           ...kill("VultureC"),
-          now(foesAre("VultureA", "VultureB"), events("drop:1"), pile("discard", ...["Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"], "#21", "Steam", "Coal", "Boiler1", "Boiler2", "Spare1", "Firebox")),
+          now(foesAre("VultureA", "VultureB"), events("drop:1"), pile("discard", ...["Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"], "Coal", "Boiler1", "Boiler2", "Spare1", "Firebox")),
         ],
       },
       { setup: fightOf("a3_birds", VULTURES, [c("Head", "headbutt"), c("Butt", "headbutt"), ...spare(14)]), script: [end("{Head}@1,{Butt}@2"), end(), now(car(1, "headbutt"), car(2, null))] },

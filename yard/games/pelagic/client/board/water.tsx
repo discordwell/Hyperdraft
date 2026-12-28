@@ -1299,7 +1299,8 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
   const size = letter(u, 27, 15);
   const a = b.outcome?.after ?? null;
   const said = u.phone ? statusChips({ ...unlit(b).statuses, grown: 0, stung: 0 } as unknown as Statuses).map((c) => ` ${c.tip}`).join("") : "";
-  const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${said}`, a === null ? null : foeLine(a, h.uid, h.stings?.n ?? 0)) }, { page: THING.foe(h.foe.enemy as string) });
+  const rules = u.phone && h.boss && h.own !== null ? ` ${ruleSaid(h.own, b)}` : "";
+  const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${rules}${said}`, a === null ? null : foeLine(a, h.uid, h.stings?.n ?? 0)) }, { page: THING.foe(h.foe.enemy as string) });
   // What it grows, a meal, a tail, a throat and a dive have a sign of their own by now, and so has a sleep.
   const chips = besideLanes(h.foe).filter((c) => !["grow", "eat", "tail", "swallow"].includes(c.glyph) && (c.glyph !== "wait" || h.own === null));
   // Under his life on a desk; before it on a phone, where his kin stand right under it.
@@ -1353,7 +1354,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: cornerRoom(true).foot + 2, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : h.greets && !carmine ? (u.W - u.hunter.x + hunterSize(b).w / 2) * u.k + 6 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: cornerRoom(true).foot + 2, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : h.greets && !carmine && !b.fish.some((f) => f.order.kind === "s") ? (u.W - u.hunter.x + hunterSize(b).w / 2) * u.k + 6 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{grown}</span>
         </div>

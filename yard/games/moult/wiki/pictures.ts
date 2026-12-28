@@ -42,11 +42,11 @@ function sizeOf(b: Buffer): readonly [number, number] {
   if (kind === "VP8L") { const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; }
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-/** `card`: cut to the shape a card's window has here, in the middle, as the game cuts it. */
-function painted(url: string, card = false): string {
-  const file = readFileSync(fileURLToPath(url)), [w, h] = sizeOf(file);
+/** `card`: cut to the shape a card's window has here, in the middle, as the game cuts it. `over`: what lies on it, each on a sheet of its size (a beast's limbs). */
+function painted(url: string, card = false, over: readonly string[] = []): string {
+  const [file, ...limbs] = [url, ...over].map((at) => readFileSync(fileURLToPath(at))) as [Buffer, ...Buffer[]], [w, h] = sizeOf(file);
   const tall = card ? Math.min(h, w * 0.585) : h, y = (h - tall) / 2;
-  return framed(w, tall, `<image y="${-Math.round(y)}" width="${w}" height="${h}" href="data:image/webp;base64,${file.toString("base64")}"/>`);
+  return framed(w, tall, [file, ...limbs].map((b) => `<image y="${-Math.round(y)}" width="${w}" height="${h}" href="data:image/webp;base64,${b.toString("base64")}"/>`).join(""));
 }
 
 /** A foe's outline, each gap cut out of what is drawn before it. */
@@ -65,8 +65,8 @@ const glyph = (id: string): string => emblemOf(client.wiki.cardFace(id)?.glyph ?
 export const draw: Draw = (key, size) => {
   const [of = "", id = ""] = key.split("/");
   if (of === "char") {
-    const foe = id.replaceAll("_", "-"), at = PICTURES[`foe/${foe}/rest`]?.url;
-    return at !== undefined ? painted(at) : OUTLINES.includes(foe) ? outlined(foe) : client.art.standIn(`enemy/${id}`)(size);
+    const foe = id.replaceAll("_", "-"), at = PICTURES[`foe/${foe}/rest`];
+    return at !== undefined ? painted(at.url, false, at.arm?.map((a) => a.url)) : OUTLINES.includes(foe) ? outlined(foe) : client.art.standIn(`enemy/${id}`)(size);
   }
   if (of === "hero") return painted(PLATES["page/her"] ?? PICTURES["hero/idle"]!.url);
   const at = of === "bg" ? PICTURES[`ground/${GROUNDS[Number(key.split("/")[2]) - 1] ?? ""}`]?.url : client.art.picture(key);

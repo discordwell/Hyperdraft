@@ -188,11 +188,6 @@ const fittings = Object.values(game.content.relics);
 const cards = Object.values(game.content.cards);
 /** How many there are of each rarity, of the ones asked for: "17 common, 15 uncommon and 5 rare". */
 const many = (of: readonly { readonly rarity: string }[], ...rarities: readonly string[]): string => and(rarities.map((r) => `${of.filter((x) => x.rarity === r).length} ${r}`));
-/** The fittings a run is offered only from a later act on, by that act. */
-const LATER = [2, 3].flatMap((act) => {
-  const then = fittings.filter((d) => d.acts?.[0] === act).map((d) => d.name);
-  return then.length === 0 ? [] : [`${and(then)} ${then.length === 1 ? "is" : "are"} offered only from Act ${act} on.`];
-});
 
 /** The kinds of stop drawn by their weights: every one but those an act holds a set number of, and the act's first. */
 const DRAWN = Object.entries(MAP.kinds).filter(([id, k]) => k.weight > 0 && MAP.counts?.[id] === undefined);
@@ -238,7 +233,7 @@ export function runParts(): OwnPart[] {
         `The first day is always a fight. The last before the boss is always a station.`,
         `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
         `On day ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
-        `${bossNames(1).length > 1 ? `If ${inside(FOES.hangman.name)} is Act 1's boss, it takes your back carriage on day ${rowOf("a1-late")}, where the map has a sign for it.` : `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage, where the map has a sign for it.`} Your train is one carriage short until you beat it.`,
+        `${bossNames(1).length > 1 ? `If ${inside(FOES.hangman.name)} is Act 1's boss, it takes your back carriage on day ${rowOf("a1-late")}, where the map has a sign for it.` : `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage, where the map has a sign for it.`}`,
       ],
     },
     {
@@ -269,7 +264,6 @@ export function runParts(): OwnPart[] {
         `A hard fight's fittings and the shop's are drawn from ${many(fittings, "common", "uncommon", "rare")} ones. One is as likely as another, and you are never offered one you have.`,
         `A boss's ${numberWord(eco.offerSize ?? 0)} are drawn from ${fittings.filter((d) => d.rarity === "boss").length} that nothing else gives.`,
         `At a Wreck the loose fitting is a common one. Go under, and you choose from ${numberWord(UNDER.of)} that are uncommon or rare.`,
-        ...LATER,
       ],
     },
     {
@@ -277,7 +271,7 @@ export function runParts(): OwnPart[] {
       lines: [
         `The map sets the first day, the last station, the Pick-ups and the hard fights. Every other stop is drawn: ${and(DRAWN.map(([id, k]) => `${drawnAt(id)} ${k.word}`))}.`,
         `No hard fight stands before day ${dayFrom("hard")}, and no station before day ${dayFrom("water")}.`,
-        "But for a fight, the same kind never comes twice running, and two stops you can choose between differ where they can. So the rarer kinds come up a little more often than that.",
+        "But for a fight, the same kind never comes twice running, and two stops you can choose between differ where they can.",
       ],
     },
     {

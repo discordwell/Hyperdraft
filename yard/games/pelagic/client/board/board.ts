@@ -273,7 +273,9 @@ const isOf = (t: Told, id: number): boolean => t.who !== undefined && "f" in t.w
 
 /** What a run does with a guest that rides now: the first of what it tells of it. One that joins has come off a host that went (mechanics/fall/verbs/join.ts `swimOn`). */
 export function guestGoes(told: readonly Told[], id: number): Rider["goes"] {
-  const first = told.find((t) => isOf(t, id) && (t.ev === FALL_EV.sink || t.ev === FALL_EV.join));
+  const mine = told.filter((t) => isOf(t, id));
+  // Grown up at its host's meal it joins too, and stays (played, 2026-12-28: a young Sunfish floated loose over the fry it was one body with).
+  const first = mine.find((t, i) => t.ev === FALL_EV.sink || (t.ev === FALL_EV.join && mine[i - 1]?.ev !== FALL_EV.grown));
   return first === undefined ? null : first.ev === FALL_EV.sink ? "sinks" : "off";
 }
 

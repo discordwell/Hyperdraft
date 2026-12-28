@@ -37,7 +37,7 @@ export const partsSaid = (parts: readonly TimesPart[]): string =>
   [
     "1",
     ...parts.flatMap((p) => {
-      if (p.what === "most") return [`and no more than ${p.n}`];
+      if (p.what === "most") return [`and no more than ${p.n}${p.from?.[0] === undefined ? "" : ` with ${p.from[0].name}`}`];
       const from = p.from ?? [], anybody = p.adds - from.reduce((n, g) => n + g.adds, 0);
       const of = ofCards(p.what) ? "cards" : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many}`;
       return [...(Math.abs(anybody) > 1e-9 ? [`${of} +${figure(anybody)}`] : []), ...from.map((g) => `${g.name} +${figure(g.adds)}`)];

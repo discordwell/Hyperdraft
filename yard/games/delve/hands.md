@@ -4,21 +4,56 @@ Whole runs from the title to the last page, every press made and looked at by wh
 
 ## Wrong
 
+32. The number under the Great Tor's health leaves out what its Cracks then take: it said "-> 8" and the Tor fell, "-> 84" and the next turn began at 74. (P12)
+39. Digging Cairn on block 1 and a Rock Drill that fells the last foe: the ore sign reads "3" and not "+3", and the 3 ore came. (P22)
+35. WORK looks ready and does nothing at the first press while a small sheet is open somewhere else on the page. (P15)
+36. The ore sign over a laid card, pressed to learn what it says, takes the card back into the hand. (P18)
+34. The shock's red sign with its number lies over the green "+1" of a card in the hand. (P14)
+37. A phone, twelve cards in the hand: the last one is cut off at the right edge, its number gone. (P20)
+38. A phone, two standing walls with four or five signs over them: the walls and what they still hold can't be seen. (P21)
+27. ~~The way home after the last fight: the lantern on the depth scale at the right edge stayed at the bottom while the lamp climbed, and was there on the credits page too.~~ Mended (d00a2c9c6d): it climbs with her and stands in the grass. (R1)
+29. ~~The choice after a boss: a small plate beside it with the boss, a second beast and a number (34, later 50), and nothing said whether it is what was beaten or what comes.~~ Mended (5980884f9e): it was who had waited there with the boss, both beaten by then; the plate is gone. (R3)
+31. ~~The first fight: one wolf waits with "1 turn", one sleeps at the end of the row, a turn later three stand there, and which of the two came in was not to be told.~~ Mended (a32937c791): the one the noise woke had run in from the other's place and wiped him out; he climbs out of his hollow, and the other waits on. (R5)
 1. ~~The page of Ring Wall in the wiki read "[c:delve_fold] uses both sides of your walls", a card's address in place of its name; three more words did the same.~~ Mended: a word's plain sentence now gets its names like every other line, in every game, and the check of a wiki finds an address read out.
 4. ~~Act 2, stops 1 and 3, the turn that ended the fight: a Pick lay on the ore right of the card whose hit ends it, as bright as any, "Hit 0 or dig 3" with 3 ore over it. 6 ore were counted on and 3 came.~~ Mended (246cc21150): a card the fight is over before is dark, whatever it does, with a chequered flag on it, and no ore or gain is counted for it; a foe's move that comes too late has the same flag.
 8. ~~Act 3, stop 1, turn 2, a Stone Hound woken by Throw It a Bone: the block it sits on said "bites at block 2 for 17", as if at the player; the Hound's own page said 51 at the front foe.~~ Mended (62d104c050): the block says it hits the front foe for 51, not you, and so does the log; the same for every blow of one thrown a bone.
+10. ~~The wiki, Hints: the three cards beside a hint lay over each other, so names and text were cut.~~ Mended (73b21153f3): they lie side by side, each whole. (H1)
+11. ~~The wiki, The Great Tor: the table has Hail at 10 twice, and the answer under it said "for 8 twice".~~ Mended (daba78f31e): the answer leaves the number to the table, and a test keeps every such answer from giving one. (H2)
+12. ~~A Lampstone was laid on the block a Fieldstone rolls down, since "what stands on that block stops it", and the 9 came through.~~ Mended (6f32b8cd79): the block says that only what still stands there after the Work stops it, and the wiki that a Lampstone leaves its block. (H3)
+13. ~~The Great Digger's "8" lay over the last line of the card laid on the block it breaks open.~~ Mended (d707e4061b): the number hangs under the card, here and wherever a foe strikes at a block's foot. (H4)
+21. ~~After a fight, a press on the wolf beside "Dig on", to learn what he is, dug at once.~~ Mended (e72ff71bf5): only the hole digs, and he says who he is. (P6)
+24. ~~Two Fieldstones felled each from the other's block: until the press both blocks said "3 ore", and only one's ore came.~~ Mended (fe497393e8): the sign goes from the block as soon as the row laid loses the ore. (P9)
+26. ~~A Pick put a Rocking Stone out of balance, so the foe it would have felled lived and struck for 9; over its head its move stayed crossed out.~~ Mended (a305bf14ed): the move is there again with its number once the row lets it come. (P11)
 
 ## Can't tell
 
+23. Two Fieldstones and two marked blocks: which of the two rolls down which can't be seen, only read in the words of each mark. (P8)
+40. How hard the Woken Bear strikes stands nowhere before it has struck; the forecast for her health says "70 -> 70 ?" and does not change as a noisy card is laid. (H7)
+41. A yellow curved sign with "1" beside "-> 0" under a Lake Eel, and its page has no line with that sign. (P16)
+42. A Mattock on green ore hit and did not dig, for its level was too low; the dashed edge of the ore sign did not tell. (P17)
+43. A price tag with "a card or a card and 75" shows the same small card twice. (P19)
+44. The beast at the end of the act went from 50 health to 65 between two looks, with nothing dug on. (P23)
+28. ~~"Act two" and "Act three" come up with their names as each begins; act one's, "Down After the Miners", came on no page.~~ Mended (4edfba98c3): it comes up over the first fight, as theirs do. (R2)
+30. ~~Three sentences, read twice and not understood: "more come in, and the wall behind you opens"; "the foe it hits is Undermined"; "each tool a Temper lifts".~~ Mended (d631c44b4b): HARD says both with their numbers when pointed at, and the other two are plainer. (R4)
 2. ~~Act 1, after a fight, 6 ore in the pack: two cards raised before were not on the shelf of the forge, and nothing said why.~~ Mended: a raise that is the last one of its act says so with its price, before it is paid ("Level 2 is as high as it goes in this act."), and the word on ore in the wiki says how high each act's ore goes.
 3. ~~Act 1, the bunk: "Burn a card" with Brace picked, of which there were three. "Burn it" was pressed for one, and all three went; the ×3 over the card had looked like how many there are.~~ Mended: the button says "Burn all 3".
 5. ~~Act 2, stop 4, turn 1: with Throw It a Bone laid, the Shell-Beast's plate read 26, 5 less by Cracks, 21 less by a sign of an arrow into a card; it was counted as fallen and stood at 21. The last number was the woken Crawler's, which first hits a turn later.~~ Mended (34bd12cdac): his next blow stands over his own hollow beside his health, no longer in the foe's row, and it is the number he then hits for (it had left out what the dark adds).
 6. ~~Act 2, the map after stop 5: The King's Stair before a reload, Where the Houses Go after it, on the same map.~~ Meant so: the act got its new name in a newer build that came in between the two looks; within one build it has one name.
 7. ~~Act 2, the rest house, Raise a card: the page opened with the first card framed and the raise of it beside; a press on that raise did nothing, and nothing said why.~~ Mended (1eb144f50e): what is framed is picked, from the first look on, and the raise beside the list is its button; a press on another card picks that one.
+9. ~~Leave a Gap with four empty blocks after it: "+1" stood over each, and the card past them said ×4, not ×5.~~ Mended (40aea1ec70): the fight was over by then, and a block whose activation comes too late has the flag, not +1.
+14. ~~The Great Digger under a block is "out of reach", and Cracks hurt it there.~~ Mended (2a7dfdc6ad): "only Cracks reach it". (H5)
+15. ~~The forge has one line for three Braces and did not say whether one rises or all.~~ Mended (610c4bc528): "It raises one of your three." (H6)
+16. ~~The starting cards: a grey bracket on each card's left edge and two small boxes at one's foot, with no word.~~ Meant so: they are its level and the blocks it takes, and a card that is opened says both ("Level 1", "Takes 2 blocks"). (P1)
+17. ~~Four small squares, a card with 6 and a backpack with 10 at the lower right have no words.~~ Meant so: each says what it is when pressed or pointed at. (P2)
+18. ~~The "6" with teeth under a wolf's health had no line in the page its plate opened on a phone.~~ Mended (8cc2f7f56e): the plate opens the same page as the wolf, with that sign and its number. (P3)
+20. ~~"Dig on", +1 ore, and a dark wolf with a red "→ 16": is that her health, or a wolf, and when does he come?~~ Mended (e72ff71bf5): 16 stands with no arrow, he has the boss's crown, and his words say when he comes. (P5)
+25. ~~Digging on took the wolf from 16 to 28 after one fight and from 16 to 18 after the next, for the same ore.~~ Meant so: the louder the fight was, the more health a dig gives him. The next step always stands there before the press, and the wiki says why. (P10)
 
 ## Unfinished
 
-Nothing so far.
+33. A phone, the page after a fight: "+101" gold runs out of its box on both sides. (P13)
+19. ~~The page of the last block said "4 bluesilver ore 4".~~ Mended (8cc2f7f56e): the number once. (P4)
+22. ~~A Fieldstone's page said its rule twice in the same words.~~ Mended (8cc2f7f56e): a sentence stands on a foe's page once. (P7)
 
 ## Great turns
 

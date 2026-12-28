@@ -35,7 +35,8 @@ const CSS = `
 .wk-root .wk-foe b { min-height: 3.4em; font-size: 14px; line-height: 1.1; letter-spacing: 0; text-wrap: balance; }
 .wk-root .wk-foe::before { bottom: calc(14px * 3.4 - 6px); }
 [data-form="phone"].wk-root .wk-tab { padding-bottom: 2px; }
-[data-form="phone"].wk-root .wk-tab b { font-size: 12px; text-transform: none; }
+[data-form="phone"].wk-root .wk-tab b { font-size: 11.5px; letter-spacing: -.01em; text-transform: none; }
+[data-form="phone"].wk-root .wk-tab:not(:last-child, :nth-child(3))::after { width: 14px; height: 10px; bottom: -6px; }
 [data-form="phone"].wk-root .wk-tab .wk-pic { zoom: .74; }
 /* On a phone the answer to a lit person has room only over him, and it opens as the finger's press begins: until the press is over it lets it through, or the press ends on the answer, which shuts it. */
 @keyframes pid-opens { from, 99% { opacity: 1; pointer-events: none; } }

@@ -62,17 +62,19 @@ export type { TipExtra };
  * it is now, drawn by the game at the size of the one on the page. It stands level with the anchor, at its left where
  * there is room, so the two are read line by line and left to right (`placeLevel`); the line is still the anchor's own
  * (`data-tip-line`). `opens`: what a right click on the anchor opens instead of holding these words, said under them. (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
- * now, so nothing on it could be weighed.) `large`: where the card these words are of is drawn large on the page while they
+ * now, so nothing on it could be weighed.) `goes`: the press itself, for an anchor whose first tap by a finger only says
+ * these words: the first control in them. (By thumb, 2026-12-27: a stop's words lay over the stop, their one control was MARK IT,
+ * and nothing said how to go there.) `large`: where the card these words are of is drawn large on the page while they
  * are open, as a hand draws the one it reads: its own words stand there and are not said again here, and on a phone these
  * stand beside it.
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly held?: string | undefined; readonly large?: (() => HTMLElement | null) | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly goes?: TipMore | undefined; readonly held?: string | undefined; readonly large?: (() => HTMLElement | null) | undefined };
 
 /** A control as a finger finds it, whether or not it has words. */
 const CONTROL_ALONE = 'button, a[href], [role="button"]';
 
 /** Whether an explanation is a name and nothing more. */
-const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.held === undefined;
+const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.goes === undefined && w.held === undefined;
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
@@ -1175,7 +1177,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label || o.words.opens !== words.opens || (o.words.large === undefined) !== (words.large === undefined))) tips.show(o.id, words, o.el, o.pinned, o.from);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label || o.words.goes?.label !== words.goes?.label || o.words.opens !== words.opens || (o.words.large === undefined) !== (words.large === undefined))) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
   // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
   useEffect(() => () => tips.gone(id.current), []);
@@ -1630,7 +1632,8 @@ function PinMark() {
 export const EXPLAIN_WORDS = {
   wiki: "Wiki",
   noUpgrade: "No further upgrade.",
-  upgraded: "Upgraded",
+  once: "Once",
+  upgraded: "upgraded",
   upgrades: "Upgrades",
   holdBefore: "Press",
   holdAfter: "to hold it.",
@@ -1766,13 +1769,14 @@ export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonl
  */
 function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
   const { ups, part } = props, px = useTextPx();
-  // Beside its words the card's own name, with its mark of an upgrade, says what it is.
-  const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
+  // Regression (newcomers to two games, by finger, 2026-12-27): beside the words of a card held on a phone stood a second one, better
+  // and with a + to its name, and no word over it: "which one do I get?"
+  const words = useContext(StoreContext)?.game.words;
   const upgrades = ups !== null && ups.length > 0 && (
-    <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
-      {part === undefined && <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
-        {said}
-      </div>}
+    <div data-upgrades="" style={{ marginTop: part === "faces" ? 4 : 6 }}>
+      <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, lineHeight: 1.2, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+        {ups.length === 1 ? `${EXPLAIN_WORDS.once} ${words?.upgraded ?? EXPLAIN_WORDS.upgraded}` : EXPLAIN_WORDS.upgrades}
+      </div>
       <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
     </div>
   );
@@ -1980,7 +1984,7 @@ function Explanation(props: {
   );
   // Regression (the kit, 2026-12-22): a finger's popout alone drew it, so a mouse could not ask why a card was
   // refused.
-  const more = held ? o.words.more : undefined;
+  const controls = held ? [o.words.goes, o.words.more].filter((x) => x !== undefined) : [];
   // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
   const line = held ? (o.words.held ?? o.words.line) : o.words.line;
   const said = `${line}\n${saysOwn ? wordsOf(card.face) : ""}`;
@@ -2054,18 +2058,23 @@ function Explanation(props: {
           {EXPLAIN_WORDS.holdMouse}
         </div>
       )}
-      {more !== undefined && (
-        <button
-          type="button"
-          data-tip-more=""
-          onClick={() => {
-            tips.clear();
-            more.go();
-          }}
-          style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}
-        >
-          {more.label}
-        </button>
+      {controls.length > 0 && (
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          {controls.map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              {...{ [c === o.words.goes ? "data-tip-goes" : "data-tip-more"]: "" }}
+              onClick={() => {
+                tips.clear();
+                c.go();
+              }}
+              style={{ flex: 1, minHeight: tap }}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
       )}
       {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
     </>
@@ -2205,10 +2214,11 @@ export function TipLayer() {
     // own words' tooltips may stand over it.
     const mine = rel(root.el.getBoundingClientRect());
     const on = (r: Box): boolean => meets({ x: mine.x + mine.w / 2, y: mine.y + mine.h / 2, w: 0, h: 0 }, r);
-    // On a drawing that takes the page (ui/Drawer.tsx) only what stands on it counts: what it lies over is out of sight.
+    // On a drawing that takes the page (ui/Drawer.tsx) only what stands on it counts, and the page's corner (ui/Corner.tsx),
+    // which lies over it: what the drawing lies over is out of sight.
     const seen: Element = root.el.closest("[data-spread]") ?? host;
     const boxesOf = (attr: string): readonly Box[] =>
-      [...seen.querySelectorAll(`[${attr}]`)].flatMap((el) => {
+      [...seen.querySelectorAll(`[${attr}]`), ...(seen === host ? [] : host.querySelectorAll(`[data-region="corner"] [${attr}]`))].flatMap((el) => {
         const r = rel(el.getBoundingClientRect());
         return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
       });

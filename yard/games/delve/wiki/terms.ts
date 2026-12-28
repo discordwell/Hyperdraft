@@ -697,6 +697,7 @@ export const terms: GameTerms = {
       page: [
         "A card that stands is built when the Work comes to it.",
         "When no block is free, a card may be laid over it: it goes to the discard pile as the Work starts, and the card takes its block.",
+        "A Lampstone and a few others leave their block after the Work they are laid in and stand beside the blocks. There they stop nothing that comes down a block.",
       ],
       rules: ["course.stands", "course.full"],
     }),

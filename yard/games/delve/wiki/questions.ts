@@ -101,12 +101,6 @@ const foe = (k: FoeKey) => ENEMIES.find((e) => e.id === foeId(k))!;
 export const SNAP = (foe("wolf").mech![COURSE] as unknown as CourseFoeData).snaps!;
 /** What each ore on a Digger's back adds to each of its hits, from its own rule. */
 export const HEAVIER = Number(/hits (\d+) harder/.exec(ruleOf(foeId("noonman"))[0]!)![1]);
-/** The Great Tor's blow past walls: how hard, and how often. */
-const HAIL = ((): { readonly amount: number; readonly times: number } => {
-  const op = foe("tor").pattern.actions.find((a) => a.name === "Hail")!.effect.find((x) => x.op === "attack");
-  if (op?.op !== "attack" || typeof op.amount !== "number" || typeof op.times !== "number") throw new Error("wiki/questions.ts: the Great Tor's Hail strikes nobody");
-  return { amount: op.amount, times: op.times };
-})();
 /** The blocks in the caves, where the toad's gas has nowhere left to go. */
 const CAVES = t.lengths[1]!;
 /** What Hard gives a boss and a Hard fight's foes, in percent of their health. */
@@ -1354,7 +1348,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tor-past-walls",
       q: "Why does the Great Tor hurt me behind my wall?",
-      a: `Its Hail goes past your walls, for ${HAIL.amount} ${timesWord(HAIL.times)}, and its Batter wears a wall down twice as fast as other blows. Your Guard meets both.`,
+      // Its number was the bare move's, 8 twice, where the page's own table counts its Rise by then, 10 twice (a player by hand, 2026-12-27).
+      a: "Its Hail goes past your walls, and its Batter wears a wall down twice as fast as other blows. Your Guard meets both.",
       also: ["Boss hits me even with a wall up", "What gets past my wall on the first boss?", "How do I block the Great Tor?"],
     },
   ],

@@ -478,13 +478,13 @@ export const PROOFS: Proofs = {
   },
   "lay-many": {
     says: "fact",
-    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Second Wind gives the energy for the fourth. On two flatcars only two can be laid.",
+    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Dine and Dash gives the energy for the fourth. On two flatcars only two can be laid.",
     plays: [
       {
-        setup: drovers([c("Blow", "blowdown"), ...many("Head", "headbutt", 4), ...spares(5)], { mech: flatcars(4) }),
+        setup: drovers([c("Dash", "dine_and_dash"), ...many("Head", "headbutt", 4), ...spares(5)], { mech: flatcars(4) }),
         script: [
           now(energyIs(ENERGY), can("{Head1}@1,{Head2}@2,{Head3}@3", true), can("{Head1}@1,{Head2}@2,{Head3}@3,{Head4}@4", false)),
-          play("Blow"),
+          play("Dash"),
           now(can("{Head1}@1,{Head2}@2,{Head3}@3,{Head4}@4", true)),
           end("{Head1}@1,{Head2}@2,{Head3}@3,{Head4}@4"),
           now(seen("free", 0)),
@@ -645,13 +645,13 @@ export const PROOFS: Proofs = {
     shows: "The Rustler stands on a Coal Shovel at the rear: a played Double Shift and an Open Her Up make no Heat from it. Once he is beaten, a second Double Shift does.",
     plays: [
       {
-        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Shift1", "double_shift"), c("Blow", "blowdown"), ...STRIKE, c("Shift2", "double_shift"), ...many("Back", "brace", 5)]),
+        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Shift1", "double_shift"), c("Dash", "dine_and_dash"), ...STRIKE, c("Shift2", "double_shift"), ...many("Back", "brace", 5)]),
         script: [
           end("{Head}@1,{Shovel}@2"),
           now(sits(2, "boarder"), heatIs(SHOVEL)),
           play("Shift1"),
           now(events(), heatIs(SHOVEL)),
-          play("Blow"),
+          play("Dash"),
           ...strikes("Rustler"),
           now({ check: "enemies", are: ["Second"] }, sits(2, null), heatIs(SHOVEL + SHOVEL_BETTER - STEAM_TAKES)),
           play("Shift2"),
@@ -767,11 +767,11 @@ export const PROOFS: Proofs = {
     shows: `The Rail Gang's Drag holds a Coal Shovel out of the pass. A Double Shift activates it for the first time this turn, and a played Flywheel deals its plain ${FLYWHEEL}. A second Double Shift makes it a repeat, and the next Flywheel deals ${FLYWHEEL_EACH} more. A carriage that activated in the pass is a repeat at the first.`,
     plays: [
       {
-        setup: gang([c("Shovel", "coal_shovel"), ...spares(4), c("Shift1", "double_shift"), c("Fly1", "flywheel"), c("Shift2", "double_shift"), c("Fly2", "flywheel"), c("Blow", "blowdown"), ...many("Next", "brace", 6)]),
+        setup: gang([c("Shovel", "coal_shovel"), ...spares(4), c("Shift1", "double_shift"), c("Fly1", "flywheel"), c("Shift2", "double_shift"), c("Fly2", "flywheel"), c("Dash", "dine_and_dash"), ...many("Next", "brace", 6)]),
         script: [
           end("{Shovel}@1"),
           now(sits(1, "drag"), foeHp("Gang", healthOf("rail_gang"))),
-          play("Blow"),
+          play("Dash"),
           play("Shift1"),
           now(events(...shovels("Shovel", 1))),
           play("Fly1", "Gang"),
@@ -792,7 +792,7 @@ export const PROOFS: Proofs = {
     shows: `A Headbutt and a Flywheel laid together: neither has repeated, and the Flywheel hits nothing. Laid with a Highball both repeat in it, and the Flywheel deals ${2 * FLYWHEEL_RIDES}.`,
     plays: (["", ":hb"] as const).map((call): Play => ({
       setup: drovers([c("Head", "headbutt"), c("Fly", "flywheel"), c("Blow", "blowdown"), ...spares(12)]),
-      script: [play("Blow"), end(`{Head}@1,{Fly}@2${call}`), afterFoes(foeHp("Drovers", DROVERS - (call === "" ? HEAD : 2 * HEAD + 2 * FLYWHEEL_RIDES)))],
+      script: [play("Blow"), end(`{Head}@2,{Fly}@3${call}`), afterFoes(foeHp("Drovers", DROVERS - (call === "" ? HEAD : 2 * HEAD + 2 * FLYWHEEL_RIDES)))],
     })),
   },
   "repeat-spends": {
@@ -1281,7 +1281,7 @@ export const PROOFS: Proofs = {
       script: [
         play("Blow"),
         aim(2),
-        end(`{Shovel}@1,{Hammer}@2${call}`),
+        end(`{Shovel}@2,{Hammer}@3${call}`),
         afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerA"] }, hpIs(DAISY - (call === "" ? blow("heeler", 1, 1) : 0))),
       ],
     })),

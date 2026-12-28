@@ -30,8 +30,8 @@ export const fitSaid = (f: Fit): string => [f.each.length === 0 ? "" : `${f.lit}
 
 const PIP = { desk: { w: 9, h: 13, gap: 3 }, phone: { w: 5, h: 8, gap: 2 } } as const;
 
-/** The strip, and what the part would do now; nothing for a part that goes by neither. */
-export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boolean; readonly left?: boolean }): ReactNode {
+/** The strip, and what the part would do now; nothing for a part that goes by neither. `short`: its count without the strip, in one row where a shelf is only so high. */
+export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boolean; readonly left?: boolean; readonly short?: boolean }): ReactNode {
   const { fit } = props;
   if (fit === null) return null;
   const pip = props.phone === true ? PIP.phone : PIP.desk;
@@ -40,11 +40,11 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
     <span data-fit={`${fit.lit}/${fit.each.length}`} role="img" aria-label={fitSaid(fit)} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: side, columnGap: 10, rowGap: 4, maxWidth: "100%" }}>
       {fit.each.length > 0 && (
         <InDeck lit={fit.each.flatMap((c) => (c.lit ? [c.name] : []))} of={fit.each.length} phone={props.phone === true} side={side}>
-          <span style={{ display: "flex", flexWrap: "wrap", justifyContent: side, gap: pip.gap, minWidth: 0 }}>
+          {props.short !== true && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: side, gap: pip.gap, minWidth: 0 }}>
             {fit.each.map((c, i) => (
               <span key={i} style={{ width: pip.w, height: pip.h, boxSizing: "border-box", borderRadius: 2, ...(c.lit ? { background: c.kind === null ? "var(--paper)" : KIND_INK[c.kind] } : { border: "1px solid currentColor", opacity: 0.35 }) }} />
             ))}
-          </span>
+          </span>}
         </InDeck>
       )}
       {fit.now !== null && <NowMark now={fit.now} phone={props.phone === true} />}
@@ -56,7 +56,7 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
 export function CardFit(props: { readonly face: CardFaceView; readonly deck: readonly Owned[]; readonly phone?: boolean; readonly style?: CSSProperties }): ReactNode {
   const is = NEEDS[props.face.card as string as CardKey], row = (c: { readonly card: CardId }): PoolCard | undefined => (POOL as Readonly<Record<string, PoolCard>>)[c.card];
   if (is === undefined) return null;
-  const lit = props.deck.filter((c) => ((p) => p !== undefined && is(p))(row(c))).map(cardLabel);
+  const lit = props.deck.filter((c) => ((card) => card !== undefined && is({ card, tier: c.tier > 0 ? 1 : 0 }))(row(c))).map(cardLabel);
   return <span data-card-fit={`${lit.length}/${props.deck.length}`} style={{ display: "inline-flex", padding: "2px 8px", borderRadius: 4, background: "var(--ink)", color: "var(--paper)", ...props.style }}><InDeck lit={lit} of={props.deck.length} phone={props.phone === true} /></span>;
 }
 

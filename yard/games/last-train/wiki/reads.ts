@@ -133,6 +133,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   cars: T.loaded,
   full: T.loaded,
   atBack: T.rear,
+  empty: T.carriage,
   wallCars: T.block,
   colours: T.colour,
   cows: T.cows,
@@ -154,6 +155,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   frontRepeats: T.repeat,
   itsFires: T.repeat,
   took: null,
+  tookCost: T.energy,
   heard: null,
 };
 
@@ -230,6 +232,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   deadMirror: () => reads(T.dead),
   cowsGive: () => ({ makes: [T.heat, T.extraCard], reads: [T.cows] }),
   hitsMore: () => NONE,
+  spills: () => NONE,
   sharedHerd: () => reads(T.cows),
   cowsCount: () => reads(T.cows),
   dragSlips: () => reads(T.drag),
@@ -273,6 +276,8 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   throw: () => makes(T.cinder),
   shuffle: () => reads(T.discard, T.drawPile),
   couple: (a) => (a.from === "cinder" ? makes(T.couple, T.dead) : a.from === "self" ? { makes: [T.couple], reads: [T.fight, T.drawPile] } : makes(T.couple)),
+  stand: () => makes(T.dead),
+  away: () => NONE,
   change: () => makes(T.couple, T.uncouple),
   return: () => NONE,
   next: (a) => (a.what === "noPass" ? reads(T.pass) : a.what === "passes" ? makes(T.pass) : a.what === "noHand" ? reads(T.turnStart) : makes(T.later)),

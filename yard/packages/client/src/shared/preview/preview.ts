@@ -32,7 +32,24 @@ export type Preview = {
    * a fill after its kill included. It names only what a player may know: types, counts and the way the case closed.
    */
   readonly cleared: IfClearedView | null;
+  /**
+   * What it puts on the steps, past the cards it draws too, where that hangs on none of them: it comes the same with nothing
+   * left to draw. Regression (2026-12-28, a new player in The Tin Derby): The Whole Story's "Fill 3" went on a horse he had
+   * not picked, and the page had shown him nothing of it, for the card draws first.
+   */
+  readonly puts: readonly { readonly step: StepKey; readonly after: number }[];
 };
+
+/** What of these events lies on the steps. */
+const putsIn = (events: readonly LogEntry[]): Preview["puts"] => [...eventsOf(events)].flatMap(({ e }) => (e.e === "placed" ? [{ step: e.step, after: e.after }] : []));
+
+/** The first of them that both ways have alike. */
+const putsBoth = (a: Preview["puts"], b: Preview["puts"]): Preview["puts"] => a.slice(0, a.findIndex((x, i) => x.step !== b[i]?.step || x.after !== b[i]?.after) >>> 0);
+
+/** The sample with no card left to draw. */
+function drawnOut(sample: GameState): void {
+  if (sample.screen.screen === "encounter") Object.assign(sample.screen.enc.piles, { window: [], unseen: [], discard: [] });
+}
 
 /** The reveal an event is, or null (SPEC §6.4's list). */
 export function revealOf(e: GameEvent): Reveal | null {
@@ -110,14 +127,20 @@ function alike(a: readonly LogEntry[], b: readonly LogEntry[], out: CutState, wi
 
 /** Runs `action` on a public sample of `state` and keeps what the player may know of the result. Null when the action is not legal. */
 export function previewAction(game: Game, state: GameState, action: Action): Preview | null {
-  const run = (hidden: number): Preview | null => {
+  const taken = (hidden: number, bare: boolean): StepResult => {
     const sample = publicSample(game, state, PREVIEW_SEED);
     supposeHidden(game, sample, hidden);
-    const r = andThrown(game, step(game, sample, action));
+    if (bare) drawnOut(sample);
+    return andThrown(game, step(game, sample, action));
+  };
+  const run = (hidden: number): Preview | null => {
+    const r = taken(hidden, false);
     if (!r.ok) return null;
     const out: CutState = { cut: null, within: null };
     const events = cut(r.events, out, []) as EventBlock[];
-    return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)) };
+    const bare = out.cut === "draw" || out.cut === "shuffle" ? taken(hidden, true) : null;
+    const puts = bare === null ? putsIn(events) : putsBoth(putsIn(r.events), bare.ok ? putsIn(bare.events) : []);
+    return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), puts };
   };
   let said = run(0);
   // Regression (2026-12-24): with Smoked Glasses on, Mutual Friend+ said what a blow nobody had seen would leave each of them.
@@ -159,7 +182,7 @@ export function pinsOwe(game: Game, state: GameState, action: Extract<Action, { 
 function inBoth(a: Preview, b: Preview): Preview {
   const out: CutState = { cut: a.cut, within: a.cutWithin };
   const events = alike(a.events, b.events, out, []) as EventBlock[];
-  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === "hiddenMove" ? null : a.obs, cleared: JSON.stringify(a.cleared) === JSON.stringify(b.cleared) ? a.cleared : null };
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === "hiddenMove" ? null : a.obs, cleared: JSON.stringify(a.cleared) === JSON.stringify(b.cleared) ? a.cleared : null, puts: putsBoth(a.puts, b.puts) };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {

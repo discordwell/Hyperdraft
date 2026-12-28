@@ -44,6 +44,7 @@ import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { neared, watches } from "./its-eye.ts";
 import { aheadLine, lostTip, orderLine } from "../mechanics/cage/moves.ts";
+import { LEAST_BACK } from "../mechanics/cage/ops/picks.ts";
 import { cardPrinted, firstSentence, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -1676,7 +1677,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
 }
 
 /**
- * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Give It Away's card),
+ * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Triple Dog Dare's card),
  * then the cards still unseen. Regression (the check of the look, 2026-12-20): the count and the drawer read the unseen
  * cards alone, so after Sneak Peek kept three the pile read 1 while it held 4, and after Sneak Peek+ kept all five it
  * read 0 with five cards on it.
@@ -1787,13 +1788,16 @@ export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
   return made?.hushed === undefined ? undefined : { n: made.hushed, saved: made.saved === true };
 }
 
+/** Just a Rehearsal's: so many of the turn's cards, one more for each thing in the cage, and how much louder each. */
+const BACK: WordGlyph = { glyph: "played", n: LEAST_BACK, and: { glyph: "played", n: 1, per: "cage", scaled: true }, more: { glyph: "loud", per: "played" } };
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
  * a scaler's number is so much for each of what it counts (`per`), `n` one its words say and it carries
  * none, `plus` what its words say over its number, `and` is a second thing the word does, and `more` one that its number is for, where it has one.
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } }>> = {
+type WordGlyph = { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } };
+const WORD_GLYPH: Readonly<Record<string, WordGlyph>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
@@ -1837,8 +1841,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   amp: { glyph: "power", bare: true },
   megaphone: { glyph: "power", bare: true },
   // It lands once anyway, and its words say the whole ("three times over").
-  louder: { glyph: "scare", per: "noise", plus: 1 },
-  wall: { glyph: "bars", per: "noise" },
+  // This and Wall of Sound count each card's own Loud as it is played, and not the turn's so far, whose sign is `noise`.
+  louder: { glyph: "scare", per: "loud", plus: 1 },
+  wall: { glyph: "bars", per: "loud" },
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
   // word that only takes a mark off draws nothing here, and its card's words say it.
   scareByStar: { glyph: "scare", per: "starstruck" },
@@ -1895,14 +1900,18 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByPlays: { glyph: "bars", per: "played" },
   quietTwice: { glyph: "played", per: "quiet", n: 2 },
   trade: { glyph: "discard", bare: true },
-  drawTraded: { glyph: "draw", bare: true },
+  drawTraded: { glyph: "draw", per: "discard", n: 1 },
+  barsByTraded: { glyph: "bars", per: "discard" },
   // Nobody he leaves alone hits him.
   leftAlone: { glyph: "block", bare: true, and: { glyph: "hit", n: 0 } },
   hypeByLeft: { glyph: "hype", per: "deck" },
   blockByLeft: { glyph: "block", per: "deck" },
   leftBack: { glyph: "box", bare: true },
-  takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
-  takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  // The prices of five cards that draw (as asked, 2026-12-27). Sneak Peek's, a card fewer next turn, has no glyph: its words say it, and the draw pile while it is held.
+  backByHeads: BACK,
+  betterByHeads: BACK,
+  rile: { glyph: "cornered" },
+  giveMoney: { glyph: "prize", as: "cost" },
   payIn: { glyph: "prize", per: "scare", as: "every", and: { glyph: "runs", n: null } },
   // FREE PIZZA!: how many come in, and one more for each thing in the cage.
   letIn: { glyph: "loose" },
@@ -2244,7 +2253,10 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
         return [{ glyph: "hit", n: p.perHit, times: 1, ...(p.hits === 0 ? { later: true } : {}), tip: `${said(p.hits === 0 ? `once it is right behind you, it hits you for ${p.perHit}` : `it is right behind you, and your next card or the end of your turn brings ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
       // A hit that is not coming at all: Cardboard Box's turn (mechanics/cage/this-turn.ts).
       if (p.hits === 0) return [{ glyph: "hit", n: 0, times: 1, tip: said("it doesn't hit you this turn") }];
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
+      // What it gains by getting out is in the number before it is out, so the sign it then wears stands beside it. Regression (a player, 2026-12-27): a fist went
+      // from 4 to 6 as its thing was driven into the cage, and nothing in sight said why.
+      const outBy = p.byThen.some((b) => b.on === "it" && String(b.status) === CORNERED && b.stacks > 0);
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, ...(outBy ? { ends: statusGlyph(CORNERED) } : {}), tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {
       // What the status does, said with it: its note (round 1's looker-rules, 2026-12-12).

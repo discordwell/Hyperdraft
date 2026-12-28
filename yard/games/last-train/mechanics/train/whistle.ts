@@ -30,7 +30,7 @@ import { cindersThrown } from "../ash/tuning.ts";
 import type { Laid, Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
 import { foesThere } from "./aim.ts";
-import { settleIn, stand } from "./couple.ts";
+import { hasStood, settleIn, takesPlace } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
 import { bottlesGo } from "./foe-words/bottles.ts";
@@ -106,8 +106,10 @@ function coupleLaid(ctx: TrainCtx): void {
   for (const l of lays) doesBothLines(ctx, l);
   if (port.over()) return;
   const order = coupledInOrder(ctx);
-  for (const lay of lays) stand(ctx, lay);
+  for (const lay of lays) takesPlace(ctx, lay);
   s.order = order.filter((c) => s.order.includes(c));
+  // 27 December 2026, a player: Clinker's Cap upgraded the two at the front, and not the first two they had coupled.
+  for (const card of s.order) if (lays.some((l) => l.card === card)) hasStood(ctx, card);
   // Each card once, though one laid over, taken off and laid again was laid twice.
   const first = [...new Set([...s.turn.swung, ...lays.map((l) => l.card)])].sort((a, b) => (flatcarOf(ctx, a) ?? 0) - (flatcarOf(ctx, b) ?? 0));
   if (t.firesAtCoupling) s.run = freshRun();

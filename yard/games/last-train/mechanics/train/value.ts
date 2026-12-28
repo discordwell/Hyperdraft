@@ -305,6 +305,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     },
     gainMoney: none,
     couple: off,
+    playing: real.playing,
     toHand: (uid) => {
       off(uid);
       if (uid < 0 && uid > FIRST_HIRED) at.hand = [...at.hand, { uid, key: CINDER_KEY, cinder: true }];

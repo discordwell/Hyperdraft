@@ -697,7 +697,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.
   sunstone: `Each fight starts with a light that stays lit. Every foe comes in with ${KEEP.sunstone.rise} Rise.`,
   annex: `You have ${said(KEEP.annex.blocks)} more blocks in every fight. A turn that builds something new makes ${KEEP.annex.rings} noise.`,
-  bellows: `The first tool each turn activates ${times(KEEP.bellows.fires)} more. So does each tool a Temper lifts, for 1 noise.`,
+  bellows: `The first tool each turn activates ${times(KEEP.bellows.fires)} more. With Temper, so does each tool it lifts, for 1 noise.`,
   doublehook: `Block 1 activates ${times(KEEP.doublehook.fires)} more. Each turn makes ${KEEP.doublehook.rings} noise.`,
   // A3 r2 (the true-text K4): "half again" needs its "as high".
   heavyhammer: `Every tool gains ${levels(KEEP.heavyhammer.tiers)}. The forge's prices are ${halves(KEEP.heavyhammer.priceHalves)} as high.`,

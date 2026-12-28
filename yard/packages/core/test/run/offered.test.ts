@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionCardDef, CardDef, CardId, Game, GameState, RelicDef, RelicId, RunState } from "../../src/index.ts";
-import { cardId, createCard, economyFaults, observe, rngKeys, rollCardOffer, rollFenceStock, rollRelics } from "../../src/index.ts";
+import { cardId, createCard, economyFaults, observe, rngKeys, rollCardOffer, rollFenceStock, rollRelics, roadRelics } from "../../src/index.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 import { game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 import { changed, press, rewards, start, withEconomy, withModule } from "../play.ts";
@@ -146,6 +146,44 @@ it("a thing its module makes likelier comes that much more often, and where all 
   const plain = often(game);
   often(leans(5)).forEach((n, i) => expect(n, `${i}: ${plain[i]}`).toBeGreaterThan(plain[i]! * 2));
   for (const n of SEEDS) expect(offers(leans(1), n)).toEqual(offers(game, n));
+});
+
+// BRIEF 5.236 (the owner, 2026-12-27): "if you find a combo enabler early you can build your run around it". A game that asks for it
+// has a boss's relic on the road too, one an act, and its rarities say how often a relic comes and not only what it costs.
+describe("a find of the road", () => {
+  const FINDS = BOSSES.slice(0, 5);
+  // Four Dollars' shop sells any boss's relic under its counter as well: this one has none.
+  const { counter: _, ...fence } = game.content.economy.fence;
+  const g = withEconomy(FINDS.reduce((x, r) => withRelic(r, { found: true }, x), game), { fence, finds: { odds: 6, price: 300 } });
+  const laid = (at: Game, n: number, act: 1 | 2, of: string | undefined, holds: readonly RelicId[] = []): readonly RelicId[] => {
+    const s = rewards(at, n, [{ choice: "bossRelic", options: [] }], (run) => { run.act = act; run.relics = [...holds]; }, [{ choice: "eliteRelic", key: rngKeys.relic(`x${of}` as never), ...(of === undefined ? {} : { of: of as never }) }]);
+    const after = press(at, s, "leaveRelic").s.screen;
+    return after.screen === "reward" && after.queue[0]?.choice === "eliteRelic" ? after.queue[0].options : [];
+  };
+  it("lies at hard fights and in shops, one and the same all act, until it is held; never at an ordinary fight's table, nor in a game that names none", () => {
+    const met = new Set<RelicId>();
+    for (let n = 1; n <= 40; n++) {
+      const { run } = start(g, n);
+      const at = Array.from({ length: 12 }, (_, i) => laid(g, n, 1, `t${i}`)).flat();
+      const shop = Array.from({ length: 6 }, (_, i) => rollFenceStock(g, { ...structuredClone(run), fenceVisits: i }).relics).flat().filter((r) => FINDS.includes(r.relic));
+      const seen = new Set([...at.filter((r) => BOSSES.includes(r)), ...shop.map((r) => r.relic)]);
+      expect(seen.size, `seed ${n}`).toBeLessThan(2);
+      for (const r of seen) met.add(r), expect(roadRelics(g, { ...run, relics: [r] }).filter((x) => BOSSES.includes(x)), `seed ${n}, held`).toEqual([]);
+      expect(shop.every((r) => r.price === 300)).toBe(true);
+      for (const none of [laid(g, n, 1, undefined), laid(game, n, 1, "t0")]) expect(none.filter((r) => BOSSES.includes(r)), `seed ${n}`).toEqual([]);
+    }
+    expect([...met].sort()).toEqual([...FINDS].sort());
+  });
+  it("comes no more often than its odds say, and a rare one less often than a common one", () => {
+    const drawn = (at: Game): Record<string, number> => {
+      const by: Record<string, number> = {};
+      for (let n = 1; n <= 300; n++) for (const r of laid(at, n, 1, "t0")) by[at.content.relics[r]!.rarity] = (by[at.content.relics[r]!.rarity] ?? 0) + 1;
+      return by;
+    };
+    const all = drawn(g), weighed = drawn(withEconomy(g, { relicOdds: { common: 6, uncommon: 3, rare: 1 } }));
+    expect(weighed["rare"]! * 2).toBeLessThan(all["rare"]!);
+    expect(weighed["common"]!).toBeGreaterThan(all["common"]!);
+  });
 });
 
 // 2026-12-22: things unlike one another, of which one is taken: work on the deck can be looked at and left.

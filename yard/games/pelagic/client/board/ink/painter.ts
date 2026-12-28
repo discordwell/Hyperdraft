@@ -53,7 +53,7 @@ export type Told = {
   /** The choice of the card in an arm that the pointer is on. */
   readonly look: { readonly arm: number; readonly colour: Colour } | null;
   /** The card held: its colours (none: she picks one), whether it is over her and as what: one of no colour that is on no choice, as all three; and whether it goes to every arm that is empty, all in one colour (1) or each in its own (2), or to one (0). */
-  readonly held: { readonly card: number; readonly clouds: readonly Colour[]; readonly over: boolean; readonly as: readonly Colour[]; readonly fills: 0 | 1 | 2 } | null;
+  readonly held: { readonly card: number; readonly clouds: readonly Colour[]; readonly over: boolean; /** The three stand open. */ readonly opens: boolean; readonly as: readonly Colour[]; readonly fills: 0 | 1 | 2 } | null;
 };
 
 /** `stands`: how much of a cuttlefish there is in its place; the coat it wears, the one before it, and since when. */
@@ -205,7 +205,7 @@ export class InkPainter {
     // A card of no colour that stands in an arm and is asked what it does, or is held over her: carried anywhere else it is
     // no ink, and what it would do as one stands small in the place her arm holds out (played, 2026-12-24: they stood open while it was on its way to the floor).
     const open = held === null && !going && !told.asleep ? (told.open ?? -1) : -1;
-    const offers = open >= 0 || (held !== null && held.over && held.clouds.length === 0 && !told.asleep);
+    const offers = open >= 0 || (held !== null && held.opens && !told.asleep);
     if (offers) this.from = open >= 0 ? open : freeArm(told);
     const on = (c: Colour): number => {
       if (open >= 0) return told.look?.arm === open && told.look.colour === c ? 1 : told.arms[open]!.picked === c ? 0.7 : 0;
