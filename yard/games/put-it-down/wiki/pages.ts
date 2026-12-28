@@ -8,7 +8,8 @@ import { ARTIFACTS } from "../content/artifacts.ts";
 import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS, KEPT } from "../fight/cards.ts";
 import type { Kind, Way } from "../fight/foes.ts";
-import { CAGE, HEAVIER, KINDS, RISES, TAKES, TRIPS, everySo } from "../fight/foes.ts";
+import { TO_AN_ACT } from "../content/says.ts";
+import { CAGE, CORNER, HEAVIER, KINDS, NOON, RISES, TAKES, TRIPS, WET, everySo } from "../fight/foes.ts";
 import { CLINGS, PLAYS } from "../fight/beam.ts";
 import { QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
@@ -50,9 +51,15 @@ export const ASKS: Readonly<Record<string, string>> = {
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost}, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
 const pages: readonly AskPage[] = [
-  page("rule", "u:fight", "A fight", ["A turn begins with the piano level and everybody on it. Your keys put people and things where you want them: along the lid, onto the middle seat, a crate behind them.", "Then you pull one end down, as far as you like. Whoever can't hold on slides, and each place takes off as much as it slopes. The numbers show what will be left before you let go. Somebody is thrown once a turn.", "When you end the turn, they do what the signs over their heads say, whoever fell gets on again, and the two lift the piano level. Each weight that nobody carries breaks a rung, and so does each rung an end hung low that nobody has the strength to lift.", "Below the lift it is won when nobody on this floor wants it put down any more, and lost when no rung is left.", "The keys left in your hand go on the discard pile, and you draw new ones."]),
+  page("rule", "u:fight", "A fight", ["A turn begins with the piano level and everybody on it. Your keys put people and things where you want them: along the lid, onto the middle seat, a crate behind them.", "Then you pull one end down, as far as you like. Whoever can't hold on slides, and each place takes off as much as it slopes. The numbers show what will be left before you let go. Somebody is thrown once a turn.", "When you end the turn, they do what the signs over their heads say, whoever fell gets on again, and the two lift the piano level. Each weight that nobody carries breaks a rung, and so does each rung an end hung low that nobody has the strength to lift.", "Everywhere but at the lift it is won when nobody on this floor wants it put down any more, and lost when no rung is left.", "The keys left in your hand go on the discard pile, and you draw new ones."]),
   page("rule", "u:key", "A key", ["What you hold in your hand and play are keys of the piano. The black keys on one are what it costs: his at its left, hers at its right. Each of them has 2 to spend every turn.", "One that can't be played now lies pressed down, and says why where you point at it."]),
   page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like. On Regular it goes back to where the fight began, even after the last rung has broken, or to when you came to the stop you are at. On Hard it goes back until something hidden is shown: a key drawn, a turn ended, a stop come to."]),
+  page("rule", "u:afternoon", "The afternoon", [
+    `On floors ${NOON + 1} to ${WET} some of them lie asleep on the piano. Whoever sleeps weighs as much as ever and does nothing. A slide, a push or a hit takes it off him like off anybody, and wakes him: he is cross, and wants it a quarter more than he did at first. Music takes it off him and lets him sleep. When only sleepers are left they wake by themselves, and are not cross.`,
+    `On floors ${WET + 1} to ${2 * TO_AN_ACT - 1} the stairs have been washed, and everybody lets go one rung sooner. The dots over a head say how steep it has to be for him.`,
+    `Floor ${2 * TO_AN_ACT} is the corner. The stairs are too narrow to turn there, and one end always hangs ${CORNER.awry} rungs lower. Whoever can't hold on slides to it as the turn ends, and loses nothing by that.`,
+    `Bring each end down once as far as the disc beside its ladder, and the piano comes round a bit. Then the other end is the low one. ${CORNER.takes.hard} bits and it is round, on Regular ${CORNER.takes.regular}, and that wins the floor, whoever still sits on it. Sending everybody home wins it too.`,
+  ]),
   page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
   ...KEPT.map((id) => {
