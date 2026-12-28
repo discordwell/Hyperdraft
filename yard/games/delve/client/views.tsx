@@ -33,6 +33,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { TEXT_MORE } from "../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { RARITY_WORDS, marked } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
@@ -114,6 +115,7 @@ import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
 import { liftWords } from "../mechanics/course/cards-now.ts";
+import type { Faced } from "./table.tsx";
 import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, playedGame, raisedTier } from "./table.tsx";
 import { stageOf } from "./last-fell.tsx";
 import { useListed } from "./listed.tsx";
@@ -156,10 +158,19 @@ export const pageLegal = (m: Model): readonly Legal<Shape>[] => pageObs(m)?.lega
 export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left" };
 const bare = CARD_BUTTON;
 
+/**
+ * What a card on offer says of itself, and at its end what its corner means. Regression (a player on a phone, 28 December 2026): of the
+ * blue corner with a diamond, and of the purple one with a star, no word stood anywhere; a finger opens nothing at so small a corner.
+ */
+function saidOnOffer(f: Faced): Faced["said"] {
+  const m = marked(f.face.rarity);
+  return m === null ? f.said : { ...f.said, line: `${f.said.line} ${RARITY_WORDS[m].title}. ${RARITY_WORDS[m].line}` };
+}
+
 /** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. `reads`: what it has its letters at in place of what a face of its size has. */
 export function OfferedCard(props: { readonly takes?: readonly string[]; readonly reads?: Partial<Reads> | undefined; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useSaid(f.said);
+  const tip = useSaid(saidOnOffer(f));
   // A phone's reward draws its cards at the room's read face (phone/views.tsx); the desk's at `CARD`.
   const at = props.size ?? CARD;
   return (
@@ -1353,7 +1364,7 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 export function CardForGold(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly size: Size; readonly stock: Stock; readonly up: boolean }) {
   const { size, stock, up } = props;
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useListed({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
+  const tip = useListed({ title: f.said.title, line: `${props.line} ${saidOnOffer(f).line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
   const phone = useForm() === "phone";
   // A phone's trader lays her cards out at the room's read face (phone/views.tsx), its words at their own sizes; the
   // desk's shelves draw a card's layout at their size.

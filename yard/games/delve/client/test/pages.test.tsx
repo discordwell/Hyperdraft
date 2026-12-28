@@ -187,6 +187,19 @@ describe("a control that refuses", () => {
   });
 
   // A player, 2026-12-22: with only Rubble in the hand all was grey at the stall, and it went back without a word.
+  // Regression (a player on a phone, 2026-12-28): of the blue corner with a diamond on a card offered no word stood anywhere.
+  it("says of a card offered with the corner of a rare one how rare it is", () => {
+    const base = frame("reward"), seen = { reward: 0, stall: 0 }, marks: readonly string[] = ["uncommon", "rare"], rares = Object.values(game.content.cards).filter((c) => marks.includes(c.rarity));
+    const offers = [0, 40].map((k) => ({ ...base, inner: { ...base.inner, screen: { screen: "reward", queue: [{ choice: "card", options: rares.slice(k, k + 3).map((c) => ({ card: c.id, upgraded: false, tier: 0 })) }], later: [], followUps: [], bossClosed: false } } }) as unknown as DelveState);
+    for (const form of FORMS) for (const [at, s] of [["stall", frame(FRAME.trader)], ...offers.map((o) => ["reward", o])] as ["stall" | "reward", DelveState][]) for (const e of readOf(draw(s, form)).els) {
+      const mark = e.attrs["data-rarity-mark"], button = around(e).find((x) => x.tag === "button" && "data-tip-line" in x.attrs);
+      if (mark === undefined || !marks.includes(mark) || button === undefined) continue;
+      seen[at]++;
+      expect(button.attrs["data-tip-line"]!.toLowerCase(), `${at}, ${form}`).toMatch(new RegExp(`\\b${mark}\\b`));
+    }
+    expect([seen.reward > 3, seen.stall > 1]).toEqual([true, true]);
+  });
+
   it("says at the stall why a card trades for none of hers, and why none of the pack's pays for one of hers", () => {
     const base = frame(FRAME.trader), rubble = Object.values(game.content.cards).find((c) => c.type === "junk")!.id, said = new Set<string>();
     for (const [gold, deck] of [[0, Object.values(base.inner.run.deck)], [500, Object.values(base.inner.run.deck).slice(0, 2)]] as const) {
