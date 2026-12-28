@@ -861,6 +861,24 @@ export function groundOf(l: FightLayout, place: FightPlace): Ground {
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
+/** Whom a round of No Brakes goes round (skin/ring.ts): how far off the last of them stands and how far under her ground theirs lies, in her heights. */
+function ringOn({ hero, foes }: Pick<FightLayout, "hero" | "foes">): Readonly<Record<string, number>> {
+  if (foes.length === 0) return {};
+  const last = Math.max(...foes.map((f) => f.feet.x + f.height * 0.2)), low = foes.reduce((n, f) => n + f.feet.y, 0) / foes.length;
+  return { ringFar: Math.max(1.6, (last - hero.feet.x) / hero.height), ringDown: Math.max(0, (low - hero.feet.y) / hero.height), ringBold: Math.min(2, Math.max(1, 100 / hero.height)) };
+}
+
+/**
+ * Velvet on her board where the Receiver stood, from the moment it goes down for good: she fades in there as it falls.
+ * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
+ */
+function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayout, local: (p: Point) => Point): readonly StageFigure[] {
+  const it = enc.enemies.find((e) => e.enemy === foe("receiver"));
+  if (it === undefined || encounterOf(obs) !== null || (v?.encounter ?? null) === null || standing(enc, v).some((e) => e.uid === it.uid)) return [];
+  const { feet, height } = placeOf(there, it.uid as number), art = look.figureArt("velvet");
+  return [{ id: FIG.free, art, faces: "left", feet: local(feet), height: (height * FOE_SCALE["velvet"]!) / FOE_SCALE["receiver"]!, weight: "small", kind: "bystander", dark: false, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) }];
+}
+
 /**
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
@@ -878,7 +896,7 @@ export const sceneOf: SceneOf = (m, box) => {
   const drawn = (art: string) => { const over = drawnOver(art); return over === null ? {} : { drawn: over }; };
   // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
   const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
-  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
+  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, rounds: mechOf(o)?.line.wheel?.rounds ?? 0, ...ringOn(l), room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
   return {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
@@ -894,6 +912,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
       }),
+      ...freed(m, enc, there, local),
     ],
     acting: null,
     bandTop: l.stage.y + l.stage.h,
@@ -1199,16 +1218,18 @@ export function bailiffGod(enemy: string): Kind | null {
 }
 
 /** A Bailiff's Dues chip on a phone, its god said in its words (`foePlate`'s `phone`). */
-function phoneDues(chips: StatusChip[], god: Kind | null): StatusChip[] {
+function phoneDues(chips: StatusChip[], god: Kind | null, owed: boolean): StatusChip[] {
   if (god === null) return chips;
-  return chips.map((c) => (c.glyph === "dues" ? { ...c, tip: `${c.tip} ${collectsFor(god)}` } : c));
+  return chips.map((c) => (c.glyph === "dues" ? { ...c, tip: `${c.tip} ${collectsFor(god, owed)}` } : c));
 }
 
 /**
  * Whose debt a Bailiff collects, said under his god's mark: "The Carver. He collects for the Carver." said nothing
  * (T7 r5 p1, first-timer 18; the cold read: "nobody says it this way").
  */
-export const collectsFor = (god: Kind): string => `This Bailiff collects your debt to ${godName(god)}.`;
+export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `This Bailiff collects your debt to ${godName(god)}.` : `This Bailiff is ${godName(god)}'s, and no debt of yours brought him.`);
+/** Whether he came for a debt of hers. Regression (played by thumb, 2026-12-28): the Bailiff a room of Act 3 has of its own "collects your debt to the Scab", and she owed nobody. */
+const forDebt = (mech: FightMech | null, uid: number): boolean => mech?.debt.owed.some((d) => d.stands === uid) ?? false;
 
 /** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
 export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
@@ -1230,7 +1251,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(held.length === 0 ? [] : [{ glyph: "kept", n: held.length, tip: held[0]!.aTurn === true ? `Has ${held.map((x) => x.card).join(", ")} from your last landing. ${held.length === 1 ? "It is" : "They are"} yours again as this turn ends.` : `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
-    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
+    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god, forDebt(mech, e.uid as number)) }]),
   ];
 }
 
@@ -1587,7 +1608,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null),
+    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null, forDebt(mech, e.uid as number)),
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),

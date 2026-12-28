@@ -3,7 +3,7 @@
 What is true of the game stands in [own.md](own.md) (the owner's words, whole, and what this game does its own way), [DESIGN.md](DESIGN.md) and [names.md](names.md);
 what players ran into in [hands.md](hands.md); ideas nobody has missed yet in [LATER.md](LATER.md). This page is where the work stands.
 
-## Where it stands (28 December, 03:19 UTC)
+## Where it stands (28 December, 05:03 UTC)
 
 It is on the public site and plays from the title to the last page: Regular, Hard, a tutorial, a wiki, 45 stops, five bosses in each of the first two acts and Loy in
 three last fights. The evening's round is done and nothing is half built.
@@ -17,10 +17,10 @@ three last fights. The evening's round is done and nothing is half built.
 - **What two cards or relics do together and nobody says** is wanted. Three relics were made for it: Rag Bag, Wrist Loop and Knotted Laces. Their pictures are ordered and not in;
   until then each shows its first letter.
 - **She wears what she broke.** Whoever has broken a boss of Act 1, in any run, may begin the next in its shell, and a moult is then another thing for the whole run. The Stag's throws the old shell at a foe for three
-  times what was in it and gives no Might. The Wallfish's is small, stands full at the start and grows with every fight won. In the Hornet's every card costs 1. The Dor's piles the old shells up in front of her.
-  Forty-legs' has 15 health and no hit takes more than 1. `deals/`, `mechanics/shells.ts`, `client/shells.ts`. It hangs for everybody who has broken one of those bosses, on
+  times what was in it and gives no Might. The Wallfish's is small, stands full at the start and grows with every fight won. In the Hornet's every card costs 1. The Dor's piles the old shells up in front of her,
+  and she walks into each fight without one. Forty-legs' has 10 health and no hit takes more than 1. `deals/`, `mechanics/shells.ts`, `client/shells.ts`. It hangs for everybody who has broken one of those bosses, on
   Regular and on Hard; a browser that had come to Act 2 before 28 December finds the shells of the bosses it had met by then. What is not won is a bare hook without a word, on the page before a run and once on the
-  title, where the last shell won hangs. The address `?shells=all` hangs all five at once. Each was played by hand through Act 1. What they win stands in [own.md](own.md).
+  title, where the last shell won hangs, and where she wears the one that a waiting run is in. The address `?shells=all` hangs all five at once. Each was played by hand through Act 1. What they win stands in [own.md](own.md).
 - **A great find may come early** (the owner, 27 December; BRIEF 5.236): nothing is kept out of the first act any more because it is strong. A rare relic lies in its oysters and events,
   half as likely there as another (`likelier` in `mechanics/things.ts`), and Pask has one of the nine relics that any boss may leave on his cart, for a limb. The six that belong to one boss stay with it.
 
@@ -28,16 +28,16 @@ three last fights. The evening's round is done and nothing is half built.
 
 1. **Three more new players.** One of them in the shells, from the page alone: do they understand what a moult is in each? One from a kept moment late in Act 3 on Hard, since few hands have seen the last
    fight there. Watch what they do with Rag Bag, Wrist Loop and Knotted Laces.
-2. **The shells' balance.** The numbers are in own.md. In the Hornet's a foe that takes limbs takes her energy with them, down to 1. The Old Claw Will Do with a big pile in the Dor's is worth a look. For each shell eight cards want
+2. **The shells' balance.** The numbers are in own.md, and so is the condition they stand under. The Wallfish's won clearly more than her own for the strongest player, the Dor's and Forty-legs' for a first run, and all three have a higher price since 28 December. The Hornet's is the weakest for a first run (4 of 40, her own 9 on the same starts) and has a warning on its hook and no change of rule.
+   What the Dor's taught: the number a shell holds is a price for whoever plays well and hardly one for a newcomer; what a newcomer feels is the first turn. In the Hornet's a foe that takes limbs takes her energy with them, down to 1. The Old Claw Will Do with a big pile in the Dor's is worth a look. For each shell eight cards want
    counting: those that do little without it and are taken with it.
 3. **Pictures.** Asked for and not in: the gold chain on Loy's shell in the last fight and the King's door with the shell standing empty (139; it goes into `content/story.ts`, `DOOR`, as a second picture under the
    condition `boss`, `a3_loy_squire`); the three relics (140); the acres without what moves in front of them, Loy at the Hornet and Loy at the Porter (141; `client/pages/acts.ts` holds the parts that move over the first, look that they still
    fit). Not asked for yet, for the shells: her page and her front in each of the five (`page/her-…`, `book/cast/front-…`), the empty Dor and the empty Forty-legs. The story's pictures show her in blue whatever she wears.
-4. **Small things seen and left.** Continue on the title does not say which shell the run is in. On a phone the last page puts thirteen relics into five rows when the deck has 33 cards (`client/pages/phone.ts`). With the suit
-   round the lords still standing, the last lord does not count as alone for the Chained Collars. After Skin and All in the queue of Act 2 the page was once seen to say that a foe only winds up, and it hit as well; two tries to make it happen again found the signs right.
-5. **The kit's, told to those who keep it:** a run kept in one build cannot always be read on the last page after the next: "can't be told any more" (the desk's 28); the wiki's picture of a fight opens the wrong foe's page (Hard's 7), "Better" stands beside every upgraded card of a kept run
-   (Hard's 19), and the page of a kept run looks like another game's and gives other costs than the deck (the phone's 52 and 53); `DealBook` opens a deal by Hard only; `leaves` cannot name jars; a boss broken in a run that is
-   given up is known only after the next run has begun.
+4. **Small things seen and left.** With the suit round the lords still standing, the last lord does not count as alone for the Chained Collars. After Skin and All in the queue of Act 2 the page was once seen to say that a foe only winds up, and it hit as well; two tries to make it happen again found the signs right.
+5. **The kit's, told to those who keep it:** the steps of a run that went over two builds "can't be told any more" (the desk's 28; since 28 December it keeps the maps of all its acts); the page of a kept run looks like another game's
+   (the phone's 52); `DealBook` opens a deal by Hard only; `leaves` cannot name jars; a boss broken in a run that is given up is known only after the next run has begun. Mended there on 28 December: the wrong foe's page out of the wiki's picture
+   of a fight (Hard's 7), "Better" beside every upgraded card (Hard's 19), other costs than the deck's (the phone's 53).
 6. Whole runs counted, Hard and Regular (below). **No number of the balance is changed** until the page with the owner's measure for it is there, and nothing is made harder.
 
 ## Tried, and it did not work
@@ -70,6 +70,7 @@ All from `yard/`. Three heavy things at once are enough for one machine; whole s
 | Every event on its page, one sheet | `ONLY=scales node games/moult/tools/see-events.mjs SAVE OUT 844x390f 1500x811`, SAVE being any kept moment at an event |
 | New players, press by press | [`tools/hands/README.md`](../../tools/hands/README.md) |
 | Whole runs on Hard: the strongest (`knows`), one who goes by habit (`keen`), a first run (`blind`) | `node games/moult/players/table.ts play --pilots knows,keen,blind --seeds 1-40 --minutes 9 --workers 3 > runs.jsonl`, then `... table.ts read runs.jsonl` |
+| Whole runs in a boss's shell | the same with `--shell stag` (`wallfish`, `hornet`, `dor`, `forty-legs`); for a first run `node packages/sim/bin/play-build.ts --game moult --player genre --regular --tuning deal-stag --seeds dev --runs 40 --commit SHA --out runs.jsonl`. A price is tried without a commit by a dial: `shell.wallfish.swells.hard=4` (`players/dial.ts`) |
 | Somebody who reads and thinks turn by turn | `players/careful.ts`; not run again until the owner has said how hard Hard shall be |
 | A boss at once, with a deck a run really brought there | the address `?start=stag`, `?start=loy-squire` and so on (`client/starts.ts`); any other fight in a test by `test/helpers/fight.ts` |
 

@@ -3,15 +3,16 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:18 UTC.
+Last changed: 28 December 2026, 04:54 UTC.
 
 ## Where it stands
 
 - **The trunk is `yard-trunk`;** `skate/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play.
-- **In work:** new players carry whole runs through by hand (a desk on Regular, a wiki reader on Hard, a phone held sideways), and one builder mends what they write down while they play
-  (branch `skate/hands`). Beside it the one large thing for somebody's tenth run is being built (branches `skate/round` for the rule, `skate/lap` for its moment on the page).
-- **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card is made weaker, and one find is added that lets a line
-  go round. How hard Regular and Hard shall be, the owner has not said yet; those numbers rest.
+- **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
+  what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
+  this part is done.
+- **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card was made weaker, and one find was added that lets a line
+  go round (No Brakes). How hard Regular and Hard shall be, the owner has not said yet; those numbers rest.
 
 ## What is open, in this order
 
@@ -28,6 +29,8 @@ Last changed: 28 December 2026, 04:18 UTC.
 4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): Jammed Scoreboard, Hand-Me-Downs, Tow Rope, Magazine Shin Guards, each one plain sentence. (A fifth, Walk It
    Off, was left out: Harrow has that idea.) The count under an offer says only which kind of card the piece's own words name (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one
    of these four goes with; it stays so. Next, somebody new plays with them and is asked nothing about them.
+   Counted alone in 60 fights: Jammed Scoreboard 15.5, Magazine Shin Guards 13.6, Tow Rope 8.9, Hand-Me-Downs 4.7, beside Heavy Wheels 12.7. The Shin Guards are strong for an uncommon one and stay; Hand-Me-Downs and the Tow Rope do
+   little in the first act. Found on the way and not mended: at `a3-rewrite` Break a Leg said 0 coin and 337 came; at `a1-pilgrims`, `a2-seal`, `a2-air` and `a3-early` LAND does not say that whoever steps in next hits her at once.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
    Counted again on 28 December, forty first runs on Hard after nothing waited for a later act any more (c1fbf923a9, the same starts): 5 won, as before, though five other ones. Where they end has moved to the back: 1 in Act 1, 11 in

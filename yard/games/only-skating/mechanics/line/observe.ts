@@ -20,6 +20,7 @@ import type { Settlement } from "../feats.ts";
 import { debtsOwed, featsInput, gainedOf, lineOf } from "../state.ts";
 import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, Moment, SpotDone, SpotMoved, ThingPrice, Wants } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
+import { part } from "../../content/keys.ts";
 import { barCounted, barLands, holds, inHand, withFirst } from "./bar.ts";
 import { handBrings } from "./brings.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
@@ -44,12 +45,13 @@ import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, pay
 import type { SpotHeard } from "./spot-verbs.ts";
 import { LEFT_ALONE, pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
+import { closes } from "./in-place.ts";
 import { closesAnyway, closingHit, hadEnough, hangs, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
 import { roundTold, wheelNow, wheelSays } from "./wheel.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
-import { inside, ofNoCard, takesBlockWords, whoCloses } from "./say.ts";
+import { ofNoCard, takesBlockWords, whoCloses } from "./say.ts";
 
 // ---- names -------------------------------------------------------------------------------------------------------------
 
@@ -612,7 +614,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const paid = sure.flatMap((h) => (h.ev === DEBT_EV.letGo && feats.includes(h.n) ? [h.n] : [])), pays = letGoWords(es, paid);
   const words: string[] = [];
   const hit = takes - more;
-  const health = s.cards.length === 0 && closing > 0 ? `${alone === null ? "they close" : `${inside(alone)} closes`} in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
+  const health = s.cards.length === 0 && closing > 0 ? `${closes(alone)} for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
   // A wipe-out that costs nothing (Handplant's first) is said so; one that costs says its health and her energy next turn.
   const free = !s.deathGrip.spent && after.deathGrip.spent;
@@ -666,6 +668,15 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
 
 // ---- the view -------------------------------------------------------------------------------------------------------------
 
+/**
+ * The parts of hers that put points on a line no card is in yet, as she lands or in their turn (Sawdust, the Magazine Shin Guards).
+ * Regression (played by thumb, 2026-12-28): 22 stood there as a turn began, and no word said what had put them there.
+ */
+function leftBy(es: EncSim): Pick<LineView["points"], "from"> {
+  const from = (["sawdust", "magazine_shin_guards"] as const).filter((k) => holds(es, k)).map((k) => es.game.content.relics[part(k)]?.name ?? k);
+  return from.length === 0 ? {} : { from };
+}
+
 /** The view (`LineView`): the line, the bar, Grip, closing in, held, the spot, her marks, both buttons' prices and the counter. Reads; writes nothing. */
 export function lineObserve(es: EncSim, s: LineState): Json {
   const open = es.enc.phase === "player" && es.enc.outcome === null;
@@ -680,7 +691,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const ride = ridePrice(es, s);
   const view: LineView = {
     cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(x.plain && basics ? { into: x.points } : (x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...((x.share ?? 1) < 1 ? { stale: x.share! } : (x.share ?? 1) > 1 ? { countsUp: x.share! } : {}), ...(x.lasts === undefined ? {} : { outlasts: x.lasts }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
-    points: { tricks: line.tricks, plain: line.plain },
+    points: { tricks: line.tricks, plain: line.plain, ...(s.cards.length > 0 || line.tricks <= 0 ? {} : leftBy(es)) },
     times: { n: timesOf(parts), parts, was: timesWas(es, s) },
     bar: { ...s.bar },
     inHand: inHand(es, s),

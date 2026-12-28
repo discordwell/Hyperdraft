@@ -1,7 +1,7 @@
 // plan.js: what is on its way beyond this End turn, and what each of hers does, in words, where one points at it. Where everybody will lie are the pale bodies (../pieces/pale.js), and what strikes whom is signs.js; both come from sight.js.
 import { bodies } from './future.js'
 import { robs } from './thief.js'
-import { dated } from './signs.js'
+import { dated, little, span, when } from './signs.js'
 import { DARK, HARM, HERS, HERWAY, THEIRS } from './tones.js'
 
 const same = (a, b) => String(a) === String(b)
@@ -21,12 +21,17 @@ export function track(t, { id, at: from, face, mine, run, held = false }, k = 1)
     low.line(way, w + 3 * unit, DARK, 0.4 * fade * k, { y: 0.8 }); low.line(way, w, color, fade * k, { y: 0.9, dash: 9 * unit }); const a = sc.face(face), [x, z] = flat(end), r = 7 * unit; if (leg !== legs.at(-1)) low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 2.4 * unit, color, fade * k, { y: 0.9 }); at = end
   }
   const last = legs.at(-1), a1 = sc.face(face), great = met && (met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null), armor = great?.armor?.[sideFrom(great, face, sc.g.dirs)].armor ?? 0, rock = !met && !!last && ends1(t, at, [Math.cos(a1), Math.sin(a1)].map(Math.round))
-  if (met) low.tip(flat(at), sc.face(face), 15, color, k, 1); const a = sc.face(face); return { id, at, dir: [Math.cos(a), Math.sin(a)], S, met, great: !!great, mine, harm, rock, turns: last ? last.in : 0, n: met?.n ? Math.max(0, met.n - armor) : 0, more: met?.n && met.n <= armor ? armor - met.n + 1 : 0 }
+  if (met) low.tip(flat(at), sc.face(face), 15, color, k, 1); const a = sc.face(face); return { id, at, held, side: great && sideFrom(great, face, sc.g.dirs), raw: met?.n ?? 0, armor, dir: [Math.cos(a), Math.sin(a)], S, met, great: !!great, mine, harm, rock, turns: last ? last.in : 0, n: met?.n ? Math.max(0, met.n - armor) : 0, more: met?.n && met.n <= armor ? armor - met.n + 1 : 0 }
 }
 /** The ends of those ways: what lies on the glass, and their plates. later: so many End turns after the next one. */
 export function ends(t, all, dim = () => 1) {
-  const { px, flat, UP } = t.scene, plates = [], glass = (pen) => all.flatMap((q) => { if (!q.rock && !q.more) return []; const h = q.great ? UP : 4, [x, z] = flat(q.at), a = px([x, z], h), b = px([x + q.dir[0] * 10, z + q.dir[1] * 10], h); return [{ key: `end ${q.id}`, html: pen.bar(a, [b[0] - a[0], b[1] - a[1]], q.more || null, { armor: !!q.more }), dim: dim(q.id), layer: 1 }] })
-  for (const q of all) if (q.met && !q.rock && !q.more && q.n && q.turns > 1 && (!(q.harm && q.great) || q.turns > 3 && t.focus === q.id) /* what she loses in the next turns stands on her already, all of it together (signs.js); and what comes later than those only where one points at it */) plates.push({ key: `run ${q.id}`, at: q.at, h: q.great ? UP : 4, html: dated(Math.max(1, q.turns - 1), `−${q.n}`), cls: `next ${q.harm ? '' : q.mine ? 'hers' : 'his'}`, of: q.id, dim: dim(q.id) })
+  // What she has on its way to him stands on him once, all of it together, turn by turn, and each torpedo has its own number only while one points at it or holds it. ("Four green tags in a pile", none tied to its torpedo: a player by hand on a phone, 28 December 2026.)
+  // He can still turn away from all that is not of the next turn, and so it says "up to".
+  const own = (q) => q.held || t.focus === q.id, sent = all.filter((q) => q.mine && !q.harm && q.great && q.met && !q.rock && q.turns > 1), sums = new Map(); for (const q of sent.filter((q) => !own(q))) { const at = sums.get(q.turns) ?? new Map(), was = at.get(q.side) ?? { raw: 0, armor: q.armor }; was.raw += q.raw; at.set(q.side, was); sums.set(q.turns, at) }
+  const him = t.seen.him, told = all.some(own) ? [] : [...sums].map(([turns, sides]) => [turns, [...sides.values()].reduce((n, { raw, armor }) => n + Math.max(0, raw - armor), 0)]).filter(([, n]) => n > 0).sort((a, b) => a[0] - b[0]).slice(0, 2), says = ([turns, n]) => span({ from: turns < 3 && (him.cone?.length ?? 1) < 2 && !him.sealed ? n : 0, to: n }, little)
+  const one = new Set(); for (const q of sent.filter((q) => q.more && !own(q))) { const k = `${q.turns} ${q.side}`, s = sums.get(q.turns).get(q.side); if (s.raw > s.armor || one.has(k)) q.more = 0; else { one.add(k); q.more = s.armor - s.raw + 1 } } // what one side stops together is one bar
+  const { px, flat, UP } = t.scene, plates = told.length ? [{ key: 'runs him', at: him.at, h: UP, html: told.map((q, i) => (i ? `<small class="ends">${when(q[0] - 1)} ${says(q)}</small>` : dated(q[0] - 1, says(q)))).join(''), cls: 'next hers', of: 'him', dim: dim('him') }] : [], glass = (pen) => all.flatMap((q) => { if (!q.rock && !q.more) return []; const h = q.great ? UP : 4, [x, z] = flat(q.at), a = px([x, z], h), b = px([x + q.dir[0] * 10, z + q.dir[1] * 10], h); return [{ key: `end ${q.id}`, html: pen.bar(a, [b[0] - a[0], b[1] - a[1]], q.more || null, { armor: !!q.more }), dim: dim(q.id), layer: 1 }] })
+  for (const q of all) if (q.met && !q.rock && !q.more && q.n && q.turns > 1 && (!sent.includes(q) || own(q)) && (!(q.harm && q.great) || q.turns > 3 && t.focus === q.id) /* what she loses in the next turns stands on her already, all of it together (signs.js); and what comes later than those only where one points at it */) plates.push({ key: `run ${q.id}`, at: q.at, h: q.great ? UP : 4, html: dated(Math.max(1, q.turns - 1), `−${q.n}`), cls: `next ${q.harm ? '' : q.mine ? 'hers' : 'his'}`, of: q.id, dim: dim(q.id) })
   return { glass, plates }
 }
 

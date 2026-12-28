@@ -42,7 +42,7 @@ const RIDE_MS = 320;
  * on the stone, until they stop at his gate; and there she stands. Then the page opens, and he comes.
  */
 export const GATE = { rolls: 1150, stands: 420 } as const;
-export const HOLDS = { ride: PUSH + RIDE_MS, gate: PUSH + GATE.rolls + GATE.stands, card: 300, part: 320 } as const;
+export const HOLDS = { ride: PUSH + RIDE_MS, gate: PUSH + GATE.rolls + GATE.stands, card: 300, part: 320, /** No Brakes rolls to its axle. */ wheel: 1400 } as const;
 const OFF = `${(PUSH / HOLDS.ride) * 100}%`;
 /** Each way's own time at the player's speed (pace.ts `--way` is 200). */
 const time = (ms: number): string => `calc(var(--way) * ${ms / 200})`;

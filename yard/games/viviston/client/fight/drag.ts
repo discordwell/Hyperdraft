@@ -91,6 +91,8 @@ export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rule
   return gone ? rules.power(before, a) : rules.power(then, b, m.to !== null && b.id === m.who && holds(b, m.to) ? m.to : undefined);
 }
 
+/** Whether a hand on a ship, once it may act again, can do nothing more to that one: a Ram Head was given an order and was not to be had to hit the ship it holds once more (a player, 2026-12-28). */
+const elsewhere = (f: Fight, hand: string, rules: Rules): boolean => { const ship = foeOf(f, handOf(f, hand)?.on ?? null); return ship !== undefined && !rules.caught(f, ship) && !["strike", "use", "throw"].some((verb) => rules.can(f, `${verb}:${hand}:${ship.id}`)); };
 /** What will stand before that rib stops of all that comes there: "Stops 7 of 19". It was learnt by letting go of it, and taken back (asked for so, 2026-12-23). */
 function stops(id: string, rib: number, end: Tried | null): string | null {
   const at = (end?.events ?? []).filter((e) => e.rib === rib), sum = (t: string): number => at.reduce((n, e) => n + (e.t === t && (t !== "block" || e.id === id) ? (e.n ?? 0) : 0), 0), n = sum("block"), more = sum("wound") + sum("batter") + /* what a Thin Skin takes off a blunt blow came all the same */ at.reduce((k, e) => k + (e.whole === undefined ? 0 : e.whole - (e.n ?? 0)), 0);
@@ -132,7 +134,7 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
     if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; const closes = end.events.reduce((k, e) => k + (e.t === "knit" && e.rib === Number(m.to?.[1]) ? (e.n ?? 0) : 0), 0); return twice(n <= 0 ? `Holds ${one} shut` : closes > 0 ? `Closes ${closes} of ${before.wounds[Number(m.to[1])]?.n ?? closes}` : `Holds: bleeds ${n}`); }
     // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
     const thing = m.to === null ? undefined : thingOf(before, m.to), kind = thing === undefined ? undefined : rules.noun(thing), rib = thing?.home != null && m.to !== null ? thingOf(it.state, m.to)?.rib : null, stands = rib != null, stopped = rib == null || m.to === null ? null : stops(m.to, rib, end);
-    return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? it.events.some((e) => e.t === "again" && e.arm === m.to) ? "It can act again" : /* the one wording for it, here and at its name (asked for so, 2026-12-23) */ "Hold this hand" : handsOn(before, m.to).length > 0 ? `Holds ${one} too` : stands ? twice(stopped ?? `Holds the ${kind ?? "container"} before this bay`) : `Holds ${kind === undefined ? one : `${the} ${kind}`}`;
+    return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? it.events.some((e) => e.t === "again" && e.arm === m.to) ? `It can act again${elsewhere(it.state, m.to, rules) ? ", but not on this ship" : ""}` : /* the one wording for it, here and at its name (asked for so, 2026-12-23) */ "Hold this hand" : handsOn(before, m.to).length > 0 ? `Holds ${one} too` : stands ? twice(stopped ?? `Holds the ${kind ?? "container"} before this bay`) : `Holds ${kind === undefined ? one : `${the} ${kind}`}`;
   };
   switch (m.verb) {
     // A wreck that would be hers if the fight ended now, and is not any more: said while it is still in the hand (2026-12-22).

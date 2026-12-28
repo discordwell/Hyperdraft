@@ -64,6 +64,8 @@ export const knocksRule: RoomRule = {
     // One knock a turn: the right symbol, or a wild when none of them was.
     return yes !== null ? { symbols: [yes], wilds: 0, tried: true } : { symbols: [], wilds: Math.min(1, pool.wilds), tried: true };
   },
+  // Regression (a newcomer, 2026-12-28): a card had made the turn's knock already, and what he spent did nothing and nobody said why.
+  observe: (es, s) => (knocked(es, s) ? { short: "No more knocks this turn", sign: { done: true } } : null),
   foes: {
     attack: (es, s, foe, as) => {
       const { enemy, more } = dataOf(es);

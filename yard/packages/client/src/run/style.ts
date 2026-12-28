@@ -136,7 +136,9 @@ ${WORDS_CSS}
 .lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
 .lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
-.lead-marks { position: absolute; right: 4px; top: 4px; display: flex; gap: 4px; z-index: 1; }
+/* At the picture's foot: at its head they lay over the name of whoever brought the lead (a newcomer, 2026-12-28). */
+.lead-marks { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; z-index: 1; }
+.lead-marks:has(+ .job-stamp) { bottom: 36px; }
 .lead-marks .fact { background: var(--paper); border: var(--stroke-hair) solid var(--ink); border-radius: 50%; padding: 3px; }
 .lead-marks .fact[data-tone="hot"] { background: var(--mark); color: var(--paper); --cut: var(--mark); }
 /* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */

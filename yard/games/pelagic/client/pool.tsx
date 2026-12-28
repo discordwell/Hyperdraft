@@ -31,15 +31,17 @@ const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
 const word = (c: string): string => `${c[0]!.toUpperCase()}${c.slice(1)}`;
 
 /** The pool as a play leaves it. */
-type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind" | "dry">;
+type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind" | "dry" | "foodMana">;
 
 /** The mana's words: all she may spend now, and what each colour holds. */
-export function manaLine(fall: Pick<Left, "manaNow" | "mana">): string {
+export function manaLine(fall: Pick<Left, "manaNow" | "mana" | "foodMana">): string {
   const each = [...COLOURS.filter((c) => fall.mana[c] > 0).map((c) => `${fall.mana[c]} ${COLOUR_WORD[c]}`), ...(fall.mana.any > 0 ? [`${fall.mana.any} of any colour`] : [])];
   const either = fall.manaNow - COLOURS.reduce((n, c) => n + fall.mana[c], fall.mana.any);
   if (either > 0) each.push(`${either} from a source of two colours, of either`);
   // No "seam" (the module's word for a two-colour source, which no player is told; the first-timer's reading).
-  return each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`;
+  // A player met 20 of any colour as Carmine's fight began, and never learned from where (P39, 2026-12-28).
+  const { foodMana: f } = fall;
+  return `${each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`}${f === null ? "" : ` ${f.by} turned ${f.n} food into mana as this turn started.`}`;
 }
 
 /** Her sources of two colours with a mana still to give, by their pair: each pays for either, as a price takes it. */

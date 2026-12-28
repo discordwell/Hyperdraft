@@ -1,6 +1,7 @@
 // What the words before a hand say is what letting go does: on every board that is played, for a free hand, one at work and a thing, all over the window (a player let go with "Holds the wreck" before him and had the container, 2026-12-27).
 import { expect, it, vi } from "vitest";
-import { FIGHTS } from "./boards.ts";
+import { board } from "./board.ts";
+import { FIGHTS, keysOf } from "./boards.ts";
 import { browser, draw, page, spot } from "./page.ts";
 
 vi.mock("../client/art.ts", () => ({ painted: () => null }));
@@ -45,7 +46,7 @@ it.each(FIGHTS.map((f, n) => [`${f.group}${f.phone ? ", phone" : ""}`, f, n] as 
   const kin = (id: string): readonly string[] => { const on = s.arms.find((a) => a.id === id)?.on; return [id, ...(on == null ? s.arms.filter((a) => a.on === id).map((a) => a.id) : [on])]; };
   for (const a of [s.arms.find((q) => q.on === null && stage.legalFor(q.id).length > 0), s.arms.find((q) => q.on !== null && stage.legalFor(q.id).some((m) => m.verb === "move" && m.to !== null))]) {
     if (a === undefined) continue; const has = s.things.find((q) => q.id === a.on), full = has !== undefined && !stage.legalFor(has.id).some((m) => m.verb === "stow");
-    const goals = [...new Set(stage.legalFor(a.id).flatMap((m) => (["grab", "move", "throw"].includes(m.verb) && m.to !== null && /^[afkcwxs]/.test(m.to) && m.to !== a.on && /* a hand with a full ship behind it is told so */ !(full && s.things.some((q) => q.id === m.to && q.home !== null)) ? [m.to] : [])))].filter((id) => (where(id)?.y ?? 0) > 60);
+    const goals = [...new Set(stage.legalFor(a.id).flatMap((m) => (["grab", "move", "throw"].includes(m.verb) && m.to !== null && /^[afkcwxs]/.test(m.to) && m.to !== a.on && /* beside another on its own ship it stays where it was (2026-12-24) */ !(a.on !== null && s.arms.some((q) => q.id === m.to && q.on === a.on)) && /* a hand with a full ship behind it is told so */ !(full && s.things.some((q) => q.id === m.to && q.home !== null)) ? [m.to] : [])))].filter((id) => (where(id)?.y ?? 0) > 60);
     /* of many every board has four, another every time */ for (const [i, to] of goals.entries()) { if (goals.length > 4 && (i + nth) % Math.ceil(goals.length / 4) !== 0) continue;
       const p0 = where(to)!, by = [goals[(i + 1 + (nth % 3)) % goals.length]!].filter((q) => q !== to); /* two that lie on one another have one middle */ if (goals.some((q) => q !== to && !kin(to).includes(q) && Math.hypot(where(q)!.x - p0.x, where(q)!.y - p0.y) < 12)) continue;
       for (const way of ["at once", "slowly", ...by]) {
@@ -58,6 +59,23 @@ it.each(FIGHTS.map((f, n) => [`${f.group}${f.phone ? ", phone" : ""}`, f, n] as 
     }
   }
   stage.dispose(); expect(wrong).toEqual([]);
+});
+
+// Of seven hands on one ship a finger had the one beside it, for the number of that one, which was not even written, lay on the palm (a player on a phone, 2026-12-28).
+it.each([false, true])("every hand is had at its own palm, however many lie on one ship; on a phone: %s", async (phone) => {
+  const { s } = FIGHTS.find((f) => f.group === "seven hands on one ship")!, { stage } = await page(s, { phone }); draw(30);
+  const palm = (id: string): { x: number; y: number } => spot(stage.drawn.get(id)?.palm ?? stage.p(id)), wrong = s.arms.flatMap((a) => { const had = stage.under(palm(a.id)); return had === a.id ? [] : [`${a.id}: ${had}`]; });
+  stage.dispose(); expect(wrong).toEqual([]);
+});
+
+// On a phone the place before a bay lies on the shutter behind it, and none of them could be thrown at (a player, 2026-12-28).
+it("a container is thrown at every shutter it is brought to, and stands before every bay, on a phone too", async () => {
+  const s = board({ hand: ["longNose", "palm"], foes: ["everythingInItsPlace", "station", "station", "station", "station", "station"], things: [{ kind: "crate", n: 7, in: "a0" }], battle: "f1", lights: 30, turn: 2 }), crate = s.things.find((q) => q.kind === "crate" && q.home === null)!.id, to = new Set<string>();
+  const { stage, done, shows } = await page(s, { phone: true }); draw(10);
+  for (const key of keysOf(s).filter((k) => k.startsWith(`throw:${crate}:`) || k.startsWith(`put:${crate}:`))) for (const dy of /* a shutter at its middle, a place before a bay somewhere in it */ key.startsWith("throw") ? [0] : [0, 10, 20, 30]) {
+    const [verb, , id] = key.split(":") as [string, string, string], p = verb === "put" ? (stage as unknown as { frontOf(i: number): { x: number; y: number } }).frontOf(+id) : stage.p(id); stage.down(spot(stage.p(crate))); stage.move({ x: p.x, y: p.y + dy }); draw(1, 16); stage.up({ x: p.x, y: p.y + dy }); if (done.splice(0).includes(key)) to.add(key); stage.cancel(); shows(s); draw(4, 32);
+  }
+  stage.dispose(); expect(keysOf(s).filter((k) => (k.startsWith(`throw:${crate}:`) || k.startsWith(`put:${crate}:`)) && !to.has(k))).toEqual([]);
 });
 
 // As a hand was lifted before five ships the page stood still for fourteen seconds: every place on it was asked for its distance to each of them, several times over (reported 2026-12-27).

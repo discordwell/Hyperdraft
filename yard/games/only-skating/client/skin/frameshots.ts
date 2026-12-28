@@ -98,4 +98,25 @@ const BOLT: PartShot = {
   },
 };
 
-export const FRAME_SHOTS: Readonly<Record<string, PartShot>> = { 'thing.her_board': BOARD, 'thing.wall': WALL, 'thing.bolt': BOLT };
+/** No Brakes seen from its side, all of it round its own middle, so that it can turn: flat where it was slid on, and what was printed on it rubbed to a few lines. */
+const WHEEL: PartShot = {
+  from: [0, 0],
+  frame: [2.08, 2.08],
+  build(k) {
+    const flat = Array.from({ length: 90 }, (_, i): XY => {
+      const deg = i * 4, off = Math.abs(deg - 292), r = off <= 24 ? Math.min(.97, .9 / Math.cos(off * Math.PI / 180)) : .97;
+      return [r * Math.cos(deg * Math.PI / 180), r * Math.sin(deg * Math.PI / 180)];
+    });
+    k.cut(C.cream, flat, .7, { at: [0, 0, -.35] }, [], .04);
+    for (const [r, from, arc] of [[.87, 20, 46], [.83, 128, 24], [.88, 196, 58]] as const) k.ring(C.stone, r, .007, { at: [0, 0, .042], turn: [0, 0, from] }, arc);
+    for (const [r, from, arc] of [[.7, 34, 40], [.7, 92, 18], [.7, 206, 30]] as const) k.ring(C.steel, r, .03, { at: [0, 0, .024], turn: [0, 0, from] }, arc);
+    k.rod(C.dark, [0, 0, 0], [0, 0, .07], .52, .5, 48);
+    k.ring(C.steel, .47, .035, { at: [0, 0, .07] });
+    for (let i = 0; i < 7; i++) k.ball(C.bright, .082, { at: [Math.cos(i * Math.PI * 2 / 7) * .335, Math.sin(i * Math.PI * 2 / 7) * .335, .08] });
+    k.ring(C.steel, .225, .03, { at: [0, 0, .08] });
+    k.rod(C.honed, [0, 0, .06], [0, 0, .24], .19, .18, 6);
+    k.rod(C.dark, [0, 0, .24], [0, 0, .3], .085, .075, 20);
+  },
+};
+
+export const FRAME_SHOTS: Readonly<Record<string, PartShot>> = { 'thing.her_board': BOARD, 'thing.wall': WALL, 'thing.bolt': BOLT, 'thing.wheel': WHEEL };

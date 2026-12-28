@@ -69,7 +69,7 @@ export function hereOf(s: Snapshot): Here {
     encounter: s.screen === "encounter" ? s.encounter : null,
     deck: obs?.run.deck.map((c) => c.card) ?? [],
     offered: obs === null ? [] : offeredIn(obs.screen),
-    seam: s.seam === null ? [] : [...panels(s.seam.plan.closing), ...actCardKeys(s.seam.plan.act), ...panels(s.seam.plan.opening)],
+    seam: s.seam === null ? [] : [...panels(s.seam.plan.closing), ...(s.seam.plan.act === null ? [] : actCardKeys(s.seam.plan.act)), ...panels(s.seam.plan.opening)],
     dayOff: s.ask !== null,
     leads: obs?.screen.view === "board" ? obs.screen.leads.map((l) => l.lead) : [],
     reading: s.reading,
