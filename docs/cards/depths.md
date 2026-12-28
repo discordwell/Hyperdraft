@@ -97,5 +97,6 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what 
 - A small net as the judge: it foretells the winner better and wins 49 (100 matches). A Hard that sees everything wins 52, a search for the enemy's win 46 and took half as much time again.
 - Counting pairings without play-outs: Carrier against Wolfpack 46 of 100, with the real Hard 66. The fast table tells which way a card pushes, not where a pairing stands.
 - Pack only for a boat that has neither moved nor been launched this turn, on top of the Admiral that must be fired: 36 wins of 100 after 46, and 24 one-turn ends after 28 (the same 99 deals). Pack not in the turn of the launch alone, which hits only the Pack Runner: 33 wins and 17 one-turn ends (75 deals, on top of what stands).
+- Quick Reload loading each boat only once a turn, on top of what stands: 38 wins of 100 after 40, and 21 one-turn ends after 21 (the same 156 deals). A boat that fires three times is a picture one remembers, and seldom what ends a match.
 - Weakening Wolf Admiral to hold the Wolfpack: 61 of 100 after 64. Answers in the other fleets work; but a third Bathyscaphe in Deep Strike took the Carrier from 37 to 15 against it.
 - Choosing cards by "won with this card in the opening hand": off by 13 to 20 points by chance alone.
