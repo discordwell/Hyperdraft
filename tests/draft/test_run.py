@@ -31,7 +31,7 @@ def client(site, tmp_path, monkeypatch):
 
 
 def restart():
-    draft._open.clear()
+    draft.kept.open.clear()
     table._seated.clear()
 
 
@@ -89,7 +89,7 @@ def test_three_matches_with_a_prize_and_a_record_whenever_the_server_starts_anew
     assert client.post(f"{address}/deck", json={"spells": ["Black Lotus"], "lands": {}}).status_code == 409
     client.post(f"{address}/deck", json={"spells": page["pool"][:20], "lands": {"W": 9}})
     assert client.post(f"{address}/play").status_code == 409, "too small"
-    client.post(f"{address}/deck", json=page["deck"])
+    client.post(f"{address}/deck", json={**page["deck"], "by_hand": True})
     for n, won in enumerate((True, False, True)):
         page = client.post(f"{address}/play").json()
         match = page["match"]
@@ -107,6 +107,7 @@ def test_three_matches_with_a_prize_and_a_record_whenever_the_server_starts_anew
             assert client.post(f"{address}/take", json={"card": "Black Lotus"}).status_code == 409
             page = client.post(f"{address}/take", json={"card": card}).json()
             assert page["prize"] == card and client.post(f"{address}/take", json={"card": card}).status_code == 409
+            assert page["deck"]["by_hand"], "lands set by hand were shared out anew after the first match (a player, 2026-12-27)"
     assert page["phase"] == "over" and page["record"] == [2, 1] and len({m["foe"] for m in page["matches"]}) == 3
 
 
@@ -119,7 +120,7 @@ def test_a_draft_goes_on_from_the_same_pack_after_a_deploy(client, monkeypatch):
         page = client.post(f"{address}/pick", json=first(page)).json()
     monkeypatch.setattr(runs, "CUBE", (*runs.CUBE[3:], BENCH[0]))
     monkeypatch.setitem(runs.EYES, "regular", runs.EYES["hard"])
-    path = draft._folder() / f"{page['id']}.json"
+    path = draft.kept.folder / f"{page['id']}.json"
     path.write_text(path.read_text().replace('{"id"', '{"a_field_of_another_build": 1, "id"'))
     restart()
     assert client.get(address).json() == page
@@ -130,7 +131,7 @@ def test_a_draft_goes_on_from_the_same_pack_after_a_deploy(client, monkeypatch):
 # the bench is played on, and one that is gone altogether is said to be gone.
 def test_a_draft_with_a_card_that_left_the_packs(client, run):
     page, address = run
-    path = draft._folder() / f"{page['id']}.json"
+    path = draft.kept.folder / f"{page['id']}.json"
     path.write_text(path.read_text().replace(page["deck"]["spells"][0], BENCH[0]))
     assert BENCH[0] in client.get(address).json()["pool"] and client.post(f"{address}/play").status_code == 200
     path.write_text(path.read_text().replace(BENCH[0], "A Card of Last Month"))
@@ -166,16 +167,16 @@ def test_a_match_that_broke_is_no_loss(client, run):
 # Six thousand drafts opened and never looked at again held 294 MB (2026-12-22); and one put away between a guest's call and its
 # pick came back as a second copy, which wrote over the pick.
 def test_drafts_nobody_goes_on_with_leave_memory_and_the_others_stay(client, monkeypatch):
-    monkeypatch.setattr(draft, "OPEN_MOST", 3)
+    monkeypatch.setattr(draft.kept, "most", 3)
     page = client.post("/api/draft", json={"seed": 1, "guest": True}).json()
     here = client.portal.call(draft.seated, page["id"])
     for seed in range(2, 6):
         client.post("/api/draft", json={"seed": seed})
     assert client.portal.call(draft.seated, page["id"]).drafting is here.drafting
-    for drafting_ in draft._open.values():
+    for drafting_ in draft.kept.open.values():
         drafting_.asked -= table.QUIET_S + 1
     client.post("/api/draft", json={"seed": 6})
-    assert len(draft._open) <= 3
+    assert len(draft.kept.open) <= 3
     restart()
     assert client.get(f"/api/draft/{page['id']}").json()["pack"] == page["pack"], "and it is there when somebody comes back"
 

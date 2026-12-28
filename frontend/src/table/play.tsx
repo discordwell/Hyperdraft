@@ -23,7 +23,7 @@ import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
 import { foreseen, isShown } from './trips';
-import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, doesOf, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -427,8 +427,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
   }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, again, asked]);
   const fires = useMemo(() => {
-    const got = (replies || game.fires) && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
-    return lone ?? (got?.kind === 'move' && (replies || game.fires!(got.move, board)) ? got.move : null);
+    const finger = by === 'tap' || (by === 'click' && pointer.current.touch); // pulled to a place that then asked for a target, it is no tap, and the target is touched all the same
+    const got = hold && finger && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
+    return lone ?? (got?.kind === 'move' && (replies || (game.fires?.(got.move, board) ?? !!doesOf(got.move))) ? got.move : null);
   }, [lone, replies, game, board, hold, by, sent, ways, aim, moves, nowhere]);
 
   /** Where the things that can be aimed at stood before anything was foreseen for this hold: what is shown may push one of them
@@ -789,13 +790,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (s.hold && cameAt.current?.spot === spot && at - cameAt.current.at <= TWICE_MS) return; // the second of two quick ones: what comes of it has not been seen
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
-      const second = (s.hold && !touch) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
+      const second = (s.hold && (!touch || game.lightly)) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
       const meant = s.hold ? [] : s.asked.spots.get(spot)!;
       const marks = !s.hold && meant.every(marksOnly);
       const seen = at > askedAt.current || (meant.length > 0 && meant.every((m) => among(lastAsks.current.was, m))); // one on its way before the question was seen is no answer to it
       const plain = meant.length === 1 && seen && s.board !== null && !!game.atOnce?.(meant[0], s.board, touch);
-      const got = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere, sole)?.kind : undefined;
-      const asks = got === 'ways' || (got === 'more' && el(spot)?.dataset.asks !== undefined); // nothing to show yet: which of them, or what target, is asked at once
+      const got = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere, sole)?.kind : undefined, on = el(spot)?.dataset.asks;
+      const asks = got === 'ways' || (got === 'more' && on !== undefined) || (got === 'move' && on === 'next'); // nothing to show yet: which of them, or what target, is asked at once, also where the game asks it once the move is made ("next")
       if (marks || plain || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || seen) {
         setAim(spot);

@@ -564,7 +564,7 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
         {groups.map(({ who, moves }) => (
           <div key={who ?? ''} className="ty-laid">
             {who && <b className="ty-whose" data-who={who}>{who === 'you' ? 'Yours' : 'Theirs'}</b>}
-            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
+            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} again="Press again" autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
           </div>
         ))}
       </div>

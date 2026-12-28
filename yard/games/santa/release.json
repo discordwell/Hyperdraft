@@ -1,14 +1,14 @@
 {
- "commit": "3e79c266d7bebd91694a1e3157c46e6f753e5515",
+ "commit": "0386a922a248cd693c04edec62a74ceaebcfeda7",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yes! Put it up with the other Hyperdraft games and give me a direct link.",
   "at": "2026-12-25T22:53:00Z"
  },
- "moved": "2026-12-27T23:27:17Z",
+ "moved": "2026-12-28T00:14:45Z",
  "news": {
-  "said": "On a phone the tutorial no longer lies over what you read.",
-  "at": "2026-12-27T23:27:17Z"
+  "said": "On a phone a card you pick up stands over your hand, and every answer of it can be pressed.",
+  "at": "2026-12-28T00:14:45Z"
  }
 }

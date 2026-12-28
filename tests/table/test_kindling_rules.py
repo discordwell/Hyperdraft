@@ -142,6 +142,13 @@ def test_charms_and_places_as_the_wiki_tells_it():
     assert moves(st, "play")
 
 
+def test_all_its_lights_are_all_of_them():
+    """Pour Over left a Monsoon Wyrm with ten lights one of them (a new player, 2026-12-28)."""
+    st = scene("sizzle", "acornguard", hand=["pourover"], bench=["sizzle"], lights=("ember",) * 11)
+    C.do(st, C.Move("play", "h0", ("x0", "y00")))
+    assert (len(st.sides[0].front.lights), len(st.sides[0].bench[0].lights)) == (0, 11)
+
+
 def test_asleep_held_and_burning_as_the_wiki_tells_it():
     st = scene("sizzle", "acornguard", hand=["firecracker"], bench=["bookdrop"], lights=["ember"])
     front = st.sides[0].front
