@@ -56,7 +56,7 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   // The card that waited in her hand goes off once more for each turn it did (`company.ts` `waited`), and all else that does it again adds to that.
   const waits = s.company.waits?.uid === (uid as number) ? s.company.waits.turns : 0, d = cardLineOf(es.game, def);
   if (d === null) return { ...NOTHING_MORE, goes: 1 + waits, waits, again: oftenSaid(1 + waits, waits, false, lasts(es, uid)), ...triedOf(triedNow(es, s, uid, 1 + waits, 0)) };
-  const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid)), isTrick = barSize(put) > 0;
+  const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid).n), isTrick = barSize(put) > 0;
   const { twin, pony } = barSize(print) > 0 ? againNow(es, s, playCost(es, uid, face)) : { twin: 0, pony: 0 };
   const goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
   const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0, priced = isTrick ? spotOwes(es, s, put) : null;

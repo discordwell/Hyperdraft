@@ -571,6 +571,16 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     did: (n) => `${n} fixed`,
     worth: (w) => 0.4 * w.card,
   },
+  // Its rule is `wheel.ts`.
+  no_brakes: {
+    suits: mostHeld,
+    wants: 0.4,
+    says: () => "The kind of trick you start a turn with doesn't go stale that turn. The second of that kind counts twice, the third three times, and so on.",
+    did: (n) => `Counts ×${n}`,
+    // Half her tricks are of the kind she starts with; each after the first is worth as many more of itself as came before it.
+    worth: (w) => w.turns * ((0.5 * w.tricks + 1) * 0.5 * w.tricks * 0.5) * ((w.line / w.tricks) * w.times * w.foe + w.symbol("flip")),
+    reads: ["trick", "stale"],
+  },
 
   // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
   can_of_worms: {

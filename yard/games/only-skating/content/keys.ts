@@ -290,6 +290,7 @@ export const PART_KEYS = [
   "unbending_plate",
   "bolt_cutters",
   "all_nighter",
+  "no_brakes",
   "can_of_worms",
   "finders_keepers",
   "stamp_of_approval",
