@@ -3,6 +3,7 @@
 
 import { boxOf, lay } from "../../../client/comic/draw.ts";
 import type { Balloon, Box, Lay, Page, Panel } from "../../../client/comic/page.ts";
+import { handsUp } from "../../../client/comic/saga/whole.ts";
 
 export type Last = {
   readonly how: "won" | "lost" | "taken";
@@ -11,6 +12,8 @@ export type Last = {
   /** The flagship that was beaten. */
   readonly flagship?: string;
   readonly lights: number;
+  /** What is in each of her hands where she arrived (`client/up.ts`), from her stern on. */
+  readonly arms?: readonly string[];
   /** What is said over the pods. */
   readonly out?: string;
   /** Who was aboard in the end, by id and name: they are at the windows of the nearest pods (two players looked for them there, 2026-12-26). */
@@ -43,11 +46,11 @@ function manned(panel: Panel, at: readonly Window[], aboard: NonNullable<Last["a
   });
   return { ...panel, picture: { ...panel.picture, lays: [...lays, ...(panel.picture.lays ?? [])] }, says: [...(panel.says ?? []), ...says] };
 }
-export function lastPage({ how, by, flagship = "", lights, form = 0, aboard = [], out: said = "Everybody got out." }: Last): Page {
+export function lastPage({ how, by, flagship = "", lights, arms, form = 0, aboard = [], out: said = "Everybody got out." }: Last): Page {
   if (how === "won") {
     const beaten = WON[flagship];
     return { id: "Z", comes: "settles", panels: [
-      { id: "Z1", box: [48, 48, 1104, beaten === undefined ? 1504 : 1000], picture: { of: "last-won", lays: [{ put: `quarters:${lights}`, at: [0.5, 0.36], w: 0.92 }, { put: "last-hands" }] }, near: [[70, 690, 720, 350]], sees: `Viviston with ${lights} of its quarters lit. On the outer field she lies with all her hands still up. Jennifer Holdstal stands before her.`, says: [{ who: "Jennifer Holdstal", text: "You can put those down now.", at: [262, 916], to: [[516, 806]], wide: 300 }] },
+      { id: "Z1", box: [48, 48, 1104, beaten === undefined ? 1504 : 1000], picture: { of: "last-won", lays: [{ put: `quarters:${lights}`, at: [0.5, 0.36], w: 0.92 }, { put: handsUp(arms) }, { put: "last-jennifer" }] }, near: [[70, 690, 720, 350]], sees: `Viviston with ${lights} of its quarters lit. On the outer field she lies with all her hands still up. Jennifer Holdstal stands before her.`, says: [{ who: "Jennifer Holdstal", text: "You can put those down now.", at: [262, 916], to: [[516, 806]], wide: 300 }] },
       ...(beaten === undefined ? [] : [beaten]),
     ] };
   }

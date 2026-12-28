@@ -2,6 +2,7 @@
 // it shows is the one that was: these wounds, these hands, on these things. Places are in dots of her picture (`shot.ts`).
 
 import { book, tongue } from "../../../content/game.ts";
+import { WHOLE } from "../../../rules/siege.ts";
 import { ROOM_SEEN, type RoomId, SEES, WAITS } from "../../../story/comic/saga.ts";
 import { peopleOf } from "../../peoples.ts";
 import { WAITING } from "../chapter/waits.ts";
@@ -11,7 +12,7 @@ import type { Balloon, Box, Lay, Panel, Picture, Point } from "../page.ts";
 import { figureOf, ofOthers, printOf } from "./events.ts";
 import type { Turn, Who } from "./log.ts";
 import { aShip, gang, nameOf, theShip, upper } from "./names.ts";
-import { type Hand, type Shot, type Sky, type Thing, coarse, lies, nameOfShot, shapeOf, shotOf } from "./shot.ts";
+import { type Hand, type Shot, type Sky, type Thing, coarse, lies, nameOfShot, numbered, shapeOf, shotOf } from "./shot.ts";
 import type { Scene, Told } from "./story.ts";
 
 /** A caption in a corner of its panel. */
@@ -95,6 +96,8 @@ type How = { /** How many captions stand in it. */ readonly n: number; /** How h
 const shot = ({ w, h }: How, s: Omit<Shot, "w" | "h">): string => nameOfShot({ w: Math.round(w), h: Math.round(h), ...s });
 const skyOf = (act: number): Sky => (`act${Math.max(1, Math.min(3, act))}` as Sky);
 const her = (o: Omit<Extract<Thing, { t: "her" }>, "t"> = {}): Thing => ({ t: "her", ...o });
+/** The container that is told of: the last that was thrown at that ship, or the one before it, in its own colour. A run that an older build wrote down does not say which, and then it is one of those that were aboard. */
+const crateIn = (x: { readonly crates?: readonly number[] | undefined; readonly turn?: Turn | null }, before = 0): number => { const no = x.crates?.at(-1 - before); return no !== undefined ? numbered(no) : (x.turn?.boxes.at(before) ?? 1 + 2 * before); };
 /** So that this many dots of the scene are seen from side to side, or from top to bottom, whichever asks for less. */
 const fits = ({ w, h }: How, wide: number, high: number): number => Math.min(w / wide, h / high);
 const covers = ({ w, h }: How, wide: number, high: number): number => Math.max(w / wide, h / high);
@@ -108,15 +111,17 @@ function ram([x0, y0]: Point, [x1, y1]: Point, wide: number): readonly Thing[] {
   return [field(quad(0, head, -w, w), "#efece2"), field(quad(0, head, 0.35 * w, w), "#c5c8c4", false), field(quad(head - 0.5 * wide, head, -1.15 * w, 1.15 * w), "#a9aeac"), field(quad(head, l, -1.45 * w, 1.45 * w), "#efece2"), field(quad(head, l, 0.5 * w, 1.45 * w), "#c5c8c4", false)];
 }
 /** The end of the last battle, seen from far off: the city along the foot of the picture, she over it, small, with her hands up, and over her, as wide as there is sky, the ship; its words have the two corners at the top. */
-function lastly(how: How, kind: string): { readonly k: number; readonly over: number; readonly ship: (as: "whole" | "left" | "right") => Thing; readonly she: (t: { readonly boxes: readonly number[] } | null, by: Who | null, broke?: boolean, held?: readonly string[]) => Thing; readonly city: (lights: number) => Thing } {
+function lastly(how: How, kind: string): { readonly k: number; readonly over: number; readonly ship: (as: "whole" | "left" | "right") => Thing; readonly she: (t: { readonly boxes: readonly number[] } | null, by: Who | null, broke?: boolean, held?: readonly string[], hands?: readonly string[]) => Thing; readonly city: (lights: number) => Thing } {
   const k = Math.max(how.w / 2900, how.h / 1800), foot = how.h / k / 2, high = shapeOf(kind)?.high ?? 0.3, long = high > 0.6 ? 2000 : Math.min(2500, 620 / high), low = foot - (high > 0.6 ? 1010 : 960), y = low - (high * long) / 2, halves = HALVES.has(kind);
   return {
     k, over: low,
     ship: (as) => { if (as === "whole") return { t: "ship", kind, at: [0, y], long }; const side = as === "left" ? -1 : 1; return { t: "ship", kind, at: halves ? [side * 0.3 * long, y + (side < 0 ? 130 : 60)] : [side * 0.09 * long, y + (side < 0 ? 50 : -30)], long, turn: side * (halves ? 14 : 6), as: halves ? (side < 0 ? "bow" : "stern") : as }; },
-    // Up there are the hands that had hold of it, as far as there is room for them ("my Great Arm never touched the flagship"; one player, 2026-12-27).
-    she: (t, by, broke = false, held = []) => {
-      const its = by?.startsWith("c:") === true ? by.slice(2) : null, others = [...new Set(held)].filter((part) => part !== its), spot = [2, 1, 3, 0, 4].filter((i) => its === null || i !== 2);
-      const arms = [4, 3, 2, 1, 0].map((i, nth): Hand => { const own = by !== null && by.startsWith("c:") && i === 2, u = (i - 2) / 2, /* what broke is in her hands */ far = (broke ? -290 : -60) * u; const other = own ? undefined : others[spot.indexOf(i)]; return { part: own ? partOf(by.slice(2)) : other !== undefined ? partOf(other) : nth % 2 === 0 || broke ? "plain-hold" : "plain-fist", from: [RIBS[i]!, 210], bend: [RIBS[i]! - (broke ? 150 : 90) * u + (i === 2 ? 60 : 0), 20], to: [RIBS[i]! + far, own ? -230 : (broke ? -190 : -130) - 30 * (nth % 2)], turn: -90 - (broke ? 26 : 10) * u, size: own ? 230 : other !== undefined ? Math.max(150, sizeOf(other)) : 128 }; });
+    // Up there are all her hands, with what was in them; those that had hold of it are at it, the others stay lower ("my Great Arm never touched the flagship"; one player, 2026-12-27. Five plain arms and no part of hers; another, 2026-12-28).
+    she: (t, by, broke = false, held = [], hands = undefined) => {
+      const its = by?.startsWith("c:") === true ? by.slice(2) : null, all = hands !== undefined && hands.length > 0 ? hands.slice(0, 8) : [...new Set([...held, ...(its === null ? [] : [its])]), "palm", "palm", "palm", "palm", "palm"].slice(0, 5), rest = [...all], own = its === null ? -1 : rest.indexOf(its); if (own >= 0) rest.splice(own, 1);
+      // Whatever ended it is in the middle.
+      const mid = Math.floor((all.length - 1) / 2), row = own < 0 ? rest : [...rest.slice(0, mid), its!, ...rest.slice(mid)], less = Math.min(1, 6 / row.length), left = [...held];
+      const arms = row.map((part, i): Hand => { const u = row.length === 1 ? 0 : (2 * i) / (row.length - 1) - 1, x = 720.9 + 356 * u, first = i === mid && own >= 0, had = first || left.includes(part); if (!first && had) left.splice(left.indexOf(part), 1); const size = first ? 210 : Math.max(had ? 150 : 122, 0.92 * sizeOf(part)) * less; return { part: partOf(part), from: [x, 210], bend: [x + (broke ? 150 : 90) * u + (first ? 60 : 0), 20], to: [x + (broke ? 330 : 190) * u, first ? -230 : had ? -200 - 25 * (i % 2) : -70 - 45 * (i % 2)], turn: -90 + (broke ? 26 : 14) * u, size }; });
       return her({ at: [-868 * 0.62, foot - 860], k: 0.62, boxes: t?.boxes ?? [], lid: 1, looks: [-0.3, -1], arms: arms.toSorted((a, b) => b.size - a.size) });
     },
     city: (lights) => ({ t: "city", lights, at: [0, foot + 70], wide: 2680 }),
@@ -245,7 +250,7 @@ export function make(x: Scene, how: How): Make {
       }
       // What was thrown is on its way into it.
       if (x.threw !== undefined) {
-        const what = x.threw, thing: Thing = what === "box" ? { t: "box", n: seed % 6, at: [-150, 90], size: 230, turn: 20 } : what === "missile" ? { t: "shells", from: [-620, 420], wide: 60, to: [-90, 60], narrow: 40, n: 1, size: 190, seed } : { t: "ship", kind: what === "wreck" ? "picket" : faceOf(what), at: [-190, 90], long: 520, turn: 24, as: what === "wreck" ? "stern" : "bow" };
+        const what = x.threw, thing: Thing = what === "box" ? { t: "box", n: crateIn(x), at: [-150, 90], size: 230, turn: 20 } : what === "missile" ? { t: "shells", from: [-620, 420], wide: 60, to: [-90, 60], narrow: 40, n: 1, size: 190, seed } : { t: "ship", kind: what === "wreck" ? "picket" : faceOf(what), at: [-190, 90], long: 520, turn: 24, as: what === "wreck" ? "stern" : "bow" };
         return { of: shot(how, { sky: "warm", at: [0, 0], k: covers(how, 1500, 640), turn: -6 * way, things: [{ t: "ship", kind, at: [230, -60], long, turn: -8 }, { t: "goes", from: [-800, 480], to: [-260, 150], wide: 130, n: 5 }, { t: "bits", at: [20, 20], n: 24, far: 640, of: whose(kind), size: 62, seed }, thing] }), says: { at: ["tl", "br"], wide: 0.6 }, sees };
       }
       const others = (x.turn?.hands ?? []).filter(([c, o]) => c !== id && o !== null && o.startsWith("f")).slice(0, 1).map(([c]): Thing => ({ t: "hand", part: partOf(c), from: [640, 600], bend: [780, 330], to: [540, 130], turn: -160, size: sizeOf(c) * 1.15 }));
@@ -271,14 +276,14 @@ export function make(x: Scene, how: How): Make {
     case "allLit": {
       // All forty quarters, she over them with her hands up, and over her the ship that has nothing left to do: whole.
       const { k, ship, she, city } = lastly(how, faceOf(x.kind));
-      return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [city(40), ship("whole"), she(x.turn, null, false, (x.turn?.hands ?? []).flatMap(([card, on]) => (on !== null && x.turn!.foes.some(([id, kind]) => id === on && kind === x.kind) ? [card] : [])))] }), says: { at: ["tl", "tr"], wide: 0.44, high: 0.3, all: 0.7, clear: 66 }, sees: SEES.allLit.replace("{Foe}", upper(theShip(faceOf(x.kind)))) };
+      return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [city(40), ship("whole"), she(x.turn, null, false, (x.turn?.hands ?? []).flatMap(([card, on]) => (on !== null && x.turn!.foes.some(([id, kind]) => id === on && kind === x.kind) ? [card] : [])), x.turn?.hands.map(([card]) => card))] }), says: { at: ["tl", "tr"], wide: 0.44, high: 0.3, all: 0.7, clear: 66 }, sees: SEES.allLit.replace("{Foe}", upper(theShip(faceOf(x.kind)))) };
     }
     case "breaks": {
       if (x.crown !== undefined) {
-        const { k, over, ship, she, city } = lastly(how, faceOf(x.kind)); return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [city(x.crown.lights), { t: "bits", at: [0, over - 200], n: 30, far: 1250, of: whose(faceOf(x.kind)), size: 74, seed }, ...(x.by === "storm" ? [{ t: "shells", from: [0, over + 700], wide: 2300, to: [0, over - 60], narrow: 1500, n: 16, size: 76, seed } as Thing] : []), ship("left"), ship("right"), she({ boxes: x.crown.boxes }, x.by, true, x.crown.held)] }), says: { at: ["tl", "tr"], wide: 0.44, high: 0.3, all: 0.7, clear: 66 }, sees: SEES.breaks.replace("{Foe}", upper(theShip(faceOf(x.kind)))) };
+        const { k, over, ship, she, city } = lastly(how, faceOf(x.kind)); return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [/* with the flagship every district has its light again, as on the page of the victory before this (two players, 2026-12-28) */ city(WHOLE), { t: "bits", at: [0, over - 200], n: 30, far: 1250, of: whose(faceOf(x.kind)), size: 74, seed }, ...(x.by === "storm" ? [{ t: "shells", from: [0, over + 700], wide: 2300, to: [0, over - 60], narrow: 1500, n: 16, size: 76, seed } as Thing] : []), ship("left"), ship("right"), she({ boxes: x.crown.boxes }, x.by, true, x.crown.held, x.crown.hands)] }), says: { at: ["tl", "tr"], wide: 0.44, high: 0.3, all: 0.7, clear: 66 }, sees: SEES.breaks.replace("{Foe}", upper(theShip(faceOf(x.kind)))) };
       }
       const kind = faceOf(x.kind), long = Math.min(1500, Math.max(largest(kind, 1050), longOf(kind)));
-      const by: readonly Thing[] = x.by === "box" ? [{ t: "goes", from: [-760, 420], to: [-140, 90], wide: 110, n: 5 }, { t: "box", n: seed % 6, at: [-20, 30], size: 190, turn: 22 }] : x.by === null || x.by === "ship" || x.by === "storm" || x.by.startsWith("p:") ? [] : [{ t: "hand", part: x.by === "c:palm" ? "plain-fist" : x.by.slice(2), from: [320, 640], bend: [170, 420], to: [70, 210], turn: -104, size: 290 }];
+      const by: readonly Thing[] = x.by === "box" ? [{ t: "goes", from: [-760, 420], to: [-140, 90], wide: 110, n: 5 }, { t: "box", n: crateIn(x), at: [-20, 30], size: 190, turn: 22 }] : x.by === null || x.by === "ship" || x.by === "storm" || x.by.startsWith("p:") ? [] : [{ t: "hand", part: x.by === "c:palm" ? "plain-fist" : x.by.slice(2), from: [320, 640], bend: [170, 420], to: [70, 210], turn: -104, size: 290 }];
       return { of: shot(how, { sky, /* the hand is seen whole: it comes from below, and under a caption at the top it stands lower */ at: [0, by.some((x) => x.t === "hand") && how.n === 2 ? -55 : 10], k: covers(how, 1700, 660), things: [{ t: "bits", at: [0, 0], n: 26, far: 800, of: whose(kind), size: 72, seed }, { t: "ship", kind, at: [-0.44 * long, 70], long, turn: -22, as: "bow" }, { t: "ship", kind, at: [0.46 * long, -80], long, turn: 16, as: "stern" }, ...by] }), says: { at: ["tl", "br"], ...(by.some((x) => x.t === "hand") ? { one: "bl" as const } : {}), wide: 1.8 }, sees: SEES.breaks.replace("{Foe}", upper(theShip(x.kind))) };
     }
     // In a narrow panel it is the chair that is seen, with what sits in it whole.
@@ -287,7 +292,7 @@ export function make(x: Scene, how: How): Make {
     case "rests": return { of: shot(how, { sky: "night", at: [700, 262], k: fits(how, 2500, 700), things: [her({ shut: true, lid: 0 })] }), says: { at: ["tl"], wide: 0.46, high: 0.8 }, sees: SEES.rests };
     case "boss": {
       const kind = faceOf(x.group in book.foes ? x.group : x.kind), long = isCourt(kind) ? largest(kind, 2100) : 1560, high = (shapeOf(kind)?.high ?? 0.5) * long, by = x.box === true ? "box" : x.by, k = covers(how, 1900, Math.min(820, Math.max(560, high)));
-      const done: readonly Thing[] = by === "box" ? [{ t: "goes", from: [-900, 330], to: [-350, 130], wide: 90, n: 4 }, { t: "goes", from: [-900, 60], to: [-420, -110], wide: 90, n: 4 }, { t: "box", n: 1, at: [-250, 95], size: 190, turn: 24 }, ...(x.boxes > 1 ? [{ t: "box", n: 3, at: [-330, -140], size: 190, turn: -16 } as Thing] : [])] : by === null || by === "ship" || by.startsWith("p:") ? [{ t: "hand", part: "plain-hold", from: [-900, 620], bend: [-640, 400], to: [-450, 220], turn: -36, size: 230 }] : [{ t: "hand", part: partOf(by.slice(2)), from: [-900, 640], bend: [-620, 410], to: [-430, 210], turn: -36, size: 290 }];
+      const done: readonly Thing[] = by === "box" ? [{ t: "goes", from: [-900, 330], to: [-350, 130], wide: 90, n: 4 }, { t: "goes", from: [-900, 60], to: [-420, -110], wide: 90, n: 4 }, { t: "box", n: crateIn(x), at: [-250, 95], size: 190, turn: 24 }, ...(x.boxes > 1 ? [{ t: "box", n: crateIn(x, 1), at: [-330, -140], size: 190, turn: -16 } as Thing] : [])] : by === null || by === "ship" || by.startsWith("p:") ? [{ t: "hand", part: "plain-hold", from: [-900, 620], bend: [-640, 400], to: [-450, 220], turn: -36, size: 230 }] : [{ t: "hand", part: partOf(by.slice(2)), from: [-900, 640], bend: [-620, 410], to: [-430, 210], turn: -36, size: 290 }];
       return { of: shot(how, { sky, at: [0, 20], k, turn: -7 * way, things: [{ t: "ship", kind, at: [320, -30], long, turn: isCourt(kind) ? 0 : 2, as: "strikes" }, ...done, { t: "bits", at: [-180, 0], n: 16, far: 430, of: whose(kind), size: 60, seed, way: [-0.35, 0] }] }), says: { at: ["tl", "br"], wide: 0.6 }, sees: SEES.boss.replace("{Foe}", upper(theShip(kind))) };
     }
     case "easy": {

@@ -14,7 +14,7 @@ browser();
 beforeEach(() => { vi.stubGlobal("getComputedStyle", () => ({ opacity: "1", getPropertyValue: () => "" })); vi.stubGlobal("removeEventListener", () => undefined); });
 
 /** Won as the turn ends by the fortieth light, and by the last of his hull. */
-const battle = (lights: number, hull?: number): State => { const s = board({ hand: ["palm"], foes: ["talok", "ram", "lighter"], battle: true, lights, turn: 2 }); return { ...s, blood: 900, max: 900, foes: s.foes.map((f) => (f.kind === "talok" && hull !== undefined ? { ...f, hull } : f)) }; };
+const battle = (lights: number, hull?: number): State => { const s = board({ hand: ["palm"], foes: ["talok", "ram", "lighter"], things: [{ kind: "crate" }, { kind: "wreck" }], battle: true, lights, turn: 2 }); return { ...s, blood: 900, max: 900, foes: s.foes.map((f) => (f.kind === "talok" && hull !== undefined ? { ...f, hull } : f)) }; };
 const WAYS = { lit: () => battle(39), broken: () => battle(26, 1) } as const;
 
 test.each(["lit", "broken"] as const)("won with %s, the page is there for it, for as long as it takes, and nothing that is told after it holds it up", (why) => {
@@ -24,10 +24,10 @@ test.each(["lit", "broken"] as const)("won with %s, the page is there for it, fo
   expect(lasts(told, true)).toBeGreaterThanOrEqual(FREED.still);
 });
 
-test.each(["lit", "broken"] as const)("won with %s, the ships are taken over by it, every hand lets go, and taking the act back brings the fight back", async (why) => {
-  const s = WAYS[why](), { stage, plays, shows } = await page(s), it = stage as unknown as { readonly victory: object | null; readonly view: { readonly foes: readonly { readonly kind: string }[]; readonly arms: readonly { readonly on: string | null }[] } }; let ms = 0;
+test.each(["lit", "broken"] as const)("won with %s, the ships are taken over by it, every hand lets go, nothing is left adrift, and taking the act back brings the fight back", async (why) => {
+  const s = WAYS[why](), { stage, plays, shows } = await page(s), it = stage as unknown as { readonly victory: object | null; readonly view: { readonly foes: readonly { readonly kind: string }[]; readonly arms: readonly { readonly on: string | null }[]; readonly things: readonly { readonly home: number | null }[] } }; let ms = 0;
   const { state, played } = plays(s, "end"); shows(s, { next: seen(state), played, clock: () => ms, legal: new Set() }); expect(it.victory).toBeNull();
-  for (let i = 0; i < 400 && it.victory === null; i++) { ms += 40; draw(); } expect(it.victory).not.toBeNull(); expect(document.body.dataset["freed"]).toBe(why); expect([it.view.foes.filter((f) => f.kind === "talok").length, it.view.arms.filter((a) => a.on !== null)]).toEqual([0, []]); draw(100);
+  for (let i = 0; i < 400 && it.victory === null; i++) { ms += 40; draw(); } expect(it.victory).not.toBeNull(); expect(document.body.dataset["freed"]).toBe(why); expect([it.view.foes.filter((f) => f.kind === "talok").length, it.view.arms.filter((a) => a.on !== null), it.view.things.filter((q) => q.home === null)]).toEqual([0, [], []]); draw(100);
   shows(s); draw(3); expect([it.victory, document.body.dataset["freed"], it.view.foes.length]).toEqual([null, undefined, s.foes.length]); stage.dispose();
 });
 

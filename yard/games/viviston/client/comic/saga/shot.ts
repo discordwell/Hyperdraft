@@ -16,7 +16,7 @@ import { type Art, INK, contoured, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
 
 /** `act1` to `act3` the painted sky of that act; the others one flat passage from one colour to another: `warm` it gets serious, `hot` it gets bad, `red` the worst of it, `pale` it is over, `night` nobody moves. */
-export type Sky = "act1" | "act2" | "act3" | "warm" | "hot" | "red" | "pale" | "night" | "dawn" | "none";
+export type Sky = "act1" | "act2" | "act3" | "warm" | "hot" | "red" | "pale" | "night" | "dawn" | "none" | /** Nothing at all: it is laid into a painting. */ "clear";
 const FLAT: Partial<Readonly<Record<Sky, readonly [string, string]>>> = { warm: ["#f0a765", "#f8d08c"], hot: ["#cf5a3c", "#ee9258"], red: ["#4d1019", "#a92b27"], pale: ["#e9dfc8", "#f7efdd"], night: ["#3f4470", "#7a7ba6"], /* as the last page has it */ dawn: ["#c3a8d8", "#fbd0a6"], none: ["#f5efe1", "#f5efe1"] };
 
 export type Hand = { readonly part: string; readonly from: Point; readonly bend?: Point; readonly to: Point; readonly turn: number; readonly size: number; readonly flip?: true };
@@ -65,6 +65,9 @@ const PIECES = { hers: ["#8a94ac", "#e3a297", "#fff0d6", "#5c6576", "#8a94ac"], 
 /** The game's six colours of containers (`racks.ts`), by their number, as they are in `PAINT`. */
 const OURS = [2, 0, 1, 4, 5, 3] as const;
 const PAINT = ["#7e8a4a", "#c4474e", "#4a6db0", "#e0b13e", "#ea8a4a", "#5b9ccf"] as const;
+/** Of a container as `log.ts` writes it down (`Stood`), or by its number alone (`numbered`); less than 100: of a run that an older build wrote down. */
+const paintOf = (c: number): number => (c < 100 ? c % 6 : (OURS[paintNumber(boxPaint(Math.floor(c / 100) - 1))] ?? 0));
+export const numbered = (no: number): number => 100 * (no + 1);
 /** Her eye in her picture: the middle of its glass and how wide that is. */
 const EYE = { at: [1360.5, 333], r: 30.5 } as const;
 
@@ -142,7 +145,7 @@ function her({ at = [0, 0], k: s = 1, turn = 0, boxes = [], wounds = [], shut, l
   const k = d.k * s, { w, h } = FLANK, all: string[] = arms.map((a) => hand(a, { ...d, k }, "post"));
   if (FLANK.inside !== undefined) all.push(image(url(FLANK.inside), 0, 0, w, h));
   // Each container has the colour that it has in the game, wherever it stands (`log.ts` Stood).
-  for (const c of boxes) { const room = FLANK.bays!.cubicles[c % 100]; if (room !== undefined) all.push(crate(c < 100 ? c % 6 : (OURS[paintNumber(boxPaint(Math.floor(c / 100) - 1))] ?? 0), room.x, room.y + 1, 70, 72, k)); }
+  for (const c of boxes) { const room = FLANK.bays!.cubicles[c % 100]; if (room !== undefined) all.push(crate(paintOf(c), room.x, room.y + 1, 70, 72, k)); }
   all.push(image(url(FLANK.picture), 0, 0, w, h), image(url(FLANK.moments![shut === true ? 0 : 3]!), 0, 0, w, h));
   FLANK.wounds.forEach(({ x, y }, i) => { const deep = wounds[i] ?? 0; if (deep > 0) all.push(tear(x, y, deep, k, `${d.uid}w${i}`)); });
   if (lid !== undefined) {
@@ -229,6 +232,6 @@ export function shotArt(shot: Shot, size: Size): Art | null {
   const uid = `sh${[...JSON.stringify(shot)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36)}`, d: Draws = { size, k, uid }, flat = FLAT[sky], act = { act1: SKIES[0], act2: SKIES[1], act3: SKIES[2] }[sky as "act1"];
   // The painted sky fills the panel, and what lies below in it stays below.
   const wide = Math.max(w, (h * 1672) / 941), high = (wide * 941) / 1672, ground = flat !== undefined ? `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${flat[0]}"/><stop offset="1" stop-color="${flat[1]}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#${uid}g)"/>` : act === undefined ? "" : `<image href="${act}" x="${n(w - wide)}" y="${n(h - high)}" width="${n(wide)}" height="${n(high)}" preserveAspectRatio="none"/>`;
-  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q, one); case "piece": return piece(q, one); case "shells": return shells(q, one); case "city": { const it = cityOf(q.lights, TOWN), k_ = q.wide / it.w; return !("svg" in it) ? "" : `<g transform="translate(${n(q.at[0] - q.wide / 2)} ${n(q.at[1] - it.h * k_)}) scale(${k_})">${it.svg}</g>`; } case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(q.n, 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
+  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q, one); case "piece": return piece(q, one); case "shells": return shells(q, one); case "city": { const it = cityOf(q.lights, TOWN), k_ = q.wide / it.w; return !("svg" in it) ? "" : `<g transform="translate(${n(q.at[0] - q.wide / 2)} ${n(q.at[1] - it.h * k_)}) scale(${k_})">${it.svg}</g>`; } case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(paintOf(q.n), 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
   return { w, h, svg: `${ground}<g transform="translate(${n(w / 2)} ${n(h / 2)}) rotate(${n(turn)}) scale(${n(mirror === true ? -k : k)} ${n(k)}) translate(${n(-at[0])} ${n(-at[1])})">${all}</g>` };
 }

@@ -5,6 +5,7 @@
 import { boxOf, lay } from "../../../client/comic/draw.ts";
 import type { Balloon, Box, Page, Panel } from "../../../client/comic/page.ts";
 import { landsSay } from "../../../client/comic/saga/about.ts";
+import { comesDown } from "../../../client/comic/saga/whole.ts";
 import { ARRIVED, WHO_ARRIVES as WHO, bandOf, cargoOf } from "../arrival-words.ts";
 
 export type Arrival = {
@@ -14,6 +15,8 @@ export type Arrival = {
   readonly lights: { readonly before: number; readonly after: number };
   /** The last boss of this run. */
   readonly flagship: string;
+  /** What was in each of her hands (`client/up.ts`), from her stern on. */
+  readonly arms?: readonly string[];
   /** For the ship of those she has met: who comes back, by kind. */
   readonly back?: readonly string[];
   /** This player has read these pages in one of the last few runs: then they are one page, and nobody says again what was funny then. `ship`: this flagship had come then, too, and needs no introduction. */
@@ -30,12 +33,13 @@ const moved = (panel: Panel, box: Box, by: number): Panel => ({ ...panel, box, .
 /** The narrator, in the upper left corner of the first picture. */
 function atTop(text: string): Balloon { const it: Balloon = { who: "", kind: "tell", text, at: [0, 0], wide: 640 }, [, , w, h] = boxOf(lay(it)); return { ...it, at: [61 + w / 2, 61 + h / 2] }; }
 
-export function arrival({ cargo, lights, flagship, back = [], comes: had = [], again }: Arrival): readonly Page[] {
+export function arrival({ cargo, lights, flagship, arms, back = [], comes: had = [], again }: Arrival): readonly Page[] {
   const brings = cargoOf(cargo), band = bandOf(lights.after), was = hour(lights.before), now = hour(lights.after);
   const lit = lights.after > 0 ? `${lights.after} of its quarters lit` : lights.after < 0 ? `${-lights.after} of its quarters in enemy hands` : "all of it dark";
+  // Whatever she says has a tail that reaches well into her hand: with a stub beside it nobody knew who was speaking (a player, 2026-12-28).
   const unloads: Record<typeof brings, Panel> = {
-    lot: { id: "A1.3", box: [486, 666, 666, 420], picture: { of: `arrive-chain-${was}` }, sees: "Her hands set containers down in a row, doors open: rifles and long crates in every one. A chain of people passes them from hand to hand to tentacle. Somebody very small sits on the topmost container and waves them on.", says: [{ who: WHO.she, text: ARRIVED.brings.lot, at: [748, 712], to: [[636, 736]], wide: 210 }, { who: WHO.she, text: ARRIVED.bargain, at: [1016, 716], to: [[1146, 684]], wide: 250 }] },
-    little: { id: "A1.3", box: [486, 666, 666, 420], picture: { of: `arrive-dented-${was}` }, sees: "One of her hands sets down a single dented container, between old outlines on the ground where others would have stood.", says: [{ who: WHO.she, text: ARRIVED.brings.little, at: [630, 722], to: [[776, 700]], wide: 260, bend: 0 }, { who: WHO.she, text: ARRIVED.bargain, at: [1010, 730], to: [[870, 700]], wide: 260, bend: 0 }] },
+    lot: { id: "A1.3", box: [486, 666, 666, 420], picture: { of: `arrive-chain-${was}` }, sees: "Her hands set containers down in a row, doors open: rifles and long crates in every one. A chain of people passes them from hand to hand to tentacle. Somebody very small sits on the topmost container and waves them on.", says: [{ who: WHO.she, text: ARRIVED.brings.lot, at: [760, 716], to: [[624, 780]], wide: 210 }, { who: WHO.she, text: ARRIVED.bargain, at: [1004, 716], joins: true, wide: 300 }] },
+    little: { id: "A1.3", box: [486, 666, 666, 420], picture: { of: `arrive-dented-${was}` }, sees: "One of her hands sets down a single dented container, between old outlines on the ground where others would have stood.", says: [{ who: WHO.she, text: ARRIVED.brings.little, at: [612, 722], to: [[784, 826]], wide: 230 }, { who: WHO.she, text: ARRIVED.bargain, at: [1006, 726], to: [[862, 826]], wide: 300, bend: -0.1 }] },
     none: { id: "A1.3", box: [486, 666, 666, 420], picture: { of: `arrive-empty-${was}` }, sees: "All her hands lie open on the ground in front of him, palms up, empty. He is as large as one joint of a finger.", says: [{ who: WHO.she, text: ARRIVED.brings.none, at: [600, 712], to: [[600, 838]] }, { who: WHO.she, text: ARRIVED.bargain, at: [1000, 1034], to: [[1066, 838]], wide: 270 }] },
   };
   // Why the city has more lights than she has put on stands where everybody looks at them.
@@ -49,7 +53,7 @@ export function arrival({ cargo, lights, flagship, back = [], comes: had = [], a
     talok: { id: "A2.5", box: [48, 914, 1104, 638], picture: { of: "arrive-talok" }, sees: "Low over the field, out of its own dust, comes a long, bent, dark red ship with a row of teeth along its belly, and a clan to its left and right. In front, at an open hatch, his legs crossed, sits Talok with a radio.", says: [{ who: WHO.talok, text: brings === "none" ? ARRIVED.talok.without : ARRIVED.talok.with, at: [286, 982], to: [[494, 1098]], wide: 400 }] },
   };
   const which = flagship === "everythingInItsPlace" ? "absolute" : flagship === "appeal" ? "appeal" : flagship === "talok" ? "talok" : null;
-  const lands_: Panel = { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.4], w: 1.02 }, { put: "arrive-her" }] }, sees: "From the ground, very low: she comes down onto a bare field outside the city, all her arms reaching for the ground like the legs of a spider, dust going away from her in a ring. Seven people with carts, seen from behind, hold on to their hats." };
+  const lands_: Panel = { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.4], w: 1.02 }, { put: "arrive-crowd" }, { put: comesDown(arms) }] }, sees: "From the ground, very low: she comes down onto a bare field outside the city, all her arms reaching for the ground like the legs of a spider, dust going away from her in a ring. Seven people with carts, seen from behind, hold on to their hats." };
   // She lands, the city has changed, the enemy comes: read in a row the two pages were the same nine pictures in eight of ten runs (main, 2026-12-27).
   if (again !== undefined) return [{ id: "A1", comes: "settles", panels: [{ ...lands_, box: [48, 48, 1104, 520] }, moved(then, [48, 586, 1104, 420], -518), ...(which === null ? [] : [moved({ ...comes[which], ...(again === "ship" ? { says: [] } : {}) }, [48, 1024, 1104, 528], 86)])] }];
   return [
