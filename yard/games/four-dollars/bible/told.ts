@@ -196,7 +196,7 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "rosa", text: "That bookkeeper does the payroll for the city's new special police." },
   },
   "a2.hill-account": {
-    opening: { by: "dot", text: "Every Friday the company banks its silver for the Hill. I want to see who signs for it." },
+    opening: { by: "dot", text: "Every Friday the company banks its silver for Crown Hill. I want to see who signs for it." },
     lines: [],
     close: { by: "night_man", text: "It all goes out again on Monday, to the mayor's campaign." },
   },

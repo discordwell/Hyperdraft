@@ -145,7 +145,7 @@ export const heard: Readonly<Record<string, string>> = {
   "That reporter's notebook was all bums going missing out of the jungle.": "A reporter's notebook: men missing from the jungle.",
   "It was never my money, Mr. Sloane. Ida Pruitt owes Mr. Ashworth, up on Crown Hill.": "Ida Pruitt owes Mr. Ashworth, up on Crown Hill.",
   "It was never the Ragman's money, Augie. Ida Pruitt owes Mr. Ashworth, up on Crown Hill.": "Ida Pruitt owes Mr. Ashworth, up on Crown Hill.",
-  "The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\"": "The Ragman's unlucky ones go up Crown Hill.",
+  "The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up Crown Hill.\"": "The Ragman's unlucky ones go up Crown Hill.",
   "It's a gray Packard, he says, and he never saw the man who pays him.": "The car after Dot is a gray Packard.",
   "You see a lot from a flagpole. A gray car stops on Cable Street every night at two, he says.": "A gray car stops on Cable Street at two each night.",
   "Some fella in gray gloves signed for her.": "A man in gray gloves signed for Dot's coffin.",
