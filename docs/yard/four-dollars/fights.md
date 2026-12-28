@@ -1753,7 +1753,7 @@ A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign
 #### The Headline
 June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you one."*
 - **"Name and picture":** your next three cases pay twice the gold, and everybody in them has 1 Grit as you walk in.
-- **"Keep me out of it":** nobody new comes in at your next case but the man you're after.
+- **"Keep me out of it":** nobody joins the fight in your next case but the man you're after.
 - **"Print what the mayor charges," 30 gold:** you start your next boss with 3 filled.
 - **The doubt:** being known pays, and costs. **Wrong:** the picture, for a deck that cannot stop three small swings.
 
@@ -1761,9 +1761,9 @@ June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you o
 
 **Built** 2026-12-22 (content-noir/src/act3/callers.ts). What an answer leaves you with is a relic on your shelf, so you can point at it and read it: *in your next case*, *in your next 2 cases*, or for good. One that is for a case or two goes from the shelf when it has been through them (core `RelicDef.fights`). A dead card is a Chalked Palm.
 
-#### The Morning After Hale (day 1)
-*"There's somebody in every mirror in the building, Sloane. They're all late for something."* Old Tuesday.
-- **Cover the mirrors:** in every case, the first to come in come a turn later.
+#### The Hall of Mirrors (day 1)
+*"There's somebody in every mirror on Crown Hill, Sloane."* Old Tuesday.
+- **Cover the mirrors:** in every case, the first people to join the fight come a turn late.
 - **Pawn the good coat:** 90 gold. 6 max health gone.
 - **"Show me the marks":** Tuesday's chalk for the kit, and a dead card in your deck.
 - **The doubt:** all three help you at different ends of the act. **Wrong:** the coat, when the Fence has nothing left for you.
