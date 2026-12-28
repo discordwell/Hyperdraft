@@ -48,6 +48,11 @@ own styles reach them:
 The owner, 28 December 2026: Regular should be won about one time in three by a person who knows such games. If a new player loses twice
 before the third deck, the first two one meets become weaker, and not the player's cards stronger.
 
+**Live are the first two decks as they were: a plain one, then one that has taken once.** The weaker ones wait, because the first new player on
+the road beat both its first decks on Regular (28 December 2026). To switch them on, merge `cards/road-weaker` into `cards/main`: it changes
+`TAKINGS` in `src/table/road.py`, adds the line "Weaker without these" where one chooses whom to meet, and marks the table below anew. Decks
+that a begun road has already offered stay as they are.
+
 Counted on 28 December 2026. Of 100 roads, with the margin of 95 %. "Two beaten once" means: each of the first two decks has lost three of its
 best cards to another deck and holds that one's worst instead.
 
@@ -59,9 +64,11 @@ best cards to another deck and holds that one's worst instead.
 | | beaten twice, then once | 540 | 3.3 | 13 ±3 | 5 ±2 | not landed |
 | | beaten three times, then twice | 540 | 3.2 | 13 ±3 | 2 ±1 | not landed |
 | Hard against Hard | plain, then one that has taken once | 237 | 2.0 | 8 ±3.5 | 50 ±6 | **live** |
+| Hard against Regular | plain, then one that has taken once | 180 | 5.0 | 66 ±7 | 8 ±4 | **live** |
+| | both beaten once | 180 | 5.2 | 67 ±7 | 0 of 180 roads | ready on `cards/road-weaker` |
 
-The one who walks is the computer, and it plays as well as those it meets. So these rows compare roads with each other. They do not say how
-often a person wins.
+The one who walks is the computer. So these rows compare roads with each other. They do not say how often a person wins. One road in three
+needs about 70 of 100 matches won (reckoned). Regular wins 50 of 100 against Regular, and Hard wins 84 of 100 against Regular.
 
 ## The other games
 

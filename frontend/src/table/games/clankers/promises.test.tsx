@@ -260,6 +260,9 @@ it('the number beside a workshop is what the fight, or their whole turn, leaves 
   const lost = (left: number) => attacked('foe', 'blocks', { attack: { workshop_at_the_end_of_the_turn: left } });
   expect([-3, -1].map((n) => foresee(lost(n), null).shop.you)).toEqual([-3, -1]);
   expect(now(lost(-3), 'mine')).toMatch(/3 below 0/);
+  // Parts came off, and nothing had said whether the Sergeant beside them takes anything off the workshop of who attacked (28).
+  const answered = attacked('foe', 'blocks', { attack: { own_workshop_after: 8 } });
+  expect([foresee(answered, null).shop, now(answered, 'theirs')]).toEqual([{ you: 4, foe: 8 }, expect.stringMatching(/down to 8\.$/)]);
   const run = { ...theirs, attack: null, foe: { ...theirs.foe, workshop: 0, workshop_below: -3 } } as Clankers;
   expect(foresee({ ...theirs, attack: null } as Clankers, { board: run, move: { kind: 'run' }, fate: () => null } as unknown as Preview).shop.foe).toBe(-3);
 });

@@ -109,7 +109,7 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
   useEffect(() => { // the page has turned under the room of the door
     if (!turning) uncovers();
   }, [turning]);
-  const veiled = useVeiled(at, board), ended = table.over !== null && !table.lookingBack;
+  const veiled = useVeiled(at, board), ended = table.ended !== null;
   return (
     <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-asking={places ? '' : undefined} data-staked={stakeOf(board, ended) ? '' : undefined} data-tells={ended && isCounted(board) ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
       <Room at={at} board={board} table={table} />
@@ -137,9 +137,9 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   useTurns(table, board, fx);
   const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, beat, late, hold ? over : null, fx);
-  const act = useEnd(at, board, table, fx, wakes), ended = table.over && !table.lookingBack ? table.over : null, winner = ended && winnerOf(ended.won);
+  const act = useEnd(at, board, table, fx, wakes), ended = table.ended, winner = ended && winnerOf(ended.won);
   const counting = useCounting(at, board, table, beat, late, fx);
-  const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
+  const spots = useSpots(at, over, struck, ended ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
   const dusk = duskOf(board);
   useWarm(at, board);
@@ -441,7 +441,7 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
         <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
-      <div className="cats-tools" data-picks={does ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
+      <div className="cats-tools" data-picks={does ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools, '--free': `${at.W - at.tools.x - at.tools.w - 24 * s}px` } as CSSProperties}>
         {!at.phone && <Drawing name={undo || fires ? 'yarn' : 'yarn-off'} className="cats-yarn" u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
         {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
         <Controls>{marked && pass && <MoveButton move={pass} className="cats-keep">{pass.label}</MoveButton>}</Controls>
