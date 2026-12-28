@@ -1,4 +1,4 @@
-# Mothlight: first runs on Hard (8853192147, live since 02:39 UTC on 28 December 2026) and on Regular (6d988b6c3), read by 03:05 UTC on 28 December 2026
+# Mothlight: first runs on Hard (8853192147; live 8a63d9a32e differs only in words and signs) and on Regular (6d988b6c3), read by 03:05 UTC on 28 December 2026
 
 - **On Hard a first run wins 5 of 40;** about 4 of 100 is the aim. Nobody ended in Act 1, 16 ended in Act 2 and 19 in Act 3. The build before it, without the four new relics, gave the same five wins on the same starts.
 - **The four new relics are too new to judge:** Old Cork came into 7 of the forty runs, Candle Snuffer into 6, Oilskin Bag into 5, Harbour Wall into 2, and each of the first three was there in one win. **What is strong may lie on the way since cd6ac15413, and it made Hard no easier:** nine of forty runs found one of the seven things that only a beacon gave before, and two of the nine won.

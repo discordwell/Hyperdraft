@@ -14,7 +14,7 @@
 // `loopsIn` finds every set of at most `maxDistinct` cards and relics whose
 // plays, repeated in some proportion, give back more energy and more cards
 // than they use: the loops that play a whole deck. Loops that only break
-// even still repeat, and rule 160 bounds them.
+// even still repeat, and rule 160 bounds them where a game sets it.
 
 import type { CardFace, Content } from "./content.ts";
 import type { CardId, RelicId } from "./ids.ts";

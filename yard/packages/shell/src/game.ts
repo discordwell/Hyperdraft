@@ -2767,6 +2767,8 @@ export type WayLine<G extends GameShape = GameShape> = { readonly line: Line; re
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
 export type LetGo = { readonly word: string; readonly marked: string; readonly place: string };
 
+export type SortMarks = { readonly attrs: Readonly<Record<`data-${string}`, string | number>>; readonly says: string };
+
 /** What a game says of the shared look (`GameClient.sort`). */
 export type SortParts<G extends GameShape = GameShape> = {
   /**
@@ -2776,6 +2778,8 @@ export type SortParts<G extends GameShape = GameShape> = {
   observation?(obs: ObsOf<G>): unknown;
   /** A card the look shows, as the game draws it in hand. */
   face?(card: SortCardView, obs: ObsOf<G> | null): CardFace;
+  /** What is to be seen on a card of the look besides its face (what the element round it carries), and the sentence that says why; null for one like any other. */
+  marks?(card: SortCardView, obs: ObsOf<G> | null): SortMarks | null;
   /** Where a card she does not keep goes, for a game that does not discard it: one place, or by the look its observation shows. Absent, the discard pile (ui/sort.ts `LET_GO`). */
   readonly letGo?: LetGo | ((obs: ObsOf<G> | null) => LetGo);
   /**

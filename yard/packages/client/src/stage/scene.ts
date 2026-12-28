@@ -204,8 +204,8 @@ export function leanOf(enc: EncounterView): number {
  */
 export function wokenIn(enc: EncounterView, content: Content): PresentedStage["people"] {
   if (ASLEEP_IN[enc.case.id] === undefined) return [];
-  const named = new Set(enc.beats.flatMap((b) => b.steps).filter((s) => s.filled && s.over !== true && s.life?.lost !== true).map((s) => s.key));
-  return (content.cases[enc.case.id]?.people ?? []).filter((p) => p.until !== undefined && named.has(p.until)).map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at }));
+  const named = new Map(enc.beats.flatMap((b) => b.steps).filter((s) => s.filled && s.over !== true && s.life?.lost !== true).map((s) => [s.key, s.life?.risen]));
+  return (content.cases[enc.case.id]?.people ?? []).filter((p) => p.until !== undefined && named.has(p.until)).map((p) => ({ who: p.who, name: named.get(p.until!) ?? content.people[p.who]?.name ?? p.who, at: p.at }));
 }
 
 /** What the detective is dressed as in a case, and how tall that stands where he is `height` in his coat. */
