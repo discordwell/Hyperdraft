@@ -2,13 +2,16 @@
 
 import { afterEach, expect, it, vi } from "vitest";
 import { storyOf } from "../../../../packages/shell/src/app/early-draw.tsx";
-import { look } from "../art.tsx";
+import { BOSSES_LATER } from "../acts.ts";
+import { look, paintingOf } from "../art.tsx";
 import { engine, fightsNext } from "../engine.tsx";
 import client from "../index.tsx";
 import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
+import { BAYS } from "../skin/back_in.ts";
 import { HIM, himself, personPhoto, photo, photosOf, roomPhoto } from "../skin/photo-files.ts";
+import { DAY_ONE } from "../whole.ts";
 import { boxAt, plain } from "./page.tsx";
 
 const names = (glob: Readonly<Record<string, unknown>>): readonly string[] => Object.keys(glob).map((file) => file.replace(/^.*\/|\.webp$/g, ""));
@@ -56,6 +59,13 @@ it("lets him have the line to himself, and asks again for a picture that did not
   waits[2]!.done();
   await room;
   vi.useRealTimers();
+});
+
+// 2026-12-27: his cell and the doors round it were asked for only as the page stood, and for five seconds a won run ended on a black wall.
+it("has all that the last picture of a won run is drawn of on its way before the ending", () => {
+  const o = engine.observe(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh)) as BeastObs;
+  const list = nextPictures({ ...o, run: { ...o.run, act: 3, onward: BOSSES_LATER.cases.last[0] } } as BeastObs, false);
+  for (const url of [paintingOf(DAY_ONE), ...BAYS]) expect(list).toContain(url);
 });
 
 it("says the opening's words and shows its painting before the script is here", () => {
