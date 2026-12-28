@@ -4,8 +4,10 @@
 import type { ComponentProps } from "react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, DesignBox } from "../src/game.ts";
+import type { ActionKey, DesignBox, GameShape } from "../src/game.ts";
 import { BoxContext } from "../src/app/box.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import type { Store } from "../src/app/store.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { WAY_BACK } from "../src/page.ts";
 import type { TakeOutCard, TakeOutList } from "../src/ui/TakeOut.tsx";
@@ -13,6 +15,8 @@ import { TAKE_OUT, TakeOut } from "../src/ui/TakeOut.tsx";
 import { TAP_WHOLE } from "../src/ui/Tip.tsx";
 import { faceOf } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
+import type { Knot } from "./mounted.ts";
+import { mounted } from "./mounted.ts";
 
 const at = (w: number, h: number): DesignBox => {
   const r = boxOf({ w, h }, ["desk", "phone"]);
@@ -56,6 +60,21 @@ describe("the deck a card is taken out of", () => {
       return w;
     };
     expect(wide(2)).toBe(2 * wide(1) + 10);
+  });
+
+  // Regression (a player by finger, 2026-12-28): the arrow goes once the list is at its end, and a tap more where it had stood shut the deck,
+  // which took back the last of several cards tuned there.
+  it("stays open to a press where the arrow under the list stood", async () => {
+    let shut = 0;
+    const list = () => createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
+      createElement(BoxContext.Provider, { value: at(844, 390) }, createElement(TakeOut, { cards: CARDS, words: WORDS, price: "50", zone: "remove", top: 0, onBack: () => shut++ })));
+    const p = await mounted(list()), first = (is: (k: Knot) => boolean): Knot => (document.body as unknown as Knot).all().find(is)!, el = first((k) => k.style["overflowY"] === "auto");
+    Object.assign(el, { clientHeight: 300, scrollHeight: 900, scrollTop: 600 });
+    await p.after(() => p.draw(list()));
+    await p.pressOn(first((k) => k.hasAttribute("data-scroll-end")), "touch");
+    expect(shut, "where the arrow stood").toBe(0);
+    await p.pressOn(first((k) => k.getAttribute("data-region") === "take-out"), "touch");
+    expect(shut, "beside it all").toBe(1);
   });
 
   it("a card that stays in can be read and not picked, and says why", () => {

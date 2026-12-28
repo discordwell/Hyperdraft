@@ -84,8 +84,12 @@ const DESK_REST = 2 * 48 + 3 * 16;
 /** What the desk's page takes of its box round the list: its edges, and over the list the ask with a line under it. */
 const DESK_ROUND = { w: 2 * 32, h: 2 * 24, ask: 76 } as const;
 
-/** What a press inside lands on: the ask, the deck, the column of the picked card, a control. Anywhere else is outside, and shuts the deck. */
-const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], [data-beside-list], [data-beside-place], [data-beside-side], button";
+/**
+ * What a press inside lands on: the ask, the deck, the strip under a list (ScrollMore.tsx), the column of the picked card, a control. Anywhere
+ * else is outside, and shuts the deck. Regression (a player by finger, 2026-12-28): the arrow under the list goes at its end, and one tap more
+ * where it had stood was outside; with several cards to tune that took the last one's tuning back.
+ */
+const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], [data-beside-list], [data-beside-place], [data-beside-side], [data-scroll-end], [data-scroll-more], button";
 
 /** A card's size, or as large as `h` px let it be. */
 const fitted = (big: Size, h: number): Size => (big.h <= h ? big : { w: Math.round((h * big.w) / big.h), h });
