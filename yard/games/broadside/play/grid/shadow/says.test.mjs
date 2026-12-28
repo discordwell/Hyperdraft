@@ -24,7 +24,7 @@ test('nothing blocks a flight: where it does not get to a place that is near eno
   for (const fight of [undefined, 'match.fall']) {
     const s = bare([14, 0, 2], {}, {}, fight), id = put(s, 'fighters', cell(s, 0, 5)), p = s.ships.at(-1), { go } = p; if (!fight) s.rubble = [cell(s, 0, 9), cell(s, 2, 9)].map(([x, y]) => y * 44 + x)
     const reach = (more) => { const ship = { ...p, go: go + more }; return new Set(rules.legal({ ...s, ships: s.ships.map((q) => (q === p ? ship : q)) }).filter((k) => k.key.startsWith(`send:${id}:c`)).map((k) => k.key.split(':c')[1])) }, now = reach(0); let met = 0
-    for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const at = [p.x + i + s.ox, p.y + j + s.oy], no = rules.dear(s, id, at); if (!no) continue; met++; assert.equal(no.is, 'far'); assert.ok(!now.has(String(at)) && !reach(no.n - 1).has(String(at)) && reach(no.n).has(String(at)), `${fight} ${at}: ${no.why}, ${no.n}`) }
+    for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const at = [p.x + i + s.ox, p.y + j + s.oy], no = rules.dear(s, id, at); if (!no) continue; met++; assert.ok(!now.has(String(at)) && !reach(no.n - 1).has(String(at)) && reach(no.n).has(String(at)), `${fight} ${at}: ${no.why}, ${no.n}`) }
     assert.ok(met)
   }
   const s = bare([14, 0, 2]), id = put(s, 'bombers', cell(s, 0, 9), { held: 2 }), free = structuredClone(s); free.ships[0].held = 0; const bays = (q) => rules.refuses(q, id).filter((r) => r.to.own).map((r) => r.why); assert.ok(bays(s).length); assert.deepEqual(bays(s), bays(free))

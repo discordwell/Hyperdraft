@@ -144,7 +144,7 @@ export function ways(s, p, g = grid(s)) {
 /** Why ship p does not get to any of these places in a turn although they lie near enough: the way there costs more than its spaces, and n of them are missing. null: somebody stands in it. ("Way blocked" was said of a flight, and nothing blocks one: a careful reader, 25 December 2026.) */
 export function dear(s, p, cells) {
   const q = { ...p, held: 0, go: 2 * W }, costs = (t) => { const to = ways(t, q); return Math.min(...cells.map(([x, y]) => to.get(y * W + x) ?? Infinity)) }, n = costs(s); if (n === Infinity || n <= p.go) return null
-  return { why: costs({ ...s, rubble: [] }) <= p.go ? 'Rubble counts double' : CARDS[p.card].fly ? 'Away from him counts double' : `The way there is ${n}`, is: 'far', n: n - p.go }
+  return { why: costs({ ...s, rubble: [] }) <= p.go ? 'Rubble counts double' : CARDS[p.card].fly ? 'Away from him counts double' : `The way there is ${n}`, is: 'dear', n: n - p.go }
 }
 /** Is this place before a gun of hers that is loaded, where she lies now or after this turn? */
 function before(s) { const c = course(s), at = [s, { ...s, x: c.x, y: c.y, face: c.face }], q = new Set(); for (const o of at) for (let b = 0; b < 6; b++) if (s.bays[b]?.what === 'gun') for (const t of ROWS[b % 3]) for (let far = 2; far <= farOf(o, CARDS[s.bays[b].card]); far++) q.add(String(cell(o, t, b < 3 ? -far : far))); return (x, y) => q.has(`${x},${y}`) }
