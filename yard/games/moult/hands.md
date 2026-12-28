@@ -36,12 +36,6 @@ did: rolled the Foes page to its end
 expected: the bosses, each with its label
 saw: "Bos Bos Boss" at about 920,738, the first two cut off by the next, with an empty place above
 
-### H12 WRONG: the Undo button lies over the end of a card's words
-where: act 3, stop 31, turn 2 (also stop 30, turn 1, where it touches the last card)
-did: had four cards in hand, Point of the Elbow+ the last on the right
-expected: "Cracked 2 each time." to be free to read
-saw: "Cracked 2 each time" runs to the edge of the Undo button, the full stop is under it
-
 ### P17 WRONG: the label of the new bottle lies over two cards of my deck list
 where: act 1, stop 8, after the fight
 did: won and got a bottle
@@ -59,6 +53,14 @@ where: act 3, stop 4, turn 1
 did: had Might 13, the twofold hands 2 and the slime 2
 expected: room for all three
 saw: the "2" of the slime touches the frame at x 302
+
+on 37: act 3, stop 5, turn 1: at "15+2" the energy sign on the Moult button stands half outside the button.
+
+### P43 WRONG: with four signs in the left margin my things slide down under the Undo tab
+where: act 3, stop 6
+did: took a fourth lasting sign
+expected: room for my things
+saw: the climbing irons and their "12" touch and go under the upper edge of Undo; the signs above stand edge to edge
 
 ## CANNOT TELL
 
@@ -81,6 +83,19 @@ did: read my cards
 expected: "Deal 3 damage. When you moult, this comes back to your hand."
 saw: only "Deal 3 damage." I suppose because of Everything Must Go (each card is gone once played, so nothing can come back), but when I chose that thing nothing told me that it takes this from my card. The market's Keep Knocking, too, is only "Deal 3 damage."
 later: the card alone (tapped) says it: "Without Everything Must Go: Deal 3 damage. When you moult, this comes back to your hand."
+
+### P42 CANNOT TELL: while I hold the killing card, one place says I end at 44 health and the button says -18
+where: act 3, stop 5, turn 3
+did: held Put My Back Out+ over The Sac
+expected: one figure
+saw: "68 -> 44" at the top left, "-18" with a heart on End turn, "24" over the Sac. The box "68 -> 44" also lies over the bag of my things. I guess that 18 already counts the 6 that come back after a fight
+
+on 21: again: the Sac's sign covers "Put" and "Back" on the held card.
+
+on 42, cleared up: +6 came back after the fight, 50.
+
+on 31: act 3, stop 6 (Forty Gallons of Malt): here too the picture of the shell runs under the tabs, and has a straight cut edge at the right.
+on 30: the signs "-6", "+2", "-4" and "2" over dashes, four of them on this page without a word.
 
 ## UNFINISHED
 
@@ -172,6 +187,13 @@ saw: "Cracked 2." is printed across the top edge of the picture
 (6 again, act 2, stop 5, turn 2: with four cards in the hand the Undo button lies on "well." at the end of Climb Back In)
 **looked up:** mended in eba4f39340: the count of a card's lines took the space of the bold letters, which is the narrower
 
+### ~~D15 WRONG: with eight cards in the hand the names run up into the picture's frame~~
+where: act 2, stop 11 (hard fight, Death-watch), turn 2
+did: drew two cards with the Ammonia Rag and played The Arm as Well
+expected: the names to stay beside their numbers as they do with nine cards (, where they stand below)
+saw: "Clear the Slab" is set in three lines and its "Clear" lies on the green and gold border of the fight; "Two", "Point" and "Pay in" touch the border too
+**looked up:** mended in fad81be1af: a name on three lines goes down and not up into the frame
+
 ### ~~H1 CANNOT TELL: a small red "1" stands above the Deck ribbon and nothing says what it is~~
 where: act 1, map before the first stop
 did: rested the mouse on the red "1" at 1406,12
@@ -195,6 +217,13 @@ saw: "Shell 138" and a small 25 with a line over it, no arrow, no hatched pieces
    added to 4: the small number is how much my shell can hold (25 since the Horn of the Stag); why the arrow was missing I still cannot tell.
    added to 4: it came again, act 2, stop 20, turn 5: only the headless Blackbeetle left, sign "13" over it, "Shell 25" and a small 25, no arrow.
 **looked up:** mended in eba4f39340: a turn's end that wins the fight says what is left of the Shell, and pointing at End turn says that it wins
+
+### ~~H12 WRONG: the Undo button lies over the end of a card's words~~
+where: act 3, stop 31, turn 2 (also stop 30, turn 1, where it touches the last card)
+did: had four cards in hand, Point of the Elbow+ the last on the right
+expected: "Cracked 2 each time." to be free to read
+saw: "Cracked 2 each time" runs to the edge of the Undo button, the full stop is under it
+**looked up:** mended before it was seen: db21b6400a moved Undo clear of the hand at 23:13; this page was loaded before
 
 ### ~~P1 WRONG: the word "Map" on the green tab runs over the tab's right edge~~
 where: act 1, before stop 1
@@ -518,6 +547,8 @@ on 2, worse here: act 3, stop 3 (market), "Which one goes?": the pale square wit
   and offered Nothing in the Way, One After Another, Keep the Scraps: took Nothing in the Way.
 - act 2, stop 9, rest at 50: upgraded Split the Back and Crusher (Grindstone gives two).
 - act 2, stop 10, Oyster: Bag of Stones, Scarecrow Pole, Moss Bandage; took Bag of Stones.
+- act 2, stop 11, hard fight, Death-watch (221): won, 3 turns; asked me to count my cards, as every so many bring the ceiling down past any shell; health 50, lowest 24, end 30 (+6 after); unwanted: two Plates, Cover Up and Point of the Elbow after the moult on turn 2 ("Gain 0 Shell"). Offered Drover's Blanket: took it; got a small tub (healing or otherwise, not looked at yet).
+  the small tub is Wet Plaster (20 Shell); and offered Rather the Arm, Drag One Over, Room to Swing: took Rather the Arm.
 
 ### H
 
@@ -557,6 +588,8 @@ on 2, worse here: act 3, stop 3 (market), "Which one goes?": the pale square wit
   after The Porter: offered Camp Bed, Gin Trap, Crabber's Nippers; took Gin Trap. Got a jar and 19 pearls.
   cards: offered Shut Him In It, That Won't Mend, Out Through the Hole; took none.
 - act 3, stop 31: two Coursers, won, 3 turns; asked for ending the first turn in 15 Shell, then killing one at once; attacks hit twice with Gin Trap; health 68, lowest 68, end 68; unwanted: On Second Thoughts+ on turn 1 without Might, Grit in the Joint. Offered Eat One of Your Own+, Flying Rivets, One Is Plenty; took none.
+- act 3, stop 32: three Gentlemen of the Seam, won, 4 turns; asked for Shell against 21 a turn while Might grew, and not moulting; health 68, lowest 68, end 68; unwanted: Another One Under It (no moult after Rivet It Shut), Grit in the Joint. Offered On One Knee, One Is Plenty, Push It Over+; took none.
+- act 3, stop 33: shop, 50 pearls; bought Oilcloth Cover for 42; left five cards, a breastplate at 56, Shoehorn, two jars (mine full), the card removal at 19.
 
 ### P
 
@@ -597,6 +630,9 @@ act 3 stop 1: two Coursers, won, 3 turns; asked to hit for 20 or end in 15 Shell
 act 3 stop 2: three Gentlemen of the Seam, won, 2 turns; asked to hit each before moulting, or it drinks 2 Might; health 68 / 67 / 68; Plates not wanted in the last turn. Offered Pad It Out, Same Place Again, Climb Back In: took Climb Back In. 6 pearls.
 act 3 stop 3: market: five cards, Thickness Gauge, Bag of Stones, Belt Hook, two bottles, a card out for 14: took Bag of Stones (28), Small Claw First out (14).
 act 3 stop 4: Doorhead and Master Gunner, won, 2 turns; asked to moult only with an answer to the shot it brings, and to hit the gunner while the door is open; health 68 / 68 / 68; no card unwanted, Snail Slime used. Offered Rather the Arm, He Can Have That, Missed Me+: took He Can Have That. 5 pearls.
+act 3 stop 5: Sir Aubrey, Brooding and The Sac (hard fight), won, 3 turns; asked to choose when to kill the Sac, for it bursts for less each turn while Sir Aubrey strikes oftener, and killing it ends the fight; health 68 / 44 / 50 (6 back); Something to Chew not wanted, he had eaten the turn before; Wet Plaster used. Climbing Irons. Offered The Old Claw Will Do, Rather the Arm, Keep Knocking: took none. 11 pearls.
+act 3 stop 6: Forty Gallons of Malt: 6 less Shell and 2 Might for five fights, or a shell that holds 4 less for five and foes Cracked 2 for four: took the second.
+act 3 stop 7: treasure in an oyster: Extra Limb, Scarecrow Pole, Cheap Pauldron: took Extra Limb.
 
 ## Their fights
 
@@ -634,6 +670,8 @@ act 3 stop 4: Doorhead and Master Gunner, won, 2 turns; asked to moult only with
   and offered Nothing in the Way, One After Another, Keep the Scraps: took Nothing in the Way.
 - act 2, stop 9, rest at 50: upgraded Split the Back and Crusher (Grindstone gives two).
 - act 2, stop 10, Oyster: Bag of Stones, Scarecrow Pole, Moss Bandage; took Bag of Stones.
+- act 2, stop 11, hard fight, Death-watch (221): won, 3 turns; asked me to count my cards, as every so many bring the ceiling down past any shell; health 50, lowest 24, end 30 (+6 after); unwanted: two Plates, Cover Up and Point of the Elbow after the moult on turn 2 ("Gain 0 Shell"). Offered Drover's Blanket: took it; got a small tub (healing or otherwise, not looked at yet).
+  the small tub is Wet Plaster (20 Shell); and offered Rather the Arm, Drag One Over, Room to Swing: took Rather the Arm.
 
 ### H: reads the wiki first, plays to win, on Hard
 
@@ -673,6 +711,8 @@ act 3 stop 4: Doorhead and Master Gunner, won, 2 turns; asked to moult only with
   after The Porter: offered Camp Bed, Gin Trap, Crabber's Nippers; took Gin Trap. Got a jar and 19 pearls.
   cards: offered Shut Him In It, That Won't Mend, Out Through the Hole; took none.
 - act 3, stop 31: two Coursers, won, 3 turns; asked for ending the first turn in 15 Shell, then killing one at once; attacks hit twice with Gin Trap; health 68, lowest 68, end 68; unwanted: On Second Thoughts+ on turn 1 without Might, Grit in the Joint. Offered Eat One of Your Own+, Flying Rivets, One Is Plenty; took none.
+- act 3, stop 32: three Gentlemen of the Seam, won, 4 turns; asked for Shell against 21 a turn while Might grew, and not moulting; health 68, lowest 68, end 68; unwanted: Another One Under It (no moult after Rivet It Shut), Grit in the Joint. Offered On One Knee, One Is Plenty, Push It Over+; took none.
+- act 3, stop 33: shop, 50 pearls; bought Oilcloth Cover for 42; left five cards, a breastplate at 56, Shoehorn, two jars (mine full), the card removal at 19.
 
 ### P: on a phone held sideways, on Regular
 
@@ -713,3 +753,6 @@ act 3 stop 1: two Coursers, won, 3 turns; asked to hit for 20 or end in 15 Shell
 act 3 stop 2: three Gentlemen of the Seam, won, 2 turns; asked to hit each before moulting, or it drinks 2 Might; health 68 / 67 / 68; Plates not wanted in the last turn. Offered Pad It Out, Same Place Again, Climb Back In: took Climb Back In. 6 pearls.
 act 3 stop 3: market: five cards, Thickness Gauge, Bag of Stones, Belt Hook, two bottles, a card out for 14: took Bag of Stones (28), Small Claw First out (14).
 act 3 stop 4: Doorhead and Master Gunner, won, 2 turns; asked to moult only with an answer to the shot it brings, and to hit the gunner while the door is open; health 68 / 68 / 68; no card unwanted, Snail Slime used. Offered Rather the Arm, He Can Have That, Missed Me+: took He Can Have That. 5 pearls.
+act 3 stop 5: Sir Aubrey, Brooding and The Sac (hard fight), won, 3 turns; asked to choose when to kill the Sac, for it bursts for less each turn while Sir Aubrey strikes oftener, and killing it ends the fight; health 68 / 44 / 50 (6 back); Something to Chew not wanted, he had eaten the turn before; Wet Plaster used. Climbing Irons. Offered The Old Claw Will Do, Rather the Arm, Keep Knocking: took none. 11 pearls.
+act 3 stop 6: Forty Gallons of Malt: 6 less Shell and 2 Might for five fights, or a shell that holds 4 less for five and foes Cracked 2 for four: took the second.
+act 3 stop 7: treasure in an oyster: Extra Limb, Scarecrow Pole, Cheap Pauldron: took Extra Limb.
