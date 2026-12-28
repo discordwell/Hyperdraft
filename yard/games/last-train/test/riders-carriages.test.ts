@@ -3,8 +3,8 @@
 // here is held to what the page said of it (helpers/scene.ts).
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, legalAction, newRun, observe, profileAfterRun, seed, withOpened } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameState, Profile } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, legalAction, newRun, observe, profileAfterRun, seed, step, withOpened } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { STARTER, card } from "../content/keys.ts";
@@ -13,6 +13,7 @@ import type { RiderKey } from "../content/riders.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { stopNow } from "../mechanics/road/index.ts";
 import { carriageWords, ownersName } from "../mechanics/road/terms.ts";
+import { payloadOf } from "../mechanics/train/payload.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { trainValue } from "../mechanics/train/value.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
@@ -22,7 +23,7 @@ import { gameOfFoes } from "./helpers/own-foes.ts";
 import { between, inFight, standing } from "./helpers/road-stops.ts";
 import type { Scene, Setting } from "./helpers/scene.ts";
 import { bites, foe, hits, scene } from "./helpers/scene.ts";
-import { act, fightOf, fixture, read, trainIn, trainRunOf, withRiders } from "./helpers/train-fixture.ts";
+import { act, fightOf, fixture, flat, read, trainIn, trainRunOf, withRiders } from "./helpers/train-fixture.ts";
 
 // ---- the same turn on her train and on a plain one --------------------------------------------------------------------
 
@@ -215,6 +216,29 @@ describe("a dead carriage", () => {
     expect(silent).toEqual(never);
     const [hers, other] = beside(who, o, (s) => twoTurns(s, "live"));
     expect(hers).not.toEqual(other);
+  });
+});
+
+// ---- its light on the page ----------------------------------------------------------------------------------------------
+
+describe("the page is told of the place whose rule does something, and of no other", () => {
+  const o: Setting = { cars: ["brace", "brace"], hand: ["headbutt", "headbutt", "brace"], foes: [hits(9)] };
+  /** The places told of in a turn that ends in a Highball, a card moved from `HERS` where one can be, and the turn after it. */
+  function lit(at: Scene): readonly number[] {
+    const said: (readonly number[])[] = [];
+    const does = (s: GameState, action: Action): GameState => {
+      const r = step(at.game, s, action, { events: true });
+      if (!r.ok) throw new Error(r.rejected.reason);
+      said.push(flat(r.events).flatMap((e) => (e.e === "mech" && e.by === "train" && e.ev === "theirs" ? [(e.about?.block ?? -1) + 1] : [])));
+      return r.state;
+    };
+    const on = does(at.lay("headbutt", HERS).lay("brace", 4).lay("headbutt", 5).s, { t: "endTurn", payload: payloadOf({ lays: [], lever: "highball" }) });
+    const move = legalAction(at.game, on, `mech:train:move:${trainIn(on, at.game).cars[HERS]}@1`);
+    does(move === null ? on : does(on, move.action), { t: "endTurn", payload: "" });
+    return [...new Set(said.flat())];
+  }
+  it.each(RULED.map((k) => [RIDERS[k].name, k] as const))("%s", (_, who) => {
+    expect(beside(who, o, lit)).toEqual([[HERS], []]);
   });
 });
 
