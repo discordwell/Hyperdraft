@@ -390,7 +390,7 @@ export const terms: GameTerms = {
     row({
       id: "fill",
       short: "Puts that many wilds on the case at once.",
-      page: ["The wilds go onto the open steps where they do the most good.", "They land while your turn is still going, so a step can fill before you end it.", "Filling the last step ends the case there and then."],
+      page: ["The wilds go onto the open steps where they do the most good, or onto the step you have pressed to go first.", "They land while your turn is still going, so a step can fill before you end it.", "Filling the last step ends the case there and then."],
     }),
     row({
       id: "temporary",

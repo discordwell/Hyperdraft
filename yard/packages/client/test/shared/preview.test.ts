@@ -7,6 +7,7 @@ import { cloneState, createCard, spendAction, step, supposeHidden, waysHidden } 
 import { noir } from "@yard/content-noir";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { putOn } from "../../src/encounter/targeting.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 
 describe("previews", () => {
@@ -44,5 +45,20 @@ describe("previews", () => {
     }
     expect(held).toBeGreaterThan(100);
     expect(bad).toEqual([]);
+  });
+
+  // Regression (2026-12-28, a new player in The Tin Derby): The Whole Story put its 3 on a horse he had not picked, and held
+  // out it had shown nothing of it, for it draws before it fills.
+  it("show on which step a card's Fill goes, though it draws first, and not where that hangs on what it draws", () => {
+    const shows = (others: readonly string[]) => {
+      const state = cloneState(firstTurnState(noir, "the_tin_derby"), noir);
+      if (state.screen.screen !== "encounter") throw new Error("not in the fight");
+      state.screen.enc.piles.hand = ["the_whole_story", ...others].map((id) => ({ uid: createCard(state.run, id as CardId, 0, "run", "start"), paired: false }) as never);
+      const session = new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+      const play = session.obs().legal.find((l) => l.action.t === "play" && l.action.card === (state.screen.screen === "encounter" ? state.screen.enc.piles.hand[0]!.uid : null))!;
+      return [...putOn(session, [{ key: play.key, target: null }]).values()];
+    };
+    expect(shows(["jab", "duck", "case_file"])).toEqual([3]);
+    expect(shows(["jab"])).toEqual([]);
   });
 });
