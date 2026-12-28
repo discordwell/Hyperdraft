@@ -184,14 +184,16 @@ function endAdds({ g, s, o, out }: Look, e: End, d: Did): void {
 
 /** Whoever hangs on her Tow Rope takes a hit, whole. */
 const SHINS = /^Block you lose adds (\d+) to the line\.$/;
+/** She may be down before it comes. */
+const isDown = (d: Did): boolean => d.evs.some((y) => y.e.e === "hp" && y.e.unit.unit === "player" && y.e.after <= 0);
 function shins(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
+  if (isDown(d)) return;
   const n = sum(line(d, LINE_EV.fired).filter((y) => (y.about?.relic as string | undefined) === "magazine_shin_guards").map((y) => y.n));
   if (n !== Number(m[1])) out(`${where}/shins`, `"${x}", and it was ${n}`);
 }
 const TOWED = /^A hit for (\d+) goes to (.+), on your rope\.$/;
 function towed(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
-  // She may be down before it comes.
-  if (d.evs.some((y) => y.e.e === "hp" && y.e.unit.unit === "player" && y.e.after <= 0)) return;
+  if (isDown(d)) return;
   const took = line(d, LINE_EV.fired).filter((y) => (y.about?.own as Towed | undefined)?.name === m[2]);
   if (!took.some((y) => y.n === Number(m[1]))) out(`${where}/towed`, `"${x}", and it was ${took.map((y) => y.n)}`);
 }
@@ -389,12 +391,14 @@ function gained(g: Game, was: GameState, now: GameState): readonly { readonly ui
 }
 
 /** What the Receiver takes of her Block, what it wears then, and what it shows for that. */
-const TAKES_BLOCK = /^It takes the (\d+) Block you have left(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
+const TAKES_BLOCK = /^(?:It takes|They take) the (\d+) Block you have left(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
 function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;
   if (n !== Number(m[1])) out(`${kind}/collects`, `"${x}", and it took ${n}`);
-  if (!now.enemies.some((e) => e.block === Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
+  if (x.startsWith("They")) {
+    if (now.enemies.filter((e) => e.block > 0).length < 2) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
+  } else if (!now.enemies.some((e) => e.block === Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
   if (m[4] === undefined) return;
   const times = m[3] === undefined ? 1 : m[3] === "twice" ? 2 : numOf(m[3].replace(" times", ""));
   // His sign goes by a ride, on which Mosh Pit Pass has taken of the Block he wears before he hits.

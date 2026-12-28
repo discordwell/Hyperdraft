@@ -138,6 +138,8 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "no coin she hasn't got": { at: "a3-private", opts: { gold: 24 }, line: [[900, "hands"]], foes: () => ({ hp: 1 }) },
   "the other one pays and goes, and the next one steps in": { at: "a3-bids", plain: 100, foes: () => hp(90), then: ({ enc }) => void (enc.player.block = 60) },
   "his collar grabs what Block her hits leave": { at: "a3-bids", plain: 9000, then: ({ enc }) => void (enc.player.block = 60) },
+  "two collars, and the Block she gets between them": { at: "a3-bids", opts: { parts: ["knee_pads"] } },
+  "From the Top, which the worms have eaten": { at: "a1-first-boots", opts: { parts: ["can_of_worms"] }, plays: ["from_the_top"] },
   "his kind costs nothing where he falls by it": { at: "a2-debt", line: [[500, "spin"]], foes: () => ({ intent: null }), then: (_, line) => void (Object.assign(line.spot.trick!, { on: [0] }), (line.tricksThisTurn = 1)) },
   "he bites for a tenth of the drag": { at: "a2-first-scouts", plain: 100, then: grip(1) },
   "and where the drag fells him": { at: "a2-first-scouts", plain: 2000, then: (es, line) => void ((line.grip = 1), (es.enc.player.block = 80)) },

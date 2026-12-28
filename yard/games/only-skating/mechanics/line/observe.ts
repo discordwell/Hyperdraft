@@ -29,7 +29,7 @@ import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { tollLeast, tollView, wantsWords } from "./tolls.ts";
 import { energyOver, handSkipped, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
-import { clausesOf, comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
+import { canGoBack, clausesOf, comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords, stayedShort } from "./hand.ts";
 import { FOE_EV, aloneOf } from "./foes.ts";
@@ -281,7 +281,8 @@ function pileWords(es: EncSim, s: LineState, landing: Landing): string | null {
   const { n: kept, hand } = landing.keeps ?? { n: 0, hand: [] };
   if (landing.endsFight) return null;
   if (kept > 0) return `The Receiver keeps the ${kept === 1 ? "card" : `${numberWord(kept)} cards`} you land until your next turn ends${hand.length === 0 ? "" : `, ${kept === 1 ? "" : `${hand.length === kept ? "all" : numberWord(hand.length)} of them `}out of your hand`}.`;
-  return s.cards.some((c) => clausesOf(es, c.uid as CardUid).some((x) => x.on === "land" && x.do.some((d) => d.act === "topAll"))) ? "The line goes back on top of your draw pile." : null;
+  // Regression (found, 2026-12-28): it said so of a line of one card that the Can of Worms had eaten.
+  return s.cards.some((c) => canGoBack(es, s, c.uid as CardUid)) && s.cards.some((c) => clausesOf(es, c.uid as CardUid).some((x) => x.on === "land" && x.do.some((d) => d.act === "topAll"))) ? "The line goes back on top of your draw pile." : null;
 }
 
 /**
@@ -445,9 +446,13 @@ function named(es: EncSim, uid: number): string {
   return e === undefined ? "a foe" : foeName(es, e);
 }
 
-/** What the Receiver takes of her Block after this end, what it wears and what it hits for then: said of a landing, and of a ride. */
-const collectedWords = ({ collected, wears, nextBlow: then }: Pick<EndCopy, "collected" | "wears" | "nextBlow">): string =>
-  takesBlockWords("It", collected, wears?.n ?? collected, ...(then === null ? [] : [`hits you${then.times === 1 ? "" : then.times === 2 ? " twice" : ` ${numberWord(then.times)} times`} for ${then.n} next turn`]));
+/**
+ * What the Receiver takes of her Block after this end, what it wears and what it hits for then: said of a landing, and of a
+ * ride. Regression (found, 2026-12-28): of two collars, with Knee Pads giving her Block between them, it said "It takes the 48
+ * Block you have left", and one wore 20 and the other 28.
+ */
+const collectedWords = ({ collected, wears, nextBlow: then, heard }: Pick<EndCopy, "collected" | "wears" | "nextBlow" | "heard">): string =>
+  new Set(heard.flatMap((h) => (h.ev === FOE_EV.collected ? [h.foe] : []))).size > 1 ? `They take the ${collected} Block you have left.` : takesBlockWords("It", collected, wears?.n ?? collected, ...(then === null ? [] : [`hits you${then.times === 1 ? "" : then.times === 2 ? " twice" : ` ${numberWord(then.times)} times`} for ${then.n} next turn`]));
 
 // ---- the Ride on button (2.4, promise 4) ----------------------------------------------------------------------------------
 

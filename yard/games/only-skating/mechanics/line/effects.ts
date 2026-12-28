@@ -445,14 +445,18 @@ export function hurtable(es: EncSim, uid: EnemyUid): number {
   return e === null ? 0 : isVelvet(es, uid) ? Math.max(0, e.hp - lineTuning(es.game).velvetFloor) : e.hp;
 }
 
+/** Whether a card that lands can go on top of her draw pile: it lies in the discard or in the draw pile already, and does not come back to her hand. */
+export function canGoBack(es: EncSim, s: LineState, uid: CardUid): boolean {
+  const { discard, window, unseen } = es.enc.piles;
+  return [discard, window, unseen].some((pile) => pile.includes(uid)) && !s.next.back.includes(uid) && !clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
+}
+
 /**
  * The cards that landed and can go on top of her draw pile, each once, in the order played: one that lies in the discard or
  * is in the draw pile already. Not one that is used up, that stayed in the line, or that is in her hand or comes back to it.
  */
 function goesBack({ es, s, landed }: At): readonly CardUid[] {
-  const { discard, window, unseen } = es.enc.piles, lies = new Set<CardUid>([...discard, ...window, ...unseen]);
-  const toHand = (uid: CardUid): boolean => s.next.back.includes(uid) || clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
-  return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => lies.has(uid) && !s.cards.some((c) => c.uid === (uid as number)) && !toHand(uid));
+  return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => canGoBack(es, s, uid) && !s.cards.some((c) => c.uid === (uid as number)));
 }
 
 /** On top of her draw pile. One that lies further down in it is a card of the line she has before her and none she has yet to see, so what comes after this can still be told. */
