@@ -10,8 +10,8 @@ import { CARDS, KEPT } from "../fight/cards.ts";
 import type { Kind, Way } from "../fight/foes.ts";
 import { TO_AN_ACT } from "../content/says.ts";
 import { CAGE, CORNER, HEAVIER, KINDS, NOON, RISES, TAKES, TRIPS, WET, everySo } from "../fight/foes.ts";
-import { CLINGS, PLAYS } from "../fight/beam.ts";
-import { QUESTIONS } from "./questions.ts";
+import { CLINGS } from "../fight/beam.ts";
+import { PLAYED, QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
@@ -24,7 +24,7 @@ const page = (kind: AskKind, id: string, title: string, lines: readonly string[]
 export const DOES: Readonly<Record<Way, readonly [string, ...string[]]>> = {
   settle: ["Sits, and weighs 1 more each turn, twice.", "Fallen off, he is as light as he came."],
   put: ["Puts a crate on at the other end each time a turn ends, also when she fell off and gets on again."],
-  play: [`Plays each time a turn ends that finds her on it: everybody else on the floor wants it ${PLAYS} more.`, "Throw her off and she does not."],
+  play: [`Plays each time a turn ends that finds her on it: everybody else on the floor wants it ${PLAYED}.`, "Throw her off and she does not."],
   jump: ["Jumps as the piano tips: the first throw of a turn passes under him, as long as somebody who is no boy sits on it too.", "When a turn ends he runs to the other end, and in the next he jumps there: 2 more weight that turn.", "Whoever runs into him takes him along.", "Fallen off, he runs round and gets on at the other end."],
   tug: ["Hangs from the end he is nearer to when the turn ends, and pulls: 1 more than he weighs.", "Pull the other end down and he is pulled up onto the lid, or throw somebody off where he hangs: he is hit.", "Alone he gets on like everybody."],
   rope: [`Has a rope round him: where it slopes more than ${CLINGS} he holds on by it, and only somebody or a crate that runs into him takes him along.`, "When the turn ends he does nothing."],

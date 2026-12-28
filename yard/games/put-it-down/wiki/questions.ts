@@ -13,7 +13,7 @@
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
 import { EVENTS } from "../content/events.ts";
-import { BOOK } from "../content/house.ts";
+import { BOOK, HITS } from "../content/house.ts";
 import { FLOORS, TO_AN_ACT } from "../content/says.ts";
 import { GROUP_NAMES, STOPS, words } from "../content/words.ts";
 import { BOX, BUMP, CLINGS, type Count, MID, OWN, PLACES, PLAYS, TIRE } from "../fight/beam.ts";
@@ -25,6 +25,11 @@ import { CAGE, CORNER, KINDS, MOST, NOON, RISES, TAKES, TRIPS, UPPER, WET, tired
 export const HAND = 9;
 
 // ---- the numbers, as the rules have them ---------------------------------------------------------------------------------------------------------------
+
+/** How much more the widow's playing makes them want it on a floor of the afternoon, on Regular as on Hard (`loud` in ../fight/door.ts). */
+const loud = (floor: number, by = 1): number => Math.round(PLAYS * HITS.hard * wants(floor, true) * by);
+/** The same in words, for each place that says it: in the morning it is one number for every floor. */
+export const PLAYED = `${PLAYS} more, in the afternoon ${loud(NOON)} to ${loud(2 * TO_AN_ACT - 1, CORNER.want)}`;
 
 /** A number in a key's words: of the verb that does it, by its name there. */
 function num(id: string, v: string, of = "n", level = 0): number {
@@ -259,7 +264,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "only-the-boy-jumped", q: "The boy jumped and nobody moved. Is my throw gone?", a: "No. You can pull on, and he jumps again each time. Only a pull that moves somebody else or a crate is your throw, and the next throw of that turn takes him.", also: ["does the boy jump every time I tilt", "I tilted, the boy hopped, can I tilt again", "how do I throw the boy", "does a little pull use up the boy's jump", "can I make the boy jump first with a small pull"] },
   ],
   "e:widow": [
-    { id: "numbers-went-up", q: "Why did their numbers go up?", a: `The widow has played. Each time a turn ends with her on the piano, everybody else wants it ${PLAYS} more.`, also: ["why did he get health back", "do they heal", "why does everybody want it 12 more"] },
+    { id: "numbers-went-up", q: "Why did their numbers go up?", a: `The widow has played. Each time a turn ends with her on the piano, everybody else wants it ${PLAYED}. The sign over her head says how much.`, also: ["why did he get health back", "do they heal", "why does everybody want it 12 more", "why does the widow count for more in the afternoon"] },
     { id: "widow-climbs-back", q: "If the widow gets on again when the turn ends, does she still play?", a: "No. In the turn in which she fell off she only gets on again. She plays when the next one ends, if she is on the piano then.", also: ["does throwing the widow off stop her music", "is she off in time if she climbs back on", "when does the widow make the others angry"] },
     { id: "widow-no-music", q: `Does the widow's playing count as music for ${name("encore")}?`, a: `No. ${name("encore")} counts only the music your own keys make.`, also: ["is it music when the widow plays", "does the old lady's playing help Keep Playing", "does Encore go up when the widow plays"] },
   ],
