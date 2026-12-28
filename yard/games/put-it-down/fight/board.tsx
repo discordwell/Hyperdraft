@@ -29,7 +29,7 @@ import { type Outcome, type Outcomes, type Stuck, outcomesOf, stuckIn } from "./
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
 import { CORNER } from "./foes.ts";
-import { PITCH, type RowOf, rowsIn } from "./scales.ts";
+import { PITCH, type RowOf, dotsIn, rowsIn } from "./scales.ts";
 import { Blows } from "./blows.tsx";
 import { Iron, Marks, blows } from "./marks.tsx";
 import { Behind } from "./doors.tsx";
@@ -254,6 +254,8 @@ const larger = (fit: Fit, origin: string): { readonly transform?: string; readon
 /** What the landing says: a sign and its number, on a small plate. What it means is said where one points at it. */
 const Plate = (props: { readonly hot?: boolean; readonly mark: object; readonly children: ReactNode }) => <span className="display" {...props.mark} style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "1px 11px", boxSizing: "border-box", borderRadius: 8, background: props.hot === true ? "var(--hot)" : INK.ivory, color: props.hot === true ? INK.ivory : INK.lacquer, fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.children}</span>;
 
+/** And so many more. */
+const More = ({ n, wide }: { readonly n: number; readonly wide: number }) => <span className="display" data-more={n} style={{ width: wide, textAlign: "center", fontSize: 17, lineHeight: "20px", color: INK.lacquer }}>{`+${n}`}</span>;
 /** What weighs on an end, over the strength there to hold it. A weight nobody holds is red. */
 function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** The run ends here: it comes to the floor. */ readonly down: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; /** From one square to the next. */ readonly pitch: number; readonly fit: Fit; /** The fight is won: it goes with the table. Of a lost one it stays, for it says what they could not carry. */ readonly goes: boolean }) {
   const { l, e, weigh, f, down, owes, pitch, fit } = props;
@@ -263,7 +265,7 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
   const who = e === 0 ? "he" : "she", breaks = heavy - held;
   const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: `${weigh?.rests === e ? "It stands on the floor, which carries it, with everybody there. " : ""}When the turn ends ${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${who === "he" ? "He" : "She"} can carry ${held}.${breaks > 0 ? (down ? ` That is ${breaks} too much, and no rung is left: it is put down, and the run is lost.` : ` That is ${breaks} too much, and ${((n) => (n === 0 ? "this turn no rung breaks" : n === 1 ? "a rung breaks" : `${n} rungs break`))(breaksOf(f, breaks))}.`) : ""}${owes === 0 ? "" : ` Next turn ${who} can carry ${Math.max(0, full - owes)}.`}` });
   const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: pitch * 20 / PITCH, height: pitch * 20 / PITCH, boxSizing: "border-box", ...style }} />;
-  const w = pitch * Math.max(heavy, held, full) + 8;
+  const row = dotsIn({ heavy, held, full }), w = pitch * row.n + 8;
   // What of hers is his: he holds her end too.
   const lent = e === 1 && f.just.one > 0 ? heldBy(f, 0) : 0;
   /** What whoever stands below carries of it, by his weight: gold, and square as a weight is. */
@@ -279,7 +281,7 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
       {owes !== 0 && <Plate mark={{ "data-owes": e }}><Glyph name="next" size={22} />{Math.max(0, full - owes)}<span style={{ width: 16, height: 16, borderRadius: "50%", background: HUE[e] }} /></Plate>}
       </span>
       <span data-weights="" style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, { ...(i < held ? {} : { "data-red": `${e}-${i - held}` }), ...(i < heavy - up ? {} : { "data-up": "" }) }, { ...(i < heavy - up ? {} : { clipPath: "polygon(50% 0, 100% 46%, 74% 46%, 74% 100%, 26% 100%, 26% 46%, 0 46%)" }), background: i < held ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
-      <span style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: Math.max(held, full) }, (_, i) => ((d) => one(`h${i}`, { "data-dot": i, ...(d?.below === true ? { "data-below": "" } : {}) }, { borderRadius: d?.below === true ? 4 : d?.strength === false ? "2px 2px 50% 50%" : "50%", background: d === undefined ? "transparent" : d.below === true ? "var(--focus)" : HUE[d.of], border: `3px solid ${d?.below === true ? INK.lacquer : HUE[d?.of ?? e]}`, opacity: d === undefined ? 0.4 : 1 }))(dots[i]))}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{e === 1 && row.more > 0 && <More n={row.more} wide={2 * pitch} />}{Array.from({ length: row.more > 0 ? row.dots : Math.max(held, full) }, (_, i) => ((d) => one(`h${i}`, { "data-dot": i, ...(d?.below === true ? { "data-below": "" } : {}) }, { borderRadius: d?.below === true ? 4 : d?.strength === false ? "2px 2px 50% 50%" : "50%", background: d === undefined ? "transparent" : d.below === true ? "var(--focus)" : HUE[d.of], border: `3px solid ${d?.below === true ? INK.lacquer : HUE[d?.of ?? e]}`, opacity: d === undefined ? 0.4 : 1 }))(dots[i]))}{e === 0 && row.more > 0 && <More n={row.more} wide={2 * pitch} />}</span>
     </div>
   );
 }
@@ -510,7 +512,7 @@ function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for l
 const rowsOf = (l: Lay, weigh: Then["weigh"], f: Fight, owe: Two, q: number): { readonly pitch: number; readonly between: readonly [number, number] } => {
   const row = (e: End): RowOf => {
     const heavy = weigh?.heavy[e] ?? 0, held = weigh?.held[e] ?? f.arms[e];
-    return { n: Math.max(heavy, held, f.rules[e === 0 ? "his" : "hers"]!), sign: Math.max(breaksOf(f, heavy - held) > 0 ? 84 : 0, owe[e] === 0 ? 0 : 92) };
+    return { n: dotsIn({ heavy, held, full: f.rules[e === 0 ? "his" : "hers"]! }).n, sign: Math.max(breaksOf(f, heavy - held) > 0 ? 84 : 0, owe[e] === 0 ? 0 : 92) };
   };
   const [from, to] = [l.x[0] - 132, l.x[1] + 132], { pitch, wide } = rowsIn((to - from) / q, [row(0), row(1)]);
   return { pitch, between: [from + q * wide[0], to - q * wide[1]] };
