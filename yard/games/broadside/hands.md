@@ -12,7 +12,7 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~P3 The red number on a dark End turn cannot be read.~~ 27 Dec.
 - ~~P7 A finger that rested on a small sign took the card.~~ 28 Dec: at the foot of a card that is offered a tap reads the sign, and a rest reads it anywhere.
 - ~~P17 A finger that rested on a stop chose it, for 2 hull.~~ 28 Dec: a rest reads the stop, a tap chooses it.
-- ~~P21 A finger that rested on Swing ordered it.~~ 27 Dec, and tried again on the 28th: a rest of a third of a second or more orders nothing.
+- ~~P21 A finger that rested on Swing ordered it.~~ 27 Dec, and tried again on the 28th: a rest of half a second or more orders nothing.
 - ~~P11 On the page Signs the plates lay on one another.~~ 28 Dec.
 - ~~P13 Swing, Fire and the dots changed their places when the hand grew.~~ 28 Dec: on a phone they keep their corner.
 - ~~P14, P19 On a phone she was so small that her bays could not be made out.~~ 28 Dec: a space is a third larger in most turns, and whoever has no room beside her stands at the rim. In a fight with a captain both are still seen whole.
