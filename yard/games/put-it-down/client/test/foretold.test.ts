@@ -26,6 +26,16 @@ test("the number over each head while a key or an end is held is what he wants o
   }
 });
 
+// The last man was still on it, her end had been pulled before, and his end held down showed a level lid with "10 \u00d7 4" over the man (a new player, 12-28).
+test("while an end is held the piano hangs as the pull leaves it, whether somebody stays on or the last one goes home", () => {
+  const last = [landing([7, 3], [["sitter", 8, 17]]), landing([3, 7], [["sitter", 0, 17]])].map((f, e) => ({ says: `the last one, end ${e}`, f, next: `lift:${e}=3` }));
+  for (const { says, f, next } of [...played(5), ...last]) {
+    if (!(next ?? "").startsWith("lift:")) continue;
+    const tip = (door.step(f, door.read(f, next!)!).events as unknown as readonly Shown[]).map(({ ev }) => ev).find((ev) => ev?.t === "tip");
+    if (tip?.t === "tip") expect(tried(f, next).fight.h, `${says}: ${next}`).toEqual(tip.to);
+  }
+});
+
 test("what a rung says of a pull to it is what comes, before anything is held", () => {
   for (const { says, f, keys } of played(2)) {
     const { at } = outcomesOf(f);
