@@ -7,6 +7,7 @@ How a round is played: `yard/tools/hands/README.md`.
 - D: knows deckbuilders, on Regular at a desk
 - H: reads the wiki first, plays to win, on Hard
 - P: on a phone held sideways, on Regular
+- T: the Hard player again, from Act 2 with the three-piece trick in hand
 
 ## WRONG
 
@@ -26,25 +27,11 @@ saw: "The game played on from there 10 times, with" and below it the upper halve
 
 (21 cleared up, seen after pressing Undo on the last page: my first thought was wrong, the page does say it. The note on his sign reads "40 damage. It would be 80: the Bit of Fence halves it this once, as long as you stay Soft. The match is lit: Kill it now and it fires 80 as it falls." With the card held over him it shows "65 → 0" on me, "80" under him, and End turn turns red with "You die". I had pressed the card and then him in one go and looked at neither. What stays: the other note, "Loads", under his name, which I had read, says only "It fires with 60 in the claw, or when you moult." and nothing of his falling)
 
-### D26 WRONG: the page broke off when I rested the pointer on Moult in the last fight
-where: act 3, stop 15 (Loy in your old shell), turn 2
-did: rested the pointer on Moult, as in many fights before; nothing was pressed. I wore 28 Shell from the turn before, Flung Skin was in play, an old shell of 20 stood in front of me, I had seven cards in the hand
-expected: the preview of what a moult would do
-saw: everything gone, an empty page with "The page stopped. Your run is saved." and a button "Go on"
-
-### D27 WRONG: a card's name in three lines runs up over the frame of the fight
-where: act 3, stop 15, turn 2
-did: began the turn with seven cards in the hand
-expected: the name beside its number
-saw: "The Old Claw Will Do+" stands in three lines, and "The Old" lies on the lower border of the picture (as in 15, there with eight cards)
-
-(27: after "Go on" the same seven cards stood with all names clear of the frame, so the same hand is laid out in two ways)
-
-(26 again: after "Go on" the turn stood there whole; I pointed at Moult once more and it broke off once more: "The page stopped again. Your run is saved.", this time with "To the title" for a button. So it comes back in this very turn, and Moult cannot be reached with a mouse without passing over it)
-
-(26: from the title "Continue" brought the same turn back; there I pressed Moult straight away, without resting on it, and the moult went through and the page stayed)
-
-(14 again, act 3, stop 15, turn 2: after the moult the grey woodlouse shell (20) in front of me is drawn as a blue split suit of my own, so two of the same stand there, "28" and "20"; this time I had pressed no Undo in this fight)
+### D28 WRONG: the run I had just won "can't be told any more"
+where: the page after winning, "Look at this run"
+did: pressed "Keep this run" on the last page and then "Look at this run", straight after the win
+expected: to see my run stop by stop, all three acts
+saw: "The game has changed since. How this run went, step by step, can't be told any more." Beside it only the map of act 3 and a "Deck" button; the right half of the page is empty, and acts 1 and 2 are not to be found
 
 ### H7 WRONG: in the wiki's picture of the fight, pressing the Spitter opens the Victualler's Man
 where: act 2, stop 26, turn 1, wiki
@@ -110,6 +97,22 @@ on 56, cleared up by pressing it: the tick opens the page of the kept run.
 on 49: seen again by "SEE THE ENDING" (): waited through three looks, no words come. On the page before it a second line, "You: My squire.", comes only after a while; the first time I had pressed Continue before it, and nothing showed that more was coming.
 
 on 51: left alone, the strip draws itself on to the end (). The first time it had stopped after I opened "28 cards", and did not go on.
+
+### T2 CANNOT TELL: the Chained Collars did not crack a foe who stands alone when I took them back in the middle of the fight
+where: act 2, stop 30, turn 2
+did: took them back from the Porter, who is alone
+expected: Cracked 2 on him: "A foe left alone, or met alone, is Cracked 2."
+saw: no such sign under him. He was neither left alone nor met just then, so it may be meant; the words left it open for me
+   added to 1: my last sentence there is wrong, I had not opened those pictures when I wrote it. The Horn brought 10 Shell too (), and so did the Shell Buyer's Token (). The Shoehorn, taken first of all, brought none (). Each time it was the first thing taken out of a lot, while I was Soft and had the Shoehorn; the next ones added nothing. It may come from the Shoehorn's "as if you wore 10 Shell"; nothing says so.
+   added to 2: the Cracked 2 stood under him after my next attack (), not when I took the Collars.
+**looked up:** mended: taken back from The Porter, the Chained Collars crack a foe who stands alone at once, and no longer only after the next card
+
+### T3 CANNOT TELL: the last Courser died before its turn, though its sign says no hit takes it below a quarter
+where: act 3, stop 31, turn 2
+did: brought the first Courser to 16 of 115 while the other lived, killed the other (12 left over went on: 16 to 4), then played a Cut on the one left
+expected: that it stays alive until it has run: "Once the other is dead: until it has run you down, no hit takes it below a quarter."
+saw: the sign still stood under it, and the Cut killed it. It was below a quarter already when the other died, so the words may be kept to the letter; I had chosen whom to kill by them
+**looked up:** mended: a Courser that was already lower when the other died is not held, as its longer text says, and carries the sign no more
 
 ## UNFINISHED
 
@@ -232,12 +235,13 @@ expected: the grey woodlouse shell to stand there again as before
 saw: a blue split suit with my big claw, the same as my own old shell behind me, stands under the sign "12"; the broken pieces of the undone blow still lie on the floor
 **looked up:** mended in f6e7b9e002: UNDO puts foes, shells and pieces back as they stood; test in undo.test.ts
 
-### ~~D15 WRONG: with eight cards in the hand the names run up into the picture's frame~~
+### ~~D15 WRONG: with eight cards in the hand the names run up into the picture's frame~~  (also D27)
 where: act 2, stop 11 (hard fight, Death-watch), turn 2
 did: drew two cards with the Ammonia Rag and played The Arm as Well
 expected: the names to stay beside their numbers as they do with nine cards (, where they stand below)
 saw: "Clear the Slab" is set in three lines and its "Clear" lies on the green and gold border of the fight; "Two", "Point" and "Pay in" touch the border too
 **looked up:** mended in fad81be1af: a name on three lines goes down and not up into the frame
+**looked up:** D27: mended: the same; the page had been opened with an earlier build, and stood right after "Go on"
 
 ### ~~D16 WRONG: the signs of my lasting cards lie over my own face~~
 where: act 2, stop 13 (Dubber and Chucker-out), turn 1
@@ -293,6 +297,13 @@ saw: "+43" beside the heart and 68 of 68; the page does not say what gave it
 
 (20 again, act 3, stop 14 (rest): after the first upgrade The Arm as Well stands chosen, not Hang It on the Nail as twice before; so it is not always the same card, and nothing says how it is picked)
 **looked up:** mended: the note on her heart says "A won fight gives 6 back. The rest of these 43 came from Moss Bandage."
+
+### ~~D26 WRONG: the page broke off when I rested the pointer on Moult in the last fight~~
+where: act 3, stop 15 (Loy in your old shell), turn 2
+did: rested the pointer on Moult, as in many fights before; nothing was pressed. I wore 28 Shell from the turn before, Flung Skin was in play, an old shell of 20 stood in front of me, I had seven cards in the hand
+expected: the preview of what a moult would do
+saw: everything gone, an empty page with "The page stopped. Your run is saved." and a button "Go on"
+**looked up:** mended: pointing at Moult after a card stopped the page, when a card's words after the moult were too wide for where it stood raised; whatever is drawn has a height now; made to happen again first, and a test
 
 ### ~~H1 CANNOT TELL: a small red "1" stands above the Deck ribbon and nothing says what it is~~
 where: act 1, map before the first stop
@@ -810,6 +821,13 @@ expected: the same costs in both
 saw: by "28 cards" every card costs 0 (Everything Must Go); in the kept run Crusher+ 2, Borrowed Door 1, but Cut and Plate 0, though the wiki shows Plate at 1 (). So neither all as with the thing, nor all as without it
 **looked up:** the kit's: a kept run's cards keep the cost they had when first seen; told to yardkit
 
+### ~~T1 CANNOT TELL: 10 Shell came onto me when I took the Chained Collars back from the Porter~~
+where: act 2, stop 30, turn 2 (before) and 182 to 185 (after)
+did: pressed the Chained Collars under "Take 2 back" while I was Soft with 0 Shell
+expected: the thing back in my margin and nothing else; its words speak of kills and of Cracked, not of Shell
+saw: "Shell 10 of 45" where "Soft 0" had stood, and I was drawn in armour again. The Shoehorn, the Horn and the Shirt had brought none
+**looked up:** mended: with the Shoehorn, taking a thing back from The Porter counted as a moult and put 10 Shell on her, and with the Jack gave energy; it changes nothing now but whose it is, and a test
+
 ## After each fight
 
 ### D
@@ -869,6 +887,9 @@ saw: by "28 cards" every card costs 0 (Everything Must Go); in the kept run Crus
   RUN 1 ENDED HERE: dead 13 stops into act 3. What follows below, if anything, was played after pressing Undo on the last page.
 - (after Undo) act 3, stop 13, Doorhead and Master Gunner: won, 4 turns, with turn 3 played again from the moult on; killed the Doorhead with one big blow, took a halved shot of 40, killed the Gunner when his match was out; health 65, lowest 25, end 68 (+43 after). Offered One After Another, Find the Joint, Leave Him the Arm+: took Leave Him the Arm+.
 - act 3, stop 14, rest at full health: upgraded one Cut and The Arm as Well.
+- act 3, stop 15, Loy in your old shell (540), first try: would have been LOST on turn 4 (75 coming at 49 health, "You die" on End turn); I did not press End turn but went back to turn 2 through the list under Undo.
+- (after Undo) act 3, stop 15, Loy in your old shell (540), second try from turn 2: won, 6 turns; asked me to play few cards, as every attack brings one more blow and every other card gives him 12 Shell, and to take him down in quarters, one a turn; health 68, lowest 14, end 14; turn 4 had one card taken back with Undo, after my second press took the wrong card; unwanted: Skin and All on turn 3 (not to be played while the plaster was wet), Split the Back+ on turn 5 ("0" with no Shell on). Then let Loy go instead of killing him.
+  END: first dead in act 3, stop 13 (Master Gunner), then, after Undo on the last page, won at act 3, stop 15; the game counts it as one run, "Your first win on Regular." No second run, as both ends lay in the third act.
 
 ### H
 
@@ -975,6 +996,31 @@ act 3 stop 14: campfire: Another One Under It and a Cut upgraded.
 act 3 stop 15: Loy, your squire (last fight), won, 5 turns; asked for 195 damage a turn and no more, because no hit goes below that, to give no Shell away, and to turn off the great blow 2x28 in turn 3; health 68 / 39 / 39; Give Loy Some Shell not wanted, it makes the blow bigger; Something to Chew wasted, he struck after my moult anyway. Let Loy go.
 RUN 1 ENDED: won, act 3 stop 15, Regular, 22 fights, 62 turns.
 
+### T
+
+# Run on Hard, from the start of act 2
+Laid out for me: health 67 of 68, 23 pearls, 18 cards (my deck from the end of act 1 in the first run, and Small Claw First+), my five things and the Shoehorn, Quicklime and Pick-Me-Up.
+- act 2, stop 16: three Victualler's Men, won, 3 turns; asked for Shell while they wait and one turn in which all three die; health 67, lowest 65, end 65; On Second Thoughts+ made 60 Shell, moulted at double for 15 Might, Small Claw First+ and one 2-health moult did the rest; unwanted: both Rivet It Shut (no moult, no Claw), Grit in the Joint. Offered Put My Back Out, Don't Let It Set, You Should See the New One+; took Don't Let It Set.
+- act 2, stop 17: Long-legs and Blackbeetle, won, 1 turn (first run 4); asked for counting the Claw's hits so that Crusher+ was one that lands, and paying 2 health a moult (4) and 6 for the headless kick; health 65, lowest 55, end 55; unwanted: Rivet It Shut+ in the first hand, Grit in the Joint. Offered The Old Claw Will Do, One Is Plenty+, Skin and All; took The Old Claw Will Do.
+- act 2, stop 18: two Chuckers-out, won, 1 turn (first run 4); asked for nothing but the sum: 3, 10, 21, 36 killed the first to the point, 55 and two Cuts the second; which claw was real never mattered; health 55, lowest 49, end 49; unwanted: none. Offered The Old Claw Will Do, Pad It Out, Clout Him With It; took Pad It Out.
+- act 2, stop 19: event Eleven Acres, South Side; offered +4 Shell every fight for 12, 30 pearls with a Grit, +10 health; took lunch, health 59.
+- act 2, stop 20: Earwig and Blackbeetle, won, 1 turn (first run 5); asked for 146 damage at once, so the eggs never hatched and the Earwig's anger never came; 6 health in moults, 6 for the last kick; health 59, lowest 47, end 47; unwanted: Rivet It Shut, Grit in the Joint. Offered Hold Him in Front, Split the Back+, Borrowed Door; took Split the Back+. Got a jar, Snail Slime.
+- act 2, stop 21: oyster; offered Grindstone, Climbing Irons, Moss Bandage; took Moss Bandage.
+- act 2, stop 22: event Soft, with Butter; offered +21 health with a Grit, 30 pearls for a limb in 5 fights, Rag Bag for 8 health; sold the arm, since moults and Moss Bandage grow it back.
+- act 2, stop 23: rest; offered Sleep +20 or Upgrade a card; upgraded Pad It Out.
+- act 2, stop 24: shop, 85 pearls; bought Clean Shirt (28) and Chained Collars (42), paid 14 to take out the plain Rivet It Shut; left five cards, Drover's Blanket, two jars (mine full).
+- act 2, stop 25: oyster; offered Bloody Apron, Sharpening Steel, Oiled Silk; took Oiled Silk.
+- act 2, stop 26: Spitter and two Victualler's Men, won, 3 turns (first run 5, and there 18 health and two jars); asked for finding the Claw, which was not in the first hand; I kept three cards and got them back glued, then turned 12 Might to 96 Shell, moulted it next turn for 26 Might, and Claw and Crusher+ killed all three; health 47, lowest 35, end 47 (Clean Shirt and Moss Bandage gave 12 back); unwanted: Plate (0 Shell when full), Rivet It Shut+. Offered Stand It Up, On One Knee+, Hold of a Leg; took On One Knee+.
+- act 2, stop 27: rest; offered Sleep +20 or Upgrade a card; slept, health 67.
+- act 2, stop 28: event The Yard; offered +1 health for 14, Plate and Point of the Elbow upgraded for 4 health, +5 top health for 7; bought the breakfast, health 72 of 73.
+- act 2, stop 29: rest; offered Sleep or Upgrade a card; upgraded Put My Back Out.
+- act 2, stop 30: The Porter (boss, 450), won, 2 turns (first run 4); asked for getting the right things back in the right order without them: Quicklime and the first Claw brought the Shoehorn, the third Claw the Horn, and from there each moult (2 health) made the Claw bigger: 24, 42, 64, 90, 180, then Put My Back Out+; health 72, lowest 61, end 67; unwanted: Plate, Point of the Elbow, Grit in the Joint.
+  after The Porter: offered Camp Bed, Gin Trap, Crabber's Nippers; took Camp Bed (first run Gin Trap). Got a jar and 19 pearls.
+  cards: offered Feel It Tomorrow, That Won't Mend, Shut Him In It; took Feel It Tomorrow.
+- act 3, stop 31: two Coursers, won, 2 turns (first run 3); asked for 208 damage before they ran, and for reading in which order they may die; two Plates and Split the Back+ with Camp Bed made 16 Might at once, one Cut blinded the first; then Claw, a free moult, Claw, Put My Back Out+, Cut; health 71, lowest 63, end 73; unwanted: On Second Thoughts+ (no Shell after a moult with Camp Bed), Plate after a moult. Offered Eat One of Your Own+, Flying Rivets, One Is Plenty; took Eat One of Your Own+.
+- act 3, stop 32: three Gentlemen of the Seam, won, 2 turns (first run 4); asked for hitting each of them before a moult, or they take the Might; first turn all three touched and On One Knee+, second turn ten cards: Pad It Out+ with five in it, On Second Thoughts+ to 61 Shell, Split the Back+ for 40 Might, and The Old Claw Will Do four times for 47 out of the big old shell; health 73, lowest 64, end 73; unwanted: Plate after a moult, Grit in the Joint. Offered Small Claw First, One Is Plenty, Push It Over+; took Small Claw First.
+- act 3, stop 33: shop, 44 pearls; bought a third Small Claw First (10), paid 19 to take out Rivet It Shut+; left On One Knee, Nothing in the Way, Duck Under, Leave Him the Arm, Sharpening Steel, Oilcloth Cover (first run bought that), a breastplate too dear, two jars.
+
 ## Their fights
 
 ### D: knows deckbuilders, on Regular at a desk
@@ -1034,6 +1080,9 @@ RUN 1 ENDED: won, act 3 stop 15, Regular, 22 fights, 62 turns.
   RUN 1 ENDED HERE: dead 13 stops into act 3. What follows below, if anything, was played after pressing Undo on the last page.
 - (after Undo) act 3, stop 13, Doorhead and Master Gunner: won, 4 turns, with turn 3 played again from the moult on; killed the Doorhead with one big blow, took a halved shot of 40, killed the Gunner when his match was out; health 65, lowest 25, end 68 (+43 after). Offered One After Another, Find the Joint, Leave Him the Arm+: took Leave Him the Arm+.
 - act 3, stop 14, rest at full health: upgraded one Cut and The Arm as Well.
+- act 3, stop 15, Loy in your old shell (540), first try: would have been LOST on turn 4 (75 coming at 49 health, "You die" on End turn); I did not press End turn but went back to turn 2 through the list under Undo.
+- (after Undo) act 3, stop 15, Loy in your old shell (540), second try from turn 2: won, 6 turns; asked me to play few cards, as every attack brings one more blow and every other card gives him 12 Shell, and to take him down in quarters, one a turn; health 68, lowest 14, end 14; turn 4 had one card taken back with Undo, after my second press took the wrong card; unwanted: Skin and All on turn 3 (not to be played while the plaster was wet), Split the Back+ on turn 5 ("0" with no Shell on). Then let Loy go instead of killing him.
+  END: first dead in act 3, stop 13 (Master Gunner), then, after Undo on the last page, won at act 3, stop 15; the game counts it as one run, "Your first win on Regular." No second run, as both ends lay in the third act.
 
 ### H: reads the wiki first, plays to win, on Hard
 
@@ -1139,3 +1188,28 @@ act 3 stop 13: Until Further Notice: 32 pearls for 3 health, or sit down (closed
 act 3 stop 14: campfire: Another One Under It and a Cut upgraded.
 act 3 stop 15: Loy, your squire (last fight), won, 5 turns; asked for 195 damage a turn and no more, because no hit goes below that, to give no Shell away, and to turn off the great blow 2x28 in turn 3; health 68 / 39 / 39; Give Loy Some Shell not wanted, it makes the blow bigger; Something to Chew wasted, he struck after my moult anyway. Let Loy go.
 RUN 1 ENDED: won, act 3 stop 15, Regular, 22 fights, 62 turns.
+
+### T: the Hard player again, from Act 2 with the three-piece trick in hand
+
+# Run on Hard, from the start of act 2
+Laid out for me: health 67 of 68, 23 pearls, 18 cards (my deck from the end of act 1 in the first run, and Small Claw First+), my five things and the Shoehorn, Quicklime and Pick-Me-Up.
+- act 2, stop 16: three Victualler's Men, won, 3 turns; asked for Shell while they wait and one turn in which all three die; health 67, lowest 65, end 65; On Second Thoughts+ made 60 Shell, moulted at double for 15 Might, Small Claw First+ and one 2-health moult did the rest; unwanted: both Rivet It Shut (no moult, no Claw), Grit in the Joint. Offered Put My Back Out, Don't Let It Set, You Should See the New One+; took Don't Let It Set.
+- act 2, stop 17: Long-legs and Blackbeetle, won, 1 turn (first run 4); asked for counting the Claw's hits so that Crusher+ was one that lands, and paying 2 health a moult (4) and 6 for the headless kick; health 65, lowest 55, end 55; unwanted: Rivet It Shut+ in the first hand, Grit in the Joint. Offered The Old Claw Will Do, One Is Plenty+, Skin and All; took The Old Claw Will Do.
+- act 2, stop 18: two Chuckers-out, won, 1 turn (first run 4); asked for nothing but the sum: 3, 10, 21, 36 killed the first to the point, 55 and two Cuts the second; which claw was real never mattered; health 55, lowest 49, end 49; unwanted: none. Offered The Old Claw Will Do, Pad It Out, Clout Him With It; took Pad It Out.
+- act 2, stop 19: event Eleven Acres, South Side; offered +4 Shell every fight for 12, 30 pearls with a Grit, +10 health; took lunch, health 59.
+- act 2, stop 20: Earwig and Blackbeetle, won, 1 turn (first run 5); asked for 146 damage at once, so the eggs never hatched and the Earwig's anger never came; 6 health in moults, 6 for the last kick; health 59, lowest 47, end 47; unwanted: Rivet It Shut, Grit in the Joint. Offered Hold Him in Front, Split the Back+, Borrowed Door; took Split the Back+. Got a jar, Snail Slime.
+- act 2, stop 21: oyster; offered Grindstone, Climbing Irons, Moss Bandage; took Moss Bandage.
+- act 2, stop 22: event Soft, with Butter; offered +21 health with a Grit, 30 pearls for a limb in 5 fights, Rag Bag for 8 health; sold the arm, since moults and Moss Bandage grow it back.
+- act 2, stop 23: rest; offered Sleep +20 or Upgrade a card; upgraded Pad It Out.
+- act 2, stop 24: shop, 85 pearls; bought Clean Shirt (28) and Chained Collars (42), paid 14 to take out the plain Rivet It Shut; left five cards, Drover's Blanket, two jars (mine full).
+- act 2, stop 25: oyster; offered Bloody Apron, Sharpening Steel, Oiled Silk; took Oiled Silk.
+- act 2, stop 26: Spitter and two Victualler's Men, won, 3 turns (first run 5, and there 18 health and two jars); asked for finding the Claw, which was not in the first hand; I kept three cards and got them back glued, then turned 12 Might to 96 Shell, moulted it next turn for 26 Might, and Claw and Crusher+ killed all three; health 47, lowest 35, end 47 (Clean Shirt and Moss Bandage gave 12 back); unwanted: Plate (0 Shell when full), Rivet It Shut+. Offered Stand It Up, On One Knee+, Hold of a Leg; took On One Knee+.
+- act 2, stop 27: rest; offered Sleep +20 or Upgrade a card; slept, health 67.
+- act 2, stop 28: event The Yard; offered +1 health for 14, Plate and Point of the Elbow upgraded for 4 health, +5 top health for 7; bought the breakfast, health 72 of 73.
+- act 2, stop 29: rest; offered Sleep or Upgrade a card; upgraded Put My Back Out.
+- act 2, stop 30: The Porter (boss, 450), won, 2 turns (first run 4); asked for getting the right things back in the right order without them: Quicklime and the first Claw brought the Shoehorn, the third Claw the Horn, and from there each moult (2 health) made the Claw bigger: 24, 42, 64, 90, 180, then Put My Back Out+; health 72, lowest 61, end 67; unwanted: Plate, Point of the Elbow, Grit in the Joint.
+  after The Porter: offered Camp Bed, Gin Trap, Crabber's Nippers; took Camp Bed (first run Gin Trap). Got a jar and 19 pearls.
+  cards: offered Feel It Tomorrow, That Won't Mend, Shut Him In It; took Feel It Tomorrow.
+- act 3, stop 31: two Coursers, won, 2 turns (first run 3); asked for 208 damage before they ran, and for reading in which order they may die; two Plates and Split the Back+ with Camp Bed made 16 Might at once, one Cut blinded the first; then Claw, a free moult, Claw, Put My Back Out+, Cut; health 71, lowest 63, end 73; unwanted: On Second Thoughts+ (no Shell after a moult with Camp Bed), Plate after a moult. Offered Eat One of Your Own+, Flying Rivets, One Is Plenty; took Eat One of Your Own+.
+- act 3, stop 32: three Gentlemen of the Seam, won, 2 turns (first run 4); asked for hitting each of them before a moult, or they take the Might; first turn all three touched and On One Knee+, second turn ten cards: Pad It Out+ with five in it, On Second Thoughts+ to 61 Shell, Split the Back+ for 40 Might, and The Old Claw Will Do four times for 47 out of the big old shell; health 73, lowest 64, end 73; unwanted: Plate after a moult, Grit in the Joint. Offered Small Claw First, One Is Plenty, Push It Over+; took Small Claw First.
+- act 3, stop 33: shop, 44 pearls; bought a third Small Claw First (10), paid 19 to take out Rivet It Shut+; left On One Knee, Nothing in the Way, Duck Under, Leave Him the Arm, Sharpening Steel, Oilcloth Cover (first run bought that), a breastplate too dear, two jars.

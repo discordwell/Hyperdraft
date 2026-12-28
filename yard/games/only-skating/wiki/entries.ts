@@ -160,17 +160,6 @@ const DOES: readonly (readonly [string, RegExp])[] = [
   ["points", /to the line/], ["damage", /damage|loses? \d+ health|takes \d/], ["block", /\bgain[^.]*Block/i], ["multiplier", /multiplier/], ["draw", /\bdraws?\b/i], ["energy", /gains? [^.]*energy|costs \d less/i], ["grip", /\bGrip\b/],
   ["every foe", /every foe/i], ["coin", /\bcoin\b/], ["wipe out", /wipe out/i], ["when you ride", /\bRide:|ride on|each ride/], ["when you land", /\bLand:|When you land|landing/], ["free", /costs? 0/i],
 ];
-/** The words that pair what gives them with what uses them, the nearest pairs first. */
-const PAIRS: OwnEntries["pairsBy"] = {
-  "wipe-out": ["These make you wipe out", "These do something when you wipe out"],
-  grip: ["These give Grip", "These use Grip, or count it"],
-  spin: ["These put spins up", "These do more for each spin"],
-  grind: ["These put grinds up", "These do more for each grind"],
-  hands: ["These put hand tricks up", "These do more for each hand trick"],
-  flip: ["These put flips up", "These do more for each flip"],
-  "closing-in": ["These turn the closing-in hit to good use", "These use the closing-in hit"],
-  energy: ["These give energy", "These want more energy"],
-};
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
 
@@ -403,7 +392,8 @@ export const entries: OwnEntries = {
   groups: GROUPS,
   groupOf,
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
-  pairsBy: PAIRS,
+  // The owner, 2026-12-28 (BRIEF 5.237): what goes with what is hers to find out, so no piece's page has a row of it.
+  goes: () => [],
   asks: ASKED,
   foes: FOES,
   beside: WAYS,
