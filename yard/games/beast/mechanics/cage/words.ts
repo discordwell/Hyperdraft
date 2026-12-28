@@ -822,7 +822,9 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   const numbered: string[] = [];
   for (const b of body) {
     const now = beside([b.op, ...(b.also ?? []).map((c) => c.op)]), numbers = now.map((a) => a.n);
-    const counts = numbers.length === 0 ? "" : b.ev === "calm" ? `: ${numbers[0]} less push now` : ` (${numbers.join(" and ")} now${whatFor(now)})`;
+    // Regression (a player, 2026-12-28): with 6 bars up Double Up said "Put up 3 bars. Double your bars (9 now)", and 18 stood.
+    const to = now.find((a) => a.to !== undefined)?.to;
+    const counts = to !== undefined ? ` (to ${to})` : numbers.length === 0 ? "" : b.ev === "calm" ? `: ${numbers[0]} less push now` : ` (${numbers.join(" and ")} now${whatFor(now)})`;
     const text = `${b.text}${counts}${b.tail ?? ""}`;
     numbered.push(b.joined === true ? `${numbered.pop()!}, and ${text}` : text);
   }

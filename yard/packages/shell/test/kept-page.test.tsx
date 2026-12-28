@@ -12,6 +12,7 @@ import { tellKept } from "../src/kept/telling.ts";
 import type { MapFacts } from "../src/page.ts";
 import type { RecordLine } from "../src/session/record.ts";
 import { memoryStore } from "../src/session/save.ts";
+import { plainFace } from "../src/ui/sort.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
@@ -54,6 +55,20 @@ it("has a heading over what came before the first step on the map", async () => 
   const store = shelved("x");
   store.shelf.tell("r-1", story);
   expect((await page(store)).says()).toMatch(/StartTake the old boat.*The Mole/);
+});
+
+// Regression (one game's stall, 2026-12-28): what a card is traded for comes with its raise, and it lay there as one left behind, and once more under the shelf.
+it("frames a card that was taken, once, as it came, though it came better than it lay there", async () => {
+  const face = (card: string, name: string) => plainFace({ uid: 0, card, name, text: `${name}.`, type: "Attack", rarity: "common", cost: 1 });
+  const story: KeptStory = {
+    v: 1, whole: true, relics: {}, end: null, acts: [{ act: 1, map: MAP }], faces: { ram: face("ram", "Ram"), "ram+1": face("ram", "Ram+"), oar: face("oar", "Oar"), net: face("net", "Net") },
+    stops: [{ act: 1, at: "0.0", kind: "fight", name: "The Stall", parts: [{ t: "offer", shop: true, cards: ["ram", "oar"], relics: [], got: { gold: -75, cards: ["ram+1"], gone: ["net"] } }] }],
+  };
+  const store = shelved("x");
+  store.shelf.tell("r-1", story);
+  const drawn = await page(store);
+  expect(drawn.of("span").flatMap((a) => a["data-kept-card"] ?? [])).toEqual(["taken", "left", "left"]);
+  expect(drawn.says()).toMatch(/Ram\+.*Oar.*75.*Out.*Net/);
 });
 
 // Pelagic's lead, 2026-12-25: most long runs are begun on an older build than they end on, and one sentence was all that stood there.
