@@ -1,14 +1,14 @@
 {
- "commit": "3b70ed16c00ae5c2f7fc37cb9c2bd697f0216690",
+ "commit": "668fb3e3a52cd5ea80c08074a2ffb97d61ab1d95",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-28T04:09:51Z",
+ "moved": "2026-12-28T04:37:10Z",
  "news": {
-  "said": "Taking one of two is safe again",
-  "at": "2026-12-28T04:09:51Z"
+  "said": "END TURN and your health agree",
+  "at": "2026-12-28T04:37:10Z"
  }
 }
