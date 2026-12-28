@@ -3,16 +3,20 @@
 
 import { expect, it } from "vitest";
 import type { GameState, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, profileAfterRun, rewardCards, roadRelics } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, capitalize, profileAfterRun, rewardCards, roadRelics } from "../../../packages/core/src/index.ts";
 import { FIRST_PARTS, game } from "../content/index.ts";
 import { PART_KEYS, STARTER, card, fight, part } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
+import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { offerPlace, shownAt } from "../mechanics/debt/hub.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { lineOffersCard } from "../mechanics/line/data.ts";
-import { fitOf, heldOf, lineSuits } from "../mechanics/line/fit.ts";
+import { cardFit, fitOf, giftFit, heldOf, lineSuits } from "../mechanics/line/fit.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
+import { NAMES } from "../mechanics/line/names.ts";
+import { partWords } from "../mechanics/line/parts.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
+import { lineCardText } from "../mechanics/line/words.ts";
 import { debtRunOf } from "../mechanics/state.ts";
 import { BLESSINGS } from "../mechanics/types.ts";
 import { fightOf, lineIn } from "./helpers/fight.ts";
@@ -86,7 +90,20 @@ it("a part that only throws cards away or fixes them never stands as the one tha
 // Regression (2026-12-24, somebody new, on Hard): "4/11" stood on a page whose corner said 12. The Pebble was left out.
 it("what a part counts of her deck is out of all her cards", () => {
   const deck = ["fifty_fifty", "five_forty", "brace", "pebble"];
-  expect(fitOf(part("shrine_nose"), heldOf(deck.map((card) => ({ card, upgraded: false })), {}), lineTuning(game))!.each).toHaveLength(deck.length);
+  expect(fitOf(part("organ_trucks"), heldOf(deck.map((card) => ({ card, upgraded: false })), {}), lineTuning(game))!.each).toHaveLength(deck.length);
+});
+
+// The owner, 2026-12-28 (BRIEF 5.237): "make sure that you're not relying on the feature". What goes with what is for her to find out.
+it("the count under a part, a card or a gift names only what its own words name", () => {
+  const t = lineTuning(game), held = heldOf([...STARTER, "vertigo", "smith", "smith"].map((c) => ({ card: c, upgraded: false })), { coin: 180 });
+  const told = [
+    ...PART_KEYS.map((k) => ({ id: k, says: partWords(k, t), fit: fitOf(part(k), held, t) })),
+    ...blessingsOf().map((b) => ({ id: b.id, says: b.says, fit: giftFit(b.id, held) })),
+    ...Object.values(game.content.cards).flatMap((c) => [0, 1].map((tier) => ({ id: `${c.id} ${tier}`, says: lineCardText(game, c, tier), fit: cardFit(c.id, tier, held) }))),
+  ].flatMap(({ id, says, fit }) => (fit === null || fit.named === null ? [] : [{ id, says: (says ?? "").toLowerCase(), named: fit.named }]));
+  const stands = (named: string, says: string): boolean => Object.values(NAMES).some((n) => named === `${capitalize(n.called(held))} in your deck` && says.includes(n.word.toLowerCase()));
+  expect(told.length).toBeGreaterThan(0);
+  expect(told.filter((x) => !stands(x.named, x.says))).toEqual([]);
 });
 
 // Regression (played by thumb, 2026-12-28): Slate Tape counted a Boneless that nobody had fixed, which puts no hand trick up, and gave Grip for it.

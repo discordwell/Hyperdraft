@@ -604,6 +604,7 @@ export const rules: Rules = {
     const { what } = mostOf(habitOf(state(f).did)); return { id: foe.id, says: actOf(f, foe, { t: String(now), always: true, sign: true }).replace(/^[^:]*: (.)/, (_, c: string) => c.toUpperCase()), now: now as keyof Habit, next: what === "" ? null : what, times: foe.acts.some((a) => a.t === "past") ? (KINDS["talok"]?.n["twice"] as number) : 1 };
   },
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
+  behind: (f) => { const s = state(f); return Math.max(0, door.result(s).containers - cubiclesIn(s).length); },
   takes(f) { const at = rules.paid(f); return rules.keeps(at).some((id) => { const x = thingOf(at, id); return x?.kind === "wreck" || (x !== undefined && x.home === null); }); },
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;
