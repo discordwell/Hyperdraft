@@ -20,12 +20,6 @@ saw: the numbers 11, 9, 13, 12 of the hand cover the lower row of cats in the su
 
 ## CANNOT TELL
 
-### X4 CANNOT TELL: "Back to now" does not bring back the end page with its buttons
-where: after match 1, pictures 048 to 050
-did: pressed round 5 in the strip under "You won", then "Back to now", then the spot where "Other decks" had stood
-expected: "now" to be the end page I had come from, with "Again on Hard", "Other decks" and "Look back"
-saw: the table without them, and "The match is over" at the ball of wool. A small button "You won" with a bent arrow stands in the top bar instead; the page did not say that the buttons are behind it.
-
 
 ## UNFINISHED
 
@@ -439,6 +433,13 @@ did: nothing, it stood there with "You won"
 expected: that the reason is Doctor Naptime: he lay down and my five sick cats went from the bowl to the sunbeam (from -5 to +5 points; picture 037)
 saw: "Round 7: Whispertoes beat Doctor Naptime for the couch, but Toby the Tubster counts as two cats in your sunbeam. 7 points your way." Toby had counted as two cats at the bowl before, and moved only because of Doctor Naptime. The bowl is not named.
 **looked up:** mended in f1ce15cb04 with a test: "Round 7: Doctor Naptime sent 4 cats from your bowl to your sunbeam. 7 points your way."
+
+### ~~X4 CANNOT TELL: "Back to now" does not bring back the end page with its buttons~~
+where: after match 1, pictures 048 to 050
+did: pressed round 5 in the strip under "You won", then "Back to now", then the spot where "Other decks" had stood
+expected: "now" to be the end page I had come from, with "Again on Hard", "Other decks" and "Look back"
+saw: the table without them, and "The match is over" at the ball of wool. A small button "You won" with a bent arrow stands in the top bar instead; the page did not say that the buttons are behind it.
+**looked up:** mended in 6ea0f9fe79 for all games: after a match the button that ends a look back says "You won" or "The end" and leads to the last page
 
 ### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
 where: before match 1, first page, picture 005
