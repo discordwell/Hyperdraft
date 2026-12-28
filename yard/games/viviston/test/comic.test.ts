@@ -139,6 +139,16 @@ describe("the comic of a run", () => {
     expect(wrong).toEqual([]);
   }, 300_000);
 
+  // Miss Lunt called from a pod at the first stop of the act, and stood on its pages after the fight that came later (a player, 2026-12-28).
+  it("whoever came aboard stands before what happened after that", () => {
+    const wrong: string[] = []; let many = 0;
+    for (const [seed, who] of SEEDS) for (const { told } of runOf(seed, who).acts) told.scenes.forEach((x, i) => {
+      if (x.s !== "sum" || x.guests === undefined || x.guests.length === 0) return; many++;
+      const by = Math.max(...x.guests.map((g) => told.facts?.people.find(([id]) => `p:${id}` === g)?.[1] ?? 0)), late = told.scenes.slice(0, i).findLast((q) => "day" in q && q.s !== "opens" && q.day > by); if (late !== undefined && "day" in late) wrong.push(`run ${seed}, act ${told.act}: ${x.guests.join()} came on day ${by}, and stands after day ${late.day}`);
+    });
+    expect(many).toBeGreaterThan(3); expect(wrong).toEqual([]);
+  }, 120_000);
+
   // It had one picture among the others, and how it was won was told nowhere (ruled on 2026-12-27): the last battle of a won run is the main scene, whichever way it was won.
   it("a won run's last battle has a page to itself, which ends the way it was won", () => {
     const wrong: string[] = []; let won_ = 0;

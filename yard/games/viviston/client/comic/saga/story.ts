@@ -99,6 +99,8 @@ function heldBy(f: Fought, who: Who): string | null {
 export const heldWreck = (turns: readonly Turn[], who: Who | null, kind: string | null): boolean => turns.some((t) => (kind === null || t.foes.some((q) => q[1] === kind)) && t.hands.some(([card, on]) => `c:${card}` === who && on?.startsWith("k") === true));
 /** What is told of one day, or of one fight. An act is these, by their days: whoever reads it never goes back in time, and a fight stands there once (main, 2026-12-26, after days had run 2, 6, 8, 6, 8, 11). */
 type Block = { readonly day: number; readonly of: readonly Scene[] };
+/** All of these had come aboard by then, and what happened later stands after them: Miss Lunt called from a pod at the first stop of an act, and stood behind its last fight, as if she had come after it (a player, 2026-12-28). */
+const aboardBy = (who: readonly Joined[]): number => Math.max(...who.map((j) => j.day)) + 0.1;
 const inOrder = (blocks: readonly Block[]): readonly Block[] => blocks.toSorted((a, b) => a.day - b.day);
 /** A room of hers that the pages of this run have not been in; when they were in all of them, any. */
 function roomFor(l: Log, seed: number, not?: RoomId): RoomId {
@@ -225,7 +227,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
     const pages = inOrder(blocks).flatMap((b) => b.of), from_ = Math.min(fights[0]!.day, ...blocks.map(({ day }) => Math.ceil(day)));
     // One picture of life aboard is enough where nobody new is to be seen in the other; and one with nobody in it whom the page knows follows from nothing on it (ten runs read in a row, 2026-12-27).
     if (guests.length === 0 && (talk.length > 0 || (known === undefined && pages.length >= 3))) return told("stroll", from_, pages);
-    return told("stroll", from_, [...pages, { s: "sum", /* the cabin has room for three */ way: guests.length > 3 ? 1 : way, ...(guests.length > 3 || (seed % 4 === 0 && way === 0 && [...guests, ...(known === undefined ? [] : [known])].every((g) => isUpright(g.slice(2)))) ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), ...(guests.length === 0 ? (known === undefined ? {} : { seen: known }) : { guests, by: new_.map((j) => j.from) }) }]);
+    const life: Scene = { s: "sum", /* the cabin has room for three */ way: guests.length > 3 ? 1 : way, ...(guests.length > 3 || (seed % 4 === 0 && way === 0 && [...guests, ...(known === undefined ? [] : [known])].every((g) => isUpright(g.slice(2)))) ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), ...(guests.length === 0 ? (known === undefined ? {} : { seen: known }) : { guests, by: new_.map((j) => j.from) }) }; return told("stroll", from_, guests.length === 0 ? [...pages, life] : inOrder([...blocks, { day: aboardBy(new_), of: [life] }]).flatMap((b) => b.of));
   }
 
   // The fight that the act is about, from its first picture to its last.
@@ -256,7 +258,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const rest = restsIn(l.steps).find((r) => r.day > main.day); if (rest !== undefined && how >= THREAD) blocks.push({ day: rest.day, of: [{ s: "rests", day: rest.day, days: rest.days }] });
   // Whoever else came aboard is seen once at least, at a door of the long passage; at a lost run's end they are all in the pods.
   if (!over && blocks.reduce((n, b) => n + b.of.length, 0) < 11) blocks.push(...between(l, joined, roomFor(l, seed + 3)));
-  const told_ = blocks.flatMap((b) => b.of), left = over ? [] : people.filter((j) => !told_.some((x) => (x.s === "joins" || x.s === "cell" || x.s === "earns" || x.s === "event") && x.who === j.who) && !familiar.has(j.id)); if (left.length > 0) blocks.push({ day: end.day + 1, of: [crew(left)] });
+  const told_ = blocks.flatMap((b) => b.of), left = over ? [] : people.filter((j) => !told_.some((x) => (x.s === "joins" || x.s === "cell" || x.s === "earns" || x.s === "event") && x.who === j.who) && !familiar.has(j.id)); if (left.length > 0) blocks.push({ day: aboardBy(left), of: [crew(left)] });
   const all = inOrder(blocks); return told(over ? "lost" : mine !== null ? "keep" : how >= THREAD ? "thread" : "fair", Math.ceil(all[0]!.day), all.flatMap((b) => b.of));
 }
 /**
