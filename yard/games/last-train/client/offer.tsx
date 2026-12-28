@@ -17,6 +17,7 @@ import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { game } from "../content/index.ts";
 import { TrainSaid, withFitting } from "./train-said.tsx";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
@@ -163,6 +164,7 @@ function Fitting(props: { readonly found: Found; readonly count: TrainCount | un
         <span data-words="rules" style={{ display: "block", fontSize: l.px.words, lineHeight: PLATE_LINE }}>
           <RulesText text={f.text} size={14} tips={!phone} />
         </span>
+        <WorksWith thing={f} />
       </span>
     </ActionButton>
   );
