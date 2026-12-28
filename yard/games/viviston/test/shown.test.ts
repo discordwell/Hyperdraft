@@ -29,9 +29,32 @@ it.each(FIGHTS.map((f) => [`${f.group}${f.phone ? ", phone" : ""}`, f] as const)
     // Beside it another may be the nearer one.
     const alone = [...s.things.filter((q) => q.id !== id && q.home === null).map((q) => stage.p(q.id)), ...stage.legalFor(a.id).flatMap((m) => (m.to?.[0] === "x" ? [stage.spot(m) ?? p] : []))].every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 130 * k);
     for (const at of [p, /* and its number, but where another lies nearer: on the Orchard a wreck and a fruit had one middle */ ...(number === undefined || Math.hypot(number.x - p.x, number.y - p.y) > 45 * k || [...may].some((q) => q !== id && Math.hypot(stage.p(q).x - number.x, stage.p(q).y - number.y) < Math.hypot(p.x - number.x, p.y - number.y)) ? [] : [number]), ...(alone ? [{ x: p.x - 34 * k, y: p.y }, { x: p.x + 34 * k, y: p.y }, { x: p.x, y: p.y + 30 * k }, { x: p.x, y: p.y - 30 * k }] : [])]) {
-      // Nearer the palm of a hand, that hand may be meant: one that takes its orders, one of a chain, or one on whose palm the number of the thing lies.
-      const near = s.arms.filter((q) => { const palm = stage.drawn.get(q.id)?.palm; return q.on !== null && palm !== undefined && Math.hypot(palm.x - at.x, palm.y - at.y) < Math.hypot(p.x - at.x, p.y - at.y); }).map((q) => `grab:${a.id}:${q.id}`);
+      // Nearer the palm of a hand, that hand may be meant, and nearer the middle of a ship that is seen there, that ship: one that takes its orders, one of a chain, or one on whose palm the number of the thing lies.
+      const near = s.arms.filter((q) => { const palm = stage.drawn.get(q.id)?.palm; return q.on !== null && palm !== undefined && Math.hypot(palm.x - at.x, palm.y - at.y) < Math.hypot(p.x - at.x, p.y - at.y); }).map((q) => `grab:${a.id}:${q.id}`).concat(s.foes.filter((f) => Math.hypot(stage.p(f.id).x - at.x, stage.p(f.id).y - at.y) < Math.hypot(p.x - at.x, p.y - at.y)).map((f) => `grab:${a.id}:${f.id}`));
       stage.down(spot(stage.p(a.id))); stage.move({ x: at.x, y: at.y - 40 }); stage.move(at); draw(1); const shown = stage.aimed; stage.up(at); const did = done.splice(0).join(); if (did !== shown || !(new RegExp(`^(grab|pass):${a.id}:${id}(:|$)`).test(did) || near.includes(did))) wrong.push(`${id} ${s.things.find((q) => q.id === id)!.kind} at ${Math.round(at.x - p.x)},${Math.round(at.y - p.y)}: shows ${shown}, does ${did || "nothing"}`); stage.cancel(); shows(s); draw(1);
+    }
+  }
+  stage.dispose(); expect(wrong).toEqual([]);
+});
+
+// Three players in one afternoon, on a desk and on a phone, had a hand go to something beside what they let go of it on (2026-12-27): to a wreck that it had come by on its way to a ship, to the wound under a container and to the container over a wound.
+// On every board, for a free hand and one at work: let go of right on the middle of a thing it is that thing, or the hand that has it, whether it comes there at once, slowly, or by way of another thing whose rings had come out; and what was lit last is what happens.
+it.each(FIGHTS.map((f, n) => [`${f.group}${f.phone ? ", phone" : ""}`, f, n] as const))("%s: what a hand is let go of on is what it goes to, quickly, slowly and by way of another", async (_, { s, phone }, nth) => {
+  const { stage, done, shows } = await page(s, { phone, calm: false }), wrong: string[] = []; draw(20);
+  const where = (id: string): { x: number; y: number } | undefined => { const q = id[0] === "w" ? (stage as unknown as { woundAt(i: number): { x: number; y: number } }).woundAt(+id[1]!) : id[0] === "x" ? (stage as unknown as { incoming: ReadonlyMap<string, { x: number; y: number }> }).incoming.get(id) : id[0] === "a" ? (stage.drawn.get(id)?.palm ?? stage.p(id)) : stage.p(id); return q === undefined ? undefined : { x: q.x, y: q.y }; };
+  const kin = (id: string): readonly string[] => { const on = s.arms.find((a) => a.id === id)?.on; return [id, ...(on == null ? s.arms.filter((a) => a.on === id).map((a) => a.id) : [on])]; };
+  for (const a of [s.arms.find((q) => q.on === null && stage.legalFor(q.id).length > 0), s.arms.find((q) => q.on !== null && stage.legalFor(q.id).some((m) => m.verb === "move" && m.to !== null))]) {
+    if (a === undefined) continue; const has = s.things.find((q) => q.id === a.on), full = has !== undefined && !stage.legalFor(has.id).some((m) => m.verb === "stow");
+    const goals = [...new Set(stage.legalFor(a.id).flatMap((m) => (["grab", "move", "throw"].includes(m.verb) && m.to !== null && /^[afkcwxs]/.test(m.to) && m.to !== a.on && /* a hand with a full ship behind it is told so */ !(full && s.things.some((q) => q.id === m.to && q.home !== null)) ? [m.to] : [])))].filter((id) => (where(id)?.y ?? 0) > 60);
+    /* of many every board has four, another every time */ for (const [i, to] of goals.entries()) { if (goals.length > 4 && (i + nth) % Math.ceil(goals.length / 4) !== 0) continue;
+      const p0 = where(to)!, by = [goals[(i + 1 + (nth % 3)) % goals.length]!].filter((q) => q !== to); /* two that lie on one another have one middle */ if (goals.some((q) => q !== to && !kin(to).includes(q) && Math.hypot(where(q)!.x - p0.x, where(q)!.y - p0.y) < 12)) continue;
+      for (const way of ["at once", "slowly", ...by]) {
+        const from = spot(stage.p(a.id)); stage.down(from); if (stage.grab?.by !== a.id) { stage.cancel(); continue; } const steps = way === "slowly" ? 8 : way === "at once" ? 1 : 4;
+        let q = from; if (by.includes(way)) { q = where(way)!; stage.move(q); draw(14, 16); }
+        for (let i = 1; i <= steps; i++) { const p = where(to)!; stage.move({ x: q.x + ((p.x - q.x) * i) / steps, y: q.y + ((p.y - q.y) * i) / steps }); if (way !== "at once") draw(way === "slowly" ? 2 : 1, 16); } stage.move(where(to)!); if (way === "slowly") draw(12, 16);
+        const lit = way === "at once" ? undefined : stage.aimed; stage.up(where(to)!); draw(2, 16); const did = done.splice(0).join(); stage.cancel(); shows(s); draw(12, 32);
+        if (!did.split(":").slice(1).some((x) => x !== a.id && kin(to).includes(x)) || (lit !== undefined && lit !== null && lit !== did)) wrong.push(`${a.id} to ${to} ${by.includes(way) ? `by way of ${way}` : way}: ${did || "nothing"}${lit === undefined ? "" : `, lit ${lit}`}`);
+      }
     }
   }
   stage.dispose(); expect(wrong).toEqual([]);

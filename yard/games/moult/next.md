@@ -36,8 +36,12 @@ three last fights. The owner has called for a round of new players on every game
 - **Counted 27 December** (214 runs, before the great finds came early). Won on Hard: `knows` 4 of 22, `keen` 0 of 40, `blind` 0 of 40; on Regular `knows` 84, `keen` 48 and `blind` 0 of 100. These three are the game's own
   (`players/run.ts`) and are not the kit's of the same kind, so their numbers are not laid beside the table's. The rules have not become harder since 25 December: on the same forty starts all forty runs of
   `blind` and 31 of `keen` end as they did then. `blind`'s nought says how weakly it plays. For a first run take the kit's `genre` (`packages/sim/bin/play-build.ts --player genre`): 11 of 40 on Regular and 0 of 40 on Hard (4 lost in Act 1, 23 in Act 2, 13 in Act 3), on both builds;
-  the aim there is about 30 of 100. **Nothing is made softer because of the noughts.** What the great finds of the first act do is to be read from the kit's three players on the same starts, before and after. The first act's
+  the aim there is about 30 of 100. **Nothing is made softer because of the noughts.** With the great finds from the first act on (8ef3b4a4e5) `genre` won 7 of the same 40 on Regular and 0 of 40 on Hard: within
+  chance the same, no easier and no harder. The first act's
   ordinary fights cost whoever plays well nothing in the median. Nobody takes The Key to Your Room, The Hornet's Jaws, The Wallfish's Tongue or Everything Must Go: the players in `players/` may simply not know what to do with them.
+- **Loy's fight has no clock, and gets none.** One run of those stood 101 turns before Loy: she moulted every turn, Loy ran for the shell she had just left instead of the next of
+  Loy's own, and in the open the last quarter of Loy's health is out of reach. Nobody is stuck: the first turn without a moult sends Loy into the next shell, and there a blow ends it. Waiting gains her
+  nothing, for no fight comes after this one, and a clock would only press those who are thinking. If a player at the page ever goes round like that without seeing why, it is the sign over Loy that has to say it.
 - Not tried, and not to be: a cap on a card that wins too much. Another foe asks another question, or the card gets a price.
 
 ## How it is played, counted and looked at

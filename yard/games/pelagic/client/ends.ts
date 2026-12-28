@@ -11,8 +11,8 @@ export const huntOf = (foe: string): string => foe.replace("hunter_", "").replac
 /** How it goes (skin/goes.ts). */
 export const goesOf = (foe: string): Goes => goes(huntOf(foe));
 
-/** What else a body does in its end: `n`, what its drawing then wears of what its rule counted (the seal's eyes shut and its balloon goes down, a full belly is empty); `lean`, how it has to turn to lie flat, or where it is many (`each`) every one of them. */
-export const OWN_END: Readonly<Record<string, { readonly n?: number; readonly lean?: number; readonly each?: number }>> = {
+/** What else a body does in its end: `high`, how many times its own height over the bed its middle lies; `n`, what its drawing then wears of what its rule counted (the seal's eyes shut and its balloon goes down, a full belly is empty); `lean`, how it has to turn to lie flat, or where it is many (`each`) every one of them. */
+export const OWN_END: Readonly<Record<string, { readonly high?: number; readonly n?: number; readonly lean?: number; readonly each?: number }>> = {
   hunter_a1_long: { lean: -0.52 },
   hunter_a1_barracudinas: { each: Math.PI / 2 },
   hunter_boss_1: { lean: -0.08 },
@@ -22,6 +22,8 @@ export const OWN_END: Readonly<Record<string, { readonly n?: number; readonly le
   hunter_a3_goosebeak: { n: 0 },
   hunter_a3_first_frozen: { lean: 0.95 },
   hunter_boss_2c: { lean: 0.5 },
+  // It bends as it lies: with its middle in the bed it looked like two halves (the owner's Mac, 2026-12-28).
+  hunter_boss_2d: { high: 0.36 },
   hunter_boss_3: { lean: 0.8 },
   hunter_boss_3b: { lean: 0.8 },
   hunter_boss_3c: { lean: 0.8 },
@@ -57,6 +59,21 @@ export const heardOfHers = (ms: number): readonly (SoundAsk & { readonly sound: 
   { sound: "end.hers", after: ms * HERS.holds },
   { sound: "end.settles", rate: 0.8, after: ms * HERS.lands },
 ];
+
+/** How Maren loses her arm as the one at the foot of Act 2 goes down, in seconds after the last blow at Normal: it has hold of it, and it is off. Mother Holdfast had hold of it before. */
+export const TEARS = { shuts: 0.78, till: 1.36, held: { from: 0.34, till: 0.98 } } as const;
+/** How a hunt is named at whose end she loses it: any of the four who may sit there. */
+export const costsArm = (hunt: string): boolean => /^(?:hunter_)?boss[-_]2/.test(hunt);
+/** What is heard of that, at Normal: what shuts on it, and the arm coming off (its own sound is 0.27 s in, `boss.jaws` in audio/patches.ts). */
+export function heardOfArm(foe: string): readonly SoundAsk[] {
+  if (!costsArm(foe)) return [];
+  const held = foe === "hunter_boss_2b", off = 1000 * (held ? TEARS.held.till : TEARS.till);
+  return [
+    ...(held ? [] : [{ sound: "boss.jaws", after: 1000 * (TEARS.shuts - 0.27) }]),
+    { sound: "works.snap", rate: 0.6, gain: 4, after: off },
+    { sound: "maren.heavy", after: off + 40 },
+  ];
+}
 
 /** Whether it comes down on the bed with all it weighs. */
 export const hard = (goes: Goes): boolean => goes === "over" || goes === "folds" || goes === "ploughs" || goes === "dims";
