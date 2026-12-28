@@ -60,6 +60,12 @@ export function useRead(grows = false): (px: number) => number {
 /** Whether the player has the words larger than normal (the settings' TEXT): what is laid out for the normal size may then stand another way. */
 export const useLarger = (): boolean => useTextPx()(1) > 1;
 
+/**
+ * How far over a card's top edge the number of his cards it works with begins, px: a long name goes under it. Regression (2026-12-28): at the shell's 9
+ * it lay on the last letters of SEEING DOUBLE.
+ */
+const WORKS_UP = -17;
+
 export const gloss: Skin = {
   id: "gloss",
   title: "Gloss",
@@ -113,7 +119,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: overPicture, reads: readsAt, term: termMark, rarity: onTheEdge, rarityRoom: () => 0, kind: "none" },
+  card: { over: overPicture, reads: readsAt, term: termMark, rarity: onTheEdge, rarityRoom: () => 0, kind: "none", works: { top: WORKS_UP } },
   // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24). Said of
   // a button by its own name, since the browser's own sheet takes it back there: a hand's cards and a phone's tabs are buttons.
   // A loud line, and a button, take the loud face's own steps.
