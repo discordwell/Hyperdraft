@@ -146,6 +146,8 @@ export type HandCardView = CardView & {
   readonly against?: readonly TextAgainst[];
   /** How the counted numbers of its text are worked out, as printed: "Deal 15 damage, plus 3 for each Grit you have." (text/hand.ts). Absent: it counts nothing, or says it itself. */
   readonly rule?: string;
+  /** Why it does less now than is printed on it: "Your hand holds 10 cards at most, those you're about to spend too." Absent: it does all of it. */
+  readonly less?: string;
   readonly paired: boolean;
   /**
    * Rule 167: this turn's draw marked this Attack card to miss. "misses": played now it deals no damage and does the
@@ -1232,12 +1234,12 @@ function drawsNext(pending: Pending): { readonly draws?: number } {
  * (text/hand.ts); a Habit in play, what its passives do now; anywhere else,
  * it cannot be played now, so a count prints as its rule.
  */
-function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView & Pick<HandCardView, "against" | "rule"> {
+function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView & Pick<HandCardView, "against" | "rule" | "less"> {
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
   const read = (s: EncSim): ReturnType<typeof handCardText> =>
-    where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [], rule: null };
+    where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [], rule: null, less: null };
   const said = (s: EncSim, t: string): string => mechTextAlso(s, uid, where === "hand" ? mechTextNow(s, uid, t) : t);
   const text = (s: EncSim): string => said(s, read(s).text);
   const struck = struckSymbols(es, uid);
@@ -1250,6 +1252,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
     ...(struck.length === 0 ? {} : { struck }),
     ...(now.against.length === 0 ? {} : { against: now.against.map((a) => ({ ...a, text: said(es, a.text) })) }),
     ...(now.rule === null ? {} : { rule: now.rule }),
+    ...(now.less === null ? {} : { less: now.less }),
     ...head(es),
   };
   if (view.upgrade === null) return view;
