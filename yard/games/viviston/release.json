@@ -1,14 +1,14 @@
 {
- "commit": "103087e11396d4193f758317bb36cd15f0dd7848",
+ "commit": "afb2b648d80ff84bae2bf3e4bb8a2f96536c7ed0",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T05:09:31Z",
+ "moved": "2026-12-28T06:46:54Z",
  "news": {
-  "said": "A ship on its way now shows what it comes with, a Court ship shows its next blow over the bay it will hit, the marks of rarity can be seen in the wiki, and drifting wrecks stay clear of the button.",
-  "at": "2026-12-28T05:09:31Z"
+  "said": "On Regular ships no longer strike harder than on Hard, and your blood is a whole number again.",
+  "at": "2026-12-28T06:46:54Z"
  }
 }
