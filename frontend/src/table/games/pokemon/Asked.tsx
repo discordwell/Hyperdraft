@@ -43,8 +43,12 @@ function Spread(is: { ask: Question; stop?: Move }) {
   const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.lay?.cards ?? ask.options.flatMap((o) => ask.lay?.of?.[o] ?? [o]), ...ask.looked_at])], [ask]);
-  /** Of cards alike in the pile, as many lie side by side as can be taken, and the last of them stands for the rest. */
-  const heap = (id: string) => (ask.looked_at.length ? 1 : (card(id)!.copies_here ?? 1) - Object.values(of ?? {}).reduce((n, alike) => (!alike.includes(id) ? n : alike[alike.length - 1] === id ? alike.length - 1 : Infinity), 0));
+  /** Of cards alike in the pile, as many lie in a fan as can be taken. What is left of them in the pile is counted once, on the last that is not taken. */
+  const alike = (id: string) => Object.values(of ?? {}).find((all) => all.includes(id)) ?? [id];
+  const heap = (id: string) => {
+    const left = alike(id).filter((one) => !has(one));
+    return ask.looked_at.length || left[left.length - 1] !== id ? 1 : (card(id)!.copies_here ?? 1) - alike(id).length + left.length;
+  };
   useEffect(() => setAside(false), [ask.source, ask.where]);
   useLayoutEffect(() => { // out of the pile they lie in, and back into it (Lands.tsx, closes)
     const pile = el(ask.where === 'hand' ? 'pk:hand:you' : `zone:you.${gives ? 'deck' : ask.where}`)?.getBoundingClientRect(), r = own.current?.getBoundingClientRect();
@@ -75,7 +79,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
       {!aside && (
         <div ref={cards} className="pk-spread-cards" onScroll={beyond}>
           {groups.flatMap(([, g], k) => g.map((id, i) => (
-            <Thing key={id} id={id} className="pk-spread-card" data-small="" data-other={k && !i ? '' : undefined} data-chosen={chosen(id) || has(id) ? '' : undefined} data-no={open(id) || gone.includes(id) ? undefined : ''} data-gone={gone.includes(id) ? '' : undefined}>
+            <Thing key={id} id={id} className="pk-spread-card" data-small="" data-other={k && !i ? '' : undefined} data-fan={alike(id).length > 1 ? (alike(id)[0] === id ? 'first' : 'next') : undefined} data-chosen={chosen(id) || has(id) ? '' : undefined} data-no={open(id) || gone.includes(id) ? undefined : ''} data-gone={gone.includes(id) ? '' : undefined}>
               <Scan card={card(id)!} width={200} />
               {heap(id) > 1 && <b className="pk-heap">×{heap(id)}</b>}
               {has(id) && <Chosen />}

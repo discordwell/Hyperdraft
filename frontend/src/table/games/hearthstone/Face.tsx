@@ -15,7 +15,7 @@ import { known, type Card, type Does, type Hearthstone } from './types';
 export const shapeOf = (card: Card): Shape => (card.kind === 'minion' ? 'pane' : card.kind === 'weapon' ? 'plate' : 'round');
 
 /** Its words, turned to who reads them, and what they come to now where they count something. */
-export const wordsOf = (card: Card): string => `${toReader(card)}${card.now === undefined ? '' : ` (Now: ${card.now})`}`;
+export const wordsOf = (card: Card, stone = false): string => `${toReader(card)}${card.now === undefined ? '' : ` (${stone ? 'If taken back' : 'Now'}: ${card.now})`}`; // of a stone it is reckoned so: taking it back counts, and it is one less in the hearth
 
 /** What it does when it is burned. */
 export const emberOf = (card: Card): string => card.ember_across ?? card.ember ?? '';
