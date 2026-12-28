@@ -115,7 +115,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/fence_walker": 0.197,
   "enemy/kennel_dog": 0.499,
   "enemy/runner": 0.466,
-  "enemy/scp_3125": 0.458,
+  "enemy/scp_3125": 0.463,
   "enemy/villain": 0.263,
 };
 
@@ -229,6 +229,6 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/fence_walker": 0.28,
   "enemy/kennel_dog": 0.67,
   "enemy/runner": 0.47,
-  "enemy/scp_3125": 0.46,
+  "enemy/scp_3125": 0.47,
   "enemy/villain": 0.37,
 };
