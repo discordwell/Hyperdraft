@@ -205,6 +205,22 @@ describe('more than one thing to choose', () => {
     press(button('Give back 2'));
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['back bolt', 'back owl']));
   });
+
+  // 27, SCP: a sign with a bin and "2" stood over the hand, and the second card that was pressed let go of the first.
+  it('where so many must go, so many are marked, the button waits for them, and the oldest makes way for one more', async () => {
+    const drop = (id: string) => move(`drop ${id}`, { kind: 'drop', source: id }), of = (ids: string[], n: number) => page([step(n, board({ you: { hand: ids } }))], ids.map(drop));
+    plays({ gathers: { kind: 'drop', word: (n: number, most: number) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: () => 2 } });
+    server.match = of(['bolt', 'rock', 'owl'], 0);
+    server.moved = (_, nth) => of([['rock', 'owl'], ['rock']][nth - 1] ?? ['rock'], nth);
+    await sit();
+    press(el('rock'));
+    expect(button('1 of 2')).toHaveAttribute('aria-disabled', 'true');
+    press(button('1 of 2'));
+    for (const id of ['bolt', 'owl']) press(el(id));
+    expect([['rock', 'bolt', 'owl'].map((id) => el(id).dataset.gathered), made()]).toEqual([[undefined, '', ''], []]);
+    press(button('Throw away 2'));
+    await waitFor(() => expect(made().slice(0, 2)).toEqual(['drop bolt', 'drop owl']));
+  });
 });
 
 // 22: six damage counters were six questions of two touches each, and none could be taken back.

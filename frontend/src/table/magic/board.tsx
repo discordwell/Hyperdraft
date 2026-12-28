@@ -114,7 +114,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       <Under of={id} />
       <span ref={body} className="mx-unit-in">
         <Painting art={art} width={250} focus="50% 28%" />
-        <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
+        <b className="mx-name" style={lengthOf(card?.name)}>{card?.name}</b>
         <Signs card={is} waits={fresh} />
         {(card?.power !== undefined || (ghost && has(card, 'Creature'))) && (
           <span className="mx-pt">
@@ -136,6 +136,9 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   );
 }
 
+/** By these a name is as large as there is room for all of it, and for its longest word on one line. */
+const lengthOf = (name = '') => ({ '--chars': name.length || 1, '--word': Math.max(1, ...name.split(' ').map((w) => w.length)) }) as CSSProperties;
+
 /** An aura or a weapon on a creature: a tab over its top edge. */
 function Attached({ id }: { id: string }) {
   const card = usePlay<MagicBoard>().card(id);
@@ -148,7 +151,8 @@ function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   return (
     <Thing id={id} ghost={ghost} className="mx-other" data-crosses={crosses ?? undefined} data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
       <Under of={id} />
-      <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} /></span>
+      <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name" style={lengthOf(card?.name)}>{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} />
+        {card?.power !== undefined && <span className="mx-pt mx-once" data-say="Its power and toughness while it is a creature.">{card.power}<i>/</i>{card.toughness}</span>}</span>
       {falls && <Rip />}
       {away && <Gone says={away} />}
       {crosses && <Crosses to={crosses} />}

@@ -31,6 +31,6 @@ git lfs pull                                              # the paintings, 2.7 G
 
 The rest belongs to these: `browse.mjs` (a page at one of the four sizes, for a script of your own), `film.mjs`, `cores.py`, `types.sh`.
 
-**Beside them, in their own places:** `scripts/ci_quick.sh GAME` (one game's server tests), `scripts/yardstick.py` (which deck wins), `scripts/table/hands` (a new player at the page),
+**Beside them, in their own places:** `scripts/ci_quick.sh GAME` (one game's server tests), `scripts/yardstick.py` (which deck wins), `scripts/table/count.py` (what whole matches say of a game's balance), `scripts/table/hands` (a new player at the page),
 `scripts/shelf/doors.mjs` (is every door whole), `scripts/shelf/shoot.mjs` (the pictures on the front page), `frontend/hear.mjs` (a game's sounds as pictures and numbers),
 `scripts/engine/same_games.py` (did a change leave the rules as they were).
