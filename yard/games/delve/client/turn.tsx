@@ -5,7 +5,7 @@
 // the module's own functions (course/standing.ts) on the course as the module's own Work fires it. Reads the state;
 // writes nothing.
 
-import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation, RelicId } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
@@ -234,6 +234,16 @@ export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
 
 const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
 
+/** The Guard her keepsakes give in the Work as laid, by their names: no card of the row shows it (2026-12-28, Loud Hammer). */
+function guardKeepsakes(game: Game, f: Preview | null): readonly { readonly name: string; readonly n: number }[] {
+  const out = new Map<RelicId, number>(), all = f === null ? [] : flat(f.events);
+  for (const [k, e] of all.entries()) {
+    const by = all[k - 1];
+    if (e.e === "block" && e.unit.unit === "player" && e.delta > 0 && by?.e === "triggered" && by.by.src === "relic") out.set(by.by.relic, (out.get(by.by.relic) ?? 0) + e.delta);
+  }
+  return [...out].map(([relic, n]) => ({ name: game.content.relics[relic]!.name, n }));
+}
+
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
@@ -327,7 +337,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
-  return { hero: { was: before.run.hp, hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came: came.map((c) => ((n) => (n === null ? c : { ...c, blow: n }))(blowOf(c.uid))), won, signs: turnSigns(f, then), walls, sent: then.sent, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), ...(rolls.length === 0 ? {} : { rolls }), noise };
+  return { hero: { was: before.run.hp, hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard, given: guardKeepsakes(game, f) }, foes, came: came.map((c) => ((n) => (n === null ? c : { ...c, blow: n }))(blowOf(c.uid))), won, signs: turnSigns(f, then), walls, sent: then.sent, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), ...(rolls.length === 0 ? {} : { rolls }), noise };
 }
 
 /**

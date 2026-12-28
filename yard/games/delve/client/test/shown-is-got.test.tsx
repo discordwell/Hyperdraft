@@ -26,6 +26,7 @@ import { COURSE } from "../../mechanics/types.ts";
 import { laidWords, rowFace } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { Sign } from "../event.ts";
+import { nextListed } from "../fight.tsx";
 import { heldPlaces } from "../held-places.tsx";
 import { heldBy, namedIn } from "../named.tsx";
 import { nextFace } from "../peek.tsx";
@@ -252,6 +253,22 @@ describe("a card says one level and one number wherever it stands", () => {
     expect(laidWords(o, pick, rowFace(o, pick)!.said).line, "all of a Pick rises").not.toContain("own level");
     const held = paged([{ uid: chisel, at }]), gainsOf = (uid: number) => heldPlaces({ obs: held, shown: held, view: { ...engine.present({ inner: s, row: held.row } as DelveState), fired: 0 } } as unknown as Model, uid).gains.filter((g) => g.at === at + 1);
     expect([gainsOf(shift), gainsOf(pick).length]).toEqual([[], 1]);
+  });
+
+  // Regression (a player by hand, 2026-12-28): with two loud cards laid her Loud Hammer gave 20 Guard, her box went from "64 → 50"
+  // to "64 → 64" while his sign still said 14, and nothing on the page said what stops it.
+  it("Guard a keepsake gives in the Work is named beside what the foes' hits take", () => {
+    const relic = keepsakeId("loudhammer"), cards = [kindId("featherplug"), kindId("featherplug")];
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 1 })), relics: [relic], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    // Strong enough that the Cracks of the two cards do not fell him before he hits.
+    for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 900, maxHp: 900 });
+    const [a, b] = Object.keys(s.run.deck).map(Number) as [number, number];
+    const line = (row: DelveState["row"]) => ((o) => ({ said: nextListed(o.turn!.after.hero, 0, false).line, block: o.turn!.after.hero.block, hits: o.turn!.after.hero.hits }))(engine.observe({ inner: s, row } as DelveState));
+    const quiet = line([]), loud = line([{ uid: a, at: 0 }, { uid: b, at: 2 }]);
+    expect([quiet.block, quiet.hits > 0, loud.block > 0]).toEqual([0, true, true]);
+    expect(quiet.said).not.toContain("Guard");
+    expect(loud.said).toContain(`${game.content.relics[relic as RelicId]!.name} gives you ${loud.block} Guard.`);
   });
 
   it("on an offer, on the forge's tile and on its raised face, under a keepsake too", () => {

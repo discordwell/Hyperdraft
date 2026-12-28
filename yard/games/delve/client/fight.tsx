@@ -355,7 +355,9 @@ function nextLine(h: Outcome["hero"], won: boolean, dark = 0): string {
   if (h.next <= 0) return say(snaps, `The foes' hits take ${h.struck}, more than you have.`);
   if (dark > 0) return h.next < h.was ? `At least ${h.was - h.next}. What stands in the dark may add to it.` : `No hit you can see ${h.hits > 0 ? "gets through to" : "comes at"} you. What stands in the dark may hit you.`;
   const foes = h.struck > 0 ? `The foes' hits take ${h.struck}.` : h.hits > 0 ? "None of the foes' hits gets through to you." : "No foe hits you.";
-  return say(snaps, foes, h.kept > 0 ? `You start your next turn with ${h.kept} Guard.` : "");
+  // Regression (a player by hand, 2026-12-28): two loud cards laid, her Loud Hammer gave 20 Guard, her loss of 14 was gone, and nothing on the page said why.
+  const given = h.hits > 0 ? h.given.map((g) => `${g.name} gives you ${g.n} Guard.`) : [];
+  return say(snaps, ...given, foes, h.kept > 0 ? `You start your next turn with ${h.kept} Guard.` : "");
 }
 
 /** An after tag's title: what the course as laid leaves once it fires (course.tsx titles a wall's the same). */
