@@ -71,7 +71,7 @@ import { usePageCovered } from "./over-page.ts";
 import { PAD, under } from "./over.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { offTo } from "./ways.ts";
-import { OnPaper, OnTail, OverTail, Tail, tailH, tailW } from "./way-on.tsx";
+import { OnPaper, OnTail, OverTail, Tail, tailH, tailOver, tailW } from "./way-on.tsx";
 import { WRITTEN } from "./paper-map.tsx";
 import { Wall } from "./wall.tsx";
 import { WHEELS_BROAD, WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
@@ -535,7 +535,7 @@ function Fix(props: Props) {
           <Body region="study" rect={r}>
             {study !== null && <WorkAsked study={study} paid={m.place ?? null} />}
             {study !== null && <FixNotes o={o!} />}
-            {study !== null && <CardList zone={ZONE.fix} room={{ w: r.w, h: r.h }} onLook={look} cards={fixList(o!, study)} />}
+            {study !== null && <CardList zone={ZONE.fix} room={{ w: r.w, h: r.h }} tail={tailOver(props.box, props.box.size.h - r.y - r.h)} onLook={look} cards={fixList(o!, study)} />}
           </Body>
           {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
           <Actions legal={legal} except={(l) => isWork(l) || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
