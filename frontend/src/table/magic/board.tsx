@@ -33,7 +33,7 @@ import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf, unsaid } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
-import { answerSays, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
+import { answerSays, asking, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
 import { SignOf, Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
@@ -507,13 +507,6 @@ export function Uses() {
       })}
     </div>
   );
-}
-
-/** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
-function asking(prompt: string, text = ''): string {
-  const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));
-  const said = part?.replace(/^(When|Whenever|At|If you do)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
-  return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
 }
 
 const TO: Readonly<Record<string, string>> = { top: 'Keep it on top', bottom: 'Put it on the bottom', grave: 'Into the graveyard' };
