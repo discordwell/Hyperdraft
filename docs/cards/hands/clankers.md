@@ -11,6 +11,12 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### E8 WRONG: in a block the forecasts lie on one another
+where: match 2, turn 7 of the other side, picture 109
+did: put Sentinel Crane before Bulwark Frame
+expected: to read what power my Crane is left with, as the white circle beside a red number shows it elsewhere
+saw: the broken blue sign of their Frame covers the circle with my Crane's new power; only a red edge of it shows
+
 
 ## CANNOT TELL
 
