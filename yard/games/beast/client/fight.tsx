@@ -2840,7 +2840,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
                     {draws !== null && <HatMark n={draws} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
-                    {o.video?.marked === h.uid && choice === null && <Marked name={cardLabel(h)} goes={card !== null && card !== h.uid} aside={wish !== null || again !== null || spare !== null || draws !== null || cage?.seen?.includes(h.uid) === true} />}
+                    {o.video?.marked === h.uid && choice === null && <Marked name={cardLabel(h)} goes={card !== null && card !== h.uid} />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>
                   {fitsSlip(would) && <FitsMark name={cardLabel(h)} />}
