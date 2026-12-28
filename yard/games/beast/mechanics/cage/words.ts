@@ -535,7 +535,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       }
       // A put-back after a draw, one sentence: "on top" is of the pile just drawn from.
       if (op.op === "topdeck" && prev !== undefined && prev.ev === "draw") {
-        prev.text = `${prev.text}, put ${op.n === 1 ? "one" : op.n} on top`;
+        // Regression (a player, 2026-12-28): "put one on top", and the next card drawn that turn was another, for it waits for the next hand (cage.put-back).
+        prev.text = `${prev.text}, keep ${op.n === 1 ? "one" : op.n} for next turn`;
         prev.ev = op.op;
         prev.op = i;
         continue;

@@ -2060,6 +2060,9 @@ export function route(m: Model): Route {
   }
 }
 
+/** How far his battery reaches out of a phone's bar while he has Block. */
+const OUT_OF_BAR = 4;
+
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
 const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
 
@@ -2076,7 +2079,8 @@ function RestedOver(props: Dressed) {
   const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
   const o = pageObs(model);
   // To the page's own edges under the words at the top. Regression (2026-12-28): a strip of the act he came to stood round it.
-  const top = storyOf(props.box).y, rect: Rect = { x: 0, y: top, w: props.box.size.w, h: props.box.size.h - top };
+  // And on a phone clear of his battery, which with Block beside his health reaches a little out of the bar and was cut off there.
+  const top = storyOf(props.box).y + (props.box.form === "phone" ? OUT_OF_BAR : 0), rect: Rect = { x: 0, y: top, w: props.box.size.w, h: props.box.size.h - top };
   // The focus is on it as it is drawn, as on a scene's CONTINUE before it: Enter goes on.
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), []);
