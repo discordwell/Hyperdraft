@@ -3,6 +3,7 @@ import type { Beat, Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS, throwsSign } from './signs';
+import { eitherFirst } from '../kit/acting';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
 import { between, lays } from './lay';
@@ -96,7 +97,8 @@ const HURTS = new RegExp([
   /\bexile target (?!card)(?!.*\breturns?\b)/, /\bdoesn.t untap\b/, /\b(put|return) target (?!card|creature card)[^.]*\bowner's (library|hand)/, /\bgain control of target/,
 ].map((r) => r.source).join('|'), 'i');
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+  moves: eitherFirst,
   lays,
   between,
   heads: (zone, { stack }) => {
