@@ -938,6 +938,8 @@ export const STRIKES: Record<string, Strike> = {
   Refinement: { lasts: 0.6, runs: 1.5, body: FLOAT, draws: [rise(SHURIKEN, '#a5f5c6', '#0fa862', { many: 12, size: 0.24, turns: 0.5 })] },
   'Psychic Embrace': { lasts: 0.7, runs: 1.5, body: FLOAT, draws: [embrace(MIND)] },
   'Recon Directive': { lasts: 0.6, runs: 1.5, body: FLOAT, draws: [rise(GHOST, '#9fe8c6', '#1f9c74', { many: 6, size: 0.4 })] },
+  Evolution: { lasts: 0.8, runs: 1.6, body: FLOAT, draws: [rise(LEAFLET, '#fff6c9', '#ffcb1f', { many: 14, size: 0.3, turns: 0.6 })], bench: true },
+  'Come and Get You': { lasts: 0.8, runs: 1.6, body: FLOAT, draws: [rise(GHOST, '#b9a4ec', '#4a2f86', { many: 6, size: 0.4 })] },
   'Boom Boom Groove': { lasts: 0.8, runs: 1.6, body: DRUM, draws: [rise(LEAFLET, LEAF[1], LEAF[0], { many: 14 })], bench: true },
 };
 

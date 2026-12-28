@@ -358,6 +358,9 @@ class Hearthstone(TableGame):
             elif what == "trap":
                 first(i)
                 show("trap", i, source=str(e["card"]), by=by, says=f"springs the trap {next(c.d.name for s in e['at'].sides[e['seat']].hearth if (c := s.card).id == e['card'])}")
+            elif what == "copy" and e["of"] and i:
+                first(i)
+                show("copy", i, source=str(e["id"]), says=f"{name(log[i - 1]['at'], e['id'])} is now a copy of {name(e['at'], e['of'])}")
             elif what == "tired":
                 first(i)
                 show("tired", min(i + 1, len(log) - 1), targets=[str(e["at"].sides[e["seat"]].hero_id)], words="No cards left",
