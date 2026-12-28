@@ -10,7 +10,7 @@ import importlib
 import logging
 import random
 import time
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence
 
 from src.ai.core.fork import fork_for_seat, state_digest
@@ -33,10 +33,11 @@ class Deck:
     id: str
     name: str
     line: str = ""
-    across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
+    _: KW_ONLY
     art: Optional[str] = None
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
     makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
+    across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
 
 
 @dataclass(frozen=True)

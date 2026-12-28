@@ -195,6 +195,16 @@ it.each([['mouse', false], ['touch', false], ['touch', true]])('a shadow whose c
   styles.remove();
 });
 
+// The same press on a shadow grew one creature at once and only showed another, by how long the mouse had lain there (2026-12-28).
+it('a mouse steps into a shadow with its first press, however soon it comes', async () => {
+  const x0 = creature('Twiglet', 'small', { lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] });
+  await open(position({ x0, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'x0', placement: 'form_twinbough' })]);
+  await waitFor(() => expect($('.kin-form[data-open] .kin-step-in')).toBeTruthy());
+  ahead += 1000; // the button has long been there
+  tap($('.kin-step-in')!, 'mouse');
+  await waitFor(() => expect(sent).toEqual(['grow']));
+});
+
 // What looms behind one of the bench lies over the foot of his shadow on the wall: a finger there, to grow him, took him up instead (2026-12-28).
 it('a press beside one of the bench who can grow is not a press on him', async () => {
   const styles = document.head.appendChild(document.createElement('style'));

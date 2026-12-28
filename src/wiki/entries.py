@@ -226,8 +226,10 @@ def _short(name: str, wiki: WikiPayload) -> list[str]:
 
 
 def _with(wiki: WikiPayload, mark: Mark) -> list[dict]:
-    """How each deck wins, out of its own line."""
-    return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(d.line),
+    """How each deck wins: the first way to win that names it, else its own line."""
+    ways = [" ".join(way.lines) for way in wiki.hints.ways] if wiki.hints else []
+    named = lambda name: next((way for way in ways if re.search(rf"\b{re.escape(name)}\b", _NAMED.sub("", way))), None)
+    return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(named(d.name) or d.line),
              "also": [f"how do I play {d.name}", f"what does {d.name} do", f"is {d.name} good", f"what is {d.name}",
                       *(f"how do I win with {x}" for x in [*_short(d.name, wiki), *_called(wiki, d.id)])]} for d in wiki.decks if d.id and d.line]
 
@@ -403,6 +405,9 @@ def entries(wiki: WikiPayload) -> dict:
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
     asks = _any(_own_first([*_with_line(_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), _with(wiki, mark)), *_against(wiki, mark), *_looks(wiki.game, listed, words)]), wiki)
+    # On the page of a deck its line stands already: one that has no other answer is itself what "How do I win with it?" finds (27 December 2026).
+    own = {f"d:{slug(d.id)}": [a["q"], *a["also"]] for d in wiki.decks if d.id for a in asks if a["on"] == f"d:{slug(d.id)}" and a["a"] == mark(d.line)}
+    asks = [a for a in asks if a["q"] not in {q for q, *_ in own.values()}]
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},
@@ -411,7 +416,7 @@ def entries(wiki: WikiPayload) -> dict:
         "cards": [_card(c, mark, goes.get(c.face.name, []), _kinds(wiki.game, c.face.type_line), wiki.game in _DRAWN) for c in wiki.cards],
         "groups": [{"id": slug(g), "name": g, "line": lines.get(g, "")} for g in dict.fromkeys(c.group for c in wiki.cards if c.group)],
         "decks": [{"id": slug(d.id), "name": d.name, "line": d.line,
-                   "cards": [{"id": slug(e.key.name), "n": e.count} for e in d.cards], **({"pic": d.art} if d.art else {})}
+                   "cards": [{"id": slug(e.key.name), "n": e.count} for e in d.cards], **({"pic": d.art} if d.art else {}), **({"asks": own[at]} if (at := f"d:{slug(d.id)}") in own else {})}
                   for d in wiki.decks if d.id],
         "words": words,
         "signs": [{**s, "line": ""} if _says_no_more(s) else s for s in listed],
