@@ -63,7 +63,7 @@ class Minecraft(TableGame):
     passing = {"World.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, *NAMES[key]) for key in DECKS]
+        return [Deck(key, name, line, across=across) for key in DECKS for name, line, across in [NAMES[key]]]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "compleated"  # 26 of 40 won on Regular, against the Miner 18 (2026-12-24)

@@ -43,7 +43,7 @@ export function Chip({ children, tone, solid: full, className = '', label, say }
   return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} aria-label={label} data-say={say}>{children}</span>;
 }
 
-const ends = (board: DuelBoard, moves: readonly Move[]) => moves.length > 0 && moves.every((m) => board.ends_battle?.includes(m.id));
+export const ends = (board: DuelBoard, moves: readonly Move[]) => moves.length > 0 && moves.every((m) => board.ends_battle?.includes(m.id));
 
 const ENDS: Record<string, string> = { summon: 'Summoning', set: 'Laying it', play: 'Playing it', use: 'Using it', flip: 'Turning it up', turn: 'Turning it' };
 /** What doing this now costs you, where it ends the battle while a monster of yours could still attack. */
@@ -106,7 +106,8 @@ export function Waits({ answers, most = 4 }: { answers: readonly string[]; most?
   return <>{own.map((m) => <Sign key={m} name={MOMENTS[m].sign} data-moment={m} />)}</>;
 }
 
-/** What a face-down card has let go by, and what a wrong guess has ruled out: for both sides to read, and told with the card (`about`). */
+/** What a face-down card of theirs has let go by, and what a wrong guess has ruled out. On your own it says only what you have just seen, and nobody
+ *  could tell what for (27 December 2026): there it is told with the card (`about`). */
 export function Passed({ card }: { card: Card }) {
   const { went, out } = passedBy(card);
   if (!went.length && !out.length) return null;

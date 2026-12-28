@@ -240,8 +240,9 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
   const at = places.node(who, n);
   const box = places.round(at, 16 * places.size.node, (n ? 11 + depth * 2 : 12) * places.size.node);
   const [x, y] = useContext(Origin), sought = useSought(who, board, n), later = sought.filter((s) => !gives[s]); // it comes only once it is mined deeper: behind an arrow
+  const { table } = usePlay<McBoard>(), why = idle && who === 'you' ? table.moves.find((m) => m.kind === 'work' && m.placement === `ground${n}`)?.why_not : null; // the worker who stands there: "Folk mine only where it is lit"
   const says = mined ? `Mined this turn. The next time: ${say(gives)}.`
-    : idle ? `${who === 'you' ? 'You have' : 'They have'} acted this turn, and no worker can mine here now. The next time: ${say(gives)}.`
+    : idle ? `${why ?? `${who === 'you' ? 'You have' : 'They have'} acted this turn, and no worker can mine here now`}. The next time: ${say(gives)}.`
     : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
   return (
     <>
