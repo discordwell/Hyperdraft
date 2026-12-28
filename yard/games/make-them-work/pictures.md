@@ -6,6 +6,8 @@ Painted already, by the figures' module (`client/figure/drawn/`): Doug and all h
 
 ## Sizes
 
+- **A room is cut open and has two floors, one for each row:** the upper one's boards from 122 to 146, a dark slab to 153, the lower one's boards from 205 to 246. On a phone it goes up by 16 dots, and the same floors fit.
+- **An act's opening is 512 x 288** and fills the page; he, and Bryce on the first morning, are drawn into it (client/figure/opens.ts).
 - **A whole picture: 640 x 360 dots**, a PNG without half-transparent edges. One dot is 3 points wide on a desk and 1.5 on a phone. The middle 480 x 228 is seen on every screen; the rest is wall, sky and floor that may be cut off.
 - **A room of a fight** is a whole picture with people in front of it. Counted from the upper left: they stand upstairs with their feet at 128, his row sits with its feet at 222, both from 88 to 400 across. STILL UPSTAIRS covers 415 to 555 across and 55 to 142 down; the cards cover all below 240. So the room's own thing stands at **394 to 540 across, its foot at 236, up to 90 high**, and is known from there. A long line of floor at 236.
 - **Everything is grey** (`G` in client/figure/cities.ts). Colour is his, that of whoever has signed, and of a mown lawn. So a street comes twice: as it is, and mown (or its lawns apart, 6 plots of 92 x 24).
@@ -19,13 +21,13 @@ A painted file goes into client/figure/painted/ under its name here, and the dra
 | No. | Name | What | Where in the game | What is seen now | Size |
 |---|---|---|---|---|---|
 | 1, done | `covers` | **The Temp.** At somebody else's desk, with somebody else's badge. Does what whoever sits after him does. | fights of all four acts, from the first office on; may sit in the row for a whole run | the office worker of the sheet | somebody |
-| 2 | `opens/2` | **Act 2 opens.** Tuesday, 5:30: he gets out of the bus before a city of three floors. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
-| 3 | `opens/3` | **Act 3 opens.** Thursday, 4:30: a larger one, it is still dark. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
-| 4 | `opens/4` | **Act 4 opens.** Friday, 3:00: New York or San Francisco, he very small in front of it. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
-| 5 | `opens/1` | **Act 1 opens.** Saturday, 7:00, he in the door with the list and the sign, the street before him, Bryce mowing. | after the kitchen, before the first calendar | nothing | whole |
+| 2, done | `opens/2` | **Act 2 opens.** Tuesday, 5:30: he gets out of the bus before a city of three floors. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
+| 3, done | `opens/3` | **Act 3 opens.** Thursday, 4:30: a larger one, it is still dark. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
+| 4, done | `opens/4` | **Act 4 opens.** Friday, 3:00: New York or San Francisco, he very small in front of it. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
+| 5, done | `opens/1` | **Act 1 opens.** Saturday, 7:00, he in the door with the list and the sign, the street before him, Bryce mowing. | after the kitchen, before the first calendar | nothing | whole |
 | 6 | `lawn` | **Two Lawns**, the first fight of many runs: only the street; it wants Bryce's lawn beside Doug's, one like a carpet and one knee-high. | act 1, a fight | the plain street of the town | whole |
 | 7 | `lunch` | **Lunch with Dad**: a laid table, two chairs, one with DAD on it; nothing at the right. | act 1, the last building | the terrace of all outdoor rooms | whole |
-| 8 | `breakfast` | **Second Breakfast**: a laid table, an empty chair; nothing at the right (it wants a second breakfast, much too large). | act 3, the last building | the same terrace | whole |
+| 8, done | `breakfast` | **Second Breakfast**: a laid table, an empty chair; nothing at the right (it wants a second breakfast, much too large). | act 3, the last building | the same terrace | whole |
 | 9 | `closet` | **Where he dresses**: his mirror, a chair with what he has taken off. | the opening, and after every piece found | a striped wall and empty hangers | whole; clothes lie over the middle |
 | 10, done | `robe` with gloves | **The Bathrobe with gloves on.** Its cuffs end like two clubs, and whatever gloves he wears are hidden (hands.md D4, D7). | the mirror, every fight | the robe without hands | the figure's |
 | 11, done | `chinos` | **The Pressed Chinos** have the very colour of his hands: he looks as if he had no trousers on (D2). | the mirror, every fight | as said | the figure's |
@@ -39,11 +41,11 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 |---|---|---|---|---|---|
 | 13 | `recoveryroom` The Recovery Room | a massage table, a tub of ice | 1, a fight | office | Biohacker |
 | 14 | `smoothie` The House with the Blender | a blender as large as a child on a kitchen island | 1, a fight | apartment | Morning Person |
-| 15 | `slides` Consulting, Second Floor | a slide on a screen, 1 OF 94 | 1, a fight | office | Motivational Speaker |
+| 15, done | `slides` Consulting, Second Floor | a slide on a screen, 1 OF 94 | 1, a fight | office | Motivational Speaker |
 | 16 | `kitchen` The Office Kitchen | fridge, coffee machine, WASH YOUR CUP | 1, a fight | office | Motivational Speaker |
 | 17 | `study` The Study Room | a wall of books, a lamp | 1, a fight | office | First-Year Lawyer |
 | 18 | `errands` The Run Club's Office | a shelf of running shoes, 5K | 1, a fight | office | Thought Leader |
-| 19 | `golfhouse` The House on the Golf Course | a putting green, a bag of clubs | 1, a luxury apartment | apartment | Senior Partner |
+| 19, done | `golfhouse` The House on the Golf Course | a putting green, a bag of clubs | 1, a luxury apartment | apartment | Senior Partner |
 | 20 | `homeoffice` The House with the Home Office | three screens and a ring light | 1, a luxury apartment | apartment | Brand Coach |
 | 21 | `sauna` The House with the Sauna | a sauna of planks, 90 degrees | 1, a luxury apartment | apartment | Chief Efficiency Officer |
 | 22 | `phones` The House with the Three Phones | three old phones ringing | 1, a luxury apartment | apartment | Chief of Staff |
@@ -79,7 +81,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 52 | `winewall` The Apartment with the Wine Wall | a wall of bottles | 4, a luxury apartment | apartment | Senior Partner |
 | 53 | `pool` The Apartment with the Pool | a pool on the terrace | 4, a luxury apartment | terrace | Passive Income Man |
 | 54 | `garden` The Garden on the Roof | raised beds with price tags | 4, a luxury apartment | roof lawn | Philanthropist |
-| 55 | `rooflawn` The Lawn on the Roof | a lawn on a tower, a sprinkler, KEEP OFF | 4, the last building | roof lawn | Bryce's Father |
+| 55, done | `rooflawn` The Lawn on the Roof | a lawn on a tower, a sprinkler, KEEP OFF | 4, the last building | roof lawn | Bryce's Father |
 | 56 | `plsfix` Pls Fix | a printer, a drift of paper, V19 FINAL FINAL 2 | 4, the last building | office | Vivian |
 | 57 | `smalltable` The Very Small Table | one very small table behind a rope | 4, the last building | office | The Admissions Lady |
 | 58 | `posted` Keep Me Posted | a wall of post boxes, most of them lit | 4, the last building | apartment | The Investor |

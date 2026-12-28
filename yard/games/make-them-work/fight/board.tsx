@@ -344,7 +344,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
   const { s, l, pointed, onPoint } = props, { f } = s, dot = useDot(l.phone ? 1 : 2);
   const band = (r: Rect, day: string): CSSProperties => at(r, { background: s.night ? "color-mix(in srgb, var(--ink) 70%, transparent)" : day, borderBottom: "3px solid var(--game-kerb)", boxSizing: "border-box", transition: "background .5s" });
   // A painted room has two floors of its own, and is left to be seen.
-  const tint = roomIsPainted(f.group) ? { theirs: 20, his: 24 } : { theirs: 34, his: 58 }, desks = f.crew.length;
+  const tint = roomIsPainted(f.group) ? { theirs: 10, his: 15 } : { theirs: 34, his: 58 }, desks = f.crew.length;
   const me = <Me looks={props.looks} h={l.figure * (l.phone && !f.sits ? 0.96 : 1)} dot={dot} sits={f.sits} pose={props.pose} act={props.act} sign={!l.phone} />;
   // Both rows in one list, so that whoever signs is the same somebody who walks over.
   const all = [...f.room.map((m, i) => ({ m, i, side: 1 as const, of: f.room.length })), ...f.crew.map((m, i) => ({ m, i, side: 0 as const, of: desks }))].sort((a, b) => a.m.id - b.m.id);
