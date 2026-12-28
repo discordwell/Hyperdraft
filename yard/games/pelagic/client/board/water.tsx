@@ -203,13 +203,21 @@ function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "s
   );
 }
 
-/** The food that falls as her next turn starts for health that goes in this one (Chum): the sign of food on the colour of its flakes, dashed, as what is still to come. */
+/** What is still to come of something, dashed: its sign and how much. */
+const toCome = (size: number): CSSProperties => ({ ...PILL, height: Math.round(size * 1.42), gap: 2, padding: `0 ${Math.round(size * 0.36)}px`, borderRadius: size, border: "2px dashed var(--ink)", background: "var(--paper)", color: "var(--ink)", fontSize: size });
+/** The food that falls as her next turn starts for health that goes in this one (Chum): the sign of food on the colour of its flakes. */
 export function Bait(props: { readonly n: number; readonly size: number; readonly of: string }) {
   if (props.n <= 0) return null;
-  const { size } = props;
+  return <span data-bait={props.n} data-bait-of={props.of} className="display" style={toCome(props.size)}><Glyph name="fall" size={Math.round(props.size * 0.95)} />+{props.n}</span>;
+}
+/** What a strike brings her as it lands: the food (Chum), and the cards she draws (Remora). `beside`: left of its number, where it has one. */
+function Brought(props: { readonly lane: Lane; readonly board: Board; readonly size: number; readonly beside: boolean }) {
+  const { lane, size, board: b } = props;
+  if (b.playing || lane.hidden) return null;
   return (
-    <span data-bait={props.n} data-bait-of={props.of} className="display" style={{ ...PILL, height: Math.round(size * 1.42), gap: 2, padding: `0 ${Math.round(size * 0.36)}px`, borderRadius: size, border: "2px dashed var(--ink)", background: "var(--paper)", color: "var(--ink)", fontSize: size }}>
-      <Glyph name="fall" size={Math.round(size * 0.95)} />+{props.n}
+    <span style={{ display: "flex", gap: 3, ...(props.beside ? BAIT_AT : {}) }}>
+      {lane.brings > 0 && <span data-brings={lane.brings} data-brings-of={String(lane.ref)} className="display" style={toCome(size)}><Glyph name="draws" size={Math.round(size * 0.95)} />+{lane.brings}</span>}
+      <Bait n={b.bait.each * lane.reaches} size={size} of={String(lane.ref)} />
     </span>
   );
 }
@@ -686,7 +694,7 @@ export function Water(props: Props) {
       {clasp !== null && clasp.harder > 0 && !b.playing && b.fish.filter((f) => f.strike !== null && f.order.kind === "s").map((f) => (
         <Pinned key={f.id} name={`sleeve:${f.fig}`} at={pin(`sleeve:${f.fig}`)} k={k} style={{ zIndex: 3 }}><Sleeve n={clasp.harder} size={Math.round(small * 0.92)} of={f.fig} /></Pinned>
       ))}
-      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} light={lights.at(squeeze.ref)} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} bait={b.playing ? 0 : b.bait.each * squeeze.reaches} /></Pinned>}
+      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} light={lights.at(squeeze.ref)} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} board={b} /></Pinned>}
 
       {/* The food: what lies there, and what this turn leaves. */}
       <Heap board={b} m={u} size={size} math={math} />
@@ -1112,7 +1120,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const flags = marksOf(lane);
   // What the arms round Maren put on it, as each of hers that strikes says it too; on a phone there is no room for it here.
   const harder = byHunter(lane.ref) && !props.u.phone && b.hunter?.fate?.word === "clasp" ? b.hunter.fate.harder : 0;
-  const words = { title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: withLine(strikeSaid(lane, b, props.name), aimSaid(props.light)) };
+  const words = { title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: withLine(withLine(strikeSaid(lane, b, props.name), lane.brings === 0 ? null : `As it reaches you, you draw ${lane.brings === 1 ? "a card" : `${lane.brings} cards`}.`), aimSaid(props.light)) };
   const page = THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent);
   const tip = useTip(words, { page });
   const lands = useTip(words, { page, focusable: false });
@@ -1135,11 +1143,11 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
               </>
             )}
           </Tag></Aimed>
-          <span style={BAIT_AT}><Bait n={b.playing || lane.hidden ? 0 : b.bait.each * lane.reaches} size={props.small} of={String(lane.ref)} /></span>
+          <Brought lane={lane} board={b} size={props.small} beside />
         </span>
       )}
       {/* A kin's strike says no number of its own where its plate does, and still says its food. Regression (the lead, 2026-12-24): with Chum kept the hunter's 5 showed +5 and the squid's 2 nothing. */}
-      {!says && lane.comes && !lane.hidden && !b.playing && !fallen(b) && <span style={{ ...stop, pointerEvents: "none", transform: placed(from, k) }}><Bait n={b.bait.each * lane.reaches} size={props.small} of={String(lane.ref)} /></span>}
+      {!says && lane.comes && !lane.hidden && !b.playing && !fallen(b) && <span style={{ ...stop, pointerEvents: "none", transform: placed(from, k) }}><Brought lane={lane} board={b} size={props.small} beside={false} /></span>}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
         <span {...lands} style={{ ...stop, transform: placed(end, k) }}>
           <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)} attrs={WORKING}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
@@ -1587,12 +1595,12 @@ const BAIT_AT: CSSProperties = { position: "absolute", right: "calc(100% + 3px)"
 /** A strike's number with a Dazzle on it. */
 const LIT = { "data-lit": "" };
 /** The squeeze and how hard it is, on the ring round Maren; beside it, with the working shown, what it takes of her: under it is her life. */
-function Squeeze(props: { readonly lane: Lane; readonly light: LightAt | null; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null; readonly bait: number }) {
+function Squeeze(props: { readonly lane: Lane; readonly light: LightAt | null; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null; readonly board: Board }) {
   const tip = useTip({ title: "Squeeze", line: withLine(`She squeezes you for ${props.lane.amount}. No guard stops it.`, aimSaid(props.light)) }, { page: THING.term(TERM.strikeIntent) });
   return (
     <span data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
       <Aimed of={props.lane.ref} light={props.light} tip={tip} reach={6}><Tag size={props.size} tone="strike" attrs={props.lane.lit ? LIT : undefined}>{props.lane.lit ? <Bead size={props.size} /> : props.light !== null && <BeadPlace size={props.size} />}<span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag></Aimed>
-      <span style={BAIT_AT}><Bait n={props.bait} size={Math.round(props.size * 0.8)} of={String(props.lane.ref)} /></span>
+      <Brought lane={props.lane} board={props.board} size={Math.round(props.size * 0.8)} beside />
       {props.math !== null && (
         <span style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
           <Tag size={props.math} tone={props.lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(props.lane.ref)} attrs={WORKING}>{props.lane.reaches > 0 ? `−${props.lane.reaches}` : "0"}</Tag>
