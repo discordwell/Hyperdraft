@@ -47,6 +47,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #ends.bad .pic img { transform: rotate(-90deg); filter: saturate(.35) brightness(.8); }
 #ends .says { display: block; font: 500 17px/1 "Delve Words", sans-serif; color: var(--paper); white-space: nowrap; margin-bottom: 7px; }
 #ends .nums { display: flex; align-items: center; gap: 6px; font-size: 45px; line-height: 1; white-space: nowrap; }
+#ends .jumps { animation: jumps .46s ease-out; transform-origin: 0 60%; } @keyframes jumps { 30% { transform: translateY(-7px) scale(1.24); } 62% { transform: translateY(2px) scale(.97); } }
 #ends .was { font-size: 22px; opacity: .7; color: var(--health); }
 #ends .heart { width: 32px; height: 29px; } #ends .heart svg { display: block; }
 #ends.bad, #ends .was.bad { color: var(--rose); }

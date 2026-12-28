@@ -187,8 +187,15 @@ function ends() {
   was.classList.toggle("bad", f <= 0);
   now.textContent = tells(g);
   e.classList.toggle("bad", g <= 0);
+  // From falling to getting through, or back, as things are and not as they would be: it jumps once, and there is one soft tone (2026-12-28, as asked).
+  if (after === null && !s.end) {
+    if (stood.of === round && stood.up !== f > 0) { now.classList.remove("jumps"); void now.offsetWidth; now.classList.add("jumps"); sound("turned", { up: f > 0 }); }
+    stood = { of: round, up: f > 0 };
+  }
   bearBox();
 }
+/** Whether she would have got through the hall when it was last looked at, and on which hill. */
+let stood = { of: -1, up: false };
 /** Whether UNDO has something to go back to; and if not, why. What she did last can always be taken back (2026-12-28, as asked), what she did before that only as long as nothing had come to light. */
 const undoable = () => past.length > 0 && watching === null && !undoing;
 function undoes() {

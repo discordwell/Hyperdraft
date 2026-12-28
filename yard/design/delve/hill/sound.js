@@ -70,6 +70,8 @@ const SOUNDS = {
   hurt(t) { tone(t, 330, 0.18, 0.22, { type: "square", slide: 0.55 }); },
   fells(t) { for (let i = 0; i < 4; i++) tone(t + i * 0.075, [392, 494, 587, 784][i], 0.22, 0.16, { type: "triangle" }); },
   heals(t) { for (let i = 0; i < 3; i++) tone(t + i * 0.13, [523, 659, 784][i], 0.4, 0.13, { attack: 0.03 }); },
+  // The number after the hall turns: she would get through now, or no longer.
+  turned(t, { up }) { tone(t, up ? 784 : 208, up ? 0.7 : 0.9, up ? 0.15 : 0.26, { type: up ? "sine" : "triangle", attack: 0.04 }); },
   won(t) { [523, 659, 784, 1046, 1318].forEach((f, i) => { tone(t + i * 0.12, f, 0.7, 0.18, { type: "triangle" }); tone(t + i * 0.12, f / 2, 0.7, 0.13); }); },
   great(t) { [392, 523, 659, 784, 1046, 1318, 1568].forEach((f, i) => { tone(t + i * 0.07, f, 0.9, 0.15, { type: "triangle" }); tone(t + i * 0.07 + 0.02, f * 2.01, 0.5, 0.05); }); },
   lost(t) { [330, 294, 247, 196].forEach((f, i) => tone(t + i * 0.24, f, 0.7, 0.17, { type: "triangle", attack: 0.02 })); },
