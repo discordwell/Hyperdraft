@@ -154,7 +154,8 @@ function calledBy(name: string, at: LtObs | undefined): string | null {
 /** Every boss by its name, an act a line, and under them the riders' carriages and the new cards. */
 function Names(props: { readonly onPick: (name: string) => void; readonly but?: string | null }) {
   return (
-    <div data-region="bosses" style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "8px 14px", alignItems: "center", justifyContent: "start" }}>
+    // It rolls inside its plate and not with it: a plate that rolled took the picture behind the page away over itself.
+    <div data-region="bosses" style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "8px 14px", alignItems: "center", justifyContent: "start", minHeight: 0, overflowY: "auto" }}>
       {([1, 2, 3] as const).map((act) => (
         <div key={act} style={{ display: "contents" }}>
           <span style={{ fontSize: 18, textAlign: "right" }}>Act {act}</span>
@@ -196,7 +197,7 @@ export function Bosses({ style }: { readonly style: { readonly left: number; rea
     if (name === null || !open(name)) setLists(true);
   }, []);
   return lists ? (
-    <div className="plate" style={{ position: "absolute", zIndex: 5, padding: 14, borderRadius: "var(--radius)", boxSizing: "border-box", maxHeight: `calc(100% - ${style.top + 8}px)`, overflowY: "auto", ...style }}>
+    <div className="col plate" style={{ position: "absolute", zIndex: 5, padding: 14, borderRadius: "var(--radius)", boxSizing: "border-box", maxHeight: `calc(100% - ${style.top + 8}px)`, ...style }}>
       <Names onPick={open} />
     </div>
   ) : null;
@@ -212,7 +213,7 @@ export function AfterTrial(props: ViewProps<Shape>) {
   const lost = o.screen.view === "over" && o.screen.result === "lost";
   return (
     <div data-region="trial-over" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--game-ink-plum-deep)" }}>
-      <div className="col plate" style={{ gap: phone ? 12 : 24, padding: phone ? 14 : 32, borderRadius: "var(--radius)", alignItems: "center", boxSizing: "border-box", maxHeight: "100%", overflowY: "auto" }}>
+      <div className="col plate" style={{ gap: phone ? 12 : 24, padding: phone ? 14 : 32, borderRadius: "var(--radius)", alignItems: "center", boxSizing: "border-box", maxHeight: "100%" }}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 24 : 44 }}>{lost ? `${called} beat you.` : `You beat ${called.replace(/^The /, "the ")}, with ${o.run.hp} health left.`}</h1>
         <div className="row" style={{ gap: 12 }}>
           <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" onClick={() => props.send({ kind: "title" })} style={PRESS}>
