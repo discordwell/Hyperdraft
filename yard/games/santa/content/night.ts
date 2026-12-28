@@ -52,6 +52,7 @@ export type Cord = "nothing" | "next" | "you" | "limit";
  */
 export type Fight = {
   readonly left: number; readonly fresh: boolean; readonly resets: number;
+  /** A card asked for is marked first (deeds.ts `marksFirst`). */ readonly marks?: true;
   readonly sack: number; readonly opened: number;
   readonly used: number; /** Of the limit since the clock last reset it, whoever took it. */ readonly spent?: number; readonly owed: number; readonly refill?: "kept" | "gone" | null; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
@@ -88,6 +89,7 @@ export type Night = {
   readonly first?: CardUid | "choose"; readonly all?: true; readonly better?: true; readonly stamp?: 4; readonly bested?: CardUid; /** What those he has met are called, by id, where it is not the first name of theirs (developers.ts `calledIn`). */ readonly names?: Readonly<Record<string, string>>; readonly moved?: true; readonly fills?: true; readonly ends?: { readonly act: number; readonly before: readonly string[] };
   /** The first house was won when there were 34 developers (houses.ts `everybody`). */
   readonly all34?: true;
+  /** Whoever sleeps in the last house before the last has something for one fight (houses.ts `atTheEnd`). */ readonly fits?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;

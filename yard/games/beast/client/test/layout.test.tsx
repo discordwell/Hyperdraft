@@ -19,7 +19,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { thingId, trophyId } from "../../content/keys.ts";
-import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_FROM } from "../../content/relics.ts";
 import { DEALS } from "../../deals/index.ts";
 import { KIND_KEYS, kindId, STARTER } from "../../mechanics/cage/cards.ts";
 import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
@@ -462,7 +462,7 @@ describe("a phone", () => {
     // Regressions (2026-12-23, 12-24): a bonus read "this room's 1 prize m", with no name; with TAKE beside it, "Confetti Cannon" broke in two.
     it("lays the reward: its cards at a read face's width, a bonus with its name and its price, and each trophy's name and words whole on its locker's tag", () => {
       // A fight's fullest cell gives two to five cards; one of the Lockers, a Hard fight's two, a boss's three, the opening's three.
-      const OFFERS = [[1, tagsOf(relics)], [2, tagsOf(relics)], [3, tagsOf(relics.filter((r) => r.rarity === "boss"))], [LOCKER_DRAWS, tagsOf(LOCKER_TEN.map((k) => game.content.relics[trophyId(k)]!))]] as const;
+      const OFFERS = [[1, tagsOf(relics)], [2, tagsOf(relics)], [3, tagsOf(relics.filter((r) => r.rarity === "boss"))], [LOCKER_DRAWS, tagsOf(LOCKER_FROM.map((k) => game.content.relics[trophyId(k)]!))]] as const;
       for (const s of SIZES) {
         for (const cards of [1, 2, 3, 4, 5]) for (const bonus of [0, 1]) {
           const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, ...(bonus === 0 ? {} : { bonus }) });
