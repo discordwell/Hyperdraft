@@ -106,12 +106,12 @@ describe("hand card numbers", () => {
   });
 
   it("Fill on the optional step shows what it places while it is open, and says there is none before and after", () => {
-    expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("No optional step to fill. Exhaust.");
+    expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("Does nothing now: no optional step is open. Exhaust.");
     const s = start(noir, { case: "chalk_on_the_water_tower", deck: ["off_the_books", "off_the_books", "jab", "duck", "snoop"] });
     expect(textOf(s, 1)).toBe("Fill 1 on the optional step. Exhaust.");
     const played = playOut(s, 1, null);
     expect(played.events.filter((e) => e.e === "placed").map((e) => e.e === "placed" && [e.optional, e.n])).toEqual([[true, 1]]);
-    expect(textOf(played.state, 2)).toBe("No optional step to fill. Exhaust.");
+    expect(textOf(played.state, 2)).toBe("Does nothing now: no optional step is open. Exhaust.");
     expect(playOut(played.state, 2, null).events.filter((e) => e.e === "placed")).toEqual([]);
   });
 

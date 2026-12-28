@@ -69,6 +69,7 @@ const PLAIN: OwnEntries["plain"] = {
   ride: "You end your turn and hit nobody. What you have built stays, and you go on with it next turn.",
   decay: "Go a turn without hitting, and you lose one symbol of each kind. A flip goes in place of another.",
   stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing. Another card of the same name counts in full.",
+  round: "With the part No Brakes: you play a card, then others, and then that very card again in the same turn. That is once round.",
   style: "A card that stays on the table and helps you for the whole fight.",
   spin: "One of the four symbols. It makes your hit bigger than the others do.",
   grind: "One of the four symbols. Most cards that have it also guard you.",
@@ -329,7 +330,7 @@ const SHOWS: OwnEntries["shows"] = {
   land: "c:big_spin", line: "c:ollie_180", grip: "c:white_knuckles", spin: "c:three_sixty", ride: "c:let_it_ride", "wipe-out": "c:drop_in", bar: "c:powerslide", "closing-in": "c:hangtime", blessing:
   "c:say_your_prayers", debt: "c:pay_them_back", bailiff: "c:say_yes", health: "c:take_the_hit", trick: "c:slow_grind", style: "c:sparks", roped: "e:attendant", coin: "c:lunch_money", block:
   "c:brace", energy: "c:energy_drink", grind: "c:five_o", hands: "c:nose_grab", flip: "c:kickflip", "seven-twenty": "c:blur", "up-late": "e:bedtime", exhaust: "c:duck", scry: "c:long_game", spot:
-  "c:when_in_rome", stale: "c:primo", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
+  "c:when_in_rome", stale: "c:primo", round: "r:no_brakes", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
 };
 
 /** Whom she meets and does not fight, or not yet: who they are, and what they do for her. */
@@ -380,7 +381,7 @@ export const entries: OwnEntries = {
   pages: PEOPLE,
   first: ["line", "land", "ride", "bar", "grip", "closing-in", "block"],
   wordGroups: [
-    { id: "line", name: "Your line", words: ["line", "trick", "bar", "land", "ride", "decay", "stale", "style"] },
+    { id: "line", name: "Your line", words: ["line", "trick", "bar", "land", "ride", "decay", "stale", "round", "style"] },
     { id: "kinds", name: "The four kinds", words: ["spin", "grind", "hands", "flip"] },
     { id: "staying", name: "Staying on the board", words: ["block", "grip", "wipe-out", "closing-in", "energy", "health", "most-health"] },
     { id: "many", name: "Many symbols at once", words: ["ultimate", "seven-twenty", "god-trick", "last-rail", "dead-hang", "four-under", "hat-trick", "four-by-four", "emperors-own-groove", "eight-by-four"] },

@@ -34,7 +34,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   act: "four strokes round a diamond", fight: "skull", hard: "skull with spikes", stash: "open box, crate", shop: "market stall, awning", rest: "bed, zzz", boss: "crown",
   // on a card
   hush: "loudspeaker crossed out, mute", "no-trick": "skateboard crossed out red", eaten: "square with a bite", worm: "worm, squiggle", put_by: "hourglass on a card", stamped: "rubber stamp",
-  chip: "card torn in two", otherkind: "ring of four colours", falls: "man lying on his back", inhand: "fan of three cards", turns: "clock",
+  wheel: "skateboard wheel, ring, a number beside it", chip: "card torn in two", otherkind: "ring of four colours", falls: "man lying on his back", inhand: "fan of three cards", turns: "clock",
   // on the page
   deck: "box of cards", map: "folded map", relic: "cog over a skateboard", upgrade: "spanner, wrench", shut: "closed door", "no-land": "arrow down crossed out red",
   // what a place's rule does
@@ -88,6 +88,7 @@ export const MORE_SIGNS: readonly SignEntry[] = [
   { sign: "put_by", name: "Waiting", line: "Left in your hand it waits, and goes off once more for every turn it does.", under: CARD },
   { sign: "stamped", name: "Stamped", line: "The Inspector has turned it into this. It costs nothing.", under: CARD },
   { sign: "chip", name: "Chipped", line: "Out of the Wood Chipper. You play it once for nothing, then it's gone.", under: CARD },
+  { sign: "wheel", name: "Counts up", line: "It counts that many times now. The kind you started this turn with doesn't go stale.", to: "r:no_brakes", under: CARD },
   { sign: "otherkind", name: "Any other kind", line: "One more symbol, of any kind but the one beside it.", under: CARD },
   { sign: "inhand", name: "In your hand", line: "The cards you still hold.", under: CARD },
   { sign: "turns", name: "Next turn", line: "What stands beside it comes on your next turn.", under: CARD },

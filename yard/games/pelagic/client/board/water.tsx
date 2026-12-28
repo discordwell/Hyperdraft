@@ -719,7 +719,7 @@ export function Water(props: Props) {
             {!b.playing && f.view.both && f.dies !== "now" && <Both f={f} size={Math.round(size * 0.8)} />}
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
-            {f.times > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.times} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.times}</span>}
+            {f.times > 1 && f.order.kind === "s" && f.dies !== "now" && <Again f={f} size={size} />}
             <StungMark fig={f.fig} n={fishSting(f)} sinks={f.stings?.sinks === true} hers size={small} at={corner(corners.get(f.fig), small)} />
             {f.doubt && <span style={{ marginLeft: 3, display: "inline-flex" }}><Doubt size={size * 0.8} /></span>}
             {!b.playing && f.dies !== "now" && <LentRow lent={f.lent} size={small} phone={phone} />}
@@ -795,7 +795,8 @@ const RISE_READ = 1200;
 /**
  * How a follower rises, said where it goes on the first turn one of hers can (the lead, 2026-12-22): once in a browser, and
  * gone at the first press after it is read. On a phone it stands at the top of the water, over nobody: at its foot it lay on
- * the food for a whole turn (2026-12-23).
+ * the food for a whole turn (2026-12-23). Once one of hers strikes there it goes down to the right, past the food (a player,
+ * 2026-12-28: it covered the upper row of them and who held them).
  */
 function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: number; readonly stage: Rect; readonly size: number; readonly math: Rect | null }) {
   const { board: b, k, stage, math } = props;
@@ -813,7 +814,7 @@ function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: n
     return () => window.removeEventListener("pointerdown", press, true);
   }, [says, turn]);
   if (!says || read === turn) return null;
-  const stands: CSSProperties = math === null ? { left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)" } : { left: math.x - 8, top: stage.y + 3, transform: "translateX(-100%)" };
+  const stands: CSSProperties = math === null ? { left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)" } : b.fish.some((x) => x.order.kind === "s") ? { left: stage.x + stage.w - 8, top: stage.y + stage.h - 8, transform: "translate(-100%, -100%)" } : { left: math.x - 8, top: stage.y + 3, transform: "translateX(-100%)" };
   return (
     <div role="status" data-region="rise-hint" style={{ position: "absolute", ...stands, zIndex: 8, pointerEvents: "none", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", padding: "6px 12px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.size, fontWeight: 700, lineHeight: 1.1 }}>
       <Glyph name="rise" size={Math.round(props.size * 1.5)} />
@@ -1190,6 +1191,21 @@ function FishMath(props: { readonly f: Fish; /** Which of her strikes it is, of 
         {even && f.cut === null && parts.length > 1 && <span data-parts="" style={part}>= {parts.map((x) => `${x.n}${x.word === "" ? "" : ` ${x.word}`}`).join(" + ")}</span>}
       </Tag>
     </Pinned>
+  );
+}
+
+/**
+ * That one strikes more than once, on its sign: how often, or where the first is the harder one what each of the others adds.
+ * Regression (a player on a phone, 2026-12-28): "6/6 +12 ×2" was counted as 36, and the Sword Tip's 6 of it were the first strike's alone.
+ */
+function Again(props: { readonly f: Fish; readonly size: number }) {
+  const { f, size } = props, first = f.parts.find((x) => x.by === "first")?.n ?? 0;
+  const [adds, more] = first > 0 ? [`+${f.adds - first}`, f.times - 1] : ["", f.times];
+  return (
+    <span data-strikes={f.times} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, ...(first > 0 ? { color: "var(--game-glow)" } : { fontSize: Math.round(size * 0.86) }) }}>
+      <Glyph name="strike" size={Math.round(size * (first > 0 ? 0.85 : 0.8))} />
+      {adds}{more > 1 && `×${more}`}
+    </span>
   );
 }
 

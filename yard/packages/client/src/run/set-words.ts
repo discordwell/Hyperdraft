@@ -168,6 +168,9 @@ export const leadWords = (art: string, lead: string): string | null => {
   return SET_WORDS[k] === undefined ? null : k;
 };
 
+/** What a picture's paper says, as one reads it: its words in their order; "" for one that has none. */
+export const paperSays = (key: string | null): string => (key === null ? "" : (SET_WORDS[key]?.blocks ?? []).flatMap((b) => b.lines.flat()).map((x) => x.text).join(" "));
+
 /** A turned blank as a quad, from its middle, its size and its turn in degrees, in the painting's pixels. */
 function turned(cx: number, cy: number, w: number, h: number, deg: number): Quad {
   const t = (deg * Math.PI) / 180;

@@ -208,10 +208,11 @@ function bothWords(cards: readonly CardView[]): TipWords {
   return { page: "t:both", title: `${cardName(one!)}, Both`, line: `You played it, and its symbols (${one!.symbols.join(", ") || "none"}) still go on the case when you end your turn.` };
 }
 
-/** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, not even a wild. */
+/** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, and one that has none is only spent: what that does stands in its own words. */
 function givesWords(face: CardFaceView): string {
   const struck = face.struck ?? [];
-  const spent = `Spent for ${face.symbols.length > 0 ? face.symbols.join(", ") : struck.length > 0 ? "nothing" : "1 wild"} when you end your turn`;
+  const gives = face.symbols.length > 0 ? ` for ${face.symbols.join(", ")}` : struck.length > 0 ? " for nothing" : "";
+  const spent = `Spent${gives} when you end your turn`;
   return struck.length === 0 ? `${spent}.` : `${spent}: its ${struck.join(" and ")} ${struck.length === 1 && struck[0] !== "lips" ? "is" : "are"} dead this turn.`;
 }
 
