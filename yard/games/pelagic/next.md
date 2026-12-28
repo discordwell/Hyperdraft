@@ -35,7 +35,8 @@ and four of Act 2, Carmine at the end of every run.
 
    A little stronger is `MORE_ON_HARD` and `onHard` in `content/foes.ts`: a tenth more health, strikes a tenth harder, and one of its turns is left out (the third, for two hunts the fourth), so
    that from there on it strikes as its row has it a turn later. Turn 2 stays soft, because it says what the hunt is. Of the 29 lost, 1 ended in Act 1 (Man o' War),
-   10 in Act 2 and 18 in Act 3. `strongest` won 9 of 12 on these starts; 10 of 19 before the whale. So it is near what was meant, rather a little over it, and nothing was turned back.
+   10 in Act 2 and 18 in Act 3. So for a first run it is near what was meant, rather a little over it, and nothing was turned back.
+   `strongest` won 9 of 12, and 7 of the same 12 before the whale: far over the 20 to 30 of 100 once written down for it.
    A boss of Act 1 costs `genre` 27 health now (15 with the whale alone, 19 before it), of Act 2 33 (21, 31), Carmine 28 (25, 33). If Act 1 is no walk any more, look at its bosses first.
    If all of it is still too easy, or one hunt too hard: the Deep-Sea Lizardfish ends the most runs, 5 of the 29.
    What to know before you turn it: `health` and `strike` do most of it. Which turn is left out does little: with the last one gone in place of the third, six real decks paid 48 health to a
