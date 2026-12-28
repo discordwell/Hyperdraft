@@ -5,12 +5,15 @@ import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { H, W } from "./rules.mjs";
+import { HAS, R, W, bearSign, canMeet, dig, known, reach, start, way } from "./rules.mjs";
+import { dice } from "./ground.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire(join(here, "../../../packages/shell/package.json"))("@playwright/test");
 const root = join(homedir(), ".cache/ms-playwright"), shells = existsSync(root) ? readdirSync(root).filter((d) => d.startsWith("chromium_headless_shell-")).sort() : [];
 const exe = shells.length === 0 ? undefined : readdirSync(join(root, shells.at(-1))).map((e) => join(root, shells.at(-1), e, "chrome-headless-shell")).find(existsSync);
 const url = `${pathToFileURL(join(here, "index.html"))}#taught=1&act=0`;
+/** `node test-page.mjs bear` holds only what it says of the bear. */
+const bear = process.argv[2] === "bear";
 let broken = 0;
 const holds = (what, ok, more = "") => { console.log(`${ok ? "ok    " : "BROKEN"} ${what}${ok || !more ? "" : `: ${more}`}`); if (!ok) broken++; };
 const browser = await chromium.launch({ executablePath: exe, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] });
@@ -26,7 +29,7 @@ async function open(size, at) {
   return { p, touch, of, still, cell: (i) => p.evaluate((n) => window.__hill.at(n), i), swings: () => of(() => window.__hill.s.swings), done: () => of(() => window.__hill.s.rooms.filter((r) => r.done).length), tap: async (x, y) => { await touch("touchStart", x, y); await touch("touchEnd"); } };
 }
 
-{
+if (!bear) {
   const g = await open({ width: 844, height: 390 }, "&seed=1"), [x, y] = await g.cell(7 + 2 * W);
   await g.touch("touchStart", x, y);
   await g.p.waitForTimeout(600);
@@ -78,7 +81,7 @@ async function open(size, at) {
   await g.p.waitForTimeout(300);
   holds("Hard sets the next hill and leaves this one alone", under[0] === false && (await g.of(() => window.__hill.s.hard)) === true, JSON.stringify(under));
 }
-{
+if (!bear) {
   // Every block of the first layers and every plate, each with its words: none of them on a plate, a button or a card, or off the page.
   const bad = []; let read = 0;
   for (const size of [{ width: 1500, height: 811 }, { width: 1728, height: 934 }, { width: 844, height: 390 }]) for (const seed of [1, 10, 254]) {
@@ -110,6 +113,71 @@ async function open(size, at) {
     await g.p.context().close();
   }
   holds(`no word lies over what is to be read or pressed (${read} words)`, bad.length === 0 && read > 200, `${bad.length}, first ${bad[0]}`);
+}
+{
+  // What the page says of a way with the bear in it is what the way then does. The whole hill is lit, so nothing is hidden from what is
+  // foretold, and nothing new makes her stop halfway.
+  const has = (e, more = () => true) => (o) => o.said.events.some((x) => x.e === e && more(x)), room = (o) => o.s.rooms.find((r) => !r.open && r.cells.includes(o.i)), up = (o) => o.s.bear.up && !o.s.bear.hers;
+  const KINDS = {
+    "her way into its den": (o) => room(o)?.kind === "den" && !o.said.state.end,
+    "a fall in its den": (o) => room(o)?.kind === "den" && o.said.state.end === "lost",
+    "its waking": (o) => has("hears", (e) => e.rises)(o) && !has("meets")(o),
+    "its coming": (o) => up(o) && o.said.events.filter((e) => e.e === "comes").length > 3 && !has("meets")(o) && !has("struck")(o),
+    "a meeting in the rock": (o) => up(o) && has("meets")(o) && !o.said.state.end && o.blocks[0] !== "b",
+    "a fall in the rock": (o) => up(o) && has("over", (e) => e.where === "bear")(o),
+    "her going for it": (o) => o.blocks[0] === "b" && !o.said.state.end,
+    "a stone on it": (o) => up(o) && has("struck", (e) => e.by === "stone")(o),
+    "a keg beside it": (o) => up(o) && has("struck", (e) => e.by === "bang")(o),
+    "its loss of her at the water": (o) => up(o) && has("deaf")(o),
+    "a room it goes through": (o) => up(o) && has("tramples")(o),
+    "the strongroom": (o) => room(o)?.kind === "vault" && !o.s.bear.hers && !o.said.state.end,
+    "a seam with it": (o) => o.s.bear.hers && o.s.has[o.i] === HAS.SEAM,
+    "the hall with it": (o) => o.s.bear.hers && o.s.rock[o.i] === R.HALL && o.said.state.end === "won",
+  };
+  const found = new Map();
+  for (let seed = 2; seed < 400 && found.size < Object.keys(KINDS).length; seed++) {
+    let s = { ...start({ seed }), breath: seed % 3 === 0 ? 40 : 5 };
+    s = { ...s, seen: s.seen.map(() => 2), level: seed % 4 === 0 ? 0 : 6 };
+    const d = dice(seed);
+    for (let n = 0; n < 40 && !s.end; n++) {
+      const map = reach(s), all = [];
+      for (let i = W; i < s.rock.length; i++) if (map.cost[i] > 0 && map.cost[i] < 16) { const blocks = way(s, i, map); if (blocks?.length > 0) all.push({ s, i, blocks }); }
+      if (canMeet(s)) all.push({ s, i: s.bear.at, blocks: ["b"] });
+      if (all.length === 0) break;
+      // A few of them each time: the kinds are common enough, and a hill has hundreds of ways.
+      for (const o of [...all.filter((x) => x.blocks[0] === "b" || room(x) || x.s.rock[x.i] === R.HALL || x.s.has[x.i] === HAS.SEAM), ...d.mix(all).slice(0, 12)]) {
+        o.said = dig(s, o.blocks, false);
+        for (const [name, is] of Object.entries(KINDS)) if (!found.has(name) && is(o)) found.set(name, { ...o, seed });
+      }
+      s = dig(s, d.pick(all.slice(-Math.ceil(all.length / 2))).blocks, false).state;
+    }
+  }
+  const missing = Object.keys(KINDS).filter((k) => !found.has(k)), bad = [];
+  let told = 0;
+  const g = await open({ width: 1500, height: 811 }, "&seed=1&hard=0&pace=0.3");
+  const numbers = () => g.of(() => { const t = (at) => { const e = document.querySelector(at); return e.offsetWidth > 0 ? e.textContent : ""; }; return { hall: t("#ends .nums span:last-child"), left: t("#breath > :last-child"), icon: document.querySelector("#breath .pic").dataset.is, takes: t("#takes .n") }; });
+  for (const [name, o] of found) {
+    await g.p.mouse.move(60, 400);
+    await g.p.evaluate((s) => window.__hill.put({ ...s, act: 0 }, s.at), o.s);
+    await g.p.evaluate((i) => window.__hill.v.roll(Math.floor(i / 15) - 1, true), o.i);
+    await g.p.waitForTimeout(650);
+    await g.p.mouse.move(...(await g.cell(o.i)));
+    await g.p.waitForTimeout(120);
+    const w = await g.p.evaluate((i) => { const x = window.__hill.wayTo(i); return x === null ? null : { after: x.after, blocks: x.blocks }; }, o.i);
+    if (w === null) { bad.push(`${name}, seed ${o.seed}: no way is shown`); continue; }
+    const before = await numbers();
+    await g.p.mouse.down(); await g.p.mouse.up();
+    await g.p.mouse.move(60, 400);
+    await g.p.waitForFunction(() => !window.__hill.busy, null, { timeout: 60000 });
+    await g.p.waitForTimeout(400);
+    const [is, health] = await g.of(() => [window.__hill.s, Number(document.querySelector("#health").children[1].textContent)]), after = await numbers(), pick = (s) => JSON.stringify([s.health, s.short, s.ore, s.gold, s.level, s.ahead, s.breath, s.over, s.at, s.end, s.bear, bearSign(known(s))]);
+    told++;
+    if (pick(is) !== pick(w.after)) bad.push(`${name}, seed ${o.seed}, swings ${o.s.swings} to ${is.swings} and not ${w.after.swings}, blocks ${w.blocks.map((i) => is.rock[i])}: told ${pick(w.after)}, is ${pick(is)}`);
+    else if (health !== is.health) bad.push(`${name}, seed ${o.seed}: health ${is.health}, and the page says ${health}`);
+    // Once a hill is over, the bear's window keeps what it showed last.
+    else if (!is.end && JSON.stringify(before) !== JSON.stringify(after)) bad.push(`${name}, seed ${o.seed}: the page said ${JSON.stringify(before)}, and then ${JSON.stringify(after)}`);
+  }
+  holds(`what is foretold of the bear is what comes (${told} ways of ${Object.keys(KINDS).length} kinds)`, bad.length === 0 && missing.length === 0, [...bad, missing.length > 0 ? `not found: ${missing.join(", ")}` : ""].filter(Boolean).join("\n         "));
 }
 holds("no error on the page", errors.length === 0, errors[0]);
 await browser.close();

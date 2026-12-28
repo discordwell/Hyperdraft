@@ -71,6 +71,9 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #end #said { min-height: 1.35em; max-width: 620px; }
 #end .next { font-size: 31px; padding: 10px 34px; } #end .on { display: flex; gap: 12px; align-items: stretch; } #end .again { font-size: 21px; }
 #end .sums { display: flex; gap: 18px; font-size: 29px; align-items: center; } #end .sums span { display: inline-flex; gap: 7px; align-items: center; }
+#ways { display: flex; gap: 10px; justify-content: center; margin: 2px 0; }
+#ways i { width: 156px; border-radius: 4px; background: #17496F; display: grid; justify-items: center; overflow: hidden; font-style: normal; } #ways i img { image-rendering: pixelated; width: 156px; display: block; }
+#ways i b { font: 600 15px/1 "Delve Words", sans-serif; color: var(--paper); padding: 5px 0 6px; } #ways i.no { background: #DCE8EC; } #ways i.no img { filter: grayscale(1) opacity(.28); } #ways i.no b { color: #6E8894; } #ways i.new { box-shadow: 0 0 0 3px var(--work); }
 #finds { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
 #finds i { width: 44px; height: 44px; border-radius: 4px; background: #C9DCE2; display: grid; place-items: center; overflow: hidden; } #finds i img { image-rendering: pixelated; width: 40px; } #finds i.no { background: #DCE8EC; color: #8FA9B5; font: 900 24px/1 "Delve Names", sans-serif; } #finds i.new { box-shadow: 0 0 0 3px var(--work); }
 #teach { left: 50%; transform: translateX(-50%); bottom: 20px; padding: 10px 14px 10px 18px; display: none; align-items: center; gap: 18px; font-size: 25px; }
@@ -92,7 +95,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
   #ends { right: 8px; bottom: 6px; width: 130px; height: 58px; grid-template-columns: 1fr; padding: 0 8px; } #ends .pic { display: none; } #ends .says { font-size: 12.5px; margin-bottom: 4px; } #ends .nums { font-size: 29px; gap: 5px; } #ends .was { font-size: 17px; } #ends .heart { width: 21px; height: 19px; }
   #tip, .tag { font-size: 21px; padding: 4px 9px; } #tip small, .tag small { font-size: 14px; max-width: 230px; } #goal { font-size: 31px; top: 20%; -webkit-text-stroke-width: 7px; } #menu small { font-size: 13px; } #end h2 { font-size: 15px; margin-bottom: -2px; }
   #menu { top: 50px; right: 8px; padding: 8px; gap: 5px; } #menu button { font-size: 17px; min-height: 40px; }
-  #end { top: 4%; padding: 8px 20px 12px; gap: 6px; min-width: 484px; } #end h1 { font-size: 31px; } #end p { font-size: 15px; } #end .next { font-size: 24px; padding: 7px 26px; } #end .again { font-size: 17px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; }
+  #end { top: 4%; padding: 8px 20px 12px; gap: 6px; min-width: 484px; } #end h1 { font-size: 31px; } #end p { font-size: 15px; } #end .next { font-size: 24px; padding: 7px 26px; } #end .again { font-size: 17px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; } #ways i { width: 112px; } #ways i img { width: 92px; } #ways i b { font-size: 12.5px; padding: 3px 0 4px; }
   #teach { font-size: 18px; bottom: auto; top: 7px; padding: 6px 10px 6px 14px; white-space: nowrap; } #teach.first { font-size: 14px; line-height: 1.15; top: 4px; padding: 3px 8px 3px 14px; } #teach.first b { font-size: 18px; line-height: 1.15; } #teach button { min-height: 40px; }
   #great { font-size: 44px; -webkit-text-stroke-width: 8px; } #great small { font-size: 21px; margin-top: 5px; } #watch { right: 8px; width: 130px; height: 40px; padding: 4px 0; font-size: 16px; }
 }

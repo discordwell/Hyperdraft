@@ -16,7 +16,7 @@ const later = (ms) => new Promise((done) => setTimeout(done, ms * pace));
 // ---- what the page keeps between hills ----------------------------------------------------------------------------------
 
 const KEY = "delve-hill-1";
-const kept = { hills: 0, won: 0, hard: false, muted: false, taught: false, met: {}, seed: 1 };
+const kept = { hills: 0, won: 0, hard: false, muted: false, taught: false, met: {}, ways: {}, seed: 1 };
 try { Object.assign(kept, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { /* A browser that keeps nothing begins anew each time. */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* as above */ } };
 const params = new URLSearchParams(location.hash.slice(1));
@@ -158,7 +158,7 @@ function bearSays() {
   if (!b.up) return s.breath > 0 ? `The bear, in its den. It sleeps through ${noises(s.breath)} more, and the next one wakes it` : "The bear, in its den. The next noise wakes it";
   if (o === null) return "The bear";
   if (b.daze > 0) return `The bear is hit, and only half as strong. It sits there for ${noises(b.daze)}`;
-  if (o.comes === Infinity) return "The bear hears nothing beside running water. It has lost her";
+  if (o.comes === Infinity) return o.stands.length === 0 ? "The bear hears nothing beside running water. It has lost her" : "The bear. Its way goes past running water, and there it loses her";
   return `The bear. ${o.comes === 0 ? "The next noise, and it is on her" : `${noises(o.comes)} more, and it is with her`}. It takes ${o.cost}`;
 }
 const KEEP = { steel: () => A.item("pick", 1, "#FFFFFF").img, boots: A.boots, wool: () => A.item("sack", 1).img, bread: () => A.item("bread", 1).img };
@@ -644,7 +644,7 @@ function note(ev) {
 // ---- a way, one swing after another ----------------------------------------------------------------------------------------
 
 /** What UNDO brings back: the hill, where she stood in it, and what the page kept of it. */
-const mark = () => ({ s, her: { x: v.her.x, y: v.her.y, right: v.her.right }, best, kept: { hills: kept.hills, won: kept.won, met: { ...kept.met } } });
+const mark = () => ({ s, her: { x: v.her.x, y: v.her.y, right: v.her.right }, best, kept: { hills: kept.hills, won: kept.won, met: { ...kept.met }, ways: { ...kept.ways } } });
 /** Where she goes on when a way is dug: to the block that was pressed meanwhile, or to where a held mouse is by now. */
 function further() {
   const i = asked ?? (held && !pointer.touch ? v.cellAt(pointer.x, pointer.y) : null);
@@ -666,7 +666,7 @@ async function go(blocks) {
     if (todo.length === 0) { todo = further(); if (todo.length > 0) past.push(mark()); }
     if (todo.length === 0) break;
     const i = todo[0];
-    if (i === "b" ? !Q.legal(s).includes("b") : !Q.targets(s).includes(i)) { todo.shift(); continue; }
+    if (i === "b" ? !Q.canMeet(s) : !Q.targets(s).includes(i)) { todo.shift(); continue; }
     v.way = null;
     const ev = await swing(i), stops = Q.stops(s, ev);
     teach.did(ev);
@@ -779,7 +779,7 @@ function wayTo(i) {
   if (i === null || s.end || i < W) return null;
   const k = Q.known(s), rock = k.rock[i];
   // The bear itself, once it is up and beside her ground: she goes for it.
-  if (k.bear.up && !k.bear.hers && i === k.bear.at) return Q.legal(k).includes("b") ? foretold(k, i, i, ["b"]) : null;
+  if (k.bear.up && !k.bear.hers && i === k.bear.at) return Q.canMeet(k) ? foretold(k, i, i, ["b"]) : null;
   if (rock === R.OPEN || (rock === R.SLATE && !k.bear.hers)) return null;
   const goals = rock === R.ROOM ? s.rooms.find((x) => x.cells.includes(i)).cells
     : rock === R.HALL ? Array.from({ length: W }, (_, x) => Q.HALL_Y * W + x)
@@ -788,11 +788,21 @@ function wayTo(i) {
   if (r === null || r.blocks.length === 0) return null;
   return foretold(k, i, r.to, r.blocks);
 }
+/** A way to its end, or to where it ends early, as it does when she digs it: once she has been in a room, or the bear is hers. */
+function planned(state, blocks) {
+  const events = [];
+  for (const i of blocks) while (i === "b" ? Q.canMeet(state) : Q.targets(state).includes(i)) {
+    const r = Q.step(state, i === "b" ? "b" : `d${i}`);
+    state = r.state; events.push(...r.events);
+    if (r.events.some((e) => e.e === "room" || e.e === "hers")) return { state, events };
+  }
+  return { state, events };
+}
 /** What a way does, the bear's part in it told by itself: what it will have dug, where it will be, and where they meet. */
 function foretold(k, at, to, blocks) {
-  const { state: after, events } = Q.dig(k, blocks, false), meets = events.find((e) => e.e === "meets") ?? null, moved = events.filter((e) => e.e === "comes"), hits = events.filter((e) => e.e === "struck");
+  const { state: after, events } = planned(k, blocks), meets = events.find((e) => e.e === "meets") ?? null, moved = events.filter((e) => e.e === "comes"), hits = events.filter((e) => e.e === "struck");
   const up = after.bear.up && !after.bear.hers, trail = up && !after.end ? trailOf(after) : null;
-  const bear = !k.bear.hers && (up || meets !== null) ? { dug: moved.filter((e) => e.digs).map((e) => e.to), at: after.bear.at, her: after.at, stands: trail?.stands ?? [], meets, hits } : null;
+  const bear = !k.bear.hers && (up || meets !== null) ? { dug: moved.filter((e) => e.digs).map((e) => e.to), at: after.bear.at, her: after.at, trail, meets, hits } : null;
   return { at, to, blocks, known: k, after, events, bear };
 }
 function look(asked = false) {
@@ -871,6 +881,8 @@ const boxed = () => s.chests[s.kept.length % s.chests.length];
 const lowered = (levels) => Q.forecast(s).boss - Q.forecast({ ...s, level: s.level + levels }).boss;
 /** What there is to say of a block: of what glints in it, or of what her lamp has shown in it. */
 function saysOf(i) {
+  // A seam lies there for everybody to see.
+  if (s.has[i] === HAS.SEAM) return "A thick seam. Three ore at once";
   if (s.seen[i] < 2) return s.seen[i] === 1 ? GLINTS[Q.glint(s, i)] : null;
   const what = named(s, i);
   if (what === "sleeper" && s.has[i] === HAS.SLEEPER) return s.kept.includes("boots") ? "The stone man. He does not hear felt boots" : `The stone man, asleep. ${noises(s.left[i])} more near him, and he is up and in her next fight`;
@@ -887,7 +899,7 @@ const TELLS = {
   rail: "A cart. Runs to its rail's end, through rock", anvil: "An old anvil. A level for nothing", chest: "A box with something she keeps", lamp: "A better lamp. Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Moss. Nobody hears her next ${Q.NUM.muffled} swings`,
 };
 const THE_HALL = "The hall, and the end of this hill", ROOMSAYS = { den: "The bear's den. She fights it there", vault: "An iron door. Three blows open it, and the whole hill hears each", fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", ask: "Could be anything but a fight. And an anvil" };
-const roomSays = (r) => (r.kind === "bunk" ? `A bed, and an anvil${s.health === s.most ? ". Her health is full" : ""}` : r.kind === "stall" ? stallSays() : ROOMSAYS[r.kind]);
+const roomSays = (r) => (r.kind === "vault" && s.bear.hers ? "An iron door. Her bear opens it" : r.kind === "bunk" ? `A bed, and an anvil${s.health === s.most ? ". Her health is full" : ""}` : r.kind === "stall" ? stallSays() : ROOMSAYS[r.kind]);
 /** What the coins she has now do for her at a stall. */
 function stallSays() {
   const levels = Math.floor(s.gold / Q.NUM.price), less = lowered(levels);
@@ -1080,17 +1092,19 @@ el("undo").onclick = undo;
 function ending(won) {
   const fresh = [...found].filter((f) => kept.met[f] === undefined);
   kept.hills++;
-  if (won) kept.won++;
+  const way = !won ? null : s.bear.hers ? "with" : s.bear.up ? "away" : "past", behind = Q.bearSign(s).comes;
+  if (won) { kept.won++; kept.ways[way] = (kept.ways[way] ?? 0) + 1; }
   for (const f of found) kept.met[f] = kept.hills;
   keep();
   const early = s.rooms.filter((r) => r.done && r.gone).length, e = el("end"), lack = s.short > 0 ? `She had ${s.short} health too little` : "She had just too little health", tells = [
     won ? "" : s.where === "bear" ? `The bear got her. ${lack} for it.` : s.fell === null ? `${lack} for the hall.` : `${lack} for the ${["first", "second", "third", "fourth", "fifth"][s.fell]} room.`,
-    s.bear.hers ? "The bear is hers." : s.where === "bear" ? "" : !s.bear.up ? `The bear slept through it all, with ${noises(s.breath)} to spare.` : "She woke the bear, and was through the door before it.",
+    way === "past" ? `The bear slept through it all, with ${noises(s.breath)} to spare.` : way === "away" ? (behind === Infinity ? "The bear had lost her beside the water." : `The bear was ${noises(behind)} behind her.`) : "",
     early > 0 ? `${["One fight was", "Two fights were", "Three fights were"][early - 1] ?? `${early} fights were`} over before she came in.` : "",
     best.ore > 2 ? `Best swing: ${best.ore} ore${best.quiet ? ", and nobody heard it" : ""}.` : "",
     s.gold > 0 ? `${s.gold === 1 ? "1 coin" : `${s.gold} coins`} left over. Only a stall takes them.` : "",
   ].filter(Boolean), all = [...FINDS, "great"], has = all.filter((f) => kept.met[f] !== undefined);
   e.innerHTML = `<h1>${won ? "She is through" : "She got no further"}</h1><div class="sums"><span>${img(pics.pick).replace("<img", '<img style="height:32px;image-rendering:pixelated"')}${s.level}</span><span>${EAR(5)}${best.heard}</span><span style="gap:8px"><i style="width:30px;height:28px;display:block">${HEART}</i>${s.health}</span></div>
+    <div id="ways">${WAYS.map(([key, name, says]) => `<i class="${kept.ways[key] ? "" : "no"} ${way === key ? "new" : ""}" data-says="${kept.ways[key] ? says : `${name}: not yet`}">${img(wayPic(key))}<b>${name}</b></i>`).join("")}</div>
     <p>${tells.join("<br>")}</p>
     <h2>Found in the hills so far: ${has.length} of ${all.length}</h2>
     <div id="finds">${all.map((f) => (kept.met[f] === undefined ? `<i class="no" data-says="${f === "great" ? "A great dig: not made yet" : "Not found yet"}">?</i>` : `<i class="${fresh.includes(f) ? "new" : ""}" data-says="${TELLS[f]}">${img(FINDPIC[f]())}</i>`)).join("")}</div>
@@ -1099,6 +1113,18 @@ function ending(won) {
   e.querySelector(".next").onclick = next;
   // Who has just learnt what to do wants the same one once more (2026-12-28, as asked).
   if (!won) e.querySelector(".again").onclick = () => begin(begun.seed, begun);
+}
+/** The three ways through a hill, each a picture that stays once it has been done (2026-12-28, as asked). */
+const WAYS = [["past", "Past the bear", "Past the bear: it slept until she was through"], ["away", "Away from the bear", "Away from the bear: it was up, and she was faster"], ["with", "With the bear", "With the bear: she beat it, and it came with her"]];
+function wayPic(way) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"), foot = 45;
+  c.width = 92; c.height = 48; g.imageSmoothingEnabled = false;
+  const put = (p, x) => g.drawImage(p.img, Math.round(x - p.x), Math.round(foot - p.y));
+  for (let x = 0; x < 92; x += 24) g.drawImage(A.rock("fell", "stone", 1, x / 24), x, foot - 1);
+  if (way === "past") { put(A.sleeper(0, 0, 0, 0, 0.72), 58); put(A.stride(0, false, 0.62), 15); }
+  if (way === "away") { put(A.bear("walk1", true, 0.72), 28); put(A.stride(0, true, 0.62), 74); }
+  if (way === "with") { put(A.bear("stand0", true, 0.72, true), 56); put(A.her("r0", { ...A.REST, y: 0 }, true, 0.62), 18); }
+  return c;
 }
 const T = (name) => () => A.thing(name, v.place, 0);
 /** Water, and a keg beside it. */
@@ -1177,4 +1203,4 @@ if (!params.has("taught")) arrive();
 document.fonts?.ready.then(() => fit());
 requestAnimationFrame(frame);
 // For whoever looks at it from outside: the state, and a way to press by block.
-window.__hill = { get s() { return s; }, get busy() { return digging; }, v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };
+window.__hill = { get s() { return s; }, get busy() { return digging; }, v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; over = false; v.bossPose = undefined; el("end").style.display = "none"; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };

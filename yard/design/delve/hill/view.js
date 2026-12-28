@@ -514,7 +514,7 @@ export function makeView(canvas) {
   // ---- the bear, and the boss in the hall -----------------------------------------------------------------------------------
 
   /** What the bear is about: asleep, on its way, sitting there after a blow, without a sound of her beside water, or hers. */
-  v.mood = () => { const b = v.s.bear; return b.hers ? "hers" : v.bear.pose === "fallen" ? "down" : !b.up ? (v.deaf ? "deafens" : "sleeps") : b.daze > 0 ? "dazed" : v.trail?.comes === Infinity ? "deaf" : "comes"; };
+  v.mood = () => { const b = v.s.bear; return b.hers ? "hers" : v.bear.pose === "fallen" ? "down" : !b.up ? (v.deaf ? "deafens" : "sleeps") : b.daze > 0 ? "dazed" : v.trail?.comes === Infinity && v.trail.stands.length === 0 ? "deaf" : "comes"; };
   const boss = () => put(A.foe(v.bossKey(), v.bossPose ?? "idle", 70), 10.6, H - 0.35);
   /** How large it is in the hill beside her, and when it stands up. */
   const BODY = 0.7, REARS = 1.15;
@@ -574,9 +574,12 @@ export function makeView(canvas) {
     }
   }
 
-  /** A print of its paw where it stands after each noise, so that the prints can be counted. The nearest ones are the plainest. */
-  function prints(from, stands, last, strong) {
-    const K = k(), p = A.paw(A.I.rose);
+  /**
+   * A print of its paw where it stands after each noise, so that the prints can be counted. The nearest ones are the plainest.
+   * What waits for it on its way has a sign there: what hits it with what it would take after that, and the water where it loses her.
+   */
+  function prints(from, o, last, strong) {
+    const K = k(), p = A.paw(A.I.rose), { stands } = o, lost = o.comes === Infinity ? stands.at(-1) : -1, u = Math.max(v.dpr * (v.whole > 0.4 ? 0.55 : 0.85), K / 4);
     let was = from;
     stands.forEach((i, n) => {
       const dx = (i % W) - (was % W), dy = Math.floor(i / W) - Math.floor(was / W);
@@ -588,17 +591,21 @@ export function makeView(canvas) {
       g.drawImage(p, (-p.width * z) / 2, (-p.height * z) / 2, p.width * z, p.height * z);
       g.restore();
     });
+    const at = (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5);
+    let cost = o.cost;
+    for (const i of o.hits) { cost = Math.ceil(cost / 2); board(...at(i), u, [[v.known.rock[i] === R.KEG ? "keg" : "loose", ""], ["heart", `−${cost}`]], "#DDF3D2", 1); }
+    if (lost >= 0) board(...at(lost), u, [["spring", ""], ["ear", "0"]], "#D5F0FA", 1);
   }
   /** Its way to her, once it is up; and while a way of hers is thought of, what it will have dug by then, and where it will be. */
   function comes(now) {
     const o = v.way?.bear, K = k();
-    if (o === undefined || o === null) { if (v.trail && v.trail.stands.length > 0) prints(v.s.bear.at, v.trail.stands, v.s.at, 1); return; }
+    if (o === undefined || o === null) { if (v.trail && v.trail.stands.length > 0) prints(v.s.bear.at, v.trail, v.s.at, 1); return; }
     if (o.dug.length > 0) rimmed(new Set(o.dug), A.I.rose, 0.16 + 0.05 * Math.sin(now / 160));
     if (o.at !== v.s.bear.at) {
       const [x, y] = [o.at % W, Math.floor(o.at / W)];
       g.globalAlpha = 0.62; put(bodyOf(now, "stand", o.at % W < o.her % W, BODY, false), x + 0.5, y + 0.97 + under(x, y)); g.globalAlpha = 1;
     }
-    if (o.meets === null) prints(o.at, o.stands, o.her, 0.9);
+    if (o.meets === null) { if (o.trail) prints(o.at, o.trail, o.her, 0.9); }
     // Where they meet, and what it takes from her there. In its den the den's own sign says so.
     else if (v.way.den === undefined) { const [a, b] = v.on((o.meets.at % W) + 0.5, Math.floor(o.meets.at / W) + 0.1), u = Math.max(v.dpr * (v.whole > 0.4 ? 0.6 : 1), K / 3); board(a, b, u, [["paw", ""], ["heart", `−${o.meets.cost}`]], "#FFB9A6", 1); }
   }
@@ -672,7 +679,7 @@ export function makeView(canvas) {
       if (b < -60 || b > v.h + 60) continue;
       // A stall she can't pay, and a bed she has no need of, are pale.
       const pale = (r.kind === "stall" && o.levels === 0) || (r.kind === "bunk" && o.heals === 0), levels = Math.max(1, o.levels ?? 0);
-      const parts = r.kind === "den" ? [["paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ["ear", `${Q.NUM.iron * r.knocks}`]] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
+      const parts = r.kind === "den" ? [["paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ...(v.s.bear.hers ? [] : [["ear", `${Q.NUM.iron * r.knocks}`]])] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
       // In the whole hill on a phone there is only room for what it takes.
       if (small && 3 * S * K < 90 * u) parts.length = 1;
       board(a, b, u, parts, r.kind === "hard" || r.kind === "den" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19);
@@ -693,7 +700,7 @@ export function makeView(canvas) {
       });
       g.globalAlpha = 1;
   }
-  const SIGN = { paw: () => A.paw(A.I.rose), ear: () => A.ear(), keg: (p) => A.thing("keg", p, 0), loose: (p) => A.thing("loose", p, 0), heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
+  const SIGN = { spring: (p) => A.thing("spring", p, 0), paw: () => A.paw(A.I.rose), ear: () => A.ear(), keg: (p) => A.thing("keg", p, 0), loose: (p) => A.thing("loose", p, 0), heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
   // ---- numbers that fly ------------------------------------------------------------------------------------------------------
 
   /** Out from under every plate and card: down from one at the top of the page, up from one at its foot. */
