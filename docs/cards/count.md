@@ -65,7 +65,7 @@ the Bull Calf, on a day when borrowing costs nothing); in the count that deck en
 
 ## What not to trust
 
-- **Programs are no people.** Regular stands for a first-timer who knows such games, and nobody has held that against a person yet. The nearest there is: AI models that saw a game for the first time and played it by its page (`hands/`) won 24 of 28 matches against Regular and 11 of 20 against Hard, so they do better against Hard than Regular's bot does.
+- **Programs are no people.** Regular stands for a first-timer who knows such games, and nobody has held that against a person yet. The nearest there is: AI models that saw a game for the first time and played it by its page (`hands/`) won 43 of 50 matches against Regular and 26 of 48 against Hard, so they do better against Hard than Regular's bot does.
 - **How strong a deck is here hangs on how well the bots play it.** A deck that asks for patience (Azorius Control, Gardevoir) may be better in a person's hands.
 - **The judgement of a position is poor in Depths and too sure in Finance:** where it gives a side 60 to 90 in Depths, that side wins 50 to 60. So the number of great turns there says little; who won, and what the turn took, does not hang on it.
 - **SCP's Hard was counted with a quarter of its tries** (1,000 of 4,000), or a match takes a minute.

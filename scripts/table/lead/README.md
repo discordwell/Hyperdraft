@@ -24,6 +24,7 @@ git lfs pull                                              # the paintings, 2.7 G
 | `check.sh [GAME...]` | everything a build is asked before it is named, green or red a line |
 | `land.sh` | joins the branch you stand on into `cards/main`, if the two go together |
 | `goes_on.py open\|check` | before and after a deploy: do the open matches go on |
+| `own_words.py OLD NEW`, then `--live "SENTENCE"` | a sentence only the new build has, and whether the live site shows it: so one knows that a deploy is through |
 | `heavy.sh COMMAND` | three heavy things at a time on this machine; the others wait |
 | `kinds.py` | lines that run as plain Python and throw once compiled |
 | `names_gone.py` | names gone from `src/cards`; the deploy refuses more than 30 |

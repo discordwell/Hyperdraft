@@ -60,7 +60,7 @@ best cards to another deck and holds that one's worst instead.
 |---|---|---|---|---|---|---|
 | Regular against Regular | plain, then one that has taken once | 540 | 2.1 | 10 ±2.5 | 52 ±4 | **live** |
 | | both plain | 540 | 2.3 | 12 ±3 | 44 ±4 | not landed |
-| | both beaten once | 540 | 3.2 | 16 ±3 | 10 ±2.5 | ready on `cards/road-weaker`, waits for a person's road |
+| | both beaten once | 540 | 3.2 | 16 ±3 | 10 ±2.5 | ready on `cards/road-weaker` |
 | | beaten twice, then once | 540 | 3.3 | 13 ±3 | 5 ±2 | not landed |
 | | beaten three times, then twice | 540 | 3.2 | 13 ±3 | 2 ±1 | not landed |
 | Hard against Hard | plain, then one that has taken once | 237 | 2.0 | 8 ±3.5 | 50 ±6 | **live** |
@@ -69,6 +69,10 @@ best cards to another deck and holds that one's worst instead.
 
 The one who walks is the computer. So these rows compare roads with each other. They do not say how often a person wins. One road in three
 needs about 70 of 100 matches won (reckoned). Regular wins 50 of 100 against Regular, and Hard wins 84 of 100 against Regular.
+
+**The first new player on it** (28 December 2026, the Warrior, on Regular) beat the Warlock in 9 turns and the Mage in 11 with 4 life left; the match against the Paladin was open
+in turn 8 when the round ended. They would go on the next day: for the open match, for the cards taken, which did what they were taken for, and because each deck asked for
+something else. Against it they named two things: one's own deck changes slowly by three cards a match, and with 9 and 11 turns each a road is one or two matches a day.
 
 ## The other games
 

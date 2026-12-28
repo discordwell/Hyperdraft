@@ -6,7 +6,7 @@ Keep it true as you go and push it every couple of hours: a machine may go at an
 
 ## Where it stands
 
-Twelve games are live, each with Regular, Hard and a tutorial on its door, a wiki, sounds of its own, and a seat for a person's own AI (build 111 of 28 December 2026, `fbaf45665a`).
+Twelve games are live, each with Regular, Hard and a tutorial on its door, a wiki, sounds of its own, and a seat for a person's own AI (build 112 of 28 December 2026, `5695c56ffc`).
 Work goes on the branch `cards/main`; `main` is what is deployed. The row on the front page has this order (`ORDER` in `frontend/src/shelf/cards.ts`):
 
 | Game | id in the code | In one line | Weakest today |
@@ -33,7 +33,7 @@ The lead keeps this part.
 <!-- hands -->
 The round of 27 and 28 December 2026 is over; nothing is half done. **What to do first when there is work again:**
 
-1. **New players, by hand: the second round.** Three a game who have seen nothing of it, two matches each (a desk on Regular, then Hard; one who reads the wiki first, Hard, then Regular; a phone held sideways), and a mender who mends while they play. It found far more than critics and tests ever did: some 700 points in one night, nearly all of them mended or answered. The first round is through in all twelve games. A second one with other players and other decks is through in Cats and Clankers and half through in Depths; **the other nine still owe one**. A game is done when two rounds of new players find nothing wrong and nothing they cannot tell. The lists, with what became of each point: `hands/<game>.md`. Still open in them: the draft's P60 to P62 (an ability that may take its own card asks for it in a window its own button lies over; the page of the won cards does not say that a new one takes the place of the last; the cause and the way out are written there), Nine Fires' P28 and Minecraft's P28. How a player gets a seat: `scripts/table/hands/README.md`; the only thing a player is given to read is `PAPER.md` beside it.
+1. **New players, by hand: the second round.** Three a game who have seen nothing of it, two matches each (a desk on Regular, then Hard; one who reads the wiki first, Hard, then Regular; a phone held sideways), and a mender who mends while they play. It found far more than critics and tests ever did: some 700 points in one night, nearly all of them mended or answered. The players won 43 of 50 matches on Regular and 26 of 48 on Hard. The first round is through in all twelve games. A second one with other players and other decks is through in Cats and Clankers and half through in Depths; **the other nine still owe one**. A game is done when two rounds of new players find nothing wrong and nothing they cannot tell. The lists, with what became of each point: `hands/<game>.md`. Still open in them: the draft's P60 to P62 (an ability that may take its own card asks for it in a window its own button lies over; the page of the won cards does not say that a new one takes the place of the last; the cause and the way out are written there), Nine Fires' P28 and Minecraft's P28. How a player gets a seat: `scripts/table/hands/README.md`; the only thing a player is given to read is `PAPER.md` beside it.
 2. **The balance.** No page of numbers comes from outside for the card games; the lead decides, by the owner's rule (28 December 2026): "It's fun to hit big combos and chunk through enemies but you have to earn it", and never "one trick that's dominant". What is known: `count.md` (whole matches of all twelve games) and what players said, `hands/<game>.balance.md`. In this order:
    - Depths: the Wolfpack against Carrier (28 ±12 of 100). Its turn that wins out of nothing asks for more since 28 December, and what was tried and left out stands in `depths.md`.
    - Clankers: Ethos can deal 15 and more in its second turn (4 of 120 hands), with nothing to answer it, since a program that finds nobody to hit still counts for the ones after it; then Mirth's early turns.
@@ -41,7 +41,7 @@ The round of 27 and 28 December 2026 is over; nothing is half done. **What to do
    - Cats: Princess Mayhem trading two places was the great round in 8 of the new players' 12 matches; in our own bots' matches she makes a third of the largest swings. See whether she is the one trick.
    - Pokémon: nothing lies between Regular and Hard, and a match is decided long before it ends.
    - Magic: the three uneven pairings.
-3. **The road** (`ROAD.md`), one deck through six others, stands in Nine Fires alone, by the owner's word: the other games wait until he has said what he thinks of it. SCP's and Clankers' lie ready on `cards/road-scp` and `cards/road-clankers`. How hard it is has been counted there; on `cards/road-weaker` the first two decks one meets are weaker. That goes in when a new player loses twice before the third deck; the first one who walked it did not.
+3. **The road** (`ROAD.md`), one deck through six others, stands in Nine Fires alone, by the owner's word: the other games wait until he has said what he thinks of it. SCP's and Clankers' lie ready on `cards/road-scp` and `cards/road-clankers`. How hard it is has been counted there; on `cards/road-weaker` the first two decks one meets are weaker. That goes in when a new player loses twice before the third deck; the first one who walked it beat both.
 4. **A large thing nobody has begun:** a look back at the turn that decided the match (`LATER.md`, at the top). Four menders named it, each by itself.
 
 Nothing is begun because there is room for it.
@@ -84,6 +84,9 @@ From the repository's root. `scripts/table/lead/README.md` says what a fresh mac
 |---|---|
 | Which deck wins, who begins, cards never played (a minute; more with `--seconds`) | `python scripts/yardstick.py finance hard` |
 | How whole matches go on both levels: how even, how early they are decided, how often a card is played, whether a turn can go on for ever | `python scripts/table/count.py hearthstone --seconds 900` |
+| Does a deck end matches in one turn, out of a healthy life | `python scripts/table/one_turn.py ~/count depths`, after a count |
+| What a changed rule or card does to one deck, same deals before and after | `python scripts/table/before_after.py hearthstone Warrior HEAD~20` |
+| What whoever lost could have done a turn before (Clankers) | `python scripts/table/what_if.py`, its head says how |
 | Is this bot better than that one, same deals, both seats | `python scripts/yardstick.py finance hard:nodes=200 hard` |
 | A visiting AI against Hard, through the door a person's AI uses | `python scripts/table/ai_series.py hearthstone --matches 6 --at http://127.0.0.1:8400` |
 | This tree built as the site has it, rules compiled, served on a port | `scripts/table/lead/serve.sh 8400` |
@@ -103,7 +106,7 @@ The rules run four times as fast when compiled, and Hard thinks by the clock: pl
 1. Work lands with `scripts/table/lead/land.sh`. For a build join `main` too, then `scripts/table/lead/check.sh`: the type check and every page test, every server test, the rules compiled as the image has them, the doors, and a match through the page for each game changed.
 2. If `src/server` changed, somebody who did not write it looks at the change for ways in. If a board was drawn anew, its picture on the front page is taken again (`node scripts/shelf/shoot.mjs --stale`).
 3. Name one full commit of `cards/main`, with what a player will notice in at most seven plain points and what is weak. Nobody pushes `main`: the deploy merges it and puts it up minutes later.
-4. When it is up, look there whether it stands and whether the matches that were open go on (`scripts/table/lead/goes_on.py`).
+4. When it is up (`scripts/table/lead/own_words.py` tells), look there whether it stands and whether the matches that were open go on (`scripts/table/lead/goes_on.py`).
 
 **The deploy refuses** a build that conflicts with `main`; that has lost more than 30 names in quotes from `src/cards` (cards or not: once it was the few words under each cat); or where one of
 `tests/server/test_client_pages.py`, `test_no_agents_for_visitors.py` and `test_deck_ids.py` fails or is gone (it runs them by name). A card that leaves a deck stays in the code: matches that hold it need it, and only its owner deletes cards.

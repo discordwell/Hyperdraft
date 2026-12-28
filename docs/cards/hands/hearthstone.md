@@ -419,6 +419,13 @@ expected: headings standing free above the cards
 saw: the diamond "1" of the first card in each half touches and covers the lower edge of the heading above it
 **looked up:** mended by the road's builder in 43e6a9f6ac: the names over the two decks have a line of their own at every size, no cost diamond touches them
 
+### ~~R8 WRONG: the page stopped answering in the middle of my turn~~
+where: match 4 (road, Paladin), turn 8, after picture 299; there is no picture of it
+did: pulled Molten Steel onto the other side's Red Sky Dragon and pressed my dragon's stone; a minute later gave "look"
+expected: a picture of the page, as with every order before
+saw: both times "the machine it runs on is not there" and "the page does not answer"; this speaks of the way to the machine and not of the game. I do not know whether Molten Steel was carried out. My time was up (05:16 UTC), so I did not try "again"
+**looked up:** not the game: the rented machine the page ran on was taken back at 05:13 on 28 December, when the round ended
+
 
 ## After each fight
 
@@ -521,4 +528,22 @@ Regular. My deck Warrior with two Drink the Heart and a Pit Lord taken from the 
 - Turns in which there was nothing to decide: turn 1.
 - The best turn of the other side: turn 9. Mirror Maiden became a copy of my Red Sky Dragon, and Falling Star, taken back from the hearth, took 8 life from me, 14 down to 6. It needed my own dragon in play and Falling Star lying in the hearth for some turns.
 - My best turn: turn 8. Master of the Forge taken back for 0, Forge Maiden, Anvil Brute melting Last One Standing, which came to my hand at cost 2 through the Master; the Maiden gave another burn; the Brute killed their dragon and the Blade took 3 armor and 2 life. It needed the Master at cost 0 after six turns in the hearth. That Last One Standing at cost 2 won the match in turn 11.
+
+## Match 4 (third on the road)
+Regular. My deck Warrior with two Drink the Heart from the Warlock, two Falling Star and a Moon Spark from the Mage; the other side's Paladin. NOT FINISHED: open in turn 8, neither won nor lost. The page stopped answering at about 05:15 UTC, when my time was up. The road was not given up. The page that follows this match I have not seen.
+- What it asked of me: clearing a row that filled again every turn, but leaving one weak minion alive, because two Candle Priestesses in the hearth call Retainers when the Paladin has none at the end of my turn; and choosing between burning a card and taking one back, since only one a turn goes in or out.
+- How I stood: at the beginning 30 life against 30. After turn 6: 29 against 30, with -17 beside my hero. At the lowest and when it broke off, in turn 8: 21 life and 3 armor against 30, my Forge Maiden against five Retainers 2/2 and a copy of Red Sky Dragon.
+- From which turn I knew the end: I did not know it. The Paladin was ahead: 30 life, 8 mana for the next turn against my 5, and a power that cost 0.
+- Cards I did not want by then: both Wounded Generals (8 mana, never played, good for burning and melting), Master of the Forge (burned).
+- Turns in which there was nothing to decide: turn 1 nearly so.
+- The best turn of the other side: turn 7. Mirror Maiden became a copy of my Red Sky Dragon, Lay Down Arms and the ember of Coal Thrower killed mine, and four Retainers took my 8 armor. It needed my dragon in play and Retainers left alive.
+- My best turn: turn 7. Red Sky Dragon taken back for 3: as it came the Healer died, the Lord of the Castle fell to 3 and the Retainers lost their Shields; Smelt on the General gave 8 armor and a card; Shield Rush for 8 killed the Lord. It needed the dragon five turns in the hearth and a stone of cost 8. Turn 5, Last One Standing leaving only a 1/1 Retainer, was close to it.
+
+## The road after two matches won and a third left open (asked for by the one who sent me)
+Would I go on tomorrow: yes.
+- First because this match stands open and I want to know whether the five Retainers can be held.
+- Then because of the cards taken. Drink the Heart was played in match 3 and Falling Star in match 4, and both did what I took them for. I would like to see the deck after two or three more swaps.
+- The other side changed what I had to do each time: the Warlock was a race, the Mage big minions and direct damage, the Paladin many small ones. What the others took from each other is shown before I choose, and I looked at it.
+- What speaks against it: my own deck plays much alike from match to match. Burn a General, melt it with Anvil Brute, Forge Maiden with Molten Steel came in nearly every one. With three cards swapped each time that changes slowly.
+- Also the length: 9 and 11 turns for the two I finished on the road, and four more circles stood in the row at the top, this match among them. I would play one or two a day, not all in one go.
 
