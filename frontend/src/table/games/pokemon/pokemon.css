@@ -301,6 +301,7 @@
 .pk-hand .t-hand-card[data-can=no] .pk-scan { filter: saturate(.6) brightness(.93); }
 .pk-hand .t-hand-card[data-heap] .pk-scan { box-shadow: calc(4 * var(--u)) calc(-4 * var(--u)) 0 calc(-1 * var(--u)) #dfe5ea, calc(5 * var(--u)) calc(-5 * var(--u)) 0 0 #8e9aa8, 0 4px 12px rgb(20 35 60 / .35); }
 :is(.pk-hand, .pk-spread) .pk-heap { position: absolute; width: auto; height: auto; left: 4%; bottom: 3%; padding: 0 calc(8 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--edge); color: #fff; font-size: calc(18 * var(--u)); font-weight: 800; box-shadow: 0 0 0 2px #fff; z-index: 2; } /* where nothing is written: the name is above, and the next card covers the other corner */
+@media (min-width: 701px) and (max-height: 500px) { .pk-hand .pk-heap { bottom: 27%; } } /* a phone on its side cuts the foot off the hand, and the number was under the edge (2026-12-28) */
 .pk-end { position: absolute; right: calc(50% - 834 * var(--u)); bottom: calc(24 * var(--u)); width: calc(268 * var(--u)); z-index: 7; display: grid; gap: calc(14 * var(--u)); }
 .pk-end .t-controls { flex-direction: row; }
 .pk-end .t-controls .t-button { min-height: calc(62 * var(--u)); padding: 0 calc(14 * var(--u)); font-size: calc(17 * var(--u)); border-radius: calc(16 * var(--u)); box-shadow: 0 3px 10px rgb(20 35 60 / .35); }

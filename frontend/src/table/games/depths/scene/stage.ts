@@ -1491,19 +1491,19 @@ export class Stage {
     });
   }
 
-  /** The marks it goes down past: each depth says its name as the wreck comes by. */
+  /** The marks it goes down past: each depth says its name beside the wreck as it comes by, one at a time. At the other edge of the page, over boats
+   * that had nothing to do with it, nobody knew what the words meant (2026-12-27). */
   private marks(g: CanvasRenderingContext2D, b: Body, m: Metrics): void {
-    const y = this.halves(b, m)[0].y;
-    const x = b.x < m.W / 2 ? m.W - m.left : m.lead + (m.phone ? 26 : 50);
-    const at = (x + this.eye.x * this.eye.z) / (1 + this.eye.z); // it keeps its place in the window, however near the eye is
+    const y = this.halves(b, m)[0].y, left = b.x < m.W / 2;
+    const at = b.x + (left ? 1 : -1) * b.long * 0.62;
     g.save();
-    g.font = `400 ${m.phone ? 34 : 68}px Draft`;
+    g.font = `400 ${m.phone ? 28 : 56}px Draft`;
     g.textBaseline = 'middle';
-    g.textAlign = b.x < m.W / 2 ? 'right' : 'left';
+    g.textAlign = left ? 'left' : 'right';
     g.fillStyle = '#f1ead3';
     for (let d = 1; d < 5; d++) {
       if (m.band[d] < b.y + 8) continue;
-      g.globalAlpha = smooth(m.band[d] - m.pitch * 0.5, m.band[d], y) * (1 - smooth(m.band[d] + m.pitch * 0.9, m.band[d] + m.pitch * 2.2, y));
+      g.globalAlpha = smooth(m.band[d] - m.pitch * 0.5, m.band[d], y) * (1 - smooth(m.band[d] + m.pitch * 0.4, m.band[d] + m.pitch * 0.8, y));
       if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), at, m.band[d]);
     }
     g.restore();
@@ -1550,7 +1550,9 @@ export class Stage {
     if (view.held && view.held.depth !== null) this.band(g, m, view.held.depth, 'rgba(226,246,214,.34)', 0, m.middle);
 
     const lightOf = (b: Body) => Math.max(1 - smooth(edge - 30, edge + m.pitch * 0.7, b.y), ...view.flares.map((d) => 1 - smooth(m.pitch * 0.3, m.pitch * 0.6, Math.abs(b.y - m.band[d]))));
-    const order = [...this.bodies.values()].sort((a, b) => Number(a.ghost) - Number(b.ghost) || Number(a.who === 'you') - Number(b.who === 'you') || b.y - a.y);
+    // At one depth the smaller lie in front: a fourth boat there was drawn small, behind two others, and only her numbers could be seen (2026-12-27).
+    const lies = (b: Body) => (b.sinking === null && typeof b.card.depth === 'number' ? m.band[b.card.depth] : b.y);
+    const order = [...this.bodies.values()].sort((a, b) => Number(a.ghost) - Number(b.ghost) || Number(a.who === 'you') - Number(b.who === 'you') || lies(b) - lies(a) || b.long - a.long);
     const ringing = this.rings.find((r) => r.cone);
     const focus = ringing ? new Set([ringing.id]) : view.focus;
     const broken = order.find((b) => b.card.flagship && !this.still && (b.sinking ?? 0) >= BREAKS);

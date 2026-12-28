@@ -112,11 +112,12 @@ def cards(game: str, good: list[Match]) -> Iterator[str]:
     all_ = Counter(h for got in stays.values() for h, _ in got)
     whole = sum(all_.values())
     yield (f"Of {whole} cards that came to a hand, {100 * all_['played'] / whole:.0f} in 100 were played"
-           + (f", {100 * all_['burned'] / whole:.0f} burned or fed" if all_["burned"] else "") + f", {100 * all_['left'] / whole:.0f} still lay there at the end. The least played:")
+           + (f", {100 * all_['burned'] / whole:.0f} burned or fed" if all_["burned"] else "") + f", {100 * all_['left'] / whole:.0f} still lay there at the end. The ten least played, and then the six that lay there at the end most often:")
     yield ""
     yield "| Card (deck) | came to a hand | played | burned | thrown or lost | there at the end | turns it lay |"
     yield "|---|---|---|---|---|---|---|"
-    for share, deck, name, n, how, lay in rows[:14]:
+    kept = sorted(rows[10:], key=lambda r: -r[4]["left"] / r[3])[:6]
+    for share, deck, name, n, how, lay in rows[:10] + kept:
         yes = [1.0] * how["played"] + [0.0] * (n - how["played"])
         yield (f"| {name} ({deck}) | {n} | {100 * share:.0f} ±{100 * margin(yes):.0f} | {100 * how['burned'] / n:.0f} | {100 * (how['given'] + how['lost']) / n:.0f} "
                f"| {100 * how['left'] / n:.0f} | {lay:.1f} |")
@@ -319,9 +320,10 @@ def _told(game: str, t: Turn) -> str:
     lay = [came[n] for n in t.names if n in came]
     did = []
     if "is" in t.row:
-        half, swap = len(SHOWN[game]), t.row["seat"] != seat
+        fields = m.get("shown") or SHOWN[game]  # a file may be older than the list
+        half, swap = len(fields), t.row["seat"] != seat
         for side, words in enumerate(("its own", "their")):
-            for k, name in enumerate(SHOWN[game]):
+            for k, name in enumerate(fields):
                 i = k + half * (side ^ swap)
                 was, now = t.row["was"][i], t.row["is"][i]
                 if was != now:
