@@ -79,6 +79,7 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
         "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
+        **({"throws": n} if g.active == s and (n := len(g.hand[s]) - D.HAND_SIZE) > 0 else {}),  # so many are thrown away at the end of the turn
         "bodies": [show(i) for i in held if g.obj[i].card.creature and g.obj[i].card.evoke is None],  # the creatures in the hand that come to stay, for the tutorial
         "first_lands": [show(i) for i in _first_lands(g, s, held)],  # and the lands to play first
     }
@@ -317,6 +318,11 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         out["result"]["comes"] = comes
     coming = combat.units(g, D.can_attack(g, g.active) if placing else attackers)
     able = combat.ready_blockers(g, 1 - g.active)
+    if g.active != me and able:     # who comes past all that could stand in its way: nobody is asked for a block then
+        met = {a for _, a in D.block_pairs(g)}
+        for lane in lanes:
+            if not lane["blockers"] and lane["attacker"] not in met:
+                lane["past"] = True
     if g.active == me and stage in ("placing", "attacked"):     # how they block is still theirs to say
         for lane in lanes:
             a = next(u for u in coming if u.id == lane["attacker"])

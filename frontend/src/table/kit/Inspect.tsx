@@ -25,6 +25,8 @@ const WIDER = 1.3; // so much wider than the card its words may be
 const ALONE = 1.6; // and words without a card, than they are where there is room
 const BESIDE = 1.6; // and words that stand beside their card, than it
 const LEAST_WIDE = 230, LEAST_HIGH = 90; // px: beside a finger, less than this is no room
+/** In a window as low as a phone on its side its words go beside its face too where that makes the face so much larger: one card was large and the next one two thirds of it, with room beside it (Magic, 2026-12-28). */
+const LOW = 500, LARGER = 1.2;
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
 const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
@@ -95,15 +97,15 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   }
   const over = Math.max(0, tall() - height - 1);
   words?.style.removeProperty('flex');
-  if (up && face && words && over > 0) {
-    const was = [it.style.width, it.style.getPropertyValue('--fit')], one = face.offsetHeight / face.offsetWidth, high = Math.min(own, height / one), both = Math.min(width, high + own * BESIDE);
-    if (both - high >= LEAST_WIDE) {
+  if (up && face && words) {
+    const was = [it.style.width, it.style.getPropertyValue('--fit')], one = face.offsetHeight / face.offsetWidth, high = Math.min(own, height / one, width - LEAST_WIDE), both = Math.min(width, high + own * BESIDE);
+    if (over > 0 ? high >= face.offsetWidth : window.innerHeight < LOW && high > face.offsetWidth * LARGER) {
       it.dataset.abreast = '';
       it.style.width = `${both}px`;
       it.style.setProperty('--fit', String(high / both));
       const still_ = Math.max(0, words.scrollHeight - height - 1);
       words.scrollTop = rolled;
-      if (still_ < over) return { face: face.offsetWidth, over: still_ };
+      if (still_ < Math.max(1, over)) return { face: face.offsetWidth, over: still_ };
       delete it.dataset.abreast;
       it.style.width = was[0];
       it.style.setProperty('--fit', was[1]);

@@ -3,7 +3,7 @@
   "You and your opponent each have a house with a couch, a sunbeam and a bowl. After ten rounds the house with more points wins.",
   "Every cat has a number. In each round one of you leads: plays a cat and names one of the three places. The other answers with a cat. The bigger number wins, or the cat that led if both are the same. The winner normally takes both cats home to that place. Then the other one leads.",
   "The sunbeam gives 2 points for each cat in it. The bowl gives 3 for each, but with more than four cats there they are normally all sick, and each costs you a point instead. The couch gives no points, but each cat lying there adds 1 to the number of every cat you play.",
-  "Every cat also has a breed and a power. The breed to know first is Scrappy: when such a cat leads, the smaller number wins. Some powers work once, when the cat wins or loses its round. Many others work for the house the cat lies in, whoever played it.",
+  "Every cat also has a power and one of four breeds. A Sleek cat is 2 better when it leads. A Fluffy cat comes home to you when it loses. A Sneaky cat leads under a blanket. The breed to know first is Scrappy: when such a cat leads, the smaller number wins. Some powers work once, when the cat wins or loses its round. Many others work for the house the cat lies in, whoever played it.",
   "The hard part is choosing which rounds to win. Two more cats can make your bowl sick, and some cats harm their house, so you will often lose on purpose.",
   "You start with six cats and get five more after round 5. The winner often ends with 20 to 25 points."
  ],

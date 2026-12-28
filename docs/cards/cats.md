@@ -49,11 +49,11 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 
 | House | Its head | What it wants |
 |---|---|---|
-| **Couch Empire** | Karen the Dignified Calico: Each cat on your couch makes the others 2 better, not 1. | Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds. |
+| **Couch Empire** | Karen the Dignified Calico: Each cat on your couch makes the others 2 better, not 1. | Get cats onto your couch first. Each one there adds 2 to the number of your other cats, so you win more rounds. |
 | **Naptime Tyrants** | Sir Reginald Loafington: Nothing goes wrong in the sunbeam: your cats lie down in yours even when they lose. | Fill the sunbeam: 2 points for each cat, and there your cats come home even when they lose. |
 | **Snack Rush** | Princess Mayhem the Third: Your bowl holds 7. | Win rounds for the bowl. It gives the most points, and yours feeds 7 cats before they get sick. |
 | **Shadow Cats** | Gary the One-Eyed Tabby: You always see their hand. | You see their hand, so you know which rounds you can win. Your cats steal, hide and come back. |
-| **Greg's Diary** | Greg: After you lose a trick you lead the next, and that cat is 2 better. | Lose a round with a cat that is good at losing. You lead the next one, 2 better. |
+| **Greg's Diary** | Greg: After you lose a round you lead the next, and that cat is 2 better. | Lose a round with a cat that is good at losing. In the next one you play first, and your number is 2 higher. |
 | **Naptime Denial** | The 3 a.m. Zoomies: Nobody naps: their sunbeam is worth 1 less a cat. | Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points. |
 
 ## What the board must show
@@ -71,6 +71,7 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Naptime Tyrants win 58 ±7 of 100 and Shadow Cats 40 ±7, no pairing is surely beyond 60 to 40. One round moves the scores by 15 points or more in 19 ±3 of 100 matches, but a lead of 20 before round 9 or 10 was never lost.
 - **Hard still gets stronger with more looks, and Cats is not compiled** (`CORES` in `scripts/compile_cores.py`). With 10,000 looks it won 57 of 100 against 2,600, and a move takes .67 s. A quicker core would make it stronger, which more thinking did in none of the games where it was counted.
 - **The judge was fitted on other lists than the ones served.** `python scripts/table/learn.py` makes `src/ai/cat_house/judge.json` anew in a few minutes (`play cats`, then `fit cats`); let the new one play the old one before it goes in.
 - **The even table of the decks was counted before Hard had that judge:** 48 to 52 a deck, no pairing beyond 59 (6,404 matches). With it only 384 matches over all pairings are counted.

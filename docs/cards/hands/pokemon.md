@@ -8,76 +8,11 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D6 WRONG: the last line on the page at the end is cut off
-where: match 1, turn 4, pictures 048 and 049
-did: won, and looked at the panel "You won"
-expected: the whole sentence about the last attack
-saw: "You attack with Amp You Very Much: 120 damage," and under it "and Bloodmoon Ursaluna ex is Knocked Out" with the lower half of its letters cut away by the panel's edge
-
-### W9 WRONG: my whole first turn was gone, because "End turn" stood where "Ready" had stood
-where: match 1, turn 1, pictures 020, 021, 022
-did: pulled my last Basic Pokémon onto the Bench and then pressed 1404,764, where picture 020 shows "Ready". I gave both orders without looking at the picture between them
-expected: that laying down a Pokémon still wants "Ready" afterwards, as the button stood there
-saw: with my last Basic on the Bench the match began without "Ready", their first turn ran, and the same spot then read "End turn". It ended my turn at once, with seven playable cards, no Energy attached and nothing asked. My own haste is half of it
-
-### P4 WRONG: the words under a card the other side plays run off the bottom of the page
-where: match 1, turn 1, pictures 011-2 and 011-3 (on the way)
-did: watched the other side's turn
-expected: to be able to read what Ultra Ball and Earthen Vessel do
-saw: a narrow strip at the right with four or five words a line, cut off at the bottom edge: "You can use this card only if you discard 2 other cards from your"; it also lies over the button "Next" and over their deck
-**looked up:** h-clankers mends it for all
-
-### P7 WRONG: an Energy pulled from the hand to a Pokémon at the far left did not come along
-where: match 1, turn 1, pictures 029-1 and 029
-did: pulled Basic Energy (930,690) in one straight line to Iron Hands ex on the Bench (320,490) and let go there
-expected: the Energy lies on Iron Hands, as the two from Electric Generator did when I pulled them to the same place
-saw: on the way the card Switch rose out of the hand instead; Iron Hands still has two Energy and my hand still has "x3". No word about it.
-**looked up:** h-cats mends it for all
-
 
 ## CANNOT TELL
 
-### D2 CANNOT TELL: when I choose from my deck, the words beside a card leave out what its attack costs and how much it does
-where: match 1, turn 1, pictures 012, 013, 015
-did: played Nest Ball and rested the pointer on Iron Thorns ex, Latias ex and Squawkabilly ex
-expected: the cost and damage of the attack, as Iron Hands ex on the field shows "Arm Press 160"
-saw: "Volt Cyclone: Move an Energy from this Pokémon to 1 of your Benched Pokémon.", "Eon Blade: During your next turn, this Pokémon can't attack.", "Motivate: Attach up to 2 Basic Energy cards..."; no number and no cost; the card picture above it is too small to read either
-
-### D5 CANNOT TELL: the small card hanging on the other side's Pokémon has no name when I point at it
-where: match 1, turn 3, picture 041
-did: rested the pointer on the pink-edged card at Bloodmoon Ursaluna ex
-expected: the card with its name, as a card in my hand shows itself large with its words
-saw: only "When the Tera Pokémon this card is attached to uses an attack, that attack costs 1 Energy less. (The Energy can be of any type.)"; no name and no larger picture; also nothing on Ursaluna's card says whether it is a Tera Pokémon, so I cannot tell whether the thing does anything there
-
-### W8 CANNOT TELL: I was dealt eight cards and nothing said why
-where: match 1, before turn 1, picture 019
-did: pressed "Go second"
-expected: seven cards, or a word about the eighth
-saw: eight cards in my hand, my deck at 52, theirs at 53, no word about it (perhaps they had to deal again and I got one for it)
-
-### P5 CANNOT TELL: a card I pressed rises, but nothing says how to play it  (also P8)
-where: match 1, turn 1, pictures 022 and 023
-did: pressed Electric Generator in the hand, then pressed it again
-expected: a blue button that plays it, as "Use Artazon" and "Start with Squawkabilly ex" came at the same place before
-saw: the card rose, no place on the field lit up, and the only new button was "Put back"; the second press laid it back into the hand
-**looked up:** h-yugioh mends it for all
-**looked up:** P8: after the first touch has shown what comes of it, nothing says that a second one does it
-
-### P9 CANNOT TELL: before my attack the page writes "KO" over Manaphy, though Dreepy stands in front
-where: match 1, turn 1, picture 048
-did: pressed the attack Arm Press while Dreepy was the other side's Active Pokémon
-expected: "KO" on Dreepy, the one I attack
-saw: the big card in front became a pale Manaphy (name bar "Manaphy", words of Dreepy "Petty Grudge" and "Bite" shining through under it) with "KO" across it, while Manaphy also still lies on the Bench. I could not tell which of the two I was going to hit.
-
 
 ## UNFINISHED
-
-### W5 UNFINISHED: "How do I win with Miraidon?" is answered with the same sentence that stands three lines above it
-where: before match 1, wiki, Decks, Miraidon, picture 012
-did: pressed the Miraidon deck
-expected: an answer to the question: what to do first, whom to give the Energy
-saw: "Strong Pokémon that need no evolving. Miraidon ex puts them onto your Bench, and you attack early." twice, word for word
-**looked up:** h-yugioh mends it for all
 
 
 ## Mended, or meant so
@@ -102,6 +37,57 @@ did: pulled Iron Hands ex from the Bench onto Latias ex in front, to change them
 expected: the two change places, since the round button with the two arrows was lit and pulling is how everything else is played
 saw: nothing changed and no words came; the other way round, pulling Latias ex from the front onto Iron Hands ex, did it at once
 **looked up:** mended in dc5c7c9fec, with a test: a Pokémon pulled from the Bench onto the Active is the retreat too
+
+### ~~D5 CANNOT TELL: the small card hanging on the other side's Pokémon has no name when I point at it~~
+where: match 1, turn 3, picture 041
+did: rested the pointer on the pink-edged card at Bloodmoon Ursaluna ex
+expected: the card with its name, as a card in my hand shows itself large with its words
+saw: only "When the Tera Pokémon this card is attached to uses an attack, that attack costs 1 Energy less. (The Energy can be of any type.)"; no name and no larger picture; also nothing on Ursaluna's card says whether it is a Tera Pokémon, so I cannot tell whether the thing does anything there
+**looked up:** mended in 461d3952ff
+
+### ~~D6 WRONG: the last line on the page at the end is cut off~~
+where: match 1, turn 4, pictures 048 and 049
+did: won, and looked at the panel "You won"
+expected: the whole sentence about the last attack
+saw: "You attack with Amp You Very Much: 120 damage," and under it "and Bloodmoon Ursaluna ex is Knocked Out" with the lower half of its letters cut away by the panel's edge
+**looked up:** mended in 461d3952ff
+
+### ~~D7 CANNOT TELL: a tiny Poké Ball hangs alone in the trees on the first page after a win~~  (also W14)
+where: after match 1, pictures 051 and 052
+did: went back to the first page with "Other decks"
+expected: if it is a mark for something, that it stands beside that thing
+saw: a small ball at the right edge at the height of the tree tops, belonging to nothing around it; only resting the pointer on it said "Won on Regular."; the same ball on my Miraidon deck picture I could guess
+**looked up:** mended in 461d3952ff
+**looked up:** W14: the same
+
+### ~~D8 WRONG: the deck pictures and the buttons below move down when I choose another deck~~
+where: after match 1, pictures 052 and 053
+did: pressed Charizard on my side
+expected: that everything stays in its place
+saw: Charizard's words take four lines and not three, so my six deck pictures slid down by 20 dots and "Regular", "Hard" and "Tutorial" by 10, while the pictures on the other side stayed; the two rows no longer stand level
+**looked up:** mended in 461d3952ff, in all games (Kindling on phones and Magic upright still move a little, by a deck's name in two lines)
+
+### ~~D9 WRONG: the red arrow of an attack that only helps my own Bench points at the other side's Pokémon~~
+where: match 2, turn 1, picture 063
+did: pressed "Evolution" (from the Technical Machine) on my Pidgey
+expected: a sign at my benched Charmander, since the words say "Choose up to 2 of your Benched Pokémon"
+saw: Charmander does show "70" and "100", but the red arrow runs from Pidgey to their Miraidon ex, to which nothing happens
+**looked up:** mended in 461d3952ff, for their attacks too
+
+### ~~D10 WRONG: the count of Energy I am giving lies on the attack's name~~
+where: match 2, turn 2, picture 069
+did: pulled two Fire Energy onto my Charizard ex in front during "Infernal Reign: attach 3 Fire Energy"
+expected: the count beside or below the words of the card
+saw: a red ball and "+2" lying over the first letters of "Burning Darkness" and over the two Energy signs of its cost; the "+1" lies on Charmander's words too
+**looked up:** mended in 461d3952ff
+
+### ~~D12 WRONG: a card I am not pointing at stands open over the page at the end and does not go away~~
+where: match 2, after the end, pictures 095 and 096
+did: "Look back", closed "What happened" with its cross, pressed "The end" at the top; then rested the pointer on the open ball at the right ("Lost on Hard."), then on an empty place at the far left
+expected: the page "You lost" as it was before
+saw: my Charizard ex, large, with all its words, lies over "You", over the start of "They took their last Prize card", over the end of "Look back" and over most of "Again on Hard"; it stays wherever the pointer goes
+Added to 12: the Escape key took the card away (picture 097); nothing on the page says so.
+**looked up:** mended by h-hearthstone in b8602da2d6; done again in this very match: no card comes up
 
 ### ~~W1 WRONG: the round "2" on the wiki's How to play page lies on the name of the Charmander card~~
 where: before match 1, wiki, picture 003
@@ -131,6 +117,13 @@ expected: a card beside each, as in the upper half of the page (Mimikyu, Boss's 
 saw: ten times the same book sign
 **looked up:** mended for all games in dc5c7c9fec: each mistake has the first card or word it names beside it
 
+### ~~W5 UNFINISHED: "How do I win with Miraidon?" is answered with the same sentence that stands three lines above it~~
+where: before match 1, wiki, Decks, Miraidon, picture 012
+did: pressed the Miraidon deck
+expected: an answer to the question: what to do first, whom to give the Energy
+saw: "Strong Pokémon that need no evolving. Miraidon ex puts them onto your Bench, and you attack early." twice, word for word
+**looked up:** mended by h-yugioh in 79927f3b8a: the plan of that deck answers the question
+
 ### ~~W6 WRONG: the last lines of card texts in the deck list are cut through the middle~~
 where: before match 1, wiki, Miraidon deck, picture 013
 did: rolled down the deck
@@ -152,33 +145,180 @@ expected: "Squawk and Seize" stays dark, as in 023 and 025; the wiki says dark i
 saw: during the choice it is bright red, afterwards dark again
 **looked up:** mended in dc5c7c9fec, with a test: an Ability that is over stays dark while a question is open
 
-### ~~P1 CANNOT TELL: my first hand has nine cards and the other side's has seven, and nothing says why~~
+### ~~W11 CANNOT TELL: after the end my benched Pokémon are squashed flat at the bottom of their places, and their HP plates hang in the air over nothing~~  (also D11)
+where: match 1, after the end, Look back, picture 059 (also behind the end sign, 058)
+did: pressed "Look back"
+expected: to see the table as it stood at the end, my five Pokémon readable
+saw: five thin grey cards lying flat, unreadable; theirs stand upright. Perhaps it means that I lost; nothing says so
+
+(to 8: "What happened" does not explain it either; it begins with "The cards are dealt", picture 060)
+**looked up:** mended in 461d3952ff
+**looked up:** D11: the cards stand upright and bright on "Look back" now
+
+### ~~W12 WRONG: "What happened" leaves out one of the Pokémon that came onto their Bench~~
+where: match 1, turn 1, read after the end, picture 060 against picture 021
+did: rolled "What happened" to its beginning
+expected: three lines for three Dreepy, as three stood on their Bench at the end of that turn (021)
+saw: "plays Nest Ball", "puts Dreepy on the Bench", "plays Buddy-Buddy Poffin", "puts Dreepy on the Bench": two
+**looked up:** mended in 461d3952ff, with a test
+
+### ~~W16 CANNOT TELL: my first Pokémon was laid down for me, and nothing said so~~
+where: match 2, before turn 1, pictures 070, 071
+did: pressed "Go first"
+expected: to be asked "Choose your Active Pokémon" as in match 1
+saw: the next picture is turn 1, Bloodmoon Ursaluna ex is in front already. It was the only Basic I had, which I found out by counting, not from a word on the page
+**looked up:** mended in 461d3952ff, with a test
+
+### ~~W18 CANNOT TELL: the page did not answer once, when I ended my turn, and their turn went by without my seeing it~~
+where: match 2, end of my turn 2, no picture 088; picture 089 is a minute later
+did: pressed "End turn"; the command said "the page does not answer"; waited a minute, gave "look"
+expected: pictures of their turn on the way
+saw: my turn 3, everything in place, Ursaluna ex at 200 of 260. It may be the machine, which others use too and which had run short of memory shortly before, and not the game
+
+(to 17: cleared up. In turn 4 Technical Machine: Evolution came to me as a Prize card, picture 113-4; there was only one Tool to take. The page did not say it at the time)
+
+(to 11: partly cleared up. This time I won, and it is their Bench that lies flat, picture 122; so it marks the loser. No word says it, the HP plates still hang over nothing, and the cards cannot be read when one looks back)
+**looked up:** not the game: this machine was short of memory at that minute
+
+### ~~W19 WRONG: after the end both my attacks still wear the mark "KO", though nobody stands opposite~~
+where: match 2, after the end, picture 122
+did: won with Jet Headbutt
+expected: no "KO" when there is nobody left to be Knocked Out
+saw: "KO" on Jet Headbutt 70 and on Phantom Dive 200, their place empty (between the attack and their next Pokémon it was gone, as in 111)
+
+(to 13 and 15: after match 2, back by the same "Other decks", all pictures and both descriptions are there, picture 124. So it does not happen every time. Between the matches it lasted from picture 062 to 069; the machine ran short of memory during match 1, which may have to do with it. "never" in 15 is too much)
+**looked up:** mended in c41b4f6c9e
+
+### ~~P1 CANNOT TELL: my first hand has nine cards and the other side's has seven, and nothing says why~~  (also W8)
 where: match 1, setting up, pictures 004 and 007
 did: pressed "Go second", then opened "What happened"
 expected: the same number of cards for both; if not, a line that says why
 saw: my deck says 51 and my hand holds 9 (six cards and an Energy with x3), theirs says 53. "What happened" says only "The cards are dealt", "You go second", "Dragapult puts a Pokémon face down", "Dragapult is ready".
 **looked up:** mended in dc5c7c9fec: a hand without a Basic Pokémon is told, with the cards the other side draws for it, in the caption and in What happened
+**looked up:** W8: the same
 
-### ~~P2 CANNOT TELL: the words of a held card leave out what the attack costs and how much damage it does~~
+### ~~P2 CANNOT TELL: the words of a held card leave out what the attack costs and how much damage it does~~  (also D2)
 where: match 1, setting up, pictures 005 and 006
 did: held the finger on Latias ex and on Squawkabilly ex in the hand
 expected: the attack's price and its damage in readable size, as they are too small to read on the card in the hand
 saw: "Eon Blade: During your next turn, this Pokémon can't attack." and "Motivate: Attach up to 2 Basic Energy cards from your discard pile to 1 of your Benched Pokémon." No cost and no damage, though the small card shows signs and a number beside the attack. The name does not even say that it is an attack and not an ability.
+cleared up (match 2, turn 1, pictures 078 to 080): in the second match a held card shows its whole picture large, and the words now have the price and the damage of each attack ("Steady Firebreathing 30." with two Fire signs before it).
 **looked up:** mended in dc5c7c9fec: a card one holds or chooses says what each attack costs, as beads, and how much it does; an Ability has its red plate
+**looked up:** D2: the same
 
-### ~~P3 CANNOT TELL: putting Latias on the Bench started the match although the button "Ready" was never pressed~~
+### ~~P3 CANNOT TELL: putting Latias on the Bench started the match although the button "Ready" was never pressed~~  (also W9)
 where: match 1, setting up, pictures 009, 010, 011
 did: pulled Latias ex from the hand onto the Bench and let go
 expected: Latias lies on the Bench, and I still have "Undo" and "Ready", as both stood there in picture 009
 saw: the prize cards were dealt and the other side played its whole first turn at once; "Undo" was pale when I could press again
 **looked up:** mended in dc5c7c9fec, with a test: with somebody on the Bench the match waits for "Ready"; it went on by itself as soon as no other Basic was left in the hand
+**looked up:** W9: the same
+
+### ~~P4 WRONG: the words under a card the other side plays run off the bottom of the page~~
+where: match 1, turn 1, pictures 011-2 and 011-3 (on the way)
+did: watched the other side's turn
+expected: to be able to read what Ultra Ball and Earthen Vessel do
+saw: a narrow strip at the right with four or five words a line, cut off at the bottom edge: "You can use this card only if you discard 2 other cards from your"; it also lies over the button "Next" and over their deck
+**looked up:** mended by h-clankers in 86a7704ec5; seen in Pokémon: Crispin's words stand whole beside the card
+
+### ~~P5 CANNOT TELL: a card I pressed rises, but nothing says how to play it~~  (also P8)
+where: match 1, turn 1, pictures 022 and 023
+did: pressed Electric Generator in the hand, then pressed it again
+expected: a blue button that plays it, as "Use Artazon" and "Start with Squawkabilly ex" came at the same place before
+saw: the card rose, no place on the field lit up, and the only new button was "Put back"; the second press laid it back into the hand
+**looked up:** mended by h-yugioh in 79927f3b8a; seen in Pokémon: the big button says "Play", and "Put back" stands where Undo is
+**looked up:** P8: after the first touch has shown what comes of it, nothing says that a second one does it
 
 ### ~~P6 CANNOT TELL: "Rule Box" is explained in two ways that do not agree~~
 where: match 1, turn 1, picture 016
 did: held the finger on Artazon
 expected: one answer to which Pokémon have a Rule Box
 saw: "(Pokémon ex, Pokémon V, etc. have Rule Boxes.)" and under it "Rule Box: Pokémon ex and Radiant Pokémon have one. No other Pokémon has."
+cleared up (match 2, turn 1, picture 096): the words now say "The box with a rule of its own on a Pokémon ex and a Radiant Pokémon. No other Pokémon of these decks has one."
 **looked up:** mended in dc5c7c9fec: the word says what the box is and which Pokémon of these decks have one
+
+### ~~P7 WRONG: an Energy pulled from the hand to a Pokémon at the far left did not come along~~
+where: match 1, turn 1, pictures 029-1 and 029
+did: pulled Basic Energy (930,690) in one straight line to Iron Hands ex on the Bench (320,490) and let go there
+expected: the Energy lies on Iron Hands, as the two from Electric Generator did when I pulled them to the same place
+saw: on the way the card Switch rose out of the hand instead; Iron Hands still has two Energy and my hand still has "x3". No word about it.
+**looked up:** mended by h-cats in fa3b1df690; seen in Pokémon: an Energy pulled flat to the far left lies on Latias ex
+
+### ~~P9 CANNOT TELL: before my attack the page writes "KO" over Manaphy, though Dreepy stands in front~~
+where: match 1, turn 1, picture 048
+did: pressed the attack Arm Press while Dreepy was the other side's Active Pokémon
+expected: "KO" on Dreepy, the one I attack
+saw: the big card in front became a pale Manaphy (name bar "Manaphy", words of Dreepy "Petty Grudge" and "Bite" shining through under it) with "KO" across it, while Manaphy also still lies on the Bench. I could not tell which of the two I was going to hit.
+cleared up (turn 2 and 3, pictures 053 and 061): here "KO" stands over the one I attack. In turn 1 Manaphy was the only one on their Bench, so I think the picture already showed who would step forward; the words "KO" then lay over the wrong one.
+**looked up:** mended in 461d3952ff
+
+### ~~P10 CANNOT TELL: Arven asked me for an Item, and a second card, Bravery Charm, came without a question~~  (also W17)
+where: match 1, turn 3, pictures 055 and 056
+did: played Arven, chose Prime Catcher, pressed the blue button
+expected: Prime Catcher in my hand; the panel said only "Arven: take an Item"
+saw: Prime Catcher and also Bravery Charm came into the hand; nothing on the page said where the second one came from or that I might have chosen
+**looked up:** mended in 461d3952ff
+**looked up:** W17: the card is shown now, with what was looked for
+
+### ~~P11 CANNOT TELL: the page showed me which face-down Prize card I would get before I had attacked~~
+where: match 1, turn 4, picture 066
+did: pressed Arm Press, not yet the blue button "Use Arm Press"
+expected: a pale card back in my hand, as in turns 1, 2 and 3 (pictures 048, 053, 061)
+saw: a pale Electric Generator, face up, among my hand cards, while the Prize card itself lies face down at the top left. I do not know why I may see this one.
+**looked up:** meant so: who has looked through the deck knows the Prize cards; pointing at them now says so (461d3952ff)
+
+### ~~P12 CANNOT TELL: a line "The game was updated" stands among the moves~~
+where: after match 1, "What happened", picture 068
+did: pressed "Look back" on the last page
+expected: only moves of mine and of the other side
+saw: between "Iron Hands ex: 280 → 40 HP" and "You play Boss's Orders on Manaphy" the line "The game was updated". I saw nothing change on the page then and do not know whether it touched my match. (The Prize card shown early, number 11, came right after it.)
+**looked up:** meant so: it is said when the site changes in the middle of a match
+
+### ~~P13 WRONG: back on the first page the cards are grey boxes and the other deck is described as "pokemon/sv8pt5-165"~~  (also W13, W15)
+where: after match 1, first page, picture 071
+did: pressed "Other decks" on the last page
+expected: the first page as in picture 002, with the pictures of Miraidon and Dragapult and the words "Evolve Dreepy into Dragapult ex. ..."
+saw: both big cards are plain grey, the small deck pictures are grey with a cut-off letter, and under "Dragapult" stands "pokemon/sv8pt5-165"
+cleared up (after match 2, picture 118): the pictures and the words "Strong Pokémon that need no evolving. ..." are back on the first page. They were missing in pictures 071 to 074, before match 2, whichever deck I pressed.
+**looked up:** mended by h-finance in d19674161c
+**looked up:** W13: the same
+**looked up:** W15: the same
+
+### ~~P14 CANNOT TELL: Charmander lies in the list twice, once alone and once with "x2", and I find no difference~~
+where: match 2, turn 1, pictures 077, 078, 079
+did: played Buddy-Buddy Poffin and held the finger on each of the two Charmander
+expected: one Charmander with "x3", as the four Miraidon in match 1 were one card with "x4"; or a difference I can read
+saw: the same picture, the same number 168/165, the same words, but two places in the row
+second thought (picture 082): perhaps they lie apart so that I can tick two of them; nothing says so.
+**looked up:** mended in 461d3952ff: one fan, one count that goes down
+
+### ~~P15 WRONG: the round arrow at the end of the row took hold of the card under it and did not move the row~~
+where: match 2, turn 1, pictures 088 and 089
+did: pressed the round white arrow at the right end of the Ultra Ball list (1206,692)
+expected: the row moves on and shows the Pokémon that lie hidden to the right
+saw: the row stayed where it was; the half hidden card under the arrow was chosen (white frame) and the blue button "Take it" came. One more press there would have taken a card I had not seen.
+**looked up:** mended in dc6cd2c024
+
+### ~~P16 WRONG: the cross of a card's words had moved away when I pressed it, so the words stayed open~~
+where: match 2, end of their turn 1, pictures 095 and 096
+did: held the finger on Iron Thorns ex, saw the cross at 918,136, pressed there, then pressed my Charmander
+expected: the words close, and Charmander steps forward
+saw: the panel had become wider and its cross stood at 1060,136; my press hit the words, the panel stayed and had rolled down, and Charmander was not chosen
+**looked up:** mended in dc6cd2c024, in all games
+
+### ~~P17 CANNOT TELL: my first two presses on Energy in the panel of Infernal Reign did nothing I could understand~~
+where: match 2, turn 3, pictures 105, 106, 107
+did: pressed one Energy in the panel, then a second one, to choose two of the three
+expected: a tick on each, as Buddy-Buddy Poffin and Ultra Ball had shown (pictures 082, 087)
+saw: no tick; an empty broken circle on Charizard and the gold frames round the Energy gone. Only when I then pressed Charizard did one Energy go to it ("+1", "Attach 1"). The words "attach 3 Fire Energy" do not say that fewer are allowed or that the Pokémon has to be pressed.
+**looked up:** mended in c41b4f6c9e: one press gives the Energy to the only Pokémon that can have it; where several can, the pressed one is marked; the words say "up to 3". Found beside it: on a phone an Energy laid on the lower half of a small Pokémon came straight back; mended for all games, with a test (e95f55ea4e)
+
+### ~~P18 CANNOT TELL: two small balls on the last page, one whole and one broken open and grey, have no words~~
+where: after match 2, last page, picture 117
+did: looked at the page after I had lost
+expected: a word for each sign, as the buttons beside them have
+saw: at the right of "Again on Hard" a small red ball and a grey ball in two halves. I guess one is the match I won and the other the one I lost; nothing says so.
+**looked up:** meant so: a finger that rests on a ball says "Won on Regular."; the player guessed them right
 
 
 ## After each fight
@@ -195,11 +335,64 @@ saw: "(Pokémon ex, Pokémon V, etc. have Rule Boxes.)" and under it "Rule Box: 
 - Best turn, mine: turn 1. Nest Ball for Miraidon ex, Tandem Unit for Raikou and Iron Hands ex, Electric Generator found 2 Energy for the benched Iron Hands ex, the third by hand, Professor's Research drew Switch, Arm Press knocked Dreepy out. It needed Nest Ball in the first hand, Energy in the top 5 cards, and Switch among the 7 new cards.
 - Best turn, theirs: turn 2, Iono (my 5 cards went away for 5 new ones) and a new Dreepy on the Bench. In turns 3 and 4 they never attacked.
 
+# Match 2
+- Hard. My deck Charizard, theirs Miraidon. Lost 4:6 in Prize cards, in turn 6 on the page (I had five turns of my own). I won the coin flip and chose to go second.
+- Asked of me: to get a Charizard ex onto the table each time the last one fell, with very few cards in hand; to pay with the small Pokémon meanwhile; to reckon 30 damage more for each Prize they had taken; to do without Infernal Reign while Iron Thorns ex stood in front.
+- How I stood: at the beginning Pidgey alone, 60 HP, against five Pokémon on their side. Lowest: turn 4, Charizard ex gone, three small Basics left, two cards in hand, Prizes 4 to 3. At the end Charizard ex with full 330 HP, Prizes 2 to 2, one attack short.
+- I knew how it would end only in their last turn, when Boss's Orders pulled Charmander to the front. When I attacked in turn 5 I saw that Iron Hands ex with one more Energy would take two Prizes for any small Pokémon of mine, but I had nothing against it.
+- Card I did not want by then: Pidgeot ex (the only Pidgey fell in their second turn) and the second Iono (my hand was good, theirs already down to 2).
+- Choice that cost me: in turn 3 I took Buddy-Buddy Poffin with Arven and not Rare Candy; the next card I drew was Charizard ex.
+- Turns with nothing to decide: none; turn 4 had the least (Iono, one Energy, step back to Duskull).
+- Best turn, mine: turn 5. Professor's Research found Ultra Ball and Unfair Stamp, Unfair Stamp cut them to 2 cards and gave me Night Stretcher and Rare Candy, Night Stretcher brought the fallen Charizard ex back, Rare Candy put it on the Charmander with 2 Energy, Burning Darkness did 300 and knocked Iron Thorns ex (280) out. It needed Duskull knocked out the turn before (for Unfair Stamp), 4 Prizes taken by them (for 300), and the 2 Energy kept on Charmander.
+- Best turn, theirs: turn 6, from 2 cards and the one they drew. Energy on Iron Hands ex, Boss's Orders on Charmander, Raikou stepped back, Amp You Very Much for the last two Prizes. It needed the 3 Energy that Volt Cyclone and their attachments had put on Iron Hands ex before, and Boss's Orders among three cards.
+
 ### W
 
+## Match 1: Hard, my Miraidon against Dragapult, lost, Prize cards 3:6, over in turn 6 (I went second)
 
+- My first turn was lost: I pressed "End turn" where I expected "Ready" (point 9). So I played four turns, they played six. How the match would have gone with that turn I do not know.
+- What it asked of me: get enough Energy onto one Pokémon, keep one in front that outlives 200 damage, and leave nothing under 200 HP on the Bench.
+- How I stood: at the beginning Squawkabilly ex and Latias ex, two Electric Generators, Nest Ball, Energy; at my lowest, turn 5, five Prize cards left against two; at the end three against none.
+- Known from: turn 5, when Boss's Orders brought Squawkabilly ex to the front and they had two Prize cards left, with Iron Hands ex (170 HP) still on my Bench. The same card on it ended the match in turn 6.
+- Cards I did not want by then: Squawkabilly ex (160 HP, its Ability only counts in the first turn, two Prize cards for them), and the second Iron Hands ex that had taken 60 on the Bench. Night Stretcher lay in my hand all match.
+- Turns with nothing to decide: none quite, but in turn 4 I could only attach one Energy, bench one more and wait.
+- My best turn: turn 5, a third Energy on Miraidon ex, Photon Blaster 220, Dragapult ex Knocked Out, two Prize cards. It needed Arm Press (160) from turn 3 before it and an Energy each turn.
+- Their best turn: turn 2, a Drakloak on the Bench and two Dragapult ex in play by the start of my turn 2 (Technical Machine: Evolution lay on their discard pile). It needed three Dreepy down in turn 1, and me doing nothing in between.
+
+## Match 2: Regular, my Dragapult against Festival, won, Prize cards 6:0, over in turn 6 (I went first)
+
+- What it asked of me: get a Dragapult ex from the Bench to the front past Bloodmoon Ursaluna ex, whose retreat costs three Energy, and then choose where the six damage counters go so that their next attacker falls too.
+- How I stood: at the beginning Bloodmoon Ursaluna ex alone (my only Basic), two Dragapult ex, Arven, Crispin, Buddy-Buddy Poffin and Earthen Vessel in hand; at my lowest, the start of turn 4, the Active Dragapult ex at 100 of 320, with their next attack good for 220; at the end no Prize card left for me, six for them, a Dragapult ex at 320 in front.
+- Known from: turn 4, when Phantom Dive took the Active Dipplin and the counters took the only Applin, which carried their other Energy. They held Dipplin in hand and had nothing to evolve; their answer was Smash Kick for 10.
+- Cards I did not want by then: Counter Catcher, which only works when I have more Prize cards left than they do, and Technical Machine: Evolution, which came as a Prize card after my Pokémon had evolved.
+- Turns with nothing to decide: turn 6, one attack and it was over. In turn 1 little: Poffin, one Energy, end.
+- My best turn: turn 4, Drakloak, Recon Directive, Earthen Vessel, Phantom Dive: Dipplin (60 left) and Applin (40) Knocked Out, two Prize cards. It needed an Applin with only 40 HP on their Bench, a Dragapult ex that had outlived 220 damage, and Sparkling Crystal on it, so that one Psychic Energy was enough.
+- Their best turn: turn 3, Dipplin to the front, Thwackey evolved, Festival Grounds played, the Bench filled to five, Do the Wave twice for 110: Dragapult ex from 320 to 100. It needed the Stadium for the second attack and a full Bench for the damage.
 
 ### P
 
+# Match 1
 
+- Strength: Regular. My deck: Miraidon. The other side: Dragapult. I went second.
+- Won 6:0 on Prize cards, in turn 4 (four turns of mine).
+- What it asked of me: to find an order for the first turn (Bench first, then Energy, then Boss's Orders, then the new hand, then change places, then attack), and then each turn to pick which of theirs to pull forward and knock out.
+- As it began: nine cards in hand, two Pokémon ex, three Energy; 6 Prize cards each. Lowest: turn 4, my Iron Hands ex at 40 of 280 HP after Blood Moon (240), still no Prize card lost and only one left for me to take. At the end: Iron Hands 40 HP, five untouched on the Bench, 6:0.
+- I knew how it would end from turn 2 on: Iron Hands had four Energy, so each knock-out gave me two Prize cards, and I held a second Boss's Orders; they had no attacker with Energy.
+- A card I did not want by then: Battle Cage, the second and third one. One already lay there, so the copy in my hand could not be played from turn 1 to the end.
+- Turns with nothing to decide: turn 4 (Boss's Orders and any attack on Manaphy ended it).
+- My best turn: turn 1. Iron Hands ex on the Bench, Raikou out of the deck with their own Artazon, Electric Generator found two Energy, the Energy of the turn as the third, Boss's Orders pulled Dreepy forward, Battle Cage took Artazon away, Squawk and Seize gave six new cards, Nest Ball and Tandem Unit filled the Bench, Iron Hands came forward for nothing because of Latias ex, and Arm Press (160) knocked Dreepy out. It needed Latias on the Bench and two Energy among the top five cards.
+- Their best turn: turn 4. Bloodmoon Ursaluna ex came in and did 240 with Blood Moon without any Energy. It needed that I had already taken five Prize cards.
+
+# Match 2
+
+- Strength: Hard. My deck: Charizard. The other side: Miraidon. I went first.
+- Lost 2:6 on Prize cards, in turn 6 (six turns of mine).
+- What it asked of me: to get Charmander up to Charizard ex before they had knocked out everything small, with few cards in hand and no card that drew new ones.
+- As it began: Duskull alone in front (60 HP), Boss's Orders, two Ultra Ball, Counter Catcher, Buddy-Buddy Poffin, two Fire Energy; 6 Prize cards each. Lowest: turn 6, two Charmander with 70 HP each and no Energy, one Prize card left for them. At the end: one Charmander left on the Bench, two Nest Ball in hand, 2:6.
+- I knew how it would end from the end of turn 4 on: Charizard ex (110 HP left) was knocked out with all my Energy on it, and I had no Energy and no card in hand.
+- Cards I did not want by then: Nest Ball, drawn in turns 5 and 6. It brings only a Basic Pokémon, and I needed Energy and Charizard. I ended both turns without playing it.
+- Turns with nothing to decide: turns 5 and 6 as I saw them (no Energy, no attack possible, only Nest Ball in hand). In turn 2 I only evolved Charmander into Charmeleon and ended the turn.
+- What I did that cost me: in turn 3 I took one of the three Energy that Infernal Reign offered and left two in the deck; in turn 4 Burning Darkness left Miraidon ex at 30 HP.
+- My best turn: turn 3. Boss's Orders pulled Latias ex forward, Ultra Ball (for Dusclops and Rare Candy) found Charizard ex, Charmeleon evolved, one Energy came from the deck, and Burning Darkness did 480 and knocked Latias ex out for two Prize cards. It needed Charmeleon alive with one Energy on it, and Iron Thorns ex out of the front place, since it takes the Abilities from Pokémon ex.
+- Their best turn: turn 4. Miraidon ex with 30 HP went back to the Bench, Iron Thorns ex came forward, and Volt Cyclone (140) knocked out Charizard ex for two Prize cards. It needed the 220 of Photon Blaster from the turn before and a third Energy on Iron Thorns ex.
 

@@ -1,5 +1,5 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type RefObject } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
@@ -16,8 +16,8 @@ const GROUPS: [string, (c: Card) => boolean][] = [
   ['Energy', (c) => c.kind === 'Energy'],
 ];
 
-/** The Energy cards of the tray that have gone to a Pokémon already: whichever was carried there, else the next. */
-function useGone(cards: readonly string[], n: number): readonly string[] {
+/** The Energy cards of the tray that have gone to a Pokémon already: whichever was carried or pressed there (`held`), else the next. */
+function useGone(cards: readonly string[], n: number): [readonly string[], MutableRefObject<string | null>] {
   const { hold } = usePlay<PokemonBoard>(), gone = useRef<string[]>([]), held = useRef<string | null>(null);
   if (hold?.source && cards.includes(hold.source)) held.current = hold.source;
   gone.current = gone.current.filter((id) => cards.includes(id)).slice(0, n);
@@ -25,7 +25,7 @@ function useGone(cards: readonly string[], n: number): readonly string[] {
     gone.current.push(held.current && !gone.current.includes(held.current) ? held.current : cards.find((id) => !gone.current.includes(id))!);
     held.current = null;
   }
-  return gone.current;
+  return [gone.current, held];
 }
 
 /** The tray: every question that takes cards, or lays them on your Pokémon, asks here, and the cards lie in it. */
@@ -36,7 +36,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
   if (!sent && !laying?.going) kept.current = { ...is, marked: now, laid: all };
   const { ask, stop, marked, laid } = kept.current; // your choice stands until it is answered
   const of = ask.lay?.of, gives = ask.lay?.cards, has = (id: string) => laid.has(id) || ask.picked.includes(id);
-  const gone = useGone(gives ?? NONE, gives ? [...laid.values()].reduce((sum, n) => sum + n, 0) : 0);
+  const [gone, held] = useGone(gives ?? NONE, gives ? [...laid.values()].reduce((sum, n) => sum + n, 0) : 0);
   useEffect(() => { // how many of cards all alike: all that can be, and a press takes one off
     if (ask.lay?.counted) of![ask.options[0]].forEach((id) => !all.has(id) && lay(id));
   }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,7 +78,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
         {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked)}</button>}
       </div>
       {!aside && (
-        <div ref={cards} className="pk-spread-cards" onScroll={beyond}>
+        <div ref={cards} className="pk-spread-cards" onScroll={beyond} onPointerDown={(e) => { held.current = (e.target as Element).closest<HTMLElement>('[data-thing]')?.dataset.thing ?? null; }}>
           {groups.flatMap(([, g], k) => g.map((id, i) => (
             <Thing key={id} id={id} className="pk-spread-card" data-small="" data-other={k && !i ? '' : undefined} data-fan={alike(id).length > 1 ? (alike(id)[0] === id ? 'first' : 'next') : undefined} data-chosen={chosen(id) || has(id) ? '' : undefined} data-no={open(id) || gone.includes(id) ? undefined : ''} data-gone={gone.includes(id) ? '' : undefined}>
               <Scan card={card(id)!} width={200} />

@@ -96,6 +96,15 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
 });
 
+// 28, E1: The Penumbra Twin was held over the bowl. She counts on the couch wherever she lies, and nothing stood there until she had won.
+it('a cat led for another place says what it makes of the couch', () => {
+  const ends = (better: Span, foe: Span) => ({ you: { points: [3, 3, 6], better }, foe: { points: [0, 0, 3], better: foe } }) as NonNullable<Bet['won']>;
+  const bets = { bun: { couch: { rivals: [], won: ends([2, 2, 3], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: 0, better: 2 }, foe: { points: 0, better: 0 } } }, bowl: { rivals: [], won: ends([1, 1, 2], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: 3, better: 1 }, foe: { points: 3, better: 0 } } } } };
+  [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'lead', leader: 'you', bets } as never)];
+  const couch = (who: 'you' | 'foe') => { const { container, unmount } = render(<PlaceSign who={who} house={{ couch_better: 4, points: { couch: 0 }, counts: { bowl: 0 } } as House} place="couch" size={40} over="bowl" />), sign = container.querySelector<HTMLElement>('.cats-sign')!, all = sign.dataset.dim === undefined ? [...sign.querySelectorAll('.cats-ticket')].map((t) => t.getAttribute('aria-label')) : []; unmount(); return all; };
+  expect([couch('you'), couch('foe')]).toEqual([['+1 to 2'], []]);
+});
+
 // 23: where it hangs on who wins, your ticket said only what your win brings, and nothing of what comes if they win.
 it('where it hangs on who wins, a ticket says what comes of either end', () => {
   const end = (you: Span, foe: Span) => ({ you: { points: you, better: [0, 0, 0] }, foe: { points: foe, better: [0, 0, 0] } });
@@ -159,7 +168,7 @@ it('names the round that decided the match', () => {
   expect([named(0, 2, 0, -3, -11, -17, -17, -17, -20, -29), named(2, 0, 4, 3, 1, 5, 7, 9, -1, -2), named(-8, -6, 1, 3, 0, 2, -4, -6, -7, -9), named(4, 0, 2, 0, 1, 0, 2, 3, 1, 0)]).toEqual([5, 9, 7, null]);
 });
 
-const NAMES = { carnage: 'Maximum Carnage', landlord: 'The Landlord', mayhem: 'Princess Mayhem', mittens: 'Mittens', doctor: 'Doctor Naptime', kevin: 'Loud Kevin', hairball: 'Hairball', cinnamon: 'Cinnamon Bun', inkblot: 'Madam Inkblot', whiskers: 'Mister Whiskers', bartholomew: 'Bartholomew' } as Record<string, string>;
+const NAMES = { carnage: 'Maximum Carnage', landlord: 'The Landlord', mayhem: 'Princess Mayhem', mittens: 'Mittens', doctor: 'Doctor Naptime', kevin: 'Loud Kevin', hairball: 'Hairball', cinnamon: 'Cinnamon Bun', inkblot: 'Madam Inkblot', whiskers: 'Mister Whiskers', bartholomew: 'Bartholomew', snuggles: 'Sergeant Snuggles', dinners: 'Two Dinners', toby: 'Toby the Tubster' } as Record<string, string>;
 const card = (id: string) => (NAMES[id] ? ({ key: id, name: NAMES[id] } as CatCard) : undefined);
 const at = (more: object): House => ({ ...empty, counts: { couch: 0, sunbeam: 0, bowl: 0 }, points: { couch: 0, sunbeam: 0, bowl: 0, more: 0 }, sun_each: 2, bowl_each: 3, ...more }) as unknown as House;
 
@@ -214,8 +223,12 @@ it('the line of a round says who did it, in whose house, and whose way it went',
   expect(told('bowl', 'foe', ['carnage', 'hairball'], [full, {}], { is: [ill, {}], without: { sick: { you: 3 } }, beats: [{ kind: 'fills', cat: 'hairball', side: 'you' }] })).toMatch(/Hairball .*your bowl.* sick.* 5 points their way/);
   expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [ill, {}], without: { sick: { you: 3 } } })).toMatch(/: everybody .*your bowl is sick/);
   expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [{ score: 12 }, {}], without: { sick: { you: -1 } } })).toMatch(/nobody .*your bowl.* sick.* your way/);
+  // 28: "Sergeant Snuggles makes room for two more at your bowl. 22 points their way": what a cat did for your house until then is no reason why the round went theirs
+  expect(told('bowl', 'you', ['doctor', 'dinners'], [{ bowl: [...three, 'snuggles'], score: 22 }, {}], { is: [{ sunbeam: [...three, 'snuggles'] }, { score: 2 }], without: { cats: { snuggles: 4 } }, beats: goes('doctor', 'you', 'bowl', 'you', 'sunbeam') })).toMatch(/Doctor Naptime .*your bowl .*your sunbeam.* 24 points their way/);
+  // 28, X3: "Toby the Tubster counts as two cats in your sunbeam. 7 points your way": he had made the bowl sick until then, and the Doctor sent them all out of it
+  expect(told('couch', 'foe', ['carnage', 'doctor'], [{ bowl: [...three, 'toby'], score: -5, sick: true }, {}], { is: [{ sunbeam: [...three, 'toby'], score: 5 }, { score: 3 }], without: { cats: { toby: -11, doctor: 1 }, sick: { you: -13 } }, beats: goes('doctor', 'you', 'bowl', 'you', 'sunbeam') })).toMatch(/Doctor Naptime .*your bowl .*your sunbeam.* 7 points your way/);
   // the winner had something more to choose: both together
-  expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, { bowl: ['landlord'] }], { is: [{ score: 2 }, { bowl: ['landlord'] }], without: { cats: { landlord: -9 } } }, { is: [{ score: 6 }, { bowl: ['landlord'] }] })).toMatch(/The Landlord, who .* 6 points your way/);
+  expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, {}], { is: [{ score: 2, bowl: ['landlord'] }, {}], without: { cats: { landlord: -9 } } }, { is: [{ score: 6, bowl: ['landlord'] }, {}] })).toMatch(/The Landlord, who .* 6 points your way/);
 });
 
 // 24: the Doctor sent ten cats away, and another cat looked down on it; and Princess Mayhem traded a couch of three away in round 2 and Mittens ran off in round

@@ -71,6 +71,8 @@ export interface Side {
   /** Made and not spent yet. */
   pool?: Partial<Record<Colour | 'C', number>>;
   land_drop: boolean;
+  /** So many cards the end of this turn takes out of the hand. */
+  throws?: number;
   /** 0 for none, 4 at most. */
   speed?: number;
   [key: string]: unknown;
@@ -90,6 +92,8 @@ export interface Lane {
   maybe?: string[];
   /** Somebody could still block it. */
   open?: boolean;
+  /** It attacks you, and none of yours that stand ready can block it. */
+  past?: boolean;
   /** It has struck: nothing more gets through. Sent of a first strike, and set by the page as each blow lands. */
   struck?: boolean;
   /** While a move is weighed: who takes the attacker's place (a ninja). The page's own, never sent. */
