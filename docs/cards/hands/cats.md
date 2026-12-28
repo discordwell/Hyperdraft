@@ -449,7 +449,7 @@ where: match 2, turn 9, pictures 117 to 120, and the end, pictures 125 and 127
 did: lost Princess Mayhem the Fourth to Toby the Tubster in their sunbeam, then rested the pointer on round 9 in the strip at the end
 expected: 24 there, 2 for each of 12 cats (10 lay there and were worth 20; Princess Mayhem the Fourth and Toby the Tubster came)
 saw: 26, and "makes each of the 13 cats in their sunbeam worth 2 points. 6 points their way". I count 12 in picture 120, and the history names only two that lay down in round 9
-**looked up:** mended in 3134c98391: "lies down and counts as two" stands in the history, and the line of a round no longer counts cats ("makes each cat in their sunbeam worth 2 points")
+**looked up:** mended in fb0e002bd0: "lies down and counts as two" stands in the history, and the line of a round no longer counts cats ("makes each cat in their sunbeam worth 2 points")
 
 ### ~~E8 WRONG: the figures of the end stand over cats in their sunbeam, and the pointer cannot reach them~~
 where: match 2, the end, "Look back" open, picture 128
@@ -457,7 +457,7 @@ did: rested the pointer at 675,257, where a cat lay in their sunbeam, to read To
 expected: his note; "Look back" is there for looking at the houses again
 saw: the note of Sir Reginald Loafington. He with his 37 stands before the lower right of the sunbeam also while I look back
 - cleared up (7): the book says of Toby the Tubster "Counts as two cats" (picture 129). 13 and 26 are right. On the table nothing had told me so: he came out of their hidden hand, and the history says only "Toby the Tubster lies down: their sunbeam"
-**looked up:** mended in 3134c98391: with "Look back" the two heads and their numbers go home, and every cat can be read
+**looked up:** mended in fb0e002bd0: with "Look back" the two heads and their numbers go home, and every cat can be read
 
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
@@ -618,7 +618,7 @@ where: match 2, end page, pictures 123 and 125
 did: pressed the ninth place in the row of ten
 expected: on my side a cat of mine, there The Shadow Loaf, who won that round
 saw: Doctor Naptime's head, their cat, above the line with a green edge; words: "The Shadow Loaf beat Doctor Naptime, who sent Sergeant Snuggles from their bowl to their sunbeam. 2 points your way." At round 6 The Landlord's head stands below the line though he was not played in it. It seems to be the cat that moved the points
-**looked up:** mended in 3134c98391: the head is the cat that moved the points (a player of 24 December asked for that), and the line now names it first: "Doctor Naptime lost to The Shadow Loaf, and sent ..."
+**looked up:** mended in fb0e002bd0: the head is the cat that moved the points (a player of 24 December asked for that), and the line now names it first: "Doctor Naptime lost to The Shadow Loaf, and sent ..."
 
 
 ## After each fight
