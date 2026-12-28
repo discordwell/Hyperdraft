@@ -137,8 +137,9 @@ export function sleepRows(room: RoomNow | undefined, turn: CageTurn | null, uid:
  * two with a stroke between them for one of the two. Regression (a player, 2026-12-22, in the Service Lift): a trophy's
  * picture stood there alone, a little figure nobody could tell for what it was.
  */
-function Pays(props: { readonly r: Rung; readonly size: number }) {
+function Pays(props: { readonly r: Rung; readonly size: number; /** A trophy by its mark alone. */ readonly brief?: boolean }) {
   const { r, size } = props;
+  if (r.pays === "trophy" && props.brief === true) return <Glyph name="trophy" size={size} />;
   if (r.pays === "trophy")
     return (
       <>
@@ -166,12 +167,12 @@ const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4
  * A prize he takes home as the turn ends, by its sign on the cage's tag, under the button that ends it (as asked, 2026-12-24).
  * `inControl`: in a phone's button, whose own hold says it.
  */
-export function HomeSign(props: { readonly r: Rung; readonly size: number; readonly inControl?: true }) {
+export function HomeSign(props: { readonly r: Rung; readonly size: number; readonly inControl?: true; readonly brief?: boolean }) {
   const { r, size } = props;
   const tip = useTip({ title: "You take home", line: rungTip(r, null).line }, { focusable: false });
   return (
     <span {...(props.inControl === true ? {} : { ...tip, role: "img", "aria-label": `You take home ${takesHome(r)}` })} data-home={r.pays} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", borderRadius: 4, background: PALETTE.pink, color: PALETTE.ink, fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>
-      <Pays r={r} size={size} />
+      <Pays r={r} size={size} brief={props.brief === true} />
     </span>
   );
 }

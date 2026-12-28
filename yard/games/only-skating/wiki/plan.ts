@@ -102,6 +102,8 @@ export const own: OwnPlan = {
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
   pools: { cards: CARDS, shelf: CARDS, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  // A module weighs the cards of one page alone, a newcomer's very first (mechanics/line/first-offer.ts): every page this plan speaks of is as core draws it.
+  page: () => ({}),
   // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
   from: { ...Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])), ...BY_TRICK },
   stops: {

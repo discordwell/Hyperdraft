@@ -3,7 +3,8 @@
 // given one. The blind one takes what shines.
 
 import type { CardDef, CardId, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
-import { CARDS, RELICS, WAYS } from "./measured.ts";
+import { dearIn } from "../mechanics/shells.ts";
+import { CARDS, IN_SHELL, RELICS, WAYS } from "./measured.ts";
 import type { Way } from "./measured.ts";
 import { cardRates } from "./worth.ts";
 
@@ -41,7 +42,7 @@ export function cardIn(game: Game, deck: readonly Held[], card: string, up: bool
   const def = game.content.cards[card as CardId];
   if (def === undefined) return -10;
   const row = CARDS[card];
-  const base = row === undefined ? byFace(def, up) : up ? (row[1] ?? row[0] + 1) : row[0];
+  const base = (row === undefined ? byFace(def, up) : up ? (row[1] ?? row[0] + 1) : row[0]) + inShell(game, card);
   const ways = waysOf(deck);
   let fit = 0;
   for (const way of Object.keys(WAYS) as Way[]) {
@@ -58,7 +59,9 @@ export function cardIn(game: Game, deck: readonly Held[], card: string, up: bool
 /** Below this a card thins the deck more than it helps it: it grows as the deck does. */
 const bar = (deck: number): number => 0.4 + 0.09 * Math.max(0, deck - 14);
 
-const relicWorth = (game: Game, id: string): number => RELICS[id] ?? ({ common: 1.5, uncommon: 1.8, rare: 3.4, boss: 2.8 } as Record<string, number>)[game.content.relics[id as never]?.rarity ?? "common"] ?? 1.5;
+/** What a card or a relic is worth more in the shell of the run, or less. */
+const inShell = (game: Game, id: string): number => IN_SHELL[game.content.deal ?? ""]?.[id] ?? 0;
+const relicWorth = (game: Game, id: string): number => inShell(game, id) + (RELICS[id] ?? ({ common: 1.5, uncommon: 1.8, rare: 3.4, boss: 2.8 } as Record<string, number>)[game.content.relics[id as never]?.rarity ?? "common"] ?? 1.5);
 
 // ---- the road -------------------------------------------------------------------------------------------------------
 
@@ -66,10 +69,10 @@ const relicWorth = (game: Game, id: string): number => RELICS[id] ?? ({ common: 
 const COST: Readonly<Record<string, readonly [number, number, number]>> = { fight: [3, 10, 10], hard: [9, 16, 14], event: [2, 2, 2], shop: [0, 0, 0], rest: [0, 0, 0], chest: [0, 0, 0] };
 const GIVES: Readonly<Record<string, number>> = { fight: 1.5, hard: 5.2, event: 2.1, shop: 1.2, rest: 1.6, chest: 3.8 };
 
-function wayOn(state: GameState, obs: Observation, t: Taste): string {
+function wayOn(game: Game, state: GameState, obs: Observation, t: Taste): string {
   const map = state.run.map!;
   const byId = new Map(map.stops.map((s) => [s.id as string, s]));
-  const { act, maxHp } = obs.run;
+  const { act } = obs.run, dear = dearIn(game), maxHp = obs.run.maxHp * dear;
   const gold = obs.run.gold;
   const score = new Map<string, number>();
   const walk = (id: string, hp: number, g: number, prize: number): number => {
@@ -93,7 +96,7 @@ function wayOn(state: GameState, obs: Observation, t: Taste): string {
   let top: { key: string; v: number } | null = null;
   for (const l of obs.legal) {
     if (l.action.t !== "travel") continue;
-    const v = byId.has(l.action.stop) ? walk(l.action.stop, obs.run.hp, gold, 0) : 0;
+    const v = byId.has(l.action.stop) ? walk(l.action.stop, obs.run.hp * dear, gold, 0) : 0;
     score.set(l.key, v);
     if (top === null || v > top.v) top = { key: l.key, v };
   }
@@ -127,7 +130,7 @@ export function knows(game: Game, state: GameState, obs: Observation, t: Taste):
         if (rest !== undefined && (low || study === undefined)) return rest.key;
         if (study !== undefined) return study.key;
       }
-      if (of("travel").length > 0) return wayOn(state, obs, t);
+      if (of("travel").length > 0) return wayOn(game, state, obs, t);
       return legal[0]!.key;
     }
     case "reward": {
