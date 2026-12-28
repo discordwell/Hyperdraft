@@ -199,11 +199,11 @@ export const isGold = (is: Outcome | undefined): boolean => is !== undefined && 
 /** More in the lift than it takes, and it does not go: red, wherever that is said. */
 export const tooFull = (is: Outcome | undefined): boolean => is?.fills !== undefined && is.fills[0] > is.fills[1];
 /** The same on its rung. Where nobody slides the rung is bare. */
-const OnRung = ({ is, at, high, gone, square }: { readonly is: Outcome; readonly at: string; readonly high: number; readonly gone: boolean; readonly square: ReactNode }) => ((gold, wide) => (
-  <span data-does={at} className="display" style={{ position: "absolute", left: -wide, right: -wide, top: "50%", height: high - 1.5, transform: "translateY(-50%)", boxSizing: "border-box", borderRadius: 5, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, fontSize: Math.min(18, high * 0.84, (40 + 2 * wide) / (is.home + 0.58 * (is.fills?.join("/") ?? `-${is.off}`).length + (square === false ? 0 : 0.8))), lineHeight: 1, whiteSpace: "nowrap", background: gold ? "var(--focus)" : gone ? INK.slab : INK.ivory, color: tooFull(is) ? (gone ? "color-mix(in srgb, var(--hot) 60%, black)" : "var(--hot)") : !gold && gone ? INK.ivory : INK.lacquer, border: `1px solid ${INK.lacquer}` }}>
-    {square}<Does is={is} size={Math.min(16, high * 0.84, (40 + 2 * wide) / (is.home + 0.58 * `-${is.off}`.length))} />
+const OnRung = ({ is, at, high, gone, square }: { readonly is: Outcome; readonly at: string; readonly high: number; readonly gone: boolean; readonly square: ReactNode }) => ((gold, wide, /** As large as all of it fits: two who go home and a hundred were cut off at both ends (12-28). */ fits) => (
+  <span data-does={at} className="display" style={{ position: "absolute", left: -wide, right: -wide, top: "50%", height: high - 1.5, transform: "translateY(-50%)", boxSizing: "border-box", borderRadius: 5, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, fontSize: Math.min(18, fits), lineHeight: 1, whiteSpace: "nowrap", background: gold ? "var(--focus)" : gone ? INK.slab : INK.ivory, color: tooFull(is) ? (gone ? "color-mix(in srgb, var(--hot) 60%, black)" : "var(--hot)") : !gold && gone ? INK.ivory : INK.lacquer, border: `1px solid ${INK.lacquer}` }}>
+    {square}<Does is={is} size={Math.min(16, fits)} />
   </span>
-))(isGold(is), isGold(is) ? 8 : 2);
+))(isGold(is), isGold(is) ? 8 : 2, Math.min(high * 0.84, (38 + (isGold(is) ? 16 : 4) - 2 * (is.home + (square === false ? 0 : 1))) / (is.home + 0.62 * (is.fills?.join("/") ?? `-${is.off}`).length + (square === false ? 0 : 0.8))));
 
 /** His rungs, or hers, which are the health of both: whole ones, those that break when the turn ends, and broken ones. A press on one pulls the end down to where it is, broken or not. */
 function Ladder(props: { readonly l: Lay; readonly e: End; readonly f: Fight; /** With what the hand tries. */ readonly now: Fight; /** This end can be put down on the floor. */ readonly floor: boolean; readonly end: Fight; readonly prefix: string; readonly look: (key: string | null) => void; readonly fit: Fit; /** The rungs that take this end while it is in the hand, and whether somebody goes home there. */ readonly takes: ReadonlyMap<number, boolean> | null; /** On a phone the ladder is pressed as a whole, and its rungs are laid out for a thumb (../client/rungs.tsx). */ readonly opens?: ((e: End) => void) | undefined; readonly waits: boolean; /** What a pull to each of them does; null while nobody can pull. */ readonly does: Outcomes | null }) {
@@ -355,8 +355,10 @@ function Tail({ at, q }: { readonly at: Talk; readonly q: number }) {
   const x = -at.aside / q, y = (OVER + 3 + at.up) / q, half = at.w / q / 2, foot = Math.max(-half + 16, Math.min(half - 16, x));
   return <svg aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: "50%", top: "calc(100% - 2px)", overflow: "visible" }}><path d={`M${foot - 6} 0H${foot + 8}L${x} ${y}Z`} fill={INK.ivory} /></svg>;
 }
+/** From one letter to the next (the skin's `trackDisplay`, and what the signs between are wider): left out, a long sum was wider than its place and lay on the next one's (12-28). */
+const TRACK = 0.05;
 /** How wide and how high what one says stands, with its number, the sum under it, and the words over it. */
-const wideOf = (says: string, size: number): number => [...says].reduce((n, c) => n + (c === " " ? 0.26 : c === "→" ? 0.94 : c === "×" || c === "+" ? 0.6 : /[0-9]/.test(c) ? 0.6 : /[A-Z]/.test(c) ? 0.72 : 0.55), 0) * size;
+const wideOf = (says: string, size: number): number => [...says].reduce((n, c) => n + TRACK + (c === " " ? 0.26 : c === "→" ? 0.94 : c === "×" || c === "+" ? 0.6 : /[0-9]/.test(c) ? 0.6 : /[A-Z]/.test(c) ? 0.72 : 0.55), 0) * size;
 /** How large a number is that somebody wears in the lift, and how wide it stands: with the number that will be left under it. */
 const WORN = 20;
 const worn = (want: number, left: number): number => 13 + Math.max(wideOf(String(want), WORN), left >= want ? 0 : left === 0 ? wideOf("→ ", 18) + 20 : wideOf(`→ ${left}`, 18));
