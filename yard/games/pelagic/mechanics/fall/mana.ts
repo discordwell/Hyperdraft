@@ -5,10 +5,11 @@
 // was, for the whole cost at once: it never goes where another part of the same cost needed it more.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
+import { relicId } from "../../../../packages/core/src/index.ts";
 import type { Cause, Colour, FallState, ManaCost, Source } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
-import { cardByUid, faceAt, wholeCost, wordsOf } from "./data.ts";
-import { floorSum, keepsakeStatic, keptStatic } from "./floor.ts";
+import { cardByUid, faceAt, idOf, wholeCost, wordsOf } from "./data.ts";
+import { floorSum, keepsakeOf, keepsakeStatic, keptStatic } from "./floor.ts";
 import { lampsNow } from "./own.ts";
 import type { CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
@@ -122,6 +123,22 @@ export function offNow(es: EncSim, s: FallState, uid: number): number {
 export type NextFree = "any" | "paid" | null;
 export const nextFree = (es: EncSim, s: FallState): NextFree =>
   s.flags[CAST.trick] === undefined && keepsakeStatic(es, s, "firsttrick_free") > 0 ? "any" : s.flags[NEXT_FREE] !== undefined ? "paid" : null;
+/** What a keepsake takes off a card's cost now, for it is the first she casts this turn of these colours, or the first follower or trick of the turn or the fight. */
+export type Cheaper = { /** The keepsake's name. */ readonly by: string; readonly n: number; readonly first: readonly Colour[] | "follower" | "trick"; readonly of: "turn" | "fight" };
+export function cheaperBy(es: EncSim, s: FallState, uid: number): readonly Cheaper[] {
+  const data = cardByUid(es, uid)?.data;
+  if (data === undefined || data.kind === "source") return [];
+  const by = (name: string, first: Cheaper["first"], of: Cheaper["of"], times = 1): readonly Cheaper[] => {
+    const n = times * keepsakeStatic(es, s, name);
+    return n === 0 ? [] : [{ by: es.game.content.relics[relicId(idOf(keepsakeOf(es, s, name)!.key))]!.name, n, first, of }];
+  };
+  const colours = uncast(s).filter((c) => data.colours.includes(c));
+  return [
+    ...by("colour_less", colours, "turn", colours.length),
+    ...(data.kind === "follower" && s.flags[CAST.follower] === undefined ? by("first_less", "follower", "fight") : []),
+    ...(data.kind === "trick" && s.ledger.turn.tricks === 0 ? by("trick_less", "trick", "turn") : []),
+  ];
+}
 /** How much less this card costs now, for all that says so. */
 function off(es: EncSim, s: FallState, uid: number): number {
   const card = cardByUid(es, uid);
@@ -134,14 +151,8 @@ function off(es: EncSim, s: FallState, uid: number): number {
     n += Math.max(0, Number(own(c)));
   }
   n += offNow(es, s, uid);
-  if (card.data.kind !== "source") n += keepsakeStatic(es, s, "colour_less") * uncast(s).filter((c) => card.data.colours.includes(c)).length;
-  if (card.data.kind === "follower") {
-    if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
-  } else if (card.data.kind === "trick") {
-    if (s.ledger.turn.tricks === 0) n += keepsakeStatic(es, s, "trick_less");
-    if (nextFree(es, s) !== null) n += 99;
-  }
-  return n;
+  for (const x of cheaperBy(es, s, uid)) n += x.n;
+  return card.data.kind === "trick" && nextFree(es, s) !== null ? n + 99 : n;
 }
 /**
  * A cost with `n` less to pay: the generic part first, then the coloured. Where a cost of two colours loses some of them and

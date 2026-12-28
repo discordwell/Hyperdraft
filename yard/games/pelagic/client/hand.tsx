@@ -168,6 +168,13 @@ const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.lengt
 /** What a card that takes several says once it is up: how many it has. Played, 2026-12-27: let go on one of two for One Body, it still said "Click where it goes.", and the click let that one go again. */
 const picksMore = (asks: HandView["asks"], has: number): { readonly next?: string } => (asks === null || asks.least < 2 || has >= asks.least ? {} : { next: has === 0 ? `Pick ${numberWord(asks.least)}.` : `${has} of ${asks.least}. Pick ${numberWord(asks.least - has)} more.` });
 
+/**
+ * Whose doing it is that a card costs less. Regression (a player, 2026-12-28): Spawning Run and Krill both showed the price Lemon Lamp gives the
+ * first Glow card of a turn; Krill went, and the Run cost what it had cost: "Lemon Lamp's saving had silently gone to the Krill".
+ */
+const cheaper = ({ by, n, first, of }: NonNullable<HandView["cost"]>["by"][number]): string =>
+  `${by}: ${n} less for your first ${typeof first === "string" ? first : `${first.map((c) => COLOUR_WORD[c]).join(" and first ")} card`} ${of === "turn" ? "this turn" : "of the fight"}.`;
+
 /** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
 export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; /** Her new turn as it begins, while what it brings is told still. */ readonly dawns: FallView | null; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
   const { fall, held, t } = o;
@@ -184,7 +191,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     const face = faceInHand(h, h.uid, then ?? view);
     // One that finds nothing to cross out says so before it is played.
     const more = moreOf(THING.card(face.card));
-    const rule = [`${meant(o.terms, face.text)}${more === "" ? "" : `${more}\n`}`, view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes]].filter((x) => x !== "").join("\n");
+    const rule = [`${meant(o.terms, face.text)}${more === "" ? "" : `${more}\n`}`, view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes], ...((then ?? view)?.cost?.by ?? []).map(cheaper)].filter((x) => x !== "").join("\n");
     const card = { uid: h.uid, face, ways: [], picked: t?.spend?.marked.includes(h.uid) === true, ...(rule === "" ? {} : { rule }) };
     if (o.answer !== null) {
       const answer = o.answer(h.uid);
