@@ -10,9 +10,9 @@ const BIG = 0.3; // of the window: a box as large as that is only what holds the
 const EDGE = { finger: 6, mouse: 2 }; // px around it that still are the sign
 const NAMED = 'button, [role=button], [role=switch], [role=img], .t-stat'; // told under a pointer by their name alone
 const SMALL = 9000; // square px: so is what is no larger than a number and its icon; an empty place of the board that has only a name tells it to a finger
-const NO_SIGN = '[data-hand], [role=dialog], [role=radiogroup], h1, h2, h3, .t-board, .t-read *, .t-note *, .t-choice-row, form';
+const NO_SIGN = '[data-hand], [role=dialog], [role=radiogroup], h1, h2, h3, .t-board, .t-read *, .t-note *, .t-choice-row, form, .t-record *, .t-record-guest'; // (the marks of your matches tell of themselves: `YourRecord.tsx`)
 const HUSHED = 'data-titled'; // a title for as long as the mouse is on it (`hushed`)
-const PANEL = '.t-sheet, .t-choice, .t-read, .t-shade';
+const PANEL = '.t-sheet, .t-choice, .t-read, .t-shade, .t-ending'; // what lies over the board: nothing behind it is told of
 
 /** What it means, in the game's words. */
 export const saidOf = (el: Element): string => (el as HTMLElement).dataset?.say ?? el.getAttribute('title') ?? el.getAttribute(HUSHED) ?? (el.matches('svg') ? el.querySelector(':scope > title')?.textContent : null) ?? '';
@@ -170,6 +170,12 @@ export function toldAt(root: Element, x: number, y: number, touch: boolean, isCa
 export function signNear(face: Element, x: number, y: number): Element | null {
   const all = [...face.querySelectorAll('[data-say]')].flatMap((el) => { const box = boxOf(el); return box && shows(el) && within(box, x, y, EDGE.finger) ? [{ el, area: box.width * box.height }] : []; });
   return all.sort((a, b) => a.area - b.area)[0]?.el ?? null;
+}
+
+/** What a finger's tap asks for where it does nothing else: the card or the sign right under it. */
+export function tappedAt(root: Element, x: number, y: number, isCard: IsCard): Asked | null {
+  const it = toldAt(root, x, y, true, isCard), box = it && boxOf('sign' in it ? it.sign : it.on);
+  return box && within(box, x, y) ? it : null;
 }
 
 /** The sign on a card that was pointed at, if it says what it means. */

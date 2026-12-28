@@ -63,10 +63,12 @@
 .ty-shown .ty-face-in { --rim: #d9a392; box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold, #dcb25c), 0 5cqw 11cqw #0d061366; } .ty-shown .ty-face .mx-cost { left: auto; right: -2cqw; }
 .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -16px 0; padding: 10px 14px 13px; border: 3px solid #21172a; border-radius: 10px; }
 /* On a phone beside it: also while it hangs there and waits for what comes of it (`mx-hangs`, as wide as the cloth alone). */
-@media (max-width: 699px) {
+@media (max-width: 699px), (max-height: 500px) {
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { display: flex; align-items: flex-start; width: max-content; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-face { flex: none; width: 118px; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; margin: 0; padding: 7px 10px 9px; }
+}
+@media (max-width: 699px) {
   /* In a fight the banners fill the cloth: it lies across your hand, which has nothing to do just then, and its low words leave your flag free. */
   .t-table[data-game=mtg]:has(.ty-banner) .t-announce-card:has(.ty-shown) { top: auto; bottom: calc(100vw / 390 * 56); flex-direction: row-reverse; align-items: flex-end; }
 }
@@ -195,8 +197,9 @@
 .ty-keys { position: absolute; left: -3cqw; bottom: 52cqw; display: flex; flex-direction: column-reverse; gap: 2.4cqw; } .ty-keys i { display: grid; place-items: center; width: 17cqw; height: 17cqw; border-radius: 50%; background: #21172a; color: #f3e8cc; box-shadow: 0 0 0 1.2cqw #dcb25c; } .ty-keys svg { width: 70%; height: 70%; }
 .ty-item:has(.ty-ability) .ty-keys { display: none; }
 .ty-fan { left: 0; right: 0; bottom: 0; z-index: 12; height: 0; }
+.t-table[data-game=mtg] .t-turns > [data-side=you] { height: 11px; } /* the light of your turn ends under the names (three players, 2026-12-28) */
 .ty-fan .t-hand-card:not(:last-child, [data-raised]) .ty-name { right: calc(var(--hid) * 100cqw + 2.5cqw); }
-.ty-hand { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: calc(var(--u) * 4); width: calc(var(--u) * 1010); height: calc(var(--t-card-w) * 1.36); pointer-events: none; }
+.ty-hand { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: calc(var(--u) * 10); width: calc(var(--u) * 1010); height: calc(var(--t-card-w) * 1.36); pointer-events: none; }
 .ty .t-hand-card { pointer-events: auto; aspect-ratio: 160 / 218; border-radius: 9px; }
 .ty .t-hand-card .ty-face { height: 100%; aspect-ratio: auto; }
 .ty .t-hand-card[data-can=use] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.4cqw #ffe9a9, 0 0 9cqw #ffdf8d; }
@@ -259,6 +262,7 @@
 /* What a tap has picked is said on the card itself: the rows stay where they are under the finger. */
 .ty-offer .t-again { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; margin: 0; padding: calc(var(--u) * 6) calc(var(--u) * 4); border-radius: 0 0 9px 9px; background: var(--gold); color: var(--ink); font: 700 calc(var(--u) * 19)/1.05 Grenze, serif; text-align: center; text-wrap: balance; }
 .ty-offer .t-choice-one[data-aimed] { box-shadow: 0 0 0 calc(var(--u) * 5) var(--gold); } .ty .t-hand-card:has(> .ty-chosen) { translate: 0 calc(var(--u) * -26); }
+.ty .t-hand-card > .ty-chosen.ty-chosen { right: auto; left: 44%; } /* the next card lies over its corner */
 .ty .ty-chosen { position: absolute; z-index: 3; right: calc(var(--u) * -8); top: calc(var(--u) * -10); width: calc(var(--u) * 40); height: auto; border-radius: 50%; background: var(--up); color: #fff; box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--ink); font: 700 calc(var(--u) * 28)/calc(var(--u) * 40) Grenze, serif; text-align: center; } .ty-fig > .ty-chosen { scale: calc(1 / var(--k)); }
 .t-table .ty-offer .mx-answers .t-button { border-radius: 0; background: #e2d3ae; color: var(--ink); font: 700 calc(var(--u) * 24)/1.1 Grenze, serif; box-shadow: 0 0 0 1.5px var(--ink); }
 
@@ -425,6 +429,12 @@
 @media (max-height: 500px) and (min-width: 701px) {
   /* What cannot be read at this size is not there (a finger held on a card says its name), and what can be pressed is as large as a finger. */
   .ty-called { display: none; } .ty-more { font-size: 11px; min-width: 14px; } .ty-count, .ty-piles .t-pile-count { font-size: 13px; } .ty-piles .t-pile-count { bottom: -14px; }
+  /* The cards of the hand are wide and low: there is room beside them and none over them. */
+  .ty:not([data-first]) .ty-hand { width: calc(var(--u) * 1400); height: calc(var(--t-card-w) * 1.05); } .ty:not([data-first]) .t-hand-card { aspect-ratio: 160 / 168; } .ty:not([data-first]) .t-hand-card .ty-pic { height: 72cqw; } .ty:not([data-first]) .t-hand-card .ty-keys { flex-direction: row; bottom: 51cqw; } .ty[data-first] .t-hand-card:has(> .ty-chosen) { translate: 0 calc(var(--u) * -12); }
+  .ty-opens .mg-flag[data-who=you]::before { background: #ffc0ae; } .ty-opens .mg-flag[data-who=foe]::before { background: #9cc7f5; }
+  .ty-opens.ty-opens { padding: 0; border: 0; background: none; cursor: pointer; } .ty-opens::before { content: ''; position: absolute; inset: -6px -6px -4px; }
+  .ty-turn[data-large] { right: 8px; bottom: 112px; display: grid; justify-items: center; gap: 6px; padding: 9px 12px; color: var(--cream); background: var(--ink); box-shadow: 0 0 0 1.5px var(--gold); font: 600 15px/1.15 Grenze, serif; }
+  .ty-turn[data-large]:not([data-open]) { display: none; } .ty-turn[data-large] p { margin: 0; } .ty-turn[data-large] b { color: #f07a6c; } .ty-turn[data-large] b[data-foe] { color: #8fb4e0; } .ty-turn[data-large] .mg-cord { --c: 1.16px; height: 112px; } .ty-turn[data-large] .mg-flag [data-who=foe]::before { background: #6d9bd1; } .t-table .ty .ty-turn[data-large] .ty-hold { width: 74px; min-height: 40px; } .ty-turn[data-large] .ty-hold svg { width: 26px; }
   .ty-turn { bottom: 76px; } .ty-buttons { width: 128px; bottom: 4px; gap: 4px; } .ty .t-controls { gap: 4px; } .t-table .ty .t-controls > .t-button, .t-table .ty .ty-small { min-height: 32px; padding: 0 3px; font-size: 14.5px; } .t-table .ty .t-controls > .t-undo { width: 50px; font-size: 13px; }
   .ty .mx-asked p, .ty-asks { font-size: 14px; } .ty .mx-asked .t-button, .t-table .ty-offer .mx-answers .t-button { min-height: 44px; padding: 4px 10px; font-size: 15px; }
   .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) { right: 6px; top: 6px; width: 170px; max-width: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 9px; transform: none; } .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) > div { gap: 5px; } .ty .mx-asked:not(.mx-ends) .mx-answers { margin: 0; } .ty .mx-asked:not(.mx-ends) .mx-answers > .t-button { flex: 1 1 auto; }

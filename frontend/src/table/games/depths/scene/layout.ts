@@ -101,6 +101,8 @@ const STEPS = 18, EASES = [0, -0.07, 0.07, -0.14, 0.14, -0.22, 0.22, -0.32, 0.32
 
 /** So far to the depth that a first tap points at a boat is drawn, and there her numbers lie. */
 export const ON_ITS_WAY = 0.4;
+/** A boat in the hand hangs so far over the place that she gets. */
+export const LIFTED = (m: Metrics): number => (m.phone ? 9 : 20);
 /** The torpedo looks this far out of her tube: it is seen as well, right across the water. */
 const tip = (m: Metrics): number => (m.phone ? 12 : 30);
 /** The height of an ordinary number. */

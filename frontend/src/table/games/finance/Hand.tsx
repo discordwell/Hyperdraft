@@ -7,11 +7,11 @@ import { Coin, Fitted } from './signs';
 import { drawn, type FinanceBoard } from './types';
 
 function Waiting({ id, nth }: { id: string; nth: number }) {
-  const { card: find, board } = usePlay<FinanceBoard>();
-  const card = drawn(find(id));
+  const { card: find, board, table } = usePlay<FinanceBoard>();
+  const card = drawn(find(id)), own = (table.page?.moves ?? []).filter((m) => m.source === id);
   if (!card) return null;
   const s = sprite(card.draw);
-  const dear = (card.cost ?? 0) > board.you.cash;
+  const dear = (card.cost ?? 0) > board.you.cash || (own.length > 0 && own.every((m) => m.why_not !== null)); // too dear, or nothing it could do now: a second Poison Pill stood as bright as what could be played (2026-12-28)
   return (
     <div className="fi-waiting" data-kind={card.kind} data-dear={dear ? '' : undefined} style={{ '--limp': 0.8 + 0.1 * Math.min(7, card.cost ?? 1), '--nth': nth } as CSSProperties}>
       <i className="fi-string" />

@@ -78,6 +78,7 @@ export default defineGame<FinanceBoard>({
   tell,
   beat,
   goesOn,
+  cause: (over, _last, _page, whose) => (over.won === null ? over.cause : `${whose(over.won ? 'foe' : 'you')} Capital is gone`),
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
   yourMove: (board) => (board.phase === 'block' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),

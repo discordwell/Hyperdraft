@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { toldAt } from '../../kit/signs';
+import { teller } from '../../Log';
 import { follow } from '../../lesson-steps';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
@@ -45,7 +46,7 @@ function under(x: number, y: number): Element {
 }
 
 /** Opens a match on a phone that stands like this, and gives the moves the page sends. */
-function open(board: DepthsBoard, moves: Move[]): string[] {
+function open(board: DepthsBoard, moves: Move[], foreseen = board): string[] {
   vi.stubGlobal('innerWidth', 390);
   vi.stubGlobal('innerHeight', 844);
   markIntro('depths');
@@ -55,7 +56,7 @@ function open(board: DepthsBoard, moves: Move[]): string[] {
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
-    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
+    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board: foreseen } : page));
   });
   document.elementFromPoint = under;
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
@@ -396,6 +397,32 @@ it('counts up what falls together, writes a blow that falls by itself alone, and
 
 const oneStep = (more: object, board: DepthsBoard = dealt) => ({ n: 1, by: 'you', label: '', source: null, targets: [], placement: null, undoes: null, beats: [], board, ...more }) as unknown as Step<DepthsBoard>;
 const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
+
+// Emergency Blow held over a Triton that had fired showed nothing on her, and a shield on the Flagship instead (28).
+it('shows on the boat an order is held over that it would be loaded, and a shield on no other', async () => {
+  const s1 = boat('Triton', { power: 6, loaded: false }), before = { ...dealt, you: { ...dealt.you, hand: ['h1'], boats: [ME, 's1'] }, cards: { ...dealt.cards, [ME]: { ...dealt.cards[ME], steps_in: true }, h1: { name: 'Emergency Blow', kind: 'order', price: [1, 0] }, s1 } } as unknown as DepthsBoard;
+  open(before, [move('play', 'h1', { targets: ['s1'] }), end], { ...before, cards: { ...before.cards, s1: { ...s1, loaded: true, steps_in: true, aims: { [FOE]: shot } } } } as unknown as DepthsBoard);
+  const shields = () => ['s1', ME].map((id) => on(id).querySelectorAll('.dp-guard').length);
+  await tap(await ready('h1'), 200, 800);
+  expect(shields()).toEqual([0, 1]); // which of them can guard is seen while one chooses
+  document.elementFromPoint = () => on('s1');
+  await tap(on('s1'), 200, 120);
+  await waitFor(() => expect(on('s1').querySelector('.dp-power')?.getAttribute('aria-label')).toBe('Power 6, would be loaded'));
+  expect(shields()).toEqual([1, 0]);
+});
+
+// "You Your Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)", and nothing said why nobody had been asked; and
+// "You fire Echo Repeater 4", which was read as its hull, for no boat bears that number (28).
+it('says in a sentence what your boat did without asking you, and calls a boat as it is called on the water', () => {
+  const before = { ...dealt, shot: { from: 'x', to: ME }, cards: { ...dealt.cards, x: boat('Snorkel Boat', {}) } } as unknown as DepthsBoard, page = { watch: false, guest: null, decks: { you: { name: 'Wolfpack' }, foe: { name: 'Silent Hunter' } } };
+  const line = (more: object) => { const { container } = render(<>{teller(game, page as never)(oneStep(more) as never, before as never)}</>), said = container.textContent; cleanup(); return said; };
+  const guards = 'Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)';
+  expect(line({ kind: 'alone', label: `Your ${guards}` })).toBe('Nothing saves your Ace: it fires back for 4, which sinks Snorkel Boat');
+  expect(line({ kind: 'alone', by: 'foe', label: `Their ${guards}` })).toBe(line({ kind: 'guard', by: 'foe', label: `Their ${guards}` })); // whether they could choose is theirs to know
+  expect(line({ kind: 'fire', label: 'Your Echo Repeater 4 fires at contact 3: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at contact 3');
+  expect(line({ kind: 'fire', label: 'Your Echo Repeater fires at their Triton 12: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at their Triton');
+  expect(line({ kind: 'launch', label: 'Launch Wolf Cub (copy 2) at Deep' })).toBe('You launch Wolf Cub at Deep');
+});
 
 // A mine that went off struck twice, "-5" and once more "-5", and hung on her chain unhurt meanwhile (23).
 it('lets a mine strike once, and go to the boat she takes', () => {

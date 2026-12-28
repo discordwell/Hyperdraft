@@ -383,9 +383,9 @@ it.each(SIZES)('on a %s whoever is taken stands with the one who took him at onc
 
 // 28, two of three players: let go at one end of the row, a Trader stood at the other.
 it.each(SIZES)('on a %s a Trader stands at the end of the row where it was let go', (_, w, h) => {
-  const lay = layoutOf(w, h), you = row('y', 2), was = seated(lay, { you, foe: [] }, null, true), [left, right] = ['y0', 'y1'].map((id) => was.spots.get(id)!.x);
+  const lay = layoutOf(w, h), you = row('y', 1), was = seated(lay, { you, foe: [] }, null, true), { x: stands } = was.spots.get('y0')!;
   const at = (x: number) => seated(lay, { you: [...you, { id: 'new', card: you[0].card }], foe: [] }, was, false, { id: 'new', x }).spots.get('new')!.x;
-  expect([at(left - 60) < left, at(right + 60) > right]).toEqual([true, true]);
+  expect([at(stands - 60) < stands, at(stands + 60) > stands]).toEqual([true, true]);
 });
 
 // 22: a preview that draws a card nobody knows yet broke the page.

@@ -205,6 +205,14 @@ class Drafting:
     def began(self, match_id: str) -> None:
         self.run.matches.append({"foe": self.next_foe(), "match": match_id, "won": None})
 
+    @property
+    def match(self) -> str:
+        """The match that is on, or the last one: its id at the table."""
+        return self.run.matches[-1]["match"]
+
+    def called_off(self) -> None:
+        self.run.matches.pop()
+
     def ended(self, won: Optional[bool]) -> None:
         """The match that is on has been decided. The other two at the table have played theirs by then."""
         match = self.run.matches[-1]
