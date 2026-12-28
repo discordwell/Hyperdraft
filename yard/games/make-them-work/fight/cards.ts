@@ -54,6 +54,8 @@ export type Work = {
   /** Cans: for all who are awake, for whoever signed today, for all rivals. */
   cans(n: number, who: "all" | "new" | "rivals"): void;
   sip(times: number): void;
+  /** One of his moves to the end of his row, and works. */
+  last(times: number): void;
   wake(): void;
   everybody(): void;
   highest(times: number): void;
@@ -117,6 +119,7 @@ export const FIGHT_VERBS = {
   cans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "all"), words: (p) => `Everybody gets ${one(p.n, "can")}`, worth: (p) => p.n * 6, makes: ["cans"] }),
   newcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "new"), words: (p) => `Whoever signed today gets ${one(p.n, "can")}`, worth: (p) => p.n * 3, makes: ["cans"], reads: ["people"] }),
   rivalcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "rivals"), words: (p) => `Whoever outdoes or is outdone gets ${one(p.n, "can")}`, worth: (p) => p.n * 4, makes: ["cans"], reads: ["rivals"] }),
+  last: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.last(p.times), words: (p) => `One of yours sits down at the end of your row and works${times(p.times)} now`, worth: (p) => 8 * p.times }),
   sip: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.sip(p.times), words: (p) => `One of yours drinks a can and works${times(p.times)} now`, worth: (p) => p.times * 6, reads: ["cans"] }),
   wake: verb<{}, Work>({ run: (c) => c.wake(), words: () => "Sleepers wake up. Nobody sleeps tomorrow", worth: () => 8, reads: ["cans"] }),
   everybody: verb<{}, Work>({ run: (c) => c.everybody(), words: () => "Everybody works now", worth: () => 16, reads: ["people", "steps"] }),
@@ -182,6 +185,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   agency: card("common", "people", 1, [{ v: "intern", n: 1 }], { does: [{ v: "intern", n: 2 }] }),
   allhands: card("common", "people", 1, [{ v: "allhands", n: 3 }], { does: [{ v: "allhands", n: 5 }] }),
   welcome: card("common", "people", 0, [{ v: "newcans", n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "newcans", n: 4 }, { v: "draw", n: 1 }] }),
+  // Who sits before whom decides for whoever makes the ones before them work: the only card that changes it (main, 2026-12-28: a run of his own for each who is higher up).
+  hotdesk: card("common", "people", 1, [{ v: "last", times: 1 }], { does: [{ v: "last", times: 2 }] }),
   offer: card("uncommon", "people", 1, [{ v: "offer", each: 6 }], { does: [{ v: "offer", each: 10 }] }),
   firstday: card("rare", "people", 1, [{ v: "firstday", n: 2 }], { does: [{ v: "firstday", n: 3 }] }),
 

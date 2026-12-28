@@ -28,7 +28,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
       case "again": return `Whoever stands before this one works again${times(k)}.`;
       case "again2": return `The two before this one work again${times(k)}.`;
-      case "callsToWork": return `Takes all calls. For each one somebody works again${times(k)}, from the first in ${row} on.`;
+      case "callsToWork": return `Takes all calls. For each one, and at least once, somebody works again${times(k)}, from the first in ${row} on.`;
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : ""}.`;
       case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : `Everybody else gets ${k > 1 ? `${k} cans` : "a can"}.`;
       case "lift": return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;

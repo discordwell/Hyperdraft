@@ -43,7 +43,7 @@ export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VE
 export const NAMES: Readonly<Record<string, string>> = {
   // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.
   lawn: "The Lawn", gutters: "The Gutters", garage: "The Garage", drawer: "The Drawer Nobody Opens", duck: "Shrug", you: "Mine Too", promotion: "Promotion",
-  agency: "Unpaid Internship", offer: "Job Offer", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
+  agency: "Unpaid Internship", offer: "Job Offer", hotdesk: "Hot Desk", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
   nightshift: "Crate of Cans", quick: "One More Thing", noclocks: "Vending Machine", alarm: "Alarm, 4:55", everyone: "Everybody, Now",
   fasttrack: "Fast Track", titles: "Titles for All", month: "Employee of the Month", demotion: "Demotion", sametitle: "Same Title",
   team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Up at Five",

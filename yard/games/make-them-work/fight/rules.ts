@@ -407,7 +407,8 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
     }
     case "callsToWork": {
       if (by.chief) break;
-      const calls = take(f, side, m, ev);
+      // One of the row works once anyway, as whoever else takes calls does their job without one (main, 2026-12-28).
+      const calls = Math.max(1, take(f, side, m, ev));
       for (let i = 0, j = 0; i < calls * k && f.over === null; i++, j++) {
         if (j >= row.length) j = 0;
         if (row[j] !== m) work(f, side, row[j]!, ev, { ...by, chief: true }, m.id);
@@ -648,6 +649,11 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       for (const m of f.crew) if (who === "all" ? !m.asleep : who === "new" ? f.today.includes(m.id) : some!.has(m.id)) m.cans += n;
       if (who === "all") ev?.push({ t: "cans", side: 0, by: 0, n });
     },
+    last(times) {
+      const m = mine(a);
+      f.crew.push(...f.crew.splice(f.crew.indexOf(m), 1));
+      for (let i = 0; i < times; i++) work(f, 0, m, ev);
+    },
     sip(times) {
       const m = mine(a);
       m.cans--;
@@ -796,7 +802,7 @@ export function start({ seed, group, deck, rules, patience, most, along = [], ho
 export function fits(f: Fight, uid: string, m: Man): boolean {
   const { v, n } = useOf(f, uid) as { readonly v: string; readonly n?: number };
   if (v === "letGo") return m.who !== ME;
-  if (v === "dayOff") return m.who !== ME && !m.asleep;
+  if (v === "dayOff" || v === "last") return m.who !== ME && !m.asleep;
   if ((v === "works" || v === "call" || v === "sip" || v === "bySteps") && (m.asleep || (m.who === ME && f.sits))) return false;
   if (v === "sip") return m.cans > 0;
   if (v === "step") return n! > 0 ? m.step < TOP : m.step > 1;

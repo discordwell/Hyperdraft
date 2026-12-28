@@ -265,6 +265,12 @@ const THINGS: Readonly<Record<string, (p: Pen) => void>> = {
     floor(p), p.box(-21, -17, 15, 13, B, L), p.text("P", -17, -15, W, 2), p.text("P", -16, -15, W, 2), p.rect(-14, -3, 2, 4, L);
     p.poly([[-2, -7], [3, -13], [14, -13], [19, -7]], L), p.poly([[1, -7], [4, -12], [8, -12], [8, -7]], "#a9c7d9"), p.poly([[9, -7], [9, -12], [13, -12], [17, -7]], "#a9c7d9"), p.box(-4, -7, 27, 6, R, L), p.rect(-3, -5, 2, 2, Y), p.disc(2, -1, 3, L), p.disc(2, -1, 1, S), p.disc(16, -1, 3, L), p.disc(16, -1, 1, S);
   },
+  hotdesk(p) {
+    // An office chair on its way to the end of the row, still warm.
+    floor(p), p.rect(-24, -21, 15, 2, S), p.rect(-18, -14, 15, 2, S), p.rect(-24, -7, 18, 2, S);
+    p.box(16, -25, 4, 15, B, L), p.box(2, -11, 18, 4, B, L), p.rect(10, -7, 2, 5, L), p.rect(4, -2, 14, 2, L), p.disc(4, 0, 2, L), p.disc(18, 0, 2, L);
+    p.poly([[3, -11], [5, -19], [7, -15], [9, -22], [12, -15], [13, -18], [14, -11]], R), p.poly([[6, -11], [7, -14], [9, -17], [11, -13], [11, -11]], Y);
+  },
   olympics(p) {
     for (const [x, ink, dark] of [[-15, S, S2], [0, Y, Y2], [15, O2, O]] as const) p.poly([[x - 6, -30], [x - 2, -30], [x + 2, -14], [x - 1, -13]], R), p.poly([[x + 6, -30], [x + 2, -30], [x - 2, -14], [x + 1, -13]], B), p.disc(x, -7, 7, L), p.disc(x, -7, 6, ink), p.disc(x, -7, 4, dark), p.disc(x, -7, 3, ink);
   },

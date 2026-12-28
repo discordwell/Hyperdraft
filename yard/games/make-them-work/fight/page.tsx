@@ -477,7 +477,7 @@ function Over({ l, f, w, hours }: { readonly l: Lay; readonly f: Fight; readonly
   return (
     <div data-region="fight-over" style={{ position: "absolute", left: 0, width: w, top: l.hand.y, height: l.hand.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 6, background: won ? "var(--game-moss)" : "var(--ink)", color: "var(--paper)", zIndex: 30, textAlign: "center" }}>
       <b className="display" style={{ fontSize: (phone ? 28 : 54) * (inSentence(boss).length > 18 ? 0.8 : 1), lineHeight: 1, whiteSpace: "nowrap" }}>{won ? `${inSentence(boss)} ${worksOf(boss)} for you now.` : ENDINGS.lost.title}</b>
-      <span style={{ fontSize: phone ? 14 : 22 }}>{won ? `${hours > 0 ? `${hours.toLocaleString("en-US")} hours of work in the last turn. ` : ""}It is quiet.` : `${f.crew.length - 1} of them were working for you.`}</span>
+      <span style={{ fontSize: phone ? 14 : 22 }}>{won ? `${hours >= 10 ? `${hours.toLocaleString("en-US")} hours of work in the last turn. ` : ""}It is quiet.` : `${f.crew.length - 1} of them were working for you.`}</span>
     </div>
   );
 }
