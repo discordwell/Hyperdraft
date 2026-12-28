@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, reach, risen, route, settles, sides, sign, start, step, way } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, reach, risen, route, settles, sides, sign, start, step, way, woken } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -100,7 +100,8 @@ function wander(how, each, chased = false) {
     for (const r of k.rooms) {
       const said = sign(k, r), to = said.by === "loose" ? route(k, r.cells) : null;
       if (to === null) continue;
-      if (!same(to.blocks, way(k, to.to, reach(k)))) other++;
+      const quietest = way(k, to.to, reach(k));
+      if (quietest === null || !same(to.blocks, quietest)) other++;
       const ev = dig(k, to.blocks, false).events, fight = ev.find((e) => e.e === "fight");
       if (fight === undefined || ev.some((e) => e.e === "wakes" || e.e === "flees")) continue;
       kept++;
@@ -265,10 +266,12 @@ function knocking(s) {
 }
 {
   // Asleep it is met in its den, by whoever gets there: down through the hill by the quietest way, and nothing wakes it before.
-  const bad = [];
-  for (const how of hills) {
+  // 2026-12-28: with two stones over it, its sign counted one, and both came down. Laid by hand in every second hill, one of them on the other in every fourth.
+  const bad = []; let two = 0;
+  for (const [n, how] of hills.entries()) {
     let s = { ...start(how), breath: 999, health: 999, most: 999 };
     const den = s.rooms.find((r) => r.kind === "den");
+    if (n % 2 === 0) for (const i of [den.cells[0] - W, n % 4 === 0 ? den.cells[0] - 2 * W : den.cells[2] - W]) { s.rock[i] = R.LOOSE; s.left[i] = 1; s.has[i] = 0; }
     for (;;) {
       const goal = deep(s) < den.band ? s.rooms.filter((r) => r.band === deep(s) && r.kind !== "vault").flatMap((r) => r.cells) : den.cells, map = reach(s), to = goal.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), blocks = way(s, to, map);
       s = dig(s, blocks.slice(0, -1), false).state;
@@ -276,10 +279,40 @@ function knocking(s) {
       s = r.state;
       if (!den.cells.includes(to)) continue;
       if (m?.cost !== said || !s.bear.hers) bad.push([how.seed, m?.cost, said]);
+      if (r.events.filter((e) => e.e === "struck").length > 1) two++;
       break;
     }
   }
-  holds("in its den the bear takes what the sign says", bad);
+  holds(`in its den the bear takes what the sign says (${two} times with two stones over it)`, two > 10 ? bad : ["too few stones to say so"]);
+}
+{
+  // What the page says of a sleeping bear, how soon it would be with her, is what the noise that wakes it then brings.
+  const bad = []; let woke = 0;
+  for (const how of hills) wander(how, (s) => {
+    if (s.bear.up || s.swings % 7 !== 3) return;
+    const k = knocking({ ...s, breath: 0 });
+    if (k === null) return;
+    const said = bearSign(woken(k.t)), done = step(k.t, k.key).state;
+    if (done.end || done.bear.hers) return;
+    woke++;
+    const is = bearSign(done);
+    if (is.comes !== said.comes || is.cost !== said.cost) bad.push([how.seed, s.swings, said.comes, is.comes, said.cost, is.cost]);
+  });
+  holds(`how soon the bear would be with her is said before it wakes (${woke})`, woke > 60 ? bad : ["too few to say so"]);
+}
+{
+  // What makes a hill's kind is seen on the first look: what the bear can be hit with, the water, the strongroom and the den.
+  const bad = [], found = {};
+  for (let seed = 1; seed <= 300; seed++) {
+    const s = start({ seed, hard: seed % 2 === 0 }), k = known(s), den = s.rooms.find((r) => r.kind === "den"), kegs = [], springs = [];
+    k.rock.forEach((r, i) => { if (r === R.KEG) kegs.push(i); if (r === R.SPRING) springs.push(i); });
+    if (s.rock.some((r, i) => (r === R.KEG || r === R.SPRING) && k.rock[i] !== r)) bad.push([seed, "dark"]);
+    found[s.kind] = (found[s.kind] ?? 0) + 1;
+    if (s.kind === "powder" && (den.band !== 3 || kegs.length < 2 || springs.length > 0)) bad.push([seed, s.kind, den.band, kegs.length, springs.length]);
+    if (s.kind === "wet" && (den.band !== 2 || springs.length < 2)) bad.push([seed, s.kind, den.band, springs.length]);
+    if (s.kind === "deep" && (den.band !== 1 || kegs.some((i) => i < den.y * W))) bad.push([seed, s.kind, den.band]);
+  }
+  holds(`every hill shows its kind on the first look (${Object.entries(found).map(([k, n]) => `${n} ${k}`).join(", ")})`, bad);
 }
 {
   const bad = []; let fell = 0;

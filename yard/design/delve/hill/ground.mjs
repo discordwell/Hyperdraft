@@ -1,7 +1,7 @@
 // Lays out a hill: its rock, what lies in it, and its rooms. The same seed and the same finds give the same hill.
 
 import { BANDS, H, HALL_Y, HAS, NEAR, R, ROOM_0, ROWS, SHELF, W, bandAt, round, shelfAt, sides } from "./grid.mjs";
-import { NUM } from "./numbers.mjs";
+import { NUM, SHOWN } from "./numbers.mjs";
 
 export function dice(seed) {
   let a = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ (seed >>> 13)) >>> 0;
@@ -24,6 +24,22 @@ export const FINDS = ["geode", "loose", "water", "keg", "sleeper", "gallery", "r
 const PAIRS = { water: ["keg", "geode", "sleeper"], keg: ["water", "loose", "rail", "moss"], sleeper: ["loose", "moss", "water"], gallery: ["loose", "keg"], rail: ["keg", "sleeper"], geode: ["water", "moss"], moss: ["geode", "keg"], loose: ["sleeper", "gallery", "keg"] };
 const KEEPSAKES = ["steel", "boots", "wool", "bread"];
 
+/**
+ * Every hill has a kind, and shows it from the first look on: kegs and stones over the bear, water, or what is worth something lying
+ * deep under it (2026-12-28, as asked: which way is right hangs on the hill). `powder` is a hill to hunt in, `wet` one to be quiet in,
+ * `deep` one to run in. `den` is the shelf the bear sleeps in, `vault` those the strongroom may be in, `veins` the veins of ore in each
+ * layer, at least and at most.
+ */
+export const KINDS = {
+  powder: { den: 3, vault: [1, 2, 4], veins: [[1, 2], [1, 2], [1, 1], [1, 2], [2, 3]] },
+  wet: { den: 2, vault: [1, 3, 4], veins: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]] },
+  deep: { den: 1, vault: [3, 4], veins: [[2, 2], [2, 3], [2, 3], [4, 4], [4, 4]] },
+};
+/** The next hill is of another kind. */
+export const kindOf = (seed) => ["powder", "wet", "deep"][seed % 3];
+/** Two hills were chosen block for block, the first one anybody opens and the one the page shows its great dig in: they lie as they lay before hills had kinds, and have none. */
+const CHOSEN = [1, SHOWN.seed];
+
 /** The rooms of the five shelves. The first and the third hold nothing but fights, so every way through the hill has its fights. */
 const SHELVES = (d) => [
   d.pick([["fight", "fight"], ["fight", "hard"]]),
@@ -33,29 +49,64 @@ const SHELVES = (d) => [
   d.pick([["fight", "hard"], ["fight", "hard", "stall"], ["fight", "bunk"]]),
 ];
 
+/** The same where one is quiet, with a question or a bed beside every fight that can have one; and where she has to come far, with a bed before the last layer. */
+const CALM = (d) => [
+  ["fight", "fight"],
+  d.pick([["fight", "ask"], ["fight", "ask", "stall"]]),
+  d.pick([["fight", "hard"], ["fight", "fight", "hard"]]),
+  d.pick([["fight", "bunk"], ["fight", "ask", "bunk"]]),
+  d.pick([["fight", "bunk"], ["fight", "hard", "bunk"]]),
+], FAR = (d) => {
+  const all = SHELVES(d);
+  all[3] = d.pick([["fight", "bunk"], ["hard", "bunk", "stall"], ["fight", "ask", "bunk"]]);
+  return all;
+};
+
 export function hill(seed, met = {}) {
-  const d = dice(seed);
+  const d = dice(seed), kind = kindOf(seed), lean = CHOSEN.includes(seed) ? null : KINDS[kind];
   const g = { rock: new Array(W * H).fill(R.SLATE), left: new Array(W * H).fill(0), has: new Array(W * H).fill(0), rooms: [], rails: [], chests: d.mix(KEEPSAKES) };
-  SHELVES(d).forEach((kinds, b) => rooms(d, g, b, d.mix(kinds)));
-  const plan = share(d, met);
+  g.kind = lean === null ? null : kind;
+  (lean === null ? SHELVES : CALM)(d).forEach((kinds, b) => rooms(d, g, b, d.mix(kinds)));
+  const plan = share(d, met), deep = dice(seed * 31 + 17);
+  if (lean !== null) { leans(d, plan, kind); under(deep, g, lean); }
   for (let b = 0; b < BANDS; b++) for (let t = 0; ; t++) {
     // A layer that came out wrong is laid again. The dice go on, so the next try is another one.
     if (t > 400) throw new Error(`layer ${b} of hill ${seed} cannot be laid`);
-    const tried = layer(d, g, b, plan[b], OPENING[seed % OPENING.length]);
+    const tried = layer(d, g, b, plan[b], OPENING[seed % OPENING.length], lean);
     if (tried === null) continue;
     Object.assign(g, tried);
     break;
   }
   for (let i = HALL_Y * W; i < W * H; i++) g.rock[i] = R.HALL;
-  slate(dice(seed * 31 + 17), g);
+  if (lean === null) under(deep, g, { den: null, vault: null });
+  seams(deep, g);
   return g;
 }
 
-/**
- * What lies in the slate between the layers beside the rooms: the bear's den, the strongroom, and thick seams that only the bear gets out.
- * They are laid last and by dice of their own, so the rest of a hill is what it was before there were any (2026-12-28).
- */
-function slate(d, g) {
+/** What a kind puts into the layers in place of what the dice gave them. */
+function leans(d, plan, kind) {
+  const strip = (...what) => { for (const mine of plan) for (const f of what) while (mine.includes(f)) mine.splice(mine.indexOf(f), 1); }, put = (b, f) => { if (!plan[b].includes(f)) plan[b].push(f); };
+  if (kind === "powder") {
+    strip("water", "keg", "rail");
+    put(3, "keg");
+    put(d.int(1, 2), "keg");
+    if (d.next() < 0.2) put(3, "loose");
+    put(d.int(1, 2), "loose");
+  } else if (kind === "wet") {
+    strip("water", "keg", "moss");
+    const wet = d.mix([1, 2, 3]);
+    for (const b of [0, ...wet.slice(0, 2)]) put(b, "water");
+    put(wet[0] > 1 ? wet[0] : wet[1], "keg");
+    put(d.int(1, 2), "moss");
+  } else {
+    strip("water", "keg");
+    for (const b of [3, 4]) { put(b, "keg"); put(b, "geode"); }
+    put(3, "anvil");
+  }
+}
+
+/** The bear's den and the strongroom, in the slate beside the rooms. Without a kind they are laid when all else lies, so that nothing else moves for them. */
+function under(d, g, lean) {
   const open = (b, x) => { for (let dy = 0; dy < SHELF; dy++) for (let k = -1; k <= 3; k++) if (x + k >= 0 && x + k < W && g.rock[(shelfAt(b) + dy) * W + x + k] !== R.SLATE) return false; return true; };
   /** Nothing over it or under it that would drown it or fall on it before anybody has done a thing. */
   const calm = (b, x) => [-1, 0, 1, 2, 3].every((k) => { const c = Math.min(W - 1, Math.max(0, x + k)); return g.rock[(shelfAt(b) - 1) * W + c] !== R.SPRING && g.rock[(shelfAt(b) + SHELF) * W + c] !== R.SPRING; });
@@ -72,10 +123,13 @@ function slate(d, g) {
     return null;
   };
   // Where no shelf has a gap wide enough, it has turned somebody out of a room.
-  const den = room("den", [1, 2, 3]) ?? Object.assign(d.pick(g.rooms.filter((r) => r.band === 2)), { kind: "den" });
+  const at = lean.den ?? 2, den = room("den", lean.den === null ? [1, 2, 3] : [lean.den]) ?? Object.assign(d.pick(g.rooms.filter((r) => r.band === at)), { kind: "den" });
   g.bear = { at: den.y * W + den.x + 1, up: false, hers: false, hurt: 0, daze: 0, stride: 0 };
-  room("vault", [1, 2, 3, 4].filter((b) => b !== den.band), { knocks: NUM.knocks });
-  // The seams: beside a room, where her lamp falls on them as she goes by.
+  room("vault", (lean.vault ?? [1, 2, 3, 4]).filter((b) => b !== den.band), { knocks: NUM.knocks });
+}
+
+/** Thick seams in the slate that only the bear gets out: beside a room, where her lamp falls on them as she goes by. */
+function seams(d, g) {
   for (const b of d.mix([0, 1, 2, 3, 4]).slice(0, NUM.seams)) {
     const near = []; for (const r of g.rooms) if (r.band === b) for (let dy = 0; dy < SHELF; dy++) for (const dx of [-2, -1, 3, 4]) { const x = r.x + dx, i = (r.y + dy) * W + x; if (x >= 0 && x < W && g.rock[i] === R.SLATE) near.push(i); }
     const first = near.length > 0 ? d.pick(near) : undefined;
@@ -134,7 +188,7 @@ const OPENING = [
 
 export const OPENINGS = OPENING.length;
 
-function layer(d, was, b, finds, vein) {
+function layer(d, was, b, finds, vein, lean) {
   const g = { rock: was.rock.slice(), left: was.left.slice(), has: was.has.slice(), rails: was.rails.slice() };
   const y0 = bandAt(b), at = (x, y) => (y0 + y) * W + x, taken = new Set();
   const cells = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < W; x++) cells.push(at(x, y));
@@ -170,10 +224,10 @@ function layer(d, was, b, finds, vein) {
     if (g.rock[at(8, 1)] === R.SLATE) set(at(8, 1), R.EARTH);
   }
 
-  for (const f of finds.slice().sort((a, c) => ORDER.indexOf(a) - ORDER.indexOf(c))) if (!LAY[f]({ d, g, b, at, set, free, cell, hold, underRoom, below, cells, taken, finds })) return null;
+  for (const f of finds.slice().sort((a, c) => ORDER.indexOf(a) - ORDER.indexOf(c))) if (!LAY[f]({ d, g, b, at, set, free, cell, hold, underRoom, below, cells, taken, finds, lean })) return null;
 
   // Ore in veins of two to four, and a little gold.
-  for (let n = b === 0 ? 1 : d.int(2, 3); n > 0; n--) {
+  for (let n = lean !== null ? d.int(...lean.veins[b]) : b === 0 ? 1 : d.int(2, 3); n > 0; n--) {
     const from = d.pick(cells.filter((i) => !taken.has(i) && g.rock[i] !== R.SLATE));
     if (from === undefined) break;
     let i = from;
@@ -283,10 +337,11 @@ const LAY = {
   },
 
   /** The miners left it at the vein it was meant for; and where there is water in the rock, beside the way that would take. */
-  keg({ d, g, set, at, free, hold, taken, cells }) {
-    const spring = cells.find((i) => g.rock[i] === R.SPRING);
+  keg({ d, g, b, set, at, free, hold, taken, cells, below, lean }) {
+    const spring = cells.find((i) => g.rock[i] === R.SPRING), den = lean === KINDS.powder ? below.find((r) => r.kind === "den") : undefined;
     for (let t = 0; t < 80; t++) {
-      const x = spring === undefined ? d.int(2, W - 3) : (spring % W) + d.pick([-1, 1]), y = d.int(1, 3), i = at(x, y), high = spring === undefined ? 0 : Math.floor((i - spring) / W);
+      // In a hill to hunt in one hangs so close over the den that it reaches the bear in it.
+      const x = den !== undefined ? Math.min(W - 3, Math.max(2, den.x + d.int(0, 2))) : spring === undefined ? d.int(2, W - 3) : (spring % W) + d.pick([-1, 1]), y = den !== undefined ? 3 : d.int(1, 3), i = at(x, y), high = spring === undefined ? 0 : Math.floor((i - spring) / W);
       if (x < 2 || x > W - 3 || !free([i, i - 1, i + 1].filter((j) => j !== spring)) || (spring !== undefined && high < 1)) continue;
       set(i, R.KEG);
       hold([i]);
@@ -312,8 +367,10 @@ const LAY = {
   },
 
   /** Over a sleeper, a miner, a keg or a room, with one block between, wherever there is one; else anywhere. */
-  loose({ d, g, set, at, hold, taken, below }) {
-    const spots = [];
+  loose({ d, g, set, at, hold, taken, below, lean }) {
+    const spots = [], den = lean === KINDS.powder ? below.find((r) => r.kind === "den") : undefined;
+    // In a hill to hunt in one lies on the den, if there is room beside the keg.
+    if (den !== undefined) for (const x of d.mix([0, 1, 2])) { const i = at(den.x + x, 4); if (!taken.has(i)) { set(i, R.LOOSE); hold([i]); return true; } }
     for (let x = 0; x < W; x++) for (let y = 2; y < ROWS; y++) {
       const i = at(x, y);
       if ((g.has[i] === HAS.SLEEPER || g.has[i] === HAS.MINER) && g.rock[i] === R.HOLLOW) spots.push([i - 2 * W, i - W]);

@@ -10,7 +10,7 @@ import { hill } from "./ground.mjs";
 import { BANDS, FAR, FARTHER, H, HAS, HEAP, NEAR, ORE_IN, R, ROOM_0, ROWS, SHELF, TAKEN, W, round, sides } from "./grid.mjs";
 
 export * from "./grid.mjs";
-export { FINDS, OPENINGS } from "./ground.mjs";
+export { FINDS, KINDS, OPENINGS, kindOf } from "./ground.mjs";
 export { NUM, SHOWN, forgeAt, greatAt };
 
 /** `met`: what this player has found before, by name, and in which of their hills last. What was never found comes first. */
@@ -24,6 +24,9 @@ export function start({ seed = 1, hard = false, met = {} } = {}) {
     ahead: 0, carried: 0, moss: 0, lamp: false, kept: [], swings: 0, short: 0, end: null, /** The layer she fell in. */ fell: null,
   };
   s.rock.forEach((k, i) => { if (k === R.OPEN) light(s, [], i); });
+  // What makes the hill's kind is seen from the first look on, however dark the rock round it is: kegs, water, and the stones over the den.
+  const den = denOf(s);
+  s.rock.forEach((k, i) => { if (k === R.KEG || k === R.SPRING || (k === R.LOOSE && den.cells.some((j) => (j - i) % W === 0 && j > i && j - i <= ROWS * W))) s.seen[i] = 2; });
   return s;
 }
 
@@ -154,7 +157,14 @@ export function forecast(s) {
   return { boss, bear, asleep, ahead, health: Math.max(0, health), short: Math.max(0, -health) };
 }
 /** What the bear takes from her if they meet now: only `hit` of it for each time the hill has hit it. A stone that lies on its den hits it as soon as the den is open. */
-const bearCost = (s) => { const den = denOf(s), hits = s.bear.hurt + (!den.open && den.cells.some((i) => s.rock[i - W] === R.LOOSE) ? 1 : 0); return Math.ceil(bearOf(s) * NUM.hit ** hits - 1e-9); };
+const bearCost = (s) => Math.ceil(bearOf(s) * NUM.hit ** (s.bear.hurt + onDen(s)) - 1e-9);
+/** How many loose stones come down on the bear when its den is opened: all that lie over it, one on another too. */
+export function onDen(s) {
+  const den = denOf(s);
+  let n = 0;
+  if (!den.open) for (let x = 0; x < 3; x++) for (let i = den.cells[x] - W; i >= W && s.rock[i] === R.LOOSE; i -= W) n++;
+  return n;
+}
 const denOf = (s) => s.rooms.find((r) => r.kind === "den");
 /**
  * What the page says of the bear if she stays where she is: what it takes from her now, in how many noises it is with her (`null`
@@ -168,7 +178,7 @@ export function bearSign(s) {
   if (to[b.at] === Infinity) return { cost, comes: Infinity, path, stands, hits };
   let wet = byWater(s, b.at), comes = wet && !b.deaf ? Math.max(b.daze, NUM.daze) : b.daze, i = b.at, stride = b.stride;
   for (let j = onward(s, to, i); j !== -1; j = onward(s, to, i)) {
-    for (; stride < strides(s, j); stride += 2) { comes++; if (i !== b.at && stands.at(-1) !== i) stands.push(i); }
+    for (; stride < strides(s, j); stride += NUM.pace) { comes++; if (i !== b.at && stands.at(-1) !== i) stands.push(i); }
     stride -= strides(s, j);
     path.push((i = j));
     const hit = s.rock[i] === R.KEG || (s.rock[i - W] === R.LOOSE && s.rock[i] !== R.OPEN && s.rock[i] !== R.HOLLOW), was = wet;
@@ -249,6 +259,8 @@ export const byWater = (s, i) => {
 
 /** `stunned`: the bang that made this noise has hit the bear, so it is no call to it. */
 function noise(s, ev, q, i, n, quiet, stunned = false) {
+  // Her own bear walks with her: nobody is left who hears, not a keg either that another one or a cart has lit.
+  if (s.bear.hers) quiet = "hers";
   ev.push({ e: "noise", at: i, n, quiet });
   if (quiet) return;
   // Who sleeps in the rock hears what is near.
@@ -280,23 +292,23 @@ function wakes(s, ev, q) {
   den.done = true;
   settle(s, ev, q);
 }
-/** What a cell costs it, in half blocks: rock is dug, open ground and a room it runs through. A hollow nobody has seen counts as rock, so that the page's number gives nothing away. */
-const strides = (s, i) => { const k = s.rock[i]; return k === R.SLATE || k === R.HALL ? Infinity : k === R.OPEN || k === R.ROOM || (k === R.HOLLOW && s.seen[i] === 2) ? 1 : 2; };
-/** For each cell the half blocks from there until it is beside her. */
+/** What a cell costs it, in steps through open ground: rock is dug, open ground and a room it runs through. A hollow nobody has seen counts as rock, so that the page's number gives nothing away. */
+const strides = (s, i) => { const k = s.rock[i]; return k === R.SLATE || k === R.HALL ? Infinity : k === R.OPEN || k === R.ROOM || (k === R.HOLLOW && s.seen[i] === 2) ? 1 : NUM.pace; };
+/** For each cell what it costs from there until it is beside her. */
 function trail(s) {
-  const to = new Array(s.rock.length).fill(Infinity), rows = [[], [], []];
+  const to = new Array(s.rock.length).fill(Infinity), rows = Array.from({ length: NUM.pace + 1 }, () => []), n = rows.length;
   to[s.at] = 0;
   for (const j of sides(s.at)) if (strides(s, j) < Infinity) { to[j] = 0; rows[0].push(j); }
-  // Costs are 1 and 2, so three rows of cells taken in turn are all the order there has to be.
-  for (let c = 0, idle = 0; idle < 3; c++) {
-    const row = rows[c % 3];
+  // Costs are 1 and the pace, so that many rows of cells and one more, taken in turn, are all the order there has to be.
+  for (let c = 0, idle = 0; idle < n; c++) {
+    const row = rows[c % n];
     idle = row.length === 0 ? idle + 1 : 0;
     for (let a = 0; a < row.length; a++) {
       const i = row[a], next = c + strides(s, i);
       if (to[i] !== c) continue;
-      for (const j of sides(i)) if (next < to[j] && strides(s, j) < Infinity) { to[j] = next; rows[next % 3].push(j); }
+      for (const j of sides(i)) if (next < to[j] && strides(s, j) < Infinity) { to[j] = next; rows[next % n].push(j); }
     }
-    rows[c % 3] = [];
+    rows[c % n] = [];
   }
   return to;
 }
@@ -307,13 +319,21 @@ function onward(s, to, i) {
   for (const j of sides(i)) { const c = strides(s, j) + to[j]; if (c < least) { least = c; best = j; } }
   return best;
 }
-/** So many noises bring it nearer: one block of rock each, or two of open ground. */
+/** The hill as it would be if the next noise woke the bear and she stayed where she is. `bearSign` of that says how soon it would be with her, while it still sleeps. */
+export function woken(s) {
+  const t = copy(s), ev = [], q = [];
+  if (t.bear.up) return t;
+  wakes(t, ev, q);
+  comes(t, ev, q, 1);
+  return t;
+}
+/** So many noises bring it nearer: one block of rock each, or `pace` of open ground. */
 function comes(s, ev, q, n) {
   const b = s.bear;
   for (; n > 0 && about(s) && !s.end; n--) {
     listens(s, ev);
     if (b.daze > 0) { b.daze--; continue; }
-    b.stride += 2;
+    b.stride += NUM.pace;
     const hurt = b.hurt;
     while (!beside(s)) {
       const to = onward(s, trail(s), b.at);
@@ -355,7 +375,7 @@ function goes(s, ev, q, to) {
 const beside = (s) => !s.end && about(s) && (s.bear.at === s.at || sides(s.bear.at).includes(s.at));
 /** Whether something that hits this cell hits the bear: it fills a room it is in. */
 const onBear = (s, i) => !s.bear.hers && (i === s.bear.at || s.rooms.some((r) => r.open && r.cells.includes(i) && r.cells.includes(s.bear.at)));
-/** The hill has hit it: it is half as strong, and sits for a while. */
+/** The hill has hit it: a third weaker, and it sits for a while. */
 function struck(s, ev, by) {
   s.bear.hurt++;
   s.bear.daze = NUM.daze;

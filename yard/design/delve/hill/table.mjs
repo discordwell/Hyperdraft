@@ -15,7 +15,7 @@ export function facts(name, seed, hard) {
   for (const x of e.events) { if (x.e === "swing" || x.e === "meets") swings.push([]); swings.at(-1).push(x); }
   const bangs = swings.filter((ev) => ev.some((x) => x.e === "bang")).map(brings), up = e.events.some((x) => x.e === "hears" && x.rises), meets = e.events.find((x) => x.e === "meets");
   return {
-    won: s.end === "won", health: s.health, level: s.level, swings: s.swings, up, hers: s.bear.hers, hurt: e.events.filter((x) => x.e === "struck").map((x) => x.by),
+    kind: s.kind, won: s.end === "won", health: s.health, level: s.level, swings: s.swings, up, hers: s.bear.hers, hurt: e.events.filter((x) => x.e === "struck").map((x) => x.by),
     // The fight with it: what it took, at which of her levels, and whether she went for it asleep.
     cost: meets?.cost ?? 0, asleep: meets !== undefined && !up, over: s.over,
     close: up && !s.bear.hers && last.where === "hall" ? bearSign({ ...s, end: null }).comes : null,
@@ -43,7 +43,15 @@ export function count({ names = Object.keys(PLAYERS), many = 200, from = 1, hard
 
 const share = (list, what) => `${Math.round((100 * list.filter(what).length) / Math.max(1, list.length))}%`;
 const mean = (list) => (list.reduce((a, b) => a + b, 0) / Math.max(1, list.length)).toFixed(1);
+/** Whether a hill was won by the way the player is named after: a race in which the bear never got up was none. */
+const its = { sneak: (r) => r.won && !r.up && !r.hers, race: (r) => r.won && r.up, hunt: (r) => r.won && r.hers };
+/** How often each player wins the hills of each kind, as lines of a table; the three ways only where it was that way that won. */
+export function kinds(by) {
+  const names = Object.keys(by), first = by[names[0]], row = (what, at) => `${String(what ?? "none").padEnd(8)} ${String(at.length).padStart(4)} hills  ${names.map((n) => `${n} ${share(at.map((i) => by[n][i]), its[n] ?? ((r) => r.won)).padStart(4)}`).join("  ")}`;
+  return [...new Set(first.map((r) => r.kind))].sort().map((k) => row(k, first.flatMap((r, i) => (r.kind === k ? [i] : [])))).concat(row("all", first.map((_, i) => i)));
+}
 export function print(by) {
+  console.log(kinds(by).join("\n"));
   for (const [name, all] of Object.entries(by)) {
     const died = {}, met = all.filter((r) => r.cost > 0), ran = all.filter((r) => r.won && r.close !== null);
     for (const r of all) if (r.at !== null) died[r.at] = (died[r.at] ?? 0) + 1;
