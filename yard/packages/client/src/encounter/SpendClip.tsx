@@ -56,7 +56,7 @@ import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace, StruckSym } from "./ClipFace.tsx";
 import type { Shown, Struck } from "./waste.ts";
-import { besides, earnsOn, struckOn, summed } from "./waste.ts";
+import { besides, earnsOn, struckOn, summed, symbolsOf } from "./waste.ts";
 import { CostsTomorrow, TwiceSign } from "./Slept.tsx";
 import { COSTS_TOMORROW, todayWords, tomorrowWords, wakesHim } from "./twice.ts";
 import { Clip } from "../shared/ui/His.tsx";
@@ -443,7 +443,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const shown: readonly Shown[] = [...enc.bothSpends, ...spent.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))];
   const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, shown, wasted);
   // What no step takes earns the wild all the same, unless that goes nowhere either.
-  const earns: Struck["on"] = s !== null && s.hunch > struck.rest.wilds ? earnsOn(struck.on, shown, (enc.early ?? []).flat()) : new Map();
+  const matches = s?.matched?.placed ?? 0;
+  const earns: Struck["on"] = matches > 0 ? symbolsOf(struck.on, shown) : s !== null && s.hunch > struck.rest.wilds ? earnsOn(struck.on, shown, (enc.early ?? []).flat()) : new Map();
   const onlyLost = besides(struck.on, earns);
   // Lost, and on no card: a wild the rules gave that no step takes.
   const lost: SymbolPool | null = struck.rest.symbols.length + struck.rest.wilds > 0 ? struck.rest : null;
@@ -568,6 +569,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {s !== null && floorLands > 0 && (
           <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, spent.length + enc.bothSpends.length + (enc.early?.length ?? 0)) }} clickHolds reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
             +{floorLands}
+            <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
+          </Part>
+        )}
+        {s !== null && matches > 0 && (
+          <Part tip={{ page: "t:spend", title: `+${matches} wild`, line: `Two symbols that fit nothing make 1 wild.${(s.matched?.left ?? 0) > 0 ? ` ${s.matched!.left} waits for another.` : ""}` }} clickHolds reduced={reduced} family="case" u={u} attrs={{ "data-matched": matches, "data-preview": "true" }}>
+            +{matches}
             <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>
         )}

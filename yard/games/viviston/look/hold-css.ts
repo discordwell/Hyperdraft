@@ -10,6 +10,8 @@ export const HELD_CSS = `
 .hf-hold .hf-wreck { display: contents; }
 .hf-hold .hf-thing-at { position: absolute; touch-action: none; } /* Its words and its hands come together (asked for so, 2026-12-23). */ .hf-hold[data-coming] { opacity: 0; }
 .hf-hold .hf-choice { display: block; }
+/* What has just come out of a wreck is named as her hand has it up. */ .hf-hold .hf-thing-at[data-fresh] :is(.hf-hold-told, .hf-hold-grip) { animation: hf-outs .26s .3s both; } @keyframes hf-outs { from { opacity: 0; } }
+.hf-hold-kept { gap: 10px; } .hf-hold-kept > .hf-photo { flex: none; box-shadow: 0 0 0 1.5px var(--game-abyss); } .hf-hold-kept > span { max-width: 22em; text-wrap: balance; }
 .hf .hf-hold .hf-part { display: block; position: relative; width: 100%; height: 100%; padding: 0; text-align: center; color: var(--on); background: none; box-shadow: none; cursor: pointer; }
 .hf .hf-hold .hf-part:focus-visible { outline: none; } /* what is pressed is in her hand, and its words stay where they are */ .hf .hf-hold :is(.hf-part, .hf-one):is(:active, [data-down]) { translate: none; scale: none; transform: none; filter: none; } .hf-part:focus-visible .hf-hold-told > b { text-decoration: underline; text-underline-offset: 4px; }
 .hf-hold[data-lifted], .hf-hold[data-lifted] * { cursor: grabbing !important; } /* It goes along under the pointer, which is for the place then. */ .hf-hold[data-lifted]:not([data-pulled]) .hf-thing-at[data-up] { pointer-events: none; }
