@@ -1,6 +1,7 @@
-// The videos (../videos) change a rule of the cage for an act, and two promises stay: what is shown before END TURN is what
-// happens (2026-12-28: the text game said the door shuts on two, and it shut on one, beside whoever stays in the cage), and a
-// run begun without them is asked nothing of them (2026-12-27).
+// The videos (../videos) change a rule of the cage for an act, and three promises stay: what is shown before END TURN is what
+// happens (2026-12-28: the text game said the door shuts on two, and it shut on one, beside whoever stays in the cage); the one
+// picked holds from the act's first turn to its last fight and pays once for each plaque it reached (2026-12-28); and a run
+// begun without them is asked nothing of them (2026-12-27).
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, FlagId, GameState } from "../../../packages/core/src/index.ts";
@@ -8,8 +9,10 @@ import { legalActions, newRun, observe, seed } from "../../../packages/core/src/
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { turnEnd } from "../mechanics/cage/turn-end.ts";
-import { VIDEO_FLAGS, videoFlag } from "../mechanics/cage/videos.ts";
+import { VIDEO_FLAGS, plaquesAt, videoFlag } from "../mechanics/cage/videos.ts";
+import { PLAQUES } from "../mechanics/cage/videos-numbers.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
+import type { CageRun, CageState } from "../mechanics/types.ts";
 import { VIDEOS } from "../videos/index.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 import { press, shown } from "./helpers/foe-fight.ts";
@@ -48,6 +51,34 @@ function shot(id: string, n: number): { readonly apart: readonly string[]; reado
   return { apart, met: [...met] };
 }
 
+/** What one act of a run was shot as, what that had counted as the act ended, the turns its rule was missing in, and what it paid by the way. */
+type Shoot = { readonly id: string; n: number; readonly without: string[]; readonly paid: Record<(typeof PLAQUES)[number], number> };
+
+/** A whole run that picks another video each act, played by the same player. */
+function run(n: number, ids: readonly string[]): readonly Shoot[] {
+  const player = makeBot(game, { bot: "greedy" }), acts: Shoot[] = [];
+  let s = begun(n, VIDEO_FLAGS.on);
+  s = { ...s, run: { ...s.run, hp: 6000, maxHp: 6000 } };
+  player.reset();
+  while (s.screen.screen !== "over") {
+    const obs = observe(game, s), pick = asks(s).find((k) => k.endsWith(ids[acts.length] ?? "")), was = s;
+    if (pick !== undefined) acts.push({ id: ids[acts.length]!, n: 0, without: [], paid: { silver: 0, gold: 0, diamond: 0 } });
+    s = act(s, pick ?? (obs.legal.some((l) => l.key === MORE) ? MORE : player.decide(obs, publicModel(game, s)).key), game).state;
+    if (was.screen.screen !== "encounter") continue;
+    // In a room one hand long everybody sleeps, and the video's rule with them. Such a room can give a trophy of its own.
+    const shoot = acts.at(-1)!, cage = was.screen.enc.mech!["cage"] as unknown as CageState;
+    if (cage.oneHand !== undefined) continue;
+    if (cage.video?.id !== shoot.id) shoot.without.push(`${was.screen.enc.caseId}, turn ${was.screen.enc.turn}`);
+    if (s.screen.screen === "encounter") continue;
+    const kept = s.run.mech!["cage"] as unknown as CageRun, page = s.screen.screen === "reward" ? [...s.screen.queue, ...s.screen.later] : [];
+    shoot.n = kept.video!.now!.n;
+    shoot.paid.silver += (kept.extra ?? []).filter((x) => x.from === "video").length;
+    shoot.paid.gold += page.filter((x) => x.choice === "relicOf").length;
+    shoot.paid.diamond += page.filter((x) => x.choice === "card" && "tier" in x && x.tier === "rare").length;
+  }
+  return acts;
+}
+
 describe("an act shot as a video", () => {
   it.each([
     ["last-to-leave", ["sitsDown", "sitsOut"]],
@@ -57,6 +88,17 @@ describe("an act shot as a video", () => {
     const acts = [3, 4].map((n) => shot(id, n));
     expect(acts.flatMap((a) => a.apart)).toEqual([]);
     expect(acts.flatMap((a) => a.met)).toEqual(expect.arrayContaining([...own]));
+  });
+
+  it("holds from the act's first turn to its last fight, and pays once for each plaque it reached", () => {
+    const acts = [run(2, ["subscribers-pick", "last-to-leave", "one-more"]), run(3, ["last-to-leave", "subscribers-pick", "one-more"])];
+    expect(acts.map((a) => a.length)).toEqual([3, 3]);
+    for (const { id, n, without, paid } of acts.flat()) {
+      expect(without, id).toEqual([]);
+      expect(paid, `${id} at ${n}`).toEqual(Object.fromEntries(PLAQUES.map((p) => [p, plaquesAt(id, n).includes(p) ? 1 : 0])));
+    }
+    // Each kind of plaque was reached in one of them.
+    for (const p of PLAQUES) expect(acts.flat().some((a) => a.paid[p] === 1), p).toBe(true);
   });
 
   it("is asked for before anything else, by a run begun with the videos and by no other", () => {
