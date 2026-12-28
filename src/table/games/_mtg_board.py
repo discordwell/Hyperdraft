@@ -106,6 +106,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
         "exile_face_down": sum(state.objects[i].state.face_down for i in exile),
         "pool": {unit: n for unit in "WUBRGC" if (n := P._pool(game, pid).count(unit))},
         "mana": mana(game, pid),
+        **({"throws": n} if state.active_player == pid and (n := len(hand) - state.max_hand_size) > 0 else {}),
         "land_drop": state.active_player == pid and state.lands_played_this_turn < state.lands_allowed_this_turn,
     }
 
