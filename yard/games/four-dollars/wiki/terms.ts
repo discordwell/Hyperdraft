@@ -9,6 +9,8 @@
 // - `makes` and `reads` are read from what the cards, relics and enemies do (`OP_TERMS`, a row for every operation).
 
 import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
+import { andList, exhibitSaid } from "../../../packages/core/src/index.ts";
+import { exhibitFlags } from "../../../packages/content-noir/src/exhibits.ts";
 import { glossary } from "../../../packages/content-noir/src/wiki/glossary.ts";
 import { WITNESSES } from "../../../packages/content-noir/src/witnesses/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
@@ -22,6 +24,8 @@ import { QUESTIONS } from "./questions.ts";
 export { rules } from "./rules.ts";
 
 const GAME = "four-dollars";
+/** What a lead, a caller or a case can give besides money, cards and relics, by name: whoever is offered one looks for it here. */
+const FINDS = andList(exhibitFlags.map((f) => f.name!));
 
 // ---- what makes and reads each term, from the pack's data ---------------------------------------------------------------
 
@@ -831,7 +835,7 @@ export const terms: GameTerms = {
     row({ id: "vanishes", short: "A lead that goes cold and is simply gone.", page: ["Nothing else happens.", "A lead that would go sour too close to the boss vanishes instead."] }),
     row({ id: "sours", name: "Goes sour", forms: ["goes? sour", "sours?", "soured", "souring"], short: `A lead that comes back harder after its last day, for ${SOUR_DAYS} more days, or ${SOUR_DAYS_HARD} on Hard. It still pays its money and its relic, but offers fewer cards.`, page: ["Its biggest step asks for 1 more symbol, and its waves come a turn sooner.", `You have ${SOUR_FEWER} fewer cards to choose from when it closes.`, "If you leave it again it is gone."] }),
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
-    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
+    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", `An exhibit is in it too, such as ${FINDS}. ${exhibitSaid({})}`, "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
     row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "When the kit is full and a new kind comes, you choose which one stays behind."] }),
     row({
