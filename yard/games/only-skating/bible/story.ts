@@ -449,9 +449,9 @@ const act4: Scene[] = [
   // want there she says as the fight opens. It said here that she had sold to him too and the gods were taking the park for
   // it: no page shows that sale, and somebody new to it (2026-12-27) read the line three times and did not understand it.
   // Nor does she ask to be helped "down" here: she hangs a finger's width over the floor, and two new readers looked for what from.
-  {
   // What she wants of it is said here, once, for the plain ending is that and no more: "I fell.", glad (two new readers did not
   // know why, 2026-12-28).
+  {
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
