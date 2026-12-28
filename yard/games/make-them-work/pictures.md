@@ -56,7 +56,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 26, done | `garage` The Garage | a roller door, tools, a tyre | 2, a fight | office | Team Lead |
 | 27, done | `longtable` The Long Table | one table with sixteen chairs | 2, a fight | office | Chief of Staff |
 | 28, done | `thesis` The Doctorate Office | a blackboard, towers of paper | 2, a fight | office | Senior Partner |
-| 29, done | `standing` The Standing Desks | three standing desks with treadmills | 2, a fight | office | Chief Efficiency Officer |
+| 29, done | `standing` The Standing Desks | an old school gymnasium; all chairs are pulled up on the climbing ropes, one stands in a glass case | 2, a fight | office | Chief Efficiency Officer |
 | 30, done | `villa` The Retirement Villa | two deck chairs, a parasol, a pool bar | 2, a luxury apartment | terrace | Senior Partner |
 | 31, done | `penthouse` The Penthouse | a grand piano nobody plays | 2, a luxury apartment | apartment | Chief of Staff |
 | 32, done | `triplex` The Triplex | a black house at night; a white staircase that ends at the ceiling, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
@@ -73,12 +73,12 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 43, done | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
 | 44, done | `heights` Marina Heights | a white round room of 1967 over a harbour, a pit to sit in; a telescope that looks at a model yacht in a bowl | 3, a luxury apartment | apartment | Passive Income Man |
 | 45, done | `quiet` The Quiet Floor | an old flat with stucco where nothing may make a sound: the clock wears a coat, the door handles wear mittens; SHH | 4, a fight | office | Senior Partner |
-| 46, done | `tower` The Tower | a model of the tower itself | 4, a fight | office | Chief of Staff |
+| 46, done | `tower` The Tower | a skyscraper that is not finished; a whole office hangs on the hook of a crane | 4, a fight | office | Chief of Staff |
 | 47, done | `gala` The Charity Run | FINISH, a cheque of $10,000 | 4, a fight | office | Philanthropist |
 | 48, done | `summit` The Summit | a painted mountain, a lectern | 4, a fight | office | Team Lead |
 | 49, done | `waiting` The Waiting List | a disused station hall; a pot plant has grown along its whole arch; NOW 0012, YOU 9048 | 4, a fight | office | Chief Efficiency Officer |
 | 50, done | `helpline` The Help Line | booths with headsets, WAITING: 9 | 4, a fight | office | Chief of Staff |
-| 51, done | `plunge` The Cold Plunge | a tub full of ice, 2:00 | 4, a fight | office | Brand Coach |
+| 51, done | `plunge` The Cold Plunge | an old swimming bath frozen over, a hole in the ice; four bath robes have frozen stiff and wait their turn; 2:00 | 4, a fight | office | Brand Coach |
 | 52, done | `winewall` The Apartment with the Wine Wall | a wall of bottles | 4, a luxury apartment | apartment | Senior Partner |
 | 53, done | `pool` The Apartment with the Pool | a terrace at night; the pool is empty but for one puddle, and in it a rubber duck; his row sits on the bottom | 4, a luxury apartment | terrace | Passive Income Man |
 | 54, done | `garden` The Garden on the Roof | raised beds with price tags | 4, a luxury apartment | roof lawn | Philanthropist |
