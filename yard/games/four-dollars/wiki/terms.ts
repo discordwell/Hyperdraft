@@ -780,10 +780,10 @@ export const terms: GameTerms = {
       id: "fence",
       name: "Shop",
       forms: ["shop", "the Fence", "Fence"],
-      short: `A day off at the pawnshop: ${eco.fence.cards} cards, ${eco.fence.relics} relics and one card removal for sale.`,
+      short: `A day off at the pawnshop: ${eco.fence.cards} cards, ${eco.fence.relics} relics, a boss's relic and one card removal for sale.`,
       page: [
         `Cards cost $${eco.cardPrice.common}, $${eco.cardPrice.uncommon} or $${eco.cardPrice.rare} by how rare they are. One of them is half price.`,
-        `Relics cost ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}.`,
+        `Relics cost $${eco.relicPrice.common}, $${eco.relicPrice.uncommon} or $${eco.relicPrice.rare}. One more, of the kind that only bosses leave, costs $${eco.fence.counter}.`,
         "The goods are new after each visit where you buy something. If you only look, they stay.",
         "Buy as much as you can pay for in one visit.",
       ],
