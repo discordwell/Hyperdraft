@@ -1,0 +1,7 @@
+landed 38da6d1db2b7f49a932c260f844d24b21557836f
+on-cards-main
+goes into main without a join by hand
+kindling {'id': 'b61818fb2db649d3', 'made': 4, 'slowest_s': 0.3, 'last': 18, 'turn': 'you', 'over': None, 'http': None, 
+1582
+put up 03:52
+waits for: A boat that flies: a Drone or a bomber
