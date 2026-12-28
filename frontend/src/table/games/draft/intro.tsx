@@ -1,7 +1,8 @@
 /** The two screens that say what it is: the packs going round, and a fight laid out. Each is a small moving picture. */
 import type { CSSProperties, ReactNode } from 'react';
 import type { Screen } from '../../module';
-import { Painting, Skull } from '../../kit';
+import { Painting } from '../../kit';
+import { Rip } from '../../magic/rip';
 import { Cloth, Die, Pane, PeopleDefs, Person, Tag } from './car';
 import './intro.css';
 
@@ -29,9 +30,9 @@ const Passing = () => (
 
 function Unit({ art, name, of, pt, falls }: { art: string; name: string; of: string; pt: [number, number]; falls?: boolean }) {
   return (
-    <span className="mx-unit" data-frame={of}>
+    <span className="mx-unit" data-frame={of} data-doom={falls ? '' : undefined}>
       <span className="mx-unit-in"><Painting art={`cube/art/${art}`} width={320} /><span className="mx-name">{name}</span><span className="mx-pt">{pt[0]}<i>/</i>{pt[1]}</span></span>
-      {falls && <span className="mx-skull"><Skull /></span>}
+      {falls && <Rip />}
     </span>
   );
 }

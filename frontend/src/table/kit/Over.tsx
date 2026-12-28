@@ -377,7 +377,7 @@ export function Announce() {
             {face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}
             {face && <div ref={back} className="t-announce-back" hidden aria-hidden><Face id={held.id} card={undefined} size="large" /></div>}
           </div>
-          {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
+          {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} name={face?.name} draw={game.signs} /></p>}
         </div>
       )}
       {lines.map((spot) => (
