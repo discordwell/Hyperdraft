@@ -145,6 +145,9 @@ function sees(t, f) {
 
 /** What lies on the glass goes, softly, and the pale bodies with it. */
 const wipes = (t) => { t.scene.pale([]); t.scene.heat(new Map()); t.glass.show(null); shown = new Set() }
+let aimed = { turn: 0, ids: [], past: [] } // which of hers were to hit him as the page last had it, and which of those will not any more, since he has turned
+/** A number that foretold a hit does not go without a word. ("In 2 turns −6" was gone a turn later, and "next turn −6" never came: a player by hand, 28 December 2026.) */
+function turnsAway(turn, flies) { const ids = flies.filter((q) => q.mine && q.great && q.met && !q.held).map((q) => q.id); aimed = turn === aimed.turn + 1 ? { turn, ids, past: aimed.ids.filter((id) => !ids.includes(id)) } : turn === aimed.turn ? { ...aimed, ids } : { turn, ids, past: [] } }
 let shown = new Set() // the plates that stand already: only a new one comes in softly
 function marks(t, future) {
   const sc = t.scene, v = t.seen, struck = (t.stage ?? 'rest') === 'rest' ? raid(t, rules) : null // what Hit and Run does as it is laid: before anything else, for that card may end the match
@@ -161,7 +164,7 @@ function marks(t, future) {
   if (struck) lay(struck)
   plates.push(...(stage === 'plays' ? [] : steps(t, q, { after: turn.after, dim, played: stage === 'rested' }))); lay(signs(t, q, { dim, seen: now, after: turn.after, was: before, stage, old }))
   if (stage === 'rest') {
-    glass.push(...deeds(t, future, q, dim).map((d) => (pen) => [{ ...d, html: d.html(pen), layer: 1 }])); lay(runsOut(t, runs(t, now, q, dim), dim)); glass.push((pen) => [...holds(t, future, q, pen), ...tanks(t, now, q, pen), ...barring(t, now, pen), ...shields(t, now, pen)])
+    glass.push(...deeds(t, future, q, dim).map((d) => (pen) => [{ ...d, html: d.html(pen), layer: 1 }])); const flies = runs(t, now, q, dim); lay(runsOut(t, flies, dim)); if (!t.over && !t.held) turnsAway(v.turn, flies); const past = v.him ? aimed.past.filter((id) => !flies.find((o) => o.id === id)?.met).map((id) => bodies(v).find((o) => o.id === id)).filter(Boolean).sort((a, b) => Math.hypot(...a.at.map((n, i) => n - v.him.at[i])) - Math.hypot(...b.at.map((n, i) => n - v.him.at[i]))) : []; if (past.length) plates.push({ key: 'past', at: past[0].at, h: 4, html: past.length > 1 ? `${past.length} of these miss him now` : 'misses him now', cls: 'dates', dim: dim(past[0].id) }); /* said once, at the nearest to him */ glass.push((pen) => [...holds(t, future, q, pen), ...tanks(t, now, q, pen), ...barring(t, now, pen), ...shields(t, now, pen)])
     const own = senders(t, turn); stopping(t, own); could(t); weighs(t, own, now, turn); thence(t)
     const lost = new Set(q.now.flatMap((m) => (m.lost.length ? [m.part] : []))), first = early(t); for (const c of [...now.me.bays, now.me.tube]) bay(t, now.me, leaving(c, turn), lost.has(c.bay), HERS, first)
     if (now.him && t.focus === 'him') captain(t, now.him, turn, q); tries(t, now, turn); rounds(t, now, hers, strikes)
@@ -259,14 +262,14 @@ function clear(t) {
       if (!open.length) break; open.sort((a, b) => cost(...a) - cost(...b)); [x, y] = open.shift()
     } return best
   }
-  const small = bodies(t.seen).filter((q) => q.id !== 'me' && q.id !== 'him').map((q) => t.scene.framed(q.id)).filter(Boolean).concat([...t.glass.svg.querySelectorAll('[data-key^=gone],[data-key^=clamp],[data-key^=dry],[data-key^=blow] text')].map((e) => plain(e.getBoundingClientRect()))) // and no number and no button on a ship or on a cross (the lead, 2026-12-23, letter 42: "no sign covers a ship"), nor on the "4 short" beside a bar (25 December 2026: on a phone a ×2 left "4 sho" of it)
+  const small = bodies(t.seen).filter((q) => q.id !== 'me' && q.id !== 'him').map((q) => t.scene.framed(q.id)).filter(Boolean).concat([...t.glass.svg.querySelectorAll('[data-key^=gone],[data-key^=clamp],[data-key^=dry],[data-key^=blow] text,[data-key^=end] text')].map((e) => plain(e.getBoundingClientRect()))) // and no number and no button on a ship or on a cross (the lead, 2026-12-23, letter 42: "no sign covers a ship"), nor on the "4 short" beside a bar (25 December 2026: on a phone a ×2 left "4 sho" of it)
   if (t.focus !== came?.id) came = t.focus && mouse ? { id: t.focus, at: mouse } : null
   if (came && !t.over) { const [x, y] = came.at; small.push({ left: x - 12, right: x + 12, top: y - 22, bottom: y + 12 }) } // nothing comes up under the pointer: the ×2 of the Drones that were pointed at lay there, and the press that should take them up was an order (24 December 2026)
   // The button that is pointed at stays under the pointer, and all else gives way to it. (A stranger, 2026-12-23: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place.)
   const button = (e) => e.querySelector('button[data-key]'), shut = [...t.glass.svg.querySelectorAll('[data-key^=shield]')].map((e) => plain(e.getBoundingClientRect())), mid = (e) => { const b = button(e).getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2] }, on = all.findIndex((e) => button(e)?.dataset.key === t.over), at = on >= 0 && stood?.state === t.state && stood.at.get(t.over)
   if (at) { const [e] = all.splice(on, 1), [r] = boxes.splice(on, 1), [x, y] = mid(e).map((v, i) => at[i] - v); moves.push([e, x, y]); stand.push({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y }) }
   const me = t.seen.me, along = me.at && me.facing ? ((a, b) => { const x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1; return [x / d, y / d] })(px(t.scene.flat(me.at)), px(t.scene.flat([me.at[0] + me.facing[0], me.at[1] + me.facing[1]]))) : [1, 0], hers = (x, y) => Math.hypot((x * along[0] + y * along[1]) * 0.6, (y * along[0] - x * along[1]) * 1.6) // a hollow number on her gives way along her, and does not come to stand at her other side
-  const numbers = [] // the solid ones give way to nothing but each other: two bays that lie across from one another were both hit, and one number stood on the other
+  const numbers = [...t.glass.svg.querySelectorAll('[data-key^=blow] text,[data-key^=end] text')].map((e) => plain(e.getBoundingClientRect())).filter((b) => b.right > b.left) /* and "needs 2" beside a bar is read as well (a player by hand, 28 December 2026: "only 'hort' can be read") */ // the solid ones give way to nothing but each other: two bays that lie across from one another were both hit, and one number stood on the other
   boxes.forEach((r, i) => {
     if (r.right < r.left) return; const solid = firm(all[i]), best = solid ? seek(r, phone ? 60 : 90, [], numbers) : seek(r, all[i].matches('.next') ? 130 : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.next,.work,.able,.then,.stuck') ? small : [], null, all[i].matches('.next') ? hers : undefined)
     if (best.x || best.y) moves.push([all[i], best.x, best.y]); const at = { left: r.left + best.x, right: r.right + best.x, top: r.top + best.y, bottom: r.bottom + best.y }; stand.push(at); if (solid) numbers.push(at)
@@ -359,8 +362,8 @@ function told(t, f, what) {
   if (what === 'may') return `<h3>Swing?</h3><p>${MAY}</p>`
   if (what === 'later:him') return laters(t, t.seen.him?.later) || null
   if (what.startsWith('clamp:')) return clampBox(f, what.slice(6))
-  if (what.startsWith('next:')) return nextBox(t, f, what.slice(5))
-  if (what.startsWith('late:')) return lateBox(t, f, what.slice(5))
+  if (what.startsWith('next:')) return what.slice(5).split('+').map((p) => nextBox(t, f, p) ?? '').join('') || null
+  if (what.startsWith('late:')) return what.slice(5).split('+').map((p) => lateBox(t, f, p) ?? '').join('') || null
   if (/^less:(me|him):spent$/.test(what)) return `<h3>${what.includes('me') ? 'Bow' : 'His bow'}<span>−1</span></h3><p>The armor there stops it, and wears by it: one plate is gone for the rest of the fight, and it stops one less.</p>`
   const [kind, to, place] = what.split(':'), m = kind === 'less' && taken(f).marks.find((q) => q.to === to && String(q.place) === place); if (!m) return null
   const { title, lines, stops } = boxOf(f, m, WORDS, rules.gripped)
@@ -445,6 +448,7 @@ function could(t) {
   for (const c of all) { if (c.id === gripped(t)) { named.add(c.id); continue } /* its frame says it (../board/grapple.js) */ const g = at(c), up = c.id === 'him', sum = c.n, says = sum || c.other && HOWS[c.other.how](c.other) || (sum === 0 ? '0' : q.loot && c.lost ? icon('torn', null, { on: true, harm: true }) : ''); if (!g) continue; if (!t.held) t.outline(up ? high : low, g.cells, HERS, 0.95, { w: 3, y: up ? UP + 0.5 : 1.4, wash: 0.2 }); if (t.over === c.key) { named.add(c.id); continue } const ends = up ? '' : stopped(stops.get(c.id)), foe = t.seen.foes.find((f) => f.id === c.id), on = [q.work ?? []].flat().some((w) => w.to === c.id), text = `${sum && foe?.size && missing(foe) > sum ? missed(missing(foe) - sum) /* with what reaches it already */ : sum ? `−${sum}` : says}${says && ends ? ', ' : ''}${ends}`; if (text && !on /* what it does there stands there */) { tell(g, up, text, up ? c.key : straight(t, q.id, c.id) ?? c.key); if (!up) named.add(c.id) } }
   for (const [id, is] of stops) if (id !== 'guns' && !named.has(id)) tell(at({ id }), false, stopped(is), straight(t, q.id, id)) // what it stops by lying in its way
 }
+const called2 = (t, id) => { const b = bodies(t.seen).find((b) => b.id === id), n = id === 'guns' ? 'his guns' : id === 'ram' ? 'his ram' : b && (cards[b.card]?.name ?? kinds[b.kind]?.name ?? cards[b.kind]?.name); return !n ? 'it' : n.startsWith('his') ? n : `the ${n}` }
 /** A card or a ship in hand, or under the pointer: what it can stop lights up, and the bays from which it does. That is what the card does, and no advice. (The lead, 2026-12-23: a run was lost to a torpedo with Fighters in hand.)
  *  And what comes, while one points at it: each of hers that can still stop it lights up, and nothing says which. */
 function stopping(t, own) {
@@ -452,7 +456,7 @@ function stopping(t, own) {
   if (uid) {
     const ways = comes(t).flatMap((q) => q.by.filter((d) => mine(d, uid)).map((d) => ({ ...d, id: q.id }))), at = new Map()
     for (const id of new Set(ways.filter((d) => !d.lost).map((d) => d.id))) { const q = id === 'guns' ? { cells: t.seen.him.bays.filter((c) => c.holds === 'gun' && !c.shut).flatMap((c) => c.cells) } : bodies(t.seen).find((b) => b.id === id); if (q) { t.outline(low, q.cells, HERS, 1, { w: 6, y: 1.6 }); for (const c of q.cells) low.poly(t.scene.poly(c, 0.94), HERS, 0.32, 1) } }
-    for (const d of ways) if (d.bay !== undefined && !(d.lost && d.keys.length > 1) && (at.get(d.bay)?.rank ?? 9) > (d.lost ? 5 : d.left)) at.set(d.bay, { rank: d.lost ? 5 : d.left, key: d.keys[0], says: d.lost ? 'takes the hit' : d.left ? `leaves ${d.left}` : 'stops it' /* the lead's words, 2026-12-23 */ })
+    for (const d of ways) if (d.bay !== undefined && !(d.lost && d.keys.length > 1) && (at.get(d.bay)?.rank ?? 9) > (d.lost ? 5 : d.left)) at.set(d.bay, { rank: d.lost ? 5 : d.left, key: d.keys[0], says: d.lost ? 'takes the hit' : d.left ? `leaves ${d.left}` : `stops ${called2(t, d.id)}` /* "stops it" stood at both her sides, and nobody found what (a player by hand, 28 December 2026) */ })
     for (const side of [[0, 1, 2], [3, 4, 5]]) for (let i = 0; i < 3; i++) { // bays beside each other that do the same say it once
       const q = at.get(side[i]); if (!q) continue; let j = i; while (j < 2 && at.get(side[j + 1])?.says === q.says) j++
       const own = side.slice(i, j + 1).map((b) => bays[b]); if (q.rank < 5) for (const c of own) bright(c.cells); const o = side[0] ? 1 : -1, [u, v] = [0, 1].map((k) => own.reduce((n, c) => n + c.at[k], 0) / own.length), [a, b] = t.seen.me.facing

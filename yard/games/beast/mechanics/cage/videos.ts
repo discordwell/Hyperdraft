@@ -104,6 +104,12 @@ export function videosOffered({ before, shot }: Pick<VideoRun, "before" | "shot"
   return out.length === 1 ? [...out, ...shot.slice(0, 1)] : out;
 }
 
+/** Those shot in this run that are not offered before act `act`, each with the act it was shot in: one an act up to this one, but for a first run's first. */
+export function videosShot(video: Pick<VideoRun, "before" | "shot">, act: number): readonly { readonly id: string; readonly act: number }[] {
+  const offered = videosOffered(video);
+  return video.shot.map((id, i) => ({ id, act: act - video.shot.length + i })).filter((x) => !offered.includes(x.id));
+}
+
 /** What the board's act that shoots a video is called: `mech:cage:shoot-<id>`. */
 export const SHOOT = "shoot-";
 
@@ -181,7 +187,7 @@ const CALLS_FROM = 1000;
 /** The act that calls one more, in his turn: `mech:cage:one-more`. */
 export const callsMore = {
   menu: (es: EncSim, s: CageState): readonly string[] => (callsNow(es, s) === null ? [] : [MORE]),
-  problem: (es: EncSim, s: CageState, payload: string): string | null => (payload === MORE && callsNow(es, s) !== null ? null : "you can call one more once everything is in the cage and the bars hold"),
+  problem: (es: EncSim, s: CageState, payload: string): string | null => (payload === MORE && callsNow(es, s) !== null ? null : "you can call one more once everything is in the cage, nobody is still to come and the bars hold"),
   name: (es: EncSim, s: CageState): string => ((id) => (id === null ? "One more" : `One more: call ${es.game.content.enemies[id]!.name} to the door`))(callsNow(es, s)),
   /** Whoever comes is none of the room's own, as whoever moved in from an earlier fight is not. */
   apply: (es: EncSim, s: CageState): void => {

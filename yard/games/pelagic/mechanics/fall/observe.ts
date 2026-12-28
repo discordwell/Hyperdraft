@@ -24,7 +24,7 @@ import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds,
 import { handLimit, limitWas } from "./hand.ts";
 import type { Cheaper, NextFree } from "./mana.ts";
 import { CAST, blindNext, change, cheaperBy, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
-import { BLIND, blindTo } from "./verbs/ground.ts";
+import { BLIND, FOOD_MANA, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, trickTimes, wantsPlace, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -373,6 +373,8 @@ export type FallView = {
   readonly mana: ManaPool;
   /** The mana she may spend now. */
   readonly manaNow: number;
+  /** The food a keepsake of hers turned into mana as this turn started, and its name; null where none did. */
+  readonly foodMana: { readonly n: number; readonly by: string } | null;
   /** Food as money (Paid in Fish): how much of a cost each food pays, 0 where none does, and what is left this turn of one that was worth more than was asked. */
   readonly foodPays: { readonly each: number; readonly change: number };
   /** Whether her sources skip this turn; and the mana she starts the next with where they skip that one, or null (King Tide). */
@@ -871,6 +873,11 @@ function packOf(told: readonly Told[]): readonly PackView[] {
   return [...goes].map(([foe, at]) => ({ foe, ...at }));
 }
 
+function foodManaOf(es: EncSim, s: FallState): FallView["foodMana"] {
+  const n = s.flags[FOOD_MANA] ?? 0, by = keepsakeOf(es, s, "burns");
+  return n === 0 || by === undefined ? null : { n, by: es.game.content.relics[relicId(idOf(by.key))]?.name ?? by.key };
+}
+
 /** Her sources, how many more she may lay, and what she may spend. */
 const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "foodPays" | "blind" | "dry"> => ({
   // One of two colours that she is blind to one of has given the other, as a source of that alone does.
@@ -952,6 +959,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     eats: end?.eats ?? [],
     fallAfter: end === null || (end.eats.length === 0 && end.mana.food === 0) ? null : end.left - end.mana.food + end.bait.comes,
     manaNext: end?.mana ?? null,
+    foodMana: foodManaOf(es, s),
     firstGuards: keepsakeStatic(es, s, "first_guards") > 0,
     reaches: end?.reaches ?? null,
     heals: end?.heals ?? null,

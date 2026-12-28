@@ -764,7 +764,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   const floorNow = (c: ClauseAt): readonly AmountNow[] => (c.floor === null || !PLAIN_NOW.has(evAt(effect, c.floor)) ? [] : put(c.floor, read({ op: c.floor, floor: null })?.n ?? null));
   const frightens = (b: Clause): boolean => b.sum !== undefined || FRIGHTENS.has(evAt(effect, b.op)) || (b.floor !== null && FRIGHTENS.has(evAt(effect, b.floor)));
   const main = landsAt(effect);
-  const { it, other, known } = body.some(frightens) ? landsNow(now.fight, now.inHand, on, body.some((b) => b.op !== main && (b.ev === "scareLoose" || b.ev === "scareClass"))) : { it: null, other: null, known: false };
+  const { it, other, known, over } = body.some(frightens) ? landsNow(now.fight, now.inHand, on, body.some((b) => b.op !== main && (b.ev === "scareLoose" || b.ev === "scareClass"))) : { it: null, other: null, known: false, over: false };
   // What a hush takes off its Loud goes with the number, one that is as printed too: its horn says it struck through.
   const noise = loud === null ? null : read({ op: loud.op, floor: null });
   const louds = loud === null || noise === null ? [] : loud.counted ? (noise.n === loud.n && noise.hushed === undefined ? [] : [noise]) : put(loud.op, noise.n, loud.n);
@@ -783,7 +783,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
       // Double Take's better face keeps its first number.
       if (it === null || b.ev === "scare" || (WAITS.has(b.ev) && !known)) return [];
       const prints = b.sum ?? (b.floor !== null ? numberAt(shown, b.floor) : AGAIN.has(b.ev) ? numberAt(shown, b.op) : null);
-      return it === prints ? [] : [{ op: b.op, floor: b.floor, n: it }];
+      return it === prints ? [] : [{ op: b.op, floor: b.floor, n: it, ...(over ? { over: it > 0 && it === noise?.n ? "noise" as const : "lost" as const } : {}) }];
     }),
     ...hushed,
   ];
@@ -816,11 +816,13 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   const said = clausesOf(game, card, tier, held, put);
   if (said === null) return null;
   const { face, lead, body, loud } = said;
-  const beside = (ops: readonly number[]): readonly number[] => amounts.flatMap((a) => (a.was === undefined && ops.includes(a.op) ? [a.n] : []));
+  const beside = (ops: readonly number[]): readonly AmountNow[] => amounts.filter((a) => a.was === undefined && ops.includes(a.op));
+  // Regression (a player, 2026-12-28): with SCP-4723 alone loose the figure fell to 2 or to 0, and nothing said that it was the noise.
+  const whatFor = (all: readonly AmountNow[]): string => (all.some((a) => a.over === "noise") ? ": only its noise" : all.some((a) => a.over === "lost") ? ": it goes over" : "");
   const numbered: string[] = [];
   for (const b of body) {
-    const numbers = beside([b.op, ...(b.also ?? []).map((c) => c.op)]);
-    const counts = numbers.length === 0 ? "" : b.ev === "calm" ? `: ${numbers[0]} less push now` : ` (${numbers.join(" and ")} now)`;
+    const now = beside([b.op, ...(b.also ?? []).map((c) => c.op)]), numbers = now.map((a) => a.n);
+    const counts = numbers.length === 0 ? "" : b.ev === "calm" ? `: ${numbers[0]} less push now` : ` (${numbers.join(" and ")} now${whatFor(now)})`;
     const text = `${b.text}${counts}${b.tail ?? ""}`;
     numbered.push(b.joined === true ? `${numbered.pop()!}, and ${text}` : text);
   }
@@ -834,7 +836,7 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   // One that another keeps quiet says what it has saved, and that it is quiet now.
   const quiet = loud?.soFar === true ? amounts.find((a) => a.op === loud.op)?.hushed : undefined;
   if (quiet !== undefined) sentences.push(`Loud ${quiet} so far (quiet now).`);
-  else if (loud !== null) sentences.push(sentence(beside([loud.op]).reduce((text, n) => `${text} (${n === 0 ? "quiet" : n} now)`, loud.text)));
+  else if (loud !== null) sentences.push(sentence(beside([loud.op]).reduce((text, { n }) => `${text} (${n === 0 ? "quiet" : n} now)`, loud.text)));
   return sentences.join(" ");
 }
 
@@ -1423,6 +1425,8 @@ export const REFUSED = {
   // I'll Pay You to Get In (2026-12-24): nobody loose would walk in for what he has, or whatever he paid.
   tooDear: (least: number, has: number): string => `the cheapest here asks ${least} prize money, and you have ${has}`,
   allKept: (): string => "something keeps every loose thing from walking in",
+  // Nobody is loose but SCP-4723, in his own words (foes/suit.ts).
+  goesOver: (name: string): string => `it goes over ${name}: only noise and cards you don't aim reach him`,
   // You Won a House! (2026-12-24): where nobody can wait for him in the next fight, and who does not move.
   noHouse: { boss: "your next fight is a boss's, and nobody can wait for you there", act: "your next fight is in the next act, and nobody can wait for you there", last: "this is your last fight, so nobody can wait for you in the next" } satisfies Readonly<Record<NoHouse, string>>,
   staysHome: (): string => "a boss never moves out",

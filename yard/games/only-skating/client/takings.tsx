@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { hisPress } from "../../../packages/shell/src/app/his-press.ts";
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { CURVE, PACE, paceOf } from "./pace.ts";
@@ -20,7 +20,7 @@ import { DEALS_MS, DEALT_AFTER, HOLDS } from "./turns.ts";
 import { givesHer } from "./ways.ts";
 
 /** The copy of a thing, and where it stood; `begins`: how large it is there, of its own size. */
-type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly begins?: number; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
+type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly begins?: number; readonly from: HTMLElement; readonly rest: readonly HTMLElement[]; /** How far round a wheel stood as it was taken, in radians. */ readonly turned?: number };
 
 /** Her deck's sign (corner.tsx): where a card she takes goes. */
 const DECK = `[data-region="corner"] [${ATTR.control}="${CONTROL.deck}"]`;
@@ -50,7 +50,8 @@ function lift(pressed: Element): Lifted | null {
   const from = closer === null ? control : (document.querySelector<HTMLElement>(`[${ATTR.control}="closer:${CSS.escape(key)}"]`) ?? thing);
   // Of the things one may be taken of, the others are left lying.
   const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"], [${RAISES}^="${verb}:"]`)].filter((x) => !x.contains(control));
-  return { copy: copyOf(thing), at: designRect(thing), from, rest };
+  const wheel = thing.closest<HTMLElement>("[data-wheel-found]"), stood = wheel === null ? 0 : Number.parseFloat(getComputedStyle(wheel.firstElementChild!).rotate) || 0;
+  return { copy: copyOf(thing), at: designRect(wheel ?? thing), from, rest, ...(wheel === null ? {} : { turned: (stood * Math.PI) / 180 }) };
 }
 
 /** The same of a card dragged to her board: it goes on from where it was let go, as large as it was carried there. */
@@ -82,6 +83,19 @@ let had: { readonly deck: number; readonly parts: number; readonly place: Place 
 const PART = 40;
 
 const knock = (el: Element | null | undefined, ms: number): void => void el?.animate([{ scale: 1 }, { scale: 1.22, offset: 0.35 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+
+/** The wheel's way: down on the kerb, `stone` under its middle, there half as large as it hung, and along it, turned as far as it rolls; then onto the axle, `by` from where it was. `from`: how far round it stood. */
+function rolling(wide: number, by: Point, stone: number, small: number, from: number): Keyframe[] {
+  const down = 0.55, r = wide / 2, turned = by.x / (r * ((down + small) / 2)), at = (x: number, y: number, size: number, turn: number): string => `translate(${x}px, ${y}px) scale(${size}) rotate(${from + turn}rad)`;
+  return [
+    { transform: at(0, 0, 1, 0), easing: "cubic-bezier(.5,0,.9,.6)" },
+    { transform: at(by.x * 0.03, stone - r * down, down, turned * 0.03), offset: 0.2, easing: "ease-out" },
+    { transform: at(by.x * 0.07, stone - r * down - 16, down, turned * 0.08), offset: 0.26, easing: "ease-in" },
+    { transform: at(by.x * 0.11, stone - r * down, down, turned * 0.13), offset: 0.32, easing: "cubic-bezier(.35,.1,.6,1)" },
+    { transform: at(by.x, stone - r * small, small, turned), offset: 0.9, easing: "ease-in" },
+    { transform: at(by.x, by.y, small, turned) },
+  ];
+}
 
 /** How many coins fly at most, ms between two, and each one's way; heard.ts lays a tick on each as it lands. */
 const COINS = { most: 8, apart: 40, way: 220 } as const;
@@ -139,9 +153,12 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     over.append(thing.copy);
     const by = { x: end.x - at.x - at.w / 2, y: end.y - at.y - at.h / 2 };
     const ms = HOLDS[gives] * pace, lifts = 60 * pace;
+    // No Brakes comes down off its bolt onto the kerb and rolls along it to where her parts are, a wheel all the way.
+    const kerb = gives === "wheel" ? document.querySelector('[data-region="kerb"]') : null, stone = kerb === null ? null : designRect(kerb).y - (at.y + at.h / 2);
+    const rolls = stone === null ? null : rolling(at.w, by, stone, small, thing.turned ?? 0);
     const moves = [
       thing.copy.animate(
-        [
+        rolls ?? [
           { transform: `translate(0, 0) scale(${begins})`, easing: "ease-out" },
           { transform: `translate(0, -10px) scale(${1.04 * begins})`, offset: lifts / ms, easing: "cubic-bezier(.4,0,.6,1)" },
           { transform: `translate(${by.x}px, ${by.y}px) scale(${small})` },

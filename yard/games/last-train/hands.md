@@ -33,7 +33,8 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~P19~~ | act 1, after stop 6 | The little train over the map had other carriages on it than the one that had just won. | It is the one she last won with, on every page between two fights: 44083c4ac5, with a test |
 | ~~P21~~ | act 1, after stop 7, on the map | The count of stops went out of the bar as the third thing came in. | It stays; her train's picture gives way: 44083c4ac5 |
 | P16 | act 1, stops 8 and 10, the offers | Golden Calf without its head, Straw Cow without hers. | The calf's head is in the window now: 86be7fbec1. The straw cow is painted from below, without one: told to who makes the pictures |
-| P20, P24 | act 1, the dead yard; between act 1 and 2 | Clinker speaks and only Buck is seen. A box of speech lies on the rider's hat, and the answer stands left of the question. | The story's pages: told to who makes them |
+| P20 | act 1, the dead yard | Clinker speaks and only Buck is seen. | The story's pages: told to who makes them |
+| ~~P24~~ | between act 1 and 2 | A box of speech lies on the rider's hat, and the answer stands left of the question. | The question stands over the answer, clear of the hat: 7f6c3aa559, 5f0b3e5a69 |
 | ~~P25~~ | act 2, stop 4, a card held | Beside "Take Semaphore" stood another card, Semaphore+, and no word said that this is what it becomes. | "Once upgraded" stands over it, on the trunk since 27 December |
 | ~~P35~~ | act 2, stop 12, turn 2, the lever | HIGHBALL said 90 and END TURN 9, and nothing said why. | END TURN promised that the whole train activates, where all of it had burnt up by then. It says now what burns up and what is left: 837796e6bb |
 | ~~P33~~ | act 2, stop 11, the engine shed | The sign of the berth lay on the last line of the card that rides in it. | It hangs under the card: 837796e6bb |
@@ -42,7 +43,7 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~P28~~ | act 2, stop 7, the Company Store | With 55 held, whether that would pay the 30 on the tab. | "You keep the money you have.": 837796e6bb |
 | ~~P29~~ | act 2, stop 8, Bigger Whistle | "Rattles" was not bold, and could not be looked up. | It is a word of the book like the others: 837796e6bb |
 | ~~H8~~ | act 2, stop 10, Remove a card | The ×5 lay on the last letters of HEADBUTT. | It stands higher, clear of the name: a923fe894f |
-| P30, P31 | act 2, after stop 9 | Boxes of speech over the middle of the train, one line far below the rest, and neither Buck nor Bright drawn. | That scene is painted with the Company Town in it. Where another boss waits it has no painting of its own and is spoken over her train alone. The story's pages: told to who makes them |
+| ~~P30~~, ~~P31~~ | act 2, after stop 9 | Boxes of speech over the middle of the train, one line far below the rest, and neither Buck nor Bright drawn. | That scene is painted with the Company Town in it. Where another boss waited it had no painting of its own. Now it has one, and so has the scene at the act's start: 7f6c3aa559 |
 | H7 | act 2, after stop 9; act 3, after stops 5 and 9, the map | A press on a lit stop did nothing. | Each time a painted scene lay over the map, and the press closed it, as one anywhere on it does. Played again from the player's own saves. Stays |
 | P34 | act 2, stop 11, the engine shed | A tap upgraded the card at once, without a question and without a word on the map. | UNDO takes it back, and the card has its + in the next fight, where it was found. Stays |
 | ~~P26~~ | act 2, stop 5, the Devil's offer | How long the card and the carriage are gone, and what "back before the rim" is. | "He takes it and a carriage for good as Act 3 starts." What the rim is, is the story's to say |
@@ -59,7 +60,7 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~D14~~ | act 3, stop 12, turn 2, END TURN | It was to fell the Devil with 1250 health, and nothing said by what. | END TURN says its damage and its Block in all, as Highball does: 1e4ff0ea43 |
 | ~~D11~~ | act 3, a fight with several foes | A press on the sight of the foe already aimed at opened the book over the fight. | With a mouse, a press on a foe or its sight never opens the book there: 1e4ff0ea43 |
 | ~~D10~~ | act 3, Salvage Hook | 188 damage and spent Heat were foretold with no card on the train that does either. | A carriage comes back as the next turn starts, and that one was counted. The page names it and where it couples: 1e4ff0ea43, with a test |
-| D15, H14 | the ending, its second picture | Ezra speaks from the heap of coal, where nobody stands, and the bubble lies over Buck's arm. | The story's pages: told to who makes them |
+| ~~D15~~, ~~H14~~ | the ending, its second picture | Ezra speaks from the heap of coal, where nobody stands, and the bubble lies over Buck's arm. | He stands in the grass where he speaks: 7f6c3aa559 |
 | H11 | act 3, stop 7, turn 1 | A sign with a cow and 6 on the front carriage was read as cows aboard, and Calving Season+ was played on none. | Its edge is dashed, for what is still to come, and the card said that it would do nothing. UNDO gave it back. Watched |
 | H12 | act 3, stop 7, turn 2, Straight-Through Firebox and Ash Hopper+ | No Cinder lay in the hand as the turn began. | It came, and the Hopper burned it for 70 damage as the train activated at the start of the turn; the page's words tell both. Stays |
 | H9 | act 3, stop 1, the Tie Burner | That its next blow is three times this one is only to be read by resting on it. | What the next turn brings is always read that way. Stays |
@@ -68,7 +69,7 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~P49~~ | the same page | This map ran from left to right, and every map of the run from right to left. | It runs as hers does: 1e4ff0ea43 |
 | ~~P45~~ | after the win, YOU CAN STOP NOW, on a phone | Clinker stood in front of Nell, and the goat and the pen were not there. | There is a place in the grass for four, none behind another: 1e4ff0ea43 |
 | P51 | the kept run, DECK | Whoever rode with her is not beside the twelve fittings. | True. It comes with the riders' own carriages, which change what that page has to say of them |
-| P42, P43, P44 | the five closing pages, on a phone | The bar cuts the horns, a head and the chimney off two pictures; the Devil answers something nobody said. | The story's pages: told to who makes them |
+| P42, P43, P44 | the five closing pages, on a phone | The bar cuts the horns, a head and the chimney off two pictures; the Devil answers something nobody said. | The pictures have the whole page now: 7f6c3aa559. What the Devil answers is the story's: told to who makes it |
 | P46, P47 | after the win | What KEEP RUN does; what the tick after "Last runs" is. | Held, KEEP RUN says it. The tick is a won run, and can be pressed once that run is kept. Stays |
 | P41 | act 3, stop 12, turn 4 | The page did not answer for a minute. | A count of ours began on that machine in that minute; the game's own reckoning of the position takes 20 to 60 ms. Watched |
 | P5 | act 1, stop 1, turn 1 | A bare blue box behind a dog while a note was open. | Not seen again in three tries with the same save and the same presses: the browser had left a patch of the picture unpainted. Watched |

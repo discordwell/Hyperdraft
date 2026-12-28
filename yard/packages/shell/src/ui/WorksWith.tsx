@@ -16,15 +16,13 @@ import type { CardLook, RunLook } from "../kept/look.ts";
 import { cardsIn, lookOf, tierOf } from "../kept/run-look.ts";
 import { useTerms } from "../wiki/terms.ts";
 import { Art } from "./Art.tsx";
+import { OFFER_ZONES } from "./asked.ts";
 import { wordsOf } from "./card/faces.ts";
 import { titleOf } from "./card/name.ts";
 import { Glyph } from "./Glyph.tsx";
 import { lookFace } from "./sort.ts";
 import type { Works } from "./works-with.ts";
 import { worksLine, worksWith } from "./works-with.ts";
-
-/** The places cards lie in for the player to take or buy (page.ts `data-card-zone`). */
-const OFFERS: ReadonlySet<string | undefined> = new Set(["reward", "offer", "shop"]);
 
 /** What is read of a state once, for everything it offers. */
 type Read = { readonly run: RunLook | null; readonly seen: ReadonlyMap<string, CardLook>; readonly found: Map<string, Works | null> };
@@ -99,7 +97,7 @@ const cardPiece = (face: CardFace) => (seen: ReadonlyMap<string, CardLook>): Pie
 
 /** The number on a card that lies in `zone`: on one that is offered, and on no other. The shell's cards have it; a game that draws an offered card without them puts it in there, `style` for where. */
 export function CardWorksWith({ face, zone, style }: { readonly face: CardFace; readonly zone: string | undefined; readonly style?: CSSProperties }) {
-  const works = useWorks(OFFERS.has(zone) && face.uid >= 0 ? cardPiece(face) : null), at = useStore().skin.card?.works;
+  const works = useWorks(zone !== undefined && OFFER_ZONES.includes(zone) && face.uid >= 0 ? cardPiece(face) : null), at = useStore().skin.card?.works;
   return works === null ? null : <Sign works={works} style={{ ...at, ...style }} />;
 }
 

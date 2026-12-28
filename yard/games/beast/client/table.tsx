@@ -2411,6 +2411,16 @@ export function traitsLine(enemy: string, g: Game = game): string | null {
   return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]"?$/.test(t.says) ? "." : ""}`).join(" ");
 }
 
+/**
+ * What wins SCP-3125's second fight, to open the terminal's note with; "" for any other thing. Regression (two players,
+ * 2026-12-28): nothing on the page said how long that fight lasts, nor on its last turn that only END TURN was left.
+ */
+export function holdOut(enemy: string, cage: Pick<CageTurn["cage"], "gate"> | null): string {
+  if (enemy !== BOSSES_LATER.enemies.terminal || cage?.gate?.stage !== "script") return "";
+  const more = LAST_TURN - cage.gate.turn;
+  return more <= 0 ? "You win as this turn ends." : `Hold out for this turn and ${more} more, and you win.`;
+}
+
 /** The most lines a thing's hover holds at 1728 (the coordinator, 2026-12-22): its name, these, and the line that keeps it open. */
 export const HOVER_LINES = 10;
 /** The words' width and size in a hover on a desk (the shell's Tip.tsx: 312 wide, its edges off). */
