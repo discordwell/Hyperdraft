@@ -154,7 +154,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
     answers: true,
     animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
-      const round = { far: told?.mood?.['ringFar'] ?? 3.9, down: told?.mood?.['ringDown'] ?? 0 };
+      const round = { far: told?.mood?.['ringFar'] ?? 3.9, down: told?.mood?.['ringDown'] ?? 0, bold: told?.mood?.['ringBold'] ?? 1 };
       ring.draw(told?.mood?.['rounds'] ?? 0, round, act && isRound(act.name) ? { n: whichRound(act.name), at: act.at } : null, time);
       // How she rides between all of it: ever lower as little is left of her, at once where the picture stands still.
       const low = told?.mood?.['low'] ?? 0, sinks = time > then ? (time-then)/SINKS : 1;

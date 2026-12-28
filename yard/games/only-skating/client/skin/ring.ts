@@ -9,8 +9,8 @@ import { TALL } from './tricks.ts';
  * round behind her and past the last of them.
  */
 const RING = { tilt: .12, past: .78, back: 1.3 } as const;
-/** Where they stand, from her feet, in her heights: how far off the last of them is, and how far under her ground theirs lies. */
-export type Round = { readonly far: number; readonly down: number };
+/** Where they stand, from her feet, in her heights: how far off the last of them is, and how far under her ground theirs lies. `bold`: how much broader the lines are than on a large page, where she is drawn small. */
+export type Round = { readonly far: number; readonly down: number; readonly bold: number };
 /** How much of the way from her ground down to theirs is behind her `x` heights along. */
 export const slopes = (x: number, far: number): number => { const k = Math.min(1, Math.max(0, (x-.7)/Math.max(.4, far-1.7))); return k*k*(3-2*k); };
 /** From so much on there is nothing between the two grounds to scratch. */
@@ -24,9 +24,9 @@ const GOES = { after: .5, in: .45 } as const;
 const roll = (i: number, k: number) => { const v = Math.sin(i*91.7+k*271.3)*43758.5453; return v-Math.floor(v); };
 
 /** One pass: a few hair lines beside each other, broken where the wheel ran over a joint, on the ellipse from her feet, past in front of them and home behind. */
-function pass(n: number, { far, down }: Round): T.Mesh<T.BufferGeometry, T.MeshBasicMaterial> {
+function pass(n: number, { far, down, bold }: Round): T.Mesh<T.BufferGeometry, T.MeshBasicMaterial> {
   const pos: number[] = [], ink: number[] = [], at: number[] = [], c = new T.Color(SCRAPED);
-  const hairs = [-1.1, 0, .8].map((o, i) => ({ off: o*2.6+(roll(n, i)-.5)*4+(n%2 ? 1 : -1)*Math.ceil(n/2)*4.5, wide: i === 1 ? 1.4 : .8, lit: i === 1 ? .8 : .45 }));
+  const hairs = [-1.1, 0, .8].map((o, i) => ({ off: o*2.6+(roll(n, i)-.5)*4+(n%2 ? 1 : -1)*Math.ceil(n/2)*4.5, wide: (i === 1 ? 1.7 : .9)*bold, lit: i === 1 ? .95 : .55 }));
   const mid = far/2, long = mid+RING.past, begins = Math.acos(mid/long);
   for (let i = 0; i <= STEPS; i++) {
     // It begins under her wheels and goes the way she goes: to the right in front, to the left behind.
@@ -51,7 +51,7 @@ export function ringOf(rig: T.Object3D) {
   const base = rig.getObjectByName('stance')!, root = new T.Group();
   root.name = 'ring'; root.scale.copy(base.scale); root.position.set(0, -.5, -RING.back*TALL*base.scale.z); base.parent!.add(root);
   const passes: ReturnType<typeof pass>[] = [];
-  let lain: Round = { far: 3.9, down: 0 };
+  let lain: Round = { far: 3.9, down: 0, bold: 1 };
   /** How many passes lie there, and since when the turn has had another number of rounds than that, s. */
   let lies: number | null = null, other: number | null = null;
   return {
@@ -65,7 +65,7 @@ export function ringOf(rig: T.Object3D) {
       if (other !== null && (gone === 1 || (lies! < rounds && time-other > GOES.after))) { lies = rounds; other = null; }
       const n = Math.min(PASSES, lies!);
       // It goes round whoever stands there as the first of them is ridden, and stays where it was scratched.
-      if (n <= 1 && (Math.abs(lain.far-round.far) > .02 || Math.abs(lain.down-round.down) > .02)) { lain = round; for (const m of passes.splice(0)) { m.geometry.dispose(); m.material.dispose(); m.removeFromParent(); } }
+      if (n <= 1 && (Math.abs(lain.far-round.far) > .02 || Math.abs(lain.down-round.down) > .02 || lain.bold !== round.bold)) { lain = round; for (const m of passes.splice(0)) { m.geometry.dispose(); m.material.dispose(); m.removeFromParent(); } }
       while (passes.length < n) { const m = pass(passes.length, lain); root.add(m); passes.push(m); }
       passes.forEach((m, i) => {
         m.visible = i < n;
