@@ -609,12 +609,13 @@ export type Fell = "before" | "after" | "then" | "next";
 
 /**
  * Who falls by a turn's end, in the order they stand: before it can act, once it has acted (the house she runs into too), to
- * fight on, or with the next of its kind in its place (`next`), which falls in its turn or stands.
+ * fight on, or with the next of its kind in its place (`next`), which falls in its turn or stands. A herd that is spared
+ * does not fall.
  */
 export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly Fell[] =>
   foes.flatMap(({ uid, kind }) => {
     const falls = turn?.foes[String(uid)]?.falls ?? null;
-    if (falls === null) return [];
+    if (falls === null || falls === "spared") return [];
     const came = turn!.arrives.filter((x) => x.inPlaceOf === uid);
     const last = came.at(-1)?.falls ?? null;
     if (came.length > 0) return [...came.map((): Fell => "next"), ...(last === null ? [] : [last === "before" ? ("before" as const) : ("after" as const)])];

@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 01:24 UTC.
+Last changed: 28 December 2026, 02:17 UTC.
 
 ## Where it stands
 
@@ -18,12 +18,14 @@ Last changed: 28 December 2026, 01:24 UTC.
 1. The points in [hands.md](hands.md) that are not struck out: what is wrong, then what nobody can tell, then what looks unfinished.
 2. The one large thing: one rare find, to be met from the first offer on, with which one kind of trick does not fade, neither its points nor the cards and energy it gives. With two more finds the line goes round without end, which
    nobody had to earn when commons did it. The stop at 30 cards a turn goes with it. Meant: together in at most one run of ten by the end of Act 1, in a third to a half by the Last Park, among players who go for it.
-   Its rule and its moment: docs/yard/only-skating/round.md.
+   Its rule and its moment: docs/yard/only-skating/round.md. Counted before anything was built: nothing goes round without it, no card does it alone, three finds and a deck of about nine do. It must also pay for somebody with a deck
+   of twenty who never goes round; the first way of saying it did next to nothing there.
    After it: the first boss falls while he has cost two health. His blows change, not his health. Scout and Mixtape stay as they are until they are counted.
 3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is, its price and what it asks
    ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). Next: somebody new tries to break the first act.
-4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): three to six that are simply good and change what a deck wants, being designed; built on
-   `skate/cream`. The line that names the cards of your deck a piece works with says only what the piece says itself, and a piece's own page in the wiki does not give away what it goes with.
+4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"). Five are chosen, each one plain sentence, being built on `skate/cream` in this order: Jammed Scoreboard,
+   Hand-Me-Downs, Tow Rope, Magazine Shin Guards, Walk It Off. The line that names the cards of your deck a piece works with says only what the piece says itself, and nothing on any page, the wiki's included, gives away what one of
+   these five goes with. Then somebody new plays with them and is asked nothing about them.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.

@@ -133,7 +133,7 @@ export function Tag(props: { readonly faint: boolean; readonly u: number; readon
 /** Where a paper tag stands over a thing: over its next move, or beside that where the thing is so tall that the tag would lie on the lines said over the stage. */
 export function tagAt(t: Signed, stage: Rect, u: number): Rect {
   const over = { x: t.head.x - 74 * u, y: t.head.y - 78 * u, w: 148 * u, h: 34 * u };
-  return over.y >= stage.y + 50 * u ? over : { ...over, x: Math.min(t.head.x + 34 * u, stage.x + stage.w - over.w - 4 * u), y: t.head.y - 32 * u };
+  return over.y >= stage.y + 50 * u ? over : { ...over, x: Math.min(t.head.x + 34 * u, stage.x + stage.w - over.w - 4 * u), y: Math.max(stage.y, t.head.y - 32 * u) };
 }
 
 /** What a paper tag over a thing says of when it runs in. */

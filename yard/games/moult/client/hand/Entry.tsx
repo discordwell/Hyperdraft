@@ -18,7 +18,7 @@ import { INK } from "../inks.ts";
 import { Named, Penwork, Slip, nameOf } from "../pages/entry.tsx";
 import { INTO_HAND } from "../pages/times.ts";
 import type { Form, Measure, SlipLaid } from "./lay.ts";
-import { BESIDE_X, CLOSE_INITIAL, CLOSE_SUM, CLOSE_X, HEAD, LINE, NAME_PX, NAME_X, ROWS, UNDER_INITIAL, WORDS_X, closeName, footPx, linesOf, longName, nameAt, nameNeeds, signAt, sumWide, wordsFrom } from "./lay.ts";
+import { BESIDE_X, CLOSE_INITIAL, CLOSE_SUM, CLOSE_X, HEAD, LINE, NAME_PX, NAME_X, ROWS, UNDER_INITIAL, WORDS_X, closeName, footPx, longName, nameAt, nameNeeds, signAt, sumWide, wordsFrom, wrapped } from "./lay.ts";
 import { forget, measure } from "./measure.ts";
 
 const { initial, fillet } = MANNER.book;
@@ -118,7 +118,7 @@ type Inside = {
 };
 
 function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Extract<Form, { form: "long" }>, m: Measure): Inside {
-  const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m, face.was?.text) * LINE;
+  const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + wrapped(face.text, size, wide, "book", m, face.was?.text).lines * LINE;
   return {
     initial: HEAD * LINE - 2, figure: null, foot,
     name: { left: NAME_X, width: w - NAME_X, top: 0, height: HEAD * LINE - 2, fontSize: px(longName(name, w, m).px) },
@@ -130,7 +130,7 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
 
 function closeIn(name: string, face: CardFace, w: number, h: number, { px: size, head, whole }: Extract<Form, { form: "close" }>, m: Measure): Inside {
   const initial = head.beside ? CLOSE_INITIAL : UNDER_INITIAL, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14, named = closeName(name, w, head, m);
-  const under = from + (whole ? linesOf(face.text, size, wide, "book", m, face.was?.text) : 0) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
+  const under = from + (whole ? wrapped(face.text, size, wide, "book", m, face.was?.text).lines : 0) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
   return {
     initial, foot: end + 6,
     // On three lines it is higher than the initial: it goes down over the words' first bare line, and not up into the frame.
@@ -236,7 +236,7 @@ ${WRITTEN}
 .h-bar.h-ink [fill]:not([fill="none"]) { fill: ${INK.flake}; }
 .h-bar.h-ink g + path { display: none; }
 .h-name { display: flex; align-items: center; font-family: var(--font-display); font-weight: 700; line-height: 1.02; text-wrap: balance; }
-/* Broken as they are counted (lay.ts linesOf): in Safari's engine "pretty" takes ten lines for what is six. */
+/* Broken as they are counted (lay.ts wrapped): in Safari's engine "pretty" takes ten lines for what is six. */
 .h-words { font-family: var(--font-body); font-weight: 500; }
 .h-figure { display: flex; align-items: center; gap: 2px; font-family: var(--font-display); font-weight: 700; line-height: 1; white-space: nowrap; }
 /* Its sign is painted or in ink as the card is. */

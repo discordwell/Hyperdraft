@@ -2,6 +2,8 @@
 // the wood, answers-later.ts for the town and the King. An answer is given in the order its event has them
 // (content/events.ts), and is done as its price is paid (trade.ts); the picture stays as that left it for as long as the
 // page is up. A limb is cut in the measure of its piece, 2000 wide; one painted anew is measured again.
+// Where nothing is painted behind a limb it moves a little and comes back, or stands still: a coat with a hole in it is
+// worse than an arm that hangs (2026-12-28). tools/see-events.mjs with AFTER=1 shows every one as it stays.
 
 import type { SoundName } from "../audio/table.ts";
 import type { Limb, Move } from "./lively.tsx";
@@ -28,6 +30,13 @@ export const twitches = (ms: number, a: string, b: string): Move => ({ ms, over:
 export const nods = (after: number, by = 7): Move => ({ after, ms: 620, frames: [[0, "none"], [0.3, `skewX(${by}deg) scaleY(.965)`], [0.62, `skewX(${-by / 4}deg)`], [1, "none"]] });
 /** Set swinging, and it comes to hang as it hung. */
 export const swung = (deg: number, ms = 1500, after = 0): Move => ({ after, ms, frames: [[0, "none"], [0.12, `rotate(${deg}deg)`], [0.32, `rotate(${-0.7 * deg}deg)`], [0.52, `rotate(${0.45 * deg}deg)`], [0.7, `rotate(${-0.24 * deg}deg)`], [0.86, `rotate(${0.1 * deg}deg)`], [1, "none"]] });
+/** Struck so many times, `gap` ms apart. */
+export const shakes = (after: number, times: number, gap: number, deg: number): Move => ({
+  after, ms: times * gap, ease: "linear",
+  frames: [[0, "none"], ...Array.from({ length: times }, (_, i): readonly (readonly [number, string])[] => [[(i + 0.2) / times, `rotate(${deg}deg)`], [(i + 0.55) / times, `rotate(${-deg / 3}deg)`], [(i + 0.9) / times, "none"]]).flat(), [1, "none"]],
+});
+/** Up out of where it lies, and back into it. */
+export const leaps = (after: number, high: number, deg: number): Move => ({ after, ms: 620, frames: [[0, "none"], [0.42, `translate(0u, ${-high}u) rotate(${deg}deg)`], [0.86, "translate(0u, 6u)"], [1, "none"]] });
 /** Thrown: so far along, so high and turned so often, in its own widths and heights, and it lies where it falls. */
 export const tossed = (after: number, x: number, high: number, turns: number, down = 0, ms = 640): Move => ({
   after, ms, ease: "linear",

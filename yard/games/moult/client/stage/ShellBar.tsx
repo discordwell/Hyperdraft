@@ -11,8 +11,8 @@ import { paintOf } from "../signs/signs.ts";
 import { HARDENS } from "./times.ts";
 import type { Cut, Piece } from "./worth.ts";
 
-/** As they are on her: deep blue and edged with gold what is still on from last turn, pale and its edge drawn what she has put on since. What gives nothing has no blue, and health that counts as Shell is flesh. */
-const DEEP = INK.sky, PALE = "#a9c3e4", DULL = "#c3c4bd", FLESH = "#d9a79b";
+/** As they are on her: deep blue and edged with gold what is still on from last turn, pale and its edge drawn what she has put on since. What gives nothing has no blue, and health that counts as Shell is flesh. In a boss's shell both are that shell's (pages/shells.tsx `dyeOn`). */
+const DEEP = `var(--m-hard, ${INK.sky})`, PALE = "var(--m-pale, #a9c3e4)", DULL = "#c3c4bd", FLESH = "#d9a79b";
 /** What she put on comes apart, ms at normal speed: the blue goes over it, and then it parts. */
 export const PARTS = { waits: HARDENS.blue + 60, ms: 420 } as const;
 const ms = (n: number): string => `calc(${n}ms * var(--pace, 1))`, SPLITS = `${ms(PARTS.ms)} ${ms(PARTS.waits)} cubic-bezier(.3,0,.2,1.25) both`;

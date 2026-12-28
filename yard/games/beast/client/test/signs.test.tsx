@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { type ActionId, caseId, cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { type ActionId, caseId, cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, legalActions, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
@@ -42,13 +42,15 @@ import { figureLine } from "../fight.tsx";
 import client from "../index.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
 import { backIn } from "../pay.tsx";
+import { type PhoneFightLayout, TAB_MARKS_H } from "../phone/fight.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, HERO, lostBy, thingFigure, VALUE } from "../shape.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
-import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
+import { cardNumbers, comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { asWho } from "../who.ts";
+import { cardFace } from "../wiki.tsx";
 import { around, boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, readOf, storeAt, tagged, words } from "./page.tsx";
 
 const BOX = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
@@ -256,6 +258,13 @@ describe("the plate under a thing", () => {
   });
 });
 
+// Regression (a player, 2026-12-28): Wall of Sound+ wore the sign for the turn's noise so far, and after Loud 7 it put up no bars, for it counts what comes after it.
+it("the sign for this turn's noise so far is on no card whose words don't count this turn's Loud", () => {
+  const wears = Object.values(game.content.cards).filter((c) => cardNumbers(null, { card: c.id, tier: 0 }).some((x) => x.per === "noise")).map((c) => [c.name, /this turn's Loud/.test(cardFace(c.id)!.text)]);
+  expect(wears.length).toBeGreaterThan(2);
+  expect(wears.filter(([, says]) => says !== true)).toEqual([]);
+});
+
 // Regressions (2026-12-24): the sign counted things where the door counts heads, so it stood on a dare that was then won; and on a phone it was nowhere. As
 // asked, the same day: only where it is certain.
 describe("the sign that a dare can't be won", () => {
@@ -275,6 +284,9 @@ describe("the sign that a dare can't be won", () => {
     expect(taken(["moth"])).toEqual([["This dare can't be won", LOST]]);
     expect(taken(["moth", "moth"])[0]![0]).toBe("Dare: the next door shuts on two or more");
     if (form === "desk") expect(page(foeFight(["moth"], ["bet_cant", "duck"]))).toContain(LOST);
+    // Regression (a player, 2026-12-28): the second dare cost 5 where its card had said 3, and nothing said why.
+    const two = foeFight(["moth", "moth", "moth", "moth"], ["last_to_leave", "last_to_leave"]), lines = tagged(page(playIn(playIn(two, 0), 1), form), "data-dare").map((t) => / data-tip-line="([^"]*)"/.exec(t.tag)![1]!);
+    expect(lines.map((l) => [/you lose (\d+) health/.exec(l)?.[1], l.includes("Each dare still open makes the next one cost more.")])).toEqual([["7", false], [expect.not.stringMatching(/^7$/), true]]);
   });
 
   it("stands on a dare on an empty hand once a card is left that can't be played, and on none that may still be won", () => {
@@ -378,6 +390,25 @@ type Marks = Readonly<Record<string, readonly (string | number)[]>>;
 /** A fight, the card held (its place in the hand; with the thing it is over, or none) and the marks that stand then. */
 type Row = readonly [f: FoeFight, holds: null | number | readonly [card: number, over: number], marks: Marks];
 const will = (x: string | number): string => `→${x}`;
+
+// Regression (a player, 2026-12-28): on a phone the two lay on the foot of every card of the hand, so none said how loud it is.
+it("what SCP-7416 and SCP-2303 do with a card left in the hand stands on its tab clear of the row that says how loud it is", () => {
+  const f = foeFight(["grub", "ink"], ["hello", "surprise", "put_up_bars", "duck"]), markup = page(f, "phone"), px = (tag: string, side: string) => Number(new RegExp(`[;"]${side}:([\\d.]+)px`).exec(tag)?.[1]);
+  const slips = [tagged(markup, "data-cut"), tagged(markup, "data-blank")];
+  expect(slips.map((x) => x.length)).toEqual([4, 4]);
+  for (const { tag } of slips.flat()) expect(px(tag, "bottom")).toBeGreaterThan(TAB_MARKS_H);
+  const louds = (p: string) => tagged(p, "data-tab-loud").map((t) => t.v);
+  expect(louds(markup)).toEqual(louds(page(foeFight(["moth"], ["hello", "surprise", "put_up_bars", "duck"]), "phone")));
+  expect(louds(markup).length).toBeGreaterThan(1);
+});
+
+// Regression (a player, 2026-12-28): on a phone SCP-914's dial lay on "First card next turn", the line that asks which card to keep.
+it("SCP-914's dial stands on a phone under the line that asks for a card", () => {
+  const f = playIn(foeFight([{ key: "scp_914", move: "Very Fine" }], ["triple_dog", "surprise", "duck"], { bars: 8 }), 0), markup = page(f, "phone");
+  const { caption } = (layoutOf(storeAt(f.s).getSnapshot().model as Model, BOX.phone) as PhoneFightLayout).phone, tops = tagged(markup, "data-dial").map((t) => Number(/[;"]top:([\d.]+)px/.exec(t.tag)?.[1]));
+  expect([markup.includes('data-region="choice"'), tops.length]).toEqual([true, 1]);
+  expect(tops[0]).toBeGreaterThanOrEqual(caption.y + caption.h);
+});
 /** The values of an attribute on a page, each once; "name[other]": those of the tags that have the other as well; "name^x": those that start with x; "name=x": what is written where it is x. */
 function shows(markup: string, mark: string): readonly string[] {
   const [, name, other, how, x = ""] = /^([\w-]+)(?:\[([\w-]+)\])?(?:([\^=])(.*))?$/.exec(mark)!;
@@ -547,7 +578,20 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = foeFight(["monitor", { key: "rats", in: true }, { key: "eyes", in: true }], ["trick_or_treat"]);
     return [[f, 0, { "data-aim-at": f.things.map((uid) => thingFigure(uid)) }]];
   },
-  "the cards Just a Rehearsal brings back": () => [[playIn(foeFight(["monitor"], ["just_a_rehearsal", "surprise"]), 1, 0), 0, { "data-aim-at": ["played"] }]],
+  // As asked, 2026-12-27: how many he may pick, where he played more than come back; and 2026-12-28, on the page too.
+  "the cards Just a Rehearsal brings back, and of how many he picks": () => {
+    const after = (...played: number[]) => played.reduce((f, i) => playIn(f, i, i === 1 ? 0 : null), foeFight(["monitor"], ["just_a_rehearsal", "surprise", "duck", "duck"]));
+    const f = after(1, 2, 3), page = { ...f, s: act(f.s, `play:${f.hand[0]}`, game).state }, one = { ...f, s: act(page.s, `chooseCard:${f.hand[1]}`, game).state };
+    return [[after(1, 2), 0, { "data-aim-at": ["played"], "data-picks": [] }], [f, 0, { "data-aim-at": ["played"], "data-picks": [will(2)] }], [page, null, { "data-pick-left": [2] }], [one, null, { "data-pick-left": [1] }]];
+  },
+  "the prize money Give It Away leaves him": () => {
+    const f = foeFight(["monitor"], ["give_away", "duck"], { before: (es) => void (es.run.gold = 20) }), g = act(act(f.s, `play:${f.hand[0]}`, game).state, "doneChoosing", game).state;
+    return [[f, null, { "data-gold-then": [] }], [f, 1, { "data-gold-then": [] }], [f, 0, { "data-gold-then": [will(g.run.gold)] }]];
+  },
+  "how many cards fewer his next turn deals after Sneak Peek": () => {
+    const f = foeFight(["monitor"], ["sneak_peek", "sneak_peek", "duck"]), played = playIn(f, 0), g = { ...played, s: act(played.s, legalActions(game, played.s)[0]!.key, game).state };
+    return [[f, null, { "data-next-fewer": [] }], [f, 2, { "data-next-fewer": [] }], [f, 0, { "data-next-fewer": [will(2)] }], [g, null, { "data-next-fewer": [2] }], [g, 1, { "data-next-fewer": [will(4)] }]];
+  },
   // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
   "the card SCP-738 handed back, though a play of it would drive it in": () => {
     const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);

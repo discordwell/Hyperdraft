@@ -1270,10 +1270,13 @@ export function useStudyPlaces(cards: readonly Offered[], o: Observation | null)
   return studyPlaces(first, cards, o);
 }
 
+/** How far over its card's edge the mark begins: its lower side ends over the letters of the name. Regression (a player, 2026-12-28): at -10 it lay on them. */
+export const MADE_TOP = -16;
+
 /** The mark on a card made better on this visit: the torn end of the black strip that lay on it (black-bar.tsx; the coordinator, 2026-12-23). */
 export function MadeMark(props: { readonly h?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: MADE_TOP, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
       <StripEnd h={props.h ?? 24} />
     </span>
   );
@@ -2060,6 +2063,9 @@ export function route(m: Model): Route {
   }
 }
 
+/** How far his battery reaches out of a phone's bar while he has Block. */
+const OUT_OF_BAR = 4;
+
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
 const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
 
@@ -2076,7 +2082,8 @@ function RestedOver(props: Dressed) {
   const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
   const o = pageObs(model);
   // To the page's own edges under the words at the top. Regression (2026-12-28): a strip of the act he came to stood round it.
-  const top = storyOf(props.box).y, rect: Rect = { x: 0, y: top, w: props.box.size.w, h: props.box.size.h - top };
+  // And on a phone clear of his battery, which with Block beside his health reaches a little out of the bar and was cut off there.
+  const top = storyOf(props.box).y + (props.box.form === "phone" ? OUT_OF_BAR : 0), rect: Rect = { x: 0, y: top, w: props.box.size.w, h: props.box.size.h - top };
   // The focus is on it as it is drawn, as on a scene's CONTINUE before it: Enter goes on.
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), []);

@@ -17,8 +17,9 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { UndoButton, undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { ACTS } from "../content/house.ts";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
-import { LIP, UNDO, floorOf, leftOn, minutes, thenNoon, tillNoon } from "../content/says.ts";
+import { LIP, UNDO, floorOf, hourOf, leftOn, minutes, thenHome, till } from "../content/says.ts";
 import { WAY, rungs, words } from "../content/words.ts";
 import { type End, type Ev, type Fight, isThing } from "../fight/beam.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
@@ -59,22 +60,22 @@ export const landingNow = (o: ObsOf<Shape>): string => landingOf({ floor: floorN
 
 /** A piano that an earlier run left in the house, with what is said of it. */
 export type Left = { readonly floor: number; readonly run: number; readonly says: string };
-/** Whose it is now: the first of the people it was lost to. */
-const whose = (group: string): string => ((name) => (name === undefined ? "somebody" : `${name.charAt(0).toLowerCase()}${name.slice(1)}`))(KINDS[GROUPS[group]?.foes[0] ?? ""]?.name);
+/** Whose it is now: the first of the people it was lost to, and that he was not alone. */
+const whose = (group: string): string => (([name, ...others]) => (name === undefined ? "somebody" : `${name.charAt(0).toLowerCase()}${name.slice(1)}${others.length > 0 ? " and the others" : ""}`))((GROUPS[group]?.foes ?? []).flatMap((id) => KINDS[id]?.name ?? []));
 /** The pianos of the last few runs that were lost, the newest first (engine.ts `Profile`). */
 export function useLeft(): readonly Left[] {
   const { runs, stays } = engine.profiles.parse(useStore().currentSession()?.profile);
   return stays.map((s) => ({ floor: s.floor, run: s.run, says: leftOn(s.floor, whose(s.group), runs + 1 - s.run) }));
 }
 
-/** What a thing takes of the morning; `plus`, what it gives back; `left`, how much there is, and what noon does; `pressed`: it stands on a key, whose tap is the key's, and a finger held on it says what it is. */
-export function Minutes(props: { readonly n: number; readonly size?: number; readonly plus?: true; readonly left?: true; readonly pressed?: true }) {
-  const tip = useTip(props.left === true ? { title: tillNoon(props.n), line: `Doors and rests take minutes, and so does every turn of a fight, ${TURN_MINUTES} of them. After noon people are home, and each floor has one more of them.` } : { title: minutes(props.n), line: props.plus === true ? "Back on the morning." : "Off the morning. After noon each floor has one more of them."  }, props.pressed === true ? { acts: true } : {});
-  if (props.left === true) return <span {...tip} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Glyph name="gold" size={20} style={{ flex: "none" }} />{thenNoon(props.n)}</span>;
+/** How many minutes a thing takes; `plus`, how many it gives back; `left`, how many there are, in which act, and what comes when they are gone; `pressed`: it stands on a key, whose tap is the key's, and a finger held on it says what it is. */
+export function Minutes(props: { readonly n: number; readonly size?: number; readonly plus?: true; readonly left?: number; readonly pressed?: true }) {
+  const tip = useTip(props.left !== undefined ? { title: till(props.n, props.left), line: `Doors and rests take minutes, and so does every turn of a fight, ${TURN_MINUTES} of them. After ${hourOf(props.left)} people are home, and each floor has one more of them.` } : { title: minutes(props.n), line: props.plus === true ? "You have so much more time." : "Off your time. When it is gone, each floor has one more of them." }, props.pressed === true ? { acts: true } : {});
+  if (props.left !== undefined) return <span {...tip} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Glyph name="gold" size={20} style={{ flex: "none" }} />{thenHome(props.n, props.left)}</span>;
   return <span {...tip} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={Math.max(20, Number(props.size ?? 0))} />{props.plus === true ? "+" : ""}{props.n}</span>;
 }
-/** The time by the clock when so many minutes of the morning are left. */
-export const clock = (left: number): string => ((at) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`)(7 * 60 + MORNING - left);
+/** The time by the clock when so many minutes of an act's hours are left: the first begins at seven, and each at the hour at which the one before it is over. */
+export const clock = (left: number, act: number): string => ((at) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`)(7 * 60 + MORNING * act - left);
 
 /** How high it is on this form of the page. */
 export const useBar = (): number => (useForm() === "phone" ? PHONE_BAR : BAR_H);
@@ -95,9 +96,11 @@ export function useWhole(health: number, ev: Ev | null): number {
 export const usePace = (ms: number): number => (({ settings }) => (levelOf(settings.motion) === "off" ? 0 : ms * speedFactor[settings.speed]))(useSnap().shell);
 
 /** What the clock showed last, and in which run: a page may go while it runs, and the next one goes on from there. */
-const told: { run: unknown; left: number } = { run: null, left: MORNING };
-/** What is left of the morning as the clock shows it: it runs to the new time, and does not jump. */
-export function useMorning(left: number): number {
+const told: { run: unknown; left: number } = { run: null, left: MORNING * ACTS };
+/** The minutes that are left of an act as the clock shows them: it runs to the new time, and does not jump. */
+export const useMinutes = (left: number, act: number): number => ((later) => useClock(left + later) - later)(MORNING * (ACTS - act));
+/** The same till the last act is over, so that the clock runs on where one act goes over into the next. */
+function useClock(left: number): number {
   const run = useStore().currentSession(), ms = usePace(CLOCK_MS);
   const [seen, setSeen] = useState(() => (ms > 0 && told.run === run ? told.left : left));
   useEffect(() => {
@@ -222,7 +225,7 @@ export function RunCorner({ model: { obs } }: Props) {
 /** `clear`: on a phone it lies over the painted landing, whose people come up before it. */
 export function Bar(props: Props & { readonly clear?: boolean }) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
-  const whole = useWhole(v?.health ?? 0, v?.moment?.ev ?? null), left = useMorning(v?.gold ?? MORNING), flies = useFlown(props);
+  const whole = useWhole(v?.health ?? 0, v?.moment?.ev ?? null), left = useMinutes(v?.gold ?? MORNING, v?.act ?? 1), flies = useFlown(props);
   useWatch(props);
   if (o === null || v === null) return null;
   return (
@@ -231,7 +234,7 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
       left={
         <>
           <BarItem glyph="health" n={`${whole}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
-          <span data-runs={left === v.gold ? undefined : ""} style={{ display: "inline-flex", color: left === v.gold ? undefined : INK.lamp, transition: "color 160ms" }}><BarItem glyph="gold" n={clock(left)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor after this one has one more of them.` }} /></span>
+          <span data-runs={left === v.gold ? undefined : ""} style={{ display: "inline-flex", color: left === v.gold ? undefined : INK.lamp, transition: "color 160ms" }}><BarItem glyph="gold" n={clock(left, v.act)} valueOf={undefined} label={`${clock(v.gold, v.act)}, ${till(v.gold, v.act)}`} tip={{ title: till(v.gold, v.act), line: `Each turn of a fight takes ${TURN_MINUTES}. At ${hourOf(v.act)} people come home, and every floor after this one has one more of them.` }} /></span>
           {/* A cut-out is seen whole in its ring; the shell fills the ring with the middle of it. */}
           <style>{`[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }`}</style>
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}

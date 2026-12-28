@@ -155,7 +155,8 @@ function holdsTo(where: string, says: Said, now: GameState, then: GameState, pay
   // By what comes off the draw pile, or what a foe in smoke does: nobody can know.
   if (plates.some((p) => p.left.how !== "=")) return;
   const stood = foes.filter((f) => fightOf(then)!.enemies.some((e) => Number(e.uid) === f.uid && e.hp > 0));
-  const felled = stood.filter((f) => d.felled.has(f.uid)).length;
+  // A herd that is spared goes with her: nobody fells it.
+  const felled = stood.filter((f) => d.felled.has(f.uid) && d.felled.get(f.uid) !== "spared").length;
   same(`${where}, how many fall`, says.skulls, felled + foes.length - stood.length);
   met.falls += felled;
   const [was, train] = [trainOf(now)!, trainOf(d.state)];
@@ -228,7 +229,7 @@ function facesHold(where: string, says: Said, s: GameState, f: FightObs): void {
     const face = says.notch[n], at = `${where}, on ${n}`, would = n === "end" ? f.end : f.pulls[n].would;
     if (n !== "end") same(`${at}: can't be made`, face.poor, f.pulls[n].why !== null);
     // Players, 25 December: 0 damage on a pull no energy would make, for a fitting that forbids it or a train alight already.
-    const { cars, alight } = trainOf(s)!, on = Object.values(cars), lit = n === "wide" && on.length > 0 && on.every((c) => c in alight);
+    const { cars, laid, alight } = trainOf(s)!, on = [...Object.values(cars), ...laid.map((x) => x.card)], lit = n === "wide" && on.length > 0 && on.every((c) => c in alight);
     if (n !== "end" && (lit || !allowedFor(s, n, 99))) {
       if (on.length > 0) same(`${at}: gives, though it can't be made at any price`, [...face.gives], []);
       // A stranger, 25 December: "Wide open costs 3 energy: you have 2", for a pull that no energy makes.
@@ -365,6 +366,24 @@ describe("what the page says of the turn's end", () => {
       for (let n = 0; n < 6 && came() === undefined; n++) s = press({ ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: s.inner.run.maxHp } } }, "endTurn:");
       expect([says, came() !== undefined], `${helper}, ${difficulty}`).toEqual([came(), true]);
     }
+  });
+
+  // 28 December, a player by hand on Regular: the cows in nightcaps wore a skull as the last of the others was to fall, lay on
+  // their backs once it had, and nothing said that two of them ride along.
+  it("is that the cows in nightcaps are spared, and what the fight paid says that they came along", async () => {
+    let s: LtState = { inner: inFight(stopAt("find", { act: 3, difficulty: "regular" }), "a3_herd"), seam: [] };
+    s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    s = changed(s, (es) => es.enc.enemies.forEach((e, i) => void (i === 0 ? (e.hp = 1) : i === 1 && (e.hp = 0))));
+    const clock = new ManualClock(), store = storeOn(s, { clock }), page = await standing(store);
+    await page.point("data-notch", "end", MOUSE);
+    const herd = encOf(s)!.enemies[2]!, all = () => page.pressable()[0]!.up((k) => k.nodeName === "BODY")!.all();
+    holdsTo("the herd", read(page), s.inner, s.inner, "", client.engine.observe(s).fight!.end!);
+    expect(all().flatMap((k) => (k.attrs.has("data-spared") ? [`${k.attrs.get("data-spared")} ${k.textContent}`] : []))).toEqual([`${herd.uid} +2`]);
+    await page.click({ detail: 1 });
+    for (let ms = 0; store.getSnapshot().shell.busy && ms < 20000; ms += 100) await page.after(() => clock.advance(100));
+    expect(all().flatMap((k) => (k.attrs.get("data-paid") === "cows" ? [k.textContent] : []))).toEqual(["+2"]);
+    await page.away();
+    expect(wrong).toEqual([]);
   });
 
   // 24 December, a stranger: a carriage her own card destroys as the turn ends stood whole and unmarked.

@@ -11,6 +11,7 @@ import { game } from "../content/index.ts";
 import { cardFace } from "./pack.tsx";
 import { DRAW } from "./skin.tsx";
 import { PLATES } from "./pages/pictures.ts";
+import { aloneOf } from "./stage/alone.ts";
 import { PICTURES } from "./stage/pictures.ts";
 import { GROUNDS } from "./book/pictures.ts";
 import { Stage } from "./book/Leaf.tsx";
@@ -76,13 +77,15 @@ const sheet: Drawn = (size) => svg(size.w, size.h, `<rect width="${size.w}" heig
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
 /** Whoever stands in a fight, at rest, as the stage has them. */
-const restOf = (key: string) => PICTURES[key === "hero" ? "hero/idle" : `foe/${key.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`];
+const restOf = (key: string): ReturnType<typeof aloneOf> => (key === "hero" ? { pic: PICTURES["hero/idle"]! } : aloneOf(key.replace(/^enemy\//, "")));
 
 export const art: ArtTable = {
   // `ground/<id>`: the ground of a fight, which the wiki shows its places by.
-  picture: (key) => PLATES[key] ?? GROUNDS[key] ?? (key.startsWith("enemy/") ? (PICTURES[`foe/${key.slice(6).replaceAll("_", "-")}/rest`]?.url ?? null) : null),
-  figure: (key) => restOf(key)?.url ?? null,
-  over: (key) => (restOf(key)?.arm ?? []).map((a) => a.url),
+  picture: (key) => PLATES[key] ?? GROUNDS[key] ?? (key.startsWith("enemy/") ? (restOf(key)?.pic.url ?? null) : null),
+  figure: (key) => restOf(key)?.pic.url ?? null,
+  over: (key) => (restOf(key)?.pic.arm ?? []).map((a) => a.url),
+  // Of a lord of the suit only his part is on the sheet.
+  painted: (key) => ((rest) => (rest?.on === undefined ? null : { w: rest.pic.w, h: rest.pic.h, box: rest.on }))(restOf(key)),
   standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? emblem(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? letter(key) : key.startsWith("jar/") ? jar(key) : box),
 };
 
