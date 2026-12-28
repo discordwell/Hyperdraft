@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 05:29 UTC.
+Last changed: 28 December 2026, 05:54 UTC.
 
 ## Where it stands
 
@@ -47,6 +47,8 @@ Last changed: 28 December 2026, 05:29 UTC.
 8. One planted fault no test sees yet (B26, in later.md).
 9. One act of a whole run is played on the page by program beside every batch (`packages/client/e2e/acts.spec.ts`). Read what it says each time: on 28 December it found a page of June Lacey's draft that went blank for good, which
    three hours of players had not met.
+10. In the games made from the shared kit a tap on an underlined word of something on offer explains the word on a phone (since 28 December). Harrow's page draws its own tooltips and has no line under its words on a phone,
+   so nothing there promises it: a tap is the card's, and a hold on the word explains it (`packages/client/src/shared/ui/Tip.tsx`, `actsOf`). If its words ever get a line on a phone, the tap comes with it.
 
 ## Tried, and it did not work
 

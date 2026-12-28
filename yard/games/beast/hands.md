@@ -173,8 +173,8 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    The words a note explains are bold there, without the line (c84ffe2fd4).
 67. ~~Cards to choose from: with the pointer in the gap between two, the deck's number went up (H16).~~
    Only a card one can take does that now (512ecc4de7).
-74. On a phone, the list in the shop of cards to take out: an arrow down and none up (P40).
-   Open. The list and its arrows are the shell's (`TakeOut`, `ScrollMore`), so it is with whoever works on the shell: the same arrow at the top once the list has left its first row.
+74. ~~On a phone, the list in the shop of cards to take out: an arrow down and none up (P40).~~
+   Once the list has left its first row a way up stands beside the way down, in every game (34e4042732).
 75. On a phone, the Doorman's door coming back at him, with "+65" on it: a finger on it brings no note (P41).
    Open. The note is among his signs, where a finger on the shield finds it. What I would do: open that same note from the door too (`own-door.tsx`, `tips`).
 76. The Doorman: 57 bars as the turn ended were 30 as the next began (P43).
@@ -203,8 +203,8 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    It stands there in the dark, "Shot in act 1" (ac979fbc25).
 96. ~~ONE MORE!: whether one may refuse to call, and who comes, was not said (V17).~~
    The rule says "you may", and that it has to be frightened in; its note says who comes (1128cc6a8e).
-97. The title after a run: the box with a tick beside "You won your last run" does not say what a press on it does (P61).
-   For the shell, open. It opens that run. What I would do: say so in its note (`RunMark` in packages/shell/src/ui/Past.tsx).
+97. ~~The title after a run: the box with a tick beside "You won your last run" does not say what a press on it does (P61).~~
+   Its note says it now, in every game: "Press to see how it went." (34e4042732)
 98. ~~A run kept, on a phone: eleven trophies in a row, and nothing said that five more lay to the right (P60).~~
    For the shell, and mended there: they stand in two rows, all of them (packages/shell/src/kept/Kept.tsx, ed90ce1964).
 102. ~~ONE MORE!: everything in and the bars hold, and no button to call with, for one was still to come (V18).~~

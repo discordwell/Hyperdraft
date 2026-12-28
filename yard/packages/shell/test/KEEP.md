@@ -118,6 +118,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
+- Both cards of a pair stand among those offered, a card made better by one raise of two levels at the level it had, and one that came better than it lay in a shop is framed as taken (players by hand and one game's lead, 2026-12-28): kept, kept-page
 - A card that was out of the last fight stands after the others in a kept run's deck, under the game's word for it (two players by hand, 2026-12-28): kept
 - What "Why did I lose?" found stands on the lost run's last page from then on, a new build between or not (the owner, 2026-12-24; a player by hand, 2026-12-28): lookback
 - What it has found before it is whole stays when its page is left, and it goes on from there for whoever opens it again, the kept run's page and the last page alike (a player by hand, 2026-12-28): lookback. That the whole of it takes a minute and a half at most is kept in packages/lookback/test/asks.test.ts

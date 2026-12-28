@@ -4,8 +4,8 @@ import type { CaseTier, Game } from "../../../../packages/core/src/index.ts";
 import { enemyDef } from "../../../../packages/core/src/index.ts";
 import { CAST_FOES } from "../../content/events/cast.ts";
 import { foe } from "../../content/keys.ts";
-import type { Carried, Owed, OwedKey } from "../../content/riders.ts";
-import { OWED, isOwed } from "../../content/riders.ts";
+import type { Help, Owed, OwedKey, RiderKey } from "../../content/riders.ts";
+import { OWED, RIDERS, helpOf, isOwed } from "../../content/riders.ts";
 import type { Term, TrainRun } from "../types.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { ownWords } from "../train/own.ts";
@@ -45,7 +45,33 @@ export function fightsOfTerm(term: Term): string {
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 /** What someone aboard does, as a pick-up and the chart say it. */
-export const carriedWords = (game: Game, c: Carried): string => ownWords(c.says, c.rules, { face: "coupled", t: trainTuning(game), ash: ashTuning(game), place: null, cows: 0 });
+export const carriedWords = (game: Game, c: Help): string => ownWords(c.says, c.rules, { face: "coupled", t: trainTuning(game), ash: ashTuning(game), place: null, cows: 0 });
+
+/** Whose a rider's carriage is: "Nell's", "The Old Milkers'". */
+export const ownersName = (name: string): string => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+
+/** What a rider's own carriage does, in its sentence; null for one that has no rule. */
+export const carriageWords = (game: Game, key: RiderKey): string | null => ((c) => (c === undefined ? null : carriedWords(game, c)))(RIDERS[key].carriage);
+
+/** The same behind whose it is, as a line of the text game: "Nell's: whenever you couple another card, the card here activates again." */
+export const whoseSaid = (whose: string, says: string): string => `${whose}: ${says.slice(0, 1).toLowerCase()}${says.slice(1)}`;
+
+/** Buck's carriage, where the riders have their own and the run was dealt a rule for it: its name, whose rule it has and what that does. Null for a plain one. */
+export function bucksSaid(game: Game, r: Pick<TrainRun, "bucks"> | null): { readonly name: string; readonly rider: RiderKey; readonly says: string } | null {
+  const rider = r?.bucks;
+  const says = rider === undefined || !trainTuning(game).ridersCarriages ? null : carriageWords(game, rider);
+  return rider === undefined || says === null ? null : { name: BUCKS, rider, says };
+}
+/** What the page calls it. */
+export const BUCKS = "Buck's carriage";
+
+/** What a rider does for the run, as a Pick-up and the text game say it: where she has a carriage of her own, what it does, then what else she does. */
+export function riderWords(game: Game, key: RiderKey): string {
+  const own = trainTuning(game).ridersCarriages;
+  const carriage = own ? carriageWords(game, key) : null;
+  const help = helpOf(key, own);
+  return [...(carriage === null ? [] : [whoseSaid(`${ownersName(RIDERS[key].name)} carriage`, carriage)]), ...(help.rules.length === 0 ? [] : [carriedWords(game, help)])].join(" ");
+}
 
 /** "a Rustler", as the game names the one who stands in. */
 export const joiner = (game: Game, key: NonNullable<Owed["joins"]>): string => `a ${enemyDef(game.content, foe(CAST_FOES[key])).name}`;

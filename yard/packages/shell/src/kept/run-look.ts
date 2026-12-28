@@ -32,7 +32,8 @@ const unsold = <T,>(shelf: Shelf<T> | undefined): readonly T[] => (shelf ?? []).
 function laidOut(screen: ScreenSeen): Pick<RunLook, "offers"> {
   if (screen.view === "fence") return { offers: { shop: true, cards: [...unsold(screen.cards), ...unsold(screen.secondShelf)].map((c) => c.card), relics: unsold(screen.relics) } };
   if (screen.view !== "reward" || screen.choice === undefined) return {};
-  const inner = screen.choice.options.map((o) => (isObj(o) && isCard(o["card"]) ? o["card"] : o));
+  // Two cards offered as one (core's `partner`) lie there both. Regression (a player by hand, 2026-12-28): of the pair a run began with only the first was framed as taken.
+  const inner = screen.choice.options.flatMap((o) => (!isObj(o) ? [] : isCard(o["card"]) ? [o["card"]] : isCard(o["partner"]) ? [o, o["partner"]] : [o]));
   return { offers: { shop: false, cards: inner.filter(isCard), relics: inner.filter(isRelic) } };
 }
 

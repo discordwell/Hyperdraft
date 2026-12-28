@@ -62,7 +62,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place) and
  *   `closeUp` (the place of a boxcar that is gone leaves the train) are the screen's marks and say no line.
  * - `reply` and `replied` (a carriage answers something, from the one to the other), and `works` and `worked` (what is bolted
- *   on does), are the screen's marks too.
+ *   on does), are the screen's marks too, and so is `theirs` (a rider's own carriage does what its rule says).
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
@@ -121,6 +121,7 @@ const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: 
   replied: () => "",
   works: () => "",
   worked: () => "",
+  theirs: () => "",
   moved: (ev, _w, card) => `${card ?? "A carriage"} moves from carriage ${ev.n} to ${flatcarOf(ev) === null ? "another place" : `carriage ${flatcarOf(ev)}`}.`,
   lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   out: (ev, _w, card) => `The fire on ${named(ev, card) ? `${card}, carriage ${flatcarOf(ev)},` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes out.`,

@@ -112,6 +112,13 @@ export const fixture: Game = { ...scaffold, content, rules: { ...scaffold.rules,
 /** The game with its content changed (a planted definition). */
 export const withContent = (change: (c: Content) => Content, game: Game = fixture): Game => ({ ...game, content: change(game.content) });
 
+/** The game with the riders' own carriages (variants/riders-carriages.ts). */
+export const withRiders = (game: Game = fixture): Game =>
+  withContent((c) => {
+    const own = c.tuning as TrainGameTuning;
+    return { ...c, tuning: { ...own, mech: { ...own.mech, train: { ...own.mech.train, ridersCarriages: true } } } as TrainGameTuning };
+  }, game);
+
 // ---- states ------------------------------------------------------------------------------------------------------
 
 /** Section 9's deck (synthesis 9): the starter and the owner's three, thirteen cards. */

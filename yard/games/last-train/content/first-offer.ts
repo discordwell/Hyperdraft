@@ -9,10 +9,11 @@ import type { Mechanic, RunState } from "../../../packages/core/src/index.ts";
 import { deckCards } from "../../../packages/core/src/index.ts";
 import { holdsOf, lacksSome } from "../mechanics/train/needs.ts";
 import { trainRunOf } from "../mechanics/road/state.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 
 /** Whether the page being laid is the run's first: its first fight is won, and she stands where she won it. */
 export const isFirstOffer = (run: RunState): boolean => run.closed.length === 1 && run.map?.taken.length === 1;
 
 /** A game's weights (core `Mechanic.offerWeight`) with nothing that needs a partner on the first page: 0 there, else as `weigh` says. */
 export const firstOffer = (weigh: NonNullable<Mechanic["offerWeight"]>): NonNullable<Mechanic["offerWeight"]> => (game, run, card, at) =>
-  isFirstOffer(run) && lacksSome({ card, tier: 0 }, holdsOf(deckCards(run), run.relics, trainRunOf(run)?.riders ?? [])) ? 0 : weigh(game, run, card, at);
+  isFirstOffer(run) && lacksSome({ card, tier: 0 }, holdsOf(deckCards(run), run.relics, trainRunOf(run)?.riders ?? [], trainTuning(game).ridersCarriages)) ? 0 : weigh(game, run, card, at);

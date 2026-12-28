@@ -16,8 +16,9 @@ import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { At } from "../mechanics/road/steps.ts";
 import { asksWords, givesWords } from "../mechanics/road/steps.ts";
 import { trainRunOf } from "../mechanics/road/state.ts";
-import { carriedWords } from "../mechanics/road/terms.ts";
+import { riderWords } from "../mechanics/road/terms.ts";
 import { STOPS } from "./parts.ts";
+import { OWN } from "./road.ts";
 
 /** A new run, at the start of an act, that has met no stop. */
 function at(act: ActNo): At {
@@ -48,7 +49,7 @@ function way(act: ActNo, c: Pick<Choice, "name" | "steps" | "was">): Way {
 
 export const eventKinds: readonly EventKind[] = [
   { id: "unknown", name: "At an Unknown", line: "You see what it is when you get there. None comes twice in a run.", stop: "unknown", pic: "glyph:unknown" },
-  { id: "rider", name: "At a Pick-up", line: "Two riders wait, and you take one. The one you take brings one more carriage and helps you for the rest of the run.", stop: "pick-up", pic: "glyph:flatcar" },
+  { id: "rider", name: "At a Pick-up", line: `Two riders wait, and you take one. ${OWN ? "The one you take brings one more carriage, with a rule of its own for the card on it." : "The one you take brings one more carriage and helps you for the rest of the run."}`, stop: "pick-up", pic: "glyph:flatcar" },
   { id: "wreck", name: "At a Wreck", stop: "wreck", pic: "glyph:relic" },
   { id: "deal", name: "The Devil's offer", line: "He stands at an Unknown now and then, and he may come back with another.", stop: "unknown" },
 ];
@@ -60,7 +61,7 @@ export const events: readonly EventEntry[] = [
   }),
   ...RIDER_KEYS.map((k): EventEntry => {
     const r = RIDERS[k];
-    return { id: `rider-${k}`, name: r.name, kind: "rider", act: r.act, ...(r.act > 1 ? { waits: { act: r.act } } : {}), ...says(r.scene), text: carriedWords(game, r), ...(r.health === undefined ? {} : { note: `Slowing down for her costs ${r.health} health.` }) };
+    return { id: `rider-${k}`, name: r.name, kind: "rider", act: r.act, ...(r.act > 1 ? { waits: { act: r.act } } : {}), ...says(r.scene), text: riderWords(game, k), ...(r.health === undefined ? {} : { note: `Slowing down for her costs ${r.health} health.` }) };
   }),
   { id: "wreck", name: "Wreck", kind: "wreck", ways: WRECK.map((c) => way(1, c)) },
   { id: "devils-offer", name: "The Devil's offer", kind: "deal", ways: OFFER_KEYS.map((k) => way(2, OFFERS[k])) },
