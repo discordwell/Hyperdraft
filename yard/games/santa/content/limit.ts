@@ -145,7 +145,6 @@ export const own: Mechanic<Fight, Night> = {
   beforeBlock: (es, _, hit) => things.softer(es, hit),
   foeDeals: (es, _, __, amount) => things.louder(es, amount),
   afterHit: (es, _, { lost = 0 }) => { things.hurt(es, lost); if (lost > 0) deeds.lost(es); },
-  offersCard: (_, run, card) => deeds.offered(run, card),
   keepsUp: things.keepsUp,
   economy: things.economy,
   offerTier: (_, run, r, tier) => (r?.better === true || things.has(run, "stickers") ? Math.max(1, tier) : tier),
