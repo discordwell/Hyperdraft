@@ -609,6 +609,13 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     worth: (w) => w.landings * 10 * w.times * w.foe,
     reads: ["line"],
   },
+  magazine_shin_guards: {
+    says: () => "Block you lose is added to the line.",
+    did: plus,
+    // About a card's Block on every other turn, multiplied as she lands.
+    worth: (w) => w.turns * 3 * w.times * w.foe,
+    reads: ["block"],
+  },
   tow_rope: {
     says: () => "The last foe you felled takes the next hit for you.",
     did: (n) => `takes ${n}`,

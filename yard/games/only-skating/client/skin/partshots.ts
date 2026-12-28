@@ -352,6 +352,20 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     for (const x of [.1, .28, .46]) k.wire(rope, [[x, -.24, 0], [x+.02, -.32, .66], [x, -.7, .9], [x-.02, -1.12, .6], [x, -1.16, 0], [x, -1.12, -.6], [x, -.7, -.9], [x, -.3, -.66]], .1, true);
     k.wire(rope, [[.28, -.3, .8], [.34, .1, .92], [-.02, .42, .84], [-.4, .5, .6], [-.6, .6, .2]], .11); k.ball(rope, .2, { at: [.28, -.34, .84] }); k.ring(rope, .15, .1, { at: [-.6, .6, .2], turn: [0, 20, 0] });
   } },
+  // Two old skate magazines round nobody's shins, and what has been at them.
+  magazine_shin_guards: { from: [-16, 10], build(k) {
+    for (const [x, turn, tilt, cover, band, title] of [[-.6, -16, 6, C.yellow, C.red, 'OLLIE'], [.62, 12, -4, 0x5fb7c9, C.pink, 'CURB']] as const) {
+      const g = k.sub({ at: [x, 0, 0], turn: [0, turn, tilt] }), half = (r: number, tall: number, of = 200) => new T.CylinderGeometry(r*1.08, r*.8, tall, 48, 1, true, -of*Math.PI/360, of*Math.PI/180);
+      for (const r of [.56, .52, .48]) g.put(half(r, 2.3+(.56-r)*1.4), C.cream); g.put(half(.6, 2.26), cover);
+      g.box(band, .86, .4, .07, { at: [0, .86, .63] }); g.words(title, C.white, .78, .36, { at: [0, .86, .69] });
+      // A board on the cover, from below.
+      g.under(band, { at: [0, -.2, .57], turn: [-4, 0, 52], size: .34 }, 2.9, .92, C.cream, C.black);
+      // Silver tape, twice round.
+      for (const [y, r, lean] of [[.44, .655, 6], [-.8, .56, -5]] as const) { g.put(new T.CylinderGeometry(r, r*.94, .26, 48, 1, true), C.bright, { at: [0, y, 0], turn: [0, 0, lean] }); g.box(C.steel, .2, .29, .05, { at: [-.34, y-.03, r-.12], turn: [0, -34, lean] }); }
+    }
+    // Bitten through at the edge, down to the pages.
+    for (const [x, y, r] of [[1.06, .06, .15], [1.02, -.14, .17], [1.02, -.36, .14]] as const) k.ball(C.cream, r, { at: [x, y, .4] });
+  } },
   // Far too big, and nobody in it: three have had it before her, by the label in its collar.
   hand_me_downs: { from: [-8, 6], build(k) {
     const denim = 0x4a6aa8, inside = 0x2c3d63;

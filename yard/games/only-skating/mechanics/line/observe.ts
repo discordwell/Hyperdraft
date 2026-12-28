@@ -250,6 +250,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const beside = goesOn || cleared || s.bailed || !run().heard.some((h) => h.ev === LINE_EV.beside) ? null : besideWords(es, s, landing);
   if (beside !== null) words.push(beside);
   if (holds(es, "tow_rope")) words.push(...towedWords(es, run().heard));
+  if (holds(es, "magazine_shin_guards")) words.push(...shinWords(es, run().heard));
   // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
   const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
@@ -452,6 +453,12 @@ const collectedWords = ({ collected, wears, nextBlow: then }: Pick<EndCopy, "col
 /** The hits that whoever hangs on the Tow Rope takes in her place. With a move of theirs hidden, who takes what in their turn is not known. */
 const towedWords = (es: EncSim, heard: readonly SpotHeard[]): readonly string[] => heard.filter((h) => h.part === "tow_rope" && (h.at === "end" || !comesHidden(es))).map((h) => h.told);
 
+/** What Block she loses until her next turn puts on the line (Magazine Shin Guards). A hidden move of theirs may take some of it another way. */
+function shinWords(es: EncSim, heard: readonly SpotHeard[]): readonly string[] {
+  const n = comesHidden(es) ? 0 : heard.reduce((sum, h) => sum + (h.part === "magazine_shin_guards" ? h.n : 0), 0);
+  return n === 0 ? [] : [`Block you lose adds ${n} to the line.`];
+}
+
 /** What the copy has over her own health: enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
 const LENT = 1_000_000_000;
 
@@ -622,7 +629,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   // They pay for the hit as it comes: what her tricks spend as they ride may make it a bigger one.
   const pit = c.heard.find((h) => h.ev === LINE_EV.fired && h.part === "pit_pass" && h.at === "end");
   if (pit !== undefined) words.push(`Every foe takes ${pit.n}.`);
-  words.push(...towedWords(es, c.heard));
+  words.push(...towedWords(es, c.heard), ...shinWords(es, c.heard));
   const offLine = c.heard.filter((h) => h.ev === LINE_EV.crumpled).reduce((n, h) => n + h.n, 0);
   const drops = c.heard.filter((h) => h.ev === LINE_EV.dropsOut).map((h) => cardName(es, h.n)), leaves = drops.length === 0 ? "" : `${andList(drops)} ${drops.length === 1 ? "leaves" : "leave"}`;
   const onLine = offLine > 0 ? `Hits take ${offLine} ${offLine === 1 ? "point" : "points"} off your line${leaves === "" ? "" : `, and ${leaves} it`}.` : leaves === "" ? null : `${leaves} the line.`;
@@ -728,7 +735,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as LineView;
   const out: string[] = [];
-  if (v.cards.length === 0) out.push("The line: empty.");
+  if (v.cards.length === 0) out.push(v.points.tricks > 0 ? `The line: no card, and ${v.points.tricks} points on it already.` : "The line: empty.");
   else {
     const plain = v.points.plain > 0 ? `, ${v.points.plain} plain` : "";
     out.push(`The line: ${v.cards.map((c) => `${c.name} ${c.points}`).join(", ")}. ${v.points.tricks} in tricks${plain}.`);

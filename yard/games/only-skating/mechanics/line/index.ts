@@ -12,7 +12,7 @@ import { lineAfterDraw, lineCanPlay, lineCardCost, lineCardOp, lineCostLess, lin
 import { lineActs } from "./acts.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { lineSuits } from "./fit.ts";
-import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
+import { fire, lineHandChoice, lineShuffled, lostBlock } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { lineOfferWeight } from "./first-offer.ts";
@@ -53,6 +53,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
     turnStart: lineTurnStart,
     afterDraw: lineAfterDraw,
     blockComing: lineBlockComing,
+    blockFell: lostBlock,
     blockGained: (es, s, n) => {
       fire(es, s, "blockGained", { gained: n });
       weigh(es, s);

@@ -12,7 +12,7 @@
 // The line's own hits (the closing-in hit and what Dead Hang held) are hits on her through core's `dealHit` with the
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
-import type { CardUid, EncSim, EnemyUid, FallenFoe, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FallenFoe, HitAnswer, IncomingHit, LandedOnYou } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { godOf, standsBy } from "../debt/bailiff.ts";
@@ -24,7 +24,7 @@ import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTri
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
 import { cardName } from "./card-name.ts";
-import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, lostBlock, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, aloneOf, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
 import { bailsAt, partNow } from "./fit.ts";
@@ -438,6 +438,9 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   return 0;
 }
 
+/** The Block the Scab's Bailiff's hit rots away before it meets the rest (debt `debtBeforeBlock`, which has its step after the line's). */
+const rotsFrom = (es: EncSim, hit: IncomingHit): number => (hit.flags.includes(dueFlag("grind")) ? Math.round(es.enc.player.block * debtTuning(es.game).manners.rot) : 0);
+
 /**
  * Crumple Zone: nothing of a hit reaches her. What goes past her Block comes off the points of her line, half of it where the
  * card is fixed, for as long as there are any; the symbols stay. The part of the hit that is not hers to take. On the copy
@@ -445,8 +448,7 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
  */
 function crumple(es: EncSim, s: LineState, hit: IncomingHit, amount: number): number {
   if (s.crumples === undefined || onlyAsked()) return 0;
-  // The Scab's Bailiff's hit rots her Block before it meets it (debt `debtBeforeBlock`).
-  const { block } = es.enc.player, holds = block - (hit.flags.includes(dueFlag("grind")) ? Math.round(block * debtTuning(es.game).manners.rot) : 0);
+  const holds = es.enc.player.block - rotsFrom(es, hit);
   const past = Math.max(0, amount - holds), points = s.trickPoints + s.plainPoints, takes = Math.min(points, Math.ceil(past / s.crumples.part));
   if (takes > 0) setLinePoints(s, points - takes);
   if (past > 0) crumpled.set(es.enc, { off: takes, spared: past });
@@ -490,6 +492,7 @@ export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): Hit
   const amount = s.bailed ? 0 : hit.amount, answer: HitAnswer = { pass: amount - crumple(es, s, hit, amount), block: true };
   // The foes' hit words the line meets here (a `loot` hit's coin).
   foesBeforeBlock(es, s, hit, answer);
+  if (answer.pass > 0) lostBlock(es, s, rotsFrom(es, hit));
   return answer;
 }
 
@@ -500,7 +503,7 @@ function owes(s: LineState, foe: EnemyUid, n: number): void {
 }
 
 /** After a hit: health taken while a line rides (`tookOnRide`); the Kick's Bailiff's flag stops this turn's saves, the Catch's takes 1 Grip, each when the hit got through (promise 26). */
-export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
+export function lineAfterHit(es: EncSim, s: LineState, hit: LandedOnYou): void {
   // One that somebody else took was no hit on her: nothing of hers answers it, and it costs her nothing.
   const him = inHerPlace.get(es.enc);
   if (him !== undefined) {
@@ -508,6 +511,8 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
     emitMech(es, LINE, LINE_EV.fired, hit.amount, () => `A hit for ${hit.amount} goes to ${him.name}, on your rope.`, { relic: part("tow_rope"), own: him });
     return;
   }
+  // What the hit takes of her Block is on the line before anything of hers answers it: a trick that lands it then lands that too.
+  lostBlock(es, s, hit.absorbed ?? 0);
   const before = hpBefore.get(es.enc);
   hpBefore.delete(es.enc);
   const line = crumpled.get(es.enc);

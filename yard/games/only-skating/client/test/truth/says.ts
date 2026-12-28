@@ -183,6 +183,11 @@ function endAdds({ g, s, o, out }: Look, e: End, d: Did): void {
 }
 
 /** Whoever hangs on her Tow Rope takes a hit, whole. */
+const SHINS = /^Block you lose adds (\d+) to the line\.$/;
+function shins(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
+  const n = sum(line(d, LINE_EV.fired).filter((y) => (y.about?.relic as string | undefined) === "magazine_shin_guards").map((y) => y.n));
+  if (n !== Number(m[1])) out(`${where}/shins`, `"${x}", and it was ${n}`);
+}
 const TOWED = /^A hit for (\d+) goes to (.+), on your rope\.$/;
 function towed(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
   // She may be down before it comes.
@@ -260,6 +265,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     } else if ((m = /^The (\d+) hanging lands on you\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.heldLanded).map((y) => y.n)) !== Number(m[1]) && !dead) out("land/hanging", `"${x}", and it was ${line(d, LINE_EV.heldLanded).map((y) => y.n)}`);
     } else if ((m = TOWED.exec(x)) !== null) towed("land", x, m, d, out);
+    else if ((m = SHINS.exec(x)) !== null) shins("land", x, m, d, out);
     else if ((m = /^(?:They close|.+ closes) in for \d+ all the same: that's (\d+) points on your line, and nothing off you\.$/.exec(x)) !== null) {
       const its = line(d, LINE_EV.closedIn), then = now === null ? null : mechOf(engine.observe(d.to))!.line.points, points = then === null ? 0 : then.tricks + then.plain;
       if (!dead && !won && (its.length !== 1 || its[0]!.n !== 0 || points < Number(m[1]))) out("land/closes", `"${x}", and the line has ${points}`);
@@ -492,6 +498,7 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if ((m = /^Hits take (\d+) points? off your line(?:, and .+ leaves? it)?\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.crumpled).map((y) => y.n)) !== Number(m[1])) out("ride/off-line", `"${x}", and it was ${line(d, LINE_EV.crumpled).map((y) => y.n)}`);
     } else if ((m = TOWED.exec(x)) !== null) towed("ride", x, m, d, out);
+    else if ((m = SHINS.exec(x)) !== null) shins("ride", x, m, d, out);
     else if (/^.+ leaves? the line\.$/.test(x)) {
       if (!won && line(d, LINE_EV.dropsOut).length === 0) out("ride/drops-out", x);
     } else if ((m = /^(.+) has (\d+) more points for good\.$/.exec(x)) !== null) {

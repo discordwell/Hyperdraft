@@ -32,6 +32,7 @@ import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { picks } from "./weakest.ts";
 import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct, wornDo } from "./stale.ts";
 import { spotAdds } from "./spots.ts";
+import { waitsForNext } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -377,6 +378,20 @@ export function addPoints(es: EncSim, s: LineState, mine: LineCard | null, n: nu
   if (to?.plain === true) to.into = (to.into ?? 0) + n;
   s.trickPoints += n;
   jams(es, s);
+}
+
+/**
+ * Magazine Shin Guards: Block she loses and did not spend, whatever took it, is a point each on the line: on the last trick
+ * of it that counts, or on the line alone where none does. What goes while the line is landing is the next one's.
+ */
+export function lostBlock(es: EncSim, s: LineState, n: number): void {
+  if (n <= 0 || es.enc.outcome !== null || !holds(es, "magazine_shin_guards")) return;
+  if (!waitsForNext(es, n)) {
+    const last = s.cards.findLast((c) => !c.plain && counts(c));
+    if (last !== undefined) addPoints(es, s, last, n);
+    else s.trickPoints += n;
+  }
+  partDid(es, "magazine_shin_guards", n);
 }
 
 /** "one more spin", "two more spins". */

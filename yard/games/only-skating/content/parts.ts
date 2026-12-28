@@ -100,6 +100,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   jammed_scoreboard: { name: "Jammed Scoreboard", rarity: "rare" },
   hand_me_downs: { name: "Hand-Me-Downs", rarity: "rare" },
   tow_rope: { name: "Tow Rope", rarity: "uncommon" },
+  magazine_shin_guards: { name: "Magazine Shin Guards", rarity: "uncommon" },
 };
 
 /** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */

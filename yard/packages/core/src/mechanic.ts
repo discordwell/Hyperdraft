@@ -700,6 +700,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number, by?: EffectSource) => void;
+    /** So much of the hero's Block has fallen off as a new turn started (engine/turn.ts `openPlayerTurn`). */
+    readonly blockFell?: (es: EncSim, s: S, n: number) => void;
     /**
      * As the player's energy changes during the turn, by a cost or an effect (engine/energy.ts). The energy a turn starts
      * with, and what is lost as it ends, are no such change.
@@ -1663,6 +1665,15 @@ export function runBlockGained(es: EncSim, n: number, by?: EffectSource): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.blockGained;
     if (hook !== undefined) ask(es, m, "blockGained", hook, n, by);
+  }
+}
+
+/** As the hero's Block falls off with a new turn (`hooks.blockFell`), in the same order. */
+export function runBlockFell(es: EncSim, n: number): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.blockFell;
+    if (hook !== undefined) ask(es, m, "blockFell", hook, n);
   }
 }
 
