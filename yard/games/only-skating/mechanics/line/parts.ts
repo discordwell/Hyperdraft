@@ -53,7 +53,7 @@ export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonl
  * first, her coin, what she owes and was blessed with, the parts on her board, and how many kinds a fight's bar starts with.
  */
 export type Held = {
-  readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number;
+  readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number; /** Debts let go this run. */ readonly letGo: number;
   readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number;
 };
 
