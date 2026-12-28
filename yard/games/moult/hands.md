@@ -10,6 +10,42 @@ How a round is played: `yard/tools/hands/README.md`.
 
 ## WRONG
 
+### D22 WRONG: on the last page the creatures of the journey lie over the buttons
+where: the page after death
+did: died and came to this page
+expected: the buttons to stand clear of the strip of foes below them
+saw: the first beetle and an old suit stand across the lower edge of "Regular", the wasp-striped pair and the fat one across the lower edge of "Undo"
+
+### D24 WRONG: the answer to "Why did I lose?" is cut through the middle of a line
+where: the page after death
+did: pressed "Why did I lose?" and waited till it had finished
+expected: to read the whole answer; there is empty paper beside "Show me"
+saw: "The game played on from there 10 times, with" and below it the upper halves of "the cards to come shuffled anew each time"; the rest is hidden, and no sign says that it can be rolled
+
+(24: it can be rolled with the wheel, and then the end can be read: "Your way it won none, the other way 10.")
+
+(21 cleared up, seen after pressing Undo on the last page: my first thought was wrong, the page does say it. The note on his sign reads "40 damage. It would be 80: the Bit of Fence halves it this once, as long as you stay Soft. The match is lit: Kill it now and it fires 80 as it falls." With the card held over him it shows "65 → 0" on me, "80" under him, and End turn turns red with "You die". I had pressed the card and then him in one go and looked at neither. What stays: the other note, "Loads", under his name, which I had read, says only "It fires with 60 in the claw, or when you moult." and nothing of his falling)
+
+### D26 WRONG: the page broke off when I rested the pointer on Moult in the last fight
+where: act 3, stop 15 (Loy in your old shell), turn 2
+did: rested the pointer on Moult, as in many fights before; nothing was pressed. I wore 28 Shell from the turn before, Flung Skin was in play, an old shell of 20 stood in front of me, I had seven cards in the hand
+expected: the preview of what a moult would do
+saw: everything gone, an empty page with "The page stopped. Your run is saved." and a button "Go on"
+
+### D27 WRONG: a card's name in three lines runs up over the frame of the fight
+where: act 3, stop 15, turn 2
+did: began the turn with seven cards in the hand
+expected: the name beside its number
+saw: "The Old Claw Will Do+" stands in three lines, and "The Old" lies on the lower border of the picture (as in 15, there with eight cards)
+
+(27: after "Go on" the same seven cards stood with all names clear of the frame, so the same hand is laid out in two ways)
+
+(26 again: after "Go on" the turn stood there whole; I pointed at Moult once more and it broke off once more: "The page stopped again. Your run is saved.", this time with "To the title" for a button. So it comes back in this very turn, and Moult cannot be reached with a mouse without passing over it)
+
+(26: from the title "Continue" brought the same turn back; there I pressed Moult straight away, without resting on it, and the moult went through and the page stayed)
+
+(14 again, act 3, stop 15, turn 2: after the moult the grey woodlouse shell (20) in front of me is drawn as a blue split suit of my own, so two of the same stand there, "28" and "20"; this time I had pressed no Undo in this fight)
+
 ### H7 WRONG: in the wiki's picture of the fight, pressing the Spitter opens the Victualler's Man
 where: act 2, stop 26, turn 1, wiki
 did: opened the wiki and pressed the Spitter's body (870,250, then twice 890,230)
@@ -17,18 +53,6 @@ expected: the Spitter's note; the Spitter stands lit under the pointer
 saw: the note "Victualler's Man, 42 health", with the right-hand man framed at the far edge and the Spitter covered by the note
    added to 7: with the pointer on the Spitter's front legs (700,220) the note is the Spitter's; on the Spitter's back half (1000,240) the note is the first Victualler's Man's, whose frame reaches over the Spitter ().
 **looked up:** the kit's: the first note opens on the way (wiki/frame/Root.tsx), and a figure's box takes in its plate's (lit-read.ts, Table.tsx); written to the lead
-
-### H11 WRONG: at the end of the wiki's Foes three "Boss" labels lie on one another and no boss stands over them
-where: act 3, map before stop 31, wiki, Foes
-did: rolled the Foes page to its end
-expected: the bosses, each with its label
-saw: "Bos Bos Boss" at about 920,738, the first two cut off by the next, with an empty place above
-
-### H16 WRONG: the wiki's page of the last boss gives other numbers than the fight it was opened from
-where: act 3, stop 45, turn 1, wiki page "Loy in the King's shell" with "Hard" lit; the fight
-did: rested on his signs, then opened his page from the fight
-expected: the same rule in both
-saw: in the fight "Broken now, it comes down as this turn ends, for 55, 5 times 11" and "Loy's first 3 hits each turn cannot miss"; in the wiki "for 40 in all" and "Loy's first hit each turn cannot miss". One more Might for him makes 5 of the 55; the rest I cannot account for
 
 ### P17 WRONG: the label of the new bottle lies over two cards of my deck list
 where: act 1, stop 8, after the fight
@@ -43,12 +67,6 @@ expected: words beside the strip, as "Keep this run" stood
 saw: the L is written over the shell and the next foe in the strip. The strip stands still after the second fight of act three; nothing says that it goes on, or that it can be pulled
 
 on 51: the strip can be pulled and runs to an open door (). "Look at this run" then stands clear, only the ground line runs under it.
-
-### P53 WRONG: the kept run gives other costs than the deck page of the same run
-where: page "Won on regular", DECK, against
-did: looked at the same deck by "28 cards" and by "Look at this run"
-expected: the same costs in both
-saw: by "28 cards" every card costs 0 (Everything Must Go); in the kept run Crusher+ 2, Borrowed Door 1, but Cut and Plate 0, though the wiki shows Plate at 1 (). So neither all as with the thing, nor all as without it
 
 ### P54 WRONG: in the wiki opened from the last page the name labels lie over the foes they name
 where: page "Won", Wiki
@@ -71,36 +89,17 @@ expected: the Deck tab as always
 saw: a pale square with a loudspeaker covers the upper part of the tab and its sign; I had touched nothing to do with sound, and nothing says what it is
 **looked up:** H5: the same loudspeaker
 
-### H9 CANNOT TELL: the wiki does not find the last boss by the name the map gives him
-where: act 3, map before stop 31, wiki
-did: typed "Loy" in "What do you want to know?"
-expected: his page, as "Porter" gave the page of The Porter; the map says "Loy, in four shells"
-saw: only the hint "Drawing a fight out behind your Shell."
-
-### H19 CANNOT TELL: the small word "Better" stands beside each card I upgraded in the kept run
-where: after the run, "Look at this run", act 3, Rest
-did: read "Upgraded Plate Better", then pressed the word
-expected: a word on what is better than what, or something opening
-saw: nothing came of the press; it may only mean the card got better, or that the choice was the better one
+### D23 CANNOT TELL: why the last page shows a shut door, and nobody at it
+where: the page after death
+did: died from the Master Gunner's shot while the Doorhead stood open as an ant
+expected: the picture of the place as I had just seen it, or of the one named above it
+saw: me lying before the shut stone door; neither the ant nor the Master Gunner is there, though the page is headed "Killed by Master Gunner"
 
 ### H21 CANNOT TELL: "SEE THE ENDING" on the first page opens the page of my own lost run
 where: first page after the run
 did: pressed "SEE THE ENDING", which stands in capitals beside "Settings", "Wiki" and "The story"
 expected: the ending of the story
 saw: "Killed by Loy in your old shell", the page I had just left
-
-### H22 CANNOT TELL: "Why did I lose?" is gone when I come back to the last page
-where: last page opened again by "SEE THE ENDING"
-did: opened it, waited a quarter of a minute, looked again
-expected: the button or its answer, both of which stood there before ()
-saw: neither, an empty place where the button was; nothing says why
-
-### P39 CANNOT TELL: Small Claw First has silently lost half its text
-where: act 3, stop 3 (market), "Which one goes?"
-did: read my cards
-expected: "Deal 3 damage. When you moult, this comes back to your hand."
-saw: only "Deal 3 damage." I suppose because of Everything Must Go (each card is gone once played, so nothing can come back), but when I chose that thing nothing told me that it takes this from my card. The market's Keep Knocking, too, is only "Deal 3 damage."
-later: the card alone (tapped) says it: "Without Everything Must Go: Deal 3 damage. When you moult, this comes back to your hand."
 
 ### P56 CANNOT TELL: a box with a tick beside "You won your last run on Regular."
 where: title page
@@ -113,13 +112,6 @@ on 49: seen again by "SEE THE ENDING" (): waited through three looks, no words c
 on 51: left alone, the strip draws itself on to the end (). The first time it had stopped after I opened "28 cards", and did not go on.
 
 ## UNFINISHED
-
-### D12 UNFINISHED: where the shell I took stood in the wardrobe, its shape is still to be seen  (also H15)
-where: act 2, stop 7 (event "Left in the Rooms")
-did: pressed "Carry off the one too heavy to sell"
-expected: the dark back of the wardrobe where the brown suit had hung
-saw: a flat patch in the outline of the suit, in another blue than the wardrobe, smooth where the rest is grained, with a thin broken line round it
-**looked up:** H15: the same flat fill behind a limb that moves in a picture; with the mender, for every event at once
 
 ### D18 UNFINISHED: a thin straight-edged seam lies across the squire's shins on the page between the acts
 where: between act 2 and act 3, first page, "I'll wear this one too."
@@ -138,12 +130,6 @@ where: story page after act 2, first of two pictures
 did: looked at the page
 expected: grass without a break under him, as under the Porter
 saw: faint straight lines left and right of his shins and along the top of the grass (about 540 to 625 across, 470 to 480 down), like the edge of a pasted piece
-
-### H10 UNFINISHED: three foes in the wiki are plain dark stick figures
-where: act 3, map before stop 31, wiki, Foes
-did: rolled the Foes page to its end
-expected: drawn foes like all the others
-saw: "Lord at the Claw", "Lord at the Legs" and "Lord in the Head" are each a brown circle on a brown block with two legs
 
 ### P52 UNFINISHED: the page of the kept run looks as if made for another game: capitals in plain boxes, cards drawn as upright cards with names in the middle, a map of straight lines
 where: page "Won on regular"
@@ -223,6 +209,15 @@ saw: "Cracked 2." is printed across the top edge of the picture
 (6 again, act 2, stop 5, turn 2: with four cards in the hand the Undo button lies on "well." at the end of Climb Back In)
 **looked up:** mended in eba4f39340: the count of a card's lines took the space of the bold letters, which is the narrower
 
+### ~~D12 UNFINISHED: where the shell I took stood in the wardrobe, its shape is still to be seen~~  (also H15)
+where: act 2, stop 7 (event "Left in the Rooms")
+did: pressed "Carry off the one too heavy to sell"
+expected: the dark back of the wardrobe where the brown suit had hung
+saw: a flat patch in the outline of the suit, in another blue than the wardrobe, smooth where the rest is grained, with a thin broken line round it
+**looked up:** mended: where a limb moves in a picture after a choice nothing flat is left behind; all sixty choices looked at
+**looked up:** H15: the same flat fill behind a limb that moves in a picture; with the mender, for every event at once
+**looked up:** H15: mended with D12
+
 ### ~~D13 WRONG: Bit of Fence did not halve the blow that a card of mine brought down~~
 where: act 2, stop 8 (hard fight, Thumb-splitter), turn 2
 did: moulted (Soft, the fence up, End turn read "-10"), then played Point of the Elbow, my first card, which "brings the arm down"
@@ -262,6 +257,14 @@ saw: a slip "You pay the owner 2 pearls." for a moment, and my pearls went from 
 (6 again, act 2, stop 15, turn 4: with five cards in the hand the Undo button covers the number on Skin and All: "Lose" and then "health.", the 3 is under the button)
 **looked up:** mended: the slip says whose owner it is, "Borrowed Cuirass: you pay the owner 2 pearls."
 
+### ~~D19 UNFINISHED: the plinth keeps flat patches in the shape of the King's claws after the shell is gone~~
+where: act 3, stop 4 (event "The King at Four")
+did: pressed "Carry it off, to stand in front of you"
+expected: an empty plinth, whole
+saw: several smooth brown patches with the outlines of his claws and feelers, in another brown than the grained top, and with thin pale lines round them; the plinth's front gold edge is broken off where two of them hang over it
+**looked up:** the same flat fill, under the claws
+**looked up:** mended with H15
+
 ### ~~D20 CANNOT TELL: why a card I had not touched stood chosen for the second upgrade~~
 where: act 3, stop 7 (rest, "Upgrade 2 cards")
 did: chose Small Claw First and pressed Upgrade
@@ -272,6 +275,24 @@ saw: Hang It on the Nail framed and shown large, and the Upgrade button blue and
 
 (20 again, act 3, stop 10 (rest): after the first upgrade Hang It on the Nail stands chosen once more, button blue, though I had never touched it)
 **looked up:** mended: the card just upgraded was still held, so Upgrade stood ready for whatever the mouse had crossed; now nothing is held till a card is pressed
+
+### ~~D21 WRONG: killing the Master Gunner on my own turn killed me at once, for twice what the page showed~~
+where: act 3, stop 13 (Doorhead and Master Gunner), turn 3
+did: moulted (Soft, fence up), then played Small Claw First on the Master Gunner, whose 95 health it took off
+expected: him dead and his shot gone with him. His sign read 40 with a match beside it, End turn read -55, I had 65 health; the note I had opened on turn 2 said "It fires with 60 in the claw, or when you moult." and nothing about dying
+saw: "Fires as it falls." and "Dame Gunnora Tull is dead."; the last page says "Fires, for 80." The fence, standing in the picture, halved nothing (as in 13). I had not opened the note on the match sign in turns 2 and 3; whether it warns of this I have not seen
+**looked up:** mended: the Bit of Fence now halves every blow that comes down in her own turn, the last shot too (40 for 80, so the run would have gone on), and the match's sign says the half; the card held over the Gunner did show 65 to 0 and "You die"
+
+### ~~D25 CANNOT TELL: why I was healed 43 after this fight~~
+where: act 3, stop 13, after the fight (played on after Undo)
+did: won against Doorhead and Master Gunner with 25 of 68 health left
+expected: 3 or 6 back, as after most fights before
+saw: "+43" beside the heart and 68 of 68; the page does not say what gave it
+
+(25 cleared up: my Moss Bandage: "Win a fight and heal the damage of the first hit that hurt.", here the shot of 40, and the usual 3)
+
+(20 again, act 3, stop 14 (rest): after the first upgrade The Arm as Well stands chosen, not Hang It on the Nail as twice before; so it is not always the same card, and nothing says how it is picked)
+**looked up:** mended: the note on her heart says "A won fight gives 6 back. The rest of these 43 came from Moss Bandage."
 
 ### ~~H1 CANNOT TELL: a small red "1" stands above the Deck ribbon and nothing says what it is~~
 where: act 1, map before the first stop
@@ -297,6 +318,27 @@ saw: "Shell 138" and a small 25 with a line over it, no arrow, no hatched pieces
    added to 4: it came again, act 2, stop 20, turn 5: only the headless Blackbeetle left, sign "13" over it, "Shell 25" and a small 25, no arrow.
 **looked up:** mended in eba4f39340: a turn's end that wins the fight says what is left of the Shell, and pointing at End turn says that it wins
 
+### ~~H9 CANNOT TELL: the wiki does not find the last boss by the name the map gives him~~
+where: act 3, map before stop 31, wiki
+did: typed "Loy" in "What do you want to know?"
+expected: his page, as "Porter" gave the page of The Porter; the map says "Loy, in four shells"
+saw: only the hint "Drawing a fight out behind your Shell."
+**looked up:** mended: the wiki finds the last boss by the name the map gives
+
+### ~~H10 UNFINISHED: three foes in the wiki are plain dark stick figures~~
+where: act 3, map before stop 31, wiki, Foes
+did: rolled the Foes page to its end
+expected: drawn foes like all the others
+saw: "Lord at the Claw", "Lord at the Legs" and "Lord in the Head" are each a brown circle on a brown block with two legs
+**looked up:** mended: the three lords have their pictures in the wiki
+
+### ~~H11 WRONG: at the end of the wiki's Foes three "Boss" labels lie on one another and no boss stands over them~~
+where: act 3, map before stop 31, wiki, Foes
+did: rolled the Foes page to its end
+expected: the bosses, each with its label
+saw: "Bos Bos Boss" at about 920,738, the first two cut off by the next, with an empty place above
+**looked up:** mended: no badge without a boss under it
+
 ### ~~H12 WRONG: the Undo button lies over the end of a card's words~~
 where: act 3, stop 31, turn 2 (also stop 30, turn 1, where it touches the last card)
 did: had four cards in hand, Point of the Elbow+ the last on the right
@@ -319,6 +361,24 @@ expected: a word on it; the note that opens speaks of the choice as a whole
 saw: "Walk into your next fight 2 limbs short. Get Arm Splint." The dash may stand for that one fight, but nothing says so
 **looked up:** said in words now under the sign: "next fight", "5 fights", "every fight", in every event
 
+### ~~H15 UNFINISHED: when Hamo Pask moves his arm, holes show in his picture~~  (also D19)
+where: act 3, stop 39, event Spoken For, after choosing
+did: pressed "Show him where it will split, and be paid in plate" and looked twice
+expected: the whole man with his hand at his chest
+saw: a pale smooth patch with a straight edge where his arm hung before, over the pocket and the coat's edge (about 505 to 555 across, 480 to 605 down), a scrap of the old sleeve left at 565,480, and a pale slit across his neck at 460,322
+   added to 14: at stop 40 five such dashes stand under a thing that lasts "your next 5 fights" (), so one dash is one fight.
+**looked up:** the same flat fill behind a limb that moves in a picture; with the mender, for every event at once
+**looked up:** mended with D12
+**looked up:** D19: the same flat fill, under the claws
+**looked up:** D19: mended with H15
+
+### ~~H16 WRONG: the wiki's page of the last boss gives other numbers than the fight it was opened from~~
+where: act 3, stop 45, turn 1, wiki page "Loy in the King's shell" with "Hard" lit; the fight
+did: rested on his signs, then opened his page from the fight
+expected: the same rule in both
+saw: in the fight "Broken now, it comes down as this turn ends, for 55, 5 times 11" and "Loy's first 3 hits each turn cannot miss"; in the wiki "for 40 in all" and "Loy's first hit each turn cannot miss". One more Might for him makes 5 of the 55; the rest I cannot account for
+**looked up:** mended: the wiki has Loy's numbers for both levels; one hint and one rule had Regular's alone
+
 ### ~~H17 WRONG: a jar I let go of away from the foe was used on him~~
 where: act 3, stop 45, turn 7
 did: took the Pickling Vinegar, held it over myself, moved it to the picture's lower frame at 1250,520, on neither of us, and let go there to put it back
@@ -336,12 +396,26 @@ saw: four signs, none of them the egg; only while I held the card over him came 
    added to 18: once the Cut had brought him down to 93, the egg with 93 stood first among his signs ().
 **looked up:** mended: in Act 3 the egg with its number stands at a foe's feet from the start; it had waited till the foe was below half, and there one card can do it all
 
+### ~~H19 CANNOT TELL: the small word "Better" stands beside each card I upgraded in the kept run~~
+where: after the run, "Look at this run", act 3, Rest
+did: read "Upgraded Plate Better", then pressed the word
+expected: a word on what is better than what, or something opening
+saw: nothing came of the press; it may only mean the card got better, or that the choice was the better one
+**looked up:** the kit's: told to yardkit
+
 ### ~~H20 CANNOT TELL: the page on why I lost calls a fight "Spitter and the Men"~~
 where: after the run, "Why did I lose?"
 did: pressed "Why did I lose?"
 expected: names as they stood in the fight, Spitter and Victualler's Man
 saw: "On the way here Spitter and the Men cost you the most: 18 health."; I knew which fight it was only from my own notes
 **looked up:** mended: that fight is called "Spitter and two Victualler's Men"
+
+### ~~H22 CANNOT TELL: "Why did I lose?" is gone when I come back to the last page~~
+where: last page opened again by "SEE THE ENDING"
+did: opened it, waited a quarter of a minute, looked again
+expected: the button or its answer, both of which stood there before ()
+saw: neither, an empty place where the button was; nothing says why
+**looked up:** the kit's: a new build came between the loss and the second look, and the kit drops what it had told; told to yardkit
 
 ### ~~P1 WRONG: the word "Map" on the green tab runs over the tab's right edge~~
 where: act 1, before stop 1
@@ -629,6 +703,14 @@ on 4, the same with a foe:, the short bar behind "Gentleman of the Seam 62/68" r
 on 2, worse here: act 3, stop 3 (market), "Which one goes?": the pale square with the loudspeaker lies on top of the red deck tab and hides it; only the lower half of "27" looks out below.
 **looked up:** rows go by the number of cards alone; test in hand.test.ts
 
+### ~~P39 CANNOT TELL: Small Claw First has silently lost half its text~~
+where: act 3, stop 3 (market), "Which one goes?"
+did: read my cards
+expected: "Deal 3 damage. When you moult, this comes back to your hand."
+saw: only "Deal 3 damage." I suppose because of Everything Must Go (each card is gone once played, so nothing can come back), but when I chose that thing nothing told me that it takes this from my card. The market's Keep Knocking, too, is only "Deal 3 damage."
+later: the card alone (tapped) says it: "Without Everything Must Go: Deal 3 damage. When you moult, this comes back to your hand."
+**looked up:** mended: in the market a card says what a relic of hers takes from it
+
 ### ~~P40 WRONG: the damage beside the card I hold is cut off at the edge of the page when I hold it over the foe at the right~~
 where: act 3, stop 4, turn 1
 did: held All Four at Once+ over the Master Gunner
@@ -721,6 +803,13 @@ saw: 13 and a sliver of the fourteenth at the edge of the text, no sign that it 
 on 13 and 2: page "Won", "28 cards" pressed: the deck too lies over the page with cut words at both sides ("Perkin", "28 car", "Regu", "is run"), and the lighter patches are behind WIKI and the loudspeaker.
 **looked up:** mended: her relics stand on two rows there, all of them
 
+### ~~P53 WRONG: the kept run gives other costs than the deck page of the same run~~
+where: page "Won on regular", DECK, against
+did: looked at the same deck by "28 cards" and by "Look at this run"
+expected: the same costs in both
+saw: by "28 cards" every card costs 0 (Everything Must Go); in the kept run Crusher+ 2, Borrowed Door 1, but Cut and Plate 0, though the wiki shows Plate at 1 (). So neither all as with the thing, nor all as without it
+**looked up:** the kit's: a kept run's cards keep the cost they had when first seen; told to yardkit
+
 ## After each fight
 
 ### D
@@ -776,6 +865,10 @@ on 13 and 2: page "Won", "28 cards" pressed: the deck too lies over the page wit
 - act 3, stop 10, rest at 65: upgraded the second Small Claw First and the second All Four at Once.
 - act 3, stop 11, shop with 48 pearls: bought Sharpening Steel (28).
 - act 3, stop 12, event A Second Opinion: 2 Might in every fight for a limb short in every fight, or heal 3 for 18 pearls; took the Might.
+- act 3, stop 13, Doorhead (124) and Master Gunner (169): LOST, turn 3; asked me to hit past the Doorhead while it was open, and not to kill the Master Gunner with a loaded claw, which I did not know: he fired 80 as he fell; health 65, lowest 0, end 0; unwanted: Plate on turn 3 ("Gain 0 Shell").
+  RUN 1 ENDED HERE: dead 13 stops into act 3. What follows below, if anything, was played after pressing Undo on the last page.
+- (after Undo) act 3, stop 13, Doorhead and Master Gunner: won, 4 turns, with turn 3 played again from the moult on; killed the Doorhead with one big blow, took a halved shot of 40, killed the Gunner when his match was out; health 65, lowest 25, end 68 (+43 after). Offered One After Another, Find the Joint, Leave Him the Arm+: took Leave Him the Arm+.
+- act 3, stop 14, rest at full health: upgraded one Cut and The Arm as Well.
 
 ### H
 
@@ -937,6 +1030,10 @@ RUN 1 ENDED: won, act 3 stop 15, Regular, 22 fights, 62 turns.
 - act 3, stop 10, rest at 65: upgraded the second Small Claw First and the second All Four at Once.
 - act 3, stop 11, shop with 48 pearls: bought Sharpening Steel (28).
 - act 3, stop 12, event A Second Opinion: 2 Might in every fight for a limb short in every fight, or heal 3 for 18 pearls; took the Might.
+- act 3, stop 13, Doorhead (124) and Master Gunner (169): LOST, turn 3; asked me to hit past the Doorhead while it was open, and not to kill the Master Gunner with a loaded claw, which I did not know: he fired 80 as he fell; health 65, lowest 0, end 0; unwanted: Plate on turn 3 ("Gain 0 Shell").
+  RUN 1 ENDED HERE: dead 13 stops into act 3. What follows below, if anything, was played after pressing Undo on the last page.
+- (after Undo) act 3, stop 13, Doorhead and Master Gunner: won, 4 turns, with turn 3 played again from the moult on; killed the Doorhead with one big blow, took a halved shot of 40, killed the Gunner when his match was out; health 65, lowest 25, end 68 (+43 after). Offered One After Another, Find the Joint, Leave Him the Arm+: took Leave Him the Arm+.
+- act 3, stop 14, rest at full health: upgraded one Cut and The Arm as Well.
 
 ### H: reads the wiki first, plays to win, on Hard
 

@@ -93,9 +93,11 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
     if (el !== null && !laid.runs && el.scrollHeight > el.clientHeight + 1 && by > 0.7) setFits({ n, by: by - 0.04 });
   });
   const { below, above, on, back, drags } = useRuns(list, laid.runs, highs);
-  const [seen, see] = useState(lately), [held, hold] = useState<number | null>(null), done = deed?.done ?? null;
+  const [seen, see] = useState(lately), [holds, hold] = useState<number | null>(null), done = deed?.done ?? null;
   useEffect(() => { if (done !== null) lately = done; }, [done]);
-  const at = (uid: number | null): One | undefined => cards.find((c) => c.uid === uid), one = at(done) ?? at(held) ?? (phone ? undefined : at(seen) ?? cards[0]), open = phone && one !== undefined;
+  const at = (uid: number | null): One | undefined => cards.find((c) => c.uid === uid);
+  // The one just made better is no longer in the list, and nothing is held then: Upgrade stood ready for the card the mouse had come over (a player, 2026-12-28).
+  const held = at(holds)?.uid ?? null, one = at(done) ?? at(held) ?? (phone ? undefined : at(seen) ?? cards[0]), open = phone && one !== undefined;
   // Its edge is level with that of the first in the list.
   const lead = phone ? 0 : laid.apart / 2, free = held === null || done !== null;
   useEffect(() => {
