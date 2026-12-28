@@ -3,14 +3,15 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:27 UTC.
+Last changed: 28 December 2026, 04:44 UTC.
 
 ## Where it stands
 
 - **The trunk is `yard-trunk`;** `harrow/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play. The game's folder is `four-dollars` (its first name); its cards, foes and rooms live in
   `packages/content-noir`, its rules in `packages/mechanics`, its page in `packages/client`, its pictures in `art-runs/yard-noir/final/B-frozen-pool`.
-- **In work:** new players carry whole runs through by hand (a desk on Regular, a wiki reader on Hard, a phone held sideways), and one builder mends what they write down while they play
-  (branch `harrow/crew`). The one large thing for somebody's tenth run is chosen and waits (point 3).
+- **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
+  what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
+  this part is done.
 - **The numbers rest.** The owner has not yet said how hard Regular and Hard shall be, and those two rest. The measure for "it has to be earned" came on 28 December: nothing here is too cheap; what is wrong is the other end, a trick one can read about and never build (point 2).
 
 ## What is open, in this order
@@ -22,7 +23,7 @@ Last changed: 28 December 2026, 04:27 UTC.
    he lays out three cards of a kind you name: Bleeding, Drinks, Pairs and so on, about twenty cards a kind. On paper two such visits an act bring two named cards together in 7 of 100 runs by the end of Act 1 and in 20 by the end of
    Act 2, earned by money and by intention. Before and after: `pnpm yard count tricks --game four-dollars --trick "rumor_mill, rumor_mill, twist_the_knife"`. He says what he has seen, not what goes with what; what a kind is called
    is the word the cards themselves use (`packages/content-noir/src/speaks.ts` knows which card speaks of which).
-   Small and beside it: the stop at 30 cards a turn can go (`playsPerTurn`). The longest turn of 128 runs had 19 cards, and no turn without end was found in 349,000 small decks, so nothing has to become dearer for it.
+   Beside it: the stop at 30 cards a turn (`playsPerTurn`) is gone since 28 December. The longest turn of 128 runs had 19 cards, and no turn without end was found in 349,000 small decks, nor with tonight's early relics in them.
 3. The one large thing, chosen on 28 December and not begun: [the lie you tell Strand](../../../docs/yard/four-dollars/statement.md). From the second run on you tell him a lie before the first fight, such as "He fell down the stairs", and it
    comes true until he catches you in it. The page has every rule, number and word, three units with their files, and what is playable after the first landing. It changes how the game is played, so the owner plays it first beside
    the game, under an address of its own; nothing of it is in the game until he says yes.
