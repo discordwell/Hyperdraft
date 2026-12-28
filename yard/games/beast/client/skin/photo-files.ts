@@ -62,7 +62,7 @@ export function photosOf(backdrop: string, fight: string, stand: readonly string
   });
   const files = (of: (s: Shots) => readonly { readonly file: string }[]): string[] => shots.flatMap(of).flatMap(({ file }) => personPhoto(file)?.url ?? []);
   const first = [...new Set([...(room === null ? [] : [room.url]), ...files((s) => [s.stands])])];
-  return { first, then: [...new Set(files((s) => [s.strikes, s.frightened]))].filter((url) => !first.includes(url)) };
+  return { first, then: [...new Set(files((s) => [s.strikes, s.frightened, ...(s.more ?? [])]))].filter((url) => !first.includes(url)) };
 }
 /** The kind of figure an art key stands for, as the photographs name it: `enemy/beast_a3_ruth` is `ruth`. */
 const kindOf = (art: string): string => art.split("+")[0]!.replace(/^.*beast_/, "").replace(/^a3_ruth$/, "ruth");
