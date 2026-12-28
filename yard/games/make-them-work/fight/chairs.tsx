@@ -13,7 +13,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { HERO } from "../content/who.ts";
 import { turnOf } from "../client/town.ts";
-import { asksAlong, ownerStays } from "../content/words.ts";
+import { asksAlong, hardToBear, ownerStays } from "../content/words.ts";
 import { canCome } from "./door.ts";
 import { useQuiet } from "../client/carry.ts";
 import { Face, Him } from "../client/figure/index.tsx";
@@ -111,7 +111,7 @@ function Standing({ who, h, pose, phone }: { readonly who: string; readonly h: n
 }
 const plate = (phone: boolean) => ({ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: "1px 6px", fontSize: phone ? 11 : 17, whiteSpace: "nowrap", lineHeight: 1.15 }) as const;
 // "Costs you 4 patience a fight": main's words, 2026-12-28.
-const wordsOf = (who: string, bears: boolean) => ({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0)}${bears ? ` Costs you ${bearing(who)} patience a fight.` : ""}` });
+const wordsOf = (who: string, bears: boolean) => ({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0)}${bears ? ` Costs you ${bearing(who)} patience a fight${hardToBear(who)}.` : ""}` });
 /** What it costs him to have them along, as it is written on whoever costs him patience in a fight. */
 const Price = ({ n, phone, words = "", style }: { readonly n: number; readonly phone: boolean; readonly words?: string; readonly style?: CSSProperties }) => <span data-price={n} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: "var(--game-red)", color: "var(--paper)", borderRadius: 4, padding: phone ? "0 4px" : "1px 7px", fontSize: phone ? 12 : 18, fontWeight: 700, lineHeight: 1.25, whiteSpace: "nowrap", ...style }}><Glyph name="health" size={phone ? 11 : 16} />−{n}{words}</span>;
 

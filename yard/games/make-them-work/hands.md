@@ -213,7 +213,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F189. ~~Alarm 4:55+ (0, nobody sleeps in, draw) and Sleep In+ (0, the boss does nothing, draw) are played whenever they come, "without thinking, and the two dangers of this game, the morning after and the boss, are gone". (phone3 0667, 0745, 0749)~~ mended: each costs 1, the Alarm made better 0 and Sleep In made better draws; whole runs count the same (knows on Hard 22 of 40, looks on Regular 12 of 40)
 - F190. The Chief Efficiency Officer on a chair with cards that give threads: a night of eleven rounds that wins on day 2 or 3, three fights running, "nothing stops it but a bad first hand". (phone6)
 - F191. Doug sits down on day 1 because it costs nothing, and stays sitting: "the hero of the game does nothing in the last three fights". (desk6 0398, 0410, 0414)
-- F192. The -2 of each chair flies over the +3 h of the same person as a fight begins: "+32 H" is read. (desk7 0115, only with the price on)
+- F192. ~~The -2 of each chair flies over the +3 h of the same person as a fight begins: "+32 H" is read. (desk7 0115, only with the price on)~~ mended: it flies at their chest
 - F193. ~~With five up there the labels run into each other: the boss's arrow lies on the next one's red label, "rks 2 times". (desk7 0132, desk)~~ mended: how high somebody up there is stands at their feet, as in his own row
 - F194. Senior Partner and Side Hustler both take all calls: who gets them cannot be told before the evening. (phone3 0698)
 - F195. ~~Whom one had pressed in between stands second in "goes first", and nothing shows a second place: the same picture, and +295 or +187. (desk6 0359, 0440; phone6 0618, 0621, four times)~~ mended: after whoever goes first it is from left to right again; "goes first" stays while the pointer is on a button
@@ -239,6 +239,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F216. ~~The biggest night of the game, 21,790 h, ran through twelve rounds in five seconds. (desk6 0606; desk7 0358 the same of 1,855 h)~~ since e6fb5942b9 each great job of a night is looked at a moment longer; both runs were played before it
 - F217. Hard: "with him sitting the last night costs 0. In all four fights of this act the winning OVERTIME cost me nothing." (desk7, act 2)
 - F218. The six calls that a Networker had left on the table made of Quick Call+ ten works in place of four: "a fine surprise, but the 6 is the palest thing in the room". (desk7 0343)
+- F219. ~~"The price itself is a bare red number and has no joke in it." (desk7)~~ mended: pointed at, each has their own reason, "Costs you 2 patience a fight: films you eating."
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)

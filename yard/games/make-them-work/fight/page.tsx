@@ -173,7 +173,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     const all = Object.entries(f.bore!).map(([id, n], i) => setTimeout(() => {
       const spot = spotOf(f, l, Number(id));
       flying.current?.fly("health", [l.hand.x * 0.18, l.hand.y + l.hand.h * 0.2], spot, 420);
-      flying.current?.count(Number(id), -n, [spot[0], spot[1] - l.figure * 0.5], "var(--game-red)");
+      flying.current?.count(Number(id), -n, [spot[0], spot[1] + l.figure * 0.14], "var(--game-red)");
     }, 500 + i * 420));
     return () => all.forEach(clearTimeout);
   }, [pays]);

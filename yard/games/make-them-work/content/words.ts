@@ -113,6 +113,30 @@ const STAYS: Readonly<Record<string, string>> = {
 /** Two of them are met in two acts, and have something else to say then. */
 const STAYS_AGAIN: Readonly<Record<string, string>> = { passive: "You again. That's twice this week. People will think I work.", philanthropist: "Go without me. They're naming tonight's dinner after me." };
 export const ownerStays = (who: string, signed: readonly string[]): string => (signed.filter((x) => x === who).length > 1 ? STAYS_AGAIN[who] : undefined) ?? STAYS[who] ?? "Go without me. I own the building.";
+/** What makes it hard to have them along all day, after "Costs you 2 patience a fight: ". */
+const HARD_TO_BEAR: Readonly<Record<string, string>> = {
+  intern: "says \"no worries\" about everything",
+  banker: "answers emails out loud",
+  consultant: "shakes your hand every morning, with a card in it",
+  lawyer: "corrects your sentences",
+  hustles: "has a course on whatever you are doing",
+  morning: "is cheerful at five",
+  recovery: "takes your pulse without asking",
+  growth: "claps when you get off the bus",
+  partner: "asks every evening what you did today",
+  runclub: "runs beside the bus and waves",
+  poster: "films you eating",
+  triathlon: "does push-ups at red lights",
+  covers: "sits in your seat",
+  hand: "reads your own words back to you",
+  vest: "wants everybody to say their name first, every morning",
+  night: "bills you for the ride",
+  chief: "has put your lunch in a calendar",
+  efficiency: "times how long you tie your shoes",
+  brand: "says that you could be a lifestyle",
+  rival: `is ${RIVAL}`,
+};
+export const hardToBear = (who: string): string => (HARD_TO_BEAR[who] === undefined ? "" : `: ${HARD_TO_BEAR[who]}`);
 /** What the first of them says who would come along. */
 const ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back.",
