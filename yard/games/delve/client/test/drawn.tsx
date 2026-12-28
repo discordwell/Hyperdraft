@@ -32,8 +32,14 @@ export function storeAt(state: DelveState | null, storage: ConstructorParameters
   }
   return store;
 }
+/** What no page may have for a number, in its words or in what a sign of it is said to be. */
+const NO_NUMBER = /(?:>|(?:aria-label|title|data-tip-line)=")[^<"]*\b(?:NaN|undefined|Infinity)\b/;
 export const pageOf = (store: Store<Shape>, form: Form = "desk", box = boxOf(form)): string => {
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+  const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+  // Regression (a player, 2026-12-28): Rubble in the hand had the sign "+NaN".
+  const not = NO_NUMBER.exec(page);
+  if (not !== null) throw new Error(`the page says ${not[0]}`);
+  return page;
 };
 export const draw = (state: DelveState | null, form: Form = "desk"): string => pageOf(storeAt(state), form);
 
