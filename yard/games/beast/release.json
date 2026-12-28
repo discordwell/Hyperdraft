@@ -1,14 +1,14 @@
 {
- "commit": "77255484c45d9aa11af39b2729b15560a0c7df3f",
+ "commit": "6a7e3e2b6d6e3134887a241c5bf1919fcb01625c",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T21:03:14Z",
+ "moved": "2026-12-28T21:14:11Z",
  "news": {
-  "said": "The crab has its boathouse, and one sees what it did to the bigger boat that was sent after it.",
-  "at": "2026-12-28T21:03:14Z"
+  "said": "The landing pad, the checkpoint road, and SCP-076's cell: a cube that is kept under water, and the black block in it stands open.",
+  "at": "2026-12-28T21:14:11Z"
  }
 }
