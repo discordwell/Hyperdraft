@@ -1,14 +1,14 @@
 {
- "commit": "beb6338088fef448c3854208e9ee210526456cf1",
+ "commit": "789eef32e67faf27621bea0e953f135e26b064c0",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T11:47:11Z",
+ "moved": "2026-12-28T15:51:38Z",
  "news": {
-  "said": "SCP-303 stands in its doorway, and then in the one beside you.",
-  "at": "2026-12-28T11:47:11Z"
+  "said": "Act 3 is out of doors, at night, and looks it: every room of the yard is a place now, and the captain and O5 are people.",
+  "at": "2026-12-28T15:51:38Z"
  }
 }
