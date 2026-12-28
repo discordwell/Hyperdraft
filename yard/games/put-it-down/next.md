@@ -42,10 +42,9 @@ built), then `hands.md`. Kept as the work goes on; last touched 28 December 2026
 
 From `yard/`, with `pnpm install` done:
 
-- `node games/put-it-down/players/run.ts`: whole runs; `genre.ts` is somebody who knows such games.
+- `pnpm yard heads --game put-it-down`: whole runs by the players in `players/run.ts`; `node packages/run/bin/runs.ts --game put-it-down`: who stopped them.
 - `node games/put-it-down/players/fights.ts`: single fights; `floors.ts`: what each floor costs; `keys.ts` and `worth.ts`: what a key is worth.
-- `node packages/sim/bin/play-build.ts --game put-it-down --tree --player genre --seeds confirm --runs 40 --regular --acts --out FILE`: the same player as
-  for every game.
+- The same first-timer as for every game is `players/genre.ts`; how the tables are made: `docs/yard/players/README.md`.
 - A person's run: `yard/tools/hands` (its README).
 
 ## What surprised
