@@ -20,6 +20,7 @@ import { ON_PHONE, besideStop, signWide, zineGeometry } from "../grid.tsx";
 import { HAND_PLACE } from "../hand-on.ts";
 import { landWide } from "../land.tsx";
 import { position } from "../lesson.ts";
+import { overSpeaker, saidLines } from "../fight.tsx";
 import { MARK_H } from "../marks.tsx";
 import { ON_HEAD, STRIP_ON_HEAD } from "../on-head.ts";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
@@ -131,4 +132,17 @@ it("nobody speaks on a page of the story who is not in its picture", () => {
   const pages = story.scenes.filter((s) => !s.fight).flatMap((s) => bibleScene(s.key)), here = (on: string): readonly string[] => ["Scuff", ...(painted[on] ?? []).map(called)];
   expect(pages.length).toBeGreaterThan(20);
   expect(pages.flatMap((p) => p.lines.filter((l) => l.by !== null && !here(p.picture!.replace("scene/", "")).includes(l.by)).map((l) => `${l.by} on ${p.picture}`))).toEqual([]);
+});
+
+// What one says stands whole on the page, however tall he is, and lies on nobody's signs. Regression (seen on a page of the last
+// fight, 2026-12-28): the Receiver's head is near the page's top, and the words that say who it is were cut off there.
+it("what the Receiver says as it comes stands whole on the page, clear of its signs and Velvet's", () => {
+  const box = { size: { w: 1500, h: 811 }, form: "desk" } as Parameters<typeof overSpeaker>[3], lines = saidLines({ ev: "receiver", n: 0 }, null);
+  const velvet = { x: 575, wide: 216 }, its = { x: 1110, wide: 204 };
+  const over = overSpeaker(lines, { x: its.x, foot: 88, from: 20, signs: [velvet, its] }, 1, box)!;
+  expect(over.top).toBeGreaterThan(0);
+  expect(over.left as number).toBeGreaterThanOrEqual(velvet.x + velvet.wide / 2);
+  expect((over.left as number) + (over.width as number)).toBeLessThanOrEqual(its.x - its.wide / 2);
+  // With room over him it stands there, as everybody's does.
+  expect(overSpeaker(lines, { x: its.x, foot: 200, from: 20, signs: [velvet, its] }, 1, box)!.bottom).toBeDefined();
 });

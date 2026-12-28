@@ -747,14 +747,21 @@ export function saidBy(lines: readonly Line_[], foes: readonly Pick<EnemyView, "
  * Where a line stands that one of them says: over his own signs, whose head is `foot`, about his middle `x`, and as far from
  * the place's sentence (`from`) and the page's end as that leaves it. Null where there is no room for it: it stands where hers do.
  * Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head, 700 px from him, and was read as her answer.
- * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner.
+ * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner. `signs`: how far each
+ * one's reach, his own among them. Where he is so tall that not all of it has room over him, it stands from the page's top down beside his signs.
+ * Regression (seen on a page of the last fight, 2026-12-28): the Receiver's first words, who it is, were cut off at the page's top.
  */
-function overSpeaker(at: { readonly x: number; readonly foot: number; readonly from: number; readonly alone?: boolean }, u: number, box: DesignBox): CSSProperties | null {
+export function overSpeaker(lines: readonly Line_[], at: { readonly x: number; readonly foot: number; readonly from: number; readonly alone?: boolean; readonly signs: readonly Pick<OverOne, "x" | "wide">[] }, u: number, box: DesignBox): CSSProperties | null {
   const { wide, two, least, gap } = SPOKEN, foot = at.foot - gap * u;
   // One as tall as the page's top row has his line beside what stands in that row.
   const to = foot - two * u >= TOP_ROW * u ? box.size.w - gap * u : at.alone === true ? cornerSizes(box.size.w, false).x - 2 * gap * u : nextFrom(box), w = Math.min(wide * u, to - at.from), left = Math.max(at.from, Math.min(at.x - w / 2, to - w));
-  return w < least * u || foot < least * 0.2 * u ? null : { position: "absolute", left, width: w, bottom: box.size.h - foot };
+  if (w >= least * u && saidHigh(lines, w / u) * u <= foot) return { position: "absolute", left, width: w, bottom: box.size.h - foot };
+  const end = Math.min(...at.signs.filter((s) => s.x === at.x).map((s) => s.x - s.wide / 2)) - gap * u, clear = Math.max(at.from, ...at.signs.filter((s) => s.x < at.x).map((s) => s.x + s.wide / 2 + gap * u)), beside = Math.min(wide * u, end - clear);
+  return beside < least * u || !Number.isFinite(end) ? null : { position: "absolute", left: end - beside, width: beside, top: gap * u };
 }
+/** How high these lines stand in a box so wide, in px of the page as drawn (the shell's ui/Caption.tsx): a letter of it, what is round a line and beside its name, a row, and what is between two lines. */
+const saidHigh = (lines: readonly Line_[], w: number): number =>
+  lines.reduce((high, { by, text }) => high + 6 + 26 * Math.ceil((text.length * 8) / (w - 24 - (by === null ? 0 : Math.min(by.length * 8, w * 0.4) + 8))), (lines.length - 1) * 6);
 /** In px of the page as drawn: the widest a line stands and the narrowest, two rows of it, what is between it and his signs; and how far down the page its top row goes, with the signs at the corner. */
 const SPOKEN = { wide: 420, least: 230, two: 66, gap: 10 } as const, TOP_ROW = 64;
 /** What is said over the stage as a fight begins is said by one who is there: not before the first of them has come in and stands. */
@@ -1027,7 +1034,7 @@ export function Fight(props: Props) {
   const styles = hung ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : under;
   const styled = hung ? 0 : stylesFoot(under, held.inPlay), words = saidUnder(under, styled, saidRect(l, box).h);
   const spoken = (lines: readonly Line_[]): CSSProperties => {
-    const who = saidBy(lines, foes), over = who === null ? null : overSpeaker({ x: rows.get(who)!, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, alone: comes === null || comes.next.length === 0 }, l.u, box);
+    const who = saidBy(lines, foes), over = who === null ? null : overSpeaker(lines, { x: rows.get(who)!, signs, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, alone: comes === null || comes.next.length === 0 }, l.u, box);
     return over ?? at(words);
   };
   return (

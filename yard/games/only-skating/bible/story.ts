@@ -476,7 +476,7 @@ const act4: Scene[] = [
     drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
     lines: [
       say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
-      say("holder", "i'm the receiver. she's done selling, and the dark gods want her back.", { when: "hit again: the Receiver, with Velvet hanging from its hand" }),
+      say("holder", "the dark gods sent me to take her back.", { when: "hit again: the Receiver, with Velvet hanging from its hand" }),
     ],
   },
   // 8.5: the endings. A run sees one. No trick is landed for the player in either, and the owner's line is in neither.
