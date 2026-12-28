@@ -139,6 +139,12 @@ export function dareSaid(d: TurnEnd["dare"]): string[] {
   return out;
 }
 
+/**
+ * What both prices come to where a part of them is owed at his next fight: the one number under the control (`TurnEnd.costs`). Regression (a player,
+ * 2026-12-28): "-15 HEALTH" stood under HOLD DOOR, whose words said that he loses 10, heals 2 and owes 7, and no 15.
+ */
+const inAllSaid = (o: TurnEnd): readonly string[] => (o.later === undefined || o.costs === o.later ? [] : [`That is ${o.costs} health in all.`]);
+
 /** What a burst does, in sentences: who gets out, and what comes through the bars and stays. */
 export const burstSaid = (o: Pick<TurnEnd, "out" | "stays">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];
 
@@ -238,7 +244,7 @@ export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHol
   // The bars that break are in the hits' own split, and under the control with their own words (`DoorUnder`).
   if (o.does === "burst" && o.stays === undefined && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
   if (!o.clears) out.push(...(o.still !== true ? hitsAfter(o, out.length === 0 ? "They" : thenWho(o)) : out.length === 0 ? ["Nobody makes a move."] : []));
-  out.push(...dareSaid(o.dare));
+  out.push(...dareSaid(o.dare), ...inAllSaid(o));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.filter((x) => x !== "").join(" ");
 }
@@ -253,6 +259,7 @@ function roomEndLine(o: TurnEnd, held: DoorTrophies, noHold: string | null): str
     homeSaid(o.oneHand!),
     ...(walksFree(o) || (o.hits.total === 0 && o.hits.unknown === 0) ? [] : hitsAfter(o, o.does === "none" ? "They" : thenWho(o))),
     ...dareSaid(o.dare),
+    ...inAllSaid(o),
     o.payload === "press" && noHold !== null ? noHold : "",
   ].filter((x) => x !== "").join(" ");
 }
