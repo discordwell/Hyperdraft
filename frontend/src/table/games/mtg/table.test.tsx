@@ -10,6 +10,7 @@ import { Ask, askedAt } from './Board';
 import { ground, type GroundPlan } from './cloth/ground';
 import { manaOf } from './cut';
 import { Door } from './Doorway';
+import { Chosen, Plate } from './Figure';
 import { PULL } from './flights';
 import { layout } from './layout';
 import { overFinger } from './Needle';
@@ -83,6 +84,18 @@ it('a land wears the mana it gives, and one that gives none wears none', () => {
   expect(land('{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic land card.')).toEqual(['C']);
   expect(land('({T}: Add {U} or {B}.)', 'Land — Island Swamp')).toEqual(['U', 'B']);
   expect(land('As this land enters, choose a basic land type.', 'Land — Swamp')).toEqual(['B']);
+});
+
+// 2026-12-28, by hand: the card pressed to go to the bottom looked like the other six, and "This one" did not say which; a creature with a counter
+// had taken damage, and nothing on it said so.
+it('the card of the hand that is pointed out is marked, and what a creature has taken is red whatever has made it larger', () => {
+  const none = () => undefined, claw = { name: 'Hired Claw', types: ['Creature'], power: 2, toughness: 3, base: [1, 2], damage: 1, counters: { '+1/+1': 1 }, keywords: [] };
+  const b = board({ hand: ['shock', 'rev'], creatures: ['claw'] }, {}, { ask: { kind: 'choice', picked: [], options: [] }, cards: { ...CARDS, claw } });
+  const play = { game: {}, table: { moves: [], yours: true, steps: [], beats: [] }, board: b, card: (id: string) => b.cards[id], marked: { targets: ['shock'] }, bind: () => none, el: none } as unknown as Play;
+  const { container } = render(<Here.Provider value={play}><p id="shock"><Chosen id="shock" lies /></p><p id="rev"><Chosen id="rev" lies /></p>
+    <Plate id="claw" spot={{ x: 0, y: 0, k: 1, z: 1 }} ghost={false} fall={null} then={null} count={1} mine /></Here.Provider>);
+  expect(['shock', 'rev'].map((id) => container.querySelector(`#${id}`)!.childElementCount)).toEqual([1, 0]);
+  expect([...container.querySelectorAll('.ty-pt > b')].map((n) => [n.textContent, n.getAttribute('data-way')])).toEqual([['2', 'grown'], ['2', 'hurt']]);
 });
 
 // The promise (2026-12-24): one sees which of one's creatures a card would tap to pay, before it is cast.

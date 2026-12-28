@@ -166,6 +166,18 @@ export function toldAt(root: Element, x: number, y: number, touch: boolean, isCa
   return sign && { sign: fuller(sign) };
 }
 
+/** The sign nearest to a finger on a card that is held open, where the finger lies on one or right beside it. */
+export function signNear(face: Element, x: number, y: number): Element | null {
+  const all = [...face.querySelectorAll('[data-say]')].flatMap((el) => { const box = boxOf(el); return box && shows(el) && within(box, x, y, EDGE.finger) ? [{ el, area: box.width * box.height }] : []; });
+  return all.sort((a, b) => a.area - b.area)[0]?.el ?? null;
+}
+
+/** What a finger's tap asks for where it does nothing else: the card or the sign right under it. */
+export function tappedAt(root: Element, x: number, y: number, isCard: IsCard): Asked | null {
+  const it = toldAt(root, x, y, true, isCard), box = it && boxOf('sign' in it ? it.sign : it.on);
+  return box && within(box, x, y) ? it : null;
+}
+
 /** The sign on a card that was pointed at, if it says what it means. */
 export function signOn({ at, on }: Card & { on: Element }): Element | null {
   for (let el: Element | null = on; el && el !== at; el = el.parentElement) if (saidOf(el)) return el;
@@ -173,9 +185,10 @@ export function signOn({ at, on }: Card & { on: Element }): Element | null {
 }
 
 /** What the signs a card wears say that `told` of it does not say yet: a sentence each; and the words among them that the game explains. A word alone
- * that it does not explain ("wood", on the picture of its price) says nothing there. */
+ * that it does not explain ("wood", on the picture of its price) says nothing there. A number that every card of the game has is marked `data-if-asked`:
+ * it is told to whoever points at it and not each time the card is read. */
 export function wornBy(card: Element, told: readonly (string | null | undefined)[], explains: Record<string, string>): { lines: string[]; terms: string[] } {
-  const all = told.filter(Boolean).join('\n'), own = [...card.querySelectorAll('[data-say], [title], [data-titled]')].filter((e) => shows(e) && !e.closest('[data-own-touch]')).map((e) => counted(saidOf(e)));
+  const all = told.filter(Boolean).join('\n'), own = [...card.querySelectorAll('[data-say], [title], [data-titled]')].filter((e) => shows(e) && !e.closest('[data-own-touch], [data-if-asked]')).map((e) => counted(saidOf(e)));
   const more = [...new Set(own)].filter((s) => s && !saidIn(s, all)), terms = Object.keys(explains).filter((t) => more.some((s) => s.toLowerCase() === t.toLowerCase()));
   const lines = more.filter((s) => /\S\s+\S/.test(s) && !terms.some((t) => t.toLowerCase() === s.toLowerCase())), names = lines.filter((s) => s.split(/\s+/).length < 4);
   return { lines: [...lines.filter((s) => !names.includes(s)), names.join(', ')].filter(Boolean), terms };
