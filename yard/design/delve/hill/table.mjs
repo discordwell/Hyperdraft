@@ -1,38 +1,64 @@
-// node table.mjs [hills] [regular]: how often each player wins the same hills, and with what.
+// node table.mjs [hills] [regular] [from] [names]: how often each player wins the same hills, how, and where it loses them.
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import { availableParallelism } from "node:os";
+import { fileURLToPath } from "node:url";
 import { FINDS } from "./ground.mjs";
-import { PLAYERS, play } from "./players.mjs";
-import { brings, greatAt, start } from "./rules.mjs";
+import { MIND, PLAYERS, play } from "./players.mjs";
+import { NUM, bearSign, brings, greatAt, start } from "./rules.mjs";
 
-/** What each bang of a played hill brought: a swing's events run up to the next swing's. */
-function bangs(events) {
-  const swings = [];
-  for (const e of events) { if (e.e === "swing") swings.push([]); swings.at(-1).push(e); }
-  return swings.filter((ev) => ev.some((e) => e.e === "bang")).map(brings);
+/** Every second hill as somebody has it who has met everything already. */
+const metIn = (seed) => (seed % 2 === 0 ? Object.fromEntries(FINDS.map((f, i) => [f, (i * seed) % 7])) : {});
+
+/** One hill played by one player, as the few facts the table counts. */
+export function facts(name, seed, hard) {
+  const e = play(PLAYERS[name], start({ seed, hard, met: metIn(seed) })), s = e.state, last = e.events.at(-1), swings = [];
+  for (const x of e.events) { if (x.e === "swing" || x.e === "meets") swings.push([]); swings.at(-1).push(x); }
+  const bangs = swings.filter((ev) => ev.some((x) => x.e === "bang")).map(brings), up = e.events.some((x) => x.e === "hears" && x.rises), meets = e.events.find((x) => x.e === "meets");
+  return {
+    won: s.end === "won", health: s.health, level: s.level, swings: s.swings, up, hers: s.bear.hers, hurt: e.events.filter((x) => x.e === "struck").map((x) => x.by),
+    // The fight with it: what it took, at which of her levels, and whether she went for it asleep.
+    cost: meets?.cost ?? 0, asleep: meets !== undefined && !up, over: s.over,
+    close: up && !s.bear.hers && last.where === "hall" ? bearSign({ ...s, end: null }).comes : null,
+    at: s.end === "won" ? null : last.where === "hall" ? "hall" : last.where === "bear" ? "bear" : `room ${s.fell + 1}`,
+    deaf: e.events.some((x) => x.e === "deaf"), great: bangs.some((b) => b.quiet && b.ore >= greatAt),
+  };
 }
 
-const many = Number(process.argv[2] ?? 200), hard = process.argv[3] !== "regular", names = Object.keys(PLAYERS), won = {};
+if (!isMainThread) {
+  Object.assign(MIND, workerData.mind);
+  for (const [k, v] of Object.entries(workerData.num)) NUM[k] = v;
+  for (const { name, seed } of workerData.jobs) { const t = performance.now(), f = facts(name, seed, workerData.hard); parentPort.postMessage({ name, seed, ms: performance.now() - t, ...f }); }
+}
+
+/** Plays hills `from` to `from + many - 1` with each player, on as many threads as there are, seven at most. */
+export function count({ names = Object.keys(PLAYERS), many = 200, from = 1, hard = true, mind = MIND, num = NUM, threads = Math.min(7, availableParallelism()) } = {}) {
+  const jobs = names.flatMap((name) => Array.from({ length: many }, (_, n) => ({ name, seed: from + n })));
+  return Promise.all(Array.from({ length: threads }, (_, t) => new Promise((done, fail) => {
+    const got = [], w = new Worker(fileURLToPath(import.meta.url), { workerData: { hard, mind, num, jobs: jobs.filter((_, n) => n % threads === t) } });
+    w.on("message", (m) => got.push(m));
+    w.on("error", fail);
+    w.on("exit", () => done(got));
+  }))).then((all) => { const by = Object.fromEntries(names.map((n) => [n, []])); for (const r of all.flat()) by[r.name][r.seed - from] = r; return by; });
+}
+
+const share = (list, what) => `${Math.round((100 * list.filter(what).length) / Math.max(1, list.length))}%`;
 const mean = (list) => (list.reduce((a, b) => a + b, 0) / Math.max(1, list.length)).toFixed(1);
-for (const name of names) {
-  const t = Date.now(), ends = [];
-  for (let seed = 1; seed <= many; seed++) {
-    // Every second hill as somebody has it who has met everything already.
-    const met = seed % 2 === 0 ? Object.fromEntries(FINDS.map((f, i) => [f, (i * seed) % 7])) : {};
-    ends.push(play(PLAYERS[name], start({ seed, hard, met })));
+export function print(by) {
+  for (const [name, all] of Object.entries(by)) {
+    const died = {}, met = all.filter((r) => r.cost > 0), ran = all.filter((r) => r.won && r.close !== null);
+    for (const r of all) if (r.at !== null) died[r.at] = (died[r.at] ?? 0) + 1;
+    const hit = ["stone", "bang", "cart"].map((w) => all.filter((r) => r.hurt.includes(w)).length).join("/");
+    console.log(`${name.padEnd(6)} wins ${share(all, (r) => r.won).padStart(4)}  health ${mean(all.filter((r) => r.won).map((r) => r.health))}  level ${mean(all.map((r) => r.level))}  swings ${mean(all.map((r) => r.swings))}  | bear up ${share(all, (r) => r.up)}, met asleep ${share(all, (r) => r.asleep)}, beaten ${share(all, (r) => r.hers)} for ${mean(met.map((r) => r.cost))}, hit by stone/keg/cart ${hit}, deaf ${all.filter((r) => r.deaf).length}  | races won ${ran.length}, close ${ran.filter((r) => r.close < 5).length}  | lost at ${Object.entries(died).sort().map(([k, v]) => `${k} ${v}`).join(", ")}  | ${mean(all.map((r) => r.ms))} ms`);
   }
-  won[name] = ends.map((e) => e.state.end === "won");
-  const all = ends.map((e) => bangs(e.events)), some = (what) => Math.round((100 * all.filter((b) => b.some(what)).length) / many);
-  const died = {};
-  for (const e of ends) if (e.state.end === "lost") { const at = e.events.at(-1).where === "hall" ? "hall" : `room ${e.state.rooms.reduce((b, r) => (r.done ? Math.max(b, r.band + 1) : b), 0)}`; died[at] = (died[at] ?? 0) + 1; }
-  console.log(`${name.padEnd(6)} wins ${String(Math.round((100 * won[name].filter(Boolean).length) / many)).padStart(3)}%  health ${mean(ends.map((e) => e.state.health))}  level ${mean(ends.map((e) => e.state.level))}  swings ${mean(ends.map((e) => e.state.swings))}  over ${mean(ends.map((e) => e.state.over))}  hills with a keg lit ${some(() => true)}%, unheard ${some((b) => b.quiet)}%, a great dig ${some((b) => b.quiet && b.ore >= greatAt)}%  lost at ${JSON.stringify(died)}  ${((Date.now() - t) / many).toFixed(0)} ms a hill`);
+  if (["sneak", "race", "hunt", "best"].every((n) => by[n])) {
+    const three = ["sneak", "race", "hunt"], many = by.best.length, wins = by.best.map((r, i) => ({ best: r.won, by: three.filter((n) => by[n][i].won) }));
+    const won = wins.filter((w) => w.best), only = (n) => wins.filter((w) => w.by.length === 1 && w.by[0] === n).length;
+    console.log(`any of the three wins ${share(wins, (w) => w.by.length > 0)}; only sneak ${only("sneak")}, only race ${only("race")}, only hunt ${only("hunt")}, two of them ${wins.filter((w) => w.by.length === 2).length}, all ${wins.filter((w) => w.by.length === 3).length} of ${many}`);
+    console.log(`of the ${won.length} that best wins, ${share(won, (w) => w.by.length === 1)} are won by one of the three only, ${share(won, (w) => w.by.length === 0)} by none; best: past it ${by.best.filter((r) => r.won && !r.up && !r.hers).length}, away from it ${by.best.filter((r) => r.won && r.up && !r.hers).length}, with it ${by.best.filter((r) => r.won && r.hers).length}`);
+  }
 }
-// Whether the one who looks ahead digs the same way twice: how alike the ways through two hills are, block for block.
-{
-  const ways = Array.from({ length: Math.min(40, many) }, (_, n) => { const e = play(PLAYERS.ahead, start({ seed: n + 1, hard })); return new Set(e.keys); });
-  let alike = 0, pairs = 0;
-  for (let a = 0; a < ways.length; a++) for (let b = a + 1; b < ways.length; b++) { const both = [...ways[a]].filter((k) => ways[b].has(k)).length; alike += both / (ways[a].size + ways[b].size - both); pairs++; }
-  console.log(`two ways of ahead have ${Math.round((100 * alike) / pairs)}% of their blocks in common`);
-}
-for (const name of names.slice(0, 3)) {
-  const both = won.ahead.map((w, i) => w && !won[name][i]).filter(Boolean).length, all = won.ahead.filter(Boolean).length;
-  console.log(`${name} loses ${Math.round((100 * both) / Math.max(1, all))}% of the hills that ahead wins`);
+
+if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [many = 200, which = "hard", from = 1, names] = process.argv.slice(2);
+  print(await count({ many: Number(many), hard: which !== "regular", from: Number(from), ...(names ? { names: names.split(",") } : {}) }));
 }
