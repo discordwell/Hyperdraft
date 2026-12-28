@@ -93,10 +93,10 @@ export function ownOdds(book: Pick<Book, "cards" | "numbers">, own: readonly str
 }
 /** What each of the others weighs. */
 export const besideOdds = (book: Pick<Book, "cards" | "numbers">, ids: readonly string[]): ReadonlyMap<string, number> => new Map(ids.map((id) => { const r = book.cards[id]?.rarity; return [id, !isShown(r) ? 0 : r === "rare" ? book.numbers.rareAt.beside : book.numbers.weight[r]]; }));
-/** Those that the wrecks before have not shown; and once less than a third of them is left, any but those of this very wreck: else the ninth ship of The Muster had all that is rare, for nothing else was left. */
+/** Those that the wrecks before have not shown; and once less than a fifth of them is left, any but those of this very wreck: else the ninth ship of The Muster had all that is rare, for nothing else was left. */
 export function unlike(all: readonly string[], shown: ReadonlySet<string>, mine: readonly string[], odds: ReadonlyMap<string, number>): string[] {
   const much = (ids: readonly string[]): number => ids.reduce((sum, id) => sum + (odds.get(id) ?? 0), 0), left = all.filter((id) => !shown.has(id));
-  return 3 * much(left) >= much(all) ? left : all.filter((id) => !mine.includes(id));
+  return 5 * much(left) >= much(all) ? left : all.filter((id) => !mine.includes(id));
 }
 /** What a wreck counts for after such a fight: a ship that stands in no group and comes only when it is called is one of a plain fight. */
 const rankFor = (book: Book, foe: string, rank: Rank): Rank => (Object.values(book.groups).some((g) => standsIn(g, foe)) ? rank : "fight");
