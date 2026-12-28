@@ -240,7 +240,7 @@ describe("a finger on a busy page", () => {
   });
   afterEach(() => void (vi.useRealTimers(), vi.restoreAllMocks()));
   /** The finger lands and lifts `ms` later by its own clock, on a page busy for 600 ms; `heard`: how long after that the page hears the lift. */
-  const finger = (ms: number, heard = 0) => {
+  const finger = (ms: number, heard = 0, ends = "pointerup") => {
     const p = page(), end = p.thing("End turn", true);
     now = 0;
     p.down(end);
@@ -248,14 +248,19 @@ describe("a finger on a busy page", () => {
     vi.advanceTimersByTime(TIP_PRESS_MS);
     now += heard;
     vi.advanceTimersByTime(heard);
-    p.send(p.win, "pointerup", { timeStamp: ms });
-    end.click();
+    p.send(p.win, ends, { timeStamp: ms });
+    if (ends === "pointerup") end.click();
     return [p.open(), end.said.presses];
   };
 
   // Two players by finger, 2026-12-20 and 22, and a film, 2026-12-23: a tap opened END TURN's words, a hold ended the turn.
   it("that tapped has tapped, however late its lift is heard", () => {
     expect([finger(60), finger(60, 100)]).toEqual([[null, 1], [null, 1]]);
+  });
+
+  // A new player on a phone, twice, 2026-12-27: a swipe over the cards to choose from opened the words of the one it began on.
+  it("that set off to scroll has not held, however late the page hears that the browser took it", () => {
+    expect([finger(60, 0, "pointercancel"), finger(60, 100, "pointercancel")]).toEqual([[null, 0], [null, 0]]);
   });
 
   it("that held has held", () => {
