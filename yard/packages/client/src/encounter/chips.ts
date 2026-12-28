@@ -507,6 +507,12 @@ export function aimChip(c: IfClearedView): Chip {
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: howMany(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
 
+/** One door for several the end of the turn brings in, where there is no room for a row each: how many, their faces, and under a finger what each does then. */
+export const comersChip = (men: readonly { readonly as: string; readonly name: string; readonly does: string }[]): Chip => ({
+  family: "board", sym: "arrive", times: null, n: howMany(men.length), byThen: null, nothing: false, riders: [], faces: [...new Set(men.map((x) => x.as))], hit: null,
+  tip: { title: `${men.length} come in as this turn ends`, line: `They act the turn after. ${men.map((x) => `${x.name}: ${x.does.replace(/\.$/, "")}.`).join(" ")}`, page: "t:wave" },
+});
+
 /** The door as a card calls them in through it, how many and that it is now, then what its blow takes off them: each kind by its face where it takes one more than another. */
 export function calledChips(c: CalledIn): Chip[] {
   const tip: TipWords = { title: `${c.comes.text.slice(0, 1).toUpperCase()}${c.comes.text.slice(1)} now`, line: "This card calls them in. They do nothing as this turn ends, and act the turn after.", page: "t:wave" };

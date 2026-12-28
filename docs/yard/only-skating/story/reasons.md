@@ -31,6 +31,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The lord's parts** are out of his cases, and were skated before he had them.
 - **The Velvet Rope** was round the stair at Acquired. The stair is eaten, so there is nothing left for it to be round, and whoever sees one
   still stands back from it.
+- **No Brakes** turns by itself because the Levy took the board it was on in the middle of a line. The line was never landed, so the wheel
+  never stopped. At The Teeming, Grown the boards they took lie under the chipper, and one wheel there still turns.
 - **What a place pays** is the place's own: what was in the pots, on the shelves, in a pocket. Why each of them is there is under *Why* in
   `../spots.md`.
 - **A Stash** is a hole in a wall that another skater has used: one thing out of it, and the rest stays for the next.

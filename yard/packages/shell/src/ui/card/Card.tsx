@@ -42,6 +42,7 @@ import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } fro
 import type { NameStep } from "./name.ts";
 import { LINE_NAME_LEAST, NAME_INK, NAME_LINE, keptNameSteps, lineNameSteps, nameBox, nameSteps, nextNameStep, phoneNameSteps, plusesOf, syllables, titleOf, withOwnLines } from "./name.ts";
 import { installCardCss } from "./style.ts";
+import { CardWorksWith } from "../WorksWith.tsx";
 import { TALL_STEPS } from "./tall.ts";
 
 installCardCss();
@@ -1203,6 +1204,7 @@ function CardBox(props: { readonly card: CardProps; readonly thing: ReturnType<t
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(card.onPointerDown === undefined ? {} : DRAGGED), ...card.style, ...(props.flying ? { visibility: "hidden" } : {}) }}
     >
       {props.children}
+      {card.zone !== undefined && card.faceDown !== true && <CardWorksWith face={f} zone={card.zone} />}
     </div>
   );
 }

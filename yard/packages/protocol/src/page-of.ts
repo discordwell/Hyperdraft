@@ -86,7 +86,7 @@ function runOf({ run: r }: Observation, all: boolean, { kinds }: Words, holds: r
     // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
     carried: some(r.carried ?? []),
     holds: all ? some(holds) : undefined,
-    relics: r.relics.map((x) => ({ name: x.name, ...(all ? { says: x.text } : {}) })),
+    relics: r.relics.map((x) => ({ name: x.waits === undefined ? x.name : `${x.name} (${x.waits} waits)`, ...(all ? { says: x.text } : {}) })),
     // Rule 189: the kit, in the act that keeps one, each piece with its kind.
     kit: r.kit?.map((p) => ({ name: p.name, kind: p.kind })),
     owing: r.favors?.map((f) => f.name),
