@@ -622,6 +622,10 @@ describe("the numbers on a card", () => {
       expect([CARDS[i], number(at, i)]).toEqual([CARDS[i], fright(engine.observe(press(f.s, key))) - fright(o)]);
     }
     expect(texts(at)[3]).toBe(texts(o)[3]);
+    // And says whose it is, with the number still in the colour of another than it prints.
+    expect([texts(o)[0], texts(at)[0]]).toEqual([expect.stringContaining("Frighten a thing "), expect.stringContaining("Frighten this thing ")]);
+    const first = encounterOf(at)!.hand[0]!;
+    expect(faceOf(first, first.uid, at).was?.text.replace(/\d+/g, "#")).toBe(texts(at)[0]!.replace(/\d+/g, "#"));
     // On the one with nothing on it, with none pointed at and with the pointer on himself the hand reads as it did.
     for (const to of [bare, null, HIM]) expect(texts(pointedAt(o, to))).toEqual(texts(o));
   });
