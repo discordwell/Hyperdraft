@@ -35,7 +35,7 @@ const wayWord = (label: string) => { const way = label.split(': ')[1]; return wa
 export default defineGame<FinanceBoard>({
   id: 'finance',
   name: 'Finance',
-  line: 'Bring their Capital to 0. Borrow for Cash and Attack now, and pay for it every turn at the day’s Rate. You see the next four days.',
+  line: 'Bring their Capital to 0. Borrow for Cash and Attack now, and pay for it every turn at the day’s Rate. You see the Rate three days ahead.',
   theme: {
     '--t-ground': '#1f1b3d', '--t-ink': '#fff6e2', '--t-panel': '#fff8ea', '--t-panel-ink': '#241a3a', '--t-accent': '#0f6d63', '--t-accent-ink': '#fff8ea',
     '--t-can': '#ffd84a', '--t-aim': '#1d1430', '--t-good': '#1c8a52', '--t-bad': '#c9252b', '--t-font': "'Besley', Georgia, serif", '--t-display': "'Besley', Georgia, serif",
@@ -78,6 +78,7 @@ export default defineGame<FinanceBoard>({
   tell,
   beat,
   goesOn,
+  cause: (over, _last, _page, whose) => (over.won === null ? over.cause : `${whose(over.won ? 'foe' : 'you')} Capital is gone`),
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
   yourMove: (board) => (board.phase === 'block' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),

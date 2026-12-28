@@ -23,7 +23,7 @@ function Sign({ size, children }: { size: number; children: ReactNode }) {
     const it = own.current!;
     it.style.removeProperty('zoom');
     const { offsetWidth: w, offsetHeight: h } = it;
-    if (w && h) it.style.setProperty('zoom', String(Math.min(size / h, (size * (size >= BIG_SIGN || it.closest('.wk-tab') ? 1.2 : 3)) / w)));
+    if (w && h) it.style.setProperty('zoom', String(Math.min(size / h, (size * (it.closest('.wk-first') ? 0.92 /* its word stands close beside it */ : size >= BIG_SIGN || it.closest('.wk-tab') ? 1.2 : 3)) / w)));
   });
   return <span ref={own} className="gw-sign">{children}</span>;
 }
