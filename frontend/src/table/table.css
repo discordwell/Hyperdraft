@@ -306,6 +306,9 @@
   .t-door-foot { flex-wrap: nowrap; padding-block: 8px; }
   .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-door-ai .t-watch { font-size: 14px; }
   .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
+  /* With a match to go on with, its names stood in four lines and "My AI plays, I watch" in five, and the bar lay over the decks (2026-12-28). Cats, Minecraft and SCP have a place of their own for it. */
+  .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot > .t-continue { flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; padding: 4px 10px; font-size: 17px; line-height: 1; text-align: left; } .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot > .t-continue span { font-size: 13px; line-height: 1.1; }
+  .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-continue ~ .t-door-ai { flex: none; } .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-continue ~ .t-door-ai > .t-button { max-width: 92px; padding-block: 2px; line-height: 1.05; text-wrap: balance; } .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-continue ~ .t-door-ai .t-watch { width: 118px; line-height: 1.15; }
 }
 @media (max-height: 380px) and (min-width: 701px) { /* a smaller phone on its side: what the game is about stands beside its name, or the decks lie under the ways to begin */
   .t-door { gap: 4px; padding-top: 4px; } .t-table .t-door-head > .t-door-record { top: 4px; } .t-door-foot { padding-block: 4px; }
