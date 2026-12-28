@@ -1,14 +1,14 @@
 {
- "commit": "2570457b7823dc39262ef87c5394db6c26b33979",
+ "commit": "07aabf5fc2574ad305c2888161c4995c41879168",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T16:37:28Z",
+ "moved": "2026-12-28T16:56:35Z",
  "news": {
-  "said": "Each hit of O5's that gets through lets her lever down a notch, and SCP-173 really is concrete now.",
-  "at": "2026-12-28T16:37:28Z"
+  "said": "The last room is a real one, with a hole in its wall, and when it gives way you are standing on something.",
+  "at": "2026-12-28T16:56:35Z"
  }
 }
