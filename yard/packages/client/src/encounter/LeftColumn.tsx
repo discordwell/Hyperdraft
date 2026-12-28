@@ -100,7 +100,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
     );
   }
   // The energy lies over the block; what stands beside it on the desk, the window's cards under that, right of it.
-  const block = pilePlaces(layout.leftColumn.w, false).draw;
+  const { draw: block, exhausted } = pilePlaces(layout.leftColumn.w, false);
   const room = layout.leftColumn.h - block.bottom - block.h;
   const size = Math.min(100, 0.5 * layout.leftColumn.w, room - 4);
   const top = Math.max(0, room - size - 14 * u);
@@ -112,7 +112,8 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
         </span>
       )}
       <Piles m={props.m} reduced={props.reduced} />
-      <div className="enc-beside" style={{ position: "absolute", left: starless ? 6 * u : size + 12 * u, right: 0, top, height: Math.max(0, room - top - 6), display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 * u }}>
+      {/* Regression (a newcomer, 2026-12-28): a card put on top of the pile lay over the exhausted ones. */}
+      <div className="enc-beside" style={{ position: "absolute", left: starless ? 6 * u : size + 12 * u, right: pv.exhausted.length > 0 ? exhausted.w + 6 : 0, top, height: Math.max(0, room - top - 6), display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 * u }}>
         {beside}
         <WindowList m={props.m} reduced={props.reduced} />
       </div>
