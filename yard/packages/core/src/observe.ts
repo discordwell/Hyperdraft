@@ -879,11 +879,17 @@ export function aheadView(game: Game, run: RunState): AheadView {
   };
 }
 
-/** The one a case is about: of its people, who comes in first and who comes later, the one with the most health. Null for a room with nobody in it. */
+/**
+ * The one a case is about: of its people, who comes in first, who comes later and whom a step wants beaten, the one with
+ * the most health. Null for a room with nobody in it. Regression (a newcomer, 2026-12-28): the last case of Act 3 stood on
+ * the map as Caspar Lund, who is in it only for one who let him go; Ashworth, who comes in through the glass, is it about.
+ */
 export function whoItIsAbout(game: Game, id: CaseId): { readonly enemy: EnemyId; readonly name: string } | null {
+  const def = caseDef(game.content, id);
+  const wanted = caseSteps(def).flatMap((s) => s.goals).flatMap((g) => (g.goal === "defeat" && typeof g.enemy === "string" ? [{ enemy: g.enemy, cast: null }] : []));
   let best: { readonly enemy: EnemyId; readonly name: string } | null = null;
   let most = 0;
-  for (const slot of caseSlots(caseDef(game.content, id))) {
+  for (const slot of [...caseSlots(def).filter((s) => s.ifFlag === undefined && s.ifFists === undefined), ...wanted]) {
     const def = game.content.enemies[slot.enemy];
     if (def === undefined || def.hp <= most) continue;
     most = def.hp;
