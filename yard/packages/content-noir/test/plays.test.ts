@@ -1,5 +1,5 @@
-// A turn has an end (rule 160, from the maintainer's ruling of 2026-12-03 on loops: "You can play at most 30 cards in one
-// turn", on screen only once it is near), and a card that says "Once a turn." is not drawn back in its turn (rule 196).
+// A turn has no stop but what its cards cost (rule 160 went on 28 December 2026: it stopped a turn at 30 cards), and a card that says
+// "Once a turn." is not drawn back in its turn (rule 196).
 
 import { expect, it } from "vitest";
 import type { GameState } from "@yard/core";
@@ -10,17 +10,13 @@ const g = gameWith({ cards: [skill("again", [], [{ op: "draw", n: 1 }])], cases:
 const plays = (s: GameState) => legalActions(g, s).filter((l) => l.action.t === "play");
 const next = (s: GameState): GameState => act(g, s, spendAction([])).state;
 
-it("two free cards that draw each other stop at the limit, which the page counts from when it is near, and start again next turn", () => {
-  const { limit, shownFrom } = g.content.economy.playsPerTurn!;
+it("free cards that draw each other are played as often as he likes, and no count of them is shown", () => {
   let s = start(g, { case: "post", deck: ["again", "again"] });
-  const shown: (string | null)[] = [];
-  for (let first = plays(s)[0]; first !== undefined && shown.length < 100; first = plays(s)[0]) {
-    s = act(g, s, first.action).state;
-    shown.push(see(s, g).plays?.text ?? null);
+  for (let i = 0; i < 60; i++) {
+    s = act(g, s, plays(s)[0]!.action).state;
+    expect(see(s, g).plays).toBe(null);
   }
-  expect([enc(s).turnState.played, enc(s).piles.hand.length > 0]).toEqual([limit, true]);
-  expect(shown).toEqual(Array.from({ length: limit }, (_, i) => (i + 1 < shownFrom ? null : `Plays this turn: ${i + 1} of ${limit}`)));
-  expect([see(next(s), g).plays, plays(next(s)).length > 0]).toEqual([null, true]);
+  expect(enc(s).turnState.played).toBe(60);
 });
 
 it("a card for once a turn stays in the discard pile until the turn ends, whatever shuffles it, and is not played again if it comes to hand", () => {

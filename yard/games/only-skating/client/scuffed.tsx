@@ -2,16 +2,14 @@
 // its name, so two of one name may lie side by side in her hand, one fresh and one that counts for half): bits are out of
 // its edge, grip tape holds its corner, and the picture is scraped to the paper; more of it at a quarter, and most at
 // nothing. It says nothing in words or figures: the card has its own smaller number, paler (signs.tsx `countingLess`), and why is
-// said under the pointer (fight.tsx `againOf`).
+// said under the pointer (again.ts `againOf`).
 //
 // The rules are the hand's own (`SCUFFED`, in the fight's page while a card there is worn), so no page before it carries them.
 
 import type { CSSProperties, ReactNode } from "react";
+import type { Scuffs } from "./again.ts";
+import { scuffsOf } from "./again.ts";
 import { PALETTE } from "./skin/inks.ts";
-
-/** How far gone a card is that still counts for this share of itself: 1 to 3. */
-export type Scuffs = 1 | 2 | 3;
-export const scuffsOf = (share: number): Scuffs => (share === 0 ? 3 : share < 0.5 ? 2 : 1);
 
 /** What the element round a hand's card carries. `uid`: two worn cards side by side are not scraped alike. */
 export const scuffed = (share: number | undefined, uid: number): { readonly "data-scuffed"?: Scuffs; readonly style?: CSSProperties } =>

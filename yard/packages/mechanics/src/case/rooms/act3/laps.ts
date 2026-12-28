@@ -46,6 +46,7 @@ function startOver(es: EncSim, was: Street): void {
   enc.player.drunk = was.drunk;
   enc.encounterSpendDelta = was.spends;
   enc.delayed = [];
+  delete enc.late;
   Object.assign(enc.piles, { hand: [], discard: [], exhausted: [], habits: [] });
   formDrawPile(es);
   delete enc.habitsTwice;

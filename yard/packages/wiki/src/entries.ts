@@ -355,7 +355,7 @@ export type Mistake = { readonly head: string; readonly text: Marked; readonly p
 export const SECTIONS = ["how", "cards", "decks", "foes", "relics", "events", "words", "hints", "plan"] as const;
 export type SectionId = (typeof SECTIONS)[number];
 /** What a game says of a section: its own name for it ("Fittings"), the one of a narrow shelf, its picture, the line under its head. */
-export type Section = { readonly name?: string; readonly short?: string; readonly pic?: Pic; readonly line?: string };
+export type Section = { readonly name?: string; readonly short?: string; readonly pic?: Pic; readonly line?: string; /** Of the events: the places one can stop stand after them, where the name on the shelf is not theirs. */ readonly stopsLast?: true };
 
 /** The section an entry stands in. */
 export const SECTION_OF: Readonly<Record<Kind, SectionId>> = { c: "cards", e: "foes", r: "relics", t: "words", v: "events", s: "events", d: "decks", u: "how" };

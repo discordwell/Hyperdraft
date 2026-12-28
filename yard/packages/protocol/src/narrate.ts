@@ -793,12 +793,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "floor":
         pool = "floor";
-        lines.push(`None of the cards you spent fit: you get ${e.wilds} wild.`);
+        lines.push(`None of the cards you spent fit: you get ${e.wilds} ${e.wilds === 1 ? "wild" : "wilds"}.`);
         break;
       case "matched":
         if (e.wilds > 0) {
           pool = "floor";
-          lines.push(`Symbols that fit nothing, two by two: you get ${e.wilds} wild.`);
+          lines.push(`Symbols that fit nothing, two by two: you get ${e.wilds} ${e.wilds === 1 ? "wild" : "wilds"}.`);
         }
         if (e.left === 1) lines.push("1 symbol that fits nothing waits for another.");
         break;
