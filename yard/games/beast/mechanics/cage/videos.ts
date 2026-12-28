@@ -187,7 +187,7 @@ const CALLS_FROM = 1000;
 /** The act that calls one more, in his turn: `mech:cage:one-more`. */
 export const callsMore = {
   menu: (es: EncSim, s: CageState): readonly string[] => (callsNow(es, s) === null ? [] : [MORE]),
-  problem: (es: EncSim, s: CageState, payload: string): string | null => (payload === MORE && callsNow(es, s) !== null ? null : "you can call one more once everything is in the cage and the bars hold"),
+  problem: (es: EncSim, s: CageState, payload: string): string | null => (payload === MORE && callsNow(es, s) !== null ? null : "you can call one more once everything is in the cage, nobody is still to come and the bars hold"),
   name: (es: EncSim, s: CageState): string => ((id) => (id === null ? "One more" : `One more: call ${es.game.content.enemies[id]!.name} to the door`))(callsNow(es, s)),
   /** Whoever comes is none of the room's own, as whoever moved in from an earlier fight is not. */
   apply: (es: EncSim, s: CageState): void => {
