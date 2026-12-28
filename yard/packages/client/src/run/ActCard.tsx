@@ -41,12 +41,20 @@ export function ActCard(props: { readonly card: Card; /** What is otherwise from
   );
 }
 
-/** A wordless panel over the stage as a beat opens (the Ball's `panel.ball`), shown whole on ink. */
-export function PanelCard(props: { readonly panel: BeatPanel; readonly act: number }) {
+/** What a page much like the picture's own shape may take off its upper and lower edge, as a share of its height. */
+const TRIM = 0.06;
+
+/**
+ * A wordless panel over the stage as a beat opens (the Ball's `panel.ball`): over the whole page where that is nearly its
+ * shape, else whole on ink. Regression (a newcomer, 2026-12-28): at 1500 by 811 a dark bar of 30 pixels stood at each side.
+ */
+export function PanelCard(props: { readonly panel: BeatPanel; readonly act: number; readonly page: { readonly w: number; readonly h: number } }) {
+  const over = (props.page.w * 9) / 16 / props.page.h - 1;
+  const fills = over >= 0 && over <= TRIM;
   return (
     <div data-region="beat-panel" data-panel={props.panel.panel} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", background: "var(--ink)", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-      <div style={{ width: "min(100%, calc(100vh * 16 / 9))", aspectRatio: "16 / 9" }}>
-        <Art assetKey={props.panel.panel.replace(".", "/")} act={props.act} fit="contain" />
+      <div style={fills ? { width: "100%", height: "100%" } : { width: "min(100%, calc(100vh * 16 / 9))", aspectRatio: "16 / 9" }}>
+        <Art assetKey={props.panel.panel.replace(".", "/")} act={props.act} fit={fills ? "cover" : "contain"} />
       </div>
     </div>
   );
