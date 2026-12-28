@@ -73,6 +73,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Second Watch | Orders not given stay for one more turn, on top of its own, and are gone then (28 December) | Nothing | 1 |
 | Range Finder | From the third hit on the same foe in a turn on, every hit brings 1 more (28 December) | Nothing | 1 |
 | Second Arm | Only for whoever has set out in The Rake: an arm to port as well, and both sweep for one order (28 December) | Nothing | the end of 1 |
+| Long Sleep | Only for whoever has set out in Cold Start: a gun that wakes brings 1 more for each turn it has slept (28 December) | Nothing | the end of 1 |
 | Second Hangar | Seven ships out, not five (until 23 December each had 1 more hull as well: it was taken 8 of 8 times) | Nothing | 1 |
 | Long Tanks | Every ship goes two spaces further (one until 23 December: taken 0 of 8 times) | A hit on a bay with something in it takes that, and hull as well | 1 |
 | Launch Rail | What is laid on the bay it hangs at leaves at once | No gun lies there | 1 |
