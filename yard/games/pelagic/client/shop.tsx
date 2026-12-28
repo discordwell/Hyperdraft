@@ -241,7 +241,8 @@ function Stock(props: Page) {
   const footed = leave !== null || others.length > 0;
   const foot = !footed ? null : (
     <Foot box={props.box} others={others}>
-      {phone && <span className="plate" style={{ padding: "0 14px" }}>{title}</span>}
+      {/* No ground of its own: beside LEAVE it was taken for a second button, some service of theirs (a player, 2026-12-27). */}
+      {phone && <span style={{ padding: "0 14px", color: "var(--paper)", filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 4px var(--ink))" }}>{title}</span>}
       {leave !== null && <Leave k={leave} box={props.box} last={[...drawn].every((k) => k === leave)} />}
     </Foot>
   );

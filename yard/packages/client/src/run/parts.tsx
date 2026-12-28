@@ -4,9 +4,9 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useContext, useState } from "react";
-import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
+import type { CardSymbol, CardView, Game, GoldRange, JobView, LeadPay, RelicId } from "@yard/core";
 import { dollars, exhibitSaid, favorLine, goldBounds } from "@yard/core";
-import { StoreContext, useSnap } from "../shared/app/context.tsx";
+import { StoreContext, useSnap, useStore } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { HisThings } from "../shared/ui/His.tsx";
 import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
@@ -33,6 +33,8 @@ import "./style.ts";
 export function Fact(props: {
   readonly sym: SymbolName;
   readonly n?: number | string | null | undefined;
+  /** What the number would be but for something he holds: struck, before it. */
+  readonly was?: number | string | undefined;
   readonly tip: TipWords;
   readonly size?: number;
   readonly tone?: "ink" | "hot" | "spot" | "dim" | "paper";
@@ -47,6 +49,7 @@ export function Fact(props: {
   return (
     <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={props.tip.line === "" ? props.tip.title : `${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       <Sym name={props.sym} size={size} />
+      {props.was !== undefined && <s className="fact-n" style={{ fontSize: Math.round(size * 0.9) }}>{props.was}</s>}
       {props.n !== undefined && props.n !== null && <span className="fact-n" style={{ fontSize: Math.round(size * 1.05) }}>{props.n}</span>}
       {props.children}
       {pad.node}
@@ -78,11 +81,18 @@ export function PayMark(props: { readonly pay: LeadPay; readonly size: number; r
 /** What somebody who owes you one for a case is worth: what he does when asked, and what he is on a case. */
 export const owesTip = (pay: LeadPay): TipWords => ({ page: "t:favor", title: `${pay.owes} owes you one`, line: pay.favor === undefined ? "" : favorLine(pay.favor.text, pay.favor.symbols) });
 
+const range = ({ min, max }: GoldRange): number | string => (min === max ? min : `${min}-${max}`);
+
+/** Why a pay is not the usual one: what it would be, and without what. */
+export const usualLine = (game: Game, usual: GoldRange & { readonly by: readonly RelicId[] }): string => `${dollars(usual)} without ${usual.by.map((r) => game.content.relics[r]?.name ?? r).join(" and ")}.`;
+
 /** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. `line`: when it is his, where that is not as the case closes. */
 export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
-  const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
-  if (max === 0) return null;
-  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: props.line ?? "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+  const { game } = useStore();
+  const gold = goldBounds(props.pay.goldRange ?? props.pay.gold);
+  const { usual } = props.pay;
+  if (gold.max === 0) return null;
+  return <Fact sym="coin" n={range(gold)} was={usual === undefined ? undefined : range(usual)} tip={{ title: dollars(gold), line: [props.line ?? "", usual === undefined ? "" : usualLine(game, usual)].filter((l) => l !== "").join(" ") }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
 }
 
 /**

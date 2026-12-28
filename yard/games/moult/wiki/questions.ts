@@ -287,6 +287,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:tomorrow": [
     { id: "tomorrow-deadly", q: `Can ${card("tomorrow")} save me from a blow that would kill me?`, a: "Yes. The damage waits until the end of your next turn. Moult before that, or win the fight, and it never comes. Otherwise it kills you then.", also: ["can I live through a deadly hit with it"] },
   ],
+  "c:set": [
+    { id: "set-second", q: `What does a second ${card("set")} do while the first is out?`, a: `The limit begins at ${N.most} again and rises from there. It's worth keeping one back for a long fight.`, also: [`do two ${card("set")} add up`, "does the limit start over"] },
+  ],
   "c:miss": [
     { id: "miss-new-shell", q: `If I moult while an old shell lies there, does ${card("miss")} draw?`, a: `Yes. The shell you have just shed takes its place, so you have lost an old shell, and you draw ${N.drawn} cards.`, also: ["does a second moult count as losing an old shell"] },
   ],

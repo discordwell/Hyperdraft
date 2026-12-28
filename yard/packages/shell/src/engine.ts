@@ -81,6 +81,8 @@ export type DealMark = { readonly deal: Deal; readonly won: number; readonly tri
 /** The game's deals over a player's profile (core deals.ts `dealTable` is one). */
 export type DealTable<G extends GameShape> = {
   readonly list: readonly Deal[];
+  /** The difficulties on which the page of deals comes before a run, for whoever is laid out any; Hard alone where a game does not say. */
+  readonly on?: readonly Difficulty[];
   /** The deals laid out for a run on Hard now; none before the player has won on Hard, or lost there as far in as the game asks. */
   offered(profile: ProfileOf<G>): readonly Deal[];
   /** The one of them that the run just lost laid out, for its ending to lay beside the ways on; null for none, and absent for a game whose losses lay none. */

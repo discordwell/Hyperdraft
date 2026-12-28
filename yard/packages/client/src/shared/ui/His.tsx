@@ -160,7 +160,7 @@ function KeptSign(props: { readonly run: RunView; readonly size: number; readonl
   const store = useStore();
   const { relics } = props.run;
   const [first] = relics;
-  const nameOf = (r: (typeof relics)[number]): string => (r.off === true ? `${r.name} (off for this fight)` : r.name);
+  const nameOf = (r: (typeof relics)[number]): string => (r.off === true ? `${r.name} (off for this fight)` : r.waits !== undefined ? `${r.name} (${r.waits} waits)` : r.name);
   const tip = useTip(relics.length === 1 ? { page: `r:${first!.relic}`, title: nameOf(first!), line: first!.text } : { page: "t:relic", title: `${relics.length} relics`, line: `${relics.map(nameOf).join(", ")}. Press to read them.` });
   return (
     <button type="button" {...tip} className="relic-shelf his-kept" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${relics.length}`} style={{ ...props.style, "--cut": "var(--ink)" } as CSSProperties}>
@@ -182,8 +182,13 @@ export function Kept(props: { readonly run: RunView; readonly size: number; read
     <button type="button" className="relic-shelf his-kept" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${n}`} style={props.style}>
       {relics.map((r) => (
         <span key={r.relic} data-off={r.off} style={{ position: "relative", width: props.size, height: props.size }}>
-          <RelicEmblem relic={r.relic} name={r.off === true ? `${r.name}: tagged, and off for this fight` : r.name} text={r.text} act={act} size={props.size} focusable={false} />
+          <RelicEmblem relic={r.relic} name={r.off === true ? `${r.name}: tagged, and off for this fight` : r.waits !== undefined ? `${r.name}: ${r.waits} waits` : r.name} text={r.text} act={act} size={props.size} focusable={false} />
           {r.off === true && <Sym name="tag" size={18} style={{ position: "absolute", right: -5, bottom: -5, color: "var(--spot-on-ink)" }} />}
+          {r.waits !== undefined && (
+            <span className="display" data-waits={r.waits} style={{ position: "absolute", right: -6, bottom: -6, minWidth: 18, padding: "0 3px", textAlign: "center", fontSize: 15, lineHeight: "18px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" }}>
+              {r.waits}
+            </span>
+          )}
         </span>
       ))}
     </button>
@@ -240,7 +245,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
           <div className="his-under" style={{ left: h.leaf.x, top: under, width: h.leaf.w, height: h.block.y - under - 8 }}>
             <Owed run={run} />
             <Kept run={run} size={phone ? 44 : Math.round(Math.min(64, run.relics.length > 9 ? 44 : 64) * h.k)} sign={phone} />
-            {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(44 * h.k)} />}
+            {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 21 : Math.round(44 * h.k)} />}
             <VariantMark />
           </div>
           <HisLeaf obs={props.obs} day={props.day} style={at(h.leaf)} />

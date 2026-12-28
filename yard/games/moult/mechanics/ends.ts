@@ -16,7 +16,7 @@ import type { MoultView } from "./moult.ts";
 
 export type Range = { readonly least: number; readonly most: number };
 /** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. `might`: how much of her Might is gone by then, at the least and at the most, where the foes' turn takes any. `shell`: what she wears as the next turn is hers, with all that takes or gives it till then, or as the foes are done where that ends the fight; none where she does not live to wear it. `won`: the fight is hers by then, whatever she cannot know. `limbs`: how many limbs fewer she may wake with, where any goes. */
-export type EndCost = Range & { readonly dies: "yes" | "maybe" | null; readonly might?: Range; readonly shell?: Range; /** Of it, what the Upholsterer takes for the Shell she named (mechanics/beasts/hasp.ts `measures`). */ readonly misfit?: number; readonly limbs?: number; readonly won?: true };
+export type EndCost = Range & { readonly dies: "yes" | "maybe" | null; readonly might?: Range; readonly shell?: Range; /** Of it, what the Upholsterer takes for the Shell she named (mechanics/beasts/hasp.ts `measures`). */ readonly misfit?: number; readonly limbs?: number; readonly won?: true; /** Where it kills her for certain, the health it would take from one who had it: by how much she falls short, which "You die" did not say (a player, 2026-12-28). */ readonly takes?: Range };
 type Events = readonly LogEntry[];
 type Game = EncSim["game"];
 type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { readonly screen: "encounter" }> };
@@ -25,7 +25,8 @@ type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { re
 export function oneOf(all: readonly EndCost[]): EndCost | null {
   if (all.length === 0) return null;
   const same = all.every((c) => c.dies === "yes"), might = all.map((c) => c.might ?? { least: 0, most: 0 }), most = Math.max(...might.map((m) => m.most)), shell = all.flatMap((c) => c.shell ?? []);
-  return { ...(shell.length > 0 ? { shell: { least: Math.min(...shell.map((x) => x.least)), most: Math.max(...shell.map((x) => x.most)) } } : {}), ...((misfit) => (misfit > 0 ? { misfit } : {}))(Math.max(...all.map((c) => c.misfit ?? 0))), ...((limbs) => (limbs > 0 ? { limbs } : {}))(Math.max(...all.map((c) => c.limbs ?? 0))), ...(most > 0 ? { might: { least: Math.min(...might.map((m) => m.least)), most } } : {}), ...(all.every((c) => c.won === true) ? { won: true as const } : {}), least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
+  const takes = same ? all.flatMap((c) => c.takes ?? []) : [];
+  return { ...(takes.length > 0 ? { takes: { least: Math.min(...takes.map((t) => t.least)), most: Math.max(...takes.map((t) => t.most)) } } : {}), ...(shell.length > 0 ? { shell: { least: Math.min(...shell.map((x) => x.least)), most: Math.max(...shell.map((x) => x.most)) } } : {}), ...((misfit) => (misfit > 0 ? { misfit } : {}))(Math.max(...all.map((c) => c.misfit ?? 0))), ...((limbs) => (limbs > 0 ? { limbs } : {}))(Math.max(...all.map((c) => c.limbs ?? 0))), ...(most > 0 ? { might: { least: Math.min(...might.map((m) => m.least)), most } } : {}), ...(all.every((c) => c.won === true) ? { won: true as const } : {}), least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
 }
 
 const fighting = (state: GameState): state is Fighting => state.screen.screen === "encounter";
@@ -90,6 +91,15 @@ function wakings(game: Game, then: GameState): readonly Fighting[] {
   });
 }
 
+/** What a turn's end that kills her takes, on a copy of her with health enough to see the end of it. */
+function takesAll(game: Game, state: Fighting): Range {
+  const copy = cloneState(state) as Fighting, more = 1000;
+  Object.assign(copy.run, { hp: copy.run.hp + more, maxHp: copy.run.maxHp + more });
+  let bites: readonly [number, number] = [0, 0];
+  const { lost } = forecastTurn(simOf(game, copy), { after: (es) => { bites = bitesIn(game, copy, es); } });
+  return { least: lost + bites[0], most: lost + bites[1] };
+}
+
 /** Each way the end of her turn may go, as far as she can know: what it costs her, and how she wakes. */
 type End = { readonly cost: EndCost; readonly wakes: readonly Fighting[] };
 function endsIn(game: Game, state: GameState): readonly End[] {
@@ -105,7 +115,7 @@ function endsIn(game: Game, state: GameState): readonly End[] {
     // Won by the foes' own turn, a headless beetle's last kick: the page said nothing of her Shell then, and a player could not tell whether the 13 would go through it (2026-12-27).
     const wears = won ? [on] : wakes.map((w) => w.screen.enc.player.block);
     const limbs = Math.max(0, ...wakes.map((w) => lostIn(w) - lostIn(s)));
-    return { wakes, cost: { ...(misfit > 0 ? { misfit } : {}), ...(limbs > 0 ? { limbs } : {}), ...(might > 0 ? { might: { least: might, most: might } } : {}), ...(wears.length > 0 ? { shell: { least: Math.min(...wears), most: Math.max(...wears) } } : {}), ...(won ? { won: true as const } : {}), least, most, dies } };
+    return { wakes, cost: { ...(misfit > 0 ? { misfit } : {}), ...(limbs > 0 ? { limbs } : {}), ...(might > 0 ? { might: { least: might, most: might } } : {}), ...(wears.length > 0 ? { shell: { least: Math.min(...wears), most: Math.max(...wears) } } : {}), ...(won ? { won: true as const } : {}), ...(dies === "yes" ? { takes: takesAll(game, s) } : {}), least, most, dies } };
   });
 }
 

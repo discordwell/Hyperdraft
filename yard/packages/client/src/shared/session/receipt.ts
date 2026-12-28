@@ -14,6 +14,8 @@ export type CaseReceipt = {
   readonly hpAfter: number;
   readonly maxHp: number;
   readonly gold: number;
+  /** What the gold would have been without the things he held that change what a fight pays, and which they are; absent where none did. */
+  readonly usual?: { readonly gold: number; readonly by: readonly RelicId[] };
   readonly relics: readonly RelicId[];
   /**
    * The optional step, when it filled, and what it paid (story v3 10.3), as its band showed it. Absent in a receipt saved
@@ -86,6 +88,7 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   let victory = false;
   let heal = 0;
   let gold = 0;
+  let more: { readonly gold: number; readonly by: readonly RelicId[] } | null = null;
   const relics: RelicId[] = [];
   let found: CaseReceipt["find"];
   // A refused find's gold follows it as its own gold event (rule 190): it is the find's, not the case's.
@@ -100,7 +103,10 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
       if (refusedGold && found !== undefined && "refused" in found) {
         found = { refused: found.refused, gold: x.delta };
         refusedGold = false;
-      } else gold += x.delta;
+      } else {
+        gold += x.delta;
+        if (x.usual !== undefined) more = { gold: x.delta - x.usual.gold, by: x.usual.by };
+      }
     } else if (x.e === "relic") relics.push(x.relic);
     else if (x.e === "piece") found = { took: x.piece, replaced: x.replaced };
     else if (x.e === "pieceRefused") {
@@ -131,5 +137,5 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, ...(more === null ? {} : { usual: { gold: gold - more.gold, by: more.by } }), relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
 }

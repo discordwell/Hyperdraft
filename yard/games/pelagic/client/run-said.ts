@@ -30,5 +30,7 @@ export function depthNow(run: Pick<Observation["run"], "act" | "map">): { readon
 export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => ({ where: `at ${depthNow(o.run).metres} m`, by: beaterOf(o) });
 /** Where the run that waits stands, under CONTINUE. */
 export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => `${o.run.hp} health, ${depthNow(o.run).metres} m down`;
+/** Over the cards that stayed home in a run's last hunt: on the deck's page as it ends (deck.tsx), and in a kept run's list. */
+export const STAYED = "Stayed home";
 export const depthSaid = (act: number): string => `${act === 3 ? "at" : "in"} ${depthName(act)}`;
 export const beaterOf = (o: PgObs): Beater | null => (o.beatBy === null ? null : { foe: o.beatBy, name: game.content.enemies[o.beatBy as EnemyId]?.name ?? "" });

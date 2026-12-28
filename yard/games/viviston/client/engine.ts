@@ -25,6 +25,7 @@ import { ROAD_STARTS } from "./road-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
+import { knows } from "../look/soon.ts";
 import { ABOARD, ARM, ARRIVAL, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
@@ -183,7 +184,7 @@ function said(obs: Observation, a: Act): string {
     case "done": return GRAVES.done;
     case "choose": return "at" in page && page.at === "signal" ? signalWords(page.id, page.about).choice(a.id) : a.id;
     case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
-    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : SEAM.on;
+    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : "ask" in page ? WRECKS.on : SEAM.on;
     case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
   }
 }
@@ -267,7 +268,7 @@ export const engine: Engine<Shape> = {
   // A made-up run, one press before a fight with three corvettes, for the trial of the new look (asked for so, 2026-12-23).
   starts: { look: () => broughtUp(book, look as unknown as RunState), ...BOSS_STARTS, ...ROAD_STARTS },
   newRun: ({ seed, difficulty, variant }, { events, people, ships }) => run.newRun({ seed, difficulty, start: variant === USUAL ? null : variant, before: { events, people, ships } }),
-  observe: (s) => run.observe(s),
+  observe: (s) => { knows(s); return run.observe(s); },
   legal: (obs) => obs.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
   step(s, key) {
     const r = run.step(s, key);

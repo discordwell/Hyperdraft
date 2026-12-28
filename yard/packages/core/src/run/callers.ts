@@ -252,7 +252,7 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift, from:
   if ("piece" in g && noRoom(run, g.piece) !== null) return `${sumSaid(wordsOf(game), noRoom(run, g.piece) ?? 0)}, for you have one in your kit`;
   if ("piece" in g) {
     const p = pieceFor(run, g.piece);
-    return run === null ? `${inside(p.name)}, for the last ${encounterWord(wordsOf(game))}` : `${inside(p.name)}: ${inside(pieceUseSaid(pieceUse(game, run, p.kind)))}`;
+    return run === null ? `${inside(p.name)}, for the last ${encounterWord(wordsOf(game))}` : `${inside(p.name)} for your kit: ${inside(pieceUseSaid(pieceUse(game, run, p.kind)))}`;
   }
   if ("leftBehind" in g) return g.leftBehind === "cards" ? "1 of the best cards you ever left behind, upgraded" : "1 of the relics you left behind";
   if ("tonight" in g) return `${game.content.cases[g.tonight]?.name ?? g.tonight}, now, and the day is still yours`;

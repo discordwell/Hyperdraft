@@ -35,7 +35,7 @@ export const waves = (k: Pick<Kin, "art">): boolean => animal(k.art) === "waver"
 export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : ONBACK) });
 const ONBACK = 68;
 
-type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> & Partial<Pick<Kin["view"], "saves">> };
+type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & Partial<Pick<Kin, "foe">> & { readonly view: Pick<Kin["view"], "growth"> & Partial<Pick<Kin["view"], "saves">> };
 /**
  * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will, or it is a boss's
  * and says what comes later too. It is one row at
@@ -45,7 +45,9 @@ export const folds = (b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure): b
   m.phone && b.hunter !== null && b.hunter.own !== null && !atTheTop(b.hunter) && (b.kin.length + b.comes.length > 0 || b.hunter.boss || b.hunter.own.word === "barrels");
 
 /** Whether kin that rest stand in the lower water on a desk: the hunter's own rule is written over them, under its life. */
-export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null && b.hunter.own !== null;
+export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null && (b.hunter.own !== null || strongLine(b) > 0);
+/** The line of what its strikes have grown by, under the turns of its hunt: a "+1" lay over the threads that rest there (a player, 2026-12-28). In lines of its letters. */
+const strongLine = (b: Pick<Board, "hunter">): number => (b.hunter !== null && Math.max(b.hunter.grown.now, b.hunter.grown.then) > 0 ? 1.6 : 0);
 
 /**
  * How far down the water what is written under a hunter's life comes on a desk, a rule of its own among it: its kin, and
@@ -61,7 +63,7 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
   const rule = own === null ? 0
     : said !== null ? size * (1.2 * (lines(said.says) + lines(said.later) + (own.count === null || own.count.what === "health to go" ? 0 : 1)) + (own.later === null ? 0.9 : 1.6))
     : letter(m, 16, 11.5) * 1.7 + (greets ? 4 + size * (1.2 * lines(own.says) + 0.9) : 0);
-  return (stagesAt(m).b + 6 + rule + (b.hunter?.view?.second == null ? 0 : size * 1.7)) / m.k;
+  return (stagesAt(m).b + 6 + rule + strongLine(b) * letter(m, 16, 11.5) + (b.hunter?.view?.second == null ? 0 : size * 1.7)) / m.k;
 }
 
 /**
@@ -117,7 +119,8 @@ export function homes(now: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "
     r.x -= w;
   };
   // One that grows says both what it is and what it will be.
-  const says = (k: Homed): number => plate * (k.then === null ? 1 : 2.05);
+  // And what lies on it beside that. Regression (a player, 2026-12-28): the numbers of two dazzled threads lay on each other.
+  const says = (k: Homed): number => plate * ((k.then === null ? 1 : 2.05) + 0.55 * (k.foe === undefined ? 0 : statusesOn(k.foe)));
   const row = rows[deep && !under ? 1 : 0]!;
   for (const k of rest.filter((x) => x.view.saves === true)) {
     const w = Math.max(kinSize(k).w + 10, says(k));
@@ -352,8 +355,8 @@ export type Stand = Pt & { readonly s: number; readonly kin: Pt | null; readonly
  * twice, and what it has yet to eat. Regression (a player by finger, 2026-12-28): of four in a row "2/3 +6 ×2" lay under its
  * neighbours' numbers, and in the lower rank under the price of her ink.
  */
-const besideIt = (px: number, f: Pick<Fish, "adds" | "view" | "order">): number =>
-  (f.adds > 0 ? px * 2.4 : 0) + (f.view.strikes > 1 && f.order.kind === "s" ? px * 1.9 + 4 : 0) + (f.view.young === null ? 0 : f.view.young * (px * 0.46 + 2) + 5) + (f.view.both ? px * 1.6 + 7 : 0);
+const besideIt = (px: number, f: Pick<Fish, "adds" | "view" | "order" | "times" | "parts">): number =>
+  (f.adds > 0 ? px * 2.4 : 0) + (f.times > 1 && f.order.kind === "s" ? px * (f.parts.some((x) => x.by === "first") ? 2.4 : 1.9) + 4 : 0) + (f.view.young === null ? 0 : f.view.young * (px * 0.46 + 2) + 5) + (f.view.both ? px * 1.6 + 7 : 0);
 
 /**
  * A crowd: two ranks of three, read as a page is, from the top left, in the order they were sent (the lead, 2026-12-23, on
@@ -689,6 +692,28 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
   return Math.max(big ? 0 : wide, throwsFrom(m, hunterSize(b)) + (half + 8 - left) / m.k);
 }
 
+/**
+ * How far along its lane the number of a strike stands: at `from`, or as far on as it takes to lie on none of these kin nor on its
+ * numbers. Regression (a player, 2026-12-28): the hunter's 2 lay on a crab's "2/5", and which was health and which a strike took a second look.
+ */
+export function clearOn(b: Pick<Board, "hunter" | "lanes">, m: Measure, { lane, way }: LaneWay, from: number, all: readonly Kin[]): number {
+  // The bodies a hunter has beside its own hang on long stalks: a number may stand over those.
+  const kin = all.filter((k) => !k.part);
+  if (kin.length === 0) return from;
+  const px = letter(m, 20, 13), size = px / m.k, at = homes({ kin, hunter: b.hunter }, m);
+  const bodies = kin.map((k) => {
+    const p = at.get(k.uid)!, s = kinSize(k), side = atItsSide({ kin, lanes: b.lanes }, k);
+    const [x, y, w] = [p.x + (side ? s.w / 2 + size * 1.15 : 6), p.y + (side ? 0 : s.h / 2 + size * 0.42), plateWide(px, k.plate, k.then) / m.k];
+    return { l: Math.min(p.x - s.w / 2, x - w / 2), r: Math.max(p.x + s.w / 2, x + w / 2), t: Math.min(p.y - s.h * 0.36, y - plateH(m) / 2), b: y + plateH(m) / 2 };
+  });
+  const [half, high] = [(size * 1.16 * (2 + lane.flags.length + (lane.lit ? 1 : 0))) / 2 + 4, plateH(m) * 0.58];
+  const free = (s: number): boolean => { const q = along(way, s); return bodies.every((o) => q.x + half < o.l || q.x - half > o.r || q.y + high < o.t || q.y - high > o.b); };
+  for (let s = from; s < way.len * 0.8; s += 6) if (free(s)) return s;
+  return from;
+}
+/** Where a strike of the hunter's says what it is: before each of the kin that strike too. */
+export const saysAt = (b: Pick<Board, "hunter" | "lanes"> & Partial<Pick<Board, "kin">>, m: Measure, w: LaneWay): number => clearOn(b, m, w, hunterTag(b, m, w.lane), (b.kin ?? []).filter((k) => k.does === "strike"));
+
 /** Where the hunter's strikes leave it, across the water: no further out before the middle of it than this. */
 const THROWS = 176;
 const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(THROWS, hunter.w * 0.48);
@@ -837,7 +862,7 @@ export function guardAt(b: Pick<Board, "hunter" | "lanes">, f: Fish, post: { rea
   const half = (fishSize(f).w * fishScale(f)) / 2;
   const past = pastAt(l.way).x + (letter(m, 16, 11.5) * 1.5 + 4) / m.k;
   const numbers = (plateWide(px, f.plate, f.then) + (f.view.both ? px * 1.6 + 7 : 0)) / m.k;
-  const from = byHunter(l.lane.ref) ? along(l.way, hunterTag(b, m, l.lane)).x - (px * 1.2) / m.k : l.way.pts[0]!.x;
+  const from = byHunter(l.lane.ref) ? along(l.way, saysAt(b, m, l)).x - (px * 1.2) / m.k : l.way.pts[0]!.x;
   // Of several in a lane the nearest to her, and each before it as far on.
   const x = Math.min(past + numbers / 2 + (px * 1.15) / m.k + half + (post.n - 1 - post.j) * 90, from - half - 24);
   if (x <= spot.x) return spot;

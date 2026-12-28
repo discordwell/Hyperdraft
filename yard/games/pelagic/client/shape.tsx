@@ -305,6 +305,8 @@ export type Now = {
   readonly hand: { readonly in: readonly number[]; readonly out: readonly number[] };
   /** The cards in her hand then that she could play: what is left to pay with, and to play. */
   readonly plays: readonly number[];
+  /** Those who come with an ink that is still being told, and have no place yet: what they are, as they join. */
+  readonly waits: readonly string[];
   /** Cards it draws or looks at, and the first of `told` that may come out otherwise for it. */
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly won: boolean;

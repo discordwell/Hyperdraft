@@ -13,7 +13,7 @@ import { SCREEN_SEED, addBlock, andList, beginModuleChoice, canPractise, capital
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
-import type { ActKey, BarRead, Clause, CountKey, Do, Gives, Idle, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
+import type { ActKey, BarRead, Clause, CountKey, Do, Gives, Idle, IfKey, Kind, LineCard, LineState, Moment, Purse, Share, StandKey, StayKey, TimesPart } from "../types.ts";
 import { DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { barCounted, blessingSize, countFlips, holds, ridesOf, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
 import { countedFx, countsTimes } from "./boards.ts";
@@ -30,7 +30,7 @@ import { landMidTurn } from "./payload.ts";
 import { closesFor, lendHealth, wipeOut } from "./ride.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { picks } from "./weakest.ts";
-import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct, wornDo } from "./stale.ts";
+import { WHOLE, counts, holdsOn, shareFor, shareNext, shareNow, shareOf as countsFor, worn, wornAct, wornDo } from "./stale.ts";
 import { spotAdds } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -163,7 +163,7 @@ function grindBlockOf(es: EncSim, s: LineState): number {
   for (const c of s.cards) {
     if (c.put.grind <= 0 || es.run.deck[c.uid as CardUid] === undefined) continue;
     const face = faceOf(es.game, es.run, c.uid as CardUid);
-    for (const op of face === null ? [] : opsIn(face.effect)) if (op.op === "block" && typeof op.amount === "number") n += worn(op.amount, countsFor(c));
+    for (const op of face === null ? [] : opsIn(face.effect)) if (op.op === "block" && typeof op.amount === "number") n += worn(op.amount, countsFor(c).n);
   }
   return n;
 }
@@ -350,13 +350,33 @@ type ActRow = {
   readonly then?: string;
 };
 
+/** Whether a card of the line scores: not one that lies there for nothing. */
+const scores = (c: LineCard): boolean => c.stale !== true && counts(c);
+/** The points no card of her line has fewer of, under the Jammed Scoreboard: what the first of it that scores has; 0 without it. */
+export const jammedAt = (es: EncSim, s: LineState): number => (holds(es, "jammed_scoreboard") ? (s.cards.find(scores)?.points ?? 0) : 0);
+/** The line has changed: each card with fewer points than its first has as many. A plain one's stay plain. One that joins is given them as it does (`cardop.ts` `pointsLaid`). */
+export function jams(es: EncSim, s: LineState): void {
+  const least = jammedAt(es, s);
+  let up = 0;
+  for (const c of s.cards) {
+    const n = least - c.points;
+    if (n <= 0 || !scores(c)) continue;
+    c.points += n;
+    if (c.plain) s.plainPoints += n;
+    else s.trickPoints += n;
+    up += n;
+  }
+  partDid(es, "jammed_scoreboard", up);
+}
+
 /** Adds points to a card's own place in the line; a Style's go to the last trick in it. A stale trick takes none. */
-export function addPoints(s: LineState, mine: LineCard | null, n: number): void {
+export function addPoints(es: EncSim, s: LineState, mine: LineCard | null, n: number): void {
   const to = mine ?? [...s.cards].reverse().find((c) => !c.plain) ?? null;
   if (to?.stale === true || to?.share === 0) return;
   if (to !== null) to.points += n;
   if (to?.plain === true) to.into = (to.into ?? 0) + n;
   s.trickPoints += n;
+  jams(es, s);
 }
 
 /** "one more spin", "two more spins". */
@@ -484,7 +504,7 @@ const STAYS: Readonly<Record<StayKey, { readonly said: string; readonly worth: (
 
 export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   points: {
-    apply: (at, n) => (addPoints(at.s, at.mine, n), true),
+    apply: (at, n) => (addPoints(at.es, at.s, at.mine, n), true),
     // While it listens from the line, "the line" is said once, by the moment.
     // The line is empty once she has landed: what a landing adds is what her next line starts with.
     say: (n, by, _d, on) => (on === "land" ? `your next line starts with ${figure(n)} points${by}` : `+${figure(n)}${on === "hurt" ? "" : " to the line"}${by}`),
@@ -495,7 +515,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   times: {
     apply: (at, n) => {
       if (at.mine === null || at.mine.points <= 0) return false;
-      addPoints(at.s, at.mine, at.mine.points * (n - 1));
+      addPoints(at.es, at.s, at.mine, at.mine.points * (n - 1));
       return true;
     },
     say: (n) => `${n === 2 ? "double" : n === 3 ? "triple" : `multiply by ${figure(n)}`} this trick's points`,
@@ -510,7 +530,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       for (let i = 0; i < n; i++) did = doAgain(at.es, at.s, t.uid as CardUid, countsFor(t), at.now) || did;
       return did;
     },
-    say: (_n, by, _d, on) => (on === "hit" ? "the last trick in your line happens again" : `do the trick before it again${by}`),
+    say: (n, by, _d, on) => (on === "hit" ? "the last trick in your line happens again" : `do the trick before it ${n > 1 ? `${numberWord(n)} more times` : "again"}${by}`),
     worth: (n, p) => n * (6 * p.point + p.symbol("spin")),
     terms: ["trick", "bar", "line"],
   },
@@ -785,7 +805,10 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   }),
   // She falls in the middle of her turn: what the fall takes of her energy, it takes next turn.
   wipe: {
-    apply: (at) => (wipeOut(at.es, at.s, at.now ? "herTurn" : "ridingOn"), true),
+    apply: (at, n) => {
+      for (let i = 0; i < n && at.es.enc.outcome === null; i++) wipeOut(at.es, at.s, at.now ? "herTurn" : "ridingOn");
+      return true;
+    },
     say: (n) => (n === 1 ? "wipe out" : `wipe out ${n === 2 ? "twice" : `${numberWord(n)} times`}`),
     worth: (_n, p) => -2 * p.wipeOut,
     terms: ["wipe-out"],
@@ -861,7 +884,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const uid = at.by as CardUid;
       if (at.mine === null || at.es.run.deck[uid]?.lifetime !== "run") return false;
       at.s.notches = { ...at.s.notches, [uid]: (at.s.notches[uid] ?? 0) + n };
-      addPoints(at.s, at.mine, n);
+      addPoints(at.es, at.s, at.mine, n);
       return true;
     },
     say: (n, by) => `this gets +${figure(n)} for good${by.replace(/ in the line$/, " in it")}`,
@@ -1086,7 +1109,7 @@ const amountOf = (d: Do, at: At): number => {
 };
 
 /** The same of a card at this share of itself (stale.ts `wornDo`): a part of the whole rounds its half up. */
-function wornAmount(d: Do, at: At, share: number, purse: Clause["purse"]): number {
+function wornAmount(d: Do, at: At, share: Share, purse: Clause["purse"]): number {
   const w = wornDo(d, share, purse);
   return d.per === undefined || (w.n < d.n && d.n <= 1) ? wornAct(d.act, amountOf(d, at), share) : amountOf(w, at);
 }
@@ -1152,9 +1175,9 @@ export function countsFirst(clauses: readonly Clause[]): { readonly c: Clause; r
  * words; what the first thing it counts came to each time, and the place in the line that has it; each time it joined the line, with the
  * points that are its own and those its count read; and the Block its own words gave.
  */
-export type Asked = { readonly by: CardUid; readonly did: Map<number, number>; readonly counted: { readonly n: number; readonly to: LineCard | null }[]; readonly laid: { readonly card: LineCard; readonly own: number }[]; block: number };
+export type Asked = { readonly by: CardUid; readonly did: Map<number, number>; readonly counted: { readonly n: number; readonly to: LineCard | null }[]; readonly laid: { readonly card: LineCard; readonly own: number; /** How much of that is there for the first of the line (`jammedAt`). */ readonly jam: number }[]; block: number };
 let asked: Asked | null = null;
-function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): void {
+function noted(clauses: readonly Clause[], c: Clause, at: At, share: Share): void {
   const first = countsFirst(clauses);
   if (asked === null || first === null || first.c !== c) return;
   const { d } = first;
@@ -1162,9 +1185,9 @@ function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): vo
   asked.counted.push({ n: d.act === "put" && c.do.some((x) => x !== d && x.per === d.per) ? amountOf({ ...d, n: 1 }, at) : wornAmount(d, at, share, c.purse), to: at.mine });
 }
 /** A card has joined the line, `own` of its points its own, and a count of its data's brought it so many points or so much Block besides. */
-export function laidNow(card: LineCard, own: number, reads: { readonly pays: "points" | "block"; readonly n: number } | null): void {
+export function laidNow(card: LineCard, own: number, jam: number, reads: { readonly pays: "points" | "block"; readonly n: number } | null): void {
   if (asked === null || (asked.by as number) !== card.uid) return;
-  asked.laid.push({ card, own });
+  asked.laid.push({ card, own, jam });
   if (reads === null) return;
   asked.counted.push({ n: reads.n, to: card });
   if (reads.pays === "block") asked.block += reads.n;
@@ -1210,9 +1233,9 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     const does = mine?.waited === true ? c.do.filter((d) => LASTS[d.act] === undefined) : c.do;
     if (c.on !== on || !does.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s, by, brings))) continue;
     // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
-    const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
+    const share = isPart(by) ? WHOLE : mine !== null ? countsFor(mine) : on === "play" ? shareNow(s, by) : WHOLE;
     const inHand = c.next === undefined && (brings.now ?? inHerTurn(on));
-    if (!c.do.some((d) => (d.per === undefined ? wornAct(d.act, d.n, share) : share) > 0)) continue;
+    if (!c.do.some((d) => (d.per === undefined ? wornAct(d.act, d.n, share) : shareFor(d.act, share)) > 0)) continue;
     // Nobody has a turn left to lose (a lap, and then the ride): it takes no price for it a second time.
     if (c.spend !== undefined && on !== "hit" && c.do.every((d) => d.act === "flinch") && es.enc.enemies.every((e) => e.hp <= 0 || e.intent === null || e.intent.hesitate)) continue;
     const spent = priceNow(es, s, by, c);
@@ -1281,7 +1304,7 @@ export function standing(es: EncSim, s: LineState, act: StandKey): number {
   let line = 0;
   for (const c of s.cards) {
     const says = saidNow(clausesOf(es, c.uid as CardUid))[act];
-    if (says !== undefined) line += worn(says, countsFor(c));
+    if (says !== undefined) line += worn(says, countsFor(c).n);
   }
   let styles = 0;
   for (const uid of es.enc.piles.habits) styles += saidNow(clausesOf(es, uid))[act] ?? 0;
@@ -1310,7 +1333,7 @@ function givers(es: EncSim, gave: readonly (readonly [by: By, n: number])[]): re
 function addedBy(es: EncSim, s: LineState, act: StandKey, times: number): Pick<TimesPart, "adds" | "from"> {
   const adds = times === 0 ? 0 : standing(es, s, act) * times;
   if (adds === 0) return { adds };
-  return { adds, from: givers(es, [...s.cards.map((c) => [c.uid as CardUid, worn(saysSo(es, c.uid as CardUid, act), countsFor(c)) * times] as const), ...es.enc.piles.habits.map((uid) => [uid, saysSo(es, uid, act) * times] as const)]) };
+  return { adds, from: givers(es, [...s.cards.map((c) => [c.uid as CardUid, worn(saysSo(es, c.uid as CardUid, act), countsFor(c).n) * times] as const), ...es.enc.piles.habits.map((uid) => [uid, saysSo(es, uid, act) * times] as const)]) };
 }
 
 type Said = Readonly<Partial<Record<Do["act"], number>>>;
@@ -1562,7 +1585,7 @@ export function clauseWords(c: Clause, style: boolean): string {
 export function closingNow(es: EncSim, s: LineState, by: CardUid): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
   for (const c of clausesOf(es, by)) {
     const d = c.on === "while" ? c.do.find((x) => x.act === "closingTimes") : undefined;
-    if (d !== undefined) return { n: worn(d.n, shareNext(es, s, by)) * closesFor(es, s), d, c };
+    if (d !== undefined) return { n: worn(d.n, shareNext(es, s, by).n) * closesFor(es, s), d, c };
   }
   return null;
 }

@@ -55,7 +55,8 @@ export function runOf(book: Book): Run {
   const asks = (s: RunState, ask: Ask): readonly Act[] => {
     switch (ask.ask) {
       case "wrecks":
-        return ask.wrecks.flatMap((w, i): Act[] => w.fate !== null ? [] : [
+        // Somebody aboard keeps the only one: she sees that, and goes on.
+        return ask.wrecks.length === 0 ? [{ key: "on", do: "on" }] : ask.wrecks.flatMap((w, i): Act[] => w.fate !== null ? [] : [
           ...w.parts.map((c): Act => ({ key: `graft:${i}:${c.id}`, do: "graft", wreck: i, card: c.id })),
           { key: `eat:${i}`, do: "eat", wreck: i },
           ...(freeRacks(s) > 0 && rulesOf(book, s).feasts === 0 ? [{ key: `strip:${i}`, do: "strip", wreck: i } as Act] : []),
@@ -312,6 +313,7 @@ class Work {
         if (s.place.at === "signal") s.chosen.push({ signal: s.place.id, choice: null, ...(s.place.about === undefined ? {} : { about: s.place.about }), day: s.day });
         return this.leave();
       case "on": {
+        if (s.asks[0]?.ask === "wrecks") return void s.asks.shift();
         // She has unloaded, and they have seen her.
         if (s.place.at === "arrival") return void (s.place = { at: "fight", rank: "boss", group: s.place.flagship, then: [], fight: null });
         const mend = Math.round((s.bloodMax - s.blood) * book.numbers.mend[s.difficulty]);
@@ -480,7 +482,8 @@ class Work {
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };
     const wrecks = layWrecks(book, s, result.wrecks, rank, rulesOf(book, s).shown);
-    if (wrecks.length > 0) s.asks.push({ ask: "wrecks", rank, group, wrecks, ...(result.kept.length === 0 ? {} : { kept: result.kept }) });
+    // And where somebody aboard keeps the only one the page still comes, and says so (reported 2026-12-28: the fight ended without a word why nothing was hers).
+    if (wrecks.length + result.kept.length > 0) s.asks.push({ ask: "wrecks", rank, group, wrecks, ...(result.kept.length === 0 ? {} : { kept: result.kept }) });
     if (rank !== "fight") this.freed(rank, group);
     if (rank === "boss") {
       const kinds = some(die(s.dice, "people"), Object.keys(book.arms).filter((id) => book.arms[id]?.boss === s.act && !s.shown.arms.includes(id)), ARMS);

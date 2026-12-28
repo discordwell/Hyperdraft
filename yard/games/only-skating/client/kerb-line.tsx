@@ -29,6 +29,7 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { numberWord } from "../mechanics/line/words.ts";
 import type { Bar, Symbols } from "../mechanics/types.ts";
+import { WheelInLine } from "./brakes.tsx";
 import { PicturePlus } from "./card-plus.tsx";
 import { useThing } from "./cost.tsx";
 import { lineInTheAir } from "./hand-moves.tsx";
@@ -48,6 +49,7 @@ import { ROUND } from "./slip.tsx";
 import { ClosingHit, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import type { Extra, Tally } from "./tally.ts";
 import { game } from "../content/index.ts";
+import { PARTS } from "../content/parts.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { tallyOf } from "./tally.ts";
@@ -217,12 +219,14 @@ const WIPED: CSSProperties = { opacity: 0, translate: "26px 18px", rotate: "38de
 const ROW: CSSProperties = { position: "absolute", left: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1 };
 const faceOf = (t: LineChip): CSSProperties => ({ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", borderRadius: 3, border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(t.comes === true && t.lies !== true ? NOT_YET : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 
+/** Signs of a kind that stand together; `held`: those in her hand, pale, which lie on no bar and are counted as she lands. */
+type Sign = { readonly k: Kind; readonly n: number; readonly held?: true };
 /** The signs of what is on the bar, each of them lit until a ride has taken it off, and struck through while she points at the one that would (`going`). */
-const signsOf = (signs: readonly { readonly k: Kind; readonly n: number }[], sign: number, off: Symbols, going: Symbols = {}): readonly ReactNode[] =>
-  signs.map(({ k, n }, i) => {
+const signsOf = (signs: readonly Sign[], sign: number, off: Symbols, going: Symbols = {}): readonly ReactNode[] =>
+  signs.map(({ k, n, held }, i) => {
     const upTo = signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0), gone = (off[k] ?? 0) >= upTo, goes = gone && (off[k] ?? 0) - (going[k] ?? 0) < upTo;
     return (
-      <span key={i} data-puts={`${k}:${n}`} {...(goes ? { "data-goes-off": "" } : gone ? { "data-off": "" } : {})} style={{ position: "relative", display: "inline-flex", alignItems: "center", fontSize: sign * TIMES_OF, ...(gone && !goes ? { opacity: 0.45, filter: "saturate(0)" } : {}) }}>
+      <span key={i} data-puts={`${k}:${n}`} {...(goes ? { "data-goes-off": "" } : gone ? { "data-off": "" } : {})} style={{ position: "relative", display: "inline-flex", alignItems: "center", fontSize: sign * TIMES_OF, ...(gone && !goes ? { opacity: 0.45, filter: "saturate(0)" } : held === true ? { opacity: 0.5 } : {}) }} {...(held === true ? { "data-in-hand": "" } : {})}>
         <Glyph name={kindGlyph(k)} size={sign} />
         {n > 1 && `×${n}`}
         {goes && <span aria-hidden="true" style={{ position: "absolute", left: -1, right: -1, top: "50%", height: 2, marginTop: -1, background: WORSE_INK, rotate: "-24deg", boxShadow: "0 0 0 1px var(--ink)" }} />}
@@ -297,6 +301,8 @@ function looseOn(bar: Bar, cards: readonly Pick<LineChip, "put" | "off" | "goes"
     return n <= 0 ? [] : [[k, n]];
   }));
 }
+/** Those, and pale after them what of her hand a landing counts as well (Hand-Me-Downs). */
+const besides = (lies: Symbols, hand: Symbols): readonly Sign[] => [...KINDS.flatMap((k) => ((lies[k] ?? 0) === 0 ? [] : [{ k, n: lies[k]! }])), ...KINDS.flatMap((k) => ((hand[k] ?? 0) === 0 ? [] : [{ k, n: hand[k]!, held: true as const }]))];
 /** Between the signs of what lies there loose: from row to row, and beside each other. */
 const LOOSE_GAP = { row: 1, beside: 2 } as const;
 /**
@@ -304,8 +310,8 @@ const LOOSE_GAP = { row: 1, beside: 2 } as const;
  * Regression (a machine that plays act 1 at 1280x720, 2026-12-24): of six cards up the next one lay over the numbers, "×" and
  * no more, and the third kind stuck out at the card's foot.
  */
-function looseLay(put: Symbols, room: number) {
-  const signs = KINDS.flatMap((k) => ((put[k] ?? 0) === 0 ? [] : [{ k, n: put[k]! }])), w = room - EDGE;
+function looseLay(signs: readonly Sign[], room: number) {
+  const w = room - EDGE;
   const rowsAt = (sign: number): number => {
     let rows = 1, x = 0;
     for (const { n } of signs) {
@@ -319,19 +325,19 @@ function looseLay(put: Symbols, room: number) {
   const fits = (sign: number): boolean => rowsAt(sign) * (sign + LOOSE_GAP.row) - LOOSE_GAP.row <= CARD.h - 4;
   let sign = signs.length > 2 ? 13 : 17;
   while (sign > LOOSE_LEAST && !fits(sign)) sign--;
-  return { signs, sign, rows: rowsAt(sign), fits: fits(sign) };
+  return { sign, fits: fits(sign) };
 }
 /** No sign there is smaller, in the card's own px. */
 const LOOSE_LEAST = 11;
 /** The least of that card that is seen, for all of it to be read. */
-const looseNeeds = (put: Symbols): number => {
+const looseNeeds = (signs: readonly Sign[]): number => {
   let room = GROUND.stone.least as number;
-  while (room < CARD.w && !looseLay(put, room).fits) room++;
+  while (room < CARD.w && !looseLay(signs, room).fits) room++;
   return room;
 };
 /** Those, as a card with no picture. */
-function Loose(props: { readonly put: Symbols; readonly room: number }) {
-  const { signs, sign } = looseLay(props.put, props.room), under = props.room === CARD.w ? 0 : EDGE;
+function Loose(props: { readonly signs: readonly Sign[]; readonly room: number }) {
+  const { signs } = props, { sign } = looseLay(signs, props.room), under = props.room === CARD.w ? 0 : EDGE;
   return (
     <span className="display" style={{ ...faceOf({ uid: -1, name: "", points: 0, plain: false, put: {} }), display: "flex", width: props.room + under, paddingRight: under, flexWrap: "wrap", alignContent: "center", alignItems: "center", justifyContent: "center", gap: `${LOOSE_GAP.row}px ${LOOSE_GAP.beside}px` }}>{signsOf(signs, sign, {})}</span>
   );
@@ -348,8 +354,8 @@ const GROUND = {
   airPhone: { k: 0.68, least: 24, total: 29, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: 0, gold: 0 },
 } as const;
 type Ground = keyof typeof GROUND;
-/** Between two cards. */
-const GAP = 4;
+/** Between two cards, and between the wheel of No Brakes and the first of them, that one in a card's own px. */
+const GAP = 4, WHEEL_GAP = 4;
 
 /** How far one card of `n` lies from the next in `long` px of a ground, less what the total `takes` of it, and what of each is seen, in its own px: beside each other, or laid over each other where they would not fit. */
 function lieIn(n: number, long: number, on: Ground, takes = 0): { readonly step: number; readonly seen: number } {
@@ -371,8 +377,8 @@ function piled(cards: readonly LineChip[], long: number, on: Ground, takes = 0):
  * How a line lies in `long` px of a ground: what is loose on the bar first, seen as far as it takes to read it, then its cards.
  * `waits`: one more has its place at the end already. `at`: where its `i`th card lies, and `end` the place for the next.
  */
-export function lineLies(loose: Symbols, cards: readonly LineChip[], long: number, on: Ground, takes = 0, waits = false) {
-  const held = Object.keys(loose).length > 0, needs = held ? looseNeeds(loose) : 0, aside = needs * GROUND[on].k;
+export function lineLies(loose: readonly Sign[], cards: readonly LineChip[], long: number, on: Ground, takes = 0, waits = false) {
+  const held = loose.length > 0, needs = held ? looseNeeds(loose) : 0, aside = needs * GROUND[on].k;
   const { pile, rest } = piled(cards, long - aside, on, takes), n = (pile.length > 0 ? 1 : 0) + rest.length;
   const of = (m: number) => {
     const even = lieIn(held ? m + 1 : m, long, on, takes), alike = !held || even.seen >= needs, { step, seen } = alike ? even : lieIn(m, long - aside, on, takes);
@@ -581,16 +587,20 @@ const LIES = "0 3px 2px rgba(9,11,16,.6)";
  */
 export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; /** On a phone, the card of her hand that is up. */ readonly up?: Rect | null; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
   const { line: v, lies, cards, turn, k, phone = false } = props, then = props.dealt ? (props.then ?? null) : null, gets = props.gets ?? null;
-  const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], long = lies.w / k, as = useTextPx();
+  const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], as = useTextPx();
+  // The wheel that never stopped lies before its first card, as high as one, and keeps its place however close they lie.
+  const wheel = CARD.h * g.k, from = v.wheel === null ? 0 : wheel + WHEEL_GAP * g.k, long = lies.w / k - from;
   const ends = landings(turn), tally = tallyOf(v, props.on ?? null), bar = then?.bar ?? v.bar, stars = then === null ? v.stars : starsIn(then);
   const loose = looseOn(KINDS.some((x) => bar[x] === UNSURE) ? v.bar : (bar as Bar), cards);
+  // What is in her hand as she looks at a card is what would be left there; where that can't be known, what is there now.
+  const hand: Symbols = ((x) => (x === null ? {} : KINDS.some((k) => x[k] === UNSURE) ? (v.inHand ?? {}) : (x as Bar)))(then === null ? v.inHand : then.inHand), lying = besides(loose, hand), held = lying.some((x) => x.held === true);
   // A card on its way there has its place at the end, where nothing of it is seen yet.
   const waits = gets !== null && gets.open && !cards.some((c) => c.uid === gets.uid), bare = then === null && v.cards.length === 0;
   // The cards end before the total and before the sum that stands over it.
   const comesTo = totalOf(then?.total ?? tally.total, stars, ground, as), had = then === null ? null : hadOf(tally.total, then.total);
   const sums = Math.max(comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = sums + 12;
   const hop = onItsHead(props.up ?? null, { x: lies.x + lies.w - sums * k, w: sums * k, foot: lies.y + lies.h });
-  const lay = lineLies(loose, cards, long, ground, takes, waits), { pile, rest, n } = lay, piles = pile.length > 0 ? 1 : 0;
+  const lay = lineLies(lying, cards, long, ground, takes, waits), { pile, rest, n } = lay, piles = pile.length > 0 ? 1 : 0;
   const terms = useTerms(), best = turn?.ends.find((e) => e.longest !== undefined)?.longest, words = lineWords(v, cards, tally, ends.size > 0, phone, best === undefined ? 0 : (handAt(lineTuning(game), best)?.coin ?? 0)), paged = terms?.byId.has(TERM.line) === true;
   // A finger that holds it reads what the desk's total says, and the rest of it behind MORE. Regression (2026-12-24): all of
   // it at once was a slip 288 high on a page 390 high, over the first foe, his LAND and two cards.
@@ -618,7 +628,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const lifted = useSyncExternalStore(drags.subscribe, lineInTheAir, lineInTheAir);
   const row = useKnock(v.cards.length, v.times.n), plate = useRef<HTMLSpanElement>(null), wax = useThing("wax"), below = Math.max(0, g.wax.down + g.wax.h);
   /** The place so many px from the left. */
-  const place = (x: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(x)})`, transition: "transform var(--short) var(--ride-ease)" });
+  const place = (x: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(from + x)})`, transition: "transform var(--short) var(--ride-ease)" });
   const drawn: CSSProperties = { position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `scale(${g.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES };
   /** The place the next one flies to: past the last, or where it lies already as she looks at it. */
   const there = cards.some((c) => c.uid === gets?.uid && c.comes === true), end = there ? lay.at(n - 1) : lay.end;
@@ -628,7 +638,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   return (
     <>
       {/* It is the kerb's: it stays while a landing takes the line off it. */}
-      <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: lies.x - g.wax.before * k, width: u(long + g.wax.after), top: lies.y + lies.h + g.wax.down * k, height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
+      <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: lies.x - g.wax.before * k, width: u(from + long + g.wax.after), top: lies.y + lies.h + g.wax.down * k, height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
       <div
         {...tip}
         ref={row}
@@ -643,10 +653,11 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         aria-label={words.title}
         style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
+        {v.wheel !== null && <WheelInLine wheel={v.wheel} size={wheel} style={{ position: "absolute", left: 0, bottom: u(below) }} />}
         <span data-line-tricks="" style={{ position: "absolute", inset: 0, ...(lifted ? LIFTED : LIES_THERE) }}>
           {lay.loose.held && (
-            <Told off={phone} words={{ title: "On the bar", line: `${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.` }} attrs={{ "data-loose": "" }} style={place(0)}>
-              <span style={drawn}><Loose put={loose} room={n === 0 ? CARD.w : lay.loose.room} /></span>
+            <Told off={phone} words={{ title: "On the bar", line: [...(Object.keys(loose).length === 0 ? [] : [`${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.`]), ...(held ? [`${PARTS.hand_me_downs.name}: ${kindsSaid(hand, "a")} in your hand, counted as you land.`] : [])].join(" ") }} attrs={{ "data-loose": "" }} style={place(0)}>
+              <span style={drawn}><Loose signs={lying} room={n === 0 ? CARD.w : lay.loose.room} /></span>
             </Told>
           )}
           {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(lay.at(0)), zIndex: 1 }} drawn={drawn} room={lay.seen} stays={props.on != null} />}
@@ -655,7 +666,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
           ))}
           {/* What the multiplier is made of, while she asks: at the multiplier, or by a finger or the keys on the line. */}
           {asked && then === null && v.cards.length > 0 && v.times.n !== 1 && (
-            <Brought from={broughtBy(v.times).from} cards={[...(piles === 1 ? [together(pile)] : []), ...rest.map((c) => c.brings)]} at={(i) => lay.at(i)} wide={(i) => (i === last ? CARD.w : lay.seen) * g.k} high={CARD.h * g.k + below} most={phone ? 15 : 24} />
+            <Brought from={broughtBy(v.times).from} cards={[...(piles === 1 ? [together(pile)] : []), ...rest.map((c) => c.brings)]} at={(i) => from + lay.at(i)} wide={(i) => (i === last ? CARD.w : lay.seen) * g.k} high={CARD.h * g.k + below} most={phone ? 15 : 24} />
           )}
           {/* Where it goes home to, let go where nothing takes it. */}
           <span aria-hidden="true" data-card-uid={LINE_UID} data-card-zone={ZONE.line} style={{ position: "absolute", left: 0, bottom: u(below), width: air.w, height: air.h, pointerEvents: "none" }} />
