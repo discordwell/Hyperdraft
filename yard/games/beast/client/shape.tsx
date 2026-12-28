@@ -307,7 +307,7 @@ export type BeastObs = Observation & {
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
   /** The video the act he is in is shot as, and what it has counted (mechanics/cage/videos.ts); absent with none. */
-  readonly video?: VideoView;
+  readonly video?: VideoView & { /** Whoever stays in the cage gets out as things stand (video-corner.tsx `filmedThen`). */ readonly goes?: true };
 };
 
 /** The cards one name uses up, and the Block of them all. */
@@ -470,6 +470,8 @@ export type CageTold = {
   readonly shut?: number;
   /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
   readonly won?: true | undefined;
+  /** Somebody stays in the cage since the step began, or whoever stayed there got out (LAST TO LEAVE THE CAGE, mechanics/cage/videos.ts; 2026-12-28). */
+  readonly seat?: "taken" | "left";
   /** He has gone into the cage since the step began, or come out of it (`CageView.heHides`; 2026-12-24). */
   readonly hides?: boolean;
   /** His prize money as the last coin of the fight is told, till the step is over; and the coins on their way between his counter and a thing's mouth (coins.tsx): whose, how many, below 0 into it, and which of the step's flights they are (mechanics/cage/foes/lizard.ts; 2026-12-24). */

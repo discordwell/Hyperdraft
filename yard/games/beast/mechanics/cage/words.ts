@@ -1098,9 +1098,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "awaits":
       return "Whoever you called is not in yet, so the door stays open.";
     case "sitsDown":
-      return `${it} stays in the cage for the rest of the act.`;
+      return `${it} stays in the cage.`;
     case "sitsOut":
-      return `${it} is gone for good, and the video is over.`;
+      return `${it} got out after ${n} ${n === 1 ? "room" : "rooms"}.`;
     case "back":
       return n === 1 ? "The card you played is back in your hand." : `The ${numberWord(n)} cards you have played are back in your hand.`;
     case "gone":
@@ -1458,8 +1458,8 @@ export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | 
   // You Won a House! (2026-12-24): one who came along from an earlier fight.
   moved: { id: "moved", name: "Moved in", tip: "It moved out of an earlier fight and waited for you here." },
   // LAST TO LEAVE THE CAGE (2026-12-27; videos.ts).
-  sits: { id: "sits", name: "Last to leave", tip: "It sits in your cage all act: it counts in every cell, and pushes 1 more each room. If the cage bursts, it is gone." },
-  sitsNext: { id: "sits", name: "First in", tip: "The door shuts on the others: it stays in your cage all act." },
+  sits: { id: "sits", name: "Last to leave", tip: "It stays in your cage: it counts in every cell and pushes 1 more each room. If the cage bursts, it is gone." },
+  sitsNext: { id: "sits", name: "First in", tip: "As the door shuts, this one stays in your cage." },
   // ONE MORE! (2026-12-28; videos.ts).
   called: { id: "called", name: "One more", tip: "You called it to the door, so it counts as two in its cell." },
   // A Cell for Two (2026-12-22; rules.ts `pairOf`).
@@ -2012,7 +2012,7 @@ export function cageNarrate(view: Json, words: Words, told: Told = NOTHING_MORE)
     const comes = onChains === undefined ? "" : `${onChains.name} ${stays!.hits === 0 ? `breaks ${onChains.push} ${barsNoun(onChains.push)}` : up === 0 ? `hits you for ${stays!.hits}` : `hits you for ${stays!.hits} and breaks every bar`}${(onChains.foe?.chains?.off ?? 0) < (onChains.foe?.chains?.of ?? 0) ? ", and one more chain comes off it" : ""}`;
     const freed = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, and ${one ? "hits" : "hit"} ${harder(t0.cornerBps)}${comes === "" ? gone : ""}`;
     const last = v.things.find((x) => x.sits === true);
-    const burst = last !== undefined && one ? `the cage bursts, and ${last.name} is gone for good` : comes === "" ? freed : v.door.heads === 0 ? `the bars give: ${comes}` : `${freed}, and ${comes}`;
+    const burst = last !== undefined && one ? `the cage bursts, and ${last.name} gets out for good` : comes === "" ? freed : v.door.heads === 0 ? `the bars give: ${comes}` : `${freed}, and ${comes}`;
     const off = v.door.keepsNobody === true ? "; holding the door would keep nobody in" : v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     // Many-Armed Coat named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Many-Armed Coat`;

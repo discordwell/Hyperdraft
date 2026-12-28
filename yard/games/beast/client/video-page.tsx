@@ -31,7 +31,7 @@ const OFFERS = `mech:${CAGE}:${SHOOT}`;
 export const videosAsked = (m: Pick<Model, "legal">): readonly VideoOffer[] => m.legal.flatMap((l) => (l.key.startsWith(OFFERS) ? [{ id: l.key.slice(OFFERS.length), k: l.key }] : []));
 
 /** A page's observation, with its act's video where it has one. */
-export type Filmed = Observation & Partial<Pick<BeastObs, "video">>;
+export type Filmed = Observation & Pick<BeastObs, "video">;
 
 // ---- a plaque -----------------------------------------------------------------------------------------------------------
 

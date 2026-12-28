@@ -263,9 +263,7 @@ export function Finder(props: {
           {unsaved && <span style={{ ...HOLDS, fontSize: UNSAVED_PX, whiteSpace: "nowrap" }}>{NOT_SAVING}</span>}
         </div>
         <span aria-hidden="true" style={{ flex: "1 1 0" }} />
-        <div style={{ ...WHOLE, gap: ROW.gap }}>
-          {props.counts}
-        </div>
+        <div style={{ ...WHOLE, gap: ROW.gap }}>{props.counts}</div>
         {props.held}
       </div>
       {props.film !== true && (

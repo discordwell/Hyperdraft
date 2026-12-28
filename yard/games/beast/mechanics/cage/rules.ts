@@ -38,7 +38,7 @@ import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
 import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
 import { cameFree, isLetIn } from "./let-in.ts";
-import { countsShut, ownHeads, sits, sitsCalm, sitsDown, sitsHarder, sitsHeads } from "./videos.ts";
+import { countsShut, ownHeads, sits, sitsCalm, sitsDown, sitsHarder, sitsHeads, sitsNoMore } from "./videos.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -820,27 +820,26 @@ export function handAtDoor(s: CageState, port: CagePort): number {
   return port.handSize() + (card !== undefined && (comesBack(s, card) || foesHandBack(s, card)) ? 1 : 0);
 }
 
-/** The first thing this act's video has him shut in sits down in the cage, calm, with no rule of its own any more, for the rest of the act (videos.ts). */
+/** The thing this act's video keeps stays in the cage as the door shuts on it, calm, with no rule of its own any more (videos.ts). */
 function sitDown(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView): void {
   const { video } = s;
   if (video === undefined) return;
   delete video.waits;
-  video.sits = { uid: th.uid, enemy: th.enemy, harder: 0 };
+  video.sits = { uid: th.uid, enemy: th.enemy, rooms: 0 };
   s.inCage.push(th.uid);
   if (s.written > 1) s.written -= 1;
   foeFalls(pointCtx(s, port, ctx), th.uid, "shut");
   port.stays(th.uid);
-  port.emit("sitsDown", 0, th.uid);
 }
 
-/** Whoever sat in the cage all act is out as it bursts, and gone for good: the video is over (videos.ts). */
+/** Whoever stayed in the cage is out as it bursts, and gone for good (videos.ts). */
 function sitOut(s: CageState, port: CagePort): void {
-  const { video } = s, uid = video?.sits?.uid;
-  if (video === undefined || uid === undefined) return;
-  delete video.sits;
-  video.over = true;
+  const { video } = s;
+  if (video?.sits === undefined) return;
+  const { uid, rooms } = video.sits;
+  sitsNoMore(video);
   forget(s, [uid]);
-  port.emit("sitsOut", 0, uid);
+  port.emit("sitsOut", rooms, uid);
   port.moveOut(uid);
 }
 
@@ -916,6 +915,8 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   const ones = loose(s, port).filter((th) => th.allOne !== undefined);
   if (down !== undefined) sitDown(s, port, ctx, down);
   port.cage(shut.map((th) => th.uid));
+  // Told once the others are carried off and it is alone in there.
+  if (down !== undefined) port.emit("sitsDown", 0, down.uid);
   for (const th of ones) {
     const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * (views.length - free.length));
     if (lands > 0) port.emit("allOne", lands, th.uid);

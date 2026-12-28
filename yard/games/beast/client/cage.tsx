@@ -990,7 +990,7 @@ export function leftBy(o: EndOffer | null, hp: number): NonNullable<PlateModel["
 export const endSays = (o: EndOffer, held?: DoorTrophies, noHold: string | null = null): string => [endLine(o, held, noHold), ...(o.own ?? [])].filter((x) => x !== "").join(" ");
 
 /** How many a burst lets out, whoever sat in the cage all act among them. */
-export const letsOut = (o: Pick<EndOffer, "out" | "sits">): number => o.out.length + (o.sits?.gone === true ? 1 : 0);
+export const letsOut = (o: Pick<EndOffer, "out" | "sits">): number => o.out.length + (o.sits?.gone === undefined ? 0 : 1);
 
 /** What an end's door does, in one short sentence: the sign beside its price, whose own hover says the rest. */
 function doorSaid(o: EndOffer): string {

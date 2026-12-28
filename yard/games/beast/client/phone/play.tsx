@@ -718,7 +718,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
         held={
           <>
             <PhoneHeld o={o} />
-            <VideoItem o={o} />
+            <VideoItem o={props.bits.barObs} />
             {!bar.folds.includes("behind") && <LeftBehind o={o} />}
           </>
         }

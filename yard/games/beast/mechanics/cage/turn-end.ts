@@ -44,8 +44,8 @@ export type TurnEnd = {
   readonly still?: true;
   /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
   readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
-  /** Who sits in the cage all act (videos.ts), by name: `gone`, this end lets it out for good; `counts`, it is one more head in the cell this door shuts; `down`, this door is the one that leaves it there. Absent with nobody there. */
-  readonly sits?: { readonly name: string; readonly gone?: true; readonly counts?: true; readonly down?: true };
+  /** Who stays in the cage (videos.ts), by name: `gone`, this end lets it out, for the `next` one shut in to take its place, or the `last` where the act ends with this room; `counts`, it is one more head in the cell this door shuts; `down`, this door is the one that leaves it there. Absent with nobody there. */
+  readonly sits?: { readonly name: string; readonly gone?: "next" | "last"; readonly counts?: true; readonly down?: true };
   /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
   readonly takes: number;
   /** The Hype holding takes before any health (Crowd Barrier), and the Hype the hits after this end give him (Reaction Shot), a move hidden from him left out. */
@@ -186,7 +186,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     ...(down === undefined ? {} : { sits: { name: down.name, down: true as const } }),
-    ...(sitter === undefined ? {} : { sits: { name: sitter.name, ...(does === "burst" ? { gone: true as const } : does === "shut" && inside.some((uid) => !outs.includes(uid)) ? { counts: true as const } : {}) } }),
+    ...(sitter === undefined ? {} : { sits: { name: sitter.name, ...(does === "burst" ? { gone: cageStateOf(state)?.video?.final === true ? ("last" as const) : ("next" as const) } : does === "shut" && inside.some((uid) => !outs.includes(uid)) ? { counts: true as const } : {}) } }),
     walksIn: inside.filter((uid) => !now.includes(uid)),
     slips: does === "shut" ? inside.filter((uid) => outs.includes(uid)).length : 0,
     ...(rams.length === 0 ? {} : { rams: { who: rams.map((s) => cage.things.find((x) => x.uid === s.foe)?.name ?? "It"), n: rams.reduce((n, s) => n + (s.n ?? 0), 0) } }),

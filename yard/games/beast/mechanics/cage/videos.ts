@@ -26,11 +26,11 @@ import { cellPay } from "./value.ts";
 import type { Plaque } from "./videos-numbers.ts";
 import { COUNTS_TO, GIFTS, LAST_TO_LEAVE, ONE_MORE, PLAQUES } from "./videos-numbers.ts";
 
-/** Whoever sits in the cage all act (LAST TO LEAVE THE CAGE): by enemy id, and the rooms he has come through since he was shut in. */
+/** One who stays in the cage (LAST TO LEAVE THE CAGE): by enemy id, and the rooms it has come through since it was shut in. */
 export type Sitter = { readonly enemy: string; readonly rooms: number };
 
-/** The video of one act: what it has counted, whether its rule is over before the act is, and who sits in the cage. */
-export type Shooting = { readonly id: string; readonly act: number; readonly n: number; readonly over?: true; readonly sits?: Sitter };
+/** The video of one act: what it has counted, who stays in the cage, and while nobody does, who got out last. LAST TO LEAVE counts the longest stay of the act. */
+export type Shooting = { readonly id: string; readonly act: number; readonly n: number; readonly sits?: Sitter; readonly left?: Sitter };
 
 /** What a run with videos keeps. */
 export type VideoRun = {
@@ -48,12 +48,14 @@ export type VideoRun = {
 export type VideoFight = {
   readonly id: string;
   n: number;
-  /** LAST TO LEAVE THE CAGE: nobody sits there yet, and the first thing a door shuts in will. */
+  /** LAST TO LEAVE THE CAGE: nobody stays there now, and the next thing a door shuts in will. Never against the act's boss, with whom the act ends. */
   waits?: true;
-  /** Who sits in the cage, by uid, and how much harder he pushes than he would. */
-  sits?: { readonly uid: number; readonly enemy: string; readonly harder: number };
-  /** He got out, so the video is over with what it had counted. */
-  over?: true;
+  /** Who stays in the cage, by uid. */
+  sits?: Sitter & { readonly uid: number };
+  /** Who got out in this fight, the last of them. */
+  left?: Sitter;
+  /** The act ends with this room, so nobody else stays after whoever does. */
+  final?: true;
   /** ONE MORE!: those he has called to the door who are in the room still, by uid; how many he has called in this fight, and the last one's kind. */
   called?: number[];
   calls?: { readonly n: number; readonly last: string };
@@ -116,29 +118,39 @@ export const picksVideo = {
 
 // ---- a fight ---------------------------------------------------------------------------------------------------------
 
-/** What a fight starts with of the act's video, and who sits in the cage as it opens. None in a room one hand long, where everybody sleeps. */
+/** What a fight starts with of the act's video, and who stays in the cage as it opens. None in a room one hand long, where everybody sleeps. */
 export function videoInto(es: EncSim, s: CageState, kept: CageRun | null): void {
   const now = shootingIn(kept?.video, es.run.act);
-  if (now === undefined || now.over === true || oneHandOf(es.game, es.enc.caseId) !== null) return;
+  if (now === undefined || oneHandOf(es.game, es.enc.caseId) !== null) return;
   const video: VideoFight = { id: now.id, n: 0 };
   s.video = video;
   if (now.id !== LAST) return;
+  if (caseDef(es.game.content, es.enc.caseId).tier === "boss") video.final = true;
   if (now.sits !== undefined) {
     const id: EnemyId = enemyId(now.sits.enemy);
     const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, left: 0, beside: true }) as unknown as number;
-    video.sits = { uid, enemy: now.sits.enemy, harder: now.sits.rooms * LAST_TO_LEAVE.harder };
+    video.sits = { ...now.sits, uid };
     s.inCage.push(uid);
-  } else if (caseDef(es.game.content, es.enc.caseId).tier !== "boss") video.waits = true;
+  } else if (video.final !== true) video.waits = true;
 }
+
 
 /** Whether a thing sits in the cage all act: no door shuts it in, and only a burst lets it out. */
 export const sits = (s: Pick<CageState, "video">, uid: number): boolean => s.video?.sits?.uid === uid;
 /** The heads he counts as beside whoever a door shuts in. */
 export const sitsHeads = (s: Pick<CageState, "video">): number => (s.video?.sits === undefined ? 0 : LAST_TO_LEAVE.heads);
 /** How much harder than its own a thing pushes. */
-export const sitsHarder = (s: Pick<CageState, "video">, uid: number): number => (sits(s, uid) ? s.video!.sits!.harder : 0);
+export const sitsHarder = (s: Pick<CageState, "video">, uid: number): number => (sits(s, uid) ? s.video!.sits!.rooms * LAST_TO_LEAVE.harder : 0);
 /** What of these a door that shuts now leaves sitting in the cage: the first that ran in, where nobody sits there yet. */
 export const sitsDown = (s: Pick<CageState, "video">, who: readonly number[]): number | undefined => (s.video?.waits === true ? who[0] : undefined);
+/** Whoever stays in the cage gets out, and the next thing shut in takes its place where the act goes on past this room. */
+export function sitsNoMore(video: VideoFight): void {
+  if (video.sits === undefined) return;
+  const { enemy, rooms } = video.sits;
+  delete video.sits;
+  video.left = { enemy, rooms };
+  if (video.final !== true) video.waits = true;
+}
 /** He calms down as a turn starts: he pushes harder for that turn's noise alone. */
 export function sitsCalm(s: CageState): void {
   if (s.video?.sits !== undefined) delete s.panic[String(s.video.sits.uid)];
@@ -200,10 +212,11 @@ export const plaquesAt = (id: string, n: number): readonly Plaque[] => PLAQUES.f
 function after(s: CageState | null, now: Shooting, won: boolean): Shooting {
   const fight = s?.video;
   if (fight === undefined || !won) return now;
-  const n = now.n + fight.n + (fight.sits === undefined ? 0 : 1);
-  const { sits: _, ...rest } = now;
-  if (fight.over === true) return { ...rest, n, over: true };
-  return { ...rest, n, ...(fight.sits === undefined ? {} : { sits: { enemy: fight.sits.enemy, rooms: (now.sits?.rooms ?? 0) + 1 } }) };
+  const { sits: _, left: __, ...rest } = now, left = fight.left ?? now.left;
+  if (fight.sits === undefined) return { ...rest, n: now.n + fight.n, ...(left === undefined ? {} : { left }) };
+  // One more room for whoever stays, and never less than the longest before it.
+  const rooms = fight.sits.rooms + 1;
+  return { ...rest, n: Math.max(now.n, rooms), sits: { enemy: fight.sits.enemy, rooms } };
 }
 
 /** Two trophies on the act's own roll. */
@@ -241,11 +254,12 @@ function callView(es: EncSim, s: CageState): Call | null {
   return { enemy, name: es.game.content.enemies[enemy]!.name, ...sizeOf(es, enemy), pays: cellPay({ heads }) };
 }
 
-/** The act's video as a page shows it now: what it has counted, this fight's in it, and whether it is over. Null with none. */
-export type VideoView = { readonly id: string; readonly n: number; readonly over: boolean; readonly sits: string | null; readonly calls?: Call };
+/** The act's video as a page shows it now: what it has counted, this fight's in it; who stays in the cage, by uid in a fight; and while nobody does, who got out last, `last` where the act ends with this room. Null with none. */
+export type VideoView = { readonly id: string; readonly n: number; readonly sits?: Sitter & { readonly uid?: number }; readonly left?: Sitter & { readonly last?: true }; readonly calls?: Call };
 export function videoView(run: Pick<RunState, "act">, kept: CageRun | null, s: CageState | null, es: EncSim | null): VideoView | null {
   const now = shootingIn(kept?.video, run.act);
   if (now === undefined) return null;
-  const calls = es === null || s === null ? null : callView(es, s);
-  return { ...(calls === null ? {} : { calls }), id: now.id, n: now.n + (s?.video?.n ?? 0), over: now.over === true || s?.video?.over === true, sits: s?.video?.sits?.enemy ?? now.sits?.enemy ?? null };
+  const calls = es === null || s === null ? null : callView(es, s), fight = s?.video;
+  const sits = fight === undefined ? now.sits : fight.sits, left = sits === undefined ? (fight?.left ?? now.left) : undefined;
+  return { ...(calls === null ? {} : { calls }), id: now.id, n: now.n + (fight?.n ?? 0), ...(sits === undefined ? {} : { sits }), ...(left === undefined ? {} : { left: { ...left, ...(fight?.final === true ? { last: true as const } : {}) } }) };
 }
