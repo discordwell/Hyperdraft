@@ -177,7 +177,7 @@ MANUAL = (
         "On a robot: [blade {N3}] its power, grey [tired {N3}] while it is exhausted, and [nut {N8}] its body, all its layers together. "
         "Between them its mounts: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
         "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it.",
-        "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Over a workshop a sign says when: [open] if nobody blocks, "
+        "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Where the ring is broken, it may still come otherwise. Over a workshop a sign says when: [open] if nobody blocks, "
         "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block. [most {N5}] So much is left or less, for they can still build and run programs before that. [unsure] Nobody can tell, for a robot they build may attack at once.",
         "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in a hand, [crate {N20}] and in a deck. "
         "[hours {N3}] Turns until overtime.",

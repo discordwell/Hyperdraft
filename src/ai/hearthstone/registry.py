@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
 from src.ai.core.seeds import bot_rng
 from src.ai.hearthstone.bot import Bot
-from src.ai.hearthstone.port import PORT, SEATS, Hearth, deal
+from src.ai.hearthstone.port import PORT, SEATS, Hearth, Lists, deal
 from src.cards.hearth.decks import CLASSES
 from src.cards.hearth.decks import deck as deck_of
 from src.engine.hearthstone_core import CARDS
@@ -40,8 +40,8 @@ def deck_list(deck: str) -> list[str]:
     return [CARDS[key].name for key in deck_of(deck).cards]
 
 
-def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> Match:
-    return Match(deal(deck_a, deck_b, seed), {SEATS[0]: bot_a(SEATS[0]), SEATS[1]: bot_b(SEATS[1])})
+def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any, lists: Optional[Lists] = None) -> Match:
+    return Match(deal(deck_a, deck_b, seed, lists), {SEATS[0]: bot_a(SEATS[0]), SEATS[1]: bot_b(SEATS[1])})
 
 
 def play(match: Match, caps: Caps, meter: bench.Meter) -> bench.Played:

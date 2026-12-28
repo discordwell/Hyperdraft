@@ -78,12 +78,21 @@ const LANDS: [x: number, w: number, half: 0 | 1][] = [[8, 300, 0], [36, 360, 0],
 /** Where they fly from the seam, how high on it, and which way. */
 const SPARKS = [[-1, 18, -150], [1, 24, -35], [-1, 41, 170], [1, 47, 12], [-1, 63, -165], [1, 70, -20], [1, 82, 30], [-1, 88, 150]];
 
+/** What the thieves know of the hand is seen so long, and then all of it is mixed. */
+const SEEN_MS = 900, MIX_MS = 620;
 /** The guards' cards on the office's table: face down to the thieves, who take the one they point at; whose they are sees them. */
-function OfficeTable({ cards, count, take }: { cards: string[]; count: number; take: Move | undefined }) {
-  const { board, make, rest } = usePlay<Scp>(), [picked, setPicked] = useState<number | null>(null);
+function OfficeTable({ cards, count, take, blind }: { cards: string[]; count: number; take: Move | undefined; blind: boolean }) {
+  const { board, make, rest } = usePlay<Scp>(), [picked, setPicked] = useState<number | null>(null), knows = blind && cards.length > 0;
+  // By chance, whatever they know of the hand: a card they had seen lay there with the same back as the others, and nobody could tell whether it could be chosen (2026-12-27).
+  const [mixed, setMixed] = useState(false), mixes = blind && !!take && !mixed;
+  useEffect(() => { // as they stand before it, and not while it is seen through a door
+    if (!mixes) return;
+    const timer = setTimeout(() => setMixed(true), still() ? 0 : (knows ? SEEN_MS : 0) + MIX_MS);
+    return () => clearTimeout(timer);
+  }, [mixes]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setPicked(null), [take]);
   const point = (i: number) => {
-    if (!take) return;
+    if (!take || mixes) return;
     if (picked === i) return make(take);
     setPicked(i);
     rest(take);
@@ -91,13 +100,14 @@ function OfficeTable({ cards, count, take }: { cards: string[]; count: number; t
   return (
     <div className="scp-table">
       <Painting art={FRONT_ROOM} width={700} />
-      <span>
+      <span data-mixes={mixes ? '' : undefined} style={{ '--seen': `${knows ? SEEN_MS : 0}ms`, '--mix': `${MIX_MS}ms` } as CSSProperties}>
         {Array.from({ length: count }, (_, i) => {
-          const id = cards[i], style = { '--i': i, '--n': count } as CSSProperties;
+          const id = blind && mixed ? undefined : cards[i], style = { '--i': i, '--n': count } as CSSProperties;
           if (!take) return <i key={i} style={style} data-look={id}>{id ? <Face id={id} card={board.cards[id]} size="unit" /> : <Back side="guards" />}</i>;
           return (
             <button key={i} type="button" style={style} data-picked={picked === i ? '' : undefined} aria-label={`Card ${i + 1} of ${count}`} onClick={() => point(i)}>
-              {id ? <Face id={id} card={board.cards[id]} size="unit" /> : <Back side="guards" />}
+              <Back side="guards" />
+              {id && <span className="scp-table-known"><Face id={id} card={board.cards[id]} size="unit" /></span>}
               {picked === i && <b>Take it</b>}
             </button>
           );
@@ -147,7 +157,7 @@ export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: num
     <>
       <div className="scp-doorway" style={box(doorway(s))} data-now={now ? '' : undefined} data-look={there} data-small={there && known(board.cards[there]) ? undefined : 'no'}>
         {!last ? been.current && <Beyond run={run} at={at + 1} s={s} hall={hall} />
-          : run.office ? <OfficeTable cards={guards === 'you' ? board.you.hand : []} count={board[guards].hand_size} take={now?.take} />
+          : run.office ? <OfficeTable cards={board[guards].hand} blind={guards !== 'you'} count={board[guards].hand_size} take={now?.take} />
           : <Hung card={there ? board.cards[there] : undefined} heat={heat} place={placeNumber(run.place)} guards={guards === 'you'} />}
         {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} falls={now?.falls} />}
         {!last && !known(door) && <b className="scp-doorway-q">?</b>}

@@ -81,6 +81,10 @@ export function onIt(card: Card, board: PokemonBoard): string {
 
 export const conditionSays = (name: string): string => TERMS[name] ?? '';
 
+const BEADS: Record<Type, string> = { Colorless: 'any', Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'bolt', Psychic: 'mind', Darkness: 'dark', Fighting: 'fist', Metal: 'metal', Dragon: 'dragon' };
+/** The Energy that an attack needs, in the signs of `manual.tsx`: that also tells it from an Ability, as on the card. */
+const price = (a: Strike): string => a.cost.map((type) => `{${BEADS[type]}}`).join('');
+
 /** What a card does, for who reads it: every attack with its damage, and a Pokémon in play with the Hit Points it has left. */
 export function cardSays(card: Card): { line: string; text: string } {
   const isMon = card.kind === 'Pokémon', prizes = card.prizes ?? 1;
@@ -88,8 +92,8 @@ export function cardSays(card: Card): { line: string; text: string } {
   return {
     line: [card.stage, isMon ? card.type : card.kind, isMon && life].filter(Boolean).join(' · '),
     text: [
-      card.ability && `${card.ability.name}: ${card.ability.text}`,
-      ...(card.attacks ?? []).map((a) => `${a.name}${a.printed ? ` ${a.printed}` : ''}${a.text ? `: ${a.text}` : '.'}`),
+      card.ability && `{power:${card.ability.name}} ${card.ability.text}`,
+      ...(card.attacks ?? []).map((a) => [a, a.printed ?? a.damage] as const).map(([a, n]) => `${price(a)} ${a.name}${n ? ` ${n}` : ''}${a.text ? `: ${a.text}` : '.'}`), // only one in play has both: `damage` is then what it does now
       !isMon && card.text,
       prizes > 1 && worthSays(prizes),
       [card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`, isMon && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.')].filter(Boolean).join(' '),

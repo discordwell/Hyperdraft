@@ -156,7 +156,7 @@ class Yugioh(TableGame):
     passing = {"Duel.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, picture(CARDS[d.face])) for d in DECKS.values()]
+        return [Deck(d.id, d.name, d.line, art=picture(CARDS[d.face])) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "warrior", "dragon"  # 25 of 40 won on Regular; of Goat Control's 28 the critic saw only a 0 that swallows his monster (2026-12-24)

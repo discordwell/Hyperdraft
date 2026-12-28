@@ -9,6 +9,7 @@ import recorded from '../../recorded/finance-scenes.json';
 import type { Beat, Move, Step } from '../../types';
 import { beat, inOrder } from './beat';
 import { timing } from './blow';
+import { Face } from './Face';
 import { Hand } from './Hand';
 import finance from './index';
 import { lastBlow } from './last';
@@ -380,6 +381,12 @@ it.each(SIZES)('on a %s whoever is taken stands with the one who took him at onc
   }
 });
 
+// 28, two of three players: let go at one end of the row, a Trader stood at the other.
+it.each(SIZES)('on a %s a Trader stands at the end of the row where it was let go', (_, w, h) => {
+  const lay = layoutOf(w, h), you = row('y', 1), was = seated(lay, { you, foe: [] }, null, true), { x: stands } = was.spots.get('y0')!;
+  const at = (x: number) => seated(lay, { you: [...you, { id: 'new', card: you[0].card }], foe: [] }, was, false, { id: 'new', x }).spots.get('new')!.x;
+  expect([at(stands - 60) < stands, at(stands + 60) > stands]).toEqual([true, true]);
+});
 
 // 22: a preview that draws a card nobody knows yet broke the page.
 it('draws a card that a preview says will be drawn and does not name', () => {
@@ -398,6 +405,12 @@ it('a card of theirs speaks to who reads it, its gear too, and leads to its entr
   expect([about(zombie).text, about({ text: zombie.text }).text]).toEqual([zombie.across, zombie.text]);
   expect(about({ gear: [{ name: 'Collar', draw: 'collar', text: 'You draw a card.', across: 'They draw a card.' }] }).now).toContain('They draw a card.');
   expect([about({}).wiki, about({ face_down: true }).wiki]).toEqual(['card-zombie-company', undefined]);
+});
+
+// 28: a Phoenix said "When it dies it goes back to your hand." and not that it is Fast, a Bull Calf not that it Tramples: a card with words of its own left out what its signs say on the street.
+it.each([['', ['Fast', 'Slips past']], ['When it dies it goes back to your hand.', ['Fast', 'Slips past']]])('a card says all it can do, whether or not it has other words: "%s"', (text, words) => {
+  const { container } = render(<Face id="phoenix" size="large" card={{ kind: 'trader', name: 'Phoenix', draw: 'phoenix', house: null, keywords: ['fast', 'slips'], text, attack: 3, health: 2, credit: 1, cost: 3 }} />);
+  for (const word of [...words, text]) expect(container.textContent).toContain(word);
 });
 
 // --- How a move is told ------------------------------------------------------------------------------------------------------------------
