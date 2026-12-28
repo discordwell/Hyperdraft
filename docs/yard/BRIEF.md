@@ -6841,3 +6841,7 @@ About 16:55 and 17:00 UTC, of the sixteen rooms of Act 3 on one page, and of the
 > because I thought that dude was in, like, a big ol' acid bath in a cell surrounded by concrete.
 >
 > SCP-3125's room needs to have a computer in it so Ruth can get onto Claude Code! Probably multiple. IDK if there needs to be a hole where one wall was; the premise was that the airlock was broken so you could get in but once you did you would be exposed to 3125 and never able to leave!
+
+About 17:02 UTC, again of SCP-3125's room:
+
+> like the computer should be there in the first phase! Maybe not like a single terminal but the room should be set up so that having a computer makes sense
