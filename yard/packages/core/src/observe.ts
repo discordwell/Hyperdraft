@@ -1040,6 +1040,8 @@ export type RunView = {
   readonly map?: MapView;
   /** Who owes you one, the oldest first, and what each does tonight; absent when nobody does. */
   readonly favors?: readonly FavorView[];
+  /** A hot tip of his comes onto the board as this day ends (ops/tip.ts). */
+  readonly tip?: true;
   /** Rule 189: the kit, in the order its pieces went in; present, possibly empty, in the act that keeps one, from its day 1; absent before. */
   readonly kit?: readonly KitPieceView[];
 };
@@ -2235,6 +2237,7 @@ export function observe(game: Game, state: GameState): Observation {
         const map = mapView(game, run);
         return map === null ? {} : { map };
       })(),
+      ...(run.tip === undefined ? {} : { tip: true as const }),
       ...(favorsOf(run).length === 0 ? {} : { favors: favorsOf(run).map((f) => favorView(game, run, f)) }),
       // Rule 189: the kit, from the day 1 of the act that keeps it; a save from before the kit reads as empty.
       ...(actKeepsKit(game, run) ? { kit: (run.kit ?? []).map((p) => kitPieceView(game, run, p)) } : {}),
