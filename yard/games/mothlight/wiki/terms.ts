@@ -391,7 +391,7 @@ export const terms: GameTerms = {
       name: "energy",
       kind: "keyword",
       forms: ["energy"],
-      short: `What cards cost to play. You start each turn with ${eco.energy}.`,
+      short: `What cards cost to play. You start each turn with ${eco.energy}, and with more by some relics.`,
       page: [
         "What you don't use is gone when your turn ends.",
         ...each(RELICS.keepsEnergy, (it, n) => `With the ${it} it is kept, up to ${n}, and added to the ${eco.energy} of your next turn.`),
