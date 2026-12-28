@@ -1,14 +1,14 @@
 {
- "commit": "beb210a7b7fd5b2f685c9d9f3a8292228cf58255",
+ "commit": "77255484c45d9aa11af39b2729b15560a0c7df3f",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T20:57:25Z",
+ "moved": "2026-12-28T21:03:14Z",
  "news": {
-  "said": "SCP-079, SCP-035, SCP-7566 and SCP-3097 have the cells they were kept in, and the dogs their kennels.",
-  "at": "2026-12-28T20:57:25Z"
+  "said": "The crab has its boathouse, and one sees what it did to the bigger boat that was sent after it.",
+  "at": "2026-12-28T21:03:14Z"
  }
 }
