@@ -7,6 +7,7 @@ Painted already, by the figures' module (`client/figure/drawn/`): Doug and all h
 ## Sizes
 
 - **A room is cut open and has two floors, one for each row:** the upper one's boards from 122 to 146, a dark slab to 153, the lower one's boards from 205 to 246. On a phone it goes up by 16 dots, and the same floors fit.
+- **From act 2 on the room's own thing is as high as both floors** (70 to 238): the panel with the windows lies over its upper half early in a fight, a full row sits before its lower half late in it, and one half is always seen.
 - **An act's opening is 512 x 288** and fills the page; he, and Bryce on the first morning, are drawn into it (client/figure/opens.ts).
 - **A whole picture: 640 x 360 dots**, a PNG without half-transparent edges. One dot is 3 points wide on a desk and 1.5 on a phone. The middle 480 x 228 is seen on every screen; the rest is wall, sky and floor that may be cut off.
 - **A room of a fight** is a whole picture with people in front of it. Counted from the upper left: they stand upstairs with their feet at 128, his row sits with its feet at 222, both from 88 to 400 across. STILL UPSTAIRS covers 415 to 555 across and 55 to 142 down; the cards cover all below 240. So the room's own thing stands at **394 to 540 across, its foot at 236, up to 90 high**, and is known from there. A long line of floor at 236.
@@ -58,7 +59,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 29 | `standing` The Standing Desks | three standing desks with treadmills | 2, a fight | office | Chief Efficiency Officer |
 | 30 | `villa` The Retirement Villa | two deck chairs, a parasol, a pool bar | 2, a luxury apartment | terrace | Senior Partner |
 | 31 | `penthouse` The Penthouse | a grand piano nobody plays | 2, a luxury apartment | apartment | Chief of Staff |
-| 32 | `triplex` The Triplex | a spiral staircase, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
+| 32, done | `triplex` The Triplex | a spiral staircase, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
 | 33 | `retreat` The Writing Retreat | a typewriter, crumpled paper | 2, the last building | apartment | Serial Founder |
 | 34 | `thirteenth` The Thirteenth Car Wash | a car between the brushes, 13 | 2, the last building | office | King of the Car Washes |
 | 35 | `studio` The Podcast Studio | ON AIR, foam on the wall, two microphones | 3, a fight | office | Brand Coach |
