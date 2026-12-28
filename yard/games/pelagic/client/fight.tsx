@@ -565,7 +565,9 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const presses = useEnds(m, send, unmade, end !== null);
   /** What END TURN comes to now, without what has still to happen: the water shows that too. */
   const real = board.playing ? null : (unmade?.real ?? board);
-  const wins = board.verdict === "wins" && real?.verdict !== "wins";
+  const wins = board.verdict === "wins" && (real?.verdict !== "wins" || unmade?.other === true);
+  /** What it says of that: nothing the water beside it denies, until END TURN is pressed and it is told to go without. */
+  const saying = unmade?.other === true && !sure ? null : real;
   const handFace = (uid: number) => {
     const h = cardOfHand(uid);
     return h === null ? null : faceInHand(h, uid, viewOf(uid));
@@ -641,7 +643,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
 
       {/* ---- the right column */}
       <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} next={board.playing ? 0 : board.mana.more} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
-      <span onPointerDownCapture={presses.down} style={{ display: "contents" }}>{l.verdict !== null && real !== null && (unmade !== null && (wins || sure) ? <Pencil rect={l.verdict} wins={wins} unmade={unmade} sure={sure} onClick={pressEnd} /> : <Verdict board={real} rect={l.verdict} />)}</span>
+      <span onPointerDownCapture={presses.down} style={{ display: "contents" }}>{l.verdict !== null && (unmade !== null && (wins || sure) ? <Pencil rect={l.verdict} wins={wins} unmade={unmade} sure={sure} onClick={pressEnd} /> : saying !== null && <Verdict board={saying} rect={l.verdict} />)}</span>
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.filter((x) => x.uid === m.local.arms.at(-1)?.card).map(called)[0] ?? null) : null} />
       <div
         className="row"
@@ -654,7 +656,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
             DONE
           </ActionButton>
         ) : (
-          <EndTurnButton actionKey={end} first={end !== null || board.playing ? null : looking ? "Take one of the cards first." : (t?.end.why ?? null)} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} board={real} anyway={sure ? unmade!.line : null} />
+          <EndTurnButton actionKey={end} first={end !== null || board.playing ? null : looking ? "Take one of the cards first." : (t?.end.why ?? null)} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} board={saying} anyway={sure ? unmade!.line : null} />
         )}
       </div>
       {phone && sure && <Told x={l.endTurn.x} room={{ from: 0, end: l.endTurn.x + l.endTurn.w }} y={l.endTurn.y - saidTall(true) - 14} phone pace={paceOf(m.shell.settings)}>{unmade!.line}</Told>}
