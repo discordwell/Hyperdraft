@@ -112,7 +112,7 @@ export function mapOf(m: Model): MapFacts | undefined {
   const o = m.obs;
   if (o === null) return undefined;
   const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
-  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.${o.act < DAYS.length ? " After that he sleeps on the night bus, and all his patience is back." : ""}`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),

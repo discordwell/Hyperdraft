@@ -249,7 +249,7 @@ function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Wh
   const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
-    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
+    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won ? (phone ? 0.7 : 0.6) : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
       <span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15 }}>{words}</span>
     </span>
   );
@@ -335,10 +335,12 @@ function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; read
   return <span {...useTip({ title: face.title, line: face.text })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
 }
 
+/** Who of the bosses works sitting down. */
+const LOW: ReadonlySet<string> = new Set(["founder", "angel", "admissions", "twelve"]);
 /** Where words stand that somebody says: over their own body and under their face, so that nobody takes them for the next one's. On a phone two lines are all there is room for over somebody's week. */
-function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w: number }, page: number, /** Whoever sits has their face lower. */ sits = false) {
+function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w: number }, page: number, /** How far down their figure: whoever sits has their face lower. */ down = 0.52) {
   const wide = Math.max(r.w * 0.98, l.phone ? 156 : 176);
-  return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * (sits ? (l.phone ? 0.7 : 0.6) : 0.52), display: "grid", justifyItems: "center", textAlign: "center" } as const;
+  return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * down, display: "grid", justifyItems: "center", textAlign: "center" } as const;
 }
 
 /** What he says, over his own head. When, and how long it stands, is his own page's (client/talk.tsx). */

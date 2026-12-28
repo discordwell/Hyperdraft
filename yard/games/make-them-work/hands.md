@@ -226,6 +226,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F203. With 13 cards in the hand twelve are narrow strips without a name, on the turn that decided the run. (phone3 0629)
 - F204. With five things standing on the table the small icons at the left grow over the count below. (phone3 0524)
 - F205. A row that is full: whoever signs next has no desk and goes home, and nobody asks who should have the place. (desk6 0464)
+- F206. ~~"Outdoes": by the word taken for "goes one step above", and its explanation read three times. (desk7 0256; phone6 0231; phone3; six players in all)~~ mended: "If the Intern outdoes the Lawyer, the Intern works each time the Lawyer does."
+- F207. ~~On a phone the boss who works sitting has his words over his face. (phone6 0737)~~ mended
+- F208. With seven cards in the hand a phone shows a piece of picture and the name, and no word of what a card does. (phone6 0737)
+- F209. Won on day 1: 1,623 h for a boss of 1,600 who was still behind the glass. Two Biohackers and two Morning Persons feed each other, Promotion+ and Overqualified+ on one of them, Everybody Now+, no patience lost: "for ten seconds I felt like a genius, then" it was too much. (desk6, act 4 on Regular)
+- F210. The boss who makes the two before him work again stood alone with a speaker for four days, and his arrow turned nothing. (desk6, act 4's Summit)
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -345,7 +350,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P99. ~~A finger that begins low on the list of cards, beside the round arrow, moves nothing. (phone6 0448, five of five)~~ mended in the kit's ScrollMore: the strip and the room over it take the list along
 - P103. ~~"In one evening they did 1,338 hours of your work" on the last page, and the last evening had done 3,753. (phone3 0777, 0784)~~ mended, with a test in packages/run: the Book hears of the last fight won too (`last`)
 - P104. The title with SEE THE ENDING on a phone: RULES falls into a row of its own. (phone3 0781) The kit's.
-- P105. The night bus after a boss fills the patience up again, and nothing before says so: "I had weighed 1 patience against 5 for nothing". (desk7)
+- P105. ~~The night bus after a boss fills the patience up again, and nothing before says so: "I had weighed 1 patience against 5 for nothing". (desk7)~~ mended: the boss's stop on the map says it
 - P106. On a city map the name plate of a stop lies on the sale sign below it. (desk7 0165)
 - P100. The "-5" from the elevator hangs over the first letter of YOU WEAR for two seconds. (desk7 0102)
 - P101. Go over your list: the page closes at once, and nothing says which card got better. (phone6 0374)
