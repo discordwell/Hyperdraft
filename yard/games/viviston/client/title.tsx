@@ -87,17 +87,18 @@ export function Title({ box, model, send }: Props) {
   const notice = import.meta.env.SSR ? save.kind === "none" : store.recordNotice;
   const { w, h } = box.size;
   // One run is kept, however it set out. The page of another way to set out cannot go on with it, but says that it is there and asks before a new one takes its place.
-  // One that was won is over: the title before the script knows no more of it than that.
-  const held = save.kind === "ok" && save.won !== true && store.lastStep()?.ended == null, elsewhere = save.kind === "stale", ended = save.kind === "ok" && save.lost === true;
+  // One that was won is over: the title before the script knows no more of it than that, and it is not gone on with. But it lies there until a new one is begun.
+  const held = save.kind === "ok" && save.won !== true && store.lastStep()?.ended == null, elsewhere = save.kind === "stale", ended = save.kind === "ok" && save.lost === true, wins = save.kind === "ok" && save.won === true;
   const { kept, by, back } = useMemo(() => {
-    const device = held || elsewhere || ended ? store.deviceStore() : null;
+    const device = held || elsewhere || ended || wins ? store.deviceStore() : null;
     const slot = device === null ? null : readSlot<Shape>(device, expectOf(store.game));
     return slot?.kind === "ok" ? { kept: engine.observe(slot.envelope.state), by: slot.envelope.variant, back: ended && leadsBack(slot.envelope) } : { kept: null, by: null, back: false };
-  }, [held, elsewhere, ended, store]);
+  }, [held, elsewhere, ended, wins, store]);
   // A run that is over is kept, but there is nothing in it to go on with: not on the page it ended on, and not when the game is opened again.
   const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, runs = over ? null : kept;
   // A lost one on Regular can be gone back into, a step before its end (asked for so, 2026-12-24).
   const lost = !import.meta.env.SSR && ended && over && kept.difficulty === "regular" && back ? kept : null;
+  const won = !import.meta.env.SSR && wins && over ? kept : null;
   // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
   const waits = saved ? runs : null, which = runs === null ? "" : TITLE_WORDS.waits(by === null ? null : (book.starts[by]?.title ?? null), runs.difficulty === "hard", runs.act, runs.day);
   // The page may stand at the address of another way to set out (content/starts.ts).
@@ -133,7 +134,7 @@ export function Title({ box, model, send }: Props) {
   const steel = (of: Steel): Steel | undefined => (shown === null ? undefined : of);
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
-      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{/* what that far ship is was asked by three of four (2026-12-27): it says so, and without a run to speak of it is not there */ last !== null && kept !== null && "at" in kept.page && kept.page.at === "end" && <figure className="hf-last"><img src={last} alt="" /><figcaption>{TITLE_WORDS.last(kept.page.won, kept.day)}</figcaption></figure>}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={told && leaves === null} /></>}
+      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{/* what that far ship is was asked by three of four (2026-12-27): it says so, and without a run to speak of it is not there */ last !== null && /* a won one has a line of its own */ won === null && kept !== null && "at" in kept.page && kept.page.at === "end" && <figure className="hf-last"><img src={last} alt="" /><figcaption>{TITLE_WORDS.last(kept.page.won, kept.day)}</figcaption></figure>}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={told && leaves === null} /></>}
       {shown !== null ? newBody ? told && <Asleep body={body} leaves={leaves !== null} /> : <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
@@ -145,7 +146,8 @@ export function Title({ box, model, send }: Props) {
             return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === `new-${d}`} taken={pressed === `new-${d}`} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
           <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={pressed === "tutorial"} onClick={(e) => go("tutorial", e.currentTarget, () => (introRead() ? lessonComes() : introComes()), () => tellsFirst((after) => withFights(() => { const its = after ? lessonComes(0) : null; if (its === null) begin(); else void its.then(begin); })))} />
-          {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go("lost", e.currentTarget, () => null, () => withFights(() => { send({ kind: "continue" }); send({ kind: "undo" }); }))} />}
+          {lost !== null && <Behind control="lost" mark="undo" words={TITLE_WORDS.lost} where={TITLE_WORDS.lost.where(lost.act, lost.day)} onClick={(e) => go("lost", e.currentTarget, () => null, () => withFights(() => { send({ kind: "continue" }); send({ kind: "undo" }); }))} />}
+          {won !== null && <Behind control="won" mark="go" words={TITLE_WORDS.won} where={TITLE_WORDS.won.where(won.day)} onClick={(e) => go("won", e.currentTarget, () => null, () => withFights(() => send({ kind: "continue" })))} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
@@ -166,9 +168,9 @@ function ComicSign() {
   return <UiButton label={COMIC_WORDS.intro.title} tip={useTip(COMIC_WORDS.intro)} control="comic" attrs={{ className: "hf-open" }} onClick={readsIntro}><svg width="22" height="22" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinejoin="round" aria-hidden="true"><path d="M9 5H39V43H9ZM9 20H39M26 20V43M9 31H26" /></svg></UiButton>;
 }
 
-/** The way back into a lost run: one quiet line under her containers, on the phone, where no room is under them, after the last, and nothing else on the page moves for it (asked for so, 2026-12-24). */
-function Lost({ act, day, onClick }: { readonly act: number; readonly day: number; readonly onClick: (e: MouseEvent<HTMLElement>) => void }) {
-  return <button type="button" className="hf-lost" {...useTip(TITLE_WORDS.lost)} data-control="lost" data-tip-through="" onClick={onClick}><Mark name="undo" size={16} /><span><b>{TITLE_WORDS.lost.title}</b> <small>{TITLE_WORDS.lost.where(act, day)}</small></span></button>;
+/** The way back into a lost run, or to the end of one that was won: one quiet line under her containers, on the phone, where no room is under them, after the last, and nothing else on the page moves for it (asked for so, 2026-12-24). */
+function Behind({ control, mark, words, where, onClick }: { readonly control: "lost" | "won"; readonly mark: "undo" | "go"; readonly words: { readonly title: string; readonly line: string }; readonly where: string; readonly onClick: (e: MouseEvent<HTMLElement>) => void }) {
+  return <button type="button" className="hf-lost" {...useTip(words)} data-control={control} data-tip-through="" onClick={onClick}><Mark name={mark} size={16} /><span><b>{words.title}</b> <small>{where}</small></span></button>;
 }
 
 type Steel = "blue" | "red" | "green" | "rust";
