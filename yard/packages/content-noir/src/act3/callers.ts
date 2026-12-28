@@ -17,13 +17,13 @@ const ENERGY = 2;
 const DRUNK = 2;
 const DOTS = 5;
 
-const blackCloth = given("black_cloth", "Black Cloth", "In every case, the first to come in come a turn later, but not if somebody calls them or you clear the room.", { statics: [{ mod: "arrivals", first: { later: 1 } }] });
+const blackCloth = given("black_cloth", "Black Cloth", "In every case, you get one more turn before anybody else comes in.", { statics: [{ mod: "arrivals", first: { later: 1 } }] });
 const hardMan = given("a_hard_man", "A Hard Man", `You start every case with ${GRIT} Grit. On turn 1 you spend 1 card fewer.`, { triggers: [starts([{ op: "gainGrit", n: GRIT }])], statics: [{ mod: "spendLimitAlways", delta: -1, when: FIRST_TURN }] });
 const carefulMan = given("a_careful_man", "A Careful Man", `You start every case with ${FULL} symbols filled. On turn 1 you draw 1 card fewer.`, { triggers: [starts([fill(FULL)])], statics: [{ mod: "drawPerTurn", delta: -1, when: FIRST_TURN }] });
 const drinkingMan = given("a_drinking_man", "A Drinking Man", `You start every case with {energy ${ENERGY}} more, and {drunk ${DRUNK}}.`, { triggers: [{ on: "turnStart", when: FIRST_TURN, effect: [gainEnergy(ENERGY)] }, starts([{ op: "setDrunk", n: DRUNK }])] });
 const offTheHook = given("phone_off_the_hook", "Phone off the Hook", "In {next} there's one more man, an Usher, and it pays twice the money.", { triggers: [starts([oneMore(USHER)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: 1 });
 const lampMan = given("the_man_from_the_window", "The Man from the Window", "In {next} there's one more man, a Lamplighter.", { triggers: [starts([oneMore(LAMPLIGHTER)])] }, { fights: 1 });
-const darkWindow = given("a_dark_window", "A Dark Window", "In {next} nobody new comes in but the one you came for, and you can't see what anybody means to do.", { statics: [{ mod: "arrivals", first: "never" }, { mod: "hideIntents" }] }, { fights: 1 });
+const darkWindow = given("a_dark_window", "A Dark Window", "In {next} nobody else comes in but the one you came for, and you can't see what anybody means to do.", { statics: [{ mod: "arrivals", first: "never" }, { mod: "hideIntents" }] }, { fights: 1 });
 const brokenMirror = given("a_broken_mirror", "A Broken Mirror", "In {next}, whoever goes down stays down.", { statics: [{ mod: "staysDown" }] }, { fights: 2 });
 const dotAlong = given("dot_beside_you", "Dot, with Her Hat On", `You start {next} with ${DOTS} symbols filled, and draw 1 card fewer each turn.`, { triggers: [starts([fill(DOTS)])], statics: [{ mod: "drawPerTurn", delta: -1 }] }, { fights: 2 });
 const dotsFingers = given("dots_way_with_a_lock", "Dot's Way with a Lock", "In {next}, each key on your cards counts twice.", { statics: [{ mod: "symbolTwice", symbol: "key" }] }, { fights: 2 });
@@ -35,7 +35,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 3, ...c });
 
 export const act3Callers: readonly CallerDef[] = [
   caller({
-    id: "the_morning_after", name: "The Morning After", by: "bust/tuesday", at: "dayoff/mirrors", says: "There's somebody in every mirror in the building, Sloane.", on: { act: 3, day: 1 },
+    id: "the_morning_after", name: "Old Tuesday on Crown Hill", by: "bust/tuesday", at: "dayoff/mirrors", says: "There's somebody in every mirror up here, Sloane.", on: { act: 3, day: 1 },
     ways: [
       way("cover", "Cover the mirrors", [], [lends(blackCloth, 90)]),
       way("coat", "Pawn the good coat", [{ maxHp: 6 }], [gold(90)]),

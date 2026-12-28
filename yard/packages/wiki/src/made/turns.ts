@@ -2,7 +2,7 @@
 // health than any fight takes, who only ends their turn, and the signs over each foe are read as the game's own page
 // draws them (`Reader`).
 
-import type { Action, Difficulty, EnemyDef, EnemyId, Game, GameState } from "@yard/core";
+import type { Action, CaseId, Content, Difficulty, EnemyDef, EnemyId, FlagId, Game, GameState } from "@yard/core";
 import { legalActions, observe, step } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import { pickOdds } from "../behaviour.ts";
@@ -63,12 +63,19 @@ function endable(g: Game, state: GameState, ends: ComesInto["ends"]): { readonly
   return null;
 }
 
+/**
+ * What has happened in every run that comes to this case, where an act's boss is met here or there by it. Regression (a new player in Harrow's wiki,
+ * 2026-12-28): the Ragman is on the roofs only once he has been warned, and then calls nobody, but the page's table had him call on turns 2 and 5.
+ */
+const happened = (content: Content, id: CaseId): readonly FlagId[] =>
+  content.acts.flatMap((a) => a.boss.variants.find((v) => v.case === id)?.when.flatMap((w) => (w.cond === "flag" && w.set ? [w.flag] : [])) ?? []);
+
 /** A fight played for `TURNS` turns, or fewer: each foe in the order they stand, those who come later after them; for one who comes `into` it, from just before. */
 export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number, turns = TURNS, into?: ComesInto): Played[] {
   const g = toughened(game);
   const c = g.content.cases[caseId as keyof typeof g.content.cases]!;
   const card = g.content.starterDeck[0]!;
-  const begun = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: TOUGH, act: c.act }, seed);
+  const begun = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: happened(g.content, c.id), hp: TOUGH, act: c.act }, seed);
   let s = into?.from(begun) ?? begun;
   const met = new Map<number, { foe: string; from: number; turns: Turn[] }>();
   for (let t = 1; t <= turns; t++) {
@@ -162,7 +169,8 @@ function picksFrom(def: EnemyDef, all: readonly (readonly Turn[])[], sure: numbe
     seen.push(now);
   }
   const moves = [...new Set(seen.map((m) => m.name))].flatMap((name) => ((its): Turn[] => ((one) => (one === null ? its : [one]))(oneTurn(its)))(seen.filter((m) => m.name === name)));
-  if (then.kind !== "pick") return { line: sure === 0 ? "It is luck which of these it begins with." : "After that it is luck which of these comes.", moves };
+  // Regression (a player with the wiki, 2026-12-27): "which of these" stood over one move, and over none.
+  if (then.kind !== "pick") return { line: moves.length === 1 ? "It is luck on which turns it does this." : sure === 0 ? "It is luck which of these it begins with." : "After that it is luck which of these comes.", moves };
   const share = pickOdds(then.options).later;
   const chance = (name: string | undefined): number => then.options.reduce((n, o, i) => (actions.find((a) => a.id === o.action)?.name === name ? n + share[i]! : n), 0);
   return {
@@ -173,7 +181,9 @@ function picksFrom(def: EnemyDef, all: readonly (readonly Turn[])[], sure: numbe
 
 function courseOf(def: EnemyDef, all: readonly (readonly Turn[])[]): Course {
   const turns = sureTurns(def, all);
-  return turns.length === Math.min(...all.map((x) => x.length)) ? { turns } : { turns, then: picksFrom(def, all, turns.length) };
+  if (turns.length === Math.min(...all.map((x) => x.length))) return { turns };
+  const then = picksFrom(def, all, turns.length);
+  return then.moves.length === 0 ? { turns } : { turns, then };
 }
 
 /** How many of a kind come in later before they are told as one: they would fill a table with the same line. */

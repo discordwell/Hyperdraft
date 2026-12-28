@@ -5,59 +5,124 @@ The points of the players of 27 December 2026 on the live build, by their number
 ## Wrong
 
 - ~~D4: I pulled a Quick Fix onto the dog right after another card, and nothing happened; the card stayed in my hand  (also D5)~~ The hand stands still under the pointer that gave a card, so the last card was not yet where the next pull began. A pull that begins where a card is about to lie takes that card now, in the shell's hand for every game.
-- ~~D6: Force Quit reads "Deal 8 damage" while it deals 12, when the cards beside it already show the higher number~~ A card says what it deals to the foes that are there, and where that differs, from the least to the most. Force Quit says 12.
+- ~~D6: Force Quit reads "Deal 8 damage" while it deals 12, when the cards beside it already show the higher number  (also H16)~~ A card says what it deals to the foes that are there, and where that differs, from the least to the most. Force Quit says 12.
 - ~~D8: Follow Up in my hand reads "Deal 5 damage." and nothing else, and deals 28~~ The same as D6. Follow Up says "Deal 7 to 16 damage".
+- ~~D10: the arrow sign over The Cloud is headed "GETS UP AGAIN", but the words under it speak of taking a card~~ It is headed "Goes up".
+- ~~D11: the little sheet "SEND CARDS" lies on the eye sign of the foe~~ The sheet stands over the plates and on none of their signs.
+- ~~D12: Fan Out would not send Rewrite It from Scratch, and nothing says that or why~~ A card that cannot be sent is dim, and says why where it is pressed.
+- ~~D15: Quick Fix reads "Deal 3 damage." and deals 6~~ The card counts with what the foe takes and with what an artifact makes up for it (the shared code, on the trunk).
+- ~~D18: the card I hold lies over the word that tells what it will do, and its own words run into it~~ The same as P8: what a hit leaves stands over the card that is held.
+- ~~D19: Quick Fix says "Deal 12 damage." though the only foe left takes none from it~~ Only one of the Quick Fixes is the one it remembers. It now says so: "That one deals no damage to this foe, and the others do."
+- ~~D21: Deploy on Friday says "Your next 4 cards this turn cost 0", but Rewrite It from Scratch is left out~~ Deploy on Friday names what it does not cover, and Rewrite It from Scratch says that nothing else can pay for it.
+- ~~D22: the sheets "PUT IN HOW MUCH?" lie across the foe, and letting go on one of them pays less instead of hitting it~~ While the card is pulled no number lies in the way, and what is let go on the foe pays all that is missing and hits it.
+- ~~D24: the sack says "The next act begins with a full one", but I have come to the next place and it is empty~~ The sack promises a full one only where the next act has one. In Act 3 and on the road to the last house it says that no more come tonight.
+- ~~D29: the row of buttons at the upper right lies over the chimney of the house~~ The buttons stand on a dark bar, as on the other pages.
+- ~~D31: under START stand all four reindeer, but I started with one~~ Cleared up by the player: the row is what was offered, and the brighter one what was taken.
 - ~~H1: in the wiki's Hints the cards lie over one another and cut off each other's words  (also P18)~~ The three cards lie side by side, each whole.
-- H3: the button SHOW ME THE SUBURBS lies over a "Hard fight" label
-- H6: the label over a card covers the heading TAKE A CARD
-- ~~H8: the wiki gives the Flaky Test 51 health on Hard, and mine had 60~~ The wiki gives the health that the foe has in each fight.
-- H9: the line about feeding covers what the Watchdog wants
+- ~~H3: the button SHOW ME THE SUBURBS lies over a "Hard fight" label~~ The button stands beside the name of the act.
+- ~~H6: the label over a card covers the heading TAKE A CARD~~ The label keeps clear of the heading.
+- ~~H8: the wiki gives the Flaky Test 51 health on Hard, and mine had 60  (also H15)~~ The wiki gives the health that the foe has in each fight.
+- ~~H9: the line about feeding covers what the Watchdog wants~~ The line stands over the plates now, and the button beside the dog's plate.
+- ~~H12: Opus does not double Turn On Logging, and the page does not say that it will not~~ Opus says that cards that stay in play are not counted.
+- ~~H14: Ship It said 30 damage and dealt 33~~ The same as D6.
+- ~~H17: the name on the Walkie-Talkie's slip is cut off~~ The name stands on the slip in two lines.
+- ~~H20: the wiki writes a foe's many hits the other way round than the fight does~~ Hits are written the same everywhere, how many times first: 3×6.
+- ~~H21: Triage threw away Crunch Time, on which I had not meant to press~~ A card that is chosen is marked first and can be put back. Only the button lets it go.
 - ~~P2: the tutorial's white frame lies across the words of the enlarged card~~ No ring is drawn round what lies under a card held up large, or under a sheet.
 - ~~P3: the tutorial's banner covers the top of the enlarged card~~ The line goes while a card is held up large.
 - ~~P4: the tutorial's banner covers the enemy's coming hits while it speaks of them~~ The line stands in two rows and ends before the foe and its hits.
 - ~~P5: the enlarged card of the middle of the hand hides the enemy altogether~~ A card for the table, held up large, leaves the foe in sight.
-- P6: the hand moves apart when a card is pressed, so the other cards are no longer where they were
+- ~~P6: the hand moves apart when a card is pressed, so the other cards are no longer where they were~~ The other cards stay where they are while one is held up.
 - ~~P7: a line that says how to play the pressed card is covered by the tutorial's banner~~ The same as P3.
-- P8: words lie on words while a card is held over the enemy
+- ~~P8: words lie on words while a card is held over the enemy~~ What a hit leaves stands over the card that is held, and not under it.
 - ~~P9: a white frame lies across the row of coins on the present's sheet~~ The same as P2.
 - ~~P12: the tutorial's frame cuts through the words it points at~~ The frame goes round the sack and its words.
-- P14: a second sound button stands on the menu button
-- P17: signs on the map are smaller than a finger
+- ~~P14: a second sound button stands on the menu button~~ The tutorial's last page has nothing but its own sound button.
+- ~~P17: signs on the map are smaller than a finger~~ The signs have their names, and are as wide as those.
 - ~~P19: the first enemy's panel lies on the end of my own health bar~~ No plate begins before his own ends, on the phone and on a desk.
-- P22: a tap on the house that carries my flag drives straight in, without "Go in"
-- P23: with four enemies the CRON JOB's coming moves were not shown
-- P24: a card pulled just after an icicle had fallen was not taken
-- P27: the button GIVE IT 2 CARDS covers the sign of the Faults I had just put on the dog
-- P30: the empty sack has a present in it
-- P31: the frames of the drawers lie over one another while a card is held
-- P33: the same place takes hold of a different drawer from one card to the next
+- ~~P22: a tap on the house that carries my flag drives straight in, without "Go in"~~ Meant so: a house with a flag that is next has "Go in" before its door from the first look on, and the next press goes in.
+- ~~P23: with four enemies the CRON JOB's coming moves were not shown~~ Of those too near each other whoever hits hardest until the reset shows what it does. The Cron Job does.
+- ~~P24: a card pulled just after an icicle had fallen was not taken~~ The player misread it: that Quick Fix is the one that felled the Timeout.
+- ~~P27: the button GIVE IT 2 CARDS covers the sign of the Faults I had just put on the dog~~ The same as H9.
+- ~~P30: the empty sack has a present in it~~ The sack on the map says that the last present is for another house.
+- ~~P31: the frames of the drawers lie over one another while a card is held~~ On a phone each drawer has the strip over its own plate, and none lies on another.
+- ~~P33: the same place takes hold of a different drawer from one card to the next~~ The same as P31.
+- ~~P37: with eight cards the others become strips too narrow for a finger once one card is pressed~~ A card held up stands over the row, and the others stay where they are.
+- ~~P38: the big card lies on the buttons for 1 and 2 tokens that belong to it~~ The answers stand beside the card.
+- ~~P43: the number buttons lie on the upper half of the place where the card goes~~ The same as D13.
+- ~~P44: an enemy's panel covers the words over the kept card~~ The sign over the kept card stands over the plates.
+- ~~P46: the button "Leave it" is cut off at the lower edge of the picture~~ The button stands at the head of the drawer.
+- ~~P48: the three signs of the coming moves lie on one another like roof tiles  (also P49)~~ Each one's signs stand over its own plate, and none lies on another.
+- ~~P50: the row of paid coins lies on the first word of the card's name~~ The paid tokens stand at the foot of the picture, over no word.
+- ~~P51: the houses and signs jump when the map's name sheet is shut~~ The houses stand where they will stand from the first moment on.
+- ~~P54: with four enemies the first one's panel covers a third of my own bar~~ The same as P19.
+- ~~P57: the last line of the thing's words falls out of its sheet and under the Buy button~~ The sheet is as high as its words, and the button stands under it.
+- ~~P58: the sign over the MOCK says 1, its sheet says 2~~ The sign counts all that come.
+- ~~P59: with sixteen things in the top bar they stand on one another~~ The same as P45.
+- ~~P61: the sheet lies on the big card it belongs to~~ Card and sheet stand beside each other.
+- ~~P62: with five enemies the first one's panel covers the half of my bar~~ The same as P19: with five foes the whole bar is seen.
+- ~~P64: the sound button lies on the back of Santa's head in the last picture~~ On a phone the sound button stands at the left on the last pictures.
 
 ## Cannot tell
 
-- D1: I do not know what the sentence about the guest pass means for my run  (also P15)
-- D2: the dashed box beside "What you get for a present" lit up under my pointer, but pressing it did nothing
-- D7: Find Who Did It added nothing to my damage while the Rubber Duck was at work, and nothing says so
-- H2: a token has two different signs in the wiki  (also P25)
-- H4: the Firewall has three doors in words and five in its picture
-- H5: the map does not name the act's last foe
-- H7: the pin beside the cost of GET A REFUND
-- H10: the foe's sign is an arrow without a number
-- H11: Luca's sign went from the bar, and nothing said what became of the rare artifact
-- P1: the cards in the hand do not say what they do, only a name and a cost
-- P10: what "left to give away" is good for
-- P11: the tutorial gave my turn back without saying what I did wrong
-- P13: the tutorial shows the map and then goes back to the title
-- P16: the map does not say what the other kinds of houses are
-- P20: only one of the three TIMEOUTs has signs above it
-- P21: the second TIMEOUT's falling sign bears no number this time
-- P26: the button GIVE IT 1 CARD hangs in the middle of the picture and covers the dog's house and sign
-- P28: whether the guest reindeer pulls beside my own or in its place
-- P29: a tap on the house lit its road but brought no flag and no "Go in"
-- P32: which drawer it is that hits me
-- P34: the coming hit went away and nothing says what comes now
-- P35: the coins beside a card's cost are not as many as the number
+- ~~D1: I do not know what the sentence about the guest pass means for my run  (also P15)~~ The sentence is another one: "Krampus should be gone by now, but somebody gave him a guest pass, and nobody can cancel it." The wiki adds that no rule depends on it.
+- ~~D2: the dashed box beside "What you get for a present" lit up under my pointer, but pressing it did nothing~~ "For another house" stands beside the last present, where there is none left to give.
+- ~~D7: Find Who Did It added nothing to my damage while the Rubber Duck was at work, and nothing says so~~ The Rubber Duck says that it adds nothing on a foe that already takes 50% more.
+- ~~D9: You Have Won reads "Deal 26 damage" while the foe's sign says 24, and I do not know whether my duck counts for it~~ The foe's words name no number of their own: the card has it.
+- ~~D13: Rewrite It from Scratch took 4 of my 5 tokens and left 1, and I do not know why~~ A card paid in parts takes all there is where it is pulled, and says so before it is let go. The numbers stand there only where it is taken up by a press.
+- ~~D14: Copy, Paste after Follow Up dealt 14 in all, and I cannot tell what was counted~~ Copy, Paste says "with the same numbers".
+- ~~D17: All Hands and Copy, Paste cannot be put into the vending machine, and I do not know why~~ The machine says of such a card: "You got it for a present, and it stays in your deck."
+- ~~D20: All Hands and Copy, Paste are missing from the cards I can improve, with no word on it~~ The page says which cards came with a present, and that they cannot be improved.
+- ~~D26: I begin with 24 tokens instead of 13 and nothing tells me where the 11 more come from~~ Pointed at, the number says that 11 came from the 11 developers who got a present.
+- ~~D27: after Krampus a page with a desk and a held-out present stands still and does not say that it waits for me  (also P65)~~ There is a button: Put it down, and then Open it.
+- ~~D28: a small check mark stands alone between "Your first win on Regular." and the buttons  (also P66)~~ "Last runs" stands before the marks.
+- ~~D32: "Gave Luca a present, for a present" with a small wooden thing beside it~~ Cleared up by the player: Half a Bookshelf, with its words under the pointer.
+- ~~D33: "Upgraded Code Freeze Better" with "Better" small and grey~~ The card stands there after the word "Now", with its new number on it.
+- ~~H2: a token has two different signs in the wiki  (also P25)~~ One sign for a token, the round chip, in the wiki and on the page.
+- ~~H4: the Firewall has three doors in words and five in its picture~~ The wiki says "one of its doors". The picture has five, and the fight shows the next three.
+- ~~H5: the map does not name the act's last foe~~ Pointed at or held, the last house says who waits there.
+- ~~H7: the pin beside the cost of GET A REFUND~~ The card says that it stays in the hand until it is played.
+- ~~H10: the foe's sign is an arrow without a number~~ The sign of a foe that is gone before its turn is a cross and no arrow.
+- ~~H11: Luca's sign went from the bar, and nothing said what became of the rare artifact~~ The page with Luca's artifacts says that they come from Luca (with D3).
+- ~~H13: the wiki does not say how hard the Deadlocks hit once they begin~~ The words about the Deadlocks say what they hit for.
+- ~~H18: the Swear Jar gave nothing after the fight~~ Freya's Key on a Nail says that it goes before everything else one has.
+- ~~H22: the slip of Until It's Done does not say which house it hits~~ The slip names what tells the foe from the others: "White".
+- ~~H23: the wiki's page of Consensus announces a choice and shows none, and does not say how hard it hits~~ The page says what 4 and 3 votes hit for, on Regular and on Hard, and announces no choice where there is none.
+- ~~H24: the cards in my hand show no words when the hand is wide  (also D25)~~ A card with no room for its words has on its picture what it gives.
+- ~~H25: on the second turn of Double Shift the foe shows no sign of what it will do~~ A fault of the rules: the foe that waited in the first turn of Double Shift could not be let go in the second. A cheap card lets it go again, and it shows what it will do.
+- ~~P1: the cards in the hand do not say what they do, only a name and a cost~~ On its picture each card has what it gives: damage, Block, cards or tokens.
+- ~~P10: what "left to give away" is good for~~ The page says "left to give away after your fights".
+- ~~P11: the tutorial gave my turn back without saying what I did wrong~~ The tutorial says what the hit is and how many Double-Checks stop it.
+- ~~P13: the tutorial shows the map and then goes back to the title~~ The same as P14.
+- ~~P16: the map does not say what the other kinds of houses are~~ The flag has the kind of the place under it, where nobody sleeps: Skylight, Vending machine, Office.
+- ~~P20: only one of the three TIMEOUTs has signs above it~~ Each that falls before the clock has gone round has its hit over it. The number by the hourglass says when, and the third falls later than that.
+- ~~P21: the second TIMEOUT's falling sign bears no number this time~~ The same as H10.
+- ~~P26: the button GIVE IT 1 CARD hangs in the middle of the picture and covers the dog's house and sign~~ The button stands beside the dog's plate (with P27).
+- ~~P28: whether the guest reindeer pulls beside my own or in its place~~ The guest's words say that it pulls beside one's own.
+- ~~P29: a tap on the house lit its road but brought no flag and no "Go in"~~ That tap took a flag off, and the streets stayed lit. They go dark with it now.
+- ~~P32: which drawer it is that hits me~~ The hit stands over the plate of the drawer that makes it.
+- ~~P34: the coming hit went away and nothing says what comes now~~ The same as H10.
+- ~~P35: the coins beside a card's cost are not as many as the number~~ There are as many coins as the number says, up to 5, and one coin beside a larger number.
+- ~~P39: REWRITE IT FROM SCRATCH shows 0 as its cost in the hand~~ The card shows what is still missing: 12, then less.
+- ~~P40: a tap on the empty ground does not put the pressed card back~~ A tap on the open ground puts the card back.
+- ~~P41: a horned figure with a basket stands at the house where I gave no present~~ Meant so: Krampus goes into every house after Santa. A press on him says it.
+- ~~P42: there is no button for 12, the number that makes the card work~~ The line over the numbers says that for all of it one chooses a foe.
+- ~~P45: the red ribbon with the time left went out of the top bar~~ With more than four artifacts a phone's bar has the last three and a button for all of them, and the ribbon stays.
+- ~~P47: the sheet about the bin has to be found by pressing a "0"~~ The card that goes into the bin with this turn has a small red bin on it.
+- ~~P52: the button under NINE CLOCKS explains another word than the one underlined~~ The word is called "Full, middle and dry turn".
+- ~~P53: the last house of the third act offers something for "your next 4 fights"~~ Whoever sleeps in Act 3's last house gives something for one fight or for good.
+- ~~P55: the third MEETING shows a black arrow with nothing beside it~~ A cross and "Is gone" for a foe that leaves.
+- ~~P56: the three things in the vending machine have a name and a price but no word on what they do~~ A hold or a tap gives the words of a thing, also of one that costs too much.
+- ~~P60: COPY, PASTE will not copy POOL THE LIMITS and does not say why~~ The refusal says what cannot be copied: a power, a card that is used up or one paid in parts.
+- ~~P68: three empty boxes 1, 2, 3 under a fight of the kept run~~ The row says "Health by turn", and a turn that cost nothing says 0.
 
 ## Unfinished
 
-- D3: the cupboard with four artifacts runs into the lower edge of the page and does not say why it is there
-- P36: the Regular button is an empty white box under its name
+- ~~D3: the cupboard with four artifacts runs into the lower edge of the page and does not say why it is there~~ Luca's bookshelf has a page of its own size, with his name over it. On a phone all four stand there, two and two.
+- ~~D16: one house on the street has a sign with a little picture and no word~~ Each sign has its name first and its picture after it. On a desk none is without a name, on a phone 35 of 1373.
+- ~~D23: a white frame around half of the office has only its two sides, and one of them runs through the picture~~ The same as H19.
+- ~~D30: House, Vending machine and Hacker house all have the same empty dashed square~~ Every kind of stop has a picture of its own, on the map of a kept run, in its list and in the wiki.
+- ~~H19: a white line cuts the office in two from top to bottom~~ The ring goes round the words of the half that is pointed at.
+- ~~P36: the Regular button is an empty white box under its name~~ Regular and Hard are as large as each other on purpose. Its name stands in the middle.
+- ~~P63: the list of cards has a round button to go down and none to go up again~~ There is a round button up as well.
+- ~~P67: on the page of the kept run every house is an empty dashed square~~ The same as D30.

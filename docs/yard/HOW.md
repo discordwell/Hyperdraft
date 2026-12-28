@@ -62,8 +62,8 @@ and **what it leaves to others.** A new game reads those lines of all the older 
 4. **Strength has a price, never a cap:** a turn, a place, health, luck. A card that wins for nothing gets rivals first. A middling card
    costs the deck something, or there is no choice in passing it. What is always right to do, with no price and no other side, is no choice either.
 5. **An artifact is good by itself in most decks.** What it does with one certain card comes on top; one that is only half of a pair gets
-   a use of its own. It may cost something. **A pair that breaks the game stays as strong as it is, and its halves are met far apart:** by
-   rarity, act, a hard fight or a price. In Act 1 a player finds the first half of several, or the run is settled before it has begun.
+   a use of its own. It may cost something. **A pair that breaks the game stays as strong as it is; each half is
+   rare, or asks something.** Nothing is kept for a later act to curb it: a great find in Act 1 is what a run is built around (BRIEF 5.236).
 6. **Each foe asks one question,** and shows its plan as an icon on its body. A boss shows from the first second what wins it. A puzzle one solves once is a
    fight on the way, never the last one. In the last one every way to win moves one bar, and no rule ends a great turn: a price may
    rise on the way there (BRIEF 5.200).
@@ -86,7 +86,7 @@ then what was seen longest ago (HOLD FAST has it; the kit takes it over from the
 whoever tests: one question, the command that counts its answer (`pnpm yard count`), one line back. Nobody needs both.
 
 - **Before the difficulty is set, the turn without end is looked for:** a small deck, and all that gives an act, a card or energy back.
-  He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart. `pnpm yard heads --game X`
+  He found Only Skating's in one run. Such a turn pays less each time round, or its pieces are rare, or ask something. `pnpm yard heads --game X`
   prints what it finds first, in one minute.
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
   `pnpm yard heads` says how far each gets on Hard, in about two minutes more. Act 1 is set by the first, as soon as that player gets about as far as first readers of the game do. The whole last act is set by

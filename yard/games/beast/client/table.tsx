@@ -44,6 +44,7 @@ import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { neared, watches } from "./its-eye.ts";
 import { aheadLine, lostTip, orderLine } from "../mechanics/cage/moves.ts";
+import { LEAST_BACK } from "../mechanics/cage/ops/picks.ts";
 import { cardPrinted, firstSentence, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -73,11 +74,11 @@ import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Arrival, BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
+import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, lostBy, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { opensShot } from "./last-opens.ts";
-import { CAGE_BODY, HAND_ON, HUDDLE, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind } from "./shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, LOCKS_OVER, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
@@ -113,6 +114,12 @@ export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 
 /** The fight's turn the page draws: the presented observation's, else the newest's (a step's first observation is a moment of the replay). */
 export const turnShown = (m: Pick<Model, "obs" | "shown">): CageTurn | null => m.shown?.turn ?? m.obs?.turn ?? null;
+
+/** What the card comes to, once a boss's name has gone dark over the door while it is told (name-sign.tsx); null before that, and where the step ends the turn. */
+const pastTheName = (m: Pick<Model, "obs" | "shown" | "told">): BeastObs | null => (m.told?.air?.off === true && encounterOf(m.obs)?.turn === encounterOf(pageObs(m))?.turn ? m.obs : null);
+
+/** The turn whose ends stand on END TURN: what they cost goes with the last letter of a boss's name, as the blow over his head does (as asked, 2026-12-28). */
+export const turnToEnd = (m: Pick<Model, "obs" | "shown" | "told">): CageTurn | null => pastTheName(m)?.turn ?? turnShown(m);
 
 /**
  * Whether the end he pressed has been paid for: its first blow has landed on him, and the number that said so goes with it
@@ -584,7 +591,7 @@ const EDGE = 16;
 /** Between the picture's edge and the furthest anybody is drawn. */
 const PICTURE_EDGE = 5;
 /** What an intent's chips stand in over a head. */
-const INTENT_H = 34;
+export const INTENT_H = 34;
 /** An intent's chips, as far as they reach each side of its centre and above its foot (the captions and the fallen keep clear of them). */
 export const INTENT_REACH = 70;
 export const INTENT_ROOM = 40;
@@ -761,6 +768,8 @@ export type LayoutInput = {
   readonly furnace?: boolean;
   /** The room where SCP-2317 comes to stand in the cage (`HAND_ON`). */
   readonly chains?: boolean;
+  /** The Doorman where he comes with SCP-2317, by uid: in the cage he stands in front of all he let in (shares.ts `led`). */
+  readonly leads?: number | undefined;
   /** The Site Security whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
   readonly atDoor?: number | null;
   /** The D-Class that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
@@ -863,7 +872,9 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box. The Doorman
     // Unlocked has the whole row (shares.ts `behindThem`), and where that ends sooner he stands further left and is no smaller.
     const holds = (uid: number, k: number): number => (behindThem(row, furnace, size(uid)) ? rowW - column : shares[k]!);
-    const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), back - ceiling - INTENT_H - 12));
+    // And as low as lets its next move, which stands over what it reaches above its height (`FigureSize.air`), stay under the corners. Regression (a player,
+    // 2026-12-28): The Hider's lay on the trophies.
+    const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), (back - ceiling - INTENT_H - 12) / (1 + Math.max(0, size(uid).air ?? 0))));
     return { widths, starts, shares, middles, signed, back, talls };
   };
   // The row ends sooner by as much as keeps all of its last inside the picture (asked for, 2026-12-23). Regression: a thing
@@ -959,7 +970,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   let high = heroH * cageLeast(i.roster, size);
   inCage.forEach(({ uid, fit, x, up, line }) => {
     const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + x, tall(uid) * fit, size(uid).air, ground - up * tall(uid) * fit);
-    high = Math.max(high, s.height * barsRound(size(uid), up, i.shut === true) + 2 * CAGE_PAD);
+    high = Math.max(high, s.height * barsRound(size(uid), up, i.shut === true) * (uid === i.leads ? LOCKS_OVER : 1) + 2 * CAGE_PAD);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage", line });
   });
@@ -1199,7 +1210,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownWayOut(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true, leads: placesOf(m).find((x) => x.enemy === RISEN.chains)?.uid } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };
@@ -1533,11 +1544,15 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const gate = cageOf(o)?.gate;
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
-    const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
     const great = doorNow(m, enc.case.id as string);
-    const sign = his ? HIS_SIGN : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null && great === null ? {} : { scenery: { ...(sign === null ? {} : { sign }), ...(great === null ? {} : { door: great }) } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), fight: enc.case.id as string, backdrop: look.backdrop(enc.case.id as string), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, doors: inThere?.pays.shut ?? [], nths: nthsOf(m), ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(great === null ? {} : { scenery: { door: great } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), fight: enc.case.id as string, backdrop: look.backdrop(enc.case.id as string), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, doors: inThere?.pays.shut ?? [], nths: nthsOf(m), ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
+}
+
+/** The name over the door now (name-sign.tsx): the Grey Man's once a light is on him, any other boss's as his quiet has it. */
+export function signNow(m: Pick<Model, "obs" | "shown" | "view" | "told">, kase: string): string | null {
+  const here = standing(m).map((e) => e.enemy as string);
+  return !unlit(m) && here.includes(GREY_MAN) ? HIS_SIGN : nameOver(m, kase, here);
 }
 
 /** Where the sign of SCP-3125's field stands: over the eye that is in the dark behind the gap (skin/whole-now.ts `BEHIND_THE_GAP`). */
@@ -1674,7 +1689,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
 }
 
 /**
- * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Give It Away's card),
+ * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Triple Dog Dare's card),
  * then the cards still unseen. Regression (the check of the look, 2026-12-20): the count and the drawer read the unseen
  * cards alone, so after Sneak Peek kept three the pile read 1 while it held 4, and after Sneak Peek+ kept all five it
  * read 0 with five cards on it.
@@ -1701,9 +1716,11 @@ export function pileCards(m: { readonly obs: Observation | null; readonly shown:
 
 // ---- a card's face -------------------------------------------------------------------------------------------------------
 
-/** The trophy that keeps one card of his hand as the turn ends, where he holds one. */
-export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null =>
-  o.run.relics.find((r) => gameAt(o).content.relics[r.relic]?.passives.statics.some((s) => s.mod === "endOfTurnKeep")) ?? null;
+/** The trophy that keeps one card of his hand as the turn ends, where he holds one; none beside one that keeps them all (Sticky Fingers). */
+export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null => {
+  const keeps = o.run.relics.flatMap((r) => (gameAt(o).content.relics[r.relic]?.passives.statics ?? []).flatMap((s) => (s.mod === "endOfTurnKeep" ? [{ r, all: s.which === "all" }] : [])));
+  return keeps.some((k) => k.all) ? null : (keeps[0]?.r ?? null);
+};
 
 /** A card of his hand as it prints itself, where the numbers on it now are others: they are drawn in the colour of more or of less. */
 function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {
@@ -1785,13 +1802,16 @@ export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
   return made?.hushed === undefined ? undefined : { n: made.hushed, saved: made.saved === true };
 }
 
+/** Just a Rehearsal's: so many of the turn's cards, one more for each thing in the cage, and how much louder each. */
+const BACK: WordGlyph = { glyph: "played", n: LEAST_BACK, and: { glyph: "played", n: 1, per: "cage", scaled: true }, more: { glyph: "loud", per: "played" } };
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
  * a scaler's number is so much for each of what it counts (`per`), `n` one its words say and it carries
  * none, `plus` what its words say over its number, `and` is a second thing the word does, and `more` one that its number is for, where it has one.
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } }>> = {
+type WordGlyph = { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } };
+const WORD_GLYPH: Readonly<Record<string, WordGlyph>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
@@ -1835,8 +1855,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   amp: { glyph: "power", bare: true },
   megaphone: { glyph: "power", bare: true },
   // It lands once anyway, and its words say the whole ("three times over").
-  louder: { glyph: "scare", per: "noise", plus: 1 },
-  wall: { glyph: "bars", per: "noise" },
+  // This and Wall of Sound count each card's own Loud as it is played, and not the turn's so far, whose sign is `noise`.
+  louder: { glyph: "scare", per: "loud", plus: 1 },
+  wall: { glyph: "bars", per: "loud" },
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
   // word that only takes a mark off draws nothing here, and its card's words say it.
   scareByStar: { glyph: "scare", per: "starstruck" },
@@ -1893,14 +1914,18 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByPlays: { glyph: "bars", per: "played" },
   quietTwice: { glyph: "played", per: "quiet", n: 2 },
   trade: { glyph: "discard", bare: true },
-  drawTraded: { glyph: "draw", bare: true },
+  drawTraded: { glyph: "draw", per: "discard", n: 1 },
+  barsByTraded: { glyph: "bars", per: "discard" },
   // Nobody he leaves alone hits him.
   leftAlone: { glyph: "block", bare: true, and: { glyph: "hit", n: 0 } },
   hypeByLeft: { glyph: "hype", per: "deck" },
   blockByLeft: { glyph: "block", per: "deck" },
   leftBack: { glyph: "box", bare: true },
-  takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
-  takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  // The prices of five cards that draw (as asked, 2026-12-27). Sneak Peek's, a card fewer next turn, has no glyph: its words say it, and the draw pile while it is held.
+  backByHeads: BACK,
+  betterByHeads: BACK,
+  rile: { glyph: "cornered" },
+  giveMoney: { glyph: "prize", as: "cost" },
   payIn: { glyph: "prize", per: "scare", as: "every", and: { glyph: "runs", n: null } },
   // FREE PIZZA!: how many come in, and one more for each thing in the cage.
   letIn: { glyph: "loose" },
@@ -2242,7 +2267,10 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
         return [{ glyph: "hit", n: p.perHit, times: 1, ...(p.hits === 0 ? { later: true } : {}), tip: `${said(p.hits === 0 ? `once it is right behind you, it hits you for ${p.perHit}` : `it is right behind you, and your next card or the end of your turn brings ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
       // A hit that is not coming at all: Cardboard Box's turn (mechanics/cage/this-turn.ts).
       if (p.hits === 0) return [{ glyph: "hit", n: 0, times: 1, tip: said("it doesn't hit you this turn") }];
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
+      // What it gains by getting out is in the number before it is out, so the sign it then wears stands beside it. Regression (a player, 2026-12-27): a fist went
+      // from 4 to 6 as its thing was driven into the cage, and nothing in sight said why.
+      const outBy = p.byThen.some((b) => b.on === "it" && String(b.status) === CORNERED && b.stacks > 0);
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, ...(outBy ? { ends: statusGlyph(CORNERED) } : {}), tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {
       // What the status does, said with it: its note (round 1's looker-rules, 2026-12-12).
@@ -2276,10 +2304,15 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 
 /**
  * The sign over a thing while a card is held: the one it would have once the card is played (`ThingAfter.move`), drawn
- * fainter than a sign that stands; else its own.
+ * fainter than a sign that stands; else its own, which a boss loses with the last letter of his name, whatever of the step is
+ * still to be told (as asked, 2026-12-28).
  */
-export function signAfter(e: EnemyView, move: ThingAfter["move"], lost: LostBy): { readonly enemy: EnemyView; readonly lost: LostBy; readonly style: CSSProperties } {
-  return move === undefined ? { enemy: e, lost, style: {} } : { enemy: { ...e, intent: move.intent, statuses: move.statuses }, lost: move.lost, style: { opacity: 0.7 } };
+export function signAfter(m: Pick<Model, "obs" | "shown" | "told">, e: EnemyView, move: ThingAfter["move"], lost: LostBy): { readonly enemy: EnemyView; readonly lost: LostBy; readonly style: CSSProperties } {
+  if (move !== undefined) return { enemy: { ...e, intent: move.intent, statuses: move.statuses }, lost: move.lost, style: { opacity: 0.7 } };
+  const uid = e.uid as unknown as number;
+  if (m.told?.air?.off !== true || cageOf(pageObs(m))?.air?.who.includes(uid) !== true) return { enemy: e, lost, style: {} };
+  const then = pastTheName(m), now = encounterOf(then)?.enemies.find((x) => x.uid === e.uid);
+  return now === undefined ? { enemy: { ...e, intent: e.intent === null ? null : { ...e.intent, hesitate: true } }, lost: "offAir", style: {} } : { enemy: { ...e, intent: now.intent }, lost: lostBy(lineOf(cageOf(then), uid)), style: {} };
 }
 
 const strikesNobody = (c: IntentChip): boolean => (c.glyph === "hit" || c.glyph === "winds") && c.n === 0 && !("per" in c && c.per !== undefined);

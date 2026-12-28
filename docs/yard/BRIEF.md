@@ -6797,3 +6797,25 @@ About 23:40 UTC, of the proposal that whoever beats a captain can set out in his
 About 23:48 UTC, of a proposal for Only Skating: a rare thing "from act 2 on" that brings an endless turn back.
 
 > okay I think that we should be careful about the "when can you find an item" restrictions! It's completely different in a run if you find a great item early vs. late; if you find a combo enabler early you can build your run around it. I mean you still have to earn that dead branch or ice cream win; it's totally fine to allow a skilled player to just get lucky! Combo pieces that *only* come in lategame are generally kinda meh because you will likely have already established your deck's identity; at the very least it's difficult to switch gears
+
+### 5.237 Unstated combos (every game, 2026-12-28)
+
+About 00:08 UTC, of the line that a part on offer in Only Skating names the cards of your deck it works with:
+
+> I do like my "unstated combos" where you kind of have to figure it out. For example ice cream in Slay the Spire is just a good card but there are definitely decks that build around it better than others. I would like more pieces like that in general. I do think that there's nothing wrong with explicit combo pieces and I generally love when you have a card that improves something. It shows you at a glance how many cards in your deck interact with it.
+>
+> So that's a long way of saying: yes, keep the feature, keep building the feature, but make sure that you're not relying on the feature.
+
+### 5.238 Full of powerful things (HOLD FAST, 2026-12-28)
+
+About 00:17 UTC, of the Throwing Spar, which adds a thrown ship's whole hull to its own blow, and which we had wanted to curb:
+
+> I feel like that's actually fine to have. Generally Hold Fast feels like it's just full of powerful things
+
+### 5.239 Some mystery to fights (HOLD FAST, 2026-12-28)
+
+About 00:33 UTC:
+
+> I'd like the loot that ships drop to be a bit more random. Maybe it's a part from a list and then parts from sort of a random list. Instead of showing "this is exactly what you get," I think there can be some mystery to fights. It just becomes something you have to learn, like Spire. You just have to learn what the elites are per act.
+>
+> Like some pieces are just good for particular fights and that's fine, as long as they're balanced overall.

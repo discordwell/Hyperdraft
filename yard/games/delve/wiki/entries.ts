@@ -34,7 +34,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.next]: "The card just right of this one. If nothing lies there, nothing happens.",
   [T.right]: "Every card that lies right of this one, up to the end of the row.",
   [T.fire]: "Its turn has come in the row, and the card does what is written on it.",
-  [T.stays]: "It stays where you laid it for the whole fight and works again every turn. Its place is taken for as long.",
+  [T.stays]: "It stays where you laid it all fight, keeps that place taken, and works again every turn. A Lampstone and a few others leave their block after that Work and stand beside the blocks.",
   [T.beside]: "It leaves the row after its first turn and goes on working from the side. Its place is free again.",
   [T.usedUp]: "You can use it once a fight. In the next fight you have it again.",
   [T.firstHand]: "You have it in your hand as every fight starts.",

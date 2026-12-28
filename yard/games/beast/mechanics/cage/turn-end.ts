@@ -10,6 +10,7 @@ import { outIn, signIn } from "./foes/forecast.ts";
 import type { DoorsDo } from "./gate.ts";
 import { doorsAhead } from "./gate.ts";
 import { FILMED } from "./ops/show.ts";
+import { HEALS_AT_DOOR } from "./plain.ts";
 import type { CageView } from "./words.ts";
 
 /** The cage's own state in a fight, or null off one. */
@@ -36,6 +37,8 @@ export type TurnEnd = {
   readonly does: "none" | "shut" | "burst" | "holds" | "open";
   /** The Fright a cage that bursts at this end gives everything (Stampede, 2026-12-24); absent with none. */
   readonly tramples?: number;
+  /** The Fright the door this end shuts gives everything still loose, up to 1 short of breaking (Baby Monitor, 2026-12-28); absent with none. */
+  readonly gives?: number;
   /** Whoever gets out of the burst makes no move (Stampede, 2026-12-24; Beast Mode, 2026-12-25). */
   readonly stuns?: true;
   /** Holding the door takes his foot out of it first (Foot in the Door, 2026-12-24). */
@@ -54,6 +57,8 @@ export type TurnEnd = {
    * whenever that is taken. With `hits.unknown`, the part he can know.
    */
   readonly costs: number;
+  /** What a trophy heals him as this end's door shuts, off `costs` already; absent for nothing. */
+  readonly heals?: number;
   /** How much of `costs` he still has after it, for it is taken as his next fight starts (`dare.owed`); absent for none. */
   readonly later?: number;
   /** The things the door shuts in as one cell, and the things a burst lets out (each Cornered once more). By uid. */
@@ -150,6 +155,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const now = cageStateOf(state)?.inCage ?? [];
   const inside = (cage.door.then?.inside ?? now).filter((uid) => uid !== huge?.uid);
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
+  const heals = HEALS_AT_DOOR.flatMap((ev) => said(mech, CAGE, ev)).reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
   // Those still there to make the move they hide. Regression (a reader, 2026-12-26): "One of them hides its move" stood there where two did.
   const hiding = p.actors.filter((a) => a.unknown && a.acts).length;
@@ -165,6 +171,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const rams = mech.flatMap((e) => ((s) => (s?.kind === "rams" ? [s] : []))(signIn(e)));
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
+  const gives = said(mech, CAGE, "trophies:baby_monitor")[0];
   const stuns = tramples !== undefined || said(mech, CAGE, "stunned").length > 0;
   // One that does nothing on its own turn (SCP-173).
   const idle = new Set(shown.filter((x) => x.idle).map((x) => x.uid));
@@ -180,9 +187,11 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     takes,
     hype: hypeAt(game, state, payload),
     ...(tramples === undefined ? {} : { tramples }),
+    ...(gives === undefined ? {} : { gives }),
     ...(stuns ? { stuns: true as const } : {}),
     ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
     costs: Math.max(0, p.lost) + later,
+    ...(heals === 0 ? {} : { heals }),
     ...(later === 0 ? {} : { later }),
     caught,
     out: does === "burst" ? inside : [],

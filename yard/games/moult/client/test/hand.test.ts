@@ -4,12 +4,14 @@ import { createElement } from "react";
 import { expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { Entry, sumOf, wordedOf } from "../hand/Entry.tsx";
-import { CLOSE_X, HEAD, WORDS_X, layDrawn, linesIn, wordsFrom } from "../hand/lay.ts";
+import { Entry, EntrySlip, sumOf, wordedOf } from "../hand/Entry.tsx";
+import { CLOSE_X, HEAD, WORDS_X, layDrawn, linesIn, slipIn, wordsFrom } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
-import { HAND_H, encounterOf, faceOf } from "../table.tsx";
+import { cardFace } from "../pack.tsx";
+import { phoneSpots } from "../stage/phone.tsx";
+import { HAND_H, encounterOf, faceOf, layoutOf } from "../table.tsx";
 import type { Size } from "./page.tsx";
-import { begin, draw, encOf, fight, inStore, open } from "./page.tsx";
+import { begin, boxAt, draw, encOf, fight, inStore, open } from "./page.tsx";
 
 const ALL = Object.values(game.content.cards).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")).map((c) => c.id as string);
 /** Hands of so many, every card of the game in one of them. */
@@ -62,6 +64,18 @@ it("each entry has room for what it would say after the moult that is pointed at
   expect(wrong).toEqual([]);
 });
 
+// Pointed at the moult after a card, that card was still raised where its old words had stood, the new ones were too wide for it, and the page stopped (a player, 2026-12-28).
+it("a card raised or written where a word of it is too wide has a height all the same", () => {
+  const face = { ...cardFace("cut")!, text: "Deal 108 damage. (Might ×3)", was: { text: "Deal 10 damage twice.", cost: 1 } }, store = open(fight("a1_tempers"));
+  for (const w of [30, 60, 100, 190]) for (const close of [false, true]) {
+    const laid = slipIn(wordedOf(face), { w, h: 274 }, close, undefined, measure);
+    expect(Object.entries(laid).filter(([, n]) => typeof n === "number" && !Number.isFinite(n)), `${w} px`).toEqual([]);
+    expect(inStore(store, createElement(EntrySlip, { face, laid, paint: true }))).toContain("h-slip");
+    const as = close ? { form: "close", px: 16, head: { beside: true, lines: 3 }, whole: true } as const : { form: "long", px: 16, mini: 3 } as const;
+    expect(inStore(store, createElement(Entry, { face, w, h: HAND_H, written: as, paint: true, measure }))).not.toMatch(/Infinity|NaN/);
+  }
+});
+
 // It said "34 → 37": it counted from before the blow that was being told (a film, 2026-12-23).
 it("a card taken up while a blow is told says what it leaves after both", () => {
   const store = open(holding(["cut", "cut"], 3)), health = () => encounterOf(store.getSnapshot().obs)!.enemies[0]!.hp, before = health();
@@ -71,4 +85,24 @@ it("a card taken up while a blow is told says what it leaves after both", () => 
   expect(store.getSnapshot().model.shown).not.toBe(store.getSnapshot().obs);
   expect(after).toBeLessThan(health());
   expect(/data-region="play-says"[^>]*>\d+ → (\d+)/.exec(draw(store))?.[1]).toBe(`${after}`);
+});
+
+/** What a press on this place of the page meets: of all that takes one there, what is drawn last. */
+const metAt = (page: string, x: number, y: number): string | undefined =>
+  [...page.matchAll(/<\w+[^>]*style="position:absolute;left:([\d.]+)(?:px)?;top:([\d.]+)(?:px)?;width:([\d.]+)px;height:([\d.]+)px;[^"]*pointer-events:auto[^>]*>/g)]
+    .filter(([, left, top, w, h]) => x > +left! && x < +left! + +w! && y > +top! && y < +top! + +h!).at(-1)?.[0];
+// "Press again to use it" stood by a jar that was picked up to be read, and a press on the empty trees, to put it away, used it up (2026-12-27).
+it("on a phone a press beside what is picked up plays nothing", () => {
+  const store = open(holding(["plate"], 3));
+  store.send({ kind: "local", msg: { t: "aim", card: 1 } } as never);
+  const page = draw(store, "phone");
+  expect(page).toContain('data-control="play-here"');
+  expect(metAt(page, 425, 40)).not.toMatch(/data-action-key/);
+});
+
+// "2×6" became "20" as she moulted, the hand went from two rows to one, and her finger came down on another card (a player, 2026-12-27).
+it.each(["phone", "small"] as const)("the numbers on the cards do not change how many rows they stand in: %s", (size) => {
+  const enc = encounterOf(observe(game, holding(["cut"], 3)))!, { hand } = layoutOf(boxAt(size), enc, enc.enemies);
+  const rows = (n: number, need: number): number => new Set(phoneSpots(n, hand, () => Array.from({ length: n }, () => need)).map((s) => s.y)).size;
+  for (let n = 1; n <= 10; n++) expect(rows(n, 110), `${n} cards`).toBe(rows(n, 50));
 });

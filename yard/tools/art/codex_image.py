@@ -29,6 +29,10 @@ advice, and are painted. After --stop-after jobs in a row
 fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
 
+gen and batch paint on the plan's allowance and on nothing else: with it used up (FULL), no
+picture is begun until its five hours, or its week, start anew. What is used is read from the
+record of the last picture and kept beside the lock (codex-allowance.json).
+
 gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
 ~/.cache/yard/codex-image.lock, whatever TMPDIR is) while they run, so one batch runs at a time on the
 owner's plan, three images at once at most, whichever run or lane starts it. A
@@ -152,6 +156,7 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     work = tempfile.mkdtemp(prefix="codex-image-")
     cmd = ["codex", "local", "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", work,
            INSTRUCTION.format(args=json.dumps(args, ensure_ascii=False, indent=1))]
+    wait_for_allowance()
     t0 = time.time()
     proc = start_session(cmd)
     try:
@@ -170,6 +175,7 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     shutil.rmtree(work, ignore_errors=True)
     if rollout is None:
         raise GenError(2, f"no Codex rollout found (exit {proc.returncode}): {tail}")
+    note_allowance(rollout)
     gens, call_at, last_msg, has_tool = read_rollout(rollout)
     done = [(g, t) for g, t in gens if g.get("status") == "completed" and not g.get("failure")]
     if not done:
@@ -355,6 +361,47 @@ def lock_path():
     return folder / "codex-image.lock"
 
 
+# With the plan's allowance used up, Codex paints on from the credits the login holds and says nothing (seen on 27 December 2026).
+# So no picture is begun with this much used, in percent; one takes about 1 of the five hours, and three are painted at once.
+FULL = {"primary": 94, "secondary": 97}
+
+
+def allowance_path():
+    return lock_path().with_name("codex-allowance.json")
+
+
+def note_allowance(rollout):
+    """Keeps what this session's record says of the plan last: how much is used, and when it starts anew."""
+    said = [line for line in rollout.read_text(errors="replace").splitlines() if '"rate_limits"' in line and '"used_percent"' in line]
+    if not said:
+        return
+    limits = (json.loads(said[-1]).get("payload") or {}).get("rate_limits") or {}
+    noted = {k: {"used": limits[k]["used_percent"], "anew": limits[k]["resets_at"]} for k in FULL if limits.get(k)}
+    path = allowance_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(json.dumps(noted))
+    os.replace(tmp, path)
+
+
+def wait_for_allowance():
+    """Returns when the plan has room for one more picture."""
+    said = None
+    while not STOPPING.is_set():
+        try:
+            noted = json.loads(allowance_path().read_text())
+        except (OSError, ValueError):
+            return
+        until = max((w["anew"] for k, w in noted.items() if w["used"] >= FULL[k]), default=0)
+        left = until - time.time()
+        if left <= 0:
+            return
+        if said != until:
+            said = until
+            print(f"codex_image: the plan's allowance is used up; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}, and none is painted on credits", file=sys.stderr, flush=True)
+        STOPPING.wait(min(left + 1, 30))
+
+
 def in_line(path):
     """The tickets of the runs that wait for the lock `path`, whoever came first in front; a ticket whose run is gone goes."""
     tickets = []
@@ -523,6 +570,9 @@ def cmd_batch(a):
     if state["stopped"] is not None:
         summary.update(not_started=not_started, stopped=f"{a.stop_after} jobs in a row failed; the last: {state['stopped']}")
     print(json.dumps(summary))
+    if a.game and summary["skipped"] + failed < len(results):
+        print(f"codex_image: once they are in the game: `pnpm yard art people {a.game} [<name>]` shows who is in every picture of it, whoever is named nowhere first; "
+              f"`pnpm yard film seams {a.game} run` has somebody who knows nothing go through a whole run", file=sys.stderr)
     return 1 if failed or not_started else 0
 
 

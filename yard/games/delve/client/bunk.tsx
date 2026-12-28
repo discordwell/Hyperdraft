@@ -60,7 +60,7 @@ import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { Forge } from "./forge.tsx";
-import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
+import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, goUpWith, pageObs, runForge, runParts, whoGoesUp } from "./views.tsx";
 import { laidAs } from "./wide.ts";
 
 type Props = ViewProps<Shape>;
@@ -70,8 +70,8 @@ type Props = ViewProps<Shape>;
 /** A card one of the nights takes: its act, the card, and how many just like it the deck holds; for the fire, how many go, and which (`goes`). */
 type NightCard = { readonly key: ActionKey; readonly card: CardView; readonly alike: number; readonly goes?: readonly number[] };
 
-/** A card the forge could raise in the night, and the tier and words it would have. */
-export type RaisedCard = NightCard & { readonly to: { readonly tier: number; readonly text: string } };
+/** A card the forge could raise in the night, how many go up with it, itself among them (views.tsx `goUpWith`), and the tier and words it would have. */
+export type RaisedCard = NightCard & { readonly many: number; readonly to: { readonly tier: number; readonly text: string } };
 
 /** A card the forge can't raise tonight, and why: in the few words drawn on it, and in its tooltip's line. */
 export type KeptCard = { readonly card: CardView; readonly alike: number; readonly why: string; readonly line: string };
@@ -96,7 +96,7 @@ export function nightsAt(o: DelveObs | null): Nights | null {
     });
   const raised = (n: NightCard): RaisedCard => {
     const offer = hub.find((h) => (h.key as string) === (n.key as string));
-    return { ...n, to: { tier: raisedTier(n.card, o.inner), text: offer?.gives ?? "" } };
+    return { ...n, many: goUpWith(o.inner, n.card), to: { tier: raisedTier(n.card, o.inner), text: offer?.gives ?? "" } };
   };
   const sit = cards("sit").map(raised);
   const burn = cards("burn").map((n) => {
@@ -151,10 +151,10 @@ export function workLine(work: NightWork, o: DelveObs, cards: number): string {
 export const LIST_SAYS = { title: "The forge", line: "Pick the card you raise. It goes up a level, for no ore." } as const;
 
 /** A listed card's tooltip: what a press does to it. */
-export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: "It costs no ore. You get no sleep." });
+export const pickWords = ({ card: c, many, alike, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: `${whoGoesUp(many, alike)}It costs no ore. You get no sleep.` });
 
-/** What a night spent on a card did, once it is done; `n`: how many copies burned. */
-const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);
+/** What a night spent on a card did, once it is done; `n`: how many copies went up, or burned. */
+const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${n > 1 ? `${numberWord(n)} copies of ` : ""}${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);
 
 /** The messages that open a night's list, pick a card to raise, and shut a list with the night still to spend. */
 export const openNight = (work: NightWork): Msg => ({ t: "night", open: work });
@@ -384,7 +384,7 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly o: DelveObs
       <ActionButton pays actionKey={pick.key} tip={tip} style={box}>
         <PaneFace faced={markedNew(next, is)} tier={pick.to.tier} size={size} />
         <span className="display" style={{ flex: 1, display: "flex", alignItems: "flex-end", fontSize: "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
-          Raise it
+          {pick.many > 1 ? `Raise all ${pick.many}` : "Raise it"}
         </span>
       </ActionButton>
     </span>
@@ -476,7 +476,7 @@ export function spentCard(m: Model, o: DelveObs): SpentNight | null {
 
 /** The card the forge raised in the night, as the deck holds it now. */
 function NightRaised(props: { readonly card: CardView; readonly o: DelveObs; readonly size: Size }) {
-  const { card, o, size } = props, uid = card.uid as unknown as number, said = { title: spentWords("sit", card), line: "It stays raised for the rest of the run." }, tip = useTip(said);
+  const { card, o, size } = props, uid = card.uid as unknown as number, n = goUpWith(o.inner, card), said = { title: spentWords("sit", card, n), line: n > 1 ? "They stay raised for the rest of the run." : "It stays raised for the rest of the run." }, tip = useTip(said);
   return (
     <Peekable card={card} uid={uid} o={o.inner} w={size.w} h={size.h} note={said}>
       <span {...tip} role="group" aria-label={said.title} style={{ display: "block" }}>

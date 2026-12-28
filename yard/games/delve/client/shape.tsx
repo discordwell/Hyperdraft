@@ -267,7 +267,7 @@ export type Outcome = {
    * `bossFallEnds`), so it is gone (`down`) with the health it has; "bone": it leaves as the last of the others is gone (Throw It a Bone, 2026-12-24). `drops`: it is gone down a hole, and this is the health it has in her next fight (See You Downstairs, 2026-12-24). `snaps`: what it snaps back for in the Work, each size and how
    * many times, for its head; absent where it does not, and for the Den Mother, whose snaps are signs on the cards that draw them.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; /** The last of `back`: what a Runaway Cart hits it for that a foe pushes off the end. */ readonly carts?: readonly number[]; /** The last of `back`, after `carts`: what one hits it for whom she threw a bone. */ readonly bones?: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly splits?: Splits; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true | "bone"; readonly drops?: number; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; /** The last of `back`: what a Runaway Cart hits it for that a foe pushes off the end. */ readonly carts?: readonly number[]; /** The last of `back`, after `carts`: what one hits it for whom she threw a bone. */ readonly bones?: readonly number[]; /** The last of `back`, after `bones`: what is left of a hit that felled another (Long Handle). */ readonly rests?: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly splits?: Splits; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true | "bone"; readonly drops?: number; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -313,12 +313,13 @@ export type Outcome = {
  * `alone`: its word for the blocks to its right found no card it changes, and `right` counts the cards that are there
  * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
  * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
- * nothing at all. `wants`: what it is for is nowhere. `still`: the Work is the same without what it does (2026-12-25). `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
+ * nothing at all. `wants`: what it is for is nowhere. `still`: the Work is the same without what it does (2026-12-25), `over` where that Work ends the fight. `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
  * `falls`: laid on a thing that stands and gains nothing by going again (One Last Job on a Temper, 2026-12-24); `rings`, that
  * thing makes its noise again each time.
  */
 export type Idle =
-  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" | "still" }
+  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" }
+  | { readonly at: number; readonly uid: number; readonly why: "still"; readonly over: boolean }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
   | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
   | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
@@ -423,6 +424,12 @@ export type CourseTurn = {
   readonly dealt: Readonly<Record<number, readonly Struck[]>>;
   /** Each hit of the Work as laid that a foe lets do nothing, by its card's uid, for what it would have dealt (turn.tsx `dealtOf`). */
   readonly stopped: Readonly<Record<number, readonly Struck[]>>;
+  /** What is left of a card's hits as their foes fall and hits the next ones (Long Handle, 28 December 2026), by its uid; none of it is in `dealt`. */
+  readonly carried: Readonly<Record<number, readonly Struck[]>>;
+  /** Each empty block that gives Guard as the Work passes it, and how much (Straw Bale). */
+  readonly strewn: readonly { readonly at: number; readonly n: number }[];
+  /** The health each laid card gives that is still waiting as the Work wins the fight, by its uid (Early Supper). */
+  readonly heals: Readonly<Record<number, number>>;
   /** The tiers each card or thing on the course gives another in the Work as laid (course/forecast.ts `Preview.lifts`). */
   readonly lifts: readonly Lift[];
   /** The two cards that one between them has go again in it for being the same (Both Hands; course/forecast.ts `Preview.pairs`). */
@@ -464,8 +471,8 @@ export type CourseTurn = {
   readonly leftIf: Readonly<Record<number, LeftInHand>>;
   /** The cards of hers, in the hand or laid elsewhere, that would hold The King's blow off her on the block it comes up through (2026-12-23), by uid: what each would leave of it for her, 0 for none. */
   readonly holders: Readonly<Record<number, number>>;
-  /** Each empty block a laid card counts (Leave a Gap), with that card's uid. */
-  readonly gaps: Readonly<Record<number, number>>;
+  /** Each empty block a laid card counts (Leave a Gap): that card's uid, and whether the fight is over before the activation this block gives. */
+  readonly gaps: Readonly<Record<number, { readonly by: number; readonly late: boolean }>>;
   readonly after: Outcome;
   /** The Work's key (always legal on a turn) and its name as the actions say it ("Work: Pick on 2, Chisel on 3"). */
   readonly work: { readonly key: ActionKey; readonly name: string };

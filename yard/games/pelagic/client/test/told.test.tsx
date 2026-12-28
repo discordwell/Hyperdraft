@@ -98,3 +98,18 @@ it("still shows the strike of one that a card has had strike before its turn", (
   expect(end.s.past.met.has(-rock), "it has struck, and that is over").toBe(false);
   expect(end.s.runs.get(rock)?.open ?? 0).toBeGreaterThan(0.9);
 });
+
+// Regression (the owner's Mac on film, 2026-12-28): past the fifth link of a chain nothing takes time, and the hunter's fall was counted
+// with the rest: Broadbill and Mother Holdfast lay there at once after a last blow that came late.
+it("has the hunter fall as long after a blow late in a chain as after an early one", () => {
+  const fallOf = (shrimps: number, health: number): number => {
+    const before = stateOf(new Water({ hunt: "boss-1", hand: ["nip"], floor: Array.from({ length: shrimps }, () => "snapping-shrimp"), health }));
+    const r = engine.step(before, "play:1:e1" as ActionKey);
+    if (!r.ok) throw new Error(r.reason);
+    const [was, now] = [engine.observe(before), engine.observe(r.state)];
+    const { cues: laid } = layoutReplay<Shape>(engine.present(before), { shown: engine.shown(r.log, was, now), panels: [] }, { engine, cues, obs: now, before: was, timing: { level: "lively", reach: () => 0 } }, "normal");
+    return laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === "fell"))!.dur;
+  };
+  const early = fallOf(4, 6);
+  expect([early > 2000, fallOf(6, 8)]).toEqual([true, early]);
+});

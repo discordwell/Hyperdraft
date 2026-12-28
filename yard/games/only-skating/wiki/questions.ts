@@ -147,7 +147,7 @@ export const PAGES: readonly OwnPage[] = [
     text: [
       "A board part is yours for the run, and does its work in every fight.",
       `You choose one of ${eco.eliteRelicOffer} after your first fight, after a hard fight and after a boss. A shop sells ${eco.fence.relics}, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin.`,
-      "Under a part you are offered your deck is drawn small, and the cards it works with are lit.",
+      "When a part you are offered names a kind of card, your deck is drawn small under it and those cards are lit.",
     ].join("\n"),
     asks: ["part", "parts", "board part", "relic", "relics", "artifact", "artifacts", "trinket", "trinkets"],
   },
@@ -349,7 +349,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "line-next-fight",
       q: "Does my line carry over to the next fight?",
-      a: `No. When the fight is won the line and the bar are gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep a bar: if you win after turn 1, the bar of your first line that could win is up as the next fight starts.`,
+      a: `No. When the fight is won the line and the bar are gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep a bar: if you win after turn 1, the next fight starts with the bar you had when you could first have won.`,
       also: [
         "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?", "What happens to my line at the end of the fight?",
         "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Does my line stay for the next fight?",
@@ -473,6 +473,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "What your cards do on a ride comes first, then the closing-in hit, then each foe's move. As your next turn starts, you spend a Grip or wipe out if a hit got through, and then symbols come off the bar.",
       also: ["Does Handrail's Block come before their hits?", "Does Death Grip's Grip come in time to save me?", "If Rot drops a foe does it still hit me?", "When do my symbols come off, before or after they hit?"],
     },
+    {
+      id: "lap-counts-as-ride",
+      q: `Does ${card("let_it_ride")} count a lap as a ride?`,
+      a: `Yes. The ${PARTS.velvet_rope.name} doesn't: a lap's closing in hits you.`,
+      also: [`Does the ${PARTS.velvet_rope.name} stop a lap?`],
+    },
   ],
   "u:line.mix": [
     {
@@ -542,6 +548,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "No. With nothing up there's nothing to fall off. Their hits still hurt.",
       also: ["Can I wipe out with no line?", "Can I wipe out with nothing in the line?", "Do I need Grip with an empty line?", "Do I wipe out if my line is empty?"],
     },
+    {
+      id: "stop-my-own-wipe-out",
+      q: "Can I stop a card of mine from wiping me out?",
+      a: `Yes, with ${card("no_comply")} in the line. Grip and Block don't help: the card says you wipe out, so you do.`,
+      also: [`How do I stop ${card("drop_in")} from wiping me out?`, `What stops ${card("hospital_flip")}'s wipe-out?`, "Can I play a wipe-out card safely?"],
+    },
   ],
   "t:grip": [
     {
@@ -573,6 +585,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "How do I get Grip?",
       a: `Play hand tricks. Each one that goes on the bar gives 1 Grip, so your ${card("nose_grab")} is good for one ride.`,
       also: ["How do I get more Grip?", "Where do I get Grip?", "Where does Grip come from?", "What gives Grip?", "What gives me Grip?", "How do I gain Grip?", "I have no Grip, how do I get some?"],
+    },
+    {
+      id: "grip-for-put-hands",
+      q: "Do I get a Grip for a hand trick another card puts on the bar?",
+      a: `Yes. Every hand trick a card puts up gives you one: ${card("kitchen_sink")}'s gives one, and ${card("everything_at_once")} gives one for each hand trick it adds.`,
+      also: ["Does Kitchen Sink give me a Grip?", "Does All at Once give me Grip for the doubled hand tricks?", "Does Crowd Surf give me Grip?", "Do hand tricks I didn't play give Grip?"],
     },
   ],
   "t:closing-in": [
@@ -694,6 +712,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `Either. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Go by what your parts want.`,
       also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What kind of trick is best?"],
     },
+    {
+      id: "paid-and-the-bar-stays",
+      q: `Do I still get ${card("powerslide")}'s Block if ${card("no_comply")} keeps the bar?`,
+      a: `Yes. You get its ${says("powerslide", "block")} Block for each symbol, and they all stay up. ${card("push")} and ${card("bank_it")} pay out and leave the bar alone as well.`,
+      also: ["Does No Comply stop Powerslide emptying the bar?", "Can I use Push twice with No Comply?", "Does All In keep my bar with No Comply in the line?", "What does “nothing leaves the bar” stop?"],
+    },
   ],
   "t:spin": [
     {
@@ -767,6 +791,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `Get ${numberWord(t.seven20)} of one kind on the bar, more than of any other, and ride on. Grinds keep your Block, hand tricks hold off the closing-in hit, flips keep your bar. With spins you land instead, and that's a ${GOD_TRICK_NAME.seven20}.`,
       also: ["How do I get a god trick?", "How do I do god tricks?", "How do I do a 720?", "How do I get a 720?", "How do I do Last Rail?", "How do I do Dead Hang?", "How do I do Four Under?", "How do I do an Ultimate?", "How do I get an Ultimate?", "When do I get a god trick?"],
     },
+    {
+      id: "halo-three-spins",
+      q: `With ${PARTS.grip_tape_halo.name}, are ${numberWord(t.seven20 - t.parts.halo)} spins a ${GOD_TRICK_NAME.seven20}?`,
+      a: `Yes. Each kind you have up counts as one more, in a landing, on a ride and for a card that counts the bar. So ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
+      also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?", "Does Grip Tape Halo work on a ride?", "Does Grip Tape Halo count for Carve?"],
+    },
   ],
   "t:ultimate": [
     {
@@ -800,6 +830,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does a card count the symbol it puts on the bar itself?",
       a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
       also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
+    },
+    {
+      id: "repeat-counts-anew",
+      q: `If I ${card("double_take")} ${card("carve")}, does it count my spins again?`,
+      a: `Yes. It counts the bar as it is by then, with the first ${card("carve")}'s own spin on it. With one spin up, ${card("carve")} adds ${reads("carve", 1)} and then ${reads("carve", 2)}.`,
+      also: ["Does Double Take copy the bonus points on a card?", "Does a repeated Showboat count the flips again?", "Does Double Take use the points the card had or work them out new?"],
+    },
+    {
+      id: "deja-vu-and-twin-tail",
+      q: `With ${card("deja_vu")} and ${PARTS.twin_tail.name}, how often does my first trick happen?`,
+      a: "Three times, if it costs you 0. Each of the two makes it happen once more.",
+      also: ["Do Déjà Vu and Twin Tail stack?", "Does twice and twice make four times?", "If my first trick costs 0 does it happen three or four times?"],
     },
   ],
   "t:stale": [
@@ -943,20 +985,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "repeat-the-price",
       q: `Does ${card("double_take")} repeat the bad part of a card too?`,
-      a: `Yes. The whole card happens again, so ${card("overrotate")} takes its ${says("overrotate", "lose")} health a second time. You just don't pay its energy again.`,
+      a: `Yes. The whole card happens again, so one that costs you health takes it a second time. You just don't pay its energy again.`,
       also: ["If I Double Take Overrotate do I lose health twice?", "Does repeating Hospital Flip wipe me out again?", "Does a repeated card cost me health again?"],
     },
     {
       id: "copy-a-copy",
       q: `Can ${card("double_take")} copy another ${card("double_take")}?`,
-      a: `No. It looks back past every card that repeats another, to the last trick that doesn't. One ${card("kickflip")} and two ${card("double_take")}s is the ${card("kickflip")} three times.`,
+      a: `No. It looks back past every card that repeats another, to the last trick that doesn't. One trick and two ${card("double_take")}s is that trick three times.`,
       also: ["What if I play two Double Takes in a row?", "Does Double Take repeat Encore?", "Does Fingerflip work on Ghost Ride?", "Can I copy a copy?"],
-    },
-    {
-      id: "repeat-counts-anew",
-      q: `If I ${card("double_take")} ${card("carve")}, does it count my spins again?`,
-      a: `Yes. It counts the bar as it is by then, with the first ${card("carve")}'s own spin on it. With one spin up, ${card("carve")} adds ${reads("carve", 1)} and then ${reads("carve", 2)}.`,
-      also: ["Does Double Take copy the bonus points on a card?", "Does a repeated Showboat count the flips again?", "Does Double Take use the points the card had or work them out new?"],
     },
   ],
   "c:stomp": [
@@ -977,10 +1013,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "grip-and-a-card-that-falls",
       q: "Does Grip save me when a card says wipe out?",
-      a: `No. You wipe out there and then, for ${t.wipeOut.hp} health and ${numberWord(t.wipeOut.energy)} energy less next turn, and your Grip stays. Grip only helps when their hits get through on a ride. What does stop it is ${card("no_comply")} in the line.`,
+      a: `No. You wipe out there and then, for ${t.wipeOut.hp} health and ${numberWord(t.wipeOut.energy)} energy less next turn, and your Grip stays. Grip only helps when their hits get through on a ride.`,
       also: [
         `Does ${card("hospital_flip")} use up a Grip?`, "I had Grip and still wiped out from my own card", `Can I play ${card("drop_in")} safely with Grip?`, `What does ${card("hospital_flip")} cost me?`, "Does a card that wipes me out use a Grip instead?",
-        `Does Grip save me from ${card("hospital_flip")}'s wipe-out?`, `How do I stop ${card("drop_in")} from wiping me out?`, `What stops ${card("hospital_flip")}'s wipe-out?`,
+        `Does Grip save me from ${card("hospital_flip")}'s wipe-out?`,
       ],
     },
   ],
@@ -1020,8 +1056,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lap-and-ride",
       q: `Is ${card("lap_of_honour")} the same as riding on?`,
-      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn. ${card("let_it_ride")} counts a lap as a ride. The ${PARTS.velvet_rope.name} doesn't: a lap's closing in hits you.`,
-      also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?", "Does Let It Ride count a lap as a ride?", `Does the ${PARTS.velvet_rope.name} stop a lap?`],
+      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn.`,
+      also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?"],
     },
   ],
   "c:any_second_now": [
@@ -1104,14 +1140,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does the foe go back to its own move after You're Doing Great?", "What does You're Doing Great do to a foe with one move?", "Does a foe still call for help under You're Doing Great?", "How long does You're Doing Great last?"],
     },
   ],
-  "c:deja_vu": [
-    {
-      id: "deja-vu-and-twin-tail",
-      q: `With ${card("deja_vu")} and ${PARTS.twin_tail.name}, how often does my first trick happen?`,
-      a: "Three times, if it costs you 0. Each of the two makes it happen once more.",
-      also: ["Do Déjà Vu and Twin Tail stack?", "Does twice and twice make four times?", "If my first trick costs 0 does it happen three or four times?"],
-    },
-  ],
   "c:vertigo": [
     {
       id: "each-turn-starts",
@@ -1144,14 +1172,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Crash Test's Grip come in time?", "I had no Grip and got hit with Crash Test, am I safe?", "Does Crash Test keep me up on the same hit?"],
     },
   ],
-  "c:kitchen_sink": [
-    {
-      id: "grip-for-put-hands",
-      q: "Do I get a Grip for a hand trick another card puts on the bar?",
-      a: `Yes. Every hand trick a card puts up gives you one: ${card("kitchen_sink")}'s gives one, and ${card("everything_at_once")} gives one for each hand trick it adds.`,
-      also: ["Does Kitchen Sink give me a Grip?", "Does All at Once give me Grip for the doubled hand tricks?", "Does Crowd Surf give me Grip?", "Do hand tricks I didn't play give Grip?"],
-    },
-  ],
   "c:chicken": [
     {
       id: "chicken-closing-in",
@@ -1172,7 +1192,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "block-and-rot",
       q: `Does their Block stop ${card("rot")}?`,
-      a: `No. Where a card says a foe loses health, its Block does nothing. Where it says a foe takes so much, as ${card("shrapnel")} does, that is a hit and its Block stops it.`,
+      a: `No. Where a card says a foe loses health, its Block does nothing. Where it says a foe takes so much, that is a hit and its Block stops it.`,
       also: ["Does Block stop Timber?", "What is the difference between “takes 8” and “loses 8 health”?", "Can they block Noise Complaint?", "Why did Shrapnel do nothing to him?"],
     },
   ],
@@ -1226,16 +1246,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "landing-loses-no-symbol",
       q: `Does landing count as losing symbols for ${card("shrapnel")}?`,
-      a: `No. The bar is empty after a landing, but that sets off nothing. What a ride takes off counts, a spent flip too, and so does a bar you empty with a card like ${card("powerslide")}.`,
+      a: `No. The bar is empty after a landing, but that sets off nothing. What a ride takes off counts, a spent flip too, and so does a bar that a card empties.`,
       also: ["Does Shrapnel go off when I land?", "Do I draw from Easy Come when I land?", "What sets off Shrapnel?"],
-    },
-  ],
-  "c:no_comply": [
-    {
-      id: "paid-and-the-bar-stays",
-      q: `Do I still get ${card("powerslide")}'s Block if ${card("no_comply")} keeps the bar?`,
-      a: `Yes. You get its ${says("powerslide", "block")} Block for each symbol, and they all stay up. ${card("push")} and ${card("bank_it")} pay out and leave the bar alone as well.`,
-      also: ["Does No Comply stop Powerslide emptying the bar?", "Can I use Push twice with No Comply?", "Does All In keep my bar with No Comply in the line?", "What does “nothing leaves the bar” stop?"],
     },
   ],
   "c:sweep_the_spot": [
@@ -1413,9 +1425,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "clock-land-or-ride",
-      q: "Do I land or ride on at the Town Clock?",
+      q: "Do I land or ride on at the Gatehouse Clock?",
       a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
-      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
+      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Gatehouse Clock?"],
     },
   ],
   "e:brother": [
@@ -1702,7 +1714,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "parts-ask",
       q: "What do the parts ask of my deck?",
-      a: "Some are for one kind of card. Under one of those is your deck, drawn small, with the cards it works with lit and counted. The rest ask nothing of any one card. Of three you're offered, one always suits what you have.",
+      a: "Some name a kind of card: grinds, say, or Styles. Under one of those is your deck, drawn small, with the cards of that kind lit and counted. What else goes well with a part is yours to find out. Of three you're offered, one always suits what you have.",
       also: [
         "What do parts want from my deck?", "Which part should I take?", "Which part should I pick?", "Which part should I choose?", "Which part is best?", "Which parts are good?", "How do I choose a part?", "How do I pick a part?", "How do I know which part to take?", "How do I know if a part is good?", "What are the little cards under a part?", "What do the lit cards mean?",
         "What are the lit cards under a part?", "Which board part should I take?", "What part should I take?",
@@ -1711,14 +1723,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "picky-about-parts",
       q: "Are more parts better?",
-      a: "More is better, as a rule. A part takes no place in your deck, and all you have work in every fight. But you only get one of the three you're shown, so take the one your deck works with.",
+      a: "More is better, as a rule. A part takes no place in your deck, and all you have work in every fight. But you only get one of the three you're shown, so take the one that does most for the cards you have.",
       also: ["Are more parts better or should I be picky?", "Should I be picky about parts?", "Should I be picky with parts?", "Should I take every part?", "Should I always take a part?", "Should I take a part?", "Can I have too many parts?", "Can I take more than one part?", "Can I take all the parts?", "Is there a limit to parts?", "Do parts stack?", "How many parts can I have?", "Is it good to have many parts?"],
     },
     {
       id: "get-parts",
       q: "How do I get more parts?",
-      a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin.`,
-      also: ["How do I get a part?", "How do I get parts?", "Where do I get parts?", "Where do I find parts?", "Where can I get parts?", "When do I get a part?", "When do I get another part?", "When do I get parts?", "Where do parts come from?", "Can I buy parts?", "Do fights give parts?"],
+      a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin. Now and then a hard fight or a shop has one that otherwise only a boss leaves.`,
+      also: ["How do I get a part?", "How do I get parts?", "Where do I get parts?", "Where do I find parts?", "Where can I get parts?", "When do I get a part?", "When do I get another part?", "When do I get parts?", "Where do parts come from?", "Can I buy parts?", "Do fights give parts?", "Can I get a boss's part before the boss?", "Which parts are rare?"],
     },
     {
       id: "a-part-i-left",
@@ -1733,19 +1745,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Can I sell a part?", "Can I swap a part for another?", "This part is ruining my deck", "Can I drop a part?", "Can I lose a part?"],
     },
   ],
-  "r:grip_tape_halo": [
-    {
-      id: "halo-three-spins",
-      q: `With ${PARTS.grip_tape_halo.name}, are ${numberWord(t.seven20 - t.parts.halo)} spins a ${GOD_TRICK_NAME.seven20}?`,
-      a: `Yes. Each kind you have up counts as one more, in a landing, on a ride and for a card that counts the bar. So ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
-      also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?", "Does Grip Tape Halo work on a ride?", "Does Grip Tape Halo count for Carve?"],
-    },
-  ],
   "r:twin_tail": [
     {
       id: "twin-tail-free-now",
       q: `Does ${PARTS.twin_tail.name} work on a card that is only free right now?`,
-      a: `Yes. It goes by what you pay, not by the cost printed on the card. A grind that ${card("wax")} makes free happens twice.`,
+      a: `Yes. It goes by what you pay, not by the cost printed on the card.`,
       also: ["Does Twin Tail double a grind that Wax made free?", "If something makes my trick cost 0 does it happen twice?", "Does a card made free count as costing 0?"],
     },
   ],
@@ -1755,6 +1759,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Why do my cards cost less on the first turn?",
       a: `That's ${PARTS.razor_tail.name}. On the first turn of a fight every card costs ${t.parts.razorOff} less. Your plain cards cost 0 all fight, and Snap.`,
       also: ["Why do my cards cost 0?", "Why are my cards free?", "Why is my card free?", "Why do my cards cost nothing?", "Why did my cards get dearer again?"],
+    },
+  ],
+  "r:hand_me_downs": [
+    {
+      id: "hand-only-lands",
+      q: `Does the hand ${PARTS.hand_me_downs.name} counts give me Grip or Block too?`,
+      a: `No. The tricks in your hand count as you land, and for nothing else. They give no Grip and no Block, and none of them stays on the bar when you ride on.`,
+      also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go on the bar?", "Are the pale symbols beside my line on the bar?", "What are the pale symbols beside my line?"],
     },
   ],
   "r:unbending_plate": [

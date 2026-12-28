@@ -140,6 +140,19 @@ it("the button stands on a lost run's ending alone, says what is found as it is 
   expect(hands.every((h) => h.gone)).toBe(true);
 });
 
+// Regression (a player by hand, 2026-12-28): with a new build between the loss and his second look, the fight was played again, ended
+// elsewhere and was dropped, and his last page had neither the question nor the answer it had given him.
+it("what was found stands on the lost run's last page from then on, in a later build that plays the fight otherwise too", () => {
+  const { store, storage } = lost(), fight = store.lostFight()! as unknown as FightKept, drawn = (store: Store<TinyShape>): string => (store.send({ kind: "continue" }), render(store, createElement(EndingParts)));
+  hands = [];
+  askingOf(store as unknown as Store<GameShape>)!.ask(fight);
+  hands[0]!.says({ t: "told", told: { lines: ["Turn 1.", "Had you ..."], end: "found", show: { state: fight.base, ways: [{ over: "AS YOU PLAYED IT", says: "a", keys: ["end"] }] } } });
+  const later: GameClient<TinyShape> = { ...game, engine: { ...engine, migrateSave: (s) => s as Envelope<TinyShape>["state"], step: () => ({ ok: false, reason: "otherwise" }) } };
+  const has = (html: string) => [html.includes("Had you ..."), ...["why-lost", "why-lost-show"].map((is) => tagsWith(html, { "data-control": is }).length)];
+  // As its own build stands there again, and as a later one does, which has no way to show that turn.
+  expect([drawn(testStore({ game, storage }).store), drawn(testStore({ game: later, storage, by: "a later build" }).store)].map(has)).toEqual([[true, 0, 1], [true, 0, 0]]);
+});
+
 it("a worker that breaks ends the asking, and it can be asked again", () => {
   const { store } = lost(), asking = askingOf(store as unknown as Store<GameShape>)!, fight = store.lostFight()! as unknown as FightKept;
   hands = [];

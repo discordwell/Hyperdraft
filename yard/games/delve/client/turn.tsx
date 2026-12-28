@@ -9,8 +9,8 @@ import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Obs
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
-import { foesTurn, forecastWork, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
-import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
+import { foesTurn, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
+import { KEEP, keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
 import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
@@ -184,16 +184,24 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[], row: re
   return out;
 }
 
-type Forecast = ReturnType<typeof forecastWork>;
-
 /**
  * Each hit the Work as laid deals a foe, by the uid of the card or thing that dealt it, in the Work's order: the amounts
  * core deals, read off the preview's own turn end (A4 r2, LN446). A laid card's face shows these, not its size at a tier.
- * Or, of the hits a foe stops, what each would have dealt.
+ * Or, of the hits a foe stops, what each would have dealt; or what is left of a hit as its foe falls and goes on (Long
+ * Handle, 28 December 2026), which is on no face: a card's hit is its own size.
  */
-export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
+export function dealtOf(p: Preview | null, which: "dealt" | "stopped" | "carried" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, strike: d.strike, ...(d.all === undefined ? {} : { all: d.all }), foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }), ...(d.guard === undefined ? {} : { guard: d.guard }) });
+  for (const d of p?.[which === "carried" ? "dealt" : which] ?? []) if (which === "stopped" || (d.carried === true) === (which === "carried")) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, strike: d.strike, ...(d.all === undefined ? {} : { all: d.all }), foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }), ...(d.guard === undefined ? {} : { guard: d.guard }) });
+  return out;
+}
+
+/** What each laid card that is still waiting as the fight is won heals, by its uid (Early Supper, 28 December 2026): nothing of what she has no room for. */
+function healsOf(p: Preview | null): Record<number, number> {
+  const out: Record<number, number> = {}, all = p === null ? [] : flat(p.events), at = all.findIndex((e) => e.e === "mech" && e.by === COURSE && e.ev === "fed");
+  const mend = at < 0 ? undefined : all.slice(at).find((e) => e.e === "hp" && e.unit.unit === "player");
+  let left = mend?.e === "hp" ? mend.delta : 0;
+  for (const uid of p?.late ?? []) if (left > 0) left -= out[uid] = Math.min(KEEP.supper.heals, left);
   return out;
 }
 
@@ -244,7 +252,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // its mark said "The light in your row won't do that", and the Work's line said it shied).
   const shied = new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "intent" && x.hesitate === true && x.actor !== null ? [x.actor as number] : [])));
   // A move counted from her row reads as the foes' turn after this row lands it (2026-12-22): `after` alone would be
-  // counted again, from a Work with nothing laid.
+  // counted again, from a Work with nothing laid. So does one that comes to nothing while nothing is laid (2026-12-28, a player by
+  // hand: a Pick beside his Rocking Stone kept the foe on its feet, and over its head its move stayed crossed out).
   const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
   // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees), or leaves otherwise.
   const ran = leftIn(game, f);
@@ -271,9 +280,13 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
-    const counts = countsRow.has(e.uid as number);
-    const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
+    const counts = countsRow.has(e.uid as number) || (e.intent?.nothing ?? null) !== null;
+    const bite = then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), left = ran.get(e.uid as number);
+    // Whom the row fells, or his Cracks before he moves, does not act: over his head his move is crossed out. Regression (a player by hand,
+    // 2026-12-28): the blow stood there as it had, over a health of 0, and where he counts her row it was the count with nothing laid.
+    const falls = left === undefined && (down || (bite > 0 && bite >= now.hp)) && (e.intent?.hesitate ?? true) === false;
+    const planned = lost || e.justIn === true ? undefined : falls ? { ...e.intent!, nothing: "falls" as const } : !counts || down ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...left, ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone"), ...hitsBy(e.uid as number, "rest")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite, ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
   });
   // What a Lake Eel's Shock hits for goes by the row she lays next, so it has no number yet.
   const blowOf = (uid: number): number | null => {
@@ -364,17 +377,20 @@ const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) 
  * ADDENDUM-16 item 1 (2026-12-20): read off the fight after the Work. A Work Wren goes down in says its unfired cards as the
  * fight closes (course/port.ts), which the forecast's turn end does not reach.
  */
-const tooLate = (f: Pick<Preview, "after">, fires: readonly Fire[], uid: number): boolean => f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null && !fires.some((x) => x.uid === uid);
+const tooLate = (f: Pick<Preview, "after">, fires: readonly Fire[], uid: number): boolean => isOver(f) && !fires.some((x) => x.uid === uid);
+/** Whether the fight is over in this Work. */
+const isOver = (f: Pick<Preview, "after">): boolean => f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null;
 
 /**
  * Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about.
  * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Once
  * More and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
  * over in the Work first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
- * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it). And
+ * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it): the
+ * Work's own count of them, which one spent on a stone before that blow is not in (28 December 2026). And
  * each card that spends ore with too little in the pack at every fire (`short`; 2026-12-22, Throw Ore).
  */
-export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
+export function idleOf(f: Preview | null, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
   const out: Idle[] = [];
   const paid = new Set<number>();
@@ -389,7 +405,7 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
     const at = { at: fire.at, uid: fire.uid };
     out.push(e.ev === "alone" ? { ...at, why: "alone", right: e.n } : e.ev === "short" ? { ...at, why: "short", held: e.n } : { ...at, why: "nothing" });
   }
-  for (const l of row) if (tooLate(f, fires, l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
+  for (const l of row) if (f.late.includes(l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
   return out;
 }
 
@@ -444,7 +460,7 @@ function stillOf(game: Game, inner: GameState, p: Preview | null, row: readonly 
   const still = new Set(idleIn(game, inner, payloadOf(row), p));
   return row.filter((l) => still.has(l.uid) && !told.some((x) => x.uid === l.uid)).map(({ uid, at }) => {
     const data = cardData(game, inner.run.deck[uid as keyof GameState["run"]["deck"]]!.card)!;
-    return { at, uid, why: !walledIn(game, p) && data.ops.some(ofWalls) ? "wants" : "still" };
+    return !walledIn(game, p) && data.ops.some(ofWalls) ? { at, uid, why: "wants" } : { at, uid, why: "still", over: isOver(p) };
   });
 }
 const OF_WALLS: ReadonlySet<CourseOp["op"]> = new Set(["mendWalls", "robWalls", "stagger", "packWalls", "lampWalls"]);
@@ -602,13 +618,17 @@ function holdersOf(game: Game, inner: GameState, row: readonly Laid[], hand: rea
   return out;
 }
 
-/** The empty blocks a laid card counts to its right (Leave a Gap), each with its uid, as the Work itself says them (`gapped`). */
-function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>): Record<number, number> {
-  const out: Record<number, number> = {};
+/**
+ * The empty blocks a laid card counts to its right (Leave a Gap), as the Work itself says them (`gapped`). The card past them
+ * activates once by itself and then once a block, left to right, so where the fight ends on the way the last blocks give nothing.
+ */
+function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>, fires: readonly Fire[]): CourseTurn["gaps"] {
+  const out: Record<number, CourseTurn["gaps"][number]> = {};
   for (const e of f === null ? [] : flat(f.events)) {
     if (e.e !== "mech" || e.by !== COURSE || e.ev !== "gapped" || e.about?.card === undefined || e.about.block === undefined) continue;
     const first = e.about.block + (widths[e.about.card] ?? 1);
-    for (let k = 0; k < e.n; k++) out[first + k] = e.about.card;
+    const came = fires.filter((x) => x.at === first + e.n && x.guards !== true && x.after !== true).length - 1;
+    for (let k = 0; k < e.n; k++) out[first + k] = { by: e.about.card, late: isOver(f!) && k >= came };
   }
   return out;
 }
@@ -770,7 +790,11 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),
-    lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to)) ?? [],
+    carried: dealtOf(said, "carried"),
+    strewn: said?.strewn ?? [],
+    heals: healsOf(said),
+    // Rubble has no level, so nothing raises it.
+    lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to) && game.content.cards[inner.run.deck[l.to as keyof GameState["run"]["deck"]]!.card]?.type !== "junk") ?? [],
     pairs: said?.pairs ?? [],
     blockGave: said?.blockGave ?? [],
     guards: guardsOf(said),
@@ -784,7 +808,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     named: namedOf(game, inner, row, said),
     left: leftOf(game, inner, said),
     leftIf: leftIfOf(game, inner, row, spots),
-    gaps: gapsOf(said, widths),
+    gaps: gapsOf(said, widths, fires),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark), and so her health as her
     // next turn starts (ADDENDUM-13 item 1).

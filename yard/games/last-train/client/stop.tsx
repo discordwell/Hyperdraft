@@ -400,8 +400,9 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
       <div data-region="stop" data-stop={stop.key ?? stop.kind} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, ...L.line }}>
         {place}
         <CountOver o={lt} rect={cars === null ? null : { ...cars, x: cars.x - left }} />
-        {/* Over the picture's top left corner, where no scene is painted with a face. */}
-        <span data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 28, top: phone ? 6 : 16 }}>
+        {/* Over the picture's top left corner, where no scene is painted with a face; at a Pick-up on a phone under the rail,
+            over the lever. Regression (a player by finger, 2026-12-28): there it lay on her engine's chimney. */}
+        <span data-region="stop-name" style={{ position: "absolute", ...(phone && stop.kind === "pickup" ? { right: 12, top: rail + 14 } : { left: phone ? 10 : 28, top: phone ? 6 : 16 }) }}>
           <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>
         </span>
         {post !== null && <Milepost next={next} act={o.run.act} bosses={lt.bosses} at={post} phone={phone} />}

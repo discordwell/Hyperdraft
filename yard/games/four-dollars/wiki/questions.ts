@@ -14,7 +14,7 @@
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { ACTS, CASES_GROW, DEAD_FROM, HARD_BETWEEN, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, POURS, REST, REST_HEAD_START, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, cardName, eco, floor, missAt, pays, relicName, tune } from "./numbers.ts";
-import { A_BOX, BRAKE, CASH, CRASH, DRINK, ERRAND_PAYS, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
+import { A_BOX, BRAKE, CASH, CRASH, DRINK, ERRAND_PAYS, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_CALL, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
 
 const card = cardName;
 const relic = relicName;
@@ -307,7 +307,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "e:professor": [{ id: "professor-half", q: "Why does the Professor take only half of my hits again?", a: `One of his Pickpockets is standing again, and while one is he takes half of every hit. ${everyTurn("professor")} he calls another, if none is there.`, also: ["why is my damage halved", "I beat his boys and he still takes half", "half damage on the professor"] }],
   "e:ragman": [
     { id: "ragman-how", q: "How do I beat the Ragman?", a: "Fill the steps before the last ones, and bring him down to 0 HP. The case closes as he falls, even if a step beside his is still empty.", also: ["any tips for the ragman", "ragman is too hard"] },
-    { id: "ragman-calls", q: "Does the Ragman ever stop calling Debtors?", a: `Yes. After his first four turns he calls nobody. Fill “${stepName("the_ledger_cage", "read_the_debts")}” and he stops at once, and the Debtors who are there leave.`, also: ["how many Debtors does the Ragman call", "how do I get rid of the Debtors", "do the Debtors keep coming"] },
+    { id: "ragman-calls", q: "Does the Ragman ever stop calling Debtors?", a: `Yes. After turn ${LAST_CALL} he calls nobody, and on the roofs he never does. Fill “${stepName("the_ledger_cage", "read_the_debts")}” and he stops at once, and the Debtors who are there leave.`, also: ["how many Debtors does the Ragman call", "how do I get rid of the Debtors", "do the Debtors keep coming"] },
     { id: "interest-due", q: `What does “${INTEREST.first}” mean?`, a: `It counts the turns until the room starts to help the Ragman. Then he gains ${INTEREST.grit} Grit, and every turn after that 1 more than the turn before, even when he hesitates.`, also: ["what happens when the interest is due", "why does the Ragman hit harder the longer it takes", "what is the countdown in the Ragman's room", "does Bluff stop the interest", "how do I stop the interest"] },
   ],
   "e:mayor_hale": [{ id: "hale-water", q: "Why does the water hit harder every turn at the Mayor's gate?", a: `Each time Mayor Hale opens the gate he fills a box of the red track, and each box adds ${A_BOX} to the water's hit. Fill “${stepName("sluice_gate_nine", "close_it")}” and the water stops hitting you.`, also: ["how do I make the water go down", "how do I stop the flood", "why does the water do more damage now"] }],

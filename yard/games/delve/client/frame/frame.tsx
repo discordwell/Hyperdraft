@@ -33,7 +33,7 @@ import { PLACE } from "../skin/cut.ts";
 import { keepsake } from "../skin/keepsakes.ts";
 import { atCups } from "../place-times.ts";
 import { coinsIn } from "../stall-times.ts";
-import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
+import { depthWords, isHome, keepersHeld, runCounts } from "../stats.tsx";
 import { TAKE } from "../taken.tsx";
 import { keepsakePage } from "../things.tsx";
 import { usePay, useWon } from "../won.tsx";
@@ -242,10 +242,13 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
 /** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over the King's place (../king-sign.tsx); on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. `king`: on a phone's map who waits under them stands in the same press (2026-12-24, as asked: from under UNDO's stone to the foot of the edge is one press. At 667 by 331 that stone and the King left 26 px of it to a finger). */
 export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly king?: KingComes | undefined; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
-  const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
+  const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), home = isHome(o), cells = (d: number) => Math.round(d / cell);
   const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), crust = Math.max(0, Math.min(STONE[form].h, h - bed - turf - 2 * LAYERS.all)), lampAt = turf + crust + ((deep - 0.5) * (h - bed - turf - crust)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
   // A phone's lamp is as high as eight layers: at the first it hangs under its line and at the last over it, so that UNDO's stone never lies on it where the rock over the layers is as high as that stone (2026-12-24).
   const lift = phone ? Math.min(20, (20 * (deep - 0.5)) / LAYERS.all + STONE.phone.h - crust) : 22;
+  // Regression (a reader, 2026-12-28): her lamp climbed home on the last page and stood by her house, and this one stayed at the bottom. It
+  // is up in the grass once she is home, right under the stones, and climbs there with her (climb.tsx `wayUp`) from `--deep` under it.
+  const deepAt = lampAt - under - lift, lampTop = home ? (phone ? 1 : 4) : deepAt;
   const free = Math.min(H - BELT[form], props.to) - top - under, at = { "data-region": "depth", "data-depth": `${act}.${row}` };
   const style: CSSProperties = { all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.max(0, free), zIndex: props.fight && !phone ? 1 : "var(--z-live)" };
   const drawn = (
@@ -253,7 +256,7 @@ export function Depth(props: { readonly o: DelveObs; readonly size: Size; readon
       <span aria-hidden="true" style={{ position: "absolute", right: 0, top: -under, pointerEvents: "none" }}>
         <Cells of={wall(`${cells(w)}:${cells(h)}:${deep}:${cells(bed)}:${cells(crust)}`)} cell={cell} />
       </span>
-      <span aria-hidden="true" style={{ position: "absolute", right: w * 0.49 - (phone ? 11 : 17), top: lampAt - under - lift, pointerEvents: "none", filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` }}>
+      <span aria-hidden="true" data-depth-lamp={home ? "home" : deep} style={{ position: "absolute", right: w * 0.49 - (phone ? 11 : 17), top: lampTop, ...(home ? { "--deep": `${deepAt - lampTop}px` } : {}), pointerEvents: "none", filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` }}>
         <Glyph name="lamp" size={phone ? 22 : 34} />
       </span>
     </>

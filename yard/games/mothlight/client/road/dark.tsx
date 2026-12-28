@@ -83,7 +83,7 @@ function AnswerRow({ n, answer, given, ask }: { readonly n: number; readonly ans
 }
 
 /** What it is that an answer gives or takes, over its words. */
-const NAMES: Readonly<Record<LineView["icon"], string>> = { gold: "Buttons", health: "Health", most: "Max health", lantern: "Your lantern", dark: "Your lantern", card: "A card", relic: "A relic", soot: "Soot", burn: "Remove a card", better: "Upgrade", sail: "Sail on", bleeding: "Bleeding", flame: "Flame", wings: "Next fight" };
+const NAMES: Readonly<Record<LineView["icon"], string>> = { gold: "Buttons", health: "Health", most: "Max health", lantern: "Your lantern", dark: "Your lantern", card: "A card", relic: "A relic", soot: "Soot", burn: "Remove a card", better: "Upgrade", sail: "Sail on", later: "Later", bleeding: "Bleeding", flame: "Flame", wings: "Next fight" };
 /** One thing an answer does, on its plate. */
 export function Line({ line, size }: { readonly line: LineView; readonly size: number }) {
   const more = line.icon === "soot" ? " A card you can neither play nor remove." : line.relic === undefined ? "" : ` ${line.relic.text}`;

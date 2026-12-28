@@ -14,7 +14,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
+import type { Family, FrightKind, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.clean`), plain JSON. */
@@ -121,14 +121,16 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
 
 // ---- the points ------------------------------------------------------------------------------------------------------
 
-/** Fright past a loose thing's nerve lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone. */
-function passOn({ s, port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }): void {
+/** Fright past a loose thing's nerve lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone, and that is told. */
+function passOn({ port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }, as: FrightKind = {}): void {
+  // 2026-12-28: one that only asks takes nobody's nerve away, so there spare Fright went back and forth thousands of times.
+  if (port.answered?.() === true) return;
   let to: ThingView | undefined;
-  const lands = (x: ThingView): number => kit.takes(x, over, true);
+  const lands = (x: ThingView): number => kit.takes(x, over, as.stray !== true);
   for (const x of kit.loose()) if (x.uid !== th.uid && lands(x) > 0 && (to === undefined || x.left > to.left)) to = x;
-  if (to === undefined) return;
+  if (to === undefined) return port.emit("clean:spare", over, th.uid);
   port.emit("clean:over", lands(to), to.uid);
-  kit.frighten(to.uid, over);
+  kit.frighten(to.uid, over, as);
 }
 
 /** Cliffhanger: a thing Fright leaves 1 short of its nerve loses its next move, and puts up the bars the card says, once a turn. */
@@ -170,14 +172,19 @@ const at: Points = {
     st.halved = [];
     delete st.edge;
   },
-  room: ({ s, card, th, room, noise }) => {
+  room: ({ s, ctx, card, th, room, noise }) => {
     if (peek(s)?.edge !== undefined) return Math.min(room, th.left - 1);
     // 2026-12-24: a card that sends its spare Fright on still makes its noise, which lands on the thing it frightens too.
-    return says(card, "stopAtNerve") || (noise !== true && says(card, "passOver")) ? Math.min(room, th.left) : room;
+    return ctx.r.newton || says(card, "stopAtNerve") || (noise !== true && says(card, "passOver")) ? Math.min(room, th.left) : room;
   },
   frightened: (p) => {
     // A thing that sends such Fright on by a rule of its own (the Researcher) does it first, and nothing is left for the card.
-    if (p.over > 0 && says(p.port.card(), "passOver") && !p.kit.sendsOn(p.th.uid, p.over, p.by ?? [])) passOn(p);
+    const own = p.noise !== true && says(p.port.card(), "passOver");
+    if (p.over > 0 && (own || p.ctx.r.newton) && !p.kit.sendsOn(p.th.uid, p.over, p.by ?? [])) {
+      if (!own) p.port.emit("trophies:newton", p.over, p.th.uid);
+      // Under Newton's Cradle it stays what it was: a noise's, or no word of the card's own.
+      passOn(p, own ? {} : { stray: p.stray === true || p.creeped === true, noise: p.noise === true });
+    }
     stop(p);
   },
   noisePanic: ({ card, rough }) => (says(card, "softNoise") ? 0 : rough),
@@ -226,6 +233,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${it} already pushes half as hard this turn.`;
     case "clean:over":
       return `${it} takes ${n} Fright that another thing had no need of.`;
+    case "clean:spare":
+      return `${it} had no need of ${n} Fright, and nothing else loose could take ${n === 1 ? "it" : "them"}.`;
     case "clean:back":
       return `${it} ran in calm, so the card comes back to your hand.`;
     case "clean:edge":

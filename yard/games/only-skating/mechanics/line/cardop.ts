@@ -10,14 +10,14 @@
 // Wheels' card after a ride; a wipe-out's energy and Afterglow's after a ride. "After a ride" is read as the closing-in
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
-import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
+import type { Amount, AmountNow, CardDef, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, Game, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingWorks } from "../state.ts";
 import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, jammedAt, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
@@ -71,14 +71,16 @@ function forNothing(es: EncSim, s: LineState, d: CardLine, tier: number): { read
 }
 
 /** The points a card joins the line with, `n` its own, before it is asked whether it lies there for nothing: what her parts and its own cuts add to them, at this share of itself, and what a reader reads now. */
-function pointsLaid(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, { d, tier }: { readonly d: CardLine; readonly tier: number }): { readonly points: number; readonly read: number; readonly nose: number; readonly cracked: number; readonly heavy: number; readonly local: number } {
+function pointsLaid(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, { d, tier }: { readonly d: CardLine; readonly tier: number }): { readonly points: number; readonly read: number; readonly nose: number; readonly cracked: number; readonly heavy: number; readonly local: number; readonly jam: number } {
   const t = lineTuning(es.game), trick = barSize(wornBar(printOf(es, s, d, tier), share)) > 0, isTrick = barSize(symbolsHere(es, s, d, tier)) > 0, kind = kindHere(es, s, d, tier);
   const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
   const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
   // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
   const own = Math.max(0, n) + nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
-  return { points: worn(own * countsTimes(es.game, isTrick), share), read: d.reader === undefined || d.reader.pays === "block" ? 0 : readerPays(es, s, uid, d.reader, tier, share), nose, cracked, heavy, local };
+  const points = worn(own * countsTimes(es.game, isTrick), share), read = d.reader === undefined || d.reader.pays === "block" ? 0 : readerPays(es, s, uid, d.reader, tier, share);
+  const jam = share > 0 ? Math.max(0, jammedAt(es, s) - points - read) : 0;
+  return { points: points + jam, read, nose, cracked, heavy, local, jam };
 }
 
 /**
@@ -125,7 +127,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const isTrick = barSize(symbolsHere(es, s, d, tier)) > 0;
   const none = forNothing(es, s, d, tier), { no } = none;
   const stale = trick && none.stale;
-  const laid = pointsLaid(es, s, uid, n, share, at), { nose, cracked, heavy, local } = laid;
+  const laid = pointsLaid(es, s, uid, n, share, at), { nose, cracked, heavy, local, jam } = laid;
   let { points, read } = laid;
   const guard = d.reader?.pays === "block" ? readerPays(es, s, uid, d.reader, tier, share) : null;
   if (guard !== null) addBlock(es, PLAYER, guard);
@@ -136,13 +138,14 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
     s.trickPoints += read;
   }
   s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}), ...(waited ? { waited } : {}) });
-  laidNow(s.cards.at(-1)!, points, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
+  laidNow(s.cards.at(-1)!, points, stale || no ? 0 : jam, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
     partDid(es, "shrine_nose", nose);
     partDid(es, "cracked_deck", cracked);
     partDid(es, "heavy_wheels", heavy);
     partDid(es, "locals_only", local);
+    if (!no) partDid(es, "jammed_scoreboard", jam);
   }
   if (holds(es, "bell_metal_bearings")) partDid(es, "bell_metal_bearings", seconds(s, add).length * t.parts.bellMetal);
   costHeard(es, s, uid);
@@ -242,11 +245,19 @@ function plainCard(es: EncSim, uid: CardUid): boolean {
   return at !== null && isPlain(at.d, at.tier);
 }
 
-/** The cost printed on a card of the hand as her parts have it: 0 on one that somebody has seen to and on a plain one under Razor Tail, else Flat Bar's on every one. */
-export function lineCosts(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
-  if (costsNothing(s, card) || isChip(s, card)) return 0;
-  if (holds(es, "razor_tail") && plainCard(es, card)) return 0;
-  return holds(es, "flat_bar") ? lineTuning(es.game).parts.flatCost : face.cost;
+/** What a card printed at `cost` costs whoever holds these parts: nothing for a plain one under Razor Tail, else Flat Bar's for every one. */
+const byParts = (game: Game, plain: boolean, cost: number, held: readonly string[]): number => (plain && held.includes("razor_tail") ? 0 : held.includes("flat_bar") ? lineTuning(game).parts.flatCost : cost);
+
+/** The cost printed on a card of the hand as her parts have it, 0 on one that somebody has seen to. */
+export const lineCosts = (es: EncSim, s: LineState, card: CardUid, face: CardFace): number => (costsNothing(s, card) || isChip(s, card) ? 0 : byParts(es.game, plainCard(es, card), face.cost, es.run.relics));
+
+/**
+ * The same out of a fight, and on an offered card (core `Mechanic.cardCost`). Regression (played by hand, 2026-12-27): with Razor
+ * Tail an Ollie of her deck said that it Snaps, as the part has it, and 1 in its coin, which the part makes 0.
+ */
+export function lineCardCost(game: Game, card: CardDef, tier: number, cost: number, held: readonly string[]): number {
+  const line = cardLineOf(game, card);
+  return byParts(game, line !== null && isPlain(line, tier), cost, held);
 }
 
 /**

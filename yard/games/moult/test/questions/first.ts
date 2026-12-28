@@ -476,9 +476,9 @@ export const PROOFS: Proofs = {
     expect(adds(s)).toBeGreaterThanOrEqual(adds(quiet) + blowOf("watchman", "charge"));
   }],
   "newone-twogrew": ["no", () => {
-    // What the moult gives over its Might, and the limbs she has after it.
-    const [whole, short] = ["", "arm"].map((first) => { const p = at("a1_watchman", "newone twogrew arm cut plate").go(`newone twogrew ${first}`), { gives, view: { limbs: on, lost } } = p; return [p.go("moult").might - gives, p.view.limbs - on - lost]; }) as [number[], number[]];
-    expect([whole, short[1], short[0]! > 0]).toEqual([[0, 1], 1, true]);
+    // What the button says it gives with every limb on and with one gone; whether it gives that; and the limbs she has after it.
+    const [whole, short] = ["", "arm"].map((first) => { const p = at("a1_watchman", "newone twogrew arm cut plate").go(`newone twogrew ${first}`), { gives, view: { limbs: on, lost } } = p; return [gives, p.go("moult").might - gives, p.view.limbs - on - lost]; }) as [number[], number[]];
+    expect([whole!.slice(1), short!.slice(1), short![0]! > whole![0]!]).toEqual([[0, 1], [0, 1], true]);
   }],
   "twomoves-moult": ["no", () => {
     const s = moult(clad(go(opens("a1_trapjaw", "twomoves cut cut cut plate"), "twomoves end"), 10));

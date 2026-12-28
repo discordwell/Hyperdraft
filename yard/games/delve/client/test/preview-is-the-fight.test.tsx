@@ -9,7 +9,7 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { act3FightId } from "../../content/act3/index.ts";
 import { fightId } from "../../content/fights.ts";
-import { OWN_STATUSES } from "../../content/statuses.ts";
+import { CRACKS, OWN_STATUSES } from "../../content/statuses.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { signSaid } from "../../mechanics/course/foes/said.ts";
 import { KEEP, keepsakeId } from "../../mechanics/course/keepsakes.ts";
@@ -89,7 +89,7 @@ describe("each laid card's face", () => {
     const wrong: string[] = [], held = new Set<string>(), statuses = new Set<string>(), reach = { rows: 0, guards: 0, digs: 0, again: 0, twice: 0, walls: 0 };
     const read = (x: Told, relics: readonly string[]): void => {
       reach.rows++;
-      const { hits, guard, dug } = doneBy(x.work), said = Object.values(x.turn.dealt).flat();
+      const { hits, guard, dug } = doneBy(x.work), said = [x.turn.dealt, x.turn.carried].flatMap((by) => Object.values(by).flat());
       const sum = (ns: readonly number[]): number => ns.reduce((a, n) => a + n, 0);
       if (sum(said.map((d) => d.amount)) !== sum(hits)) wrong.push(`${x.where}: says ${said.map((d) => d.amount)}, deals ${hits}`);
       // One given to the thing it lies on (the Anvil) is worked by nobody, and is its picture alone.
@@ -105,9 +105,8 @@ describe("each laid card's face", () => {
           reach.guards++;
           if (Number(says) !== (guard.get(l.uid) ?? 0)) wrong.push(`${x.where}: ${name} says Guard ${says}, gives ${guard.get(l.uid) ?? 0}`);
         }
-        // What digs the seam from its own block says its own number, and takes what is left there.
-        const digs = /^Dig (\d+)$/.exec(f.face.first ?? "")?.[1], took = dug.get(l.uid) ?? 0, out = data.ops.some((op) => op.op === "digSeam") && sum([...dug.values()]) >= x.turn.course.seam.ore;
-        if (digs !== undefined && f.face.stopped !== true && ++reach.digs && (out ? Number(digs) < took : Number(digs) !== took)) wrong.push(`${x.where}: ${name} says Dig ${digs}, digs ${took}`);
+        const digs = /^Dig (\d+)$/.exec(f.face.first ?? "")?.[1], took = dug.get(l.uid) ?? 0;
+        if (digs !== undefined && f.face.stopped !== true && ++reach.digs && Number(digs) !== took) wrong.push(`${x.where}: ${name} says Dig ${digs}, digs ${took}`);
         // Regression (2026-12-22): under a Fold a wall hit for 5 and its words never said that it hits.
         if (data.wall !== undefined && dealt.length > 0 && ++reach.walls && !/it hits for/.test(laidWords(x.o, l.uid, f.said).line)) wrong.push(`${x.where}: ${name} hits and its words do not say so`);
       }
@@ -139,6 +138,33 @@ describe("each laid card's face", () => {
     expect(Object.entries(reach).filter(([, n]) => n === 0)).toEqual([]);
     expect(RELICS.filter((r) => !held.has(r)), "keepsakes no hit was made with").toEqual([]);
     expect(OWN_STATUSES.filter((d) => ["hitBonus", "takesMore", "dealsLess"].includes(d.behaviour ?? "") && !statuses.has(d.id)).map((d) => d.id), "statuses no hit was made with").toEqual([]);
+  });
+
+  // 28 December 2026: what the keepsakes of that day do stands in the forecast before the Work.
+  it("says the Guard of an empty block, the health of a card still waiting and the Guard she keeps, as the Work and her next turn have them", () => {
+    const wrong: string[] = [], reach = { strewn: 0, fed: 0, kept: 0, dark: 0 }, relics = (["bale", "supper", "tortoise"] as const).map(keepsakeId);
+    CASES.filter((_, i) => i % 4 === 0).forEach((c, i) => {
+      const s0 = fight(c.id, (["hail", "brace", "brace"] as const).map((k) => ({ k, tier: 3 })), relics, 700 + i);
+      // As it is, and with every foe at its last point, so that the first card wins it while the second waits.
+      for (const hp of [Infinity, 1]) {
+        const s = { ...s0, run: { ...s0.run, hp: 40 }, screen: { ...s0.screen, enc: { ...(s0.screen as { enc: { enemies: { hp: number }[] } }).enc, enemies: (s0.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies.map((e) => ({ ...e, hp: Math.min(e.hp, hp) })) } } } as unknown as GameState;
+        const seen = observe(game, s), hand = (seen.screen as EncounterView).hand, uid = (k: KindKey) => hand.find((h) => h.card === kindId(k))!.uid as unknown as number;
+        const x = told(c.id, s, seen, payloadOf([{ uid: uid("hail"), at: 0 }, { uid: uid("brace"), at: 2 }])), all = [...x.work, ...x.then];
+        const strewn = all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "strewn" ? [{ at: e.about!.block!, n: e.n }] : []));
+        if (JSON.stringify(x.turn.strewn) !== JSON.stringify(strewn)) wrong.push(`${x.where}: says ${JSON.stringify(x.turn.strewn)}, gives ${JSON.stringify(strewn)}`);
+        reach.strewn += strewn.length;
+        const from = all.findIndex((e) => e.e === "mech" && e.by === COURSE && e.ev === "fed"), fed = from < 0 ? undefined : all.slice(from).find((e) => e.e === "hp");
+        const heals = Object.values(x.turn.heals).reduce((a, n) => a + n, 0), healed = fed?.e === "hp" ? fed.delta : 0;
+        if (heals !== healed) wrong.push(`${x.where}: says ${heals} health, gives ${healed}`);
+        reach.fed += healed;
+        if (x.end.screen.screen !== "encounter" || x.end.screen.enc.outcome !== null) continue;
+        const { kept } = x.turn.after.hero, has = x.end.screen.enc.player.block, dark = darkActing((seen.screen as EncounterView).enemies, x.turn.after) > 0;
+        if (dark ? kept < has : kept !== has) wrong.push(`${x.where}: says she keeps ${kept}${dark ? " at the most" : ""}, and she has ${has}`);
+        reach[dark ? "dark" : "kept"] += has;
+      }
+    });
+    expect(wrong.slice(0, 12)).toEqual([]);
+    expect(Object.entries(reach).filter(([, n]) => n === 0)).toEqual([]);
   });
 
   // 2026-12-22 to 12-25: Ambush said 15 with nobody there it hits, Throw Ore lay there as if the pack could pay, and Build Higher as
@@ -206,8 +232,30 @@ describe("each laid card's face", () => {
     }
     expect(wrong.slice(0, 12), `${wrong.length} wrong`).toEqual([]);
     expect(refused.length, `never laid there: ${refused}`).toBeLessThan(POOL.length / 10);
+    // One spent on a stone before that blow had its turn: it is struck through, and has no flag.
+    const f = foeFight([{ key: "wolf", hp: 1, full: 9000 }], ["brace", "chisel", "pick"], { before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid as number }) });
+    const x = told("a Brace on a stone before the last blow", f.s, observe(game, f.s), f.payload);
+    expect([x.turn.idle, stoppedOn(x.o, f.uids[0]!)]).toEqual([[{ at: 2, uid: f.uids[2], why: "unfired" }], "all"]);
     const stands = foeFight([{ key: "wolf", hp: 9000, full: 9000 }], ["chisel", "hammer", "pick"]);
     for (const form of FORMS) expect(draw({ inner: stands.s, row: [...rowOf(stands.payload)!] }, form), form).not.toContain("data-late");
+  });
+
+  // Regression (a player by hand, 2026-12-27): "+1" stood over each of four empty blocks between Leave a Gap and a Sledgehammer that
+  // said ×4: the fight was over at the fourth of five, and nothing said so.
+  it("each empty block Leave a Gap counts says +1 where that activation comes, and has the flag where the fight is over by then", () => {
+    const seen = new Set<string>();
+    for (const hp of [1, 6, 14, 24, 34, 900]) {
+      const f = foeFight([{ key: "wolf", hp, full: 9000 }], ["gap", null, null, null, "hammer"], { len: 6 });
+      const x = told(`${hp} health`, f.s, observe(game, f.s), f.payload), hammer = x.row[1]!.uid;
+      const came = x.work.filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "fired" && e.about?.card === hammer).length;
+      for (const form of FORMS) {
+        const page = draw({ inner: f.s, row: x.row }, form);
+        const over = [1, 2, 3].map((at) => ((marks) => (marks.includes('data-glyph="late"') ? "flag" : marks.includes("+1") ? "+1" : "none"))(page.split(`data-marks-at="${at}"`)[1]?.split("data-marks-at=")[0] ?? ""));
+        expect(over, `${x.where}, ${form}: activated ${came} times`).toEqual([1, 2, 3].map((k) => (k < came ? "+1" : "flag")));
+      }
+      seen.add(`${came}`);
+    }
+    expect([...seen].sort()).toEqual(["1", "2", "3", "4"]);
   });
 
   // Regression (a stranger, 2026-12-23): "Against the stone man my Mattock lost its hit number. I took it for a fault of the row."
@@ -325,7 +373,12 @@ describe("in every fight on Hard", () => {
         if (digs > 0 && ++reach.drawnDigs) expect(words((form === "desk" ? page.split(`data-laid="${face}"`)[1]!.split("data-card-line=") : [marks(x.row.at(-1)!.at)])[0]!), `${x.where}, ${form}: the seam`).toMatch(new RegExp(form === "desk" ? `Dig ${digs}\\b` : `\\+ ?${digs}\\b`));
         if (after.hero.next !== x.s.run.hp) expect(valuesOf(page, VALUE.afterHp(HERO)), `${x.where}: her tag`).toContain(`${after.hero.next}`);
         expect(page.includes(`data-after-dark="${HERO}"`), `${x.where}: the dark's sign`).toBe(darkActing(foes, after) > 0);
-        for (const f of after.foes) if (!f.down && f.hp !== foes.find((e) => (e.uid as unknown as number) === f.uid)!.hp) expect(valuesOf(page, VALUE.afterHp(foeFigure(f.uid))), `${x.where}: foe ${f.uid}`).toContain(`${f.hp}`);
+        // What is left of a foe has his Cracks beside it, or off it already where his plate has no room for them, as on every phone.
+        for (const f of after.foes) if (!f.down && f.hp !== foes.find((e) => (e.uid as unknown as number) === f.uid)!.hp) {
+          const off = new RegExp(`data-after-cracks="${foeFigure(f.uid)}"[^>]*>(\\d+)<`).exec(page)?.[1];
+          if (off === undefined) expect(valuesOf(page, VALUE.afterHp(foeFigure(f.uid))), `${x.where}, ${form}: foe ${f.uid}`).toContain(`${f.hp}`);
+          expect(off, `${x.where}, ${form}: foe ${f.uid} with his Cracks off`).toBe(off === undefined && (form === "desk" || cracksTake(f) === 0) ? undefined : `${Math.max(0, f.hp - cracksTake(f))}`);
+        }
         // His bar is hatched for all his Cracks will have taken as her next turn starts.
         for (const f of after.foes) if (!f.down && cracksTake(f) > 0) {
           const from = new RegExp(`data-plate-of="${foeFigure(f.uid)}".*?data-hp-soon="[^>]*?left:([\\d.]+)%`).exec(page)?.[1], { maxHp } = foes.find((e) => (e.uid as unknown as number) === f.uid)!;
@@ -413,6 +466,36 @@ it("whoever flees as the boss falls is said to, with no number, and one who fall
     for (const form of FORMS) {
       const page = draw({ inner: f.s, row: x.row }, form), fig = foeFigure(wolf);
       expect([page.includes(`data-after-flees="${fig}"`), valuesOf(page, VALUE.afterHp(fig))], `${x.where}, ${form}`).toEqual(how === "fled" ? [true, []] : [false, ["0"]]);
+    }
+  }
+});
+
+// Regression (a player on a phone, 2026-12-28): "-> 8" stood over the Great Tor's health and it fell, by its Cracks; and with both foes at
+// "-> 0" The Geode's sign went back to what it throws with nothing laid.
+it("a foe who falls before he can move, to the row or to his Cracks, has his move crossed out over him, and on a phone nothing left of him", () => {
+  for (const key of ["tor", "wolf", "foreman", "geode"]) for (const by of ["row", "Cracks"] as const) for (const beside of [[], [{ key: "tor", hp: 90 }]]) {
+    const f = foeFight([{ key, hp: by === "row" ? 1 : 90 }, ...beside], ["sledge", "pick"], { lit: true, before: (es) => void (by === "Cracks" && Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 90 })) });
+    const x = told(`${key}, felled by ${by}, ${beside.length} beside him`, f.s, observe(game, f.s), f.payload), uid = f.foes[0]!, fig = foeFigure(uid);
+    const fell = (of: readonly GameEvent[]): boolean => of.some((e) => e.e === "defeated" && (e.enemy as unknown as number) === uid);
+    expect([fell(x.work), fell(x.then)], x.where).toEqual([by === "row", by !== "row"]);
+    for (const form of FORMS) {
+      const page = draw({ inner: f.s, row: x.row }, form), over = page.split(`data-head-of="${fig}"`)[1]!.split("data-head-of=")[0]!, plate = page.split(`data-plate-of="${fig}"`)[1]!.split("data-plate-of=")[0]!;
+      expect(over, `${x.where}, ${form}: over him`).toContain('data-glyph="void"');
+      if (form === "phone" || by === "row") expect(/data-(?:value-of="[^"]*after[^"]*"|after-cracks="[^"]*")[^>]*>(\d+)</.exec(plate)?.[1], `${x.where}, ${form}: what is left of him`).toBe("0");
+    }
+  }
+});
+
+// Regression (a player on a phone, 2026-12-28): a Digging Cairn on the first block dug 3 ore, and 7 in another fight, and nothing on the page had said so.
+it("ore that is dug from another block than its own is told over whoever digs it: by a card laid, by one that stands, and of the last of it no more than is left", () => {
+  for (const ore of [9, 1]) for (const cairn of ["claimcairn" as const, { stands: "claimcairn" as const }]) {
+    const f = foeFight([{ key: "tor" }], [cairn, "brace", null], { lit: true, len: 5, before: (_, c) => void Object.assign(c.seam, { ore }) });
+    const x = told(`${typeof cairn === "string" ? "laid" : "standing"}, ${ore} ore`, f.s, observe(game, f.s), f.payload), dug = x.work.reduce((n, e) => n + (e.e === "mech" && e.by === COURSE && e.ev === "dug" ? e.n : 0), 0);
+    expect(dug, x.where).toBe(ore === 1 ? 1 : 2);
+    for (const form of FORMS) {
+      const page = draw({ inner: f.s, row: x.row }, form), over = words(page.split('data-marks-at="0"')[1]?.split("data-marks-at=")[0] ?? "");
+      // On a desk the card laid says it itself.
+      expect(typeof cairn === "string" && form === "desk" ? words(page.split(`data-laid="${f.uids[0]!}"`)[1]!) : over, `${x.where}, ${form}`).toMatch(typeof cairn === "string" && form === "desk" ? new RegExp(`Dig ${dug}\\b`) : new RegExp(`\\+ ?${dug}\\b`));
     }
   }
 });

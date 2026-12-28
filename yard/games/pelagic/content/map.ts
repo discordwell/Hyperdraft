@@ -6,16 +6,26 @@
 // - An Unknown pays nothing by itself: its ways are the fall's forced offers (mechanics/fall/gang.ts), and what it holds
 //   is dealt as it is reached. The act's pool is five, four and three of them, so two a page at most leaves a draw.
 // - A Treasure is one of three keepsakes, or none. A Rest is a rest or a practice, one or the other.
+// - Every way down Act 1 comes by the place where things from the dead whale lie, on its third row: one of three that
+//   change a rule of the sea for the run, or none (the lead's brief, 2026-12-28).
 
 import type { MapRules, StopKindDef } from "../../../packages/core/src/index.ts";
+import { relicId } from "../../../packages/core/src/index.ts";
+import { idOf } from "../mechanics/fall/data.ts";
 import { fightId } from "./fights.ts";
 import { STOP } from "./keys.ts";
+
+/** What may lie there, by the keepsakes' keys (keepsakes.ts). Nothing says what a thing goes with. */
+export const FROM_THE_WHALE = ["abalone", "crab-pot", "harpoon-head", "oil-flask", "glass-eye", "pocket-watch", "cairn", "hollow-stone", "ambergris", "divers-weight", "warm-stone", "lantern-shard"] as const;
+const WHALE_ROW = 2;
 
 /** Each kind of stop: what it does, its word on the page's key, and how often it is drawn where it may stand. */
 export const KINDS: Readonly<Record<(typeof STOP)[keyof typeof STOP], StopKindDef>> = {
   [STOP.fight]: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 46, dealt: "entered" },
   [STOP.hard]: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 12, dealt: "entered" },
   [STOP.unknown]: { does: { does: "prize" }, word: "Unknown", weight: 22, hidden: true },
+  // Drawn nowhere: it stands where the spacing names it, and there alone.
+  [STOP.whale]: { does: { does: "prize", relics: 3, relicsOf: FROM_THE_WHALE.map((k) => relicId(idOf(k))) }, word: "From the whale", weight: 0, acts: [1] },
   [STOP.treasure]: { does: { does: "prize", relics: 3 }, word: "Treasure", weight: 6 },
   [STOP.shop]: { does: { does: "fence" }, word: "Shop", weight: 6 },
   [STOP.rest]: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: 14 },
@@ -41,6 +51,7 @@ export const MAP: MapRules = {
     // The first row each may stand on: the shop and an Unknown the second, a hard fight and a rest the third, a Treasure
     // the fifth.
     from: { [STOP.hard]: 2, [STOP.rest]: 2, [STOP.shop]: 1, [STOP.treasure]: 4, [STOP.unknown]: 1 },
+    through: { [WHALE_ROW]: STOP.whale },
   },
   counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE, [STOP.shop]: SHOPS_A_PAGE },
   // A fight is dealt as she enters its stop (`dealt`): one this act's road has not met while there is one, then the one

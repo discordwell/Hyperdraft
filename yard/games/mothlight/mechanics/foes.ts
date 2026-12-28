@@ -209,10 +209,12 @@ function breaks(es: EncSim, s: Fight, e: EnemyState): boolean {
 
 /** Whether one that comes and goes with the tide is all wave in that turn: in your first, so that there is light to hold back for the next. */
 const isWave = (turn: number): boolean => turn % 2 === 1;
-/** The card one who buries would take if your turn ended now: the last one played, if it still lies in a pile of yours. */
+/** The last card played this turn, wherever it lies now. */
+export const lastPlayed = (es: EncSim): CardUid | null => (mechState(es, foes) as unknown as Fight).latest ?? null;
+/** The card one who buries would take if your turn ended now: the last one played, if it still lies in a pile of yours. An Old Cork has put it on top of the draw pile by then, and it is dug out from there. */
 const nextBuried = (es: EncSim, s: Fight): CardUid | null => {
-  const uid = s.latest ?? null, { piles } = es.enc;
-  return uid !== null && (piles.discard.includes(uid) || piles.hand.some((h) => h.uid === uid)) ? uid : null;
+  const uid = s.latest ?? null, { discard, hand, window, unseen } = es.enc.piles;
+  return uid !== null && [...discard, ...hand.map((h) => h.uid), ...(relicRules(es, "cork").length > 0 ? [...window, ...unseen] : [])].includes(uid) ? uid : null;
 };
 /** How much more health one that takes wing can lose before it is in the air. */
 const beforeWing = (es: EncSim, s: Fight, e: EnemyState, t: Of<"wing">): number => Math.max(0, t.n - (read(es, s, e).from - e.hp));
@@ -683,7 +685,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const then = nextWords(es, s);
   if (then !== null) marks.push({ id: "next", title: "More to come", n: stillToCome(es, s, s.next), says: then });
   if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: risingWords }, ...marks];
-  return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn. The one it shows is for the next." }, ...marks] : marks;
+  return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn, and does not bleed yet. The move it shows is for the next." }, ...marks] : marks;
 }
 
 const others = (es: EncSim, e: EnemyState): EnemyState[] => es.enc.enemies.filter((x) => x.uid !== e.uid && x.enemy === e.enemy);

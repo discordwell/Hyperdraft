@@ -206,12 +206,12 @@ export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): r
   return asTheyStrike(es, s, orders, (at, copy, strikers, known) => blocksNow(at, copy, strikers, { together: together(copy) }).map((b) => ({ ...b, striker: known(byId(copy, b.striker)!) }))) ?? [];
 }
 
-/** Each striker as it sets out on these orders: its power and toughness, and its strike by its parts. */
-export type StrikerAhead = { readonly striker: number; readonly power: number; readonly toughness: number; readonly parts: readonly StrikePart[] };
+/** Each striker as it sets out on these orders: its power and toughness, its strike by its parts, and how often it strikes: an eater may be her biggest by then. */
+export type StrikerAhead = { readonly striker: number; readonly power: number; readonly toughness: number; readonly parts: readonly StrikePart[]; readonly times: number };
 export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[]): readonly StrikerAhead[] {
   return (
     asTheyStrike(es, s, orders, (at, copy, strikers, known) =>
-      strikers.map((f) => ({ striker: known(f), power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f) })),
+      strikers.map((f) => ({ striker: known(f), power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f), times: strikesOf(at, copy, f) })),
     ) ?? []
   );
 }
@@ -413,8 +413,14 @@ const holdsStrike = (a: ActionDef): boolean => a.effect.some((op) => op.op === "
 
 // ---- the hunt's strikes, as they land ----------------------------------------------------------------------------------------------
 
-/** Whether one that strikes or eats may guard all the same: by its own card, by its guest's, or for this turn. */
-export const canStillGuard = (es: EncSim, s: FallState, f: Follower): boolean => f.wake || (s.flags["turn.wake"] ?? 0) > 0 || staticOf(es, s, f, "still_guards") > 0 || staticOf(es, s, f, "host_wake") > 0;
+/** Whom a keepsake lets guard though it strikes (Glass Eye): the first of these orders told to strike, by its number. Null without it, and while nobody is told to. */
+export const firstToStrike = (es: EncSim, s: FallState, orders: readonly Order[]): number | null => {
+  const first = orders.find((o) => o.kind === "s");
+  return first === undefined || keepsakeStatic(es, s, "first_guards") === 0 ? null : first.follower;
+};
+/** Whether one that strikes or eats may guard all the same: by its own card, by its guest's, for this turn, or as the first of these orders to strike. */
+export const canStillGuard = (es: EncSim, s: FallState, f: Follower, orders: readonly Order[] = s.orders): boolean =>
+  f.wake || (s.flags["turn.wake"] ?? 0) > 0 || staticOf(es, s, f, "still_guards") > 0 || staticOf(es, s, f, "host_wake") > 0 || firstToStrike(es, s, orders) === f.id;
 const canGuard = (es: EncSim, s: FallState, f: Follower): boolean => !f.tapped || canStillGuard(es, s, f);
 
 /** The followers standing against a strike, in the order she put them there. */

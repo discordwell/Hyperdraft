@@ -125,7 +125,7 @@ function kept(room: Room | undefined, x: number, y: number, vx: number, vy: numb
 }
 
 /** The white a new shell's blue is let down with. */
-const LET_DOWN: Ink = [0.7, 0.8, 0.92, 0.66];
+export const LET_DOWN: Ink = [0.7, 0.8, 0.92, 0.66];
 /** A piece cut out of a picture (`<name>#0`: the first of what turns on a pin). What the book has no picture of is not there: it is never a blank in its shape. */
 export const inBook = (pic: string): boolean => { const [name, part] = pic.split("#") as [string, string?]; return LEAVES[name] !== undefined && (part === undefined || LEAVES[name].arm?.[Number(part)] !== undefined); };
 function cut(out: Sink, pic: string, points: readonly number[], uvs: readonly number[], shade: number): void {

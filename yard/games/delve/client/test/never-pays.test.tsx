@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { less, pressAll, stoodAt, type Pressed, type Purse } from "../../../../packages/shell/test/presses.ts";
 import { EVENTS } from "../../content/events.ts";
+import { withFree } from "../../mechanics/course/forge.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -104,6 +105,19 @@ it.each(["desk", "phone"] as const)("a thing taken up says on its button what it
   }
   expect([seen.tag > 4, seen.tile > 3, seen.button > 8], JSON.stringify(seen)).toEqual([true, true, true]);
 }, 600_000);
+
+// Regression (a player, 2026-12-28): with a raise owed for nothing, the press meant as a look at a card raised it, and the raise was gone.
+it.each(["desk", "phone"] as const)("a raise owed for nothing is taken up by a press on its card, and only the button then raises it, %s", async (form) => {
+  const rest = rich(script(null).frames.find((f) => f.id === "rest")!.save as DelveState), { run } = rest.inner;
+  const { page } = await stoodAt(client, { ...rest, inner: { ...rest.inner, run: { ...run, mech: { ...run.mech, [COURSE]: withFree(run.mech?.[COURSE] ?? null, 1) } } } } as DelveState, form), RAISE = /raise:\d+$/;
+  const raises = () => page.pressable().filter((k) => RAISE.test(k.attrs.get(ATTR.actionKey) ?? ""));
+  expect(raises().map((k) => k.textContent)).toEqual([]);
+  const card = page.pressable().find((k) => RAISE.test(k.attrs.get(ATTR.goods) ?? ""))!;
+  await page.pressOn(card, form === "desk" ? "mouse" : "touch");
+  expect(raises().map((k) => [k.attrs.has(ATTR.pays), /\d+/.exec(k.textContent)?.[0]])).toEqual([[true, "0"]]);
+  await page.away();
+  vi.useRealTimers();
+});
 
 // Regression, 2026-12-24: a card taken up at the rest, then the page left, and "The page stopped."
 it.each(["desk", "phone"] as const)("a card taken up at the rest stops nothing as the page is left, %s", async (form) => {

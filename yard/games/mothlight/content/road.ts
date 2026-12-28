@@ -119,11 +119,26 @@ export type Change =
   | { readonly do: "better"; readonly n: number }
   | { readonly do: "everyBetter"; readonly card: string }
   | { readonly do: "sail" }
-  | { readonly do: "omen"; readonly omen: Omen };
+  | { readonly do: "omen"; readonly omen: Omen }
+  /** Nothing now: what it is for waits in another act (`Choice.after`), and `says` where. */
+  | { readonly do: "later"; readonly says: string };
 
 export type Answer = { readonly id: string; readonly says: string; readonly does: readonly Change[] };
+/** Whom Pip can help so that they are at every cove of the run from then on: the harbour cat, the jellyfish of the net, the moth out of its jar, the little moths, the hermit in Pip's old shell, and his sister's letter in its bottle. */
+export type Friend = "cat" | "jelly" | "moth" | "moths" | "crab" | "letter";
 /** `line`: what is there, where its choices need it said: a second line under each did nothing but sound (the owner on another of these games, 2026-12-23: "There are a lot of words and they just mean nothing."). */
-export type Choice = { readonly id: string; readonly act: ActNo; readonly name: string; readonly line: string; readonly answers: readonly Answer[] };
+export type Choice = {
+  readonly id: string; readonly act: ActNo; readonly name: string; readonly line: string; readonly answers: readonly Answer[];
+  /**
+   * It waits only for a run that gave one of these answers in an act before, by the choice they are of: whom Pip helped or robbed finds Pip again
+   * (the owner, 2026-12-27: "You have to include pieces that, when you read them, they're connected"). It pays better than others do, for it was earned.
+   */
+  readonly after?: Readonly<Record<string, readonly string[]>>;
+  /** What is there instead of `line` for whoever earned it by an answer at this choice. */
+  readonly told?: Readonly<Record<string, string>>;
+  /** Who is Pip's friend after which of its answers. */
+  readonly friend?: { readonly who: Friend; readonly by: readonly string[] };
+};
 
 const gold = (n: number): Change => ({ do: "gold", n });
 const lose = (n: number): Change => ({ do: "health", n: -n });
@@ -140,6 +155,7 @@ const burn: Change = { do: "burn" };
 const better = (n: number): Change => ({ do: "better", n });
 const sail: Change = { do: "sail" };
 const omen = (fights: Omen["fights"], what: Omit<Omen, "fights">): Change => ({ do: "omen", omen: { fights, ...what } });
+const later = (says: string): Change => ({ do: "later", says });
 const answer = (id: string, says: string, ...does: Change[]): Answer => ({ id, says, does });
 
 export const choices: readonly Choice[] = [
@@ -164,15 +180,25 @@ export const choices: readonly Choice[] = [
     answer("coals", "Carry the coals", soot(2), rare("ash")),
     answer("cook", "Cook on it", heal(12)),
   ] },
-  { id: "cat", act: 1, name: "The Harbour Cat", line: "She has a feather in her mouth.", answers: [
+  { id: "cat", act: 1, name: "The Harbour Cat", line: "She has a feather in her mouth.", friend: { who: "cat", by: ["follow", "play"] }, answers: [
     answer("back", "Take the feather", lose(8), { do: "card", plan: "wing", rarity: "uncommon", better: true }),
     answer("follow", "Follow her home", omen(1, { foes: { flame: 3 } }), gold(5)),
     answer("play", "Play with her", outAfter(2), better(2)),
   ] },
-  { id: "net", act: 1, name: "The Stinging Net", line: "A net of live jellyfish, and something bright under them.", answers: [
+  { id: "net", act: 1, name: "The Stinging Net", line: "A net of live jellyfish, and something bright under them.", friend: { who: "jelly", by: ["cut"] }, answers: [
     answer("reach", "Reach in", lose(9), gold(6)),
     answer("drag", "Drag it behind you", omen(2, { foes: { bleeding: 5 }, you: { draw: -1 } })),
     answer("cut", "Cut one loose", soot(1), uncommon("brine")),
+  ] },
+  { id: "jar", act: 1, name: "A Moth in a Jar", line: "Somebody hung it over the quay for a lamp. The moth in it is alive.", friend: { who: "moth", by: ["open"] }, answers: [
+    answer("open", "Let it out", lose(4), uncommon("wing")),
+    answer("take", "Take it for a lamp", soot(1), brighter(3)),
+    answer("sit", "Keep it company", heal(12)),
+  ] },
+  { id: "bottle", act: 1, name: "A Bottle", line: "There is a letter in it, in your sister's hand.", friend: { who: "letter", by: ["read", "write"] }, answers: [
+    answer("read", "Read it till you know it by heart", lose(3), better(1)),
+    answer("write", "Write back", gold(-2), later("Her answer waits in Act 3")),
+    answer("sell", "Sell the bottle", gold(3)),
   ] },
   // The Drowned Choir
   { id: "loft", act: 2, name: "The Choir Loft", line: "The drowned are singing. One place is empty.", answers: [
@@ -185,7 +211,7 @@ export const choices: readonly Choice[] = [
     answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 4 }),
     answer("oars", "Take the oars", lose(4), sail),
   ] },
-  { id: "hermit", act: 2, name: "The Hermit", line: "A crab living in a church bell. It has a spare.", answers: [
+  { id: "hermit", act: 2, name: "The Hermit", line: "A crab living in a church bell. It has a spare.", friend: { who: "crab", by: ["give"] }, answers: [
     answer("spare", "Wear the spare", soot(2), most(12)),
     answer("give", "Give it your shell", most(-13), relic),
     answer("still", "Learn to stand still", lose(10), rare("guard")),
@@ -195,7 +221,7 @@ export const choices: readonly Choice[] = [
     answer("light", "Light it again", lose(10), burn, rare("ash")),
     answer("sift", "Sift the ash", gold(4)),
   ] },
-  { id: "moths", act: 2, name: "The Little Ones", line: "Small moths, all going to your lantern.", answers: [
+  { id: "moths", act: 2, name: "The Little Ones", line: "Small moths, all going to your lantern.", friend: { who: "moths", by: ["give"] }, answers: [
     answer("give", "Give them your light", outAfter(2), rare("wing")),
     answer("fly", "Fly with them", lose(4), better(1), sail),
     answer("keep", "Keep them off", lose(5), brighter(2)),
@@ -204,6 +230,11 @@ export const choices: readonly Choice[] = [
     answer("pull", "Pull back", omen(1, { foes: { flame: 3 } }), better(2)),
     answer("down", "Climb down", lose(11), rare("glow")),
     answer("tie", "Tie your lantern to it", outAfter(2), gold(8)),
+  ] },
+  { id: "stowaway", act: 2, name: "The Stowaway", line: "The harbour cat is asleep in your boat. She has been there since the harbour.", after: { cat: ["play", "follow"] }, friend: { who: "cat", by: ["sleep", "nose", "hunt"] }, answers: [
+    answer("sleep", "Let her sleep", heal(18)),
+    answer("nose", "Row where she looks", gold(3), sail),
+    answer("hunt", "Let her keep watch", omen(3, { you: { draw: 1 } })),
   ] },
   // Midnight Sound
   { id: "shark", act: 3, name: "The Old Shark", line: "A big old shark swims round your boat.", answers: [
@@ -237,10 +268,31 @@ export const choices: readonly Choice[] = [
     answer("gold", "Leave your buttons", { do: "allGold", least: 6 }, better(3)),
     answer("name", "Leave only your name", heal(14)),
   ] },
+  { id: "grown", act: 3, name: "The One You Cut Loose", line: "She is bigger than your boat now, and she knows you.", after: { net: ["cut"] }, friend: { who: "jelly", by: ["ride", "sting", "ahead"] }, answers: [
+    answer("ride", "Let her carry you", heal(16), sail),
+    answer("sting", "Ask her for a sting", lose(5), rare("brine")),
+    answer("ahead", "Let her swim ahead", omen(3, { foes: { bleeding: 5 } })),
+  ] },
+  { id: "lights", act: 3, name: "They Came Back", line: "The small moths you helped, and each has a light now.", after: { jar: ["open"], moths: ["give"] },
+    // One moth let out is not "the small moths you helped" (a player's look, 2026-12-28).
+    told: { jar: "The moth you let out of its jar has brought the others, and each has a light now." }, friend: { who: "moths", by: ["take", "dance", "lead"] }, answers: [
+    answer("take", "Fill your lantern", brighter(5)),
+    answer("dance", "Fly with them", lose(6), rare("wing")),
+    answer("lead", "Let them lead", omen(2, { you: { energy: 1 } }), sail),
+  ] },
+  { id: "reply", act: 3, name: "Her Answer", line: "The same bottle, a new letter, and something wrapped in her scarf.", after: { bottle: ["write"] }, friend: { who: "letter", by: ["open", "read", "light"] }, answers: [
+    answer("open", "Open the scarf", relic),
+    answer("read", "Read the letter", better(3)),
+    answer("light", "Read what she knows of the Eclipse", omen("beacon", { you: { flame: 10 } })),
+  ] },
 ];
 
 /** The same by act, for the kit to deal: what a player never met comes first (packages/core run/deal.ts). */
 export const asks: NonNullable<MapRules["asks"]> = Object.fromEntries(([1, 2, 3] as const).map((act) => [act, choices.filter((c) => c.act === act).map((c) => c.id)]));
+
+/** What a choice waits for, as one says it: "play with the Harbour Cat" is an answer and whose it is; null for one that waits for nothing. */
+export const earnedBy = (c: Choice): readonly { readonly of: Choice; readonly says: string }[] =>
+  Object.entries(c.after ?? {}).flatMap(([id, answers]) => { const of = choices.find((x) => x.id === id)!; return answers.map((a) => ({ of, says: of.answers.find((x) => x.id === a)!.says })); });
 
 /** A wreck, the same on every coast: no fight, one thing to carry away. */
 export const wreck: Omit<Choice, "act"> = { id: "wreck", name: "A Wreck", line: "You can carry one thing.", answers: [

@@ -51,13 +51,15 @@ it("goes on with a run saved before the rules counted, and leaves out the number
   expect(page).not.toMatch(/NaN|undefined/);
 });
 
-it("has whoever beat her whole, with every limb the stage lays on it, in the picture and in the run at its foot", () => {
+it("has whoever beat her whole, with every limb the stage lays on it, in the picture, in the run at its foot and in the wiki", () => {
   const pieced = Object.keys(game.content.enemies).flatMap((foe) => { const over = PICTURES[`foe/${foe.replaceAll("_", "-")}/rest`]?.arm; return over === undefined ? [] : [{ foe, over: over.map((a) => a.url) }]; });
   expect(pieced.length).toBeGreaterThan(5);
   const lacks = pieced.flatMap(({ foe, over }) => {
     const page = renderToStaticMarkup(createElement(Fallen, { her: undefined, foes: [beast(foe)], room: { w: 900, h: 600 } }));
     const row = rowsOf({ bouts: [], last: { by: foe, worn: true } }, 1400, [138], 0).rows.flat().flatMap((f) => f.puts.flatMap((p) => p.sheets));
-    return over.filter((url) => !page.includes(url) || !row.includes(url)).map((url) => `${foe}: ${url.split("/").at(-1)}`);
+    // The wiki lays what the table of pictures says (2026-12-27).
+    const wiki = client.art.over?.(`enemy/${foe}`, "idle") ?? [];
+    return over.filter((url) => !page.includes(url) || !row.includes(url) || !wiki.includes(url)).map((url) => `${foe}: ${url.split("/").at(-1)}`);
   });
   expect(lacks).toEqual([]);
 });

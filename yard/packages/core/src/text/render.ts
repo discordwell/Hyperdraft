@@ -40,6 +40,7 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
+import { papersSaid } from "./things.ts";
 import { mulBps } from "../math.ts";
 import { healsNoneFrom, restOn } from "../run/economy.ts";
 import { dealtBoss } from "../run/flags.ts";
@@ -64,7 +65,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
     // the content says the purpose of says it after its rule (JunkCardDef.says).
     const w = wordsOf(tc.game);
     const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : [w.unplayed, junkText(def.leaves, w, dealRule(tc.game, "thrownIsGone") === true ? w.thrownTakenBy : undefined)].filter((x) => x !== undefined).join(" ");
-    const asks = def.lastBossAsks === undefined ? "" : ` At the last boss, his biggest step asks ${def.lastBossAsks} more.`;
+    const asks = def.lastBossAsks === undefined ? "" : ` While it's in your deck, ${papersSaid(def.lastBossAsks)}.`;
     return `${rule}${asks}${def.says === undefined ? "" : ` ${def.says}`}`;
   }
   const face = upgraded ? def.upgraded : def.base;
@@ -673,7 +674,7 @@ export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string 
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     case "arrivals":
-      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `Whoever comes in first comes ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+      return mod.first === "never" ? "Nobody else comes in but whoever the case is about." : `You get ${mod.first.later === 1 ? "one more turn" : `${mod.first.later} more turns`} before anybody else comes in.`;
     case "staysDown":
       return "Whoever goes down stays down.";
     case "symbolTwice":
@@ -758,13 +759,14 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
       if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;
       return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you ${w.winFight}.`;
     case "restHeal": {
-      // Nothing where it leaves the setting's own Rest as it is.
-      const on = (difficulty: RunState["difficulty"], begins: string): string[] => {
+      // Nothing where it leaves the setting's own Rest as it is, and once where both settings have the same.
+      const on = (difficulty: RunState["difficulty"]): string => {
         const own = restOn(eco, difficulty);
         const now = mod.set ?? own + delta;
-        return now === own ? [] : [`${begins} ${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`];
+        return now === own ? "" : `${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`;
       };
-      return (run !== undefined ? on(run.difficulty, "A") : [...on("regular", "On Regular a"), ...on("hard", "On Hard a")]).join(" ");
+      const [regular, hard] = run !== undefined ? [on(run.difficulty), on(run.difficulty)] : [on("regular"), on("hard")];
+      return (regular === hard ? [["A", regular]] : [["On Regular a", regular], ["On Hard a", hard]]).flatMap(([begins, says]) => (says === "" ? [] : [`${begins} ${says}`])).join(" ");
     }
   }
 }

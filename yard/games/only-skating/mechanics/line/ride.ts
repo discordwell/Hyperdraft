@@ -24,20 +24,21 @@ import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTri
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
 import { cardName } from "./card-name.ts";
-import { addPoints, fire, fireLine, flinches, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
-import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
+import { FOE_EV, FOE_STATUS, aloneOf, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
 import { bailsAt, partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
+import { inside, whoCloses } from "./say.ts";
 import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotStays, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
-export const ENOUGH_SAYS = ["They've had enough of you.", "From now on they close in even when you land.", "Your Block won't stop it."] as const;
+export const enoughSays = (alone: string | null): readonly [string, string, string] => [alone === null ? "They've had enough of you." : `${alone} has had enough of you.`, `From now on ${alone === null ? "they close" : `${inside(alone)} closes`} in even when you land.`, "Your Block won't stop it."];
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
@@ -239,20 +240,22 @@ export const hangs = (es: EncSim, s: LineState): number => standing(es, s, "hang
  * fresh player: seven rides past two last troopers, 248 hanging, nothing lost).
  */
 function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: number, ev: typeof LINE_EV.rode | typeof LINE_EV.closedIn): void {
+  // Who is still up as they come.
+  const says = (n: number) => (): string => `${whoCloses(aloneOf(es))}${ev === LINE_EV.closedIn ? " anyway" : ""}${n > 0 ? ` for ${n}` : ""}.`;
   const each = hit > 0 ? hangs(es, s) : 0;
   if (each > 0 && hit < healthOf(es)) {
-    addPoints(s, null, hit * each);
+    addPoints(es, s, null, hit * each);
     stood(es, s, "hang");
-    emitMech(es, LINE, ev, 0);
+    emitMech(es, LINE, ev, 0, says(0));
     return;
   }
   if (trick === "deadHang") {
     s.held += hit;
-    emitMech(es, LINE, ev, 0);
+    emitMech(es, LINE, ev, 0, says(0));
     if (hit > 0) emitMech(es, LINE, LINE_EV.held, s.held);
     if (s.held > healthOf(es)) payHeld(es, s);
   } else {
-    emitMech(es, LINE, ev, hit);
+    emitMech(es, LINE, ev, hit, says(hit));
     if (hit <= 0 || es.enc.outcome !== null) return;
     // Block that doubles each turn keeps up with a hit that does (2026-12-23, a run's Last Park: 26 turns behind it, and
     // then one hit of 32768). So once they have had enough, no Block stops it. It is a hit for all that: her footing goes by it.
@@ -392,7 +395,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   }
   s.bailed = false;
   dropsOut(es, s);
-  if (es.enc.turn === t.closing.enough) emitMech(es, LINE, LINE_EV.enough, t.closing.enough, () => ENOUGH_SAYS.join(" "));
+  if (es.enc.turn === t.closing.enough) emitMech(es, LINE, LINE_EV.enough, t.closing.enough, () => enoughSays(aloneOf(es)).join(" "));
   habitsAtTurnStart(es, s);
   interestAtTurnStart(es, s);
   s.tookOnRide = false;
@@ -430,7 +433,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
 export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   const each = standing(es, s, "blockPoints");
   if (each === 0) return n;
-  addPoints(s, null, n * each);
+  addPoints(es, s, null, n * each);
   stood(es, s, "blockPoints");
   return 0;
 }
@@ -459,6 +462,7 @@ function dropsOut(es: EncSim, s: LineState): void {
   delete s.crumples;
   if (c === undefined) return;
   offLine(s, c);
+  jams(es, s);
   emitMech(es, LINE, LINE_EV.dropsOut, c.uid, () => `${cardName(es, c.uid)} drops out of the line.`, { card: c.uid as CardUid });
 }
 

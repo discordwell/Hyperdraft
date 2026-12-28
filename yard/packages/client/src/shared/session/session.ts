@@ -21,7 +21,7 @@ import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
 import { casebook, filledIn, filledLately, findingsOf, flagsIn, unread } from "./found.ts";
 import type { JournalEntry } from "./journal.ts";
-import { toldAtOnce } from "./journal.ts";
+import { goneIn, toldAtOnce } from "./journal.ts";
 import { firstIn, firstKey } from "./first.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
@@ -31,6 +31,7 @@ import { findSettled, owedBy, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import type { Eve } from "./eve.ts";
 import { eveOf } from "./eve.ts";
+import type { Laid } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { takenBack } from "./takes.ts";
 import type { Ahead, Gone, Step } from "./undo.ts";
@@ -169,6 +170,8 @@ export class Session {
   private unlost: ClientProfile | null;
   /** The day that began the case he stands in, until he does anything in it (eve.ts). */
   eve: Eve | null;
+  /** What lies in his spend slots (save.ts). */
+  laid: Laid | null = null;
   private readonly store: KeyValueStore | null;
   /** While he goes forward over many steps only where he comes to is worth a save. */
   private onTheWay = false;
@@ -385,6 +388,7 @@ export class Session {
 
   static resume(game: Game, env: Envelope, store: KeyValueStore | null, runlog: RunLogBox | null = null): Session {
     const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, home: env.home === true, end: env.end ?? null, read: env.read ?? [], unlost: env.unlost ?? null, eve: env.eve ?? null, ...(env.back === undefined ? {} : { back: env.back }) });
+    s.laid = env.laid ?? null;
     if (s.box !== null && s.recorder === null && !s.unrecorded) s.recorder = recorderFromJournal(game, env, s.box);
     if ((s.owed ?? (s.free ? env.journal.length : 0)) > 0 && (env.state.screen.screen !== "over" || s.unlost !== null)) s.behind = Session.doneOver(game, env);
     return s;
@@ -533,6 +537,7 @@ export class Session {
     const found = receiptOf(r.events, before, after);
     const steps = filledIn(r.events);
     const flags = flagsIn(r.events);
+    const gone = goneIn(r.events);
     const at = before.screen.view === "encounter" ? before.screen : after.screen.view === "encounter" ? after.screen : null;
     const filled: Filled | null = at === null || steps.length === 0 ? null : { case: at.case.id, steps };
     const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id).flat(), ...steps]);
@@ -558,6 +563,7 @@ export class Session {
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
       ...(filled !== null ? { filled } : {}),
       ...(flags.length > 0 ? { flags } : {}),
+      ...(gone.length > 0 ? { gone } : {}),
     };
     const ended = hasRunEnded(r.events);
     const undoable = this.free ? !movedOn(this.state, r.state, r.events, ended) : isUndoable(this.game, this.state, legal.action, r.state, r.events);
@@ -1029,7 +1035,14 @@ export class Session {
 
   private save(): void {
     if (this.mode !== "run" || this.store === null || this.onTheWay) return;
-    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost, this.eve, this.behind === null ? this.steps.length : this.owed, this.recorder !== null && this.home));
+    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost, this.eve, this.behind === null ? this.steps.length : this.owed, this.recorder !== null && this.home, this.laid));
+  }
+
+  /** What lies in his spend slots, kept with the run: it is there again when the page is opened again. */
+  keepLaid(laid: Laid | null): void {
+    if (JSON.stringify(laid) === JSON.stringify(this.laid)) return;
+    this.laid = laid;
+    this.save();
   }
 }
 

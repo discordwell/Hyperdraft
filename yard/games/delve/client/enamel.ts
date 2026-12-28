@@ -40,7 +40,7 @@ const nick = (right: string, edge: string): string => `content: ""; position: ab
 /** What stands for all of it in the document's head. `button`: a button that draws no face of its own (blocks.ts). */
 export function enamelCss(button: string): string {
   // Beside the act's open map the page stands as it was (map-over.tsx).
-  const SHUT = `${button}:is(:disabled, [aria-disabled="true"], [inert]:not(:has(~ * > [data-region="drawer-map"])) *)`;
+  const SHUT = `${button}:is(:disabled, [aria-disabled="true"], [data-work-rests], [inert]:not(:has(~ * > [data-region="drawer-map"])) *)`;
   const CHIP = `[style*="background: var(--chip)"]`;
   return `
 :root { --rim: 2px; --chip-light: ${INK.slate}; --press-light: ${tone(INK.work, 6)}; }
@@ -66,7 +66,7 @@ ${button}[data-control="scroll-more"] { border-radius: var(--stroke) !important;
 /* UNDO's word stands clear of the small arrow in the corner under it, which made its O a Q. */
 ${button}[data-control="undo"] { --side: 3px; padding-bottom: calc(5px + var(--side)) !important; }
 ${button}[data-control="undo"] > [data-way-arrow] { translate: 1px 1px; }
-${button}[data-work-look="bolted"]:not(:disabled) { background: ${rivet("6px 6px")}, ${rivet("calc(100% - 6px) 6px")}, var(--btn); }
+${button}[data-work-look="bolted"]:not(:disabled, [data-work-rests]) { background: ${rivet("6px 6px")}, ${rivet("calc(100% - 6px) 6px")}, var(--btn); }
 ${button}[data-work-look="bolted"]::before { ${nick("24%", "top: 0")} }
 `;
 }

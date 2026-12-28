@@ -19,10 +19,11 @@ import { exampleOf } from "./helpers/proof.ts";
 import { PROOFS as AGAINST } from "./questions/against.ts";
 import { PROOFS as ASKED } from "./questions/asked.ts";
 import { PROOFS as BASICS } from "./questions/basics.ts";
+import { PROOFS as FINDS } from "./questions/finds.ts";
 import { PROOFS as FIRST } from "./questions/first.ts";
 import { PROOFS as TOGETHER } from "./questions/together.ts";
 
-const FILES: readonly Proofs[] = [BASICS, FIRST, TOGETHER, AGAINST, ASKED];
+const FILES: readonly Proofs[] = [BASICS, FIRST, TOGETHER, AGAINST, ASKED, FINDS];
 const PROOFS: Proofs = Object.assign({}, ...FILES);
 const asked = Object.entries(QUESTIONS).flatMap(([page, qs]) => qs.map((q) => ({ page, ...q })));
 const twice = (xs: readonly string[]): readonly string[] => xs.filter((x, i) => xs.indexOf(x) !== i);

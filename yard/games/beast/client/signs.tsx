@@ -11,13 +11,14 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
+import { TROPHIES } from "../content/relics.ts";
 import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { dueTip, keptTip } from "../mechanics/cage/sign-tips.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { allOut, EVEN, EVEN_ALL_OUT, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
-import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
+import { ZONE, dueOf, handUp, lostBy, spareTo, worksOf, thingFigure } from "./shape.tsx";
 import type { Asked, Blow, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works, ByName } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
@@ -57,6 +58,8 @@ export type SignsProps = {
   readonly block: { readonly now: number; readonly end: number };
   /** The Fright a noise played back gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
   readonly typed: Readonly<Record<string, number>>;
+  /** What Baby Monitor gives each thing as the turn ends (`doorGivesNow`). */
+  readonly doorGives: Readonly<Record<string, number>>;
   /** What Monster in the Vents gives each thing as the turn ends (`aloneNow`). */
   readonly alone: Readonly<Record<string, number>>;
   /** A card of his by uid, small, for the net that holds it; `w` wide with its picture, for a machine's booth; `out`: as it has come out of that. */
@@ -133,7 +136,7 @@ export function Tag(props: { readonly faint: boolean; readonly u: number; readon
 /** Where a paper tag stands over a thing: over its next move, or beside that where the thing is so tall that the tag would lie on the lines said over the stage. */
 export function tagAt(t: Signed, stage: Rect, u: number): Rect {
   const over = { x: t.head.x - 74 * u, y: t.head.y - 78 * u, w: 148 * u, h: 34 * u };
-  return over.y >= stage.y + 50 * u ? over : { ...over, x: Math.min(t.head.x + 34 * u, stage.x + stage.w - over.w - 4 * u), y: t.head.y - 32 * u };
+  return over.y >= stage.y + 50 * u ? over : { ...over, x: Math.min(t.head.x + 34 * u, stage.x + stage.w - over.w - 4 * u), y: Math.max(stage.y, t.head.y - 32 * u) };
 }
 
 /** What a paper tag over a thing says of when it runs in. */
@@ -805,14 +808,14 @@ function Strikes(props: { readonly blow: Blow; readonly who: string; readonly hi
   return <Lands tip={tip} attrs={{ "data-strikes": String(n), "data-strikes-left": String(left) }} left={left} faint him={props.him} u={props.u} />;
 }
 
-/** Fright past an Researcher's nerve (mechanics/cage/foes/chair.ts): an arrow from it to the one it rolls on to, over both their heads, with how much. */
-function Rolls(props: { readonly n: number; readonly from: Signed; readonly to: Signed; readonly faint: boolean; readonly stage: Rect; readonly u: number }) {
+/** Fright past an Researcher's nerve (mechanics/cage/foes/chair.ts), or that a card of his has to spare for its thing (`spare`): an arrow from it to the one it goes on to, over both their heads, with how much. */
+function Rolls(props: { readonly n: number; readonly spare?: true; readonly from: Signed; readonly to: Signed; readonly faint: boolean; readonly stage: Rect; readonly u: number }) {
   const { n, from, to, faint, stage, u } = props;
   const [w, h] = [104 * u, 54 * u];
   const back = to.head.x < from.head.x;
   const at = { x: (from.head.x + to.head.x) / 2 - w / 2, y: Math.max(stage.y + 50 * u, Math.min(from.head.y, to.head.y) - 44 * u), w, h };
   return (
-    <Said tip={{ title: `${n} rolls on to ${to.x.name}`, line: `${from.x.name} has broken, and the next thing in the row gets the rest.` }} attrs={{ "data-rolls": String(n), "data-rolls-to": String(to.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={at}>
+    <Said tip={props.spare === true ? { title: `${n} spare for ${to.x.name}`, line: `${from.x.name} breaks with less, and this card's spare Fright hits another loose thing.` } : { title: `${n} rolls on to ${to.x.name}`, line: `${from.x.name} has broken, and the next thing in the row gets the rest.` }} attrs={{ "data-rolls": String(n), "data-rolls-to": String(to.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={at}>
       <svg width={w} height={h} viewBox="0 0 104 54" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path d="M102 27L74 3V15H4V39H74V51Z" transform={back ? "matrix(-1 0 0 1 104 0)" : undefined} fill={PALETTE.lemon} stroke={faint ? PALETTE.pink : INK} strokeWidth={faint ? 3 : 3.5} strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
       </svg>
@@ -836,8 +839,10 @@ export function wishOf(plays: readonly (PlayPreview | null)[], card: number): { 
   return sureOf(plays).some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
 }
 
-/** The slip a thing's rule puts on a card of the hand, at its top edge. */
-const slipOnCard = (background: string): CSSProperties => ({ position: "absolute", left: "50%", top: -17, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
+/** Where the slips on a card of the hand lie, over the middle of what is seen of it: at its top edge, side by side. */
+export const slipsOnCard = (seen: number): CSSProperties => ({ position: "absolute", left: 0, top: -17, width: seen, height: 0, display: "flex", justifyContent: "center", gap: 3 });
+/** One of them. */
+const slipOnCard = (background: string): CSSProperties => ({ flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
 
 /** On a card of the hand, at its top edge: what SCP-738 makes of it. */
 export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {
@@ -855,6 +860,40 @@ export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof w
           <Glyph name="hit" size={16} />+{wish.harder}
         </>
       )}
+    </span>
+  );
+}
+
+/**
+ * What the only play there is of a card of his, or the one it is held over, has over for its thing (`ThingAfter.spare`); null for none.
+ * Regression (2026-12-27): with nothing else loose a Surprise!+ aimed at a thing 6 short of its nerve said 7 and not 9, and nothing said what took the 2.
+ */
+export function spareOf(plays: readonly { readonly target: number | null; readonly does: PlayPreview | null }[]): NonNullable<ThingAfter["spare"]> | null {
+  const [only] = plays;
+  return plays.length !== 1 || only!.target === null ? null : (only!.does?.things[String(only!.target)]?.spare ?? null);
+}
+
+/** On a card of the hand, at its top edge: the Fright its thing has no need of. */
+export function SpareMark(props: { readonly spare: NonNullable<ReturnType<typeof spareOf>>; readonly name: string }) {
+  const { spare, name } = props;
+  const tip = useTip({ title: `${spare.n} Fright to spare`, line: `It breaks with less than ${name} has, and spare Fright hits another loose thing. ${spare.to.length === 0 ? "Nothing else loose can take it, so it is lost." : `${spareTo(spare.to, spare.n, "it")}.`}` }, { focusable: false });
+  return (
+    <span {...tip} data-spare={spare.n} role="img" aria-label={`${name}: ${spare.n} Fright to spare`} className="display" style={slipOnCard(PALETTE.cream)}>
+      <Glyph name="scare" size={16} />{spare.n} SPARE
+    </span>
+  );
+}
+
+/** How many cards Top Hat draws for a card of his, whatever it is played on, for it leaves his hand empty (2026-12-28); null where it draws none. */
+export const hatOf = (plays: readonly (PlayPreview | null)[]): number | null => (plays.length > 0 && plays.every((p) => p?.hat !== undefined) ? plays[0]!.hat! : null);
+
+/** On a card of the hand, at its top edge: that playing it draws. */
+export function HatMark(props: { readonly n: number; readonly name: string }) {
+  const { n, name } = props;
+  const tip = useTip({ title: `Draw ${n} ${n === 1 ? "card" : "cards"}`, line: `${name} leaves your hand empty, so ${TROPHIES.top_hat.name} draws.` }, { focusable: false });
+  return (
+    <span {...tip} data-hat-draws={n} data-preview="" role="img" aria-label={`${name}: draw ${n}`} className="display" style={slipOnCard(PALETTE.cream)}>
+      <Glyph name="draw" size={16} />+{n}
     </span>
   );
 }
@@ -1126,6 +1165,13 @@ export function Signs(props: SignsProps) {
     const [from, to] = [props.things.find((t) => t.x.uid === s.foe), props.things.find((t) => "thing" in s.on && t.x.uid === s.on.thing)];
     return from === undefined || to === undefined ? [] : [{ n: s.n ?? 0, from, to, faint }];
   });
+  const goesOn = Object.entries(props.preview?.things ?? {}).flatMap(([uid, { spare }]) => {
+    const from = props.things.find((t) => t.x.uid === Number(uid));
+    return (spare?.to ?? []).flatMap(({ uid: on, n }) => {
+      const to = props.things.find((t) => t.x.uid === on);
+      return from === undefined || to === undefined ? [] : [{ n, from, to, faint: true, spare: true as const }];
+    });
+  });
   const { counted } = props.bars;
   const nameOf = (uid: number): string => props.things.find((t) => t.x.uid === uid)?.x.name ?? "It";
   // Whom the turn's end itself brings into the cage before its door is judged.
@@ -1161,7 +1207,7 @@ export function Signs(props: SignsProps) {
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
       {rams.length > 0 && <Rams n={rams.reduce((n, { s }) => n + (s.n ?? 0), 0)} block={midRams.length > 0 ? props.block.now : props.block.end} who={nameOf(rams[0]!.s.foe)} faint={rams.every((r) => r.faint)} him={props.him} u={u} />}
       {props.preview?.strikes !== undefined && <Strikes blow={props.preview.strikes} who={nameOf(props.preview.strikes.by)} him={props.him} u={u} />}
-      {rolls.map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}
+      {[...rolls, ...goesOn].map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}
       {loose.map((t) => {
         const n = does.filter((s) => s.kind === "harder" && "thing" in s.on && s.on.thing === t.x.uid).reduce((a, s) => a + (s.n ?? 0), 0);
         return n === 0 ? null : (
@@ -1199,7 +1245,7 @@ export function Signs(props: SignsProps) {
       {loose.map((t) => {
         // By its next move, over what a Sound Man types on it where it has that too.
         const at = { x: Math.max(props.stage.x + 4 * u, t.head.x - 112 * u), y: t.head.y - (props.typed[String(t.x.uid)] === undefined ? 32 : 66) * u, w: 66 * u, h: 32 * u };
-        return <Alone key={`alone-${t.x.uid}`} uid={t.x.uid} n={props.alone[String(t.x.uid)]} at={at} u={u} />;
+        return <Alone key={`alone-${t.x.uid}`} uid={t.x.uid} n={props.alone[String(t.x.uid)]} door={props.doorGives[String(t.x.uid)]} at={at} u={u} />;
       })}
       {props.things.flatMap((t) => {
         if (barks?.to?.includes(t.x.uid) !== true) return [];
@@ -1407,14 +1453,19 @@ function Net(props: { readonly who: string; readonly cards: readonly Small[]; re
 /** What Monster in the Vents gives each thing as the turn ends: with the card held played where there is one way to play it, else as the turn stands. */
 export const aloneNow = (held: readonly (PlayPreview | null)[], turn: CageTurn | null): Readonly<Record<string, number>> => (held.length === 1 ? held[0] : turn)?.alone ?? {};
 
-/** The Fright a thing left alone gets as the turn ends, or nothing where it gets none. */
-export function Alone(props: { readonly uid: number; readonly n: number | undefined; readonly at: Rect; readonly u: number }) {
-  const { uid, n, u } = props;
-  if (n === undefined) return null;
-  const tip = { title: `${n} Fright as your turn ends`, line: "Monster in the Vents scares whatever your cards have not frightened this turn." };
+/** The same of what Baby Monitor gives each as the door shuts (2026-12-28), until that is told. */
+export const doorGivesNow = (held: readonly (PlayPreview | null)[], turn: CageTurn | null, told: CageTold | null | undefined): Readonly<Record<string, number>> => (told?.shut !== undefined ? null : held.length === 1 ? held[0] : turn)?.doorGives ?? {};
+
+/** The Fright a thing gets as the turn ends, left alone (`n`) and from the door that shuts on others (`door`), or nothing where it gets none. */
+export function Alone(props: { readonly uid: number; readonly n: number | undefined; readonly door: number | undefined; readonly at: Rect; readonly u: number }) {
+  const { uid, n, door, u } = props;
+  if (n === undefined && door === undefined) return null;
+  const all = (n ?? 0) + (door ?? 0);
+  const why = [...(n === undefined ? [] : ["Monster in the Vents scares whatever your cards have not frightened this turn."]), ...(door === undefined ? [] : [`${TROPHIES.baby_monitor.name} gives it ${door} as the door shuts. That never breaks it: it stops 1 short.`])];
+  const tip = { title: `${all} Fright as your turn ends`, line: why.join(" ") };
   return (
-    <Said tip={tip} attrs={{ "data-alone-on": String(uid), "data-alone-n": String(n), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
-      <Tag faint u={u}><Glyph name="scare" size={18 * u} />{n}</Tag>
+    <Said tip={tip} attrs={{ ...(n === undefined ? {} : { "data-alone-on": String(uid), "data-alone-n": String(n) }), ...(door === undefined ? {} : { "data-at-door-on": String(uid), "data-at-door-n": String(door) }), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint u={u}><Glyph name="scare" size={18 * u} />{all}</Tag>
     </Said>
   );
 }

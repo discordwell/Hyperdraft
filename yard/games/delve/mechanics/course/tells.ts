@@ -67,7 +67,7 @@ function inLine(signs: readonly Sign[], names: Names): string {
   const same = ([a, b]: readonly [string, string]): number => said.filter((x) => x[0] === a && x[1] === b).length;
   return together(said.map((x, i): readonly [string, string] => {
     const n = saysHere(signs[i]!) ? 1 : same(x), last = !signs.slice(i + 1).some((s) => s.kind === signs[i]!.kind);
-    return [x[0], `${n === 1 ? x[1] : `${x[1].replace(/\.$/, "")}, ${timesWord(n)}.`}${last ? answerTo(signs[i]!.kind) : ""}`];
+    return [x[0], `${n === 1 ? x[1] : `${x[1].replace(/\.$/, "")}, ${timesWord(n)}.`}${last ? answerTo(signs[i]!) : ""}`];
   })).join(" ");
 }
 

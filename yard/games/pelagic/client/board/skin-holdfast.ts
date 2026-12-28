@@ -15,6 +15,7 @@ import type { Reach, RingAt } from "./holdfast.ts";
 import { ARMS, FREED, HELD, MIDDLE, driftAt, lapOf, ringAt, rootAt, slipAt } from "./holdfast.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
+import { gripOn } from "./parting.ts";
 import type { Actor, Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
 
@@ -272,16 +273,19 @@ function arm(g: G, s: Scene, H: Actor, q: Reach, ink: string): void {
   const alpha = fade * clamp(H.fade);
   const draws = (): void => limb(g, line, (u) => lerp(lerp(40, 27, smooth(0, 0.3, u)), lerp(w, 5, loose * smooth(0.82, 1, u)), smooth(0.25, 0.92, u)), toneOf(clamp(q.limp)), ink, alpha);
   if (s.boss.hold.left !== q.root) return draws();
-  // It has the arm Maren left it, twice round and tight, the cut end up.
-  const end = pts.at(-1)!;
-  const rot = Math.PI / 2 + 0.35 + (s.calm ? 0 : 0.2 * Math.sin(s.clock * 5));
+  draws();
+  heldBy(g, pts.at(-1)!, gripOn("holdfast", H).rot, s.calm ? null : s.clock, ink, alpha);
+}
+
+/** The arm Maren left her, an arm of hers twice round it and tight, the cut end up. `clock`: null where nothing moves. */
+export function heldBy(g: G, end: Pt, lies: number, clock: number | null, ink: string, alpha: number): void {
+  const rot = lies + 1.02 + (clock === null ? 0 : 0.2 * Math.sin(clock * 5));
   const at: RingAt = { x: end.x, y: end.y, rot, r: 13, deep: 0.4 };
   const theirs = Array.from({ length: 22 }, (_, i): Pt => {
     const u = i / 21;
-    const [along, off] = [lerp(-36, 50, u), 26 * smooth(0.55, 1, u) + (s.calm ? 0 : 5 * u * Math.sin(s.clock * 6 - u * 5))];
+    const [along, off] = [lerp(-36, 50, u), 26 * smooth(0.55, 1, u) + (clock === null ? 0 : 5 * u * Math.sin(clock * 6 - u * 5))];
     return { x: end.x + along * Math.cos(rot) + off * Math.sin(rot), y: end.y + along * Math.sin(rot) - off * Math.cos(rot) };
   });
-  draws();
   for (const off of [-6, 7]) turnRound(g, at, 12, false, HOLD, ink, alpha, off);
   limb(g, theirs, (u) => lerp(23, 5, u ** 0.8), MAREN, ink, alpha);
   g.save();
@@ -420,13 +424,15 @@ export function paintHoldUnder(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   if (H === undefined) return;
   const ink = outline[act];
-  for (const q of s.boss.hold.reach) if (q.ring === null || q.round <= 0.5) arm(g, s, H, q, ink);
+  for (const q of s.boss.hold.reach) if ((q.ring === null || q.round <= 0.5) && q.root !== s.boss.hold.left) arm(g, s, H, q, ink);
   rings(g, s, false, ink);
   sleeves(g, s, false, ink);
 }
 
 export function paintHoldOver(g: G, s: Scene, act: Act): void {
-  const ink = outline[act];
+  const ink = outline[act], H = hunterOf(s);
+  // The one with Maren's arm in it lies before her.
+  if (H !== undefined) for (const q of s.boss.hold.reach) if (q.root === s.boss.hold.left && q.ring === null) arm(g, s, H, q, ink);
   rings(g, s, true, ink);
   sleeves(g, s, true, ink);
 }

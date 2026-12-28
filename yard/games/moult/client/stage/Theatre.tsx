@@ -19,7 +19,9 @@ import { imageOf } from "./fetched.ts";
 import { JARS } from "./bestiary.ts";
 import { ALL, aimed, alone, castNow, climbs, did, dry, fell, laid, lying, meant, named, spoken, wakes, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
-import { CAST, Company, dirOf, emptyOf } from "./company.ts";
+import { dirOf } from "./alone.ts";
+import { CAST, Company, emptyOf } from "./company.ts";
+import { dyeOf } from "./dye.ts";
 import { flatPainter } from "./flat.ts";
 import { goesWith } from "./hung.ts";
 import { keepsUp } from "./keeps.ts";
@@ -183,10 +185,13 @@ function Stage(props: StageProps) {
       const p = (placed.current = latest.current);
       company.still = levelOf(p.motion()) === "off";
       company.gilt = fieldOf(p.scene.backdrop) === "gold";
+      paint.dye(dyeOf(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["wears"])));
       const on = groundAt(p.scene.backdrop, p.scene.rect.w, 0);
       company.sides = on.sides;
       const playing = replay.progress() !== null;
-      company.place(p.scene, time.now(), playing);
+      const back = (p.jump ?? null) !== null;
+      company.place(p.scene, time.now(), playing, back);
+      if (back) { did.put([]); spoken.say(null); }
       if (!company.won) alone.set(false);
       if (!company.lie) fell.set(false);
       if (!playing) { castNow.loses(null); castNow.is(undefined); dry.set(false); climbs.set(null); meant.set(STAND); named.set(null); }

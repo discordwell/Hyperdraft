@@ -17,7 +17,7 @@ import { computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTab
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
-import { barCounted, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
+import { barLands, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { GODS, keepers, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
@@ -116,7 +116,7 @@ function lineWith(s: LineState, bars: readonly Bar[], n: number): LineState {
 
 /** What the multiplier is made of with the first `n` cards of the line in it, and what the place adds there (`hour`). */
 function partsWith(es: EncSim, s: LineState, bars: readonly Bar[], n: number, hour: number): readonly TimesPart[] {
-  const line = lineWith(s, bars, n), read = barCounted(es, bars[n]!), spins = spinsCounted(es, line, read);
+  const line = lineWith(s, bars, n), read = barLands(es, s, bars[n]!), spins = spinsCounted(es, line, read);
   return timesParts(lineTuning(es.game), read, spins, spotPays(s, "spin"), timesMore(es, line, read, spins, hour));
 }
 
@@ -144,7 +144,7 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
  * What the multiplier was made of before each card of the line, as everything but the line stands now: from one to the next,
  * and from the last to the whole, is what a card brought to it. A trick's hour is its own; one that stayed from an earlier
  * landing has none, since the hand has dropped. Regression (somebody who foretold every line of Act 1, 2026-12-25): at the
- * Town Clock an Ollie in the hand said +1.59 and over the line +0.59, and the line seemed to have begun at the hour it had now.
+ * Gatehouse Clock an Ollie in the hand said +1.59 and over the line +0.59, and the line seemed to have begun at the hour it had now.
  */
 export function timesWas(es: EncSim, s: LineState): readonly (readonly TimesPart[])[] {
   const bars = barsOf(s);
@@ -154,16 +154,16 @@ export function timesWas(es: EncSim, s: LineState): readonly (readonly TimesPart
 /** What the line's multiplier is made of as the bar stands, its line empty or not. */
 export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   const t = lineTuning(es.game);
-  const bar = barCounted(es, s.bar);
+  const bar = barLands(es, s);
   const spins = spinsCounted(es, s, bar);
   return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
 
 /**
- * The kinds that have their four on this bar, as a landing counts it (`barCounted`, `spinsCounted`): each lands as an
+ * The kinds that have their four on this bar, as a landing counts it (`barLands`, `spinsCounted`): each lands as an
  * Ultimate, the spins as a 720. The star by the sum, the one on a card that would bring it, and what a landing says of itself go by this.
  */
-export function foursOf(es: EncSim, s: LineState, bar: BarRead = barCounted(es, s.bar)): readonly Kind[] {
+export function foursOf(es: EncSim, s: LineState, bar: BarRead = barLands(es, s)): readonly Kind[] {
   const { seven20 } = lineTuning(es.game);
   return KINDS.filter((k) => (k === "spin" ? spinsCounted(es, s, bar) >= seven20 : bar[k] >= FOUR));
 }
@@ -201,7 +201,7 @@ function doorOf(es: EncSim, s: LineState, clears: (line: LineState) => boolean):
 function comesTo(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null) {
   const t = lineTuning(es.game);
   const items: LandingItem[] = [];
-  const bar = barCounted(es, s.bar);
+  const bar = barLands(es, s);
   const spins = spinsCounted(es, s, bar);
   const parts = timesNow(es, s);
   const times = timesOf(parts);

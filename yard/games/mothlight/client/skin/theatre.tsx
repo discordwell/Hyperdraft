@@ -5,6 +5,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { EnemyId } from "../../../../packages/core/src/index.ts";
+import type { Friend } from "../../content/road.ts";
 import { stageGaveUp, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import type { StageCue, StageFigure, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
@@ -32,10 +33,11 @@ import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
 import type { Marks } from "../road/marks.ts";
 import { marksSaid } from "../road/marks.ts";
 import { onStall } from "../stall.ts";
+import { onTouch, tellCompany } from "../company.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, AT, CATCHES, DEED, DOES, HOLDS, PACE, PAGE, PAID, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, AT, CATCHES, COMPANY, DEED, DOES, HOLDS, PACE, PAGE, PAID, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
@@ -553,6 +555,7 @@ export function Crossing(props: StageProps) {
       opened = true;
       const inHand = now.scene.scenery?.[HOLDS];
       holds(inHand === undefined ? null : `relic/${inHand}`);
+      tellCompany(String(now.scene.scenery?.[COMPANY] ?? "").split(" ").filter((who) => who !== "") as Friend[]);
       coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`).concat(String(now.scene.scenery?.[WARES] ?? "").split(" ").filter((id) => id !== "").map((id) => `relic/${id}`)) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => typeof p === "string" && isPlace(p));
       met = false;
@@ -689,6 +692,7 @@ export function Crossing(props: StageProps) {
     addEventListener("pointerdown", hurry, { capture: true });
     // What her page moves or points at is drawn on a still page too.
     const deaf = onStall(() => { if (active && !slept && !rests() && stay.at(driver.time.now())?.place.startsWith("shop") === true) end.ask(); });
+    const numb = onTouch((who) => { if (active && !slept && !rests()) { stay.touch(driver.time.now(), who); end.ask(); } });
     update.current();
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
@@ -722,6 +726,7 @@ export function Crossing(props: StageProps) {
       active = false;
       removeEventListener("pointerdown", hurry, { capture: true });
       deaf();
+      numb();
       standsHome(false);
       seaSays(null);
       lampSays(null);

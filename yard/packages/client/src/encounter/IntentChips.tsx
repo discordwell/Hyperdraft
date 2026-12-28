@@ -49,7 +49,7 @@ import { AnswerSlot, BribeSlot, StopLater, Stopped, stoppedTip } from "./AnswerS
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor, bribeFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
-import { AHEAD, payRect } from "./ways.ts";
+import { AHEAD, payRect, THEN_W } from "./ways.ts";
 
 /** The chips' gap in a row, at u = 1. */
 const GAP = 6;
@@ -161,13 +161,13 @@ export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presente
 function Next(props: { readonly u: number; readonly children: ReactNode }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 3 * props.u, marginLeft: 2 * props.u }}>
-      <Then size={18 * props.u} />
+      <Then size={THEN_W * props.u} />
       {props.children}
     </span>
   );
 }
 
-/** The arrow that says next turn: before the grey chips of what he does then, whether he acts now or sits this turn out. */
+/** The arrow that says what comes then: before the grey chips of a man's next turn, whether he acts now or sits this one out, and between a chip and what comes of it (`Chip.follows`). */
 function Then(props: { readonly size: number }) {
   return (
     <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--paper)", filter: "drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink))" }}>
@@ -324,7 +324,10 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const placed = fit !== null && fit.key === key;
   const slot = placed ? fit.slot : props.slot;
   const presses = props.row.onClick !== undefined;
-  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} m={m} reduced={props.reduced} acts={props.acts} presses={presses} />;
+  const drawn = (c: Chip, i: number) => {
+    const chip = <IntentChip key={i} chip={c} u={u} m={m} reduced={props.reduced} acts={props.acts} presses={presses} />;
+    return c.follows !== true ? chip : <Next key={i} u={u}>{chip}</Next>;
+  };
   // The last of several is what goes over the others where they are too many for one line.
   const first = props.tail === undefined && !justIn && props.door !== true && chips.length > 1 ? chips.length - 1 : chips.length;
   const tail = after.length === 0 ? props.tail : (

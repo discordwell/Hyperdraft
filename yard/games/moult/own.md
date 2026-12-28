@@ -33,7 +33,7 @@ their own say it.
 | What you spend, and where it comes from | pearls, out of beasts that have eaten oysters. No page of the game explains it |
 | What is for sale, and how much of it | five cards, one at half price, three relics, side by side on one page |
 | How you get rid of a card | paid for at the shop, dearer each time |
-| How a relic comes | a hard fight gives one and she does not choose it: it is what the beast had on it. An oyster is where she picks: three relics in it, and it shuts on her hand with the first |
+| How a relic comes | nothing is held back for a later act because it is strong: a rare one can lie in the first oyster, and one of those that bosses leave is on Pask's cart in Act 1, for a limb. A hard fight gives one and she does not choose it: it is what the beast had on it. An oyster is where she picks: three relics in it, and it shuts on her hand with the first |
 | The rule no other game has, and the number it keeps | the moult: all her Shell off at once, 1 Might for every 5, and a shell that holds more afterwards. The number is what her shell holds |
 | What a hard fight has that nothing else does | a relic, and better odds of a rare card |
 | What makes a card better | a rest, spent on one card in place of sleep |

@@ -13,7 +13,7 @@
 // Ids are a thing's role or name (A3.contract.md): never the title or the hook (The King Below; the king under the
 // ground, the night, the house). A card's id is `delve_<key>`, a keepsake's `delve_<key>`.
 
-import type { ActNo, Rarity, RelicRarity } from "../../../../packages/core/src/index.ts";
+import type { Rarity, RelicRarity } from "../../../../packages/core/src/index.ts";
 import type { KeepsakePoint } from "../../mechanics/course/keepsakes.ts";
 import type { Part } from "../../mechanics/course/ops/family.ts";
 import type { Count, CourseKind, DelveArchetype, FeedKind, OpName, StatusWord } from "../../mechanics/types.ts";
@@ -251,8 +251,6 @@ export type KeepsakeSkeleton = {
   readonly risk?: true;
   /** L28: it pushes one status. */
   readonly pushes?: StatusWord;
-  /** The acts that may offer it, where not all: its half of a pair that ends fights by itself is met there and the other earlier (2026-12-23). */
-  readonly acts?: readonly ActNo[];
   /** L28: it pays for variety. */
   readonly variety?: true;
   readonly waits?: readonly string[];
@@ -260,7 +258,7 @@ export type KeepsakeSkeleton = {
 };
 
 // prettier-ignore
-/** Every keepsake of the decided pool (synthesis 9): 17 common, 16 uncommon, 9 rare, 11 boss (A3 r2 fixer: Frost Wedge), 2 at Tansy's counter. */
+/** Every keepsake of the decided pool (synthesis 9): 19 common, 16 uncommon, 12 rare, 11 boss (A3 r2 fixer: Frost Wedge), 2 at Tansy's counter. */
 export const KEEPSAKE_POOL = {
   feltboots: { name: "Felt Boots", part: "P-noise", rarity: "common", hook: "noise@mark", risk: true, decided: "one mark more in each fight before anything wakes (a cost softened once a fight, B13; 2026-12-22: it was that the fight's first mark wakes nothing, and in the later acts that one only stirs)" },
   crock: { name: "Bread Crock", part: "P-keepsakes", rarity: "common", hook: "core:caseClosed", decided: "mend 4 as each fight closes" },
@@ -279,6 +277,10 @@ export const KEEPSAKE_POOL = {
   coldchisel: { name: "Loose Floorboard", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "undermined", decided: "every foe is Undermined 1 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   hobnails: { name: "Rooster", part: "P-keepsakes", rarity: "common", hook: "course@firstHand", decided: "one card more on each fight's first turn" },
   luckystone: { name: "Lucky Stone", part: "P-keepsakes", rarity: "common", hook: "run@offer", waits: ["A3-run-keepsakes"], decided: "the first card offer after a harder fight holds a rare" },
+  // These two and the three rares marked so below, as asked (28 December 2026): finds that say one plain thing, are good for
+  // anybody, and leave it to the player to find out what they go with. Nothing in the game tells it.
+  bale: { name: "Straw Bale", part: "P-keepsakes", rarity: "common", hook: "course@empty", decided: "5 Guard for each empty block, as the Work passes it" },
+  supper: { name: "Early Supper", part: "P-keepsakes", rarity: "common", hook: "course@late", decided: "a fight won in the Work heals 2 for each laid card that had not had its turn" },
   ropebell: { name: "Rope and Bell", part: "P-noise", rarity: "uncommon", hook: "noise@arrivalFelled", risk: true, decided: "1 ore of the place's metal for each arrival felled" },
   cloth: { name: "Sacking Cloth", part: "P-noise", rarity: "uncommon", hook: "noise@actCount", risk: true, decided: "a spike's ring is not carried to the act's count 2026-12-23: and dug ore's noise at half" },
   loudhammer: { name: "Loud Hammer", part: "P-noise", rarity: "uncommon", hook: "noise@mark", risk: true, decided: "Guard 10 each time the dark hears you" },
@@ -302,8 +304,12 @@ export const KEEPSAKE_POOL = {
   echostone: { name: "Echo Stone", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", risk: true, decided: "every card fires a tier higher for each time the dark has heard you this fight. 2026-12-22: and each Work that passes a mark wakes one more foe, from the first mark, in every act (the noise's side)" },
   stamp: { name: "Stamp", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", road: "edge", decided: "your Picks are worked and no longer dig (B11). A4 r2 (LN449, LN456): your Picks fire a tier higher and no longer dig." },
   dovetail: { name: "Cairn Mortar", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "every wall counts as a Cairn too (the cards round, 2026-12-22) 2026-12-23: and is built with half again the health" },
-  box: { name: "Tinker's Box", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", variety: true, acts: [2, 3], decided: "every card fires a tier higher for each different status on the front foe (L28; a bounded count, a limit that stays) 2026-12-23: from Act 2, since with Bag of Wedges, Loose Floorboard or Glass of Glowworms it lifts every card from the first turn" },
+  box: { name: "Tinker's Box", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", variety: true, decided: "every card fires a tier higher for each different status on the front foe (L28; a bounded count, a limit that stays) with Bag of Wedges, Loose Floorboard or Glass of Glowworms it lifts every card from the first turn, and is met in every act: 2026-12-27, a great find may come early, and what it costs is how rare it is" },
   masongloves: { name: "Stonemason's Gloves", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "Wren has Rise 1 more for each Cairn standing 2026-12-23: and Rise 1 with none" },
+  // As asked, 28 December 2026: their use is unsaid, as Straw Bale's above is.
+  longhandle: { name: "Long Handle", part: "P-keepsakes", rarity: "rare", hook: "course@carries", decided: "what a hit deals past the foe it fells hits the next one in the line, and goes on again if that one falls; a Crowbar's own words say how hard its own goes on" },
+  mould: { name: "Clay Mould", part: "P-keepsakes", rarity: "rare", hook: "course@raise", decided: "a raise takes every copy of the card at its level up with it, for the price of one, wherever the raise comes from" },
+  tortoise: { name: "Tortoise", part: "P-keepsakes", rarity: "rare", hook: "course@guardStays", decided: "all the Guard left stays as her next turn starts" },
   oldapron: { name: "Old Apron", part: "P-keepsakes", rarity: "boss", hook: "course@forge", decided: "the forge raises a card past its ore's metal, at twice the price" },
   heavypack: { name: "Heavy Pack", part: "P-keepsakes", rarity: "boss", hook: "course@draw", decided: "two cards more each turn; a Rubble joins the deck after each fight won" },
   masonplumb: { name: "Mason's Ladder", part: "P-keepsakes", rarity: "boss", hook: "course@count", road: "mason", decided: "Ring Wall counts from the first wall; each Fold rings twice (B11) 2026-12-23: and a card beside a wall fires a tier higher" },

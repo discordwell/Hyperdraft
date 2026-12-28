@@ -57,6 +57,8 @@ const DOOR: readonly EndingSlot[] = [[shown({ panel: "scene/door", says: [] })]]
 export const LOY = {
   hers: "This one’s yours. I’ve looked after it.",
   floor: "I’ve not slept behind a door since, ma’am.",
+  /** On End turn, on the turn after: a player who had beaten him found nowhere on the page that it was theirs to choose (2026-12-28). */
+  go: "Let Loy go",
 } as const;
 
 /** How the last fight ended: she hit him, or she ended her turn and he put the gauntlet down and went. The fight sets one (`setFlag`). */

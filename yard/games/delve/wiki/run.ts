@@ -79,7 +79,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
   {
     id: "run.healing",
     title: "Healing",
-    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${BOSS_HEALS}. In a fight, lay Crust of Bread; Bread Crock heals you after each one. You never heal past your most.`,
+    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${BOSS_HEALS}. In a fight, lay Crust of Bread. Bread Crock heals you after each one, and Early Supper for cards that were still waiting. You never heal past your most.`,
     asks: ["heal", "heals", "recover", "health back", "more health", "get health", "how do I heal", "how do I get health back", "do I heal after a fight", "do I heal after a boss", "where can I heal"],
   },
   {

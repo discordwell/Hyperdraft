@@ -350,13 +350,33 @@ type ActRow = {
   readonly then?: string;
 };
 
+/** Whether a card of the line scores: not one that lies there for nothing. */
+const scores = (c: LineCard): boolean => c.stale !== true && counts(c);
+/** The points no card of her line has fewer of, under the Jammed Scoreboard: what the first of it that scores has; 0 without it. */
+export const jammedAt = (es: EncSim, s: LineState): number => (holds(es, "jammed_scoreboard") ? (s.cards.find(scores)?.points ?? 0) : 0);
+/** The line has changed: each card with fewer points than its first has as many. A plain one's stay plain. One that joins is given them as it does (`cardop.ts` `pointsLaid`). */
+export function jams(es: EncSim, s: LineState): void {
+  const least = jammedAt(es, s);
+  let up = 0;
+  for (const c of s.cards) {
+    const n = least - c.points;
+    if (n <= 0 || !scores(c)) continue;
+    c.points += n;
+    if (c.plain) s.plainPoints += n;
+    else s.trickPoints += n;
+    up += n;
+  }
+  partDid(es, "jammed_scoreboard", up);
+}
+
 /** Adds points to a card's own place in the line; a Style's go to the last trick in it. A stale trick takes none. */
-export function addPoints(s: LineState, mine: LineCard | null, n: number): void {
+export function addPoints(es: EncSim, s: LineState, mine: LineCard | null, n: number): void {
   const to = mine ?? [...s.cards].reverse().find((c) => !c.plain) ?? null;
   if (to?.stale === true || to?.share === 0) return;
   if (to !== null) to.points += n;
   if (to?.plain === true) to.into = (to.into ?? 0) + n;
   s.trickPoints += n;
+  jams(es, s);
 }
 
 /** "one more spin", "two more spins". */
@@ -484,7 +504,7 @@ const STAYS: Readonly<Record<StayKey, { readonly said: string; readonly worth: (
 
 export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   points: {
-    apply: (at, n) => (addPoints(at.s, at.mine, n), true),
+    apply: (at, n) => (addPoints(at.es, at.s, at.mine, n), true),
     // While it listens from the line, "the line" is said once, by the moment.
     // The line is empty once she has landed: what a landing adds is what her next line starts with.
     say: (n, by, _d, on) => (on === "land" ? `your next line starts with ${figure(n)} points${by}` : `+${figure(n)}${on === "hurt" ? "" : " to the line"}${by}`),
@@ -495,7 +515,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   times: {
     apply: (at, n) => {
       if (at.mine === null || at.mine.points <= 0) return false;
-      addPoints(at.s, at.mine, at.mine.points * (n - 1));
+      addPoints(at.es, at.s, at.mine, at.mine.points * (n - 1));
       return true;
     },
     say: (n) => `${n === 2 ? "double" : n === 3 ? "triple" : `multiply by ${figure(n)}`} this trick's points`,
@@ -861,7 +881,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const uid = at.by as CardUid;
       if (at.mine === null || at.es.run.deck[uid]?.lifetime !== "run") return false;
       at.s.notches = { ...at.s.notches, [uid]: (at.s.notches[uid] ?? 0) + n };
-      addPoints(at.s, at.mine, n);
+      addPoints(at.es, at.s, at.mine, n);
       return true;
     },
     say: (n, by) => `this gets +${figure(n)} for good${by.replace(/ in the line$/, " in it")}`,
@@ -1152,7 +1172,7 @@ export function countsFirst(clauses: readonly Clause[]): { readonly c: Clause; r
  * words; what the first thing it counts came to each time, and the place in the line that has it; each time it joined the line, with the
  * points that are its own and those its count read; and the Block its own words gave.
  */
-export type Asked = { readonly by: CardUid; readonly did: Map<number, number>; readonly counted: { readonly n: number; readonly to: LineCard | null }[]; readonly laid: { readonly card: LineCard; readonly own: number }[]; block: number };
+export type Asked = { readonly by: CardUid; readonly did: Map<number, number>; readonly counted: { readonly n: number; readonly to: LineCard | null }[]; readonly laid: { readonly card: LineCard; readonly own: number; /** How much of that is there for the first of the line (`jammedAt`). */ readonly jam: number }[]; block: number };
 let asked: Asked | null = null;
 function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): void {
   const first = countsFirst(clauses);
@@ -1162,9 +1182,9 @@ function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): vo
   asked.counted.push({ n: d.act === "put" && c.do.some((x) => x !== d && x.per === d.per) ? amountOf({ ...d, n: 1 }, at) : wornAmount(d, at, share, c.purse), to: at.mine });
 }
 /** A card has joined the line, `own` of its points its own, and a count of its data's brought it so many points or so much Block besides. */
-export function laidNow(card: LineCard, own: number, reads: { readonly pays: "points" | "block"; readonly n: number } | null): void {
+export function laidNow(card: LineCard, own: number, jam: number, reads: { readonly pays: "points" | "block"; readonly n: number } | null): void {
   if (asked === null || (asked.by as number) !== card.uid) return;
-  asked.laid.push({ card, own });
+  asked.laid.push({ card, own, jam });
   if (reads === null) return;
   asked.counted.push({ n: reads.n, to: card });
   if (reads.pays === "block") asked.block += reads.n;
@@ -1415,7 +1435,7 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
   const most = t.parts.timesMost + t.parts.timesRide * ridesOf(s);
   const over = holds(es, "training_wheels") ? timesOf(timesParts(t, bar, spins, spotPays(s, "spin"), more)) - most : 0;
-  return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;
+  return over > 0 ? [...more, { what: "most", n: most, ...ofPart("training_wheels", -over) }] : more;
 }
 
 /** Spends `n` Grip, and each one spent is heard; `now`, in the middle of her turn, where what it draws comes at once. */

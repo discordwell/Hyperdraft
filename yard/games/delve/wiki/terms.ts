@@ -344,6 +344,12 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
+  // Finds which leave their use unsaid (as asked, 28 December 2026): what each does, and never what it goes with.
+  longhandle: NONE,
+  mould: { reads: [T.tier, T.forge] },
+  tortoise: { reads: [T.guard] },
+  bale: { makes: [T.guard], reads: [T.block] },
+  supper: NONE,
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },
   masongloves: { reads: [T.cairn] },
   oldapron: { reads: [T.forge, T.metal] },
@@ -691,6 +697,7 @@ export const terms: GameTerms = {
       page: [
         "A card that stands is built when the Work comes to it.",
         "When no block is free, a card may be laid over it: it goes to the discard pile as the Work starts, and the card takes its block.",
+        "A Lampstone and a few others leave their block after the Work they are laid in and stand beside the blocks. There they stop nothing that comes down a block.",
       ],
       rules: ["course.stands", "course.full"],
     }),
@@ -923,7 +930,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Guard"],
       canonical: "block",
-      short: "It takes a hit before your walls and your health do. Yours is gone as your next turn starts, but for the half a Standing Stone keeps.",
+      short: "It takes a hit before your walls and your health do. Yours is gone as your next turn starts, unless a Standing Stone keeps half of it or a Tortoise all.",
       page: [
         "After Get Behind the Wall your walls meet each hit before it, until your next turn.",
         "On Hard it meets what comes from behind you first, then the rest of the blow.",

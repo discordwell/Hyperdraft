@@ -92,6 +92,7 @@ bust.alderman_fitch.webp -filter -diff -merge
 bust.amos_crale.webp -filter -diff -merge
 bust.arne_skog.webp -filter -diff -merge
 bust.augie_diver.webp -filter -diff -merge
+bust.augie_paper.webp -filter -diff -merge
 bust.bandsman.webp -filter -diff -merge
 bust.big_pat.webp -filter -diff -merge
 bust.bishop_carrow.webp -filter -diff -merge
@@ -246,6 +247,7 @@ card.company_credit.webp -filter -diff -merge
 card.crack_wise.webp -filter -diff -merge
 card.cup_of_coffee.webp -filter -diff -merge
 card.cut_me_in.webp -filter -diff -merge
+card.deduce.webp -filter -diff -merge
 card.dig_up_dirt.webp -filter -diff -merge
 card.drunk_and_disorderly.webp -filter -diff -merge
 card.duck.webp -filter -diff -merge
@@ -299,6 +301,7 @@ card.the_murder_weapon.webp -filter -diff -merge
 card.the_old_one_two.webp -filter -diff -merge
 card.torn_page.webp -filter -diff -merge
 card.twist_the_knife.webp -filter -diff -merge
+card.walk_it_off.webp -filter -diff -merge
 card.word_gets_around.webp -filter -diff -merge
 char.agnes_bloor.idle.webp -filter -diff -merge
 char.alderman_fitch.idle.webp -filter -diff -merge
@@ -519,7 +522,11 @@ char.well_wisher.idle.webp -filter -diff -merge
 char.window_dummy_1.idle.webp -filter -diff -merge
 char.window_dummy_2.idle.webp -filter -diff -merge
 close.coffee.webp -filter -diff -merge
+close.papers_served.webp -filter -diff -merge
 close.picket.webp -filter -diff -merge
+close.ragman.roofs.webp -filter -diff -merge
+close.ragman.vault.webp -filter -diff -merge
+close.ragman.webp -filter -diff -merge
 close.study.webp -filter -diff -merge
 close.water_tower.fought.webp -filter -diff -merge
 dayoff.barber.webp -filter -diff -merge
@@ -543,6 +550,17 @@ dayoff.study.a3.webp -filter -diff -merge
 dayoff.tattoos.webp -filter -diff -merge
 dayoff.tonic.webp -filter -diff -merge
 dayoff.toole_table.webp -filter -diff -merge
+panel.a1.book.webp -filter -diff -merge
+panel.a1.lighter.webp -filter -diff -merge
+panel.a1.pages.webp -filter -diff -merge
+panel.a2.home.webp -filter -diff -merge
+panel.a2.under.webp -filter -diff -merge
+panel.a3.office.webp -filter -diff -merge
+panel.a3.road.webp -filter -diff -merge
+panel.doorstep_home.webp -filter -diff -merge
+panel.doorstep_shut.webp -filter -diff -merge
+panel.intro.dot.webp -filter -diff -merge
+panel.intro.stove.webp -filter -diff -merge
 person.captain_toomey.webp -filter -diff -merge
 person.carmine.webp -filter -diff -merge
 person.cleo.webp -filter -diff -merge
@@ -551,6 +569,12 @@ person.colonel_bixby.webp -filter -diff -merge
 person.company_doctor.webp -filter -diff -merge
 person.dead_watchman.webp -filter -diff -merge
 person.doc_asleep.webp -filter -diff -merge
+person.dot.webp -filter -diff -merge
+person.dot_cage.webp -filter -diff -merge
+person.dot_clerk.webp -filter -diff -merge
+person.dot_ledgers.webp -filter -diff -merge
+person.dot_loft.webp -filter -diff -merge
+person.dot_vault.webp -filter -diff -merge
 person.eddie_kane.webp -filter -diff -merge
 person.frankie.webp -filter -diff -merge
 person.ida_asleep.webp -filter -diff -merge
@@ -590,6 +614,7 @@ relic.his_rates_in_print.webp -filter -diff -merge
 relic.phone_off_the_hook.webp -filter -diff -merge
 relic.shiner.webp -filter -diff -merge
 relic.somebody_elses_coat.webp -filter -diff -merge
+relic.telephone_slug.webp -filter -diff -merge
 relic.the_doctors_hard_feelings.webp -filter -diff -merge
 relic.the_first_call.webp -filter -diff -merge
 relic.the_local_goes_in_first.webp -filter -diff -merge

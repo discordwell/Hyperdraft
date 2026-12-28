@@ -78,7 +78,7 @@ export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
-export { partsInHand, partsNow, textAtEach, turnsOnUnseen } from "./text/hand.ts";
+export { leastToMost, partsInHand, partsNow, turnsOnUnseen } from "./text/hand.ts";
 export * from "./text/words.ts";
 export * from "./text/things.ts";
 

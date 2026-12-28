@@ -3,6 +3,7 @@
 
 import { expect, test } from "vitest";
 import { SQUARE, hangsAt, layIn, strikes } from "../fight/moves.ts";
+import { LEAST, PITCH, dotsIn, rowsIn } from "../fight/scales.ts";
 import { type Box, type Falls, type Says, type Stood, boxOf, fallIn, standClear, talks } from "../fight/talks.ts";
 import { landing } from "./landing.ts";
 
@@ -38,6 +39,18 @@ test("numbers that fall off several at once lie neither on each other nor on wha
   }
 });
 
+// With thirteen weights on each end what breaks lay on the other's row, on a phone first (12-28).
+test("what is said under one end stands clear of what is said under the other, however much is carried, and as large as ever where little is", () => {
+  for (const room of [775, 992]) for (let his = 5; his <= 19; his++) for (let hers = 5; hers <= 19; hers++) for (const sign of [0, 92]) {
+    const { pitch, wide } = rowsIn(room, [{ n: his, sign }, { n: hers, sign: 92 }]);
+    if (pitch > LEAST) expect(wide[0] + wide[1]).toBeLessThan(room);
+    if (his + hers <= 17) expect(pitch).toBeGreaterThan(PITCH * 0.75);
+  }
+  expect(rowsIn(992, [{ n: 7, sign: 0 }, { n: 7, sign: 84 }]).pitch).toBe(PITCH);
+  // And with a strength of 39 and 33, as one deck had it, both are there and add up.
+  const [his, hers] = [39, 33].map((held) => dotsIn({ heavy: 3, held, full: 7 })) as [ReturnType<typeof dotsIn>, ReturnType<typeof dotsIn>], { wide } = rowsIn(775, [{ n: his.n, sign: 92 }, { n: hers.n, sign: 92 }]);
+  expect([his.dots + his.more, hers.dots + hers.more, wide[0] + wide[1] < 775]).toEqual([39, 33, true]);
+});
 test("the red squares of a turn's end stand side by side, and on nobody's number", () => {
   const l = layIn({ x: 16, y: 60, w: 1408, h: 430 }), half = SQUARE / 2;
   for (const e of [0, 1] as const) {

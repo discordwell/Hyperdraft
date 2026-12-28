@@ -8,10 +8,11 @@ import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, headOf } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
+import { meantBy } from "../meant.ts";
 import { ruleSign } from "../rule-signs.ts";
 import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, VALUE, foeFigure } from "../shape.tsx";
@@ -34,6 +35,19 @@ function on(key: string, move: string, hard: boolean): { readonly o: DelveObs; r
 const partOf = (page: string, attr: string, uid: number): string => page.split(`${attr}="${foeFigure(uid)}"`)[1]?.split("</div>")[0] ?? "";
 
 describe("what a foe does next", () => {
+  // Regression (a player, 2026-12-28): the wiki's Turn by turn had The Geode take 39 "if you stop none of it", its throws alone. A blow that
+  // batters walls was no blow there, for no foe that has one, since it got a sign of its own.
+  it("the wiki's table of turns counts every blow of a move into what it takes", () => {
+    let two = 0;
+    for (const key of FOE_KEYS) for (const hard of [false, true]) for (const a of movesOf(key)) {
+      const { o, e } = on(key, a.name, hard), hits = (e.intent?.parts ?? []).filter((p) => p.part === "hit");
+      const takes = (meantBy(o, e.uid as unknown as number) ?? []).reduce((n, m) => (m.hurts === "you" ? n + (m.n ?? 0) * m.times : n), 0);
+      expect(takes, `${key}${hard ? " on Hard" : ""}, ${a.name}`).toBe(hits.reduce((n, p) => n + p.perHit * p.hits, 0));
+      if (hits.length > 1) two++;
+    }
+    expect(two).toBeGreaterThan(3);
+  });
+
   // 2026-12-12 (LN37, LN53, LN94), 12-22 and 12-23: a Snatch that passed three walls said nothing of it; a move's number over
   // his head was another than in his words. As asked, 2026-12-23: two sentences and the row of his moves, never over 45 words.
   it("the sign over his head and his words give one number, his row has every move of his order, one of them next, and no more than 45 words say it", () => {
@@ -177,6 +191,53 @@ describe("a foe's own rule", () => {
     }
     expect(drawn).toBeGreaterThan(15);
   });
+});
+
+// Regression (a player by hand, 2026-12-27): two Fieldstones with 3 ore in them each fell from the other's block, and until the press
+// both blocks said "3 ore". He counted on 6 and none came.
+it("the ore on the block a stone faces goes from there once the row as laid fells that stone, and stands on the card that has it out", () => {
+  const fight = (row: Parameters<typeof foeFight>[1]) => foeFight([{ key: "pebble", hp: 5 }, { key: "pebble", hp: 5 }], row, { room: "delve_a1_vein", len: 4, lit: true });
+  const signs = (row: Parameters<typeof foeFight>[1]) => {
+    const s = fight(row);
+    return FORMS.map((form) => [...draw({ inner: s.s, row: rowOf(s.payload)! }, form).matchAll(/data-sign="(faces|opens|crumbles)"/g)].map((x) => x[1]!).sort());
+  };
+  // The first faces block 4 and the second block 3; a Pick fells the first that stands.
+  expect(signs(["pick", "pick", null, null]), "from two other blocks").toEqual([["crumbles", "crumbles"], ["crumbles", "crumbles"]]);
+  expect(signs([null, null, null, "chisel"])[0], "the last foe, from the first one's block").not.toContain("opens");
+  expect(signs([null, null, "chisel", null])[0], "the last foe, from its own").toContain("opens");
+  // And its words told twice over how it rolls.
+  const o = engine.observe({ inner: fight([null]).s, row: [] }), e = encounterOf(o.inner)!.enemies[0]!, f = courseOf(o)!.foes[0]!;
+  const said = foeSaid(e.name, e.intent, false, false, e.moves, { rule: f.brief ?? f.says ?? "", has: f.has ?? "" }, e.enemy).line.split(/(?<=[.!?])\s+/);
+  expect([f.has, new Set(said).size], said.join(" ")).toEqual([f.brief, said.length]);
+});
+
+// Regression (a player by hand, 2026-12-27): the Great Digger's "8" lay over "next card digs." on the Brace laid there.
+it("a number at the foot of a block leaves the last line of the card laid there free, on a desk", () => {
+  const over: string[] = [], seen = new Set<string>();
+  /** How far under the foot of its blocks what a number hangs on ends: a stretch's line, a shield's rim. */
+  const UNDER: Readonly<Record<string, number>> = { stretch: 4, turns: 9, lowers: 9 };
+  for (const key of FOE_KEYS) for (const move of movesOf(key)) {
+    const f = foeFight([{ key, move: move.name, hp: 900, full: 900 }], ["pick", "pick", "pick", "pick", "pick"], { hard: true, lit: true, before: (es, c) => void (key === "delver" && Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 })) }), page = draw({ inner: f.s, row: rowOf(f.payload)! }, "desk");
+    for (const [, kind, height, up, down] of page.matchAll(/data-sign="([\w-]+)"[^>]*?[;"]height:([\d.]+)px[^>]*?;bottom:(-?[\d.]+)(?:px)?;transform:translate\(-50%, (-?[\d.]+)%\)/g)) {
+      seen.add(kind!);
+      const covers = Number(height) * (1 - Number(down) / 100) + Number(up) - (UNDER[kind!] ?? 0);
+      if (covers > 5) over.push(`${key}, ${move.name}: ${kind} covers ${covers.toFixed(1)}`);
+    }
+  }
+  expect(over).toEqual([]);
+  expect([...seen].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+});
+
+// Regression (a player by hand, 2026-12-27): what stands would have felled the foe at the next Work, so its move was crossed out over its
+// head. A card laid beside it kept the foe on its feet, its blow came off her health, and the crossed-out sign stayed.
+it("a move that what stands would keep from coming is over the foe's head again once the row laid lets it come", () => {
+  const head = (row: Parameters<typeof foeFight>[1]) => {
+    const f = foeFight([{ key: "wolf", hp: 2, move: "Bite" }], row, { lit: true });
+    return { comes: headOf(f)!.nothing === null, pages: FORMS.map((form) => partOf(draw({ inner: f.s, row: rowOf(f.payload)! }, form), "data-intent-of", f.foes[0]!).match(/data-glyph="(?:void|late)"/) !== null) };
+  };
+  const stone = { stands: "foot" } as const;
+  expect(head([null, null, stone, null, null]), "the stone balances, and fells it").toEqual({ comes: false, pages: [true, true] });
+  expect(head([null, null, stone, null, "brace"]), "a card on one side of it").toEqual({ comes: true, pages: [false, false] });
 });
 
 // Regression (a reader, 2026-12-26): The King's hover said "Call the Rows: it heals 5." beside "Each turn he takes the card that hurt
