@@ -245,7 +245,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
           <div className="his-under" style={{ left: h.leaf.x, top: under, width: h.leaf.w, height: h.block.y - under - 8 }}>
             <Owed run={run} />
             <Kept run={run} size={phone ? 44 : Math.round(Math.min(64, run.relics.length > 9 ? 44 : 64) * h.k)} sign={phone} />
-            {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(44 * h.k)} />}
+            {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 21 : Math.round(44 * h.k)} />}
             <VariantMark />
           </div>
           <HisLeaf obs={props.obs} day={props.day} style={at(h.leaf)} />

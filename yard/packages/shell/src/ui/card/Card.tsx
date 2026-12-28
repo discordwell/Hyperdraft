@@ -1258,6 +1258,8 @@ function ShellCard(props: CardProps) {
   const asIs = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? withOwnLines(phoneNameSteps(narrow, words, nameLeast), nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
   const names = largerNames(asIs, props.spine === true ? 1 : grow, one ? kept!.row : undefined);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
+  /** The fits this face has been drawn with since it last changed, and how often one of them was asked for again (`settle`). */
+  const tried = useRef<{ key: string; readonly fits: Set<string>; again: number }>({ key: "", fits: new Set(), again: 0 });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);
   const lastFoot = worded && band === 0 ? WORDS_FOOT : 0;
@@ -1299,7 +1301,16 @@ function ShellCard(props: CardProps) {
     // On a page that is not laid out every size fits, so nothing measured there is kept.
     const laid = text.clientWidth > 0;
     const once: Once = (what, measure) => (laid ? (measures.of(`${faceKey}|${now.name}|${now.names}|${now.whole}|${now.beside}|${what}`, measure) as ReturnType<typeof measure>) : measure());
+    // Two fits that each ask for the other end here, at the one whose picture is in its window. Regression (Pelagic, 2026-12-28):
+    // Trickster Octopus at 98 by 206 had room for its picture beside its cost only while it was not there, and the page was thrown out.
+    const ends = (): void => {
+      if (tried.current.key !== fitKey) tried.current = { key: fitKey, fits: new Set(), again: 0 };
+      const { fits: had } = tried.current, asks = JSON.stringify(next);
+      had.add(JSON.stringify(now));
+      if (next !== now && had.has(asks) && (++tried.current.again > 2 || now.beside === undefined)) next = now;
+    };
     const settle = (): void => {
+      ends();
       if (next === now && laid) fits.set(faceKey, now);
       if (next !== now || (fit.key !== fitKey && now !== known)) setFit({ key: fitKey, fit: next });
     };
