@@ -733,7 +733,7 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
     """``picks``, one answer further: ``pick`` is "" at the start and None once the seat has stopped."""
     floor = 0
     if pick == "" and not pool and where in ("deck", "discard") and "look" not in dict(more):  # what was looked at is told by itself
-        g.beat("nothing", seat=seat, where=where, name=dict(more).get("source", ""))
+        g.beat("nothing", seat=seat, where=where, name=dict(more).get("source", ""), sought=prompt)
     if pick:
         got += (pick,)
         at = pool.index(pick)

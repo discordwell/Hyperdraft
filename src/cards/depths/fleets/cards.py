@@ -381,7 +381,7 @@ def _blow(sea, me, target):
         sea.load(boat)
 
 
-EMERGENCY_BLOW = _order("Emergency Blow", 1, 0, "One of your boats rises to the Surface and loads.", _blow,
+EMERGENCY_BLOW = _order("Emergency Blow", 1, 0, "One of your boats, not the Flagship, rises to the Surface and loads.", _blow,
                         art="final_surge", aim="own boat below or empty")
 
 

@@ -45,7 +45,10 @@ export function candlesOf(steps: readonly Step<KinBoard>[]): { out: Record<Who, 
   }
   const last = steps[steps.length - 1]?.board;
   const winner = last && (last.you.candles > 0 ? 'you' : 'foe');
-  return { out, most: [...doers.values()].filter((d) => d.who === winner).sort((a, b) => b.candles - a.candles)[0] ?? null };
+  // Two of one name are one to whoever reads it: "Highsun put out four candles", and it was a Highsun for all six (a new player, 2026-12-27).
+  const named = new Map<string, Doer>();
+  for (const d of doers.values()) if (d.who === winner) named.set(d.form, { ...d, candles: d.candles + (named.get(d.form)?.candles ?? 0) });
+  return { out, most: [...named.values()].sort((a, b) => b.candles - a.candles)[0] ?? null };
 }
 
 const TALL = [92, 112, 98, 122, 104, 86];

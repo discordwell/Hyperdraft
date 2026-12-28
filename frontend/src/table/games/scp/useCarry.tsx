@@ -18,7 +18,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
   const [at, setAt] = useState<Carried | null>(null);
   const live = useRef({ play, find, tapped, ended });
   live.current = { play, find, tapped, ended };
-  const held = useRef<{ pointer: number; x: number; y: number; far: boolean; move: Move | null } | null>(null);
+  const held = useRef<{ pointer: number; x: number; y: number; far: boolean; read: boolean; move: Move | null } | null>(null);
   const over = useCallback((x: number, y: number) => {
     const move = live.current.find(document.elementFromPoint(x, y));
     if (held.current && held.current.move !== move) {
@@ -32,6 +32,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
       const h = held.current;
       if (!h || h.pointer !== e.pointerId) return;
       if (!h.far && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 7) return;
+      if (!h.far && h.read) live.current.play.look(null);
       if (!h.far) live.current.play.drop(); // only now: a finger that rests on it to read leaves the card taken up where it is (2026-12-23)
       h.far = true;
       setAt({ x: e.clientX, y: e.clientY, from: { x: h.x, y: h.y } });
@@ -40,13 +41,17 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
     const up = (e: PointerEvent) => {
       const h = held.current;
       if (!h || h.pointer !== e.pointerId) return;
+      if (e.type === 'pointercancel' && !e.isTrusted) { // it has rested so long that it was told what this is (`reading.ts`): the finger lies there yet, and may pull (2026-12-27)
+        h.read = true;
+        return;
+      }
       held.current = null;
       setAt(null);
       const { play: p } = live.current;
       if (h.far) live.current.ended?.({ x: e.clientX, y: e.clientY }, e.type === 'pointerup' ? h.move : null);
       if (h.far && e.type === 'pointerup' && h.move) p.make(h.move);
       else p.rest(null);
-      if (!h.far && e.type === 'pointerup') live.current.tapped?.();
+      if (!h.far && !h.read && e.type === 'pointerup') live.current.tapped?.();
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -60,7 +65,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
   const take = useCallback((e: Press<HTMLElement>) => {
     if (e.button !== 0 || !live.current.play.table.yours || live.current.play.sent) return;
     if (e.pointerType !== 'mouse' && e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    held.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, move: null };
+    held.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, read: false, move: null };
   }, []);
   return { at, take };
 }
