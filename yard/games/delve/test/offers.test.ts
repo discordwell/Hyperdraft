@@ -111,7 +111,7 @@ describe("a keepsake laid out", () => {
       return Object.values(game.content.relics).filter((r) => !suits(r.id)).map((r) => r.id);
     };
     const none = unfit("brace");
-    expect([unfit(), unfit("brace", "wall", "pick", "chisel")]).toEqual([[], []]);
+    expect([unfit(), unfit("brace", "brace", "wall", "pick", "chisel")]).toEqual([[], []]);
     for (const more of ["wall", "pick"] as const) expect([more, unfit("brace", more).length < none.length, unfit("brace", more).length > 0]).toEqual([more, true, true]);
     // One of a hard fight's two has one.
     for (let n = 1; n <= 40; n++) {
