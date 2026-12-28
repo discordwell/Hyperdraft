@@ -326,7 +326,7 @@ export const LOY: Table<LoyRule> = {
   offers: {
     words: {
       name: "Your squire",
-      says: () => "Loy gives you energy for your Shell. On turn five, or the turn after a third of Loy's health is gone, half of it is added to each hit on you.",
+      says: () => "Loy gives you energy for your Shell. From turn five, or the turn after a third of Loy's health is gone, half of the Shell you gave is added to each hit on you.",
       more: (r) => `The card comes back to your hand when you play it, ${counted(r.times, "time")} a turn at most. Once dressed, Loy takes no more of it.`,
     },
     turn(a, r) {
