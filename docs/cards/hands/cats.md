@@ -11,34 +11,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E2 WRONG: the cat I woke stands in my hand without the couch counted, the others beside her have it counted
-where: match 1, turn 10, picture 062
-did: woke The Shadow Loaf with Midnight Pancake, "Wake this one"
-expected: 6 on her, because the couch says "+5", her own number is 1, and the three beside her (8, 13, 7) carry the +5
-saw: 1 on her, while the two houses were counted up for the end
-
-### Q8 WRONG: the button "Send this one away" covers the clock, and its opposite "Keep them all" is left as a line of words right under it, touching it
-where: match 1, round 10, picture 060
-did: Madam Inkblot won, "Your choice", pressed Loud Kevin on my couch
-expected: two places to press, apart from each other
-saw: red box "Send this one away" lying where the clock was, and "Keep them all" against its lower edge; a finger that wants one can meet the other, and I cannot tell whether the words alone can be pressed
-
 
 ## CANNOT TELL
-
-### E3 CANNOT TELL: nothing shows that The Alley Phantom will come back when I hold her over a round she loses
-where: match 1, turn 6, picture 046, and turn 8, picture 050
-did: held The Alley Phantom over the meadow against a cat that beats her
-expected: a pale picture of her in my hand, because every other cat shows pale where it will lie (and a woken cat did, picture 060)
-saw: only the other cat going to their couch, "+1"; her two signs below lay grey, as if her power were off. After letting go she did come back to my hand
-
-### Q9 CANNOT TELL: on the last page three of the ten rounds have no cat above or below them
-where: match 1, end page, picture 062
-did: looked at the row of ten places
-expected: a cat for each round, since somebody won each
-saw: heads at 1, 3, 4, 7, 8, 9, 10; none at the three couch rounds 2, 5 and 6. In round 2 my Pillow Princess won, in 5 their Sergeant Snuggles, in 6 my Alley Phantom. Perhaps only rounds that moved points have a head; nothing says so
-
-added under 9: pressing the couch at round 2 shows her head and the words "Pillow Princess beat Marshmallow for the couch. Nobody gained on the other." (picture 063). So heads stand only at rounds that moved points.
 
 
 ## UNFINISHED
@@ -433,6 +407,20 @@ expected: a "+1" at my couch, because her note says "Counts on your couch as wel
 saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
 **looked up:** mended in 94603642ee with a test: held over the bowl, the couch now shows the +1 … 2 as well; the same for every cat that makes a couch better from another place
 
+### ~~E2 WRONG: the cat I woke stands in my hand without the couch counted, the others beside her have it counted~~
+where: match 1, turn 10, picture 062
+did: woke The Shadow Loaf with Midnight Pancake, "Wake this one"
+expected: 6 on her, because the couch says "+5", her own number is 1, and the three beside her (8, 13, 7) carry the +5
+saw: 1 on her, while the two houses were counted up for the end
+**looked up:** mended in 05404bb62e with a test: the woken cat shows what she is worth with the couch
+
+### ~~E3 CANNOT TELL: nothing shows that The Alley Phantom will come back when I hold her over a round she loses~~
+where: match 1, turn 6, picture 046, and turn 8, picture 050
+did: held The Alley Phantom over the meadow against a cat that beats her
+expected: a pale picture of her in my hand, because every other cat shows pale where it will lie (and a woken cat did, picture 060)
+saw: only the other cat going to their couch, "+1"; her two signs below lay grey, as if her power were off. After letting go she did come back to my hand
+**looked up:** mended in 05404bb62e: held over a round she loses, The Alley Phantom stands pale in your hand, and her signs stay lit
+
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
 did: read "How to play" from top to bottom
@@ -519,6 +507,31 @@ did: looked at the window, with Gary Junior in my house so that I see their hand
 expected: to see both the cats in their sunbeam and the cats in their hand
 saw: the numbers 11, 9, 13, 12 of the hand cover the lower row of cats in the sunbeam; at 13 two house signs lie half over one another; at their couch the third cat is hidden behind the second one's sign
 **looked up:** mended in 77d7bd8ea6: only the eyes of their hand look over the hedge, their numbers and breeds are pinned to the leaves; on small cats the sign hangs lower and leaves the face free
+
+### ~~Q8 WRONG: the button "Send this one away" covers the clock, and its opposite "Keep them all" is left as a line of words right under it, touching it~~
+where: match 1, round 10, picture 060
+did: Madam Inkblot won, "Your choice", pressed Loud Kevin on my couch
+expected: two places to press, apart from each other
+saw: red box "Send this one away" lying where the clock was, and "Keep them all" against its lower edge; a finger that wants one can meet the other, and I cannot tell whether the words alone can be pressed
+**looked up:** mended in 05404bb62e: the two stand side by side, each a patch of its own; the clock and the ball of wool are back when nobody is pointed out
+
+### ~~Q9 CANNOT TELL: on the last page three of the ten rounds have no cat above or below them~~
+where: match 1, end page, picture 062
+did: looked at the row of ten places
+expected: a cat for each round, since somebody won each
+saw: heads at 1, 3, 4, 7, 8, 9, 10; none at the three couch rounds 2, 5 and 6. In round 2 my Pillow Princess won, in 5 their Sergeant Snuggles, in 6 my Alley Phantom. Perhaps only rounds that moved points have a head; nothing says so
+
+added under 9: pressing the couch at round 2 shows her head and the words "Pillow Princess beat Marshmallow for the couch. Nobody gained on the other." (picture 063). So heads stand only at rounds that moved points.
+**looked up:** mended in 05404bb62e: a round that brought nobody points has a 0 where the others have a head
+
+### ~~Q10 CANNOT TELL: a pink paw has come up in the top right corner and a small one over the basket of Greg's Diary, without a word~~
+where: first page after match 1, picture 066
+did: pressed "Other decks" on the last page
+expected: the first page as it was
+saw: two pink paws that were not there before. My guess: one for the match I won with that deck
+
+added under 10: pressing the paw says "Won on Regular." (picture 067). Cleared up. That note lies over the title "Cats".
+**looked up:** meant so: a paw for a match won with that deck; it says "Won on Regular." when it is touched (the player found it)
 
 
 ## After each fight

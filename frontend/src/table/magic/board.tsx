@@ -381,7 +381,7 @@ function Stack() {
           <Thing key={it.id} id={it.id} className="t-announce-card mx-hangs" data-card={it.id} data-own-way="" data-comes-to={comesToNothing(play, it.id)} label={it.name} style={at}>
             <span className="t-announce-face"><Held id={it.id} card={face} size={read ? 'large' : 'hand'} /></span>
             {comesToNothing(play, it.id) === 'countered' && <Undone />}
-            {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
+            {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} name={it.name} draw={game.signs} /></p>}
           </Thing>, frame, it.id);
       })}
       {out && top.by === 'foe' && top.text && told.current !== out && <Says of={out} text={top.text} />}

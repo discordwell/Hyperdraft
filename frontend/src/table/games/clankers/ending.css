@@ -3,6 +3,7 @@
 .clk-end { color: #fff3d8; font: 600 max(14px, calc(var(--s) * 19px)) / 1.18 var(--t-font); }
 .clk-end > *, .clk-end-lies > *, .clk-end-plate, .clk-end-chains > * { position: absolute; }
 .t-table:has(.clk-end) :is(.clk-crane, .clk-plate) { visibility: hidden; } /* the crane has the container now */
+.t-table:has(.clk-end) .clk-robot > .clk-marks { visibility: hidden; } /* one 6 without its power stuck out from behind the container (2026-12-28) */
 .clk-end-lies { inset: 0; }
 .clk-end-crate h2, .clk-end-crate canvas { display: block; width: 100%; height: 100%; }
 .clk-end-air { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
