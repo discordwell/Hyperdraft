@@ -175,6 +175,9 @@ const picksMore = (asks: HandView["asks"], has: number): { readonly next?: strin
 const cheaper = ({ by, n, first, of }: NonNullable<HandView["cost"]>["by"][number]): string =>
   `${by}: ${n} less for your first ${typeof first === "string" ? first : `${first.map((c) => COLOUR_WORD[c]).join(" and first ")} card`} ${of === "turn" ? "this turn" : "of the fight"}.`;
 
+/** Of a source in a turn that King Tide has all of them skip. Regression (a player, 2026-12-28): she laid a Glow Source then, counted on its mana, and "the card in my hand did not warn me". */
+const SLEEPS = "Your sources sleep this turn: laid now, it gives nothing yet.";
+
 /** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
 export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; /** Her new turn as it begins, while what it brings is told still. */ readonly dawns: FallView | null; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
   const { fall, held, t } = o;
@@ -191,7 +194,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     const face = faceInHand(h, h.uid, then ?? view);
     // One that finds nothing to cross out says so before it is played.
     const more = moreOf(THING.card(face.card));
-    const rule = [`${meant(o.terms, face.text)}${more === "" ? "" : `${more}\n`}`, view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes], ...((then ?? view)?.cost?.by ?? []).map(cheaper)].filter((x) => x !== "").join("\n");
+    const rule = [`${meant(o.terms, face.text)}${more === "" ? "" : `${more}\n`}`, view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes], ...((then ?? view)?.cost?.by ?? []).map(cheaper), view?.kind === "source" && fall.dry.now ? SLEEPS : ""].filter((x) => x !== "").join("\n");
     const card = { uid: h.uid, face, ways: [], picked: t?.spend?.marked.includes(h.uid) === true, ...(rule === "" ? {} : { rule }) };
     if (o.answer !== null) {
       const answer = o.answer(h.uid);
