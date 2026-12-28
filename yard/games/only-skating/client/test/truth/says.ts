@@ -197,7 +197,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   for (const uid of l.up) if (!gotUp.has(uid) && !dead) out("land/up", `says ${uid} gets back up, and he does not`);
   if (won && !dead) {
     // Nothing that comes after the last of them has gone is said to come.
-    if ((/closes? in for/.test(e.words) && line(d, LINE_EV.closedIn).length === 0) || (e.words.includes("steps in") && !d.evs.some((x) => x.e.e === "waveIn"))) out("land/after-the-end", e.words);
+    if ((/ for \d+ all the same/.test(e.words) && line(d, LINE_EV.closedIn).length === 0) || (e.words.includes("steps in") && !d.evs.some((x) => x.e.e === "waveIn"))) out("land/after-the-end", e.words);
   }
   const letGo = own.filter((x) => x.e.e === "mech" && x.e.by === "debt" && x.e.ev === "letGo").length;
   // The place that lets one go says that itself.
@@ -250,10 +250,10 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!hits.includes(Number(m[1])) && !dead) out("land/fat", `"${x}", and the hits were ${hits}`);
     } else if ((m = /^The (\d+) hanging lands on you\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.heldLanded).map((y) => y.n)) !== Number(m[1]) && !dead) out("land/hanging", `"${x}", and it was ${line(d, LINE_EV.heldLanded).map((y) => y.n)}`);
-    } else if ((m = /^(?:They close|.+ closes) in for \d+ all the same: that's (\d+) points on your line, and nothing off you\.$/.exec(x)) !== null) {
+    } else if ((m = /^.+ for \d+ all the same: that's (\d+) points on your line, and nothing off you\.$/.exec(x)) !== null) {
       const its = line(d, LINE_EV.closedIn), then = now === null ? null : mechOf(engine.observe(d.to))!.line.points, points = then === null ? 0 : then.tricks + then.plain;
       if (!dead && !won && (its.length !== 1 || its[0]!.n !== 0 || points < Number(m[1]))) out("land/closes", `"${x}", and the line has ${points}`);
-    } else if ((m = /^(?:They close|.+ closes) in for (\d+) all the same/.exec(x)) !== null) {
+    } else if ((m = /^.+ for (\d+) all the same/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.closedIn).map((y) => y.n)) !== Number(m[1]) && !dead) out("land/closes", `"${x}", and it was ${line(d, LINE_EV.closedIn).map((y) => y.n)}`);
     } else if ((m = /^Who steps in hits you for (\d+)\.$/.exec(x)) !== null) {
       const hits = afterWave(d);
