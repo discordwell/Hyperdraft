@@ -257,8 +257,12 @@ export function Ahead(props: { readonly to: string; readonly why: "act" | "met";
   );
 }
 
-/** How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and what it looks at stand clear of all of them. */
-const SCENE = { desk: { high: 340, foe: 300, other: 190, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 280, foe: 176, other: 96, others: 1 } } as const;
+/**
+ * How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and
+ * what it looks at stand clear of all of them, over the others' heads and beside its own (css.ts `.wk-left`). Regression (2026-12-28, a reader of Harrow's
+ * wiki): the end of the line under Kid Donnelly's name lay across the head of the man behind him.
+ */
+const SCENE = { desk: { high: 340, foe: 300, other: 166, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 280, foe: 176, other: 96, others: 1 } } as const;
 
 export function FoePage(props: { readonly id: string; readonly ask: string | null; readonly lit: LitPage }) {
   const { w, hard, form, lost } = useFrame();
@@ -276,7 +280,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const others = [...new Set(rows.map((r) => r.foe))].filter((id) => id !== f.id).flatMap((id) => entry(w, "e", id) ?? []);
   const twins = rows.filter((r) => r.foe === f.id).length;
   const health = rows.find((r) => r.foe === f.id)?.health ?? f.health;
-  const by = neighbours(w, f), at = SCENE[form];
+  const by = neighbours(w, f), at = SCENE[form], wide = Math.round(at.foe * 1.25);
   /** The event this fight is told as, whose choices lead into it. */
   const told = (fight?.event === undefined ? undefined : w.at.get(`v:${fight.event}`)) ?? null;
   const beside = [...others.map((o) => ({ o, nth: 0 })), ...Array.from({ length: Math.max(0, twins - 1) }, (_, i) => ({ o: f, nth: i + 1 }))].slice(0, at.others);
@@ -287,12 +291,12 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   );
   return (
     <div className="wk-one-foe">
-      <div className="wk-scene" style={{ height: at.high }}>
+      <div className="wk-scene" style={{ height: at.high, ["--foe" as string]: `${wide}px`, ["--beside" as string]: `${beside.length * (at.other + 10)}px` }}>
         <Ground pic={groundOf(w, f.act)} />
         {by !== null && step(by.back, false)}
         {by !== null && step(by.on, true)}
         <div className="wk-figs">
-          <Pic pic={`e:${f.id}`} w={Math.round(at.foe * 1.25)} h={at.foe} alt={f.name} />
+          <Pic pic={`e:${f.id}`} w={wide} h={at.foe} alt={f.name} />
           {beside.map(({ o, nth }, i) => (
             <To key={i} to={`e:${o.id}`} title={o.name}>
               <Pic pic={`e:${o.id}`} w={at.other} h={at.other} alt={o.name} nth={nth} />
