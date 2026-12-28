@@ -88,8 +88,9 @@ class Bot:
 
     def tidied(self, st: State, line: Line) -> Line:
         """The line without a move it is no worse without, or with the creatures it left in the hand laid before its last
-        move, whichever ends best: a made-up turn may hold a move that does nothing, and lack one that costs nothing. And with a feeding, if it has
-        one to spare: each made-up turn that wins its few deals without one gave a light away (3 turns of 10, 2026-12-24)."""
+        move, whichever ends best: a made-up turn may hold a move that does nothing, and lack one that costs nothing. So does one that ends without a
+        blow: Regular laid Mossling before an empty Chainhound and ended the turn, 5 times of 20 (a new player, 2026-12-28). And with a feeding, if it
+        has one to spare: each made-up turn that wins its few deals without one gave a light away (3 turns of 10, 2026-12-24)."""
         lines = [line] + [line[:i] + line[i + 1:] for i, m in enumerate(line[:-1]) if m.kind in ("play", "power", "step", "feed")]
         there_and_back = combinations([i for i, m in enumerate(line[:-1]) if m.kind in ("power", "step")], 2)
         lines += [line[:i] + line[i + 1:j] + line[j + 1:] for i, j in there_and_back]
@@ -97,6 +98,8 @@ class Bot:
         if line[-1].kind in ("attack", "end"):
             kept = [Move("lay", id) for id, card in st.sides[who].hand if card.kind == C.KIN and not any([m.source == id for m in line])]
             lines += [(*line[:-1], *kept[:n], line[-1]) for n in range(len(kept), 0, -1)]
+        if line[-1].kind == "end":
+            lines += [(*x[:-1], blow) for x in lines if x[-1].kind == "end" for blow in self._blows(st, who, x[:-1])]
         best = self._best(st, who, lines)
         return self._best(st, who, [best, *self._fed(st, who, best)])
 
@@ -107,6 +110,16 @@ class Bot:
         seeds = [self.rng.getrandbits(32) for _ in range(self.effort.tidy)]
         fared = [sum(self._fares(st, who, x, seed) for seed in seeds) for x in lines]
         return lines[max(range(len(lines)), key=lambda i: (fared[i], i))]
+
+    def _blows(self, st: State, who: int, line: Line) -> list[Move]:
+        """What the one in front could strike after these moves."""
+        world = st.copy()
+        redeal(world, who, self.rng)
+        for move in line:
+            if move not in C.moves(world):
+                return []
+            C.do(world, move)
+        return [m for m in C.moves(world) if m.kind == "attack"] if C.to_move(world) == (who, "main") else []
 
     def _fed(self, st: State, who: int, line: Line) -> list[Line]:
         """The line with a feeding before its last move, each of a few, where its turn would end with one to spare: a light given away."""
