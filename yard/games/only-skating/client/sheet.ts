@@ -87,6 +87,8 @@ ${WAIT} > span { flex: none; width: 100px; height: 100px; margin: -2px -31px 0; 
 @keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
 /* PLAN A RUN and THE STORY stand in the title's row. */
 body:has(${TITLE}) [data-region="page-rules"] button { display: none; }
+/* The words a fix takes away, on the card as it is (views.tsx, asItGoes). */
+[data-region="closer-cards"] [data-idle] { text-decoration: line-through; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px; --stroke: 1px; --stroke-sides: 12px; --stroke-high: 8px; }
 [data-form="phone"] ${TITLE} p { max-width: 500px !important; font: 400 13px/1.385 var(--font-body) !important; }
