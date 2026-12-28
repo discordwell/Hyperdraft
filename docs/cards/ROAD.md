@@ -48,23 +48,21 @@ own styles reach them:
 The owner, 28 December 2026: Regular should be won about one time in three by a person who knows such games. If a new player loses twice
 before the third deck, the first two one meets become weaker, and not the player's cards stronger.
 
-**Live are the first two decks as they were: a plain one, then one that has taken once.** The weaker ones wait, because the first new player on
-the road beat both its first decks on Regular (28 December 2026). To switch them on, merge `cards/road-weaker` into `cards/main`: it changes
-`TAKINGS` in `src/table/road.py`, adds the line "Weaker without these" where one chooses whom to meet, and marks the table below anew. Decks
-that a begun road has already offered stay as they are.
+**Live are weaker first two decks: each was beaten once itself** (`TAKINGS` in `src/table/road.py`), and the page shows which of its best cards
+are gone.
 
 Counted on 28 December 2026. Of 100 roads, with the margin of 95 %. "Two beaten once" means: each of the first two decks has lost three of its
 best cards to another deck and holds that one's worst instead.
 
 | Who walks, and against whom | The first two decks | Roads | Decks beaten | To the end | Lost twice before the third deck | |
 |---|---|---|---|---|---|---|
-| Regular against Regular | plain, then one that has taken once | 540 | 2.1 | 10 ±2.5 | 52 ±4 | until 28 December |
+| Regular against Regular | plain, then one that has taken once | 540 | 2.1 | 10 ±2.5 | 52 ±4 | before |
 | | both plain | 540 | 2.3 | 12 ±3 | 44 ±4 | not landed |
 | | both beaten once | 540 | 3.2 | 16 ±3 | 10 ±2.5 | **live** |
 | | beaten twice, then once | 540 | 3.3 | 13 ±3 | 5 ±2 | not landed |
 | | beaten three times, then twice | 540 | 3.2 | 13 ±3 | 2 ±1 | not landed |
-| Hard against Hard | plain, then one that has taken once | 237 | 2.0 | 8 ±3.5 | 50 ±6 | until 28 December |
-| Hard against Regular | plain, then one that has taken once | 180 | 5.0 | 66 ±7 | 8 ±4 | until 28 December |
+| Hard against Hard | plain, then one that has taken once | 237 | 2.0 | 8 ±3.5 | 50 ±6 | before |
+| Hard against Regular | plain, then one that has taken once | 180 | 5.0 | 66 ±7 | 8 ±4 | before |
 | | both beaten once | 180 | 5.2 | 67 ±7 | 0 of 180 roads | **live** |
 
 The one who walks is the computer. So these rows compare roads with each other. They do not say how often a person wins. One road in three
