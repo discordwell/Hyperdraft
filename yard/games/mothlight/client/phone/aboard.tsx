@@ -34,9 +34,9 @@ export function aboard(box: DesignBox): { readonly scale: number; readonly x: nu
   return { scale, x, y, along: Math.max(0, x + (HOLDS.at(-1)!.x + 156) * scale - (all.w - (all.w - box.size.w - left))), low: lowest > buttons, clear: y + Math.max(...HOLDS.map((p) => p.y)) * scale - buttons, w: fits ? all.w : from + row + EDGE + (all.w - box.size.w - left), h: Math.max(all.h, BOAT.h * scale + y) };
 }
 
-/** The painting, or the dark in its place; where it begins within the window, it comes up out of the dark there. */
-const Sea = ({ act, scale, x, y, aboard: { covered, goes } }: { readonly act: number; readonly scale: number; readonly x: number; readonly y: number; readonly aboard: Hers }) => covered && (
-  <div aria-hidden="true" style={{ position: "absolute", left: x, top: y, width: BOAT.w, height: BOAT.h, transform: `scale(${scale})`, transformOrigin: "0 0", ...(x > 0 ? { maskImage: `linear-gradient(90deg, transparent, #000 ${120 / scale}px)` } : {}) }}><Painted of={{ ...pictureOf("shop", act), share: 1.3 }} goes={goes} /></div>
+/** The painting, or in its place the dark and her photograph; where the painting begins within the window, it comes up out of the dark there. */
+const Sea = ({ act, scale, x, y, aboard: { covered, painted, goes } }: { readonly act: number; readonly scale: number; readonly x: number; readonly y: number; readonly aboard: Hers }) => covered && (
+  <div aria-hidden="true" style={{ position: "absolute", left: x, top: y, width: BOAT.w, height: BOAT.h, transform: `scale(${scale})`, transformOrigin: "0 0", ...(x > 0 && painted ? { maskImage: `linear-gradient(90deg, transparent, #000 ${120 / scale}px)` } : {}) }}><Painted of={{ ...pictureOf("shop", act), share: 1.3 }} goes={goes} /></div>
 );
 
 /** Her line and her hold, one over the other: `seen` is told what scrolls; `past`: some of it is behind the strip, whose numbers are to be read. */

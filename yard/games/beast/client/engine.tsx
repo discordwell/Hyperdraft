@@ -40,7 +40,7 @@ import { MEET_STARTS } from "./meet.ts";
 import { TROPHY_STARTS } from "./try-trophies.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { wordsNow } from "./card-now.ts";
-import { byName, turnFrom, withNone } from "./turn.tsx";
+import { asTaken, byName, toTake, turnFrom, withNone } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
 export type { Model, Shape } from "./shape.tsx";
@@ -358,7 +358,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((b) => (b === null ? {} : { byName: b }))(ahead ? byName(g, state, o.legal) : null), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)), ...videoOf(state) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((b) => (b === null ? {} : { byName: b }))(ahead ? byName(g, state, o.legal) : null), ...((t) => (t === null ? {} : { asTaken: t }))(ahead ? asTaken(g, state) : null), ...((n) => (n === null ? {} : { toTake: n }))(toTake(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)), ...videoOf(state) };
   seen.set(page, state);
   return page;
 }

@@ -20,8 +20,9 @@ Last changed: 27 December 2026, 23:20 UTC.
 
 1. The points in [hands.md](hands.md) that are not struck out. First what is wrong, then what nobody can tell.
 2. New players: one who reads the wiki and plays Hard, one on a phone held sideways with a finger. Few have seen Act 3 and the last fight on Hard.
-3. What gives something for nothing: [free-cards-2026-12-27.md](../../runs/beast/notes/free-cards-2026-12-27.md). Just a Rehearsal first (one card back for each thing in the
-   cage, and only on a boss's page), then Nowhere to Hide and The Eye Pods. Count each by itself before it is changed.
+3. What gives something for nothing: [free-cards-2026-12-27.md](../../runs/beast/notes/free-cards-2026-12-27.md). The six cards have their prices
+   (2026-12-28): no two the same, and one Just a Rehearsal a run. The Eye Pods is left. Count it by itself before it is changed.
+   The strongest player by program plays Just a Rehearsal after a single card at a lone boss: nothing tells it that a card used up is gone for the turns after the next.
 4. WHAT'S THE VIDEO? has three videos. A next one needs one rule of 22 words that is felt in the first turn and seen in the room, a forecast that knows it, a thumbnail, and a goal that counts one thing ([videos/index.ts](videos/index.ts) says which files).
    Six were thought of: $1 CAGE VS $1,000,000 CAGE (bars you are short of cost prize money), 24 HOURS (after turn three the loose walk off), I TRADED A PAPERCLIP FOR A HOUSE (each full door trades it up), THE QUIETEST PRISON, THE LOUDEST PRISON, and I LOCKED MYSELF IN (the door has to hold him too).
    With more than three, those he has not shot come first and then those shot longest ago: that is built (`videosOffered`), and nobody has tried it across several runs.
@@ -31,6 +32,7 @@ Last changed: 27 December 2026, 23:20 UTC.
 
 - **A price on drawing cards.** Six were played. Small ones change nothing, one that goes away by itself is dodged, the one that works is a tax on one plan in every room
   ([drawing-2026-12-22.md](../../runs/beast/notes/drawing-2026-12-22.md)). A foe that counts cards asks it in its own room.
+- **One card lent for one of the next turn (Sneak Peek):** it costs its own place too, so who plays it has a card less in the fight. 0 of 40 runs took it. It lends two now.
 - **As many cards to choose from as the fullest cell held:** 2.2 a fight, for the rooms are small. It is one more than it held now.
 - **Harder by more health.** A rule for each thing is remembered; a thicker foe is only longer.
 - **A reward for staying in a won fight.** Donation Box paid without end and people sat there. Whatever is kept past a fight is worth the same on every turn.

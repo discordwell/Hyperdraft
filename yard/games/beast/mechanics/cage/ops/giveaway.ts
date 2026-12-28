@@ -142,6 +142,14 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       stateOf(s).clears = n;
       port.askHand(ev, 1, true);
       return;
+    // What he has, where he is made to play it with less: as a rule it is refused then (`refuse`).
+    case "giveMoney": {
+      const gone = Math.min(n, port.purse());
+      if (gone <= 0) return;
+      s.spentOnThem = (s.spentOnThem ?? 0) + gone;
+      port.pay(gone);
+      return;
+    }
     case "giveaway":
       stateOf(s).giveaway += n;
       port.emit("power", n);
@@ -301,6 +309,8 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     // pays n each time, as Patchwork Bear and The Prize Wheel say it.
     case "giveaway":
       return `this fight, each card used up frightens every loose thing ${num}`;
+    case "giveMoney":
+      return `give away ${num} prize money`;
     default:
       return ev;
   }
@@ -376,6 +386,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return (GIVEN_SWAPPED * FIGHT.card * FOE_HP) / 2 + n * FIGHT.card * FOE_HP;
     case "giveaway":
       return fright(n) * FIGHT.loose * USED_AFTER;
+    case "giveMoney":
+      return -n * k.money;
     // The hand it uses up is its price and its reader's count, priced on the reader.
     case "giveAll":
       return 0;
@@ -512,6 +524,7 @@ export const giveaway: Family = {
     giveaway: "cards used up this fight",
   },
   line: (ev, n) => line(ev, n),
+  refuse: (ev, { n, port }) => (ev === "giveMoney" && port.purse() < n ? `it gives away ${n} prize money, and you have ${port.purse()}` : null),
   counts,
   value,
   at: { beforeLoud: hear, acted: burned, close, barsPut: ({ ctx, n }) => (ctx.r.gaffer && n > 0 ? n + GIVEAWAY_TROPHIES.gaffer.more : n) },

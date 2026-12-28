@@ -19,6 +19,8 @@ export const AHEAD = "ahead", PLACES = "places";
 export const WARES = "wares";
 /** The lantern the run began with, by name: it is in Pip's hand for the whole of it. */
 export const HOLDS = "holds";
+/** Who is at a cove with Pip (mechanics/road.ts `companyOf`), for their bodies to be there before he is. */
+export const COMPANY = "company";
 /** What the fight that is ending pays, "gold health": it comes up where its last foe goes down (spoils.ts). */
 export const PAID = "paid";
 /** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */

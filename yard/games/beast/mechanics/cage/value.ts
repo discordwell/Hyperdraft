@@ -46,7 +46,7 @@ import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
 import { foeStays } from "./foes/index.ts";
 import { scriptAhead } from "./gate.ts";
-import { cagePort, largestHit, stacksOf } from "./port.ts";
+import { cagePort, largestHit, riledMore, stacksOf } from "./port.ts";
 import { frightOf, headsOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
@@ -198,6 +198,12 @@ function hitsIn(es: EncSim, th: ThingView, turns: number): number {
   return turns * hardest + (th.counts * turns * (turns - 1)) / 2;
 }
 
+/** What a card made a loose thing's mean move hit harder by, whatever its next one is (Nowhere to Hide). */
+function riledBlow(es: EncSim, th: ThingView): number {
+  const moves = enemyDef(es.game.content, enemyId(th.enemy)).pattern.actions.map(largestHit);
+  return moves.reduce((n, { hit, times }) => n + riledMore(es, th.uid as EnemyState["uid"], hit) * times, 0) / Math.max(1, moves.length);
+}
+
 /** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. `rungs`: what a one-hand room has paid, in place of what its cells pay (one-hand.ts `oneHandWorth`). What he paid things in this fight is taken off, or a leaf would hold their Fright worth something and his money nothing. */
 export function cageValue(on: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
   // Who comes in as his next turn starts stands on the board already for all that is priced here: with nobody loose, no bar, no power and no Hype was worth a thing on the turn he is given to prepare in (2026-12-25).
@@ -240,6 +246,7 @@ export function cageValue(on: EncSim, s: CageState, runWorth: number, rungs: num
   for (const th of loose) {
     const e = byUid.get(th.uid);
     if (e !== undefined) v -= stacksOf(e, CORNERED) * th.times;
+    v -= riledBlow(es, th);
   }
 
   // Hype, by the readers the deck holds, never more than the room can still take.
@@ -409,6 +416,8 @@ export type CardFight = {
   readonly aimed: number;
   /** The panic a calm meets: a loud card after a run-in's on a thing in the cage, and what the card's own words put there before its calm (`panicMet`). */
   readonly panic: number;
+  /** A point of prize money, in health. */
+  readonly money: number;
 };
 
 const fights = new WeakMap<Game, CardFight>();
@@ -437,6 +446,7 @@ function cardFight(game: Game): CardFight {
     hype: t.tin * A_FIGHT.reader,
     aimed: (starter.filter((d) => d!.type === "attack").length / Math.max(1, starter.length)) * hand,
     panic: A_FIGHT.loudInCage * 0.5,
+    money: moneyWorth(game),
   };
   fights.set(game, fight);
   return fight;

@@ -13,9 +13,13 @@ export const STRIP_ON_HEAD = "data-strip-on-head";
 /** Between its foot and the card. */
 const CLEAR = 2;
 
-/** How far up what stands there with its foot at `foot` goes from under `card`. */
-export const onItsHead = (card: Rect | null, at: { readonly x: number; readonly w: number; readonly foot: number }): number =>
-  card === null || at.foot <= card.y || at.x + at.w <= card.x || at.x >= card.x + card.w ? 0 : at.foot - card.y + CLEAR;
+/**
+ * How far up what stands there with its foot at `foot` goes from under `card`; over the signs at the kerb's right end too,
+ * which begin at `signs`. Regression (played by thumb, 2026-12-28): the second foe's LAND went up onto the card's head and
+ * its number lay under what she owes.
+ */
+export const onItsHead = (card: Rect | null, at: { readonly x: number; readonly w: number; readonly foot: number }, signs?: { readonly x: number; readonly y: number }): number =>
+  card === null || at.foot <= card.y || at.x + at.w <= card.x || at.x >= card.x + card.w ? 0 : at.foot - (signs !== undefined && at.x + at.w > signs.x ? Math.min(card.y, signs.y) : card.y) + CLEAR;
 
 /** So far up, and the way there and back as the card's. */
 export const hopped = (by: number): CSSProperties["translate"] => (by === 0 ? "none" : `0 ${-by}px`);

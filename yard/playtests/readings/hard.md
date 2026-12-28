@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 28 December 2026, 01:51 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 28 December 2026, 02:03 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs. **Santa Claude has aims of its own,** being a game for a few days: on Hard the strongest wins about half and a first run 5 to 10 of 100, on Regular a first run 35 to 40.
 
@@ -12,7 +12,7 @@ Whole runs on Hard, 28 December 2026, 01:51 UTC. Renewed whenever a game is coun
 |---|---|---|---|---|---|
 | Last Train | 12 of 40 (2 / 7 / 19) | 3 of 10 (0 / 2 / 5) | 3 of 40 (1 / 13 / 23) | 8 of 40 (13 / 14 / 5) | `4d5ec135a3` (strongest, first run), 26 Dec; `ddde15632` (by habit), 25 Dec; `4902ce810` (beginner), 24 Dec |
 | Harrow | 17 of 40 (0 / 15 / 8) | 16 of 40 (0 / 13 / 11) | 5 of 40 (5 / 20 / 10) | 2 of 40 (7 / 26 / 5) | `7ccb60314` (strongest, by habit, first run), 25 Dec; `f7918c032` (beginner), 25 Dec |
-| Pelagic | 24 of 40 (0 / 5 / 11) | 5 of 40 (2 / 17 / 16) | 7 of 40 (0 / 13 / 20) | 1 of 40 (6 / 31 / 2) | `5d4b98324` (strongest), 26 Dec; `b946005ba` (by habit, beginner), 25 Dec; `dde6eab09` (first run), 25 Dec |
+| Pelagic | 24 of 40 (0 / 5 / 11) | 5 of 40 (2 / 17 / 16) | 9 of 40 (0 / 11 / 20) | 1 of 40 (6 / 31 / 2) | `5d4b98324` (strongest), 26 Dec; `b946005ba` (by habit, beginner), 25 Dec; `f1f7caa1de` (first run), 28 Dec |
 | Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 7 of 40 (0 / 19 / 14) | 0 of 200 (110 / 88 / 2) | `d034fc48b` (strongest, by habit, beginner), 24 Dec; `6d988b6c3` (first run), 25 Dec |
 | Only Skating | 8 of 40 (0 / 9 / 7 / 16) | 7 of 40 (2 / 8 / 15 / 8) | 5 of 40 (1 / 17 / 11 / 6) | 11 of 40 (9 / 16 / 4) | `b34f8f3f6` (strongest, by habit, first run), 25 Dec; `e381be605` (beginner), 24 Dec |
 | Everybody Back In | 12 of 20 (0 / 1 / 7) \* | 4 of 40 (5 / 23 / 8) | 5 of 40 (4 / 25 / 6) | 0 of 40 (16 / 23 / 1) | `68d9b275d` (strongest, first run), 26 Dec; `93da6247f` (by habit), 25 Dec; `78a214e1c` (beginner), 24 Dec |
@@ -40,7 +40,7 @@ Whole runs on Hard, 28 December 2026, 01:51 UTC. Renewed whenever a game is coun
 |---|---|---|---|
 | Last Train | 16 of 42 (its lead counted) | 3 of 40 (1 / 13 / 23) | `0d4214528` (Regular), `4d5ec135a3` (Hard) |
 | Harrow | 14 of 40 (1 / 7 / 18) | 5 of 40 (5 / 20 / 10) | `0a3669f96` (Regular), `7ccb60314` (Hard) |
-| Pelagic | 11 of 20 (0 / 0 / 9) | 7 of 40 (0 / 13 / 20) | `96d8616de` (Regular), `dde6eab09` (Hard) |
+| Pelagic | 11 of 20 (0 / 0 / 9) | 9 of 40 (0 / 11 / 20) | `96d8616de` (Regular), `f1f7caa1de` (Hard) |
 | Mothlight | 18 of 40 (0 / 6 / 16) | 7 of 40 (0 / 19 / 14) | `6d988b6c3` |
 | Only Skating | 22 of 40 (0 / 1 / 10 / 7) | 5 of 40 (1 / 17 / 11 / 6) | `5a91c8ab3` (Regular), `b34f8f3f6` (Hard) |
 | Everybody Back In | 22 of 40 (2 / 8 / 8) | 5 of 40 (4 / 25 / 6) | `68d9b275d` |

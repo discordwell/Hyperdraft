@@ -32,6 +32,7 @@ import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesHandBack, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesTook, foesWait, foesWalk, takenBy } from "./foes/index.ts";
+import { harderTimes } from "./ops/marks.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { beastMode } from "./beast-mode.ts";
 import { asleepIn } from "./deals.ts";
@@ -1009,7 +1010,7 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
  * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
 const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
-  { name: "harder hits", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
+  { name: "harder hits", on: (s, th) => harderTimes(s, th.uid) > 0 },
   { name: "Jumpy", on: (s, th) => s.spooked.includes(th.uid) },
   { name: "Starstruck", on: (_s, th) => th.stars > 0 },
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },

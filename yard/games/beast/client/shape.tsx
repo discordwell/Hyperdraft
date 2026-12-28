@@ -19,7 +19,7 @@
 // files the architect's report names and change this file only by asking for it in their report.
 
 import type { ReactNode } from "react";
-import type { Action, CaseId, Difficulty, EncounterView, EnemyView, Game, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardView, CaseId, Difficulty, EncounterView, EnemyView, Game, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -165,8 +165,12 @@ export type PlayPreview = {
   readonly back?: true;
   /** It opens a page to pick cards from before anything of it is done (pick-page.tsx). The rest is what stands once it is done with one card taken, but for his Hype: what he spends is his to choose there. */
   readonly opens?: true;
-  /** The cards of this turn that come back to his hand with it (Just a Rehearsal), in the order played. Absent where none does. */
+  /** The cards of this turn that come back to his hand with it (Just a Rehearsal), in the order played, or could, where he picks `picks` of them. Absent where none does. */
   readonly comesBack?: readonly TakenBack[];
+  readonly picks?: number;
+  /** His prize money once a card has given some away, and how many cards fewer his next turn then deals (`CageView.fewer`): the prices of Give It Away and Sneak Peek (as asked, 2026-12-27: seen before they are paid). Absent for any other card. */
+  readonly gold?: number;
+  readonly fewer?: number;
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
@@ -301,6 +305,10 @@ export type BeastObs = Observation & {
   readonly withNone?: WithNone;
   /** What picking each card of his hand uses up, by card, while Clear the Shelves waits for his pick (turn.tsx `byName`); absent elsewhere. */
   readonly byName?: Readonly<Record<number, ByName>>;
+  /** Each card he can take back, as it would then be in his hand, while Just a Rehearsal waits for his pick (turn.tsx `asTaken`); absent elsewhere. */
+  readonly asTaken?: Readonly<Record<number, { readonly card: CardView; readonly back: TakenBack }>>;
+  /** How many cards he can still take off the page that is open, where its card takes more than one and says how many (turn.tsx `toTake`); absent elsewhere. */
+  readonly toTake?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
   /**
@@ -752,6 +760,8 @@ export const VALUE = {
   /** Cards in Wait For It's box until his next turn, and the cards he starts that turn with. */
   box: "box",
   nextHand: "next-hand",
+  /** The cards fewer his next turn deals. */
+  fewer: "next-fewer",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the turn's Loud; the Stick of Chalk. */
   bars: "bars",
   push: "push",

@@ -34,8 +34,8 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { filmed } from "./ops/show.ts";
 import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
-import { firstPick, pickBest, pickLays, pickList, pickRefused, pickTake, pickWords } from "./ops/picks.ts";
-import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
+import { opensPage, pickBest, pickLays, pickList, pickRefused, pickTake, pickWords } from "./ops/picks.ts";
+import { CHOICE_WORDS, blockKept, dealtShort, pickChosen, takeChosen } from "./ops/turn.ts";
 import { CLEARS, pickName, useUpName } from "./ops/giveaway.ts";
 import { heldBack, inHandAnew } from "./box.ts";
 import { cageCounts } from "./counts.ts";
@@ -50,7 +50,7 @@ import { bitesSay } from "./foes/scp_939.ts";
 import { keepsReach, progressOf } from "./progress.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
-import { cagePort, cardInfo, dryPort, harderOn, moveIdOf, moveNamed, nerveGone, nerveOn, quietBlock, woundNow } from "./port.ts";
+import { cagePort, cardInfo, dryPort, harderOn, moveIdOf, moveNamed, nerveGone, nerveOn, quietBlock, riledMore, woundNow } from "./port.ts";
 import { aloneHere, applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, loose, pickLock, pickRunners, shareFloor, swapOf, swapsHimself, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
@@ -483,7 +483,7 @@ const FOE_RULES: FoeRules = {
     const who = es.enc.enemies.find((e) => e.uid === foe);
     const sized = { ...as, ...own };
     // Hits that are still counted say what each would be, so they are as hard with none yet as with one.
-    const more = who === undefined ? 0 : harderOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized);
+    const more = who === undefined ? 0 : harderOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized) + riledMore(es, foe, sized.amount);
     return more === 0 ? own : { ...own, amount: (own ?? as).amount + more, times: (own ?? as).times };
   },
   acts: (es, s, foe) => {
@@ -726,7 +726,7 @@ export const cage: Mechanic = {
   },
   // The cards a card lets him choose from a page (ops/picks.ts; as asked, 2026-12-24).
   picks: {
-    first: (es: EncSim, _s: Json, card: CardUid) => firstPick(faceNow(es, card)),
+    first: (es: EncSim, s: Json, card: CardUid) => opensPage(es, cageOf(s), faceNow(es, card)),
     lays: (es: EncSim, s: Json, ev: string, n: number) => pickLays(es, cageOf(s), ev, n),
     list: (es: EncSim, s: Json, ask: PickAsk) => pickList(es, cageOf(s), ask),
     take: (es: EncSim, s: Json, ask: PickAsk, card: CardUid): void => pickTake(pointOf(es, cageOf(s), es.enc.piles.resolving), es, ask, card),
@@ -737,7 +737,8 @@ export const cage: Mechanic = {
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
   // Enormous Trousers (deals.ts): his deck is his hand, so all of it stays, and a turn draws what he does not hold.
   keepsHand: (es: EncSim) => (holdsWholeDeck(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),
-  draw: (es: EncSim, _s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : trousersDraw(es, chassis)),
+  // Sneak Peek (2026-12-27): the turn after it is dealt a card fewer.
+  draw: (es: EncSim, s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : Math.max(0, trousersDraw(es, chassis) - dealtShort(cageOf(s)))),
   standing: heldBack,
   foes: FOE_RULES,
   hitWords: (_game, flag, at) => bitesSay(flag) ?? (flag === BEHIND ? behindSays(at === undefined ? undefined : (at.es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[at.enemy]?.away) : null),
