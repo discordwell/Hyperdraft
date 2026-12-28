@@ -614,6 +614,7 @@ relic.his_rates_in_print.webp -filter -diff -merge
 relic.phone_off_the_hook.webp -filter -diff -merge
 relic.shiner.webp -filter -diff -merge
 relic.somebody_elses_coat.webp -filter -diff -merge
+relic.telephone_slug.webp -filter -diff -merge
 relic.the_doctors_hard_feelings.webp -filter -diff -merge
 relic.the_first_call.webp -filter -diff -merge
 relic.the_local_goes_in_first.webp -filter -diff -merge

@@ -30,13 +30,13 @@ const DEER = {
   haiku: ["Haiku", "Each turn, the first 2 cards you play with a normal cost of 1 cost 0."],
   sonnet: ["Sonnet", "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."],
   // (the owner, 2026-12-25) The second time is whole, not at half strength.
-  opus: ["Opus", "After each clock reset, the first card you pay 3 or more tokens for works a second time."],
+  opus: ["Opus", "After each clock reset, the first card you pay 3 or more tokens for works a second time. Cards that stay in play are not counted."],
   fable: ["Fable", "Put a card in Fable's place to keep it. It costs 1 less next turn."],
 } as const;
 export type Deer = keyof typeof DEER;
 export const DEERS = Object.keys(DEER) as readonly Deer[];
 /** The same one for a few fights (events.ts `guest`). */
-const GUEST_DEER = DEERS.map((id) => theirs(`${GUESTS}${id}`, `Guest Pass: ${DEER[id][0]}`, 7, `${DEER[id][0]} pulls for {next}. ${DEER[id][1]}`, none, { fights: 3 }));
+const GUEST_DEER = DEERS.map((id) => theirs(`${GUESTS}${id}`, `Guest Pass: ${DEER[id][0]}`, 7, `${DEER[id][0]} pulls beside your own for {next}. ${DEER[id][1]}`, none, { fights: 3 }));
 
 const ALL: readonly Kept[] = [
   theirs("tomasz", "Open Umbrella", 5, "You start each fight with 10 Block.", each("encounterStart", block(10))),
@@ -53,7 +53,7 @@ const ALL: readonly Kept[] = [
   theirs("emeka", "Nine Clocks", 6, "At the start of each full turn, deal 9 damage to every foe.", on("full", everybody(9))),
   // Regression (a reader of the text, 2026-12-25): with the three behind him it still said "In your next 3 fights".
   theirs("jorge", "Packed Suitcase", 5, null, none, { fights: 4 }),
-  theirs("freya", "Key on a Nail", -1, "You got 2 other artifacts with it. In return, you get no cookies from {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
+  theirs("freya", "Key on a Nail", -1, "You got 2 other artifacts with it. In return, you get no cookies from {next}, whatever else you have.", run("goldTimes", { set: 0 }), { fights: 2 }),
   // (the owner, 2026-12-25) "it should be for next 4 fights and you can choose any number of cards!"
   theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you can take as many of the cards you are offered as you like.", none, { fights: 4 }),
   // (the owner, 2026-12-25: "maybe it should be a third health and you still get the artifact")
@@ -80,7 +80,7 @@ const ALL: readonly Kept[] = [
 
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards."),
   kept("common", "lanyard", "Old Lanyard", 3, "Your maximum health goes up by 8, and you get 8 health back.", none, { maxHp: 8 }),
-  kept("common", "duck", "Rubber Duck", 4, "On the first 3 turns of each fight, your attacks deal 50% more damage."),
+  kept("common", "duck", "Rubber Duck", 4, "On the first 3 turns of each fight, your attacks deal 50% more damage. It adds nothing on a foe that already takes 50% more."),
   kept("common", "socks", "Spare Socks", 4, "At the start of each full turn, gain 6 Block.", when(block(6), "reset")),
   kept("common", "jar", "Swear Jar", 2, "You get 8 more cookies after each fight.", { triggers: [{ on: "caseClosed", when: { cond: "compare", of: { count: "mech", id: "limit", of: "cookies are paid" }, atLeast: 1 }, effect: [{ op: "reward", grant: { grant: "gold", amount: 8 } }] }], statics: [] }),
   kept("common", "wedge", "Door Wedge", 3, "You keep up to 5 Block from one turn to the next."),

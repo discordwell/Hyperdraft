@@ -5,7 +5,7 @@
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { INK } from "./inks.ts";
-import { Cost, type PaidFace, WhyCost } from "./light.tsx";
+import { Cost, Gives, type PaidFace, WhyCost } from "./light.tsx";
 import cut from "./fonts/sofia-cut.woff2";
 import cutExt from "./fonts/sofia-cut-ext.woff2";
 import words from "./fonts/sofia-words.woff2";
@@ -34,6 +34,9 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 .card-text { font-weight: 500; }
 [data-cant-play] { display: none; }
 [data-cant="true"] .card { --card: var(--game-shade); }
+/* What it gives stands on a card with no room for its words, and on none that says it. */
+.santa-gives { display: none; }
+[data-card-uid]:not(:has(.card-text, [data-card-marks])) .santa-gives { display: flex; }
 [data-cant="true"] .santa-cost { color: var(--game-mid) !important; }
 .card-text .kw { border-bottom: 0; }
 [data-region="run-bar"] { background: var(--ink); border: 0; }
@@ -106,7 +109,7 @@ export const plain: Skin = {
       return loadFaces(fonts, [`800 20px "${CUT}"`, `500 16px "${WORDS}"`, `700 16px "${WORDS}"`]);
     },
   },
-  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} pin={(f as PaidFace).pin} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
+  card: { cost: (f, at) => <Cost n={f.cost} paid={(f as PaidFace).paid} pin={(f as PaidFace).pin} gives={<Gives rows={f.marks ?? []} beside={(f as PaidFace).paid !== undefined} />} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
   sheet: SHEET,
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug; then every ink by its name.
   game: { ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [k.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`), v])), wall: INK.mid, floor: INK.room, sky: INK.ice, block: INK.mid, deep: INK.night, hollow: INK.ink, lit: INK.sky },

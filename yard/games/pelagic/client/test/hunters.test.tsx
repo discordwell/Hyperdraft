@@ -7,6 +7,8 @@ import { HUNTER_SPECS } from "../../content/foes.ts";
 import { FIGHTS } from "../../content/keys.ts";
 import { fallView } from "../../mechanics/fall/observe.ts";
 import { payloadText } from "../../mechanics/types.ts";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
@@ -15,24 +17,24 @@ import { signOf } from "../board/signs.ts";
 import { engine } from "../engine.tsx";
 import { inkKey } from "../play.ts";
 import type { FallPayload, PgState } from "../shape.tsx";
-import { KEY, mechOf } from "../shape.tsx";
+import { DROP, KEY, mechOf } from "../shape.tsx";
 import { outcomeOf } from "../turn.tsx";
-import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf, took } from "./page.ts";
+import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf, took, viewOf } from "./page.ts";
 
 const boardIn = (s: PgState): Board => boardOf(modelOf(s))!;
 const fallIn = (s: PgState) => mechOf(engine.observe(s))!.fall;
 type Order = FallPayload["orders"][number];
-/** `count` turns of a hunt: the page as she plans each, with all of hers who may sent to do this or none, and the page after it. */
-function turns(given: Given, count: number, as: Omit<Order, "follower"> | null, hp?: number): readonly { readonly was: Board; readonly now: Board | null }[] {
-  const { state } = new Water(given), out: { was: Board; now: Board | null }[] = [];
+/** `count` turns of a hunt: the page as she plans each, with all of hers who may sent to do this or none, the page after it with nobody told anything, and its strikes as it opens, her orders gone on into it. */
+function turns(given: Given, count: number, as: Omit<Order, "follower"> | null, hp?: number): readonly { readonly was: Board; readonly now: Board | null; readonly opens: Board["lanes"] }[] {
+  const { state } = new Water(given), out: { was: Board; now: Board | null; opens: Board["lanes"] }[] = [];
   let s = stateOf(hp === undefined ? state : { ...state, run: { ...state.run, hp, maxHp: hp } });
   while (out.length < count) {
-    const { followers, hand } = fallIn(s);
-    const draft: FallPayload = { orders: as === null ? [] : followers.filter((f) => f.ready).map((f) => ({ follower: f.id, ...as })), spend: hand.map((c) => c.card as number).slice(0, Math.max(0, hand.length - 8)) };
+    const { followers, hand, fall: food } = fallIn(s);
+    const draft: FallPayload = { orders: as === null || (as.kind === "e" && food === 0) ? [] : followers.filter((f) => f.ready).map((f) => ({ follower: f.id, ...as })), spend: hand.map((c) => c.card as number).slice(0, Math.max(0, hand.length - 8)) };
     const planned = { ...s, draft, spending: draft.spend.length > 0 }, was = boardIn({ ...s, draft });
     const next = go(planned, `endTurn:${payloadText(draft)}`), goesOn = engine.observe(next).screen.view === "encounter";
     s = { ...next, draft: { orders: [], spend: [] } };
-    out.push({ was, now: goesOn ? boardIn(s) : null });
+    out.push({ was, now: goesOn ? boardIn(s) : null, opens: goesOn ? boardIn(next).lanes : [] });
     if (!goesOn) break;
   }
   return out;
@@ -41,9 +43,9 @@ function turns(given: Given, count: number, as: Omit<Order, "follower"> | null, 
 describe("every hunter", () => {
   it("does what its number, its sign and its marks on her fish say it will", () => {
     const met = new Set<string>();
-    for (const { key: hunt } of FIGHTS) for (const as of [{ kind: "s" }, null] as const)
-      for (const { was, now } of [...turns({ hunt, first: "dealt", health: 60 }, 1, as), ...turns({ hunt, floor: ["grouper", "wreckfish", "rockfish", "goatfish", "krill"], food: 4, health: 60 }, 3, as)]) {
-        const h = was.hunter!, at = `${hunt}, turn ${was.turn}, ${as === null ? "nobody" : "all"} sent`;
+    for (const { key: hunt } of FIGHTS) for (const as of [{ kind: "s" }, { kind: "e" }, null] as const)
+      for (const { was, now, opens } of [...turns({ hunt, first: "dealt", health: 60 }, 1, as), ...turns({ hunt, floor: ["grouper", "wreckfish", "rockfish", "goatfish", "krill"], food: 4, health: 60 }, 3, as)]) {
+        const h = was.hunter!, at = `${hunt}, turn ${was.turn}, ${as === null ? "nobody" : "all"} sent${as?.kind === "e" ? " to eat" : ""}`;
         // A sign is no number gone wrong.
         const sign = signOf(was), word = HUNTER_SPECS[hunt]!.own?.word;
         // The owner, 2026-12-23: "an icon with numbers is all you need". A boss's rule stands in words.
@@ -54,8 +56,9 @@ describe("every hunter", () => {
         expect(now.floor.now, at).toBe(was.floor.next);
         // Regression (a player by hand, 2026-12-27): 3 food was foretold and 5 lay there, for one that sank from its Sting as the turn began left 2.
         expect([at, now.food.now]).toEqual([at, was.food.after + was.bait.comes]);
-        // Regression (a stranger, 2026-12-24): a first turn on which nothing struck, and nothing said how hard the second would be.
-        expect(now.lanes.map((x) => [x.ref, x.amount]), `${at}: the next strikes`).toEqual(was.next.map((x) => [x.ref, x.amount]));
+        // Regressions: a first turn on which nothing struck, and nothing said how hard the second would be (a stranger, 2026-12-24); Carmine's
+        // next strikes, told as if nobody of hers would go on eating, came for 4 less each (a player, 2026-12-28).
+        expect(opens.map((x) => [x.ref, x.amount]), `${at}: the next strikes`).toEqual(was.next.map((x) => [x.ref, x.amount]));
         // One that has no end, or counts the turns or this turn's own strikes, is not the plan's to change.
         const own = h.own, counts = own?.count;
         if (own != null && counts != null && counts.of !== null && ["strikes", "food", "places", "hits", "toughness"].includes(counts.what)) expect([at, own.will, met.add("will").size > 0]).toEqual([at, now.hunter?.own?.wears, true]);
@@ -68,7 +71,7 @@ describe("every hunter", () => {
           if (goes) met.add(f.goes ?? "dies");
           // Its numbers after the turn, less what its Sting and the slime will take, which it is told apart.
           const then = f.then ?? f.plate, is = now.fish.find((x) => x.id === f.id)?.plate;
-          if (is !== undefined) expect([at, f.name, is.power, is.toughness]).toEqual([at, f.name, f.slimes ?? then.power, then.toughness - (f.stings?.n ?? 0)]);
+          if (is !== undefined) expect([at, f.name, is.power, is.toughness]).toEqual([at, f.name, then.power, then.toughness - (f.stings?.n ?? 0)]);
         }
       }
     expect([...met].sort()).toEqual(expect.arrayContaining(["dies", "in", "over", "will"]));
@@ -211,6 +214,21 @@ describe("a Dazzle on a hunter that strikes three times", () => {
       expect([on(put), amount(put) < amount(lit)]).toEqual([[ref], true]);
       expect(go(put, turnOf(put).end.key).inner.run.hp).toBe(turnOf(put).outcome!.after.hp);
     }
+  });
+
+  // Regression (a player, 2026-12-28, three fights): the page showed it on another strike than it lay on, and no loss, for all of her turn.
+  // The number had come up under a mouse that lay still; a finger that rested on one and left it the focus did the same.
+  it("is shown elsewhere only while she looks there: by a mouse that moves on it or by the keys, not by a mouse that lay there nor by a finger's focus", async () => {
+    const page = await mounted(viewOf(storeOf(lit)), { setTimeout, clearTimeout }), is = page.says(), at = ["data-drop", DROP.light(others[0]!)] as const, mouse = { pointerType: "mouse" };
+    const shown = async (by: () => Promise<void>): Promise<boolean> => (await by(), page.says() !== is);
+    const focus = (kind: "keys" | "touch") => async (): Promise<void> => (setInputKind(kind), await page.focus(...at));
+    expect(await shown(focus("touch"))).toBe(false);
+    await page.unfocus();
+    expect(await shown(focus("keys"))).toBe(true);
+    expect(await shown(page.unfocus)).toBe(false);
+    expect(await shown(() => page.point(...at, mouse))).toBe(false);
+    expect(await shown(() => page.move(...at, mouse))).toBe(true);
+    expect(await shown(() => page.point("nowhere", "", mouse))).toBe(false);
   });
 
   // Regression (a stranger's run, 2026-12-24): the light lay on "a strike Jet Away had already made miss".

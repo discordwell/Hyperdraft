@@ -32,6 +32,7 @@ import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { foeLine, heroLine, withLine } from "../after.tsx";
 import { asInHand, printedFaceOf, wearsCard } from "../cards.tsx";
+import { pointing } from "../pointing.ts";
 import type { GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, orderText } from "../shape.tsx";
 import { ORDER, RISE } from "../foes.ts";
@@ -712,8 +713,6 @@ export function Water(props: Props) {
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={f.fig} p={f.plate} then={f.then} aside={steps.get(f.id)?.aside ?? 0} under={steps.get(f.id)?.under ?? 0} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null || f.stings?.sinks === true} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={saysOnlyThen(u, f)}>
             {(f.goes === "in" || f.eaten !== null) && !b.playing && <Goes size={size} />}
-            {/* What the slime will leave of it, once it has struck. */}
-            {f.slimes !== null && f.dies === null && <Then p={{ ...(f.then ?? f.plate), power: f.slimes }} was={f.then ?? f.plate} fields={undefined} />}
             {/* The sword it will have, if it lives through it. */}
             {gives?.who === f.fig && !b.playing && <span data-gets={gives.n} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 2, color: "var(--game-glow)" }}><Glyph name="sword" size={Math.round(size * 0.95)} />+{gives.n}</span>}
             {f.adds > 0 && !b.playing && f.dies !== "now" && <span data-adds={f.adds} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-glow)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{f.adds}</span>}
@@ -740,7 +739,7 @@ export function Water(props: Props) {
       })}
 
       {/* The kin still to come, each turn's under its number. */}
-      {!fallen(b) && edge.turns.map((q) => <Comes key={q.turn} at={q} now={q.turn === b.turn} till={b.hunter?.own?.later == null ? undefined : TURNS_AS[b.hunter.own.word]} k={k} size={small} />)}
+      {!fallen(b) && edge.turns.map((q) => <Comes key={q.turn} at={q} of={edge.kin.filter((x) => x.turn === q.turn)} left={q.turn - b.turn} till={b.hunter?.own?.later == null ? undefined : TURNS_AS[b.hunter.own.word]} k={k} size={small} />)}
 
       {/* What the second green button does, while the fish is by it: its picture is one for every Act. */}
       {(acting ?? (overAct ? heldFish : undefined))?.act?.does != null && (
@@ -842,14 +841,17 @@ function WillEat(props: { readonly eats: EatView; readonly was: Numbers; readonl
 /** The same in words, for whoever points at it. The game's inner number for a kin is never shown (the lead, 2026-12-22). */
 const eatLine = (e: EatView | null, hunter: number | null): string => (e === null ? "" : ` ${eatSaid(e, hunter).replace(`${e.name} ${e.foe}`, e.name)}`);
 
-/** The turn a group of kin comes on, over the first of them. */
-function Comes(props: { /** The card she holds brings them. */ readonly now: boolean; readonly at: Pt & { readonly turn: number; readonly kin: readonly { readonly name: string }[] }; /** What stops them for good. */ readonly till: string | undefined; readonly k: number; readonly size: number }) {
-  const { at: q } = props;
+/** In how many turns a group of kin comes, over the first of them. Not the number of the turn, which nothing on the page counts (a player, 2026-12-28, of the birds over the Gannets: "nothing says what the numbers are"). */
+function Comes(props: { /** In how many turns; 0: the card she holds brings them. */ readonly left: number; readonly at: Pt & { readonly turn: number; readonly kin: readonly { readonly name: string }[] }; /** Where they wait: a finger on one of them is told the same as one on their number. */ readonly of: readonly (Pt & { readonly h: number })[]; /** What stops them for good. */ readonly till: string | undefined; readonly k: number; readonly size: number }) {
+  const { at: q, left, k } = props;
+  const now = left <= 0;
   const names = q.kin.map((x) => x.name).join(", ");
-  const tip = useTip(props.now ? { title: "Now", line: `This card brings: ${names}.` } : { title: `On turn ${q.turn}`, line: `Still to come: ${names}.${props.till === undefined ? "" : ` None come once ${props.till}.`}` });
+  const tip = useTip(now ? { title: "Now", line: `This card brings: ${names}.` } : { title: left === 1 ? "Next turn" : `In ${left} turns`, line: `Still to come: ${names}.${props.till === undefined ? "" : ` None come once ${props.till}.`}` });
+  const at = now ? { x: q.x - (props.size * 0.7) / k, y: q.y } : q;
   return (
-    <span {...tip} data-comes-on={q.turn} data-kin={q.kin.length} style={{ transition: "transform .6s", position: "absolute", left: 0, top: 0, transform: placed(props.now ? { x: q.x - (props.size * 0.7) / props.k, y: q.y } : q, props.k), pointerEvents: "auto", zIndex: 2 }}>
-      <Tag size={props.size} tone="plain">{props.now ? "Now" : q.turn}</Tag>
+    <span {...tip} data-comes-on={q.turn} data-kin={q.kin.length} style={{ transition: "transform .6s", position: "absolute", left: 0, top: 0, transform: placed(at, k), pointerEvents: "auto", zIndex: 2 }}>
+      {props.of.map((x, i) => <span key={i} aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: Math.max(x.h, 44) * k, height: Math.max(x.h, 44) * k, translate: `calc(-50% + ${(x.x - at.x) * k}px) calc(-50% + ${(x.y - at.y) * k}px)` }} />)}
+      <Tag size={props.size} tone="plain">{now ? "Now" : left}</Tag>
     </span>
   );
 }
@@ -926,10 +928,7 @@ function FishAnchor(props: { readonly f: Fish; /** The card in the hand reaches 
       swallowReleaseClick();
       props.send({ kind: "act", key: act });
     },
-    onPointerEnter: (e) => e.pointerType === "mouse" && point(true),
-    onPointerLeave: (e) => e.pointerType === "mouse" && point(false),
-    onFocus: () => point(true),
-    onBlur: () => point(false),
+    ...pointing(point),
   });
   const card = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
   return (

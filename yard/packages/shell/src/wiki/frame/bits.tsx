@@ -293,8 +293,9 @@ export function TurnSignOf(props: { readonly s: TurnSign; readonly at?: boolean 
       <draw.Sign name={s.sign} size={form !== "desk" ? 17 : 21} />
       {s.n !== undefined && (
         <b>
+          {/* As over a foe's head in the fight (ui/plate/IntentChips.tsx). Regression (a player, 2026-12-27): six hits of 3 were "6×3" there and "3×6" here. */}
+          {s.times !== undefined && s.times > 1 && <i>{s.times}×</i>}
           {s.n}
-          {s.times !== undefined && s.times > 1 && <i>×{s.times}</i>}
         </b>
       )}
       {props.at === true && s.at !== undefined && /^each\b/.test(s.at) && <i>each</i>}

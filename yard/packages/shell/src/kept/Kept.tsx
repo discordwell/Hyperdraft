@@ -359,13 +359,14 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
   return (
     <span {...tip} data-kept-turn={turn.n} style={{ boxSizing: "border-box", minWidth: phone ? 40 : 34, minHeight: phone ? 40 : 34, padding: "2px 5px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.1, border: "var(--stroke-hair) solid currentColor", borderRadius: "calc(var(--radius) / 2)" }}>
       <small style={{ opacity: 0.75 }}>{turn.n}</small>
-      <b style={{ visibility: turn.cost === 0 ? "hidden" : "visible" }}>{signed(-turn.cost)}</b>
+      {/* Regression (a player, 2026-12-27): of a turn that cost nothing only its number stood there, over nothing. */}
+      <b style={turn.cost === 0 ? { opacity: 0.6 } : undefined}>{turn.cost === 0 ? "0" : signed(-turn.cost)}</b>
     </span>
   );
 }
 
 function Fight({ fight, story, phone }: { readonly fight: FightTold; readonly story: KeptStory; readonly phone: boolean }) {
-  const line = fightLine(fight, useStore().game.glyphs);
+  const { glyphs } = useStore().game, line = fightLine(fight, glyphs);
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
@@ -379,6 +380,7 @@ function Fight({ fight, story, phone }: { readonly fight: FightTold; readonly st
       </div>
       {fight.turns.length > 0 && (
         <div style={{ ...ROW, gap: 4 }}>
+          <small style={{ opacity: 0.8 }}>{wordOf(glyphs, "health")} by turn</small>
           {fight.turns.map((t) => (
             <Turn key={t.n} turn={t} phone={phone} />
           ))}
@@ -422,7 +424,8 @@ function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonl
       {got.hp !== undefined && <Change of="health" n={got.hp} line={ended === true ? `You ${got.hp < 0 ? "lost" : "got"} ${Math.abs(got.hp)} as the fight ended.` : undefined} />}
       {got.most !== undefined && <Change of="most" n={got.most} line={`The most you can have ${got.most < 0 ? "fell" : "rose"} by ${Math.abs(got.most)}.`} />}
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
-      {row("Better", got.better)}
+      {/* As it is from here on, with its number on it where the game gives one (a player, 2026-12-27: "Better" beside it told him nothing). */}
+      {row("Now", got.better)}
       {row("Out", got.gone, got.lost)}
     </>
   );
