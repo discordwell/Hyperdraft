@@ -10,6 +10,8 @@ Each who mended a game while new players played it (28 December 2026) was asked 
 - **The road** in the other games (`ROAD.md`): waits for the owner's word. Minecraft's would keep what one has built: base and damage go along from one opponent to the next.
 - **A level between Regular and Hard** (Pokémon): Regular took no Prize card in three matches and Hard won all three, so one goes from bored to beaten with nothing between.
 - **A house of its own for each guards' deck** (SCP): a cell with two ways in, an office deep inside. "The same turn four times", said a player of the guards. It needs new rules and a fresh count.
+- **Opponents who remember you** (the draft): they draft against the colours you favour and bring back the card you took from them. Today they forget you after every draft.
+- **Eight cards for one turn** (the draft): whoever won a card and goes second discards one at the end of the first turn, five of six new players did. A hand of eight for that turn would keep what the prize promises. The page says it beforehand, behind the "+1".
 - **A small creature that comes too late** joins one of its kind on the bench and leaves its haunt there (Kindling): all three new players named such dead cards.
 
 ## How the computer plays, and how even the decks are
