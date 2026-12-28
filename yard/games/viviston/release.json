@@ -1,14 +1,14 @@
 {
- "commit": "afb2b648d80ff84bae2bf3e4bb8a2f96536c7ed0",
+ "commit": "75cd69d940d4d37def3ab6d93b5d3b5c567b1849",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T06:46:54Z",
+ "moved": "2026-12-28T07:28:09Z",
  "news": {
-  "said": "On Regular ships no longer strike harder than on Hard, and your blood is a whole number again.",
-  "at": "2026-12-28T06:46:54Z"
+  "said": "What somebody tells you of a stop ahead now stands at that stop on the map, and rare parts are rare again.",
+  "at": "2026-12-28T07:28:09Z"
  }
 }
