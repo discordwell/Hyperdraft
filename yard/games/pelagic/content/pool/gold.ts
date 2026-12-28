@@ -124,15 +124,15 @@ export const GOLD: Cards = {
   }),
 
   "octopus-squid": follower({
-    name: "Octopus Squid", animal: "octopus squid", rarity: "uncommon", step: 2, builds: ["rise", "sting"],
+    name: "Octopus Squid", animal: "octopus squid", rarity: "uncommon", step: 2, builds: ["wounds", "rise", "sting"],
     cost: cost(1, "glow", "drift"), body: [3, 2],
     plain: {
-      text: "When a kin blocks or strikes it, Dazzle the kin. This goes to your hand, unhurt.",
-      rule: ["struck if it is not hunter: dazzle(it); escape()"],
+      text: "When a strike reaches Maren, the hunter's next one this turn is halved.",
+      rule: ["reached: dazzle_next()"],
     },
     practised: {
-      text: "When a kin blocks or strikes it, Dazzle the kin. This goes to your hand, unhurt, and is free next turn.",
-      rule: ["struck if it is not hunter: dazzle(it); escape(free=1)"],
+      text: "When a strike reaches Maren or hits a follower, the hunter's next one this turn is halved.",
+      rule: ["reached: dazzle_next()", "struck yours if not raked: dazzle_next()"],
     },
     fact: "Leaves a glowing arm stuck to whatever bit it, and jets away.",
   }),

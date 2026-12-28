@@ -27,6 +27,7 @@ import { useTextFactor, useTextPx } from "../../../packages/shell/src/ui/text-px
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
+import { ofNoCard } from "../mechanics/line/say.ts";
 import { numberWord } from "../mechanics/line/words.ts";
 import type { Bar, Symbols } from "../mechanics/types.ts";
 import { WheelInLine } from "./brakes.tsx";
@@ -440,10 +441,14 @@ function sumWide(s: Sum, empty: boolean, ground: Ground, as: Sized): number {
 /** What is between two parts of the sum, of its figures' size. */
 const SUM_GAP = 0.24;
 
-/** The line's sum in words: what the tricks come to, times what, and what comes after. */
-export function sumSaid(v: Pick<LineView, "times" | "points">, t: Tally): string {
-  const { points, times, plain } = sumOf(v);
-  const from = [...(points > 0 || plain === 0 ? [`${figure(points)} from your tricks${times === 1 ? "" : `, times ${figure(times)}`}`] : []), ...(plain > 0 ? [`${figure(plain)} from your plain cards`] : [])].join(", and ");
+/**
+ * The line's sum in words: what the tricks come to, times what, and what comes after. Regression (played by hand, 2026-12-28):
+ * one trick of 11 stood there, and "22 from your tricks", since 11 lay on the line before it.
+ */
+export function sumSaid(v: Pick<LineView, "cards" | "times" | "points">, t: Tally): string {
+  const { points, times, plain } = sumOf(v), none = ofNoCard(v);
+  const tricks = [...(points > none || none === 0 ? [`${figure(points - none)} from your tricks`] : []), ...(none > 0 ? [`${figure(none)} that came without a card`] : [])].join(" and ");
+  const from = [...(points > 0 || plain === 0 ? [`${tricks}${times === 1 ? "" : `, times ${figure(times)}`}`] : []), ...(plain > 0 ? [`${figure(plain)} from your plain cards`] : [])].join(", and ");
   return `${from}${t.more.map((x) => `, ${x.words}`).join("")}. Nothing hits until you land it.`;
 }
 
@@ -571,7 +576,7 @@ const stopWords = (v: Pick<LineView, "times">): string => ((p) => (p === undefin
 export const totalWords = (v: LineView, tally: Tally): TipWords => ({ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stopWords(v)}${stayedWords(v.stayed)}${ultimateWords(v.stars)}` });
 /** The line in words, for whoever hears the page, and for a finger that has read the total's and asks for more: what it comes to, what is in it and what can be done with it. `coin`: what landing it gives her for being her longest. */
 export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean, coin = 0): TipWords {
-  if (v.cards.length === 0) return { title: "Your line", line: "Every card you play goes in here. Nothing hits until you land it." };
+  if (v.cards.length === 0) return { title: "Your line", line: `${v.points.tricks > 0 ? `${figure(v.points.tricks)} ${v.points.tricks === 1 ? "point is" : "points are"} on it already. ` : ""}Every card you play goes in here. Nothing hits until you land it.` };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.stars)}`;
   const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off the bar as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
   const loses = cards.find((c) => c.loses !== undefined)?.loses?.says;

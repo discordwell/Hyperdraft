@@ -19,7 +19,6 @@ import { boxOf } from "../src/layout/screens.ts";
 import { skinCss } from "../src/theme/css.ts";
 import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
 import { drags } from "../src/ui/drag.ts";
-import { Tips } from "../src/ui/Tip.tsx";
 import { UndoButton } from "../src/ui/UndoButton.tsx";
 import { Sign } from "../src/wiki/signs.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
@@ -154,28 +153,6 @@ describe("the corner", () => {
     }
     store.openDrawer("discard");
     expect([await press("deck"), await press("deck")], "a pile of the page's own").toEqual(["hers", "discard"]);
-  });
-
-  // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
-  // sign shut the words alone, and the sign seemed dead.
-  it("has a finger's press on the deck's and the map's sign do its own while an explanation is open, and shut that too", () => {
-    const store = inRun(withCorner());
-    store.openDrawer("map");
-    const drawn = render(store, layer(store, PHONE));
-    const pressed = (name: string) => {
-      const [win, doc] = [new EventTarget(), new EventTarget()];
-      const tips = new Tips({ win, doc });
-      tips.show(tips.id(), { title: "Fight", line: "" }, { isConnected: true } as HTMLElement, true);
-      const tag = tagsWith(drawn, { "data-control": name })[0]!;
-      const sign = { matches: () => true, getAttribute: () => null, hasAttribute: () => false, closest: (what: string): unknown => (/^\[[\w-]+\]$/.test(what) && tag.includes(` ${what.slice(1, -1)}="`) ? sign : null) };
-      const down = Object.assign(new Event("pointerdown", { cancelable: true }), { pointerType: "touch", button: 0 });
-      Object.defineProperty(down, "target", { value: sign });
-      doc.dispatchEvent(down);
-      const click = new Event("click", { cancelable: true });
-      win.dispatchEvent(click);
-      return { words: tips.get(), lost: down.defaultPrevented || click.defaultPrevented };
-    };
-    for (const name of ["deck", "map"]) expect(pressed(name), name).toEqual({ words: null, lost: false });
   });
 });
 

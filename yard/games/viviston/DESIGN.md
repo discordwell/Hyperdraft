@@ -51,13 +51,13 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 | **What treasure is** | A **graveyard**: old wrecks. She takes what she can hold: each thing there wants one to four of her hands, and she has as many as she has |
 | **What a boss pays** | Another **hand**: one of three kinds of arm, each odd in its own way. She sets out with five, and has six and then seven |
 | **What an upgrade is** | A part grows further, one of **two** ways: its own, or the metal's. Once |
-| **How the map is travelled** | A chart of the act with every stop and lane in sight. She goes where she likes, back too, and each lane takes 1 to 3 days. It tells what kind of stop each is and how many ships wait at a fight, and not which, what they carry, who is locked up or what it will cost; only who ends the act is named (the owner, 2026-12-28: "some mystery to fights"; `TELLS` in `rules/observe.ts` decides it). Spent stops are open water. She may go for the boss whenever she can reach it. So the question is never which of two doors, but how much of this can we afford |
+| **How the map is travelled** | A chart of the act with every stop and lane in sight. She goes where she likes, back too, and each lane takes 1 to 3 days. It tells what kind of stop each is how many ships wait at a fight and whose they are, and not which, what they carry, who is locked up or what it will cost; only who ends the act is named (the owner, 2026-12-28: "some mystery to fights"; `TELLS` in `rules/observe.ts` decides it). Spent stops are open water. She may go for the boss whenever she can reach it. So the question is never which of two doors, but how much of this can we afford |
 
 ## The stops
 
 | Kind | In an act | What it is |
 |---|---|---|
-| `fight` | 5 to 6 | The chart shows how many ships wait |
+| `fight` | 5 to 6 | The chart shows how many ships wait, and whose |
 | `hard` | 2 to 3 | A prison ship with somebody locked up in it; which it is, one finds out there |
 | `port` | 2 | Trade |
 | `quiet` | 2 | Heal, further, grow |
