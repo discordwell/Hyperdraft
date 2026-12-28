@@ -1,9 +1,11 @@
 // The small words every sentence of the line is made of: a number, a kind and its symbols, a share, a figure. The card
 // words (words.ts), the registry of what cards do (effects.ts) and the screens all say them from here.
 
-import { andList } from "../../../../packages/core/src/index.ts";
+import { andList, capitalize } from "../../../../packages/core/src/index.ts";
 import type { FoeParts, GodTrick, Kind, LineView, Symbols } from "../types.ts";
 import { KINDS } from "../types.ts";
+import type { Closer } from "./in-place.ts";
+import { closes } from "./in-place.ts";
 
 /** "The third trick", "the second bell": by its number, from 1. */
 export const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"] as const;
@@ -13,12 +15,10 @@ export function numberWord(n: number): string {
 }
 
 /**
- * Who closes in on her: all of them, or by his name the only one who stands. Regression (a reader new to it, 2026-12-27):
- * "They close in for 7" stood beside one clock.
+ * Who closes in on her, as a sentence begins: all of them, or by his name the only one who stands. Regression (a reader new to it,
+ * 2026-12-27): "They close in for 7" stood beside one clock.
  */
-export const whoCloses = (alone: string | null): string => (alone === null ? "They close in" : `${alone} closes in`);
-/** A foe's name inside a sentence. */
-export const inside = (name: string): string => name.replace(/^The /, "the ");
+export const whoCloses = (alone: Closer | null): string => capitalize(closes(alone));
 
 /** What `who` takes of her Block after an end of the turn, what it wears then where that is another number (a move of its own gives it more), and what else it does. */
 export const takesBlockWords = (who: string, n: number, wears: number, ...other: readonly string[]): string => `${who} ${andList([`takes the ${n} Block you have left`, ...(wears === n ? [] : [`wears ${wears} then`]), ...other])}.`;

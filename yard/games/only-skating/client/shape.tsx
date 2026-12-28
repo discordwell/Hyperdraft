@@ -419,6 +419,8 @@ export const FIG = {
   hero: "hero" as FigureId,
   /** She on a run's last page (stood.ts), where she comes in there anew. */
   last: "last" as FigureId,
+  /** Velvet, once what came out of her is down (table.tsx `freed`). */
+  free: "free" as FigureId,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
 /** What the foe on the stage under this name is, in the fight as a cue finds it. */
