@@ -1,14 +1,14 @@
 {
- "commit": "86e081abbf514ef7660b0a9fedcb692b75525b92",
+ "commit": "1aa08f6737a50fb16d97ca0df85577ccaa5c85fb",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T08:16:31Z",
+ "moved": "2026-12-28T08:51:16Z",
  "news": {
-  "said": "The Raider is seen whole under the bar, and on a phone the blows at your bays can no longer be mixed up with a ship's own.",
-  "at": "2026-12-28T08:16:31Z"
+  "said": "The comic of your run now shows what really happened: who came aboard when, what you threw, and the city with its lights on.",
+  "at": "2026-12-28T08:51:16Z"
  }
 }
