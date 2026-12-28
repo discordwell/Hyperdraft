@@ -110,6 +110,7 @@
 .mc-bits { display: inline-flex; flex-wrap: wrap; justify-content: center; }
 .mc-bits .mc-bit { margin: 0 -.06em; }
 .mc-lack { filter: brightness(.64) saturate(1.35); } /* in its own colour: which of them it is decides which lane one mines */
+.mc-pile { position: absolute; pointer-events: none; }
 .mc-gives { position: absolute; z-index: 3; font-size: 21px; transform: translate(-50%, -112%); filter: drop-shadow(0 2px 0 rgb(35 26 51 / .6)); }
 .mc-gives .mc-bits { flex-wrap: nowrap; }
 .mc-gives[data-mined] { opacity: .25; filter: grayscale(1); }
@@ -404,6 +405,8 @@
   .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
   .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; }
   .mc:not([data-phone]) .mc-life[data-who=foe] .mc-life-more { padding-top: 34px; }
+  .mc:not([data-phone]) .mc-life-more > strong { display: none; } /* it lay on whoever stands in the forest; who plays what is in the bar above */
+  .mc:not([data-phone]) .mc-hour { margin-top: 4px; } .mc:not([data-phone]) .mc-clock { gap: 5px; padding: 3px 7px 4px; font-size: 19px; } .mc:not([data-phone]) .mc-clock .mc-sign { width: 17px; height: 17px; }
   .mc:not([data-phone]) .mc-life .mc-worn { width: 28px; height: 28px; padding: 2px; }
   .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
   .mc:not([data-phone]) .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }

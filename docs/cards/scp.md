@@ -72,3 +72,19 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 - `glow.ts` lights the house and the corridor in WebGL from the baked pictures. It draws only when something changes. Without a graphics card it draws coarsely first and finely once nothing has moved for 0.7 s.
 - `House.tsx`, `Near.tsx` (what is yours), `Corridor.tsx` (a break-in), `Reveal.tsx` (the curtain torn open), `Blow.tsx` (how each of the thieves gets past a door), `words.ts` (what a sign or a number says to whoever points at it), `manual.tsx` (every sign in the middle of a sentence, for the wiki's chapter "The signs").
 - `words.ts` turns the rules' account of a move into what is shown. Its `TERMS` are the wiki's glossary, word for word (`tests/table/test_scp_rules.py`).
+
+## For whoever builds on
+
+- **Nothing in the repository can teach the bots' three nets again** (`net.json`, `guest.json`, `read.json` in `src/ai/scp`). They were fitted on matches of a copy of the game in C++, which is on the branch `saved/cards-labs`, `coordinator/reports/next/kept/scp/`; that the fits beside it are the very ones is not proved. Each reads a fixed row of numbers (`facts` and `more` in `value.py`, `facts` in `read.py`): another row or order there makes it wrong without an error.
+- **A lie has to cost the one who opens it** (`LIE_BURNS`, and one more card for each heat). When it cost nothing the thieves opened every cell and the guards won none. Now guards who never lie win 32 of 100 and those who lie 49: count these two again after a change to the rules.
+- **The thieves need 9 points and both sides start with 5 cards:** with 8 and 6 the guards won 39 of 100, with these 49 (320 matches each).
+- **Three lists are as they are on purpose.** The Black Files hold one Black Vault: with it they won 11 to 32 more of 100 against each deck of thieves, and with two more still. The Red Rite has no Red-String Office, which is the card against the Black Files (37 against it, 62 without). The Wrecking Crew has nobody who breaks an alarm: with Agent No-Name the Black Files won 26 against it.
+- **A move that points at a hidden card names its place, never the card's number,** as The Burning Elevator does. The bot thinks in dealt worlds, where another card lies in that place; with a number Hard thought the move did nothing.
+
+**Tried, and did not work**
+
+- More tries for Hard: four times as many, 49 of 100 (216 matches). One that sees every hidden card wins 61. A search tree over its own turn: 47 to 51.
+- Counting decks with few tries: the Corridor won 71 of 100 against the Wreckers at 400 tries and 58 to 60 at 2,000 to 4,000. A count that stands for Hard needs 2,000 at least.
+- Letting Regular look further: guards who look one turn on win 45 of 100 against Hard, for 23 without. That is a second Hard.
+- Mending Regular's two uneven pairings by one card (Corridor against Red Rite 35, Night Shift against Wreckers 65): some 130 swaps, and the best two made Hard worse.
+- Heat that stays in the cell when the guards swap the card, for all: 88 of 100 opened cards were lies then. It lives on in the Night-Shift Archivist.

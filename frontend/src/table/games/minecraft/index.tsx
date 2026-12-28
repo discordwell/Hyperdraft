@@ -99,6 +99,16 @@ export default defineGame<McBoard>({
   ],
   // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
   atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
+  // A pile that is pressed: you go and mine there, or if you cannot, a worker who stands there.
+  comesFor: (place, moves, board) => {
+    const n = /^pile(\d)$/.exec(place)?.[1];
+    if (n === undefined) return null;
+    const own = moves.filter((m) => m.placement === `ground${n}`), can = own.filter((m) => m.why_not === null), me = board.you.id;
+    const who = can.find((m) => m.source === me) ?? can[0];
+    if (who) return { id: who.source!, to: `ground${n}` };
+    const why = (own.find((m) => m.source === me) ?? moves.find((m) => m.source === me && m.why_not !== null && !m.targets.length && !m.placement))?.why_not;
+    return why ? { why } : null;
+  },
   yesWord: () => 'Copy it', // a Skinwalker, where only one mob stands
   beat,
   goesOn,

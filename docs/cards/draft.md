@@ -72,3 +72,19 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 *In a match*
 - Everything any Magic board shows: life, hands, libraries, graveyards, lands and what they can still make, the stack from the top, each creature's power and toughness as they are now with counters, damage and words.
 - In combat, what each lane comes to (who dies, what gets through) and both life totals after it.
+
+## For whoever builds on
+
+- **The draft has a rules core of its own, `src/engine/draft_core.py`, and does not run on Magic's engine,** on which one match of Hard against Hard took 196 s. A rule or a card mended in one of them is not mended in the other. Only the page is shared, `frontend/src/table/magic/`.
+- **The levels differ at the draft as much as at the table.** A drafter with better ratings won 61.6 of 100 against the same player with the old ones (800 matches), while a Hard that saw the other hand won no more than one that did not. To make a level stronger or weaker begin with `EYES` in `src/ai/draft/drafter.py`.
+- **The ratings are fitted on how the decks lay before the first move** (`order` in the lines of `scripts/cube/play.py`). What a side has drawn by the end lets out who won, since the winner drew last.
+- **Hard's attack with everything from a losing position is meant.** Played on 60 times each way, 72 such attacks won 55 of 100 and holding back 51.
+- **A new moment in the core's `STOPS` changes the computer's play too,** since the core asks both sides there. What only a person should be asked, or not be asked, belongs in `src/ai/draft/stops.py`.
+- **What the rules leave out:** X cannot be 0, and the order of own abilities that trigger together and of cards put on the bottom is not asked.
+
+**Tried, and did not work**
+
+- Playing matches on at random to choose between Hard's best lines: 50 of 100, and silly moves when it was trusted much. A deeper search, six guessed hands and eight replies against two and five: 49.6 (238 matches).
+- New weights for the worth of a position: one fit named the winner 70 times of 100 where the old one named 64, and won 54.6 (238 matches); a later one won 48.1 (1,222).
+- Another number of spells in a deck: 24 won 48.8, 22 won 48.6; twice the bonus for its plan 44.8 (1,040 matches each).
+- The same deal numbers for every pairing of the ready decks: a deck then has the same first hand against all nine others, and a number about opening hands rests on a ninth of the matches (one fell from 69 to 48).

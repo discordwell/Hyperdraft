@@ -7,7 +7,7 @@ import { Slip } from '../../../Lesson';
 import { COLOURS, Cost, MagicFace, NAMES, Pip, frameOf, type Colour } from '../../../magic';
 import { draft, keep, type Lists, type PackCard, type Settled } from './api';
 import { Cloth, Disc, Num, Pane, PeopleDefs, Person } from '../car';
-import { Curve, Lines, Stacks, byCost, bySight } from './piles';
+import { Curve, Lines, Stacks, byCost, bySight, lengthOf } from './piles';
 import type { PartProps } from './RunPage';
 import { useOpening } from '../../../opening';
 import { Four } from './Four';
@@ -263,7 +263,7 @@ function Rest({ names, cards, lit }: { names: string[]; cards: Record<string, Pa
           <div key={k} className="dr-stack-cards">
             {sorted.slice(k * each, (k + 1) * each).map((n, i, pile) => (
               <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-card" data-glide={n} data-cut={cut(pile.length) ? '' : undefined} style={{ '--i': i, '--open': `${Math.max(26, room.h - i * step)}px` } as CSSProperties}>
-                <MagicFace id={n} card={cards[n]} size="hand" />{i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
+                <MagicFace id={n} card={cards[n]} size="hand" />{i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} style={lengthOf(n, cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
               </div>
             ))}
           </div>

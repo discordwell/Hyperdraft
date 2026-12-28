@@ -167,7 +167,7 @@ class Cats(TableGame):
         def face(cat: int, side: int) -> dict[str, Any]:
             """A cat as it works for ``side``: across the table its words are told the other way round, "you" is who reads."""
             spec = h.cats[cat]
-            says = spec.power.says if side == me else spec.power.theirs or spec.power.says
+            says = spec.power.told(h.heads[side], side == me)
             return {"name": spec.name, "kind": "cat", "key": spec.key, "number": spec.number, "breed": spec.breed,
                     "text": E.plain(says), "says": says, "breed_text": BREED_TEXT[spec.breed],
                     "flavor": spec.flavor, "owner": WHO[cat // E.SIDE != me]}
@@ -184,7 +184,7 @@ class Cats(TableGame):
                                     "says": says, "flavor": head.flavor}
             if h.next[side]:
                 cards[f"{who}_next"] = {"name": f"{your} next cat: +{h.next[side]}", "kind": "sign", "key": "next",
-                                        "text": f"It is {h.next[side]} better, in the next trick alone."}
+                                        "text": f"It is {h.next[side]} better, in the next round alone."}
             for place, (worth, text) in zip((*E.PLACES, "points"), (*_says(h, side, me), (_signed(E.score(h, side)), _sum(h, side)))):
                 cards[f"{who}_{place}"] = {"name": f"{your} {place}: {worth}", "kind": "place", "key": place, "text": text}
             cards[f"{who}_points"]["number"] = E.score(h, side)
@@ -440,14 +440,26 @@ def _works(was: E.House, now: E.House) -> list[tuple[int, int, int]]:
 def _stake(h: E.House, me: int) -> tuple[str, str]:
     """What the signs between the two cats say, in words, for who points at them."""
     if h.phase == E.LEAD:
-        return ("You lead", "Take a cat to one of your places. They answer it, and the winner takes both cats home to that place."
-                ) if h.leader == me else ("They lead", "They take a cat to a place, and you answer it.")
+        return ("You lead", f"Take a cat to one of your places. They answer it, and the winner takes both cats home to that place.{_then(h, me)}"
+                ) if h.leader == me else ("They lead", f"They take a cat to a place, and you answer it.{_then(h, me)}")
     if h.phase == E.PLACE:
         return "Any place", "The winner says where both cats lie down."
     hidden, t = covered(h, me), h.trick
     number = "smaller" if not hidden and t.lead is not None and E.low_wins(h, t.lead) else "bigger"
     place = "a place you are not told" if hidden and h.cats[t.lead].power.hides_place or t.place is None else f"the {E.PLACES[t.place]}"
-    return f"The {number} number wins", f"The winner takes both cats home to {place}. On a tie the cat that led wins."
+    return f"The {number} number wins", f"The winner takes both cats home to {place}. On a tie the cat that led wins.{_then(h, me)}"
+
+
+def _then(h: E.House, me: int) -> str:
+    """Who leads the next round, as far as it is known (a player looked for it on the page and in the wiki, 2026-12-27)."""
+    if h.round >= E.ROUNDS:
+        return ""
+    lead = h.trick.lead if h.trick.lead is not None and not covered(h, me) else None
+    keeps = lead is not None and h.cats[lead].power.again  # when she wins; what comes then her own words say
+    after = {E.next_leader(h, winner) for winner in ((1 - h.leader,) if keeps else (0, 1))}
+    if len(after) == 2:
+        return " Whoever loses leads the next round."
+    return f" {'You lead' if after == {me} else 'They lead'} the next round{f' unless {h.cats[lead].name} wins' if keeps else ''}."
 
 
 def _signed(n: int) -> str:
@@ -480,7 +492,7 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
         jealous = next((h.cats[c].name for c, _ in E.cats_at(h, 1 - side) if h.cats[c].power.adds.hush), None)
         soft = [f", {h.cats[c].name} {head.couch_gives + more}" for c in h.lie[side][E.COUCH] if (more := h.cats[c].power.adds.couch_better)]
         says = [f"{whose.capitalize()} couch helps nobody while {jealous} lies in {across} house." if jealous
-                else f"Each cat on {whose} couch makes {whose} cats {head.couch_gives} better in a trick{''.join(soft)}."]
+                else f"Each cat on {whose} couch makes {whose} cats {head.couch_gives} better{''.join(soft)}."]
         if each:
             worth, says = f"{worth}, {_points(p['couch'])}", [*says, f"Each is worth {_points(each)} as well."]
         return worth, " ".join(says + (odd(E.COUCH) if each or not jealous else []))

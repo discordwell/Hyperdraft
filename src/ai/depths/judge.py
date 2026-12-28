@@ -1,7 +1,8 @@
 """Who stands better in a Depths position, learned from who won.
 
 A side is a row of sizes (``NAMES``) and the cards it has in the water, in force and in hand. ``judge.json`` weighs them;
-``scripts/table/learn.py`` learned the weights from thousands of quick matches, and should again when cards have changed.
+``scripts/table/learn.py`` learned the weights from thousands of quick matches; a second step, which is not in this repository, took
+the hoarding of cards and torpedoes out of them (docs/cards/depths.md). Learned again without it, they hoard.
 The sum is the logarithm of the odds that the side to move wins, asked at the start of its turn: it has its torpedoes and its
 card, and has done nothing yet.
 """

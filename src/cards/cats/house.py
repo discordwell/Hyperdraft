@@ -45,7 +45,7 @@ class SleepsForAll(Power):
 
 
 class Unimpressed(Power):
-    says = "{hushed}The other cat's power does nothing in this trick."
+    says = "{hushed}The other cat's power does nothing until this round is over."
     short = "Ignores their power"
     quiets = True
 
@@ -59,8 +59,8 @@ class Rent(Power):
 
 
 class HasOpinions(Power):
-    says = "{rosette}When he wins, {signpost}you pick the place."
-    theirs = "{rosette}When he wins, {signpost:theirs}they pick the place."
+    says = "{rosette}When he wins, {signpost}you pick where both cats go."
+    theirs = "{rosette}When he wins, {signpost:theirs}they pick where both cats go."
     short = "Wins: you pick the place"
     picks = True
 
@@ -149,11 +149,15 @@ class Kneads(Power):
 
 
 class Furniture(Power):
-    soft = 3
-    says = f"{{sofa}}On the couch {{brass:+{soft}}}he makes your cats {soft} better, not 1."
-    theirs = f"{{sofa:theirs}}On their couch {{brass:+{soft}}}he makes their cats {soft} better, not 1."
-    short = f"On the couch: +{soft}, not +1"
-    adds = Adds(on=COUCH, couch_better=soft - 1)
+    more = 2  # than another cat on that couch
+    says = f"{{sofa}}On the couch {{brass:+{1 + more}}}he makes your cats {1 + more} better, not 1."
+    theirs = f"{{sofa:theirs}}On their couch {{brass:+{1 + more}}}he makes their cats {1 + more} better, not 1."
+    short = f"On the couch: +{1 + more}, not +1"
+    adds = Adds(on=COUCH, couch_better=more)
+
+    def told(self, head, mine):
+        """With a head whose cats on the couch give more, he gives more too (a player read 3 where he gave 4, 2026-12-27)."""
+        return super().told(head, mine).replace("not 1.", f"not {head.couch_gives}.").replace(f"{1 + self.more}", f"{head.couch_gives + self.more}")
 
 
 class Wronged(Power):
@@ -168,7 +172,7 @@ class Wronged(Power):
 
 class LongLoaf(Power):
     more = 1
-    says = f"{{sun}}In his sunbeam, {{head:{FULL_SUN}}}once {FULL_SUN} cats lie there, {{plate:{SUN_POINTS + more} each}}each is worth {SUN_POINTS + more}."
+    says = f"{{sun}}In his sunbeam, {{head:{FULL_SUN}}}once {FULL_SUN} cats lie there, {{plate:+{more} each}}each is worth {more} more."
     short = f"{FULL_SUN} in his sun: {SUN_POINTS + more} each"
     adds = Adds(on=SUNBEAM, sun_full=more)
 
@@ -491,16 +495,16 @@ class Gary(Head):
 class Greg(Head):
     hits_back = True
     after_loss = 2
-    says = f"{{torn}}After you lose a trick {{arrow}}you lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
+    says = f"{{torn}}After you lose a round {{arrow}}you lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
     short = f"Loses: leads next, {after_loss} better"
-    theirs = f"{{torn:theirs}}After they lose a trick {{arrow:theirs}}they lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
+    theirs = f"{{torn:theirs}}After they lose a round {{arrow:theirs}}they lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
 
 
 class Zoomies(Head):
     their_sun = -1
-    says = f"Nobody naps: {{sun:theirs}}their sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
+    says = f"Nobody naps: {{sun:theirs}}their sunbeam is worth {{plate:{their_sun} each}}{-their_sun} less a cat."
     short = f"The other sunbeam pays {SUN_POINTS + their_sun}"
-    theirs = f"Nobody naps: {{sun}}your sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
+    theirs = f"Nobody naps: {{sun}}your sunbeam is worth {{plate:{their_sun} each}}{-their_sun} less a cat."
 
 
 HEADS: dict[str, Head] = {h.key: h for h in (

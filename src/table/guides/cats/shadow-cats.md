@@ -1,10 +1,10 @@
 ## The plan
 
-You see their whole hand all match; of yours, most lead under a blanket. So never guess: before you lead, look at the best answer they have, and lead what beats it, or lead what they will waste it on. You win four leads in five in the matches you win. Win many tricks by one: a good match for you stands 17 to 13 before the last round.
+You see their whole hand all match; of yours, most lead under a blanket. So never guess: before you lead, look at the best answer they have, and lead what beats it, or lead what they will waste it on. You win four leads in five in the matches you win. Win many rounds by one: a good match for you stands 17 to 13 before the last round.
 
 ## What to keep
 
-The Shadow Loaf is an answer: she beats any cat of 8 or better, and takes nineteen tricks in twenty that way. Knives for their best cat: she loses, it runs off. Play Princess Mayhem the Fourth and The Landlord early in a hand, Doctor Naptime late.
+The Shadow Loaf is an answer: she beats any cat of 8 or better, and takes nineteen rounds in twenty that way. Knives for their best cat: she loses, it runs off. Play Princess Mayhem the Fourth and The Landlord early in a hand, Doctor Naptime late.
 
 ## Lines
 
