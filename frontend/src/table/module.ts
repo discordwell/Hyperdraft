@@ -80,6 +80,8 @@ export interface Screen {
 
 /** What `Inspect` shows about a card beside its face. */
 export interface About {
+  /** What it is called there, if not by the name on its card: "Sentinel Crane 2", where a side has two of them. */
+  name?: string;
   text?: string;
   /** What is on it now, which its printed face cannot say (it has attacked, it wears a hat). */
   now?: string;
