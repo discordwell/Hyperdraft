@@ -17,6 +17,7 @@ import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TIP_OFFER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { run, useMoves, usePace } from "./door.tsx";
 import type { Lamp } from "./machine.tsx";
@@ -79,8 +80,9 @@ export function Explained(props: { readonly t: TrayThing; readonly o: Observatio
   const line = props.bare === true || words === "" ? [text, words].filter((x) => x !== "").join("\n") : words;
   const tip = useTip({ title: thingName(t), line }, { focusable: false, acts: true, page: t.on === "card" ? `c:${t.card.card as string}` : trophyPage(t.relic) });
   return (
-    <span {...tip} {...(props.beside === true ? TIP_OFFER : {})} data-moved={t.on} style={{ display: "block", ...props.style }}>
+    <span {...tip} {...(props.beside === true ? TIP_OFFER : {})} data-moved={t.on} style={{ display: "block", ...(t.on === "trophy" ? { position: "relative" } : {}), ...props.style }}>
       {props.children}
+      {t.on === "trophy" && <WorksWith thing={t} />}
     </span>
   );
 }
