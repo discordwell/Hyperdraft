@@ -1080,9 +1080,9 @@ def _doom_bound(snapshot: Snapshot, attacks: Attack, unblocked: Outcome, score: 
     """At most what the crack-back leaves the attacker, whatever the defender blocks (a monotone,
     zero-sum score): every defender creature that no attacker here can kill attacks the player,
     against the attacker with nothing lost, all its lifelink gained and the defender's life and
-    loyalty at their unblocked lowest. None when the attack may end the game or nothing attacks back;
-    ``_OUT`` when the work budget ran out first."""
-    if unblocked.lost:
+    loyalty at their unblocked lowest. None when the attack may end the game, nothing attacks back or the score does not
+    look so far (``_crack_back``); ``_OUT`` when the work budget ran out first."""
+    if unblocked.lost or not getattr(score, "strikes_back", True):
         return None
     attackers = [snapshot.by_id[a] for a, _ in attacks]
     may_die = {u.id for u in snapshot.units if u.seat == snapshot.defender and u.can_block

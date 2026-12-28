@@ -3,7 +3,7 @@
  * happened (`fire`, `run`, `guard`, `sink`, `ping`, ...); the springs in here own every movement, and what the frame has
  * laid over a boat (its numbers, what can be touched) is carried along (`follow`).
  */
-import { DEPTH_NAMES, type Card } from '../board-state';
+import type { Card } from '../board-state';
 import type { Who } from '../../../types';
 import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
@@ -1491,24 +1491,6 @@ export class Stage {
     });
   }
 
-  /** The marks it goes down past: each depth says its name beside the wreck as it comes by, one at a time. At the other edge of the page, over boats
-   * that had nothing to do with it, nobody knew what the words meant (2026-12-27). */
-  private marks(g: CanvasRenderingContext2D, b: Body, m: Metrics): void {
-    const y = this.halves(b, m)[0].y, left = b.x < m.W / 2;
-    const at = b.x + (left ? 1 : -1) * b.long * 0.62;
-    g.save();
-    g.font = `400 ${m.phone ? 28 : 56}px Draft`;
-    g.textBaseline = 'middle';
-    g.textAlign = left ? 'left' : 'right';
-    g.fillStyle = '#f1ead3';
-    for (let d = 1; d < 5; d++) {
-      if (m.band[d] < b.y + 8) continue;
-      g.globalAlpha = smooth(m.band[d] - m.pitch * 0.5, m.band[d], y) * (1 - smooth(m.band[d] + m.pitch * 0.4, m.band[d] + m.pitch * 0.8, y));
-      if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), at, m.band[d]);
-    }
-    g.restore();
-  }
-
   /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
   private isStill({ held, focus, poses, mine }: View): boolean {
     return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length && !this.errand && !this.pall && !this.slack.length
@@ -1576,7 +1558,6 @@ export class Stage {
     for (const b of order) {
       if (!near(b)) continue;
       if (b === broken) {
-        this.marks(g, b, m);
         this.wreck(g, b, view);
       } else this.boat(g, b, lightOf(b), view);
     }

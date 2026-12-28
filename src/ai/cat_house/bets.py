@@ -76,9 +76,10 @@ def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str,
         by = [h.cats[c].key for c, end in alike.items() if end[at] == points]
         return {"points": points, "better": better, "by": by[0] if len(by) == 1 else None}
 
-    # How good the cats get is told beside the points and not weighed against them: the worst of these answers for ``me``.
-    return {"you": told(min(e[0] for e in equal), min(e[1] for e in so_far + equal), 0),
-            "foe": told(max(e[2] for e in equal), max(e[3] for e in so_far + equal), 2)}
+    # How good the cats get is told beside the points and not weighed against them: the worst for ``me`` of these answers and of any cat they are seen to hold.
+    couch = so_far + equal + [met[c] for c in seen]
+    return {"you": told(min(e[0] for e in equal), min(e[1] for e in couch), 0),
+            "foe": told(max(e[2] for e in equal), max(e[3] for e in couch), 2)}
 
 
 def ends(w: E.House, me: int) -> tuple[Worth, list[Worth]]:
