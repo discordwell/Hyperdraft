@@ -51,17 +51,17 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 21, done | `sauna` The House with the Sauna | a sauna of planks, 90 degrees | 1, a luxury apartment | apartment | Chief Efficiency Officer |
 | 22, done | `phones` The House with the Three Phones | three old phones ringing | 1, a luxury apartment | apartment | Chief of Staff |
 | 23, done | `boxes` The House with the Moving Boxes | moving boxes with labels, a mattress on the floor | 1, a luxury apartment | apartment | Team Lead |
-| 24 | `lawoffice` The Law Office | shelves of files | 2, a fight | office | Senior Partner |
-| 25 | `nightdesk` The Night Desk | three clocks, a camp bed under them | 2, a fight | office | Team Lead |
-| 26 | `garage` The Garage | a roller door, tools, a tyre | 2, a fight | office | Team Lead |
-| 27 | `longtable` The Long Table | one table with sixteen chairs | 2, a fight | office | Chief of Staff |
-| 28 | `thesis` The Doctorate Office | a blackboard, towers of paper | 2, a fight | office | Senior Partner |
-| 29 | `standing` The Standing Desks | three standing desks with treadmills | 2, a fight | office | Chief Efficiency Officer |
-| 30 | `villa` The Retirement Villa | two deck chairs, a parasol, a pool bar | 2, a luxury apartment | terrace | Senior Partner |
-| 31 | `penthouse` The Penthouse | a grand piano nobody plays | 2, a luxury apartment | apartment | Chief of Staff |
+| 24, done | `lawoffice` The Law Office | shelves of files | 2, a fight | office | Senior Partner |
+| 25, done | `nightdesk` The Night Desk | three clocks, a camp bed under them | 2, a fight | office | Team Lead |
+| 26, done | `garage` The Garage | a roller door, tools, a tyre | 2, a fight | office | Team Lead |
+| 27, done | `longtable` The Long Table | one table with sixteen chairs | 2, a fight | office | Chief of Staff |
+| 28, done | `thesis` The Doctorate Office | a blackboard, towers of paper | 2, a fight | office | Senior Partner |
+| 29, done | `standing` The Standing Desks | three standing desks with treadmills | 2, a fight | office | Chief Efficiency Officer |
+| 30, done | `villa` The Retirement Villa | two deck chairs, a parasol, a pool bar | 2, a luxury apartment | terrace | Senior Partner |
+| 31, done | `penthouse` The Penthouse | a grand piano nobody plays | 2, a luxury apartment | apartment | Chief of Staff |
 | 32, done | `triplex` The Triplex | a spiral staircase, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
-| 33 | `retreat` The Writing Retreat | a typewriter, crumpled paper | 2, the last building | apartment | Serial Founder |
-| 34 | `thirteenth` The Thirteenth Car Wash | a car between the brushes, 13 | 2, the last building | office | King of the Car Washes |
+| 33, done | `retreat` The Writing Retreat | a typewriter, crumpled paper | 2, the last building | apartment | Serial Founder |
+| 34, done | `thirteenth` The Thirteenth Car Wash | a car between the brushes, 13 | 2, the last building | office | King of the Car Washes |
 | 35 | `studio` The Podcast Studio | ON AIR, foam on the wall, two microphones | 3, a fight | office | Brand Coach |
 | 36 | `glassfloor` The Glass Floor | a floor of glass with the city under it, DO NOT LOOK DOWN | 3, a fight | office | Senior Partner |
 | 37 | `corridor` The Corridor | five doors, 41 to 45 | 3, a fight | office | Chief of Staff |
