@@ -8,12 +8,6 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D11 WRONG: a card I drew was lost, and nothing told me
-where: match 2, turn 5, start of my turn, pictures 148 (and 148-7), 152 and 153
-did: ended turn 4 with nine cards in my hand; my next turn drew two
-expected: that both come into my hand, or words saying that the hand holds ten and one is lost
-saw: ten cards in hand, the deck went from 11 to 9, the pile of gone cards from 4 to 5 with Scroll Keeper on top. In the list "What happened" the last line is "Shaman ends the turn"; no line about it, and no word on the table at any moment I was shown.
-
 ### W3 WRONG: on the deck page the "×2" lies over the red "+ Hold" button and over the end of a card's words
 where: before match 1, wiki, Decks, Paladin, pictures 008, 009 and 010
 did: rolled the page down, the pointer resting on "Sworn Brothers"
@@ -27,12 +21,6 @@ did: pressed "+ Hold" on "Sworn Brothers"
 expected: the same card, readable, as above in the list
 saw: name, cost and sentence in pale cream on beige
 **looked up:** goes with "+ Hold", which h-scp takes out for all: nothing is held there any more
-
-### W6 WRONG: the label of one sign lies on the sign below it
-where: before match 1, wiki, Words, picture 013
-did: rolled the page down, the pointer resting on the sign "Destroys one"
-expected: to read the signs, each with its words
-saw: the label "On a spell: destroys one" covers the next sign and all of its words; it only repeats what already stands beside the first sign
 
 ### P15 WRONG: the text of a card the other side plays runs off the bottom of the page
 where: match 1, turn 3 of the Rogue, picture 051-3
@@ -51,7 +39,7 @@ saw: "Rogue uses Out of the Fire on Ashborn F...", "Rogue plays Throwing Stars o
 
 ## CANNOT TELL
 
-### W11 CANNOT TELL: a small sign that is new at the top right of the first page  (also D10)
+### W11 CANNOT TELL: a small sign that is new at the top right of the first page  (also D10, P21, W14)
 where: after match 1, first page, pictures 051 and 052
 did: rested the pointer on it
 expected: a word that says what it is
@@ -59,6 +47,8 @@ saw: a tiny window with a break in it and no word; it was not there before the m
 more to 7 (match 2, picture 055, after the page had been brought up to date): the opening hand now lies over the clear table, "Undo" stands whole beside "Keep this hand".
 **looked up:** h-clankers mends it for all: only the browser's own label says it so far
 **looked up:** D10: h-clankers mends it for all (the label of the matches played)
+**looked up:** P21: the same
+**looked up:** W14: the same: your last matches; h-clankers gives them their words
 
 ### P10 CANNOT TELL: the card whose sheet I opened is not shown with it
 where: match 1, turn 1, pictures 018 and 019
@@ -78,13 +68,11 @@ saw: an arrow, a broken card, 2 going to 0, and the same heading "choose a targe
 (added to 9: not only the last card. In a hand of seven the sixth, Last Stand, has the narrow strip too: "Last Stan", "Choo", "minion.", "all the e"; picture 046. I cannot read what the card does. The other cards of the same hand had wide sheets)
 **looked up:** h-yugioh mends it for all (the big button does it and says what)
 
-### P21 CANNOT TELL: a small red window at the top right of the first page, and a tiny one on the Warrior's picture
-where: between the matches, picture 115
-did: "Other decks" after the won match
-expected: a word saying what they are
-saw: no word at either; I guess they stand for the match I won with the Warrior
-
-(added to 1 and 2: in match 2, after the page was brought up to date, all four texts can be read whole, "Keep this hand" stands clear of "Undo", and the heading, now "Tap the cards to swap", is not cut; picture 118)
+### P23 CANNOT TELL: what is "hidden" when I hold a card over the fire with Sky Dancer on the table
+where: match 2, turn 3, picture 138
+did: held Silver Lancer over the fire
+expected: a word that the 3 damage falls at random, as the card says ("split at random among all enemies")
+saw: "Something hidden could change this", and ? on the enemy hero and its minion; I know of no hidden card, and take it that chance is meant
 
 
 ## UNFINISHED
@@ -162,6 +150,32 @@ saw: a grey shield "0" covers the left of the red sign; of the skull and the min
 Added to 7 (picture 104): "You attack Kuro Nightblade with Tetsu the Smith" in the list of what happened: so Tetsu is my hero and Kuro the other one. Neither name stands at the heroes on the table.
 **looked up:** mended in 89d588664a: the red number moves up when the Armor as it will be is shown
 
+### ~~D11 WRONG: a card I drew was lost, and nothing told me~~
+where: match 2, turn 5, start of my turn, pictures 148 (and 148-7), 152 and 153
+did: ended turn 4 with nine cards in my hand; my next turn drew two
+expected: that both come into my hand, or words saying that the hand holds ten and one is lost
+saw: ten cards in hand, the deck went from 11 to 9, the pile of gone cards from 4 to 5 with Scroll Keeper on top. In the list "What happened" the last line is "Shaman ends the turn"; no line about it, and no word on the table at any moment I was shown.
+Added to 11 (match 2, turn 6, picture 169): the list does say it, under "Shaman ends the turn": "You have a full hand, and the card is lost". In turn 5 (picture 152) the list opened with "Shaman ends the turn" as its lowest line and nothing showed that one more stood under it, so I took it to be missing. On the table itself I saw no word.
+Added to 9 (match 2, turn 6, picture 175): the same again while I hold The Moon Queen over the table: the shield "6" covers the skull and the minus, "13 (flame) -4" is left.
+**looked up:** mended in 3fec53c8d8: a card lost to a full hand is held up with "Hand is full", and "What happened" names it; with a test
+
+### ~~D12 CANNOT TELL: a sign in the top bar is gone, the one like three lines of wind~~  (also W13)
+where: match 2, turn 6, pictures 176 and 178
+did: pulled two attacks; the page did not answer (the machine had run out of memory just then, so I do not count that against the page); a minute later it answered again
+expected: the same five signs at the top right as before, as I had pressed none of them
+saw: four; the wind is missing. Of my two attacks neither was made, all else stands as it was. I had never pressed that sign and do not know what it does.
+Added to 12 (picture 180): the wind sign is back by itself after my next move.
+**looked up:** mended in 2a2121adf6, for all games: the wind (the sound of the place) came only at the first move after the page was loaded
+**looked up:** W13: the same, mended in 2a2121adf6
+
+### ~~D13 WRONG: the plate that asks me to choose an enemy stone lies on the stones I am to choose from~~
+where: match 2, turn 7, picture 192
+did: let Stone Breaker go on my side of the table
+expected: all seven stones of the enemy hearth lit and in sight, as the plate says "Stone Breaker: choose a target. When played: Melt a stone in the enemy's hearth."
+saw: only the first two stones stand free; the plate covers the other five, with their pictures and costs
+Added to 13 (picture 193): the covered stones can still be pointed at through the plate (the arrow goes to it, their mana shows 8 to 7), but one has to know from before which lies where.
+**looked up:** mended in 89d588664a: the plate lies over your own stones when one of theirs is to be chosen
+
 ### ~~W1 UNFINISHED: three of the eight words on the page "Words and signs" have no sign beside them~~
 where: before match 1, wiki, Words, picture 005
 did: pressed "Words" in the wiki
@@ -184,6 +198,13 @@ saw: a red button "+ Hold", nothing on the page that says what is held, where, o
 cleared up (picture 011): pressed it; the card lies in a dark strip at the bottom with "Hold another beside it." and "Let go", so it is for comparing two cards.
 **looked up:** meant so: the player found it by pressing; the button itself is h-scp's
 
+### ~~W6 WRONG: the label of one sign lies on the sign below it~~
+where: before match 1, wiki, Words, picture 013
+did: rolled the page down, the pointer resting on the sign "Destroys one"
+expected: to read the signs, each with its words
+saw: the label "On a spell: destroys one" covers the next sign and all of its words; it only repeats what already stands beside the first sign
+**looked up:** mended for all in 4be2caee24
+
 ### ~~W9 WRONG: the red number at my hero said "-2", and the other side dealt 10 in that turn~~
 where: match 1, turn 4 to 5, pictures 047, 048-4, 048-6 and 048
 did: ended my turn with 10 life and a red "-2" beside my hero
@@ -198,6 +219,20 @@ expected: the damage it did to me
 saw: "Your hero fell", Red Cut with a "2"; I had 4 life before it and 0 after it
 more to 9 (picture 049): the list "What happened" shows four of the five Shades attacked (4), the burned Dragon dealt 2 and Red Cut 4.
 **looked up:** mended in a94018d6da: the last page says 4, and a card of theirs that is held up says "(Now: 4)"; with a test
+
+### ~~W12 WRONG: the page did not answer once, and the card I was pulling stayed in the hand~~
+where: match 2, turn 6, between pictures 095 and 096
+did: pulled Red Cut onto their hero
+expected: 4 damage, as the card said
+saw: "the page does not answer"; after a minute the match stood as before the pull, nothing lost, and the same pull then worked (picture 097). The machine was short of memory in those minutes, so it may not be the page's doing.
+**looked up:** the machine was out of memory in those minutes (the kernel ended browsers at 00:16); nothing was lost and the same pull then worked
+
+### ~~W15 WRONG: the words of a card that lies hidden behind the end page cover "You won"~~
+where: match 2, the end, picture 101
+did: rested the pointer on the first of the two small signs
+expected: only the word for that sign
+saw: "Lost on Hard." and besides it the whole text of Roof Runner, a minion behind the end page, lying over the first half of "You won"
+**looked up:** mended: on the last page nothing of the board behind it is told of any more, and a mark of your matches says one thing, under a mouse and under a finger (all twelve games)
 
 ### ~~P1 WRONG: on the opening hand the card texts run off the bottom of the page and cannot be read to the end~~
 where: match 1, opening hand, picture 003
@@ -278,7 +313,14 @@ expected: the words inside the yellow board under "You won"
 saw: the upper half of the board is empty; "Rogue's hero fell" stands at its lowest edge, "You still had 27 life." below the edge on the pattern of the table, the round picture of my hero half outside, "Look back" far below on the row of my stones, hardly to be told from a label of the table; "Again on Regular" sits at the bottom of its red field
 
 (added to 17: "What happened", picture 112, says "You attack Kuro Nightblade with Tetsu the Smith", so Tetsu is my hero and Kuro Nightblade the Rogue's)
-**looked up:** mended with the landing that follows 89d588664a: on a phone held sideways the last page hangs larger and its words and buttons stand in it
+**looked up:** mended with af0d7c4aeb: on a phone held sideways the last page hangs larger and its words and buttons stand in it
+
+### ~~P22 UNFINISHED: the figure on my hero's power has no head~~
+where: match 2, turn 1, picture 125
+did: held Moonbeam
+expected: a whole figure in the round window
+saw: a blue robe with arms and legs; where the head should be there is the diamond with the 2, and nothing of a head beside it
+**looked up:** mended in 2a2121adf6: the diamond stands beside the figure's head, on the board too
 
 
 ## After each fight
@@ -307,6 +349,15 @@ saw: the upper half of the board is empty; "Rogue's hero fell" stands at its low
 - Turns with nothing to decide: the attack in turn 2 (only Silver Lancer could reach the 6/3 Smoke Drinker). Every turn had at least the choice of what to burn.
 - Best turn of mine: turn 4, Break of Day (4 mana) killed Roof Runner and Ashborn Falconer and hurt Night Smuggler and the hero, then Wandering Healer burned for 3 life and Loyal Hound played. It needed two of theirs to have only 2 health.
 - Best turn of theirs: turn 2. With Smoke Drinker already there: Night Smuggler; Red Sky Dragon burned, taken back and burned again, which killed my Candle Priestess (4 health) and then hit my hero for 2; Quick Hands took back The Lone Shadow, which came for 0 mana as a 6/6; Smoke Drinker grew to 5 attack with the burning. It needed Night Smuggler, which makes cards taken back 2 cheaper, and the hero power and Quick Hands, which let them burn once more. Their last turn dealt 10: Out of the Dark for five Shades, of which four attacked, the Dragon burned again, Red Cut for 4.
+
+## Match 2: Regular, Rogue (I) against Warrior: won, in my sixth turn
+- What it asked of me: to find the order in which cards go into the fire and come back out, so that I could burn two or three times in a turn; and to get through armour, which came back every turn.
+- How I stood: 30 life as it began, 30 at my lowest, 30 at the end. My side of the table was my low point: five minions at the end of turn 3, none at the start of turn 4. They had 30 life and 6 armour before my first move, 8 life after my turn 3, and then stayed at 8 for two turns behind armour of 8, 5 and 5.
+- When I knew: in turn 6, after both Roof Runners had attacked. They stood at 7, and Red Cut, one Shade and the Dragon made exactly 7, with Quick Hands drawn as a spare. At the end of turn 3 I had expected to win a turn later, and Last One Standing undid that.
+- Card I did not want by then: The Grandmaster. It costs 6 and I never had more than 5 mana in a turn; it lay in my hand from turn 4 to the end.
+- Turns with nothing to decide: none whole. At the end of turn 3 I had 2 mana left and nothing I could pay for.
+- Best turn of mine: turn 3. Red Sky Dragon burned for 2, Silent Visitor for 2 mana, Smoke Bomb taken back and played for 0 to send their only minion back to the hand, Hearth Keeper burned, then four minions and the hero attacked: from 26 life and 3 armour to 8 and 0. It needed Night Smuggler on the table, which makes cards taken back 2 cheaper, and The Lone Shadow, an 8/8 since turn 1, when it had come out of the hearth for 1 mana.
+- Best turn of theirs: turn 4. Last One Standing, and all five of my minions were gone; then Smelt on their Red Sky Dragon for 8 armour. It needed a full table of mine and a stone that had cost 8.
 
 ### P
 

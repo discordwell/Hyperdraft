@@ -18,7 +18,7 @@ export function valueAt(board: Board | null | undefined, path: string): Value {
     here = (here as Record<string, unknown>)[key];
   }
   if (isUnsure(here)) return UNKNOWN;
-  if (Array.isArray(here)) return here.length;
+  if (Array.isArray(here)) return here.some((card) => isUnsure(card) && card.maybe) ? UNKNOWN : here.length; // "7" stood red over a pile that a lie would go to, and told that it was one (2026-12-28, SCP)
   return typeof here === 'object' && here !== null ? undefined : (here as Value);
 }
 

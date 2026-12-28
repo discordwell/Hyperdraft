@@ -401,11 +401,11 @@ _add("Blood Moon", EVENT, "1r", text="It is night at once, for this round and th
 
 
 def _taint(w: World, m: Piece) -> None:
-    C.oil(w, 1 - m.owner, m.card.n)
+    C.oil(w, 1 - m.owner, m.card.n, by=m)
 
 
 # A worker they would rather not kill.
-_add("Compleated Villager", MONSTER, "1w", 1, 2, "", "Works in light or dark. When it is destroyed, the other player gets {n} oil.", n=1,
+_add("Compleated Villager", MONSTER, "1w", 1, 2, "", "Comes in the dark, and works in light too. When it is destroyed, the other player gets {n} oil.", n=1,
      work="1s", gone=_taint)
 # Small until the oil is in, then it finishes.
 _add("Compleated Steve", MONSTER, "1w1s", 2, 3, "oil", "+1 attack for every {n} oil the other player has.", n=2,
@@ -449,7 +449,7 @@ _add("Phyrexian Arena", BUILDING, "1w1i", hp=4, text="When your turn begins, you
 
 def _garden(w: World, m: Piece, what: str, **f) -> None:
     if what == "destroyed" and f["piece"].card.mob:
-        C.oil(w, 1 - m.owner, m.card.n)
+        C.oil(w, 1 - m.owner, m.card.n, by=m)
 
 
 # Every trade is poison, whoever comes off better.
