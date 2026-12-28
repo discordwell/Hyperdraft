@@ -36,10 +36,10 @@ const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars st
  * bar for each point first, and the bars past its hits stay up. "Its hits break 6 bars first, and 2 bars stay up." While he hides in the cage every hit
  * on him does the same, whatever the end does (2026-12-24); else empty for an end that is not a burst.
  */
-export function breaksLine(o: Pick<TurnEnd, "does" | "out" | "hits" | "barsLeft">): string {
+export function breaksLine(o: Pick<TurnEnd, "does" | "out" | "sits" | "hits" | "barsLeft">): string {
   const n = o.hits.bars;
   if (o.does !== "burst") return n === 0 ? "" : `The hits on you break ${o.barsLeft > 0 ? `${n} ${bars(n)} first, and ${barsStay(o.barsLeft)}` : "every bar first"}.`;
-  const one = o.out.length === 1;
+  const one = o.out.length + (o.sits?.gone === undefined ? 0 : 1) === 1;
   if (n === 0) return o.barsLeft > 0 ? `${one ? "It makes" : "They make"} no hit on the way out, so the ${barsStay(o.barsLeft)}.` : "";
   return o.barsLeft > 0 ? `${one ? "Its" : "Their"} hits break ${n} ${bars(n)} first, and ${barsStay(o.barsLeft)}.` : `${one ? "Its" : "Their"} hits break every bar first.`;
 }

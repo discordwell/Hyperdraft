@@ -1097,6 +1097,10 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // The deals' (deals.ts): the line that names the card gone is said there; this is the line where it cannot be.
     case "awaits":
       return "Whoever you called is not in yet, so the door stays open.";
+    case "worksTwice":
+      return "Your viewers picked it: it works twice.";
+    case "passedOver":
+      return "The card your viewers picked is used up.";
     case "sitsDown":
       return `${it} stays in the cage.`;
     case "sitsOut":

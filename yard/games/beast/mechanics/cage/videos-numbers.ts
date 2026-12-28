@@ -26,4 +26,5 @@ export const ONE_MORE: { readonly heads: number; readonly calls: Readonly<Record
 export const COUNTS_TO: Readonly<Record<string, Plaques>> = {
   "last-to-leave": { silver: 2, gold: 4, diamond: 6 },
   "one-more": { silver: 3, gold: 7, diamond: 12 },
+  "subscribers-pick": { silver: 6, gold: 12, diamond: 18 },
 };

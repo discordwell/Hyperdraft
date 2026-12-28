@@ -1037,8 +1037,10 @@ export type CageEvent =
   // The deals' (cage/deals.ts): what he has played is back in his hand (`n` cards), and a found card is out of the deck.
   // And a loud card has woken the ones asleep in the cage (`n` of them).
   | "back" | "gone" | "woken"
-  // The videos' (cage/videos.ts): the first thing shut in sits down in the cage for the act, and it got out for good.
+  // The videos' (cage/videos.ts): whatever a door shut in first stays in the cage, and it got out (`n` the rooms it stayed).
   | "sitsDown" | "sitsOut"
+  // The card the viewers marked is played first, and works twice; another one is, and the marked one is used up.
+  | "worksTwice" | "passedOver"
   // The door stays open for one he called who is not in yet.
   | "awaits"
   // What a thing does by a rule of its own, whole in the event's `about.own` (`FoeSign`; `CagePort.sign` emits it).
@@ -1053,7 +1055,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "faced", "fell",
-  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sitsDown", "sitsOut", "awaits", "sign",
+  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sitsDown", "sitsOut", "worksTwice", "passedOver", "awaits", "sign",
 ];
 
 /**

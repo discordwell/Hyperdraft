@@ -1168,6 +1168,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return [...(foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.sits, at)), hold(HOLD.stays, at)];
   },
   sitsOut: (_e, _cue, at) => [hold(HOLD.power, at)],
+  worksTwice: () => [],
+  passedOver: () => [],
   awaits: (_e, _cue, at) => [hold(HOLD.power, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],

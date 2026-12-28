@@ -75,6 +75,7 @@ import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, Ends, endsAir, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsForHim, barsMore, HE_HIDES } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import { filmedThen, stillIn } from "./video-corner.tsx";
+import { Marked } from "./video-marked.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, overHim, useCounted } from "./door.tsx";
 import type { Tally } from "./pay.tsx";
@@ -2808,6 +2809,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
+                    {o.video?.marked === h.uid && choice === null && <Marked name={cardLabel(h)} goes={card !== null && card !== h.uid} aside={wish !== null || again !== null || cage?.seen?.includes(h.uid) === true} />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>
                   {fitsSlip(would) && <FitsMark name={cardLabel(h)} />}

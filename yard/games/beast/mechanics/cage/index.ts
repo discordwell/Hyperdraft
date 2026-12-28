@@ -25,7 +25,7 @@
 // (types.ts `CaseData` `calls`), each of which comes in at most once, and at the front gate the queue of things walked
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
-import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, Effect, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, hasStatic, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed, ThingView } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
@@ -65,7 +65,7 @@ import { goesOn } from "./to-come.ts";
 import { cageTells, mapTells, runTells, shotText } from "./tells.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { SHOOT, callsMore, closeVideo, picksVideo, startVideos, videoInto } from "./videos.ts";
+import { SHOOT, callsMore, closeVideo, picksVideo, startVideos, videoInto, viewersMark, viewersPlay } from "./videos.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
@@ -665,6 +665,7 @@ export const cage: Mechanic = {
     },
     afterDraw: (es: EncSim, s: Json): void => {
       if (acts("afterDraw")) at.afterDraw({ ...pointOf(es, cageOf(s)), turn: es.enc.turn });
+      viewersMark(es, cageOf(s));
     },
     turnEnd: (es: EncSim, s: Json, end): void => {
       endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es));
@@ -712,6 +713,8 @@ export const cage: Mechanic = {
     },
     text: cageOpText,
   },
+  // SUBSCRIBERS PICK (videos.ts): the card the viewers marked works twice.
+  playing: (es: EncSim, s: Json, card: CardUid, _cost: number, effect: Effect): Effect => viewersPlay(es, cageOf(s), card, effect),
   // A card a thing on the board gives back to him as it is done (cage/foes; 2026-12-22).
   // And one whose thing ran in calm (Got Your Nose!, 2026-12-24).
   playedTo: (_es: EncSim, s: Json, card: CardUid) => (foesHandBack(cageOf(s), card) || comesBack(cageOf(s), card) ? "hand" : null),

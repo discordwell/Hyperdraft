@@ -242,6 +242,8 @@ const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // He stays behind as the others go, and is off as the cage bursts, which is heard.
   sitsDown: "thing.calms",
   sitsOut: null,
+  worksTwice: null,
+  passedOver: null,
   awaits: null,
   // What the cells pay is heard behind the win, by its beats (client/beats.tsx `PAYS`).
   paid: null,

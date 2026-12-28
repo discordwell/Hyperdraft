@@ -8,6 +8,7 @@
 
 import { LAST_TO_LEAVE_THE_CAGE } from "./last-to-leave.ts";
 import { ONE_MORE } from "./one-more.ts";
+import { SUBSCRIBERS_PICK } from "./subscribers-pick.ts";
 
 export type VideoFile = {
   readonly name: string;
@@ -22,4 +23,5 @@ export type VideoFile = {
 export const VIDEOS: Readonly<Record<string, VideoFile>> = {
   "last-to-leave": LAST_TO_LEAVE_THE_CAGE,
   "one-more": ONE_MORE,
+  "subscribers-pick": SUBSCRIBERS_PICK,
 };

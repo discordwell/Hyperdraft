@@ -8,11 +8,12 @@
 // - What a fight keeps is `CageState.video`, there while a video's rule holds in it (`videoInto`). The rules ask it in one
 //   line each: rules.ts (the door, the burst, the push, the turn's end), pays.ts and words.ts.
 
-import type { EncSim, EnemyId, HubOffer, RngKey, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, caseDef, enemyId, gainGold, relicPool, rngKeys, rollFrom, rollOffered } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Effect, EncSim, EnemyId, HubOffer, RngKey, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, canPlayCard, caseDef, defOf, enemyId, faceNow, gainGold, relicPool, rngKeys, rollFrom, rollOffered, toExhausted } from "../../../../packages/core/src/index.ts";
 import { PREFIX } from "../../content/keys.ts";
 import { VIDEOS } from "../../videos/index.ts";
 import type { CageRun, CageState } from "../types.ts";
+import { DARE } from "../types.ts";
 import { ruleCtx } from "./data.ts";
 import { foesEnter } from "./foes/index.ts";
 import { lastActOf } from "./last-fight.ts";
@@ -59,9 +60,11 @@ export type VideoFight = {
   /** ONE MORE!: those he has called to the door who are in the room still, by uid; how many he has called in this fight, and the last one's kind. */
   called?: number[];
   calls?: { readonly n: number; readonly last: string };
+  /** SUBSCRIBERS PICK: the card of his hand the viewers have marked, by uid, until he has played one this turn. */
+  marked?: number;
 };
 
-const LAST = "last-to-leave", MORE = "one-more";
+const LAST = "last-to-leave", MORE = "one-more", PICK = "subscribers-pick";
 
 // ---- the run ---------------------------------------------------------------------------------------------------------
 
@@ -200,6 +203,38 @@ export function countsShut(s: Pick<CageState, "video">, who: readonly number[]):
   if (s.video?.called !== undefined) s.video.n += who.filter((uid) => isCalled(s, uid)).length;
 }
 
+/**
+ * SUBSCRIBERS PICK: once his hand is dealt the viewers mark one card in it that he can play now. Never one that is only in his
+ * way, nor one that takes a dare, which taken twice is still one dare.
+ */
+export function viewersMark(es: EncSim, s: CageState): void {
+  if (s.video?.id !== PICK) return;
+  const pool = es.enc.piles.hand.map((h) => h.uid).filter((uid) => defOf(es.game, es.run, uid).type !== "junk" && canPlayCard(es, uid) && faceNow(es, uid)?.effect.some((op) => op.op === "mech" && op.id === DARE) === false);
+  const card = rollFrom(es.run, rngKeys.calls(es.enc.key, MARKS_FROM + es.enc.turn), pool, String);
+  if (card === undefined) delete s.video.marked;
+  else s.video.marked = card as unknown as number;
+}
+/** Its rolls stand apart from those of ONE MORE! too. */
+const MARKS_FROM = 2000;
+/** The marked card, while it is in his hand. */
+const markedIn = (es: EncSim, s: Pick<CageState, "video">): CardUid | undefined => es.enc.piles.hand.find((h) => (h.uid as unknown as number) === s.video?.marked)?.uid;
+/** What a card of his does as he plays it: the turn's first all it says twice where it is the marked one, and any other uses that one up. */
+export function viewersPlay(es: EncSim, s: CageState, card: CardUid, effect: Effect): Effect {
+  if (s.video?.marked === undefined) return effect;
+  const other = markedIn(es, s), first = s.video.marked === (card as unknown as number);
+  delete s.video.marked;
+  if (first) {
+    s.video.n += 1;
+    cagePort(es, card).emit("worksTwice", 2);
+    return [...effect, ...effect];
+  }
+  if (other !== undefined) {
+    cagePort(es, other).emit("passedOver", 1);
+    toExhausted(es, other);
+  }
+  return effect;
+}
+
 /** What losing him is worth to the players that search. */
 export const videoValue = (s: Pick<CageState, "video">): number => (s.video?.sits === undefined ? 0 : LAST_TO_LEAVE.worth);
 
@@ -255,11 +290,11 @@ function callView(es: EncSim, s: CageState): Call | null {
 }
 
 /** The act's video as a page shows it now: what it has counted, this fight's in it; who stays in the cage, by uid in a fight; and while nobody does, who got out last, `last` where the act ends with this room. Null with none. */
-export type VideoView = { readonly id: string; readonly n: number; readonly sits?: Sitter & { readonly uid?: number }; readonly left?: Sitter & { readonly last?: true }; readonly calls?: Call };
+export type VideoView = { readonly id: string; readonly n: number; readonly sits?: Sitter & { readonly uid?: number }; readonly left?: Sitter & { readonly last?: true }; readonly calls?: Call; /** The card of his hand the viewers have marked. */ readonly marked?: number };
 export function videoView(run: Pick<RunState, "act">, kept: CageRun | null, s: CageState | null, es: EncSim | null): VideoView | null {
   const now = shootingIn(kept?.video, run.act);
   if (now === undefined) return null;
-  const calls = es === null || s === null ? null : callView(es, s), fight = s?.video;
+  const calls = es === null || s === null ? null : callView(es, s), fight = s?.video, marked = es === null || s === null ? undefined : (markedIn(es, s) as unknown as number | undefined);
   const sits = fight === undefined ? now.sits : fight.sits, left = sits === undefined ? (fight?.left ?? now.left) : undefined;
-  return { ...(calls === null ? {} : { calls }), id: now.id, n: now.n + (fight?.n ?? 0), ...(sits === undefined ? {} : { sits }), ...(left === undefined ? {} : { left: { ...left, ...(fight?.final === true ? { last: true as const } : {}) } }) };
+  return { ...(calls === null ? {} : { calls }), ...(marked === undefined ? {} : { marked }), id: now.id, n: now.n + (fight?.n ?? 0), ...(sits === undefined ? {} : { sits }), ...(left === undefined ? {} : { left: { ...left, ...(fight?.final === true ? { last: true as const } : {}) } }) };
 }

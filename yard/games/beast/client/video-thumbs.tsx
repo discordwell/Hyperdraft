@@ -10,7 +10,9 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { LOUD, widthOf } from "./letters.ts";
+import { useCardPicture } from "./pictured.tsx";
 import { ThingPicture } from "./thing-picture.tsx";
 import { HimAlone } from "./title-line.tsx";
 
@@ -111,6 +113,26 @@ const Him = (props: { readonly x: number; readonly y: number; readonly h: number
   </div>
 );
 
+/** One of his cards, `w` wide, its foot's middle at `x` and `y`, turned about it. */
+function OneCard(props: { readonly card: string; readonly x: number; readonly y: number; readonly w: number; readonly turn: number }) {
+  const { x, y, w, turn } = props, h = w * 1.4, edge = w * 0.045, window = h * 0.56, picture = useCardPicture(props.card);
+  const line = (k: number) => <span key={k} style={{ ...at(w * 0.14, window + h * (0.1 + 0.12 * k), w * (k === 1 ? 0.5 : 0.66), h * 0.05), borderRadius: h, background: "#8d93a3" }} />;
+  return (
+    <div style={{ ...at(x - w / 2, y - h, w, h), boxSizing: "border-box", background: WHITE, border: `${edge}px solid ${INK}`, borderRadius: w * 0.08, overflow: "hidden", transform: `rotate(${turn}deg)`, transformOrigin: "50% 130%" }}>
+      <div style={{ position: "relative", width: "100%", height: window, background: "#ffd23a", borderBottom: `${edge}px solid ${INK}`, boxSizing: "border-box", overflow: "hidden" }}>{picture !== null && <Art artKey={picture} w={w * 1.2} h={window} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}</div>
+      {[0, 1].map(line)}
+    </div>
+  );
+}
+
+/** What a viewer says, in a red bubble `w` wide whose point is at `x` and `y`. */
+const Bubble = (props: { readonly text: string; readonly x: number; readonly y: number; readonly w: number }) => (
+  <svg viewBox="0 0 52 40" style={{ ...at(props.x - props.w / 2, props.y - props.w * 0.73, props.w, props.w * 0.77), overflow: "visible" }}>
+    <path d="M9 2H43A7 7 0 0 1 50 9V22A7 7 0 0 1 43 29H33L26 38L19 29H9A7 7 0 0 1 2 22V9A7 7 0 0 1 9 2Z" fill={RED} stroke={WHITE} strokeWidth="3" strokeLinejoin="round" />
+    <text x="26" y="24" textAnchor="middle" fontFamily={LOUD} fontWeight={900} fontSize="23" fill={WHITE}>{props.text}</text>
+  </svg>
+);
+
 const DRAWN: Readonly<Record<string, (act: number) => ReactNode>> = {
   "last-to-leave": (act) => (
     <>
@@ -134,6 +156,17 @@ const DRAWN: Readonly<Record<string, (act: number) => ReactNode>> = {
       </div>
       <Arrow from={[900, 170]} to={[640, 215]} bend={-0.55} />
       <Loud text="One more!" x={60} y={876} w={1200} fill={WHITE} turn={-3} />
+    </>
+  ),
+  "subscribers-pick": () => (
+    <>
+      <Rays x={520} y={420} of={["#2a35c9", "#4a5cf0"]} mid="#9db4ff" />
+      <Him x={1200} y={1290} h={1280} flip />
+      <OneCard card="beast_put_up_bars" x={330} y={800} w={330} turn={-17} />
+      <OneCard card="beast_duck" x={690} y={800} w={330} turn={17} />
+      <OneCard card="beast_surprise" x={510} y={700} w={380} turn={0} />
+      <Bubble text="×2" x={620} y={260} w={330} />
+      <Loud text="You pick!" x={60} y={876} w={1180} fill={YELLOW} turn={-3} />
     </>
   ),
 };
