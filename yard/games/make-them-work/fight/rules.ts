@@ -29,7 +29,8 @@ const GIFT = { energy: 3, cards: 2 } as const;
 export const LATE = 10;
 export const isLate = (f: Pick<Fight, "day" | "rules">): boolean => f.day >= (f.rules["late"] ?? Infinity);
 /** How many weeks whoever fails has in all, how much longer each is every morning, and whom he starts again with. */
-const WEEKS = 3, GROWS = 1.3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;
+export const GROWS = 1.3;
+const WEEKS = 3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;
 /** Every so many days another one opens. */
 export const OPENS = 3;
 

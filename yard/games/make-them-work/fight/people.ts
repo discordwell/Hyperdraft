@@ -39,13 +39,13 @@ export const ME = "doug";
  * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
  */
 /** What a boss says as he comes down, and as he signs. */
-export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string }>> = {
+export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
   rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
   founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
   angel: { signs: "Put me down for all of it." },
-  passive: { comes: "I make money in my sleep.", signs: "I haven't slept in years. What do you need?" },
-  philanthropist: { comes: "It's for a cause.", signs: "I just want to give something back." },
+  passive: { comes: "I make money in my sleep.", signs: "I haven't slept in years. What do you need?", again: { comes: "Let me draw you the pyramid. It isn't a pyramid.", signs: "Is there a lawn I could own a part of?" } },
+  philanthropist: { comes: "It's for a cause.", signs: "I just want to give something back.", again: { comes: "It's for another cause.", signs: "Put my name on the shed." } },
   father: { comes: "So you're the one with the lawn.", signs: "I'll take the early shift." },
   mail: { comes: "pls fix", signs: "thx. on it" },
   admissions: { comes: "We had nine thousand applicants.", signs: "Oh, I got in? I got in!" },

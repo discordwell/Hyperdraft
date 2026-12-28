@@ -19,13 +19,13 @@ const kit = pilotsOf<Mine>(plain as typeof book, { legal: (s) => game.rules.lega
 
 /** What somebody is worth on a chair: whoever hands over most by what lies on the table, then whoever makes others work, then whoever fills it. */
 const LIKES: Readonly<Partial<Record<Does, number>>> = { perEmail: 6, emailsPerCall: 6, perHead: 5, perCall: 4, perDay: 3, next: 4, again2: 3.5, again: 3, lift: 3, emails: 2.5, push: 2, callsToWork: 2, cans: 2.5, callsToEmails: 2, calls: 1.5 };
-const like = (who: string, along: readonly string[]): number => (LIKES[PEOPLE[who]!.does] ?? 1) - (along.includes(who) ? 2.6 : 0);
+const liked = (who: string, along: readonly string[]): number => (LIKES[PEOPLE[who]!.does] ?? 1) - (along.includes(who) ? 2.6 : 0);
 /** Whoever fills the table sits first, and whoever sets others off last. */
 const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, next: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, again: 4, again2: 4, callsToWork: 4 };
 const place = (who: string): number => ORDER[PEOPLE[who]!.does] ?? 2;
 
-function seats(s: S, never: ReadonlySet<string>): string {
-  const [ask] = s.asks, { along } = s.own, acts = game.rules.legal(s);
+function seats(s: S, never: ReadonlySet<string>, round: Round | null): string {
+  const [ask] = s.asks, { along } = s.own, acts = game.rules.legal(s), like = (who: string, all: readonly string[]): number => liked(who, all) + (all.includes(who) ? 0 : who === round?.who ? 10 : round?.mates.includes(who) === true ? 5 : 0);
   if (ask?.ask !== "chairs") return "done";
   const best = ask.from.filter((who) => !never.has(who)).sort((a, b) => like(b, along) - like(a, along))[0];
   if (best !== undefined) {
@@ -49,15 +49,17 @@ const POINTS: Readonly<Record<string, number>> = {
   receipts: 4, unsubscribe: 3, gossip: 3, friends: 3, trophy: 3, readout: 3, olympics: 3, headcount: 5, firstday: 5, referral: 5,
 };
 const LEAST = 4, THIN = 14;
-function points(id: string, level: number, deck: S["deck"]): number {
+/** Whom a run is built round, who sits beside them, and the cards that go with them, by kind or by name. */
+export type Round = { readonly who: string; readonly mates: readonly string[]; readonly cards: readonly string[] };
+function points(id: string, level: number, deck: S["deck"], round: Round | null): number {
   const { build } = CARDS[id]!, kin = deck.filter((c) => CARDS[c.id]!.build === build).length;
-  return (POINTS[id] ?? -5) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, deck.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
+  return (POINTS[id] ?? -5) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, deck.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
 }
 /** Takes, buys and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
-function cards(s: S, most: number, never: ReadonlySet<string>): string | null {
+function cards(s: S, most: number, never: ReadonlySet<string>, round: Round | null): string | null {
   const kinds = new Set(s.deck.map((c) => CARDS[c.id]!.build).filter((b) => b !== "starter")), fits = (id: string): boolean => !never.has(id) && (kinds.size < most || kinds.has(CARDS[id]!.build));
   const acts = game.rules.legal(s), [ask] = s.asks;
-  const best = (of: readonly { readonly key: string; readonly id: string; readonly level: number }[]): string | null => of.filter((c) => fits(c.id)).map((c) => [points(c.id, c.level, s.deck), c.key] as const).filter(([n]) => n >= LEAST).sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
+  const best = (of: readonly { readonly key: string; readonly id: string; readonly level: number }[]): string | null => of.filter((c) => fits(c.id)).map((c) => [points(c.id, c.level, s.deck, round), c.key] as const).filter(([n]) => n >= LEAST).sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
   if (ask?.ask === "offer" && ask.cards !== null) return best(ask.cards.map((c) => ({ key: `card:${c.id}`, ...c }))) ?? "pass";
   if (ask === undefined && s.place.at === "shop") {
     const { shelf } = s.place, buys = best(shelf.cards.filter((c) => acts.some((a) => a.key === `buy:${c.id}`)).map((c) => ({ key: `buy:${c.id}`, ...c })));
@@ -66,14 +68,14 @@ function cards(s: S, most: number, never: ReadonlySet<string>): string | null {
   return null;
 }
 
-const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set()): Player<Mine> => {
+const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set(), round: Round | null = null): Player<Mine> => {
   // The plan of the turn, and the state it goes on from: a card that draws makes it look anew.
   let plan: readonly string[] = [], hand = "";
   return (s: S) => {
     const [ask] = s.asks;
     if (ask?.ask === "gear") return (game.rules.legal(s).find((a: Act<Mine>) => a.do === "wear" && a.id === ask.found) ?? { key: "done" }).key;
-    if (ask?.ask === "chairs") return seats(s, never);
-    if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : cards(s, kinds, never)) ?? player(s);
+    if (ask?.ask === "chairs") return seats(s, never, round);
+    if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : cards(s, kinds, never, round)) ?? player(s);
     const f = s.place.fight as Fight, now = `${s.path.at(-1)}:${f.day}:${f.hand.join(" ")}`;
     if (plan.length === 0 || now !== hand) plan = think(f, sight);
     const [key, ...rest] = plan;
@@ -88,4 +90,6 @@ export const pilots: Pilots<Mine> = { looks: (seed) => whole(kit.looks(seed), NE
 export const keepsTo = (kinds: number) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, kinds);
 /** The one who knows, who never takes these cards and never takes these people along: what one of them is worth is how much less is won without. */
 export const without = (never: ReadonlySet<string>) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, Infinity, never);
+/** The one who knows, whose run is built round one person, who is never sent home, and who does without these others. */
+export const builtOn = (round: Round, never: ReadonlySet<string>) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, Infinity, never, round);
 export type { ChairsAct };

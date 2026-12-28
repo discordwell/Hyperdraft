@@ -67,10 +67,10 @@ function withCard(f: Fight, w: Fight): Fight {
   const now = new Map([...w.crew, ...w.room].map((m) => [m.id, m] as const));
   return { ...f, desk: w.desk, sits: w.sits, crew: f.crew.map((m) => ((x) => (x === undefined ? m : { ...m, step: x.step, cans: x.cans, rivals: x.rivals, asleep: x.asleep }))(now.get(m.id))), room: f.room.map((m) => ((x) => (x === undefined || x.id !== m.id || w.crew.some((q) => q.id === m.id) ? m : { ...m, free: x.free, week: x.week }))(now.get(m.id))) };
 }
-/** The turn after a card: whoever signs through the card itself signs too, for they stand in the room still as it is shown. */
+/** The turn after a card: whoever signs through the card itself signs too, for they stand in the room still as it is shown, and whoever has to make room for them goes home. */
 function withSigned(t: Turn, f: Fight, w: Fight): Turn {
-  const gone = f.room.filter((m) => !w.room.some((x) => x.id === m.id)).map((m) => m.id);
-  return gone.length === 0 ? t : { ...t, signs: new Set([...t.signs, ...gone]) };
+  const gone = f.room.filter((m) => !w.room.some((x) => x.id === m.id)).map((m) => m.id), home = f.crew.filter((m) => !w.crew.some((x) => x.id === m.id)).map((m) => m.id);
+  return gone.length + home.length === 0 ? t : { ...t, signs: new Set([...t.signs, ...gone]), goes: new Set([...t.goes, ...home]) };
 }
 const GHOST = -7;
 /** The turn with one of theirs at his next desk: what his row would hand over then, and all of theirs as the day stands, which is what the buttons say. */
@@ -178,7 +178,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Stays l={l} f={f} />
       {f.day < DUE && !night && <Gift l={l} f={f} />}
       {opening && <Opens l={l} w={w} f={f} last={m.obs?.act === DEPTHS.length} gone={opened} />}
-      {(opened || !opening) && <BossSays l={l} f={f} won={seated} hidden={night || up} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
+      {(opened || !opening) && <BossSays l={l} f={f} signed={m.obs?.own.signed ?? []} won={seated} hidden={night || up} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
       {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || up} />}
       {horn > 0 && <Honks key={horn} l={l} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
@@ -218,16 +218,18 @@ function Opens({ l, w, f, last, gone }: { readonly l: Lay; readonly w: number; r
 
 /** What a boss says as he comes down, for a while, and as he sits down in the row. */
 const HEARD = 5200;
-function BossSays({ l, f, won, hidden, asks }: { readonly l: Lay; readonly f: Fight; readonly won: boolean; readonly hidden: boolean; /** What he asks Doug as the fight begins, in place of his own words. */ readonly asks: string | null }) {
+function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Who has signed so far. */ readonly signed: readonly string[]; readonly f: Fight; readonly won: boolean; readonly hidden: boolean; /** What he asks Doug as the fight begins, in place of his own words. */ readonly asks: string | null }) {
   // Where no such boss is there yet, whoever stands first asks.
   const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined) ?? (asks === null ? undefined : f.room[0]), [quiet, setQuiet] = useState(false), { phone } = l;
+  // As it was when the fight began: he counts among them himself as soon as he has signed.
+  const [before] = useState(signed), met = boss !== undefined && before.includes(boss.who);
   useEffect(() => {
     if (boss === undefined) return;
     setQuiet(false);
     const wait = setTimeout(() => setQuiet(true), asks === null ? HEARD : ASKS);
     return () => clearTimeout(wait);
   }, [asks === null ? boss?.id : "asks", won]);
-  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(BOSS_SAYS[boss.who]);
+  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
     <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
@@ -307,16 +309,16 @@ const KINDS_SIGN: Readonly<Record<string, Sign>> = { starter: "hours", chores: "
 function Stays({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   if (f.stays.length === 0) return null;
   const where = l.phone ? { left: 4, top: l.his.y + 4, width: l.x0 - 4, gap: 2, flexWrap: "wrap" as const } : { left: 16, right: 16, top: l.his.y + l.his.h + 4, gap: 6, flexWrap: "nowrap" as const };
-  return <div className="row" data-region="stays" style={{ position: "absolute", ...where, alignItems: "center", zIndex: 7 }}>{!l.phone && <span style={{ fontSize: 14, color: "var(--paper)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink)" }}>Until you have won:</span>}{f.stays.map((uid) => <Stay key={uid} f={f} uid={uid} small={l.phone} />)}</div>;
+  return <div className="row" data-region="stays" style={{ position: "absolute", ...where, alignItems: "center", zIndex: 7 }}>{!l.phone && <span style={{ fontSize: 14, lineHeight: 1.25, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--ink)", borderRadius: 4, padding: "1px 8px" }}>Until you have won:</span>}{f.stays.map((uid) => <Stay key={uid} f={f} uid={uid} small={l.phone} />)}</div>;
 }
 function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; readonly small: boolean }) {
   const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid), f.rules);
   return <span {...useTip({ title: face.title, line: face.text })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
 }
 
-/** Where words stand that somebody says: over their own body and under their face, so that nobody takes them for the next one's. */
+/** Where words stand that somebody says: over their own body and under their face, so that nobody takes them for the next one's. On a phone two lines are all there is room for over somebody's week. */
 function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w: number }, page: number) {
-  const wide = Math.max(r.w * 0.98, l.phone ? 104 : 176);
+  const wide = Math.max(r.w * 0.98, l.phone ? 156 : 176);
   return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * 0.52, display: "grid", justifyItems: "center", textAlign: "center" } as const;
 }
 
