@@ -63,7 +63,7 @@ export function nextHand(es: EncSim, s: CageState): number | null {
   const { hand, window, unseen, discard } = es.enc.piles;
   const left = leftOver(es).length;
   const toDraw = window.length + unseen.length + discard.length + (back ? 0 : left);
-  const deals = Math.max(0, es.game.content.tuning.draw + moreDealt(s) - fewerNext(s));
+  const deals = Math.max(0, es.game.content.tuning.draw - fewerNext(s)) + moreDealt(s);
   return Math.min(es.game.content.economy.handCap, hand.length - left + box + (back ? left : 0) + Math.min(deals, toDraw));
 }
 
