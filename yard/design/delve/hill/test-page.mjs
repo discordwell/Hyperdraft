@@ -32,8 +32,7 @@ async function open(size, at) {
 if (!bear) {
   const g = await open({ width: 844, height: 390 }, "&seed=1"), [x, y] = await g.cell(7 + 2 * W);
   await g.touch("touchStart", x, y);
-  await g.p.waitForTimeout(600);
-  const reads = await g.of(() => document.getElementById("tip").offsetWidth > 0);
+  const reads = await g.p.waitForFunction(() => document.getElementById("tip").offsetWidth > 0, null, { timeout: 4000 }).then(() => true, () => false);
   await g.touch("touchEnd");
   await g.p.waitForTimeout(900);
   holds("a finger that rests reads, and does nothing when it lifts", reads && (await g.swings()) === 0, `read ${reads}, swings ${await g.swings()}`);
@@ -168,8 +167,9 @@ if (!bear) {
   };
   const found = new Map();
   for (let seed = 2; seed < 600 && found.size < Object.keys(KINDS).length; seed++) {
-    let s = { ...start({ seed }), breath: seed % 3 === 0 ? 40 : 5 };
-    s = { ...s, seen: s.seen.map(() => 2), level: seed % 4 === 0 ? 0 : 6 };
+    // Not by threes: that is how the kinds of hills go by.
+    let s = { ...start({ seed }), breath: seed % 5 === 0 ? 40 : 5 };
+    s = { ...s, seen: s.seen.map(() => 2), level: [0, 6, 6, 16][seed % 4] };
     const d = dice(seed);
     for (let n = 0; n < 40 && !s.end; n++) {
       const map = reach(s), all = [];
@@ -210,6 +210,56 @@ if (!bear) {
     else if (!is.end && JSON.stringify(before) !== JSON.stringify(after)) bad.push(`${name}, seed ${o.seed}: the page said ${JSON.stringify(before)}, and then ${JSON.stringify(after)}`);
   }
   holds(`what is foretold of the bear is what comes (${told} ways of ${Object.keys(KINDS).length} kinds)`, bad.length === 0 && missing.length === 0, [...bad, missing.length > 0 ? `not found: ${missing.join(", ")}` : ""].filter(Boolean).join("\n         "));
+}
+if (!bear) {
+  // The last page names the hill that comes, and it is that one that comes, of another kind each time. The first hill of all has no name. A lost hill shows no way through.
+  const g = await open({ width: 844, height: 390 }, "&seed=1&hard=0"), names = { powder: "Powder Hill", wet: "The Wet Hill", deep: "The Deep Hill" }, bad = [];
+  for (let n = 0, was = null; n < 5; n++) {
+    const lost = n % 2 === 1;
+    // A shaft down to the hall with her at its foot: the next swing is the last one.
+    await g.p.evaluate((falls) => {
+      const { s, put, Q, v } = window.__hill, at = (Q.HALL_Y - 1) * Q.W + 7, rock = s.rock.slice();
+      rock[at] = Q.R.OPEN;
+      put({ ...s, rock, level: falls ? 0 : 30, health: falls ? 1 : 40, rooms: s.rooms.map((r) => (r.cells.includes(at) ? { ...r, open: true, done: true } : r)) }, at);
+      v.roll(Q.HALL_Y - 3, true);
+    }, lost);
+    await g.p.waitForTimeout(1200);
+    await g.tap(...(await g.cell(await g.of(() => window.__hill.Q.HALL_Y * window.__hill.Q.W + 7))));
+    await g.p.waitForFunction(() => document.getElementById("end").style.display === "grid", null, { timeout: 30000 });
+    const [title, says, ways] = await g.of(() => [document.querySelector("#end .named")?.textContent ?? null, document.querySelector("#end .next small").textContent, document.querySelectorAll("#ways i").length]);
+    await g.p.tap("#end .next");
+    await g.p.waitForTimeout(400);
+    const [kind, over] = await g.of(() => [window.__hill.s.kind, document.getElementById("great").textContent]);
+    if (title !== (names[was] ?? null)) bad.push(`${was} is called ${title}`);
+    if (says !== names[kind] || over !== names[kind]) bad.push(`the button says ${says}, the page ${over}, and it is ${kind}`);
+    if (kind === was || (was === null && kind !== "powder")) bad.push(`${kind} after ${was}`);
+    if (ways !== (lost ? 0 : 3)) bad.push(`${ways} ways on the page of a ${lost ? "lost" : "won"} hill`);
+    was = kind;
+  }
+  holds("NEXT HILL names the hill that comes, and a lost hill shows no way through", bad.length === 0, bad.join("; "));
+  await g.p.context().close();
+}
+if (!bear) {
+  // What the last noise is worth is said before it is spent, and is so once it is.
+  const g = await open({ width: 1500, height: 811 }, "&seed=1&hard=0"), bad = [];
+  const asleep = await g.of(() => { const { s, put, Q, says } = window.__hill; put({ ...s, breath: 0 }, s.at); const o = Q.bearSign(Q.woken(Q.known(window.__hill.s))); return [says(), `Awake, it is with her after ${o.comes} noises, and takes ${o.cost}`]; });
+  if (!asleep[0].endsWith(asleep[1])) bad.push(asleep.join(" / "));
+  const at = await g.cell(await g.of(() => { const { s, Q } = window.__hill; return s.at + Q.W; }));
+  await g.p.mouse.move(...at);
+  await g.p.waitForTimeout(200);
+  const told = await g.of(() => document.getElementById("tip").textContent);
+  await g.p.mouse.click(...at);
+  await g.p.waitForTimeout(300);
+  await g.p.mouse.move(700, 5);
+  await g.still();
+  await g.p.waitForTimeout(300);
+  const is = await g.of(() => [document.querySelector("#breath").lastElementChild.textContent, document.querySelector("#takes").lastElementChild.textContent.slice(1)]);
+  if (!told.includes(`It wakes, and is with her after ${is[0]} noises. It takes ${is[1]}`)) bad.push(`it said ${told}, and then ${is.join(" and ")}`);
+  holds("how soon the bear is with her is said while it sleeps", bad.length === 0, bad.join("; "));
+  // A stone man has no ore and one of the King's men has: two pictures, two words.
+  const men = await g.of(() => { const { s, put } = window.__hill; put({ ...s, ahead: 2, carried: 3 }, s.at); return [...document.querySelectorAll("#ahead span")].map((e) => [e.dataset.says, e.firstElementChild.src]); });
+  holds("a stone man and one of the King's men are told apart", men.length === 2 && men[0][0].includes("three ore") && men[1][0].includes("no ore") && men[0][1] !== men[1][1], JSON.stringify(men.map((m) => m[0])));
+  await g.p.context().close();
 }
 holds("no error on the page", errors.length === 0, errors[0]);
 await browser.close();

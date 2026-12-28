@@ -17,7 +17,7 @@ const later = (ms) => new Promise((done) => setTimeout(done, ms * pace));
 // ---- what the page keeps between hills ----------------------------------------------------------------------------------
 
 const KEY = "delve-hill-1";
-const kept = { hills: 0, won: 0, hard: false, muted: false, taught: false, met: {}, ways: {}, seed: 1 };
+const kept = { hills: 0, won: 0, hard: false, muted: false, taught: false, met: {}, ways: {}, /** The kinds of hills there have been. */ kinds: {}, seed: 1 };
 try { Object.assign(kept, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { /* A browser that keeps nothing begins anew each time. */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* as above */ } };
 const params = new URLSearchParams(location.hash.slice(1));
@@ -35,9 +35,10 @@ function begin(seed, how = {}) {
   keep();
   s = Q.start({ seed, hard: kept.hard, met: how.met ?? { ...kept.met } });
   s.act = how.act ?? kept.hills % 3;
+  if (s.kind) { kept.kinds[s.kind] = true; keep(); }
   // What it says of the next hill has come true with this one.
   menu();
-  begun = { seed, act: s.act, met: how.met ?? { ...kept.met } };
+  begun = { seed, kind: s.kind, act: s.act, met: how.met ?? { ...kept.met } };
   past = []; todo = []; found = new Set(); over = false; preview = null; v.way = null; v.bossPose = undefined; v.bits = []; v.whole = v.wholeGoal = 0;
   v.breathAll = s.breath;
   best = { ore: 0, quiet: false, heard: 0 };
@@ -47,7 +48,10 @@ function begin(seed, how = {}) {
   v.follow(1, true);
   undoes();
   teach.start();
+  if (s.kind) lines(nameOf(s.kind), "", 2000);
 }
+/** A hill has its kind's name, which is all that is said of the kind. The first hill anybody opens is of none, and has no name (2026-12-28, as asked). */
+const nameOf = (kind) => ({ powder: "Powder Hill", wet: "The Wet Hill", deep: "The Deep Hill" })[kind] ?? "", titled = () => (s.kind ? `<div class="named">${nameOf(s.kind)}</div>` : "");
 /**
  * As the page opens: the hall at the very bottom, where all of this goes, and from there up to her. It says what she is after
  * (2026-12-28, as asked: one short line as the page opens). A press hurries it, and `opening` is that press while it lasts.
@@ -57,8 +61,9 @@ function arrive() {
   const home = v.camGoal, foot = v.foot(), t0 = performance.now(), e = el("goal"), stays = 1500 * PACE, glides = 2300 * PACE;
   let ends = false;
   opening = () => { ends = true; v.camGoal = home; opening = null; e.style.display = "none"; teach.show(); };
+  e.firstElementChild.textContent = nameOf(s.kind);
   e.style.display = "block";
-  el("teach").style.display = "none";
+  el("teach").style.display = el("great").style.display = "none";
   v.cam = v.camGoal = foot;
   const go = (now) => {
     if (ends) return;
@@ -101,6 +106,16 @@ function trailOf(k) {
   // What it takes after each blow that waits for it on its way.
   const blows = o.hits.map((_, n) => Q.bearSign({ ...k, bear: { ...k.bear, hurt: k.bear.hurt + n + 1 } }).cost);
   return { ...o, blows, wets: o.path.filter((i, n) => n < last && wet(i) && !wet(n === 0 ? k.bear.at : o.path[n - 1])) };
+}
+/**
+ * What there is to know of a bear that sleeps, before the last noise is spent (2026-12-28, as asked: the race is only a choice for somebody
+ * who knows this in time): in how many noises it is with her once the next one has woken it, if she stays where she is, and what it takes.
+ */
+function woken(k) {
+  if (k.bear.up || k.end) return "";
+  const t = Q.woken(k), o = trailOf(t);
+  if (o === null) return `Awake, it is with her at once, and takes ${Q.bearSign(k).cost}`;
+  return o.comes === Infinity ? "Awake, it has no way to her" : `Awake, it is with her after ${noises(o.comes)}, and takes ${o.cost}`;
 }
 /** What the bear is about in a state, in two numbers: how many noises are left, of its sleep or of its way, and what it would take. */
 function bearIn(k) {
@@ -166,7 +181,8 @@ const noises = (n) => `${n} ${n === 1 ? "noise" : "noises"}`;
 function bearSays() {
   const b = s.bear, o = v.trail;
   if (b.hers) return "Her bear. It goes through any rock, slate too, and nobody hears her any more";
-  if (!b.up) return s.breath > 0 ? `The bear, in its den. It sleeps through ${noises(s.breath)} more, and the next one wakes it` : "The bear, in its den. The next noise wakes it";
+  if (!b.up && Q.byWater(Q.known(s), b.at)) return "The bear, in its den. Beside running water it hears nothing";
+  if (!b.up) return `The bear, in its den. ${s.breath > 0 ? `It sleeps through ${noises(s.breath)} more, and the next one wakes it` : "The next noise wakes it"}. ${woken(Q.known(s))}`;
   if (o === null) return "The bear";
   if (b.daze > 0) return `${b.deaf ? "The bear has lost her beside running water" : "The bear is hit, and a third weaker"}. It sits there for ${noises(b.daze)}. It takes ${o.cost}`;
   if (o.comes === Infinity) return "The bear has no way to her";
@@ -840,7 +856,7 @@ function look(asked = false) {
   // Where no way goes there may still be something to say.
   // Whom one points at in open ground, and what lies under a shelf she is not through yet.
   const man = s.has[i] === HAS.SLEEPER && s.seen[i] === 2, room = s.rooms.find((r) => !r.open && r.cells.includes(i)), bear = s.bear.up && !s.bear.hers && i === s.bear.at;
-  const what = room ? roomSays(room) : i >= Q.HALL_Y * W ? hallSays() : saysOf(i) ?? "", says = bear ? bearSays() : slate(i) ? (s.has[i] === HAS.SEAM ? "A thick seam, in slate. Only a bear gets through slate" : "No way through") : man ? saysOf(i) : what ? `${what}. First through a room above it` : i >= W && s.rock[i] !== R.OPEN ? "First through a room above it" : null;
+  const what = room ? roomSays(room) + (room.kind === "den" ? `. ${woken(Q.known(s))}` : "") : i >= Q.HALL_Y * W ? hallSays() : saysOf(i) ?? "", says = bear ? bearSays() : slate(i) ? (s.has[i] === HAS.SEAM ? "A thick seam, in slate. Only a bear gets through slate" : "No way through") : man ? saysOf(i) : what ? `${what}. First through a room above it` : i >= W && s.rock[i] !== R.OPEN ? "First through a room above it" : null;
   if (says === null) return;
   v.hear = man && !s.kept.includes("boots") ? [i] : [];
   speak(`<small>${says}</small>`, boxOf(room ? room.cells : [i]));
@@ -885,6 +901,7 @@ function hint(w) {
     room !== undefined ? roomSays(room) : hall ? hallSays() : saysOf(w.at),
     beside === undefined ? "" : beside.cost === undefined ? "It opens the room too, and she goes in" : `It opens the room too, and its fight is over before she comes in${left}`,
     w.bear?.hits.length > 0 ? "It hits the bear: a third weaker, and it sits" : "",
+    w.bear?.trail && w.events.some((e) => e.rises) ? (w.bear.trail.comes === Infinity ? "It wakes, and has no way to her" : `It wakes, and is with her after ${noises(w.bear.trail.comes)}. It takes ${w.bear.trail.cost}`) : "",
     room !== undefined && early ? `The stone falls in first, and the fight is over before she comes in${left}` : "",
   ].filter(Boolean).join(". ");
   speak([
@@ -1123,14 +1140,25 @@ function corner() {
 /** Regular and Hard only set what the next hill is, and the one under way stays as it is (2026-12-28, as asked). The words say what is harder. */
 function menu() {
   const [easy, hard] = [Q.NUM.regular, Q.NUM.hard], waits = kept.hard !== s.hard;
-  el("menu").innerHTML = `<button class="flat">A new hill</button><button class="flat">This hill again</button><div class="two"><button class="flat ${kept.hard ? "" : "on"}">Regular</button><button class="flat ${kept.hard ? "on" : ""}">Hard</button></div><small>${waits ? "<b>From the next hill on.</b> " : ""}${kept.hard ? `Hard: ${hard.health} health, not ${easy.health}. The bear sleeps through ${hard.breath} noises, not ${easy.breath}. Fights cost more` : `Regular: ${easy.health} health, and the bear sleeps through ${easy.breath} noises`}</small><button class="flat">Watch a great dig</button>`;
+  el("menu").innerHTML = `${titled()}<button class="flat">A new hill</button><button class="flat">This hill again</button><div class="two"><button class="flat ${kept.hard ? "" : "on"}">Regular</button><button class="flat ${kept.hard ? "on" : ""}">Hard</button></div><small>${waits ? "<b>From the next hill on.</b> " : ""}${kept.hard ? `Hard: ${hard.health} health, not ${easy.health}. The bear sleeps through ${hard.breath} noises, not ${easy.breath}. Fights cost more` : `Regular: ${easy.health} health, and the bear sleeps through ${easy.breath} noises`}</small><button class="flat">Watch a great dig</button>`;
   const all = [...el("menu").querySelectorAll("button")], shut = () => { el("menu").style.display = "none"; };
   const set = (hard) => () => { kept.hard = hard; keep(); menu(); };
   const goes = [next, () => begin(begun.seed, begun), set(false), set(true), watch];
   all.forEach((b, n) => { b.onclick = () => { if (digging) return; if (n !== 2 && n !== 3) shut(); goes[n](); }; });
 }
-/** Another hill, whose vein beside her hollow lies on another side than in this one. */
-const next = () => { let seed; do seed = 1 + Math.floor(Math.random() * 1e6); while (seed % Q.OPENINGS === begun.seed % Q.OPENINGS); begin(seed); };
+/**
+ * The hill after this one: of another kind, and its vein beside her hollow lies on another side. Whoever has had no kind yet gets Powder
+ * Hill, once. It is chosen as the last page opens, whose button says its name (2026-12-28, as asked).
+ */
+let coming = null;
+function another() {
+  const { seed, kind } = begun, first = Object.keys(kept.kinds).length === 0;
+  let to;
+  // The hills that were chosen block for block, and are of no kind, have small numbers.
+  do to = 1000 + Math.floor(Math.random() * 1e6); while (to % Q.OPENINGS === seed % Q.OPENINGS || (first ? Q.kindOf(to) !== "powder" : Q.kindOf(to) === kind));
+  return (coming = { seed: to, name: nameOf(Q.kindOf(to)) });
+}
+const next = () => { const { seed } = coming ?? another(); coming = null; begin(seed); };
 el("undo").onclick = undo;
 
 function ending(won) {
@@ -1148,17 +1176,17 @@ function ending(won) {
     s.gold > 0 ? `${s.gold === 1 ? "1 coin" : `${s.gold} coins`} left over. Only a stall takes them.` : "",
   ].filter(Boolean), all = [...FINDS, "great"], has = all.filter((f) => kept.met[f] !== undefined);
   e.innerHTML = `<h1>${won ? "She is through" : "She got no further"}</h1><div class="sums"><span>${img(pics.pick).replace("<img", '<img style="height:32px;image-rendering:pixelated"')}${s.level}</span><span>${EAR(5)}${best.heard}</span><span style="gap:8px"><i style="width:30px;height:28px;display:block">${HEART}</i>${s.health}</span></div>
-    <div id="ways">${WAYS.map(([key, name, says]) => `<i class="${kept.ways[key] ? "" : "no"} ${way === key ? "new" : ""}" data-says="${kept.ways[key] ? says : `${name}: not yet`}">${img(wayPic(key))}<b>${name}</b></i>`).join("")}</div>
+    ${titled()}${won ? `<div id="ways">${WAYS.map(([key, name, says]) => `<i class="${kept.ways[key] ? "" : "no"} ${way === key ? "new" : ""}" data-says="${kept.ways[key] ? says : `${name}: not yet`}">${img(wayPic(key))}<b>${name}</b></i>`).join("")}</div>` : ""}
     <p>${tells.join("<br>")}</p>
     <h2>Found in the hills so far: ${has.length} of ${all.length}</h2>
     <div id="finds">${all.map((f) => (kept.met[f] === undefined ? `<i class="no" data-says="${f === "great" ? "A great dig: not made yet" : "Not found yet"}">?</i>` : `<i class="${fresh.includes(f) ? "new" : ""}" data-says="${TELLS[f]}">${img(FINDPIC[f]())}</i>`)).join("")}</div>
-    <p id="said">${fresh.length > 0 ? `New: ${TELLS[fresh[0]].replace(/^./, (c) => c.toLowerCase())}` : ""}</p><div class="on"><button class="next">NEXT HILL</button>${won ? "" : '<button class="flat again">This hill again</button>'}</div>`;
+    <p id="said">${fresh.length > 0 ? `New: ${TELLS[fresh[0]].replace(/^./, (c) => c.toLowerCase())}` : ""}</p><div class="on"><button class="next">NEXT HILL<small>${another().name}</small></button>${won ? "" : '<button class="flat again">This hill again</button>'}</div>`;
   e.style.display = "grid";
   e.querySelector(".next").onclick = next;
   // Who has just learnt what to do wants the same one once more (2026-12-28, as asked).
   if (!won) e.querySelector(".again").onclick = () => begin(begun.seed, begun);
 }
-/** The three ways through a hill, each a picture that stays once it has been done (2026-12-28, as asked). */
+/** The three ways through a hill, each a picture that stays once it has been done (2026-12-28, as asked). The page of a lost hill leaves them out: "With the bear" had stood there lit when the bear had just got her. */
 const WAYS = [["past", "Past the bear", "Past the bear: it slept until she was through"], ["away", "Away from the bear", "Away from the bear: it was up, and she was faster"], ["with", "With the bear", "With the bear: she beat it, and it came with her"]];
 function wayPic(way) {
   const c = document.createElement("canvas"), g = c.getContext("2d"), foot = 45;
@@ -1192,7 +1220,7 @@ const teach = {
     const mark = o.mark();
     if (this.shown !== this.at) { this.shown = this.at; this.since = performance.now(); }
     e.style.display = "flex";
-    e.firstElementChild.innerHTML = this.at === 0 ? `<b>${el("goal").textContent}</b><br>${o.says}` : o.says;
+    e.firstElementChild.innerHTML = this.at === 0 ? `<b>${el("goal").lastElementChild.textContent}</b><br>${o.says}` : o.says;
     e.classList.toggle("first", this.at === 0);
     v.mark = mark.filter((i) => i !== "den");
     el("den").classList.toggle("mark", mark.includes("den"));
@@ -1247,4 +1275,4 @@ if (!params.has("taught")) arrive();
 document.fonts?.ready.then(() => fit());
 requestAnimationFrame(frame);
 // For whoever looks at it from outside: the state, and a way to press by block.
-window.__hill = { get s() { return s; }, get busy() { return digging; }, v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; over = false; v.bossPose = undefined; el("end").style.display = "none"; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };
+window.__hill = { get s() { return s; }, get busy() { return digging; }, says: () => bearSays(), v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; over = false; v.bossPose = undefined; el("end").style.display = "none"; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };

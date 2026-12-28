@@ -59,9 +59,11 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #tip .pic, .tag .pic { display: block; line-height: 0; } #tip .pic img, .tag .pic img { image-rendering: pixelated; display: block; }
 #tip span { display: inline-flex; align-items: center; gap: 5px; }
 /* As the page opens: what she is after. */
-#goal { position: fixed; left: 50%; top: 13%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 6; white-space: nowrap; font-size: 52px; font-weight: 900; line-height: 1; -webkit-text-stroke: 10px #13293B; paint-order: stroke fill; }
+#goal { position: fixed; left: 50%; top: 13%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 6; white-space: nowrap; text-align: center; font-size: 46px; font-weight: 900; line-height: 1; -webkit-text-stroke: 10px #13293B; paint-order: stroke fill; }
+#goal b { display: block; font-size: 78px; margin-bottom: 12px; color: var(--work); } #goal b:empty { display: none; }
 .panel { position: fixed; z-index: 10; background: #ECF6F5; color: var(--text); border-radius: 5px; box-shadow: 0 5px 0 rgba(10, 26, 42, .55); }
 #menu { right: 14px; top: 68px; padding: 12px; display: none; gap: 8px; width: 250px; z-index: 14; }
+#menu .named { font-size: 25px; font-weight: 900; line-height: 1; text-align: center; padding: 3px 0 2px; }
 #menu small { font: 500 15px/1.25 "Delve Words", sans-serif; }
 #menu button { width: 100%; font-size: 21px; text-align: left; }
 #menu .two { display: flex; gap: 8px; } #menu .two button { text-align: center; } #menu button.on { background: var(--work); color: var(--text); border-bottom-color: var(--deep); }
@@ -70,7 +72,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #end p { margin: 0; font: 500 19px/1.35 "Delve Words", sans-serif; }
 #end h2 { margin: 2px 0 -6px; font-size: 19px; line-height: 1; font-weight: 900; }
 #end #said { min-height: 1.35em; max-width: 620px; }
-#end .next { font-size: 31px; padding: 10px 34px; } #end .on { display: flex; gap: 12px; align-items: stretch; } #end .again { font-size: 21px; }
+#end .next { font-size: 31px; padding: 10px 34px; } #end .next small { display: block; font: 600 17px/1 "Delve Words", sans-serif; margin-top: 5px; } #end .named { font-size: 23px; font-weight: 900; line-height: 1; margin: -4px 0 -2px; } #end .on { display: flex; gap: 12px; align-items: stretch; } #end .again { font-size: 21px; }
 #end .sums { display: flex; gap: 18px; font-size: 29px; align-items: center; } #end .sums span { display: inline-flex; gap: 7px; align-items: center; }
 #ways { display: flex; gap: 10px; justify-content: center; margin: 2px 0; }
 #ways i { width: 156px; border-radius: 4px; background: #17496F; display: grid; justify-items: center; overflow: hidden; font-style: normal; } #ways i img { image-rendering: pixelated; width: 156px; display: block; }
@@ -84,6 +86,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #watch { position: fixed; right: 14px; display: none; font-size: 22px; height: 46px; }
 #great { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 6; text-align: center; white-space: nowrap; font-size: 74px; font-weight: 900; line-height: 1; color: var(--work); -webkit-text-stroke: 12px #13293B; paint-order: stroke fill; animation: great .34s cubic-bezier(.2, 1.7, .5, 1); }
 #great.bad { color: var(--rose); }
+#great small:empty { display: none; }
 #great small { display: block; margin-top: 10px; font-size: 31px; color: var(--paper); -webkit-text-stroke-width: 8px; }
 @keyframes great { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
 @media (max-height: 500px) {
@@ -94,9 +97,9 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
   #undo { right: 8px; height: 40px; font-size: 18px; padding: 4px 12px; }
   #den { right: 8px; bottom: 70px; width: 130px; height: 104px; } #breath { font-size: 24px; left: 5px; top: 3px; -webkit-text-stroke-width: 5px; } #ahead { top: 4px; right: 4px; flex-flow: column wrap-reverse; max-height: 96px; } #takes { font-size: 20px; left: 5px; bottom: 4px; gap: 4px; -webkit-text-stroke-width: 5px; }
   #ends { right: 8px; bottom: 6px; width: 130px; height: 58px; grid-template-columns: 1fr; padding: 0 8px; } #ends .pic { display: none; } #ends .says { font-size: 12.5px; margin-bottom: 4px; } #ends .nums { font-size: 29px; gap: 5px; } #ends .was { font-size: 17px; } #ends .heart { width: 21px; height: 19px; }
-  #tip, .tag { font-size: 21px; padding: 4px 9px; } #tip small, .tag small { font-size: 14px; max-width: 230px; } #goal { font-size: 31px; top: 20%; -webkit-text-stroke-width: 7px; } #menu small { font-size: 13px; } #end h2 { font-size: 15px; margin-bottom: -2px; }
+  #tip, .tag { font-size: 21px; padding: 4px 9px; } #tip small, .tag small { font-size: 14px; max-width: 230px; } #goal { font-size: 28px; top: 17%; -webkit-text-stroke-width: 7px; } #goal b { font-size: 46px; margin-bottom: 7px; } #menu small { font-size: 13px; } #end h2 { font-size: 15px; margin-bottom: -2px; }
   #menu { top: 50px; right: 8px; padding: 8px; gap: 5px; } #menu button { font-size: 17px; min-height: 40px; }
-  #end { top: 4%; padding: 8px 20px 12px; gap: 6px; min-width: 484px; } #end h1 { font-size: 31px; } #end p { font-size: 15px; } #end .next { font-size: 24px; padding: 7px 26px; } #end .again { font-size: 17px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; } #ways i { width: 112px; } #ways i img { width: 92px; } #ways i b { font-size: 12.5px; padding: 3px 0 4px; }
+  #end { top: 4%; padding: 8px 20px 12px; gap: 6px; min-width: 484px; } #end h1 { font-size: 31px; } #end p { font-size: 15px; } #end .next { font-size: 22px; padding: 5px 26px; } #end .next small { font-size: 13.5px; margin-top: 2px; } #end .named { font-size: 17px; margin: -3px 0 -2px; } #end .again { font-size: 17px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; } #ways i { width: 112px; } #ways i img { width: 92px; } #ways i b { font-size: 12.5px; padding: 3px 0 4px; }
   #teach { font-size: 18px; bottom: auto; top: 7px; padding: 6px 10px 6px 14px; white-space: nowrap; } #teach.first { font-size: 14px; line-height: 1.15; top: 4px; padding: 3px 8px 3px 14px; } #teach.first b { font-size: 18px; line-height: 1.15; } #teach button { min-height: 40px; }
   #great { font-size: 44px; -webkit-text-stroke-width: 8px; } #great small { font-size: 21px; margin-top: 5px; } #watch { right: 8px; width: 130px; height: 40px; padding: 4px 0; font-size: 16px; }
 }
@@ -121,7 +124,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 <div id="teach" class="panel"><span></span><button class="flat">Skip</button></div>
 <div id="great"></div>
 <!-- 2026-12-28, as asked: one short line as the page opens that says what she is after. -->
-<div id="goal">Dig down to the hall, and leave it alive</div>
+<div id="goal"><b></b><span>Dig down to the hall, and leave it alive</span></div>
 <button id="watch">Back to my hill</button>
 <div id="end" class="panel"></div>
 <script>/*JS*/</script>
