@@ -2,7 +2,7 @@
 
 People who had seen nothing of the game carry whole runs through by hand and write down where they winced. The numbers are for good. What is mended is crossed out, with its commit.
 
-Found 90, mended 55, open 34, left as it is 1.
+Found 91, mended 55, open 35, left as it is 1.
 
 ## What is wrong
 
@@ -39,6 +39,7 @@ Found 90, mended 55, open 34, left as it is 1.
 - **79.** act 2, stop 5, turn 4, picture 377. I did: let the last loaf go on the upper of the three slots I expected: a loaf sign, or nothing as in turns 1 to 3 (pictures 370, 375) I saw: a spent LOAF OF BREAD shows the wild sign (lens, boot, key, lips together) in the spend slot. the small picture of the loaf with the four-part wild sign beside it; the card itself shows no symbol
 - **83.** act 2, day 7, map, pictures 384 and 385. I did: looked at the tag and the card of POUR NIGHT I expected: a word on it I saw: a red sign with a hanging flower beside the day. a drooping flower in a pot, no word on card or tag Added to 46 (picture 386): cleared up by holding the finger on it: "GOES SOUR. After day 7 it gets harder, with 2 fewer cards to choose from. It stays 2 more days." Later: Added to 14 (act 2, stop 8, turn 3, picture 402): once more, the first of the three rows of my window under the dark box with "2". Later: Added to 14: the last addition there names stop 8; it was stop 7 (day 7, POUR NIGHT).
 - **86.** Act 2 day 10, Down Number Nine, turn 1, last step and the red cage sign beside it. I did: had cards for all steps on the clips; the sign says the cage asks 1 for each man on his feet and shows 4 -> 5 I expected: the last step to want 5 circles I saw: the step showed 4 filled circles and the case closed with them; on the closing page +10 max health, that is 5 men at 2. I could not tell before pressing whether 4 was enough or 5
+- **91.** Act 2 day 12, Sluice Gate Nine, turn 1, the moment Mayor Hale was beaten with four cards on the clips. I did: beat the Mayor; the step's text says that when it fills everybody else runs and the case closes I expected: the case to close by itself, as with Lonnie Pike on day 8 I saw: nothing closed; the Divers stand there still, two of the four laid cards turned gray and tilted, Get the Men Out lost its three circles, and the button now says Close the case. I had to read all of it again to see that I should press it
 
 ## What looks unfinished
 
@@ -170,6 +171,7 @@ Found 90, mended 55, open 34, left as it is 1.
 - act 2 stop 9 (DUTCH ALBRECHT'S FUNERAL; two gangs of two, Cousin Otto, and the coat's owner, a Torpedo): won, 2 turns; not hitting any mourner while three steps are filled, or setting the gangs on each other; health 70, 70, 70. Did not want Come On In to play, it only served as symbols.
 - after act 2 stop 9: offered Haymaker+, Throw Him Out, Switcheroo, took Haymaker+; 18 dollars
 - act 2 stop 10 (THE WOMEN AT THE GATE; three strikebreakers with wives by them, a man in purple, then two Torpedoes and another in a coat): won, 2 turns; filling 6, 4 and 3 symbols before the men have pushed 9 times; health 70, 70, 70. Did not want Signed Statement (junk).
+- after act 2 stop 10: offered Police Whistle, Kickback, Make the Connection+, took Police Whistle; 24 dollars
 
 **ha-wiki**
 
