@@ -325,7 +325,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   }
 }
 
-/** What the tray gives (lay.tsx). And an Energy card of the hand goes where an Ability can attach it too, once the turn's own is used (Super Cold): dropped on a Pokémon, it is the Ability that does it. */
+/** What the tray gives (lay.tsx). Who waits on the Bench goes in when it is pulled onto the Active, as the Active goes back when it is pulled onto them: one retreat, from either end (2026-12-28: nothing happened, and nothing said why). And an Energy card of the hand goes where an Ability can attach it too, once the turn's own is used (Super Cold): dropped on a Pokémon, it is the Ability that does it. */
 function moves(every: Move[], board: PokemonBoard): Move[] {
   const all = trayMoves(every, board);
   const own = new Set(all.flatMap((m) => (m.kind === 'energy' && !m.why_not ? [m.source] : []))), said = new Set<string>();
@@ -334,8 +334,15 @@ function moves(every: Move[], board: PokemonBoard): Move[] {
     if (!card || own.has(card) || said.has(way)) return []; // two that have it do the same
     said.add(way);
     return [{ ...m, source: card }];
-  }));
+  }), fromTheBench(all));
 }
+
+/** Not where an Ability of its own goes to the Active: that is what pulling it there does. */
+const fromTheBench = (all: Move[]): Move[] => all.flatMap((m) => {
+  const [goes] = m.targets;
+  return m.kind === 'retreat' && !m.why_not && !all.some((o) => o.kind === 'ability' && !o.why_not && o.source === goes && o.targets.includes(m.source!))
+    ? [{ ...m, source: goes, targets: [m.source!], pulled: true }] : [];
+});
 
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
   <div className="pk-intro">

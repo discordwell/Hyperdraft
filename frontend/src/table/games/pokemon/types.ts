@@ -194,6 +194,8 @@ export interface PkBeat {
   struck_by?: string;
   /** Of a search that finds nothing: which pile. */
   where?: 'deck' | 'discard';
+  /** And what for: "Arven: take a Tool". */
+  sought?: string;
   /** Of the last hand of a side that had no Basic Pokémon: so many cards the other side draws for that. */
   more?: number;
   /** Of cards off the top of the deck: none of them could be taken. */
