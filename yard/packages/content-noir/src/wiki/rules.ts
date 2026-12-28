@@ -43,7 +43,6 @@ export const playerRules: Readonly<Record<number, string>> = {
   20: "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
   21: "Your turn ends in this order: you choose the cards to spend, and the step that goes first, if any; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the wild of a bad hand, then effects that watch for it; each spent card's Spent: text, then effects that watch for it; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
   152: "When you draw several cards, each drawn card's effects, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
-  160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
   164: "\"Cards you played this turn\" never counts the card that reads it.",
   173: "Effects that watch for a card you play happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A relic's scry for a card you play ends that card's text, so it comes before them.",

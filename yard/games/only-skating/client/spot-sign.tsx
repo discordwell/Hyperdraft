@@ -118,7 +118,9 @@ function signHas(line: LineView) {
   const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? ("done" as const) : ("lost" as const);
   /** What of the place still counts: all of it, what outlives its trick, or nothing. */
   const says = trick === null || (gone && !trick.still) ? null : trick;
-  return { gone, over, says, priced: trick?.sign.priced, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays, /** What it would have paid, struck out. */ lost: trick?.state === "gone" ? trick.pays : [] };
+  /** Paid for each of what the sign counts: what all she has now would pay. Regression (played, 2026-12-28): "2" stars and "20" coin beside them, for a landing that paid 40. */
+  const times = Math.max(1, Number(says?.sign.n) || 1);
+  return { gone, over, says, priced: trick?.sign.priced, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays.map((p) => (p.pays === "coin" && p.each !== undefined ? { ...p, n: p.n * times } : p)), /** What it would have paid, struck out. */ lost: trick?.state === "gone" ? trick.pays : [] };
 }
 /** The place has nothing to say, and hangs no sign. */
 const bare = ({ says, over, kinds, priced }: ReturnType<typeof signHas>): boolean => says === null && over === null && kinds.length === 0 && priced === undefined;

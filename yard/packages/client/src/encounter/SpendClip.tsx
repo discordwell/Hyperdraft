@@ -374,8 +374,8 @@ type WildRow = { readonly is: "comes" | "near" | "rest"; readonly n: number; rea
  */
 export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** A wild lies among them: it is none of the different ones. */ readonly wild: boolean; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
   const { comes, near, kinds, rule } = w;
-  if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
-  if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
+  if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} ${comes === 1 ? "wild" : "wilds"}.` }, attrs: { "data-hunch": comes } };
+  if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} ${near.wilds === 1 ? "wild" : "wilds"}.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || rule.threshold > 5 || (w.phone && kinds.size === 0)) return null;
   return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: wildSaid(rule, w.floorRule, w.wild) }, attrs: { "data-hunch-has": kinds.size } };
 }

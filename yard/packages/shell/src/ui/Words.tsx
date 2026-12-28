@@ -10,7 +10,8 @@
 //   a control's label. That click is the thing's (a hand card is picked up: LN503). The owner, 2026-12-19: "if I hover
 //   over them it pulls up a popout and if I click on the keyword it opens up the wiki page for that mechanic."
 // - A finger: a tap opens the popout, held. Inside a card or a control a term claims no press at all: the card or
-//   control acts on its tap as it always has, and a hold opens its words, held, where each term goes on in.
+//   control acts on its tap as it always has, and a hold opens its words, held, where each term goes on in. But a tap on an
+//   underlined word of something on offer is the word's (asked.ts; Tip.tsx `Tips`).
 // - Inside a held explanation (`InWord`): marked; the mouse resting on it opens its own beside it, a finger's tap opens
 //   it in its place, and a click (a second tap) opens its page (rules 3 and 4).
 // - The keys: a term is no tab stop on the game's pages (a hand of cards would bury the page's controls under them). The
@@ -45,7 +46,8 @@ const inActing = (el: Element): boolean => el.parentElement?.closest(pressedBy()
 /**
  * A word's own handlers on the page (a term's, a keyword's), from its anchor's (`useTip`): where it stands in a card or a
  * control it takes no press of its own, no click, no finger's tap or hold and no right click; they are the card's or
- * the control's, whose held explanation holds the word to go in to (the kit's GRAMMAR.md rules 3 and 6). The owner,
+ * the control's, whose held explanation holds the word to go in to (the kit's GRAMMAR.md rules 3 and 6), but for a finger's
+ * tap where the thing is on offer, which is heard over the whole page (asked.ts). The owner,
  * LN528: the right click and the hold on an offered card are for its upgrades, and no unit takes them for anything else.
  * Only the mouse resting on it shows its own explanation there (rule 1). As it is drawn it says so (`data-tip-acts`,
  * Tip.tsx `actsOf`): a tap on it while an explanation is held closes that and presses nothing (rule 5).
@@ -104,7 +106,7 @@ function installWordsCss(): void {
 const learned = (term: CompiledTerm): { readonly "data-learned"?: "" } => (term.learned === true ? { "data-learned": "" } : {});
 
 /** What a term's tip says: its short words, and under them the mark a card wears for it (game.ts `CardSlots.term`). */
-function termWords(term: CompiledTerm, slots: CardSlots | undefined): TipWords {
+export function termWords(term: CompiledTerm, slots: CardSlots | undefined): TipWords {
   const node = slots?.term?.(term.id) ?? null;
   return { title: term.name, line: term.short, ...(node === null ? {} : { extra: { key: term.id, node } }) };
 }

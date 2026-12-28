@@ -38,7 +38,7 @@ import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { grantMark } from "../shared/theme/symbols.ts";
+import { grantMark, words } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
@@ -241,7 +241,7 @@ function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; read
     // was never read (the Her Mark 4c look, finding 4); the run bar's slot keeps it small after.
     return (
       <span className="receipt-find receipt-page" data-receipt-find="book" data-find="in">
-        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
+        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ width: `var(--page-one, ${PAGE_ONE.w}px)`, height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
       </span>
     );
   }
@@ -261,7 +261,7 @@ function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; read
   );
 }
 
-/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt. */
+/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt; on a phone's receipt, a strip over the cards, as high as the strip (style.ts). */
 const PAGE_ONE = { w: 220, h: 119 } as const;
 
 /** A kit piece's look: its picture, else its kind's. */
@@ -277,6 +277,7 @@ export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo;
     <div className="receipt-facts">
       {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `${healing > 0 ? `Each case you close in Act ${props.act} gives back ${healing}.` : "As the case closed."} HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
       {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} was={r.usual?.gold} tip={{ title: `$${r.gold}`, line: r.usual === undefined ? "" : usualLine(game, { ...goldBounds(r.usual.gold), by: r.usual.by }) }} data={{ "paid-gold": r.gold }} />}
+      {r.tip === true && <Fact sym="tip" tip={words("tip")} data={{ "paid-tip": "true" }} />}
       {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} now={props.beside === true} />}
     </div>
   );

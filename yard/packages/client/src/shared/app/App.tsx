@@ -368,7 +368,7 @@ export function App() {
     <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title"}>
       <div ref={under} inert={wikiOpen} data-region="under" data-opening={snap.prologue === null ? undefined : "true"} style={{ position: "absolute", inset: 0 }}>
       <Screen frame={f} />
-      {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
+      {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} page={f.size} />}
       {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
         // Until then it is dark there: a press goes on from the fight that is not frozen yet, and past no words nobody has seen.
         <div data-region="prologue" data-phase="coming" data-coming={!freezes || undefined} className="dark" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => { if (freezes) store.advancePrologue(); }}>

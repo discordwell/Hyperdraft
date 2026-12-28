@@ -61,5 +61,7 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
   reads the fight, and only then (`client/engine.tsx` `observe`): made at every step, it kept the page of a kept run waiting for minutes.
 - A player who presses from memory presses the picture that has come over the map since. Before such a point is called a fault, play it
   again from the player's own save (`yard/tools/hands`), and look at what lies there.
+- The page's test files share a worker, and which ones do changes with how busy the machine is. A test that is red now and then and green
+  alone most likely finds what the file before it left: `client/test/leaves-nothing.ts` puts such things back after every test.
 - Pictures that come cut and measured from elsewhere need two things more in `art/grown.json`: their words under `fittings`, and the first 12
   signs of the painted file's sum under `taken`, or `art/take-in.ts` would take them in once more.

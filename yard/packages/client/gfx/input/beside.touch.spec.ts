@@ -194,7 +194,7 @@ test("the corner's signs lie over whatever is open: each shuts what it opened, a
     await loadFrame(page, [frameObs([], want).id]);
     await rests(page);
     const wrong: string[] = [];
-    for (const kind of await page.locator("[data-region=corner] [data-control]").evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset["control"]!).filter((c) => c !== "rules"))) {
+    for (const kind of await page.locator("[data-region=corner] [data-control]").evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset["control"]!).filter((c) => c !== "rules" && c !== "sound"))) {
       await sign(kind);
       await expect(page.locator("[data-drawer=open]"), `${name}: ${kind}`).toHaveCount(1);
       await rests(page);

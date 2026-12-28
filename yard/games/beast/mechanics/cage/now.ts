@@ -84,8 +84,8 @@ const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknow
 
 /** A clause of a card's face: its last operation by its place on the face, and the floor's before it where one clause says both. */
 export type ClauseAt = { readonly op: number; readonly floor: number | null };
-/** The number a clause makes now: the operation that counts, the floor's said with it, and the whole both would give; `was`, for one that stands in the place of the number printed: that number, with no trophy held; `hushed`, for a Loud: what a hush takes off it, as its horn would say it with none. */
-export type AmountNow = ClauseAt & { readonly n: number; readonly was?: number; readonly hushed?: number; readonly saved?: true };
+/** The number a clause makes now: the operation that counts, the floor's said with it, and the whole both would give; `was`, for one that stands in the place of the number printed: that number, with no trophy held; `hushed`, for a Loud: what a hush takes off it, as its horn would say it with none; `over`: the aim goes over whom it is reckoned for (SCP-4723), and whether what still lands is its noise alone. */
+export type AmountNow = ClauseAt & { readonly n: number; readonly was?: number; readonly hushed?: number; readonly saved?: true; readonly over?: "noise" | "lost" };
 
 /** What a floor gives by itself: a cage word's number, or core's Block. */
 const floorOf = (op: Op | undefined): number => (op === undefined ? 0 : op.op === "block" && typeof op.amount === "number" ? op.amount : op.op === "mech" && typeof op.n === "number" ? op.n : 0);

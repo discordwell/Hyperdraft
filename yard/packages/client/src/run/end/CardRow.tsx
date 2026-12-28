@@ -5,7 +5,7 @@ import type { CardView } from "@yard/core";
 import { Art } from "../../shared/ui/Art.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Plus } from "../../shared/ui/card/Name.tsx";
-import { byName, cardName, cardWords } from "../../shared/ui/card/words.ts";
+import { byName, cardName, pictureWords } from "../../shared/ui/card/words.ts";
 
 /** The deck, one of each card and tier, by kind and name. */
 export function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly n: number }[] {
@@ -30,7 +30,7 @@ export function deckOver(deck: readonly CardView[], w: number): number {
 
 function Card(props: { readonly card: CardView; readonly n: number; readonly act: number }) {
   const { card, n } = props;
-  const tip = useTip(cardWords(card));
+  const tip = useTip(pictureWords(card));
   const name = cardName(card);
   return (
     <li {...tip} data-card={card.card} data-n={n} aria-label={n > 1 ? `${name}, ${n}` : name} style={{ flexGrow: n, maxWidth: 120 * n }}>

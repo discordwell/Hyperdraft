@@ -42,7 +42,7 @@ import { game } from "../content/index.ts";
 import type { LeftAt } from "../mechanics/line/spots.ts";
 import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import type { StopReads } from "../mechanics/line/stops.ts";
-import { bossSays, lastFight, leftOn as leftAtStop, placeDoes, stopReads, thenLast, trickOf as trickAt, wayToLast, whoThere, withWay } from "../mechanics/line/stops.ts";
+import { bossSays, lastFight, leftOn as leftAtStop, placeDoes, stopReads, THEN_LAST, trickOf as trickAt, wayToLast, whoThere, withWay } from "../mechanics/line/stops.ts";
 import type { ActMark, ActMarks, SpotPay } from "../mechanics/types.ts";
 import { COSTS, MAP, POCKET } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
@@ -55,7 +55,7 @@ import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf, wonWords } from "./rope
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
-import { PLATE, kindGlyph, pageObs } from "./shape.tsx";
+import { kindGlyph, pageObs } from "./shape.tsx";
 import { cornerSizes, underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
 import { onlyLies, WENT_THERE } from "./pointed.ts";
@@ -147,8 +147,6 @@ export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string 
 export type Reads = StopReads & { readonly came?: readonly string[]; /** She is in no fight: the one where she stands is won. */ readonly over?: boolean };
 export const readsOf = ({ run, marks, screen }: Pick<Observation, "run"> & { readonly marks?: ActMarks; readonly screen?: Observation["screen"] }, came: readonly string[] = []): Reads => ({ ...stopReads(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name }), run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came, over: screen !== undefined && screen.view !== "encounter" });
 const NO_READS: Reads = { hard: false, kinds: false };
-
-const THEN_LAST = thenLast(game);
 
 /** What earlier places of the act have left on a stop she has not come to. */
 const leftOn = (s: Stop, reads: Reads): readonly LeftAt[] => (s.been === undefined && s.lifted === undefined ? leftAtStop(game, s, reads) : []);
@@ -882,14 +880,16 @@ function beyondOf(map: MapFacts, geo: ZineGeometry, act: number, top: number, ri
   const foot = Math.min(head - geo.stop * BEYOND.least, Math.max(top + h, head - geo.stop * BEYOND.over));
   return { x: Math.min(p.x - w / 2, right - w), y: foot - h, w, h };
 }
-/** The Last Park, past whoever ends the act before it, from that act's first day: in the dark, by its name, and not who waits there. A picture, never a control. */
+/** What the last fight lies under, as it is seen from anywhere in the dome (the bible's `a3-mid`). Velvet shows her the park itself (`a4-open`), and no page before that names it (test/last-park.test.tsx). */
+export const SHEET = "The Dust Sheet";
+/** That, past whoever ends the act before the last, from that act's first day. A picture, never a control. */
 function Beyond(props: { readonly at: Rect; readonly boss: string; readonly kinds: MapFacts["kinds"]; readonly shade: Shade }) {
   const { x, y, w, h } = props.at;
-  const tip = useTip({ title: LAST.name, line: `The last fight is here, after ${props.boss}. ${wayToLast(game, props.kinds)}` }, { focusable: false });
+  const tip = useTip({ title: SHEET, line: `The last fight is under it, after ${props.boss}. ${wayToLast(game, props.kinds)}` }, { focusable: false });
   return (
-    <div {...tip} {...props.shade} role="img" aria-label={LAST.name} data-region="beyond" style={{ position: "absolute", left: x, top: y, width: w, height: h, clipPath: TORN, background: MAP.edge }}>
-      <Art artKey={PLATE["last-park"]} w={w} h={h} />
-      <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: h * 0.1, textAlign: "center", whiteSpace: "nowrap", fontSize: w * BEYOND.name, lineHeight: 1, color: COSTS.bone, textShadow: `0 0 4px ${MAP.edge}, 0 0 4px ${MAP.edge}` }}>{LAST.name}</span>
+    <div {...tip} {...props.shade} role="img" aria-label={SHEET} data-region="beyond" style={{ position: "absolute", left: x, top: y, width: w, height: h, clipPath: TORN, background: MAP.edge }}>
+      <Art artKey="thing/dust_sheet" w={w} h={h} />
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: h * 0.1, textAlign: "center", whiteSpace: "nowrap", fontSize: w * BEYOND.name, lineHeight: 1, color: COSTS.bone, textShadow: `0 0 4px ${MAP.edge}, 0 0 4px ${MAP.edge}` }}>{SHEET}</span>
     </div>
   );
 }
@@ -1201,7 +1201,8 @@ function useAsStop({ stop: s, word, reads, here }: SignOf): { readonly attrs: Re
 function TrickTag(props: SignOf & { readonly shade: Shade; readonly trick: string; readonly came: boolean; readonly x: number; readonly y: number; readonly px: number }) {
   const answers = useAsStop(props), row = rowOf(props.trick), all = (row?.pays ?? []).filter((p) => payMark(p).glyphs.length > 0);
   // Ahead of her it is a glance: the place's thing, and one pay or two. Four of them are in the stop's words.
-  const pays = props.came || all.length <= 2 ? all : [];
+  // What is paid for each of something she had is another sum each time, and nobody has kept it: the ring says it was done.
+  const pays = props.came ? all.filter((p) => p.pays !== "coin" || p.each === undefined) : all.length <= 2 ? all : [];
   return (
     <span aria-hidden="true" {...{ [TIP_SPARE]: "stops" }} {...answers.attrs} {...props.shade} data-trick-of={props.stop.id} data-trick={props.trick} {...(props.came ? { "data-came": "" } : {})} style={{ ...tagAt(props.x, props.y, props.px), ...answers.style }}>
       <Deed h={deedOf(props.px)} {...(props.came ? { rim: "var(--game-brass)" } : {})}>
