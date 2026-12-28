@@ -392,7 +392,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-scenic { display: block; position: relative; overflow: hidden; }
 .wk-root blockquote { margin: 0 0 20px; font-size: 25px; line-height: 1.3; font-style: italic; }
 .wk-root blockquote cite { display: block; margin-top: 4px; font-size: 17px; font-style: normal; color: var(--w-ink-2); }
-.wk-waysof { display: grid; gap: 12px; }
+.wk-waysof { display: grid; gap: 12px; } .wk-big + .wk-waysof { margin-top: 14px; }
 .wk-way { padding: 14px 18px; border-radius: 8px; background: var(--w-raise); }
 /* what it asks stands at the right of its name, and under it where that is a whole sentence */
 .wk-way header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
