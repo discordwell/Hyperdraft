@@ -22,8 +22,10 @@ const aboutTo = <T,>(seen: ReadonlyMap<string, T>, id: string): T | undefined =>
 /** One that goes at a workshop goes before the numbers of all it passes; one that fights another, behind the other's. */
 const OVER_ALL = 1880, OVER_FIGURES = 990;
 
-export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets, sets, home }: {
+export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck, meets, sets, home }: {
   id: string; board: Clankers; spot: Spot; hall: Hall; seen: Foreseen; ghost?: boolean; who: Who; struck: Struck | null;
+  /** A line of "What happened" is about it. */
+  meant?: boolean;
   /** It strikes, or stands in the way of who does: where it is at the contact, and how large. */
   meets?: Meets;
   /** It is one of a crowd, and sets out for its blow while others still strike. */
@@ -138,7 +140,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   return (
     <Thing
       id={id} ghost={ghost} label={robot.called} className="clk-robot" data-own-way={home ? '' : undefined} data-side={who} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
-      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-gone={gone ? '' : undefined}
+      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-gone={gone ? '' : undefined} data-told-of={meant ? '' : undefined}
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
       <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} part={ghost ? undefined : part} /></span>
@@ -345,9 +347,9 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
   const { s, phone } = hall;
   if (chosen.length) {
     return (
-      <div className="clk-line" style={{ top: hall.girder * s }}>
+      <div className="clk-line" style={{ top: (hall.girder + (board.question ? 110 : phone ? 8 : -34)) * s }}>{/* over the heads of those at the back, unless a question hangs there */}
         {chosen.map((id) => (
-          <Thing key={id} id={id} className="clk-pinned" style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
+          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : undefined} style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
             <Photo card={board.cards[id]} does />
             {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
           </Thing>

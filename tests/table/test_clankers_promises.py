@@ -358,6 +358,7 @@ def test_a_program_that_can_be_run_again_says_what_it_costs_and_does():
             s.seats[0].hand.clear(), s.seats[0].spent.append(old)
             card, s.log = told(s)["cards"][old], []
             C.do(s, next(m for m in C.moves(s) if m[0] == "act" and m[1] == engine.id))
+            assert bool(s.asks) == card["asks_next"], name
             if s.asks:
                 C.do(s, ("pick", engine.id if name == "Reroute Power" else other.id))
             assert s.seats[0].compute == 7 - card["cost_again"], name
