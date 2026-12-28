@@ -143,6 +143,7 @@ export function lines<G extends GameShape>(r: Rules<G>) {
 
   return {
     cannot: "This fight can't be played again in this version of the game, so it can't say.",
+    atOnce: "This fight was lost before your first turn.",
     /** The fight could still be won from there, and seldom any more from `gone` on: said while the turn is still looked for. */
     couldWin: (from: number, whole: boolean, gone?: number): string => `This fight could still be won ${whole ? "when it began" : `at turn ${from}`}${gone === undefined ? "" : `, and hardly any more at turn ${gone}`}.`,
     /** Under what is known, where the time was over before there was more (look.ts `IN_ALL`). */

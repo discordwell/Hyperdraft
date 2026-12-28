@@ -41,7 +41,18 @@ export function does(f: Foe, a: Act, end: Tried, caught: (id: string) => boolean
 }
 /** `caught`: whether the foe is held now. `goesOn`: whether it still does something then, by its own line. `act`: one act of a foe in the words of the fight. */
 /** `adds`: whose words make a ship lose more than their grip would, and by how much. */
-export type Ask = { /** What this turn can still take of a ship in pieces; null: it is in none. */ readonly left: (f: Foe) => number | null; readonly adds: (f: Foe) => readonly { readonly name: string; readonly n: number }[]; readonly caught: (f: Foe) => boolean; readonly goesOn: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string; /** Whether this blow is a blunt one, and many of them in one sentence. */ readonly blunt: (f: Foe, a: Act) => boolean; readonly rain: (n: number, bays: number, blunt: boolean, /** The kind of ship whose missiles they are. */ flies?: string, /** How many blows, where some bay is struck again. */ blows?: number, /** They land though a grip catches it. */ stays?: boolean) => string; /** Whether this blow lands though a grip catches its ship: said only of one that can be caught. */ readonly stays: (f: Foe, a: Act) => boolean; /** Who a foe is. */ readonly who: (kind: string) => string; /** The grip a hand has as the next turn begins, where that is certain. */ readonly grip: (a: Hand) => number | null };
+export type Ask = { /** Who or what this is that an event is `by`. */ readonly took: (by: string) => string; /** What this turn can still take of a ship in pieces; null: it is in none. */ readonly left: (f: Foe) => number | null; readonly adds: (f: Foe) => readonly { readonly name: string; readonly n: number }[]; readonly caught: (f: Foe) => boolean; readonly goesOn: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string; /** Whether this blow is a blunt one, and many of them in one sentence. */ readonly blunt: (f: Foe, a: Act) => boolean; readonly rain: (n: number, bays: number, blunt: boolean, /** The kind of ship whose missiles they are. */ flies?: string, /** How many blows, where some bay is struck again. */ blows?: number, /** They land though a grip catches it. */ stays?: boolean) => string; /** Whether this blow lands though a grip catches its ship: said only of one that can be caught. */ readonly stays: (f: Foe, a: Act) => boolean; /** Who a foe is. */ readonly who: (kind: string) => string; /** The grip a hand has as the next turn begins, where that is certain. */ readonly grip: (a: Hand) => number | null };
+
+/** Where all that comes from which a ship loses, the most of it first, if it is more than one thing. One hand of 5 broke a ship of 270, and only a cross stood there: ten empty hands had hit as well, and the ship had struck itself (a player, 2026-12-28). */
+function whence(f: Fight, foe: Foe, hurts: readonly Ev[], took: Ask["took"]): string {
+  const by = new Map<string, number>(), free = f.arms.filter((a) => a.on === null).length; for (const e of hurts) { const who = e.by ?? "", a = handOf(f, who), name = who === "hands" ? "the squeeze" : who === foe.id ? "its own blow" : a !== undefined && a.on === null ? (free === 1 ? "your empty hand" : `your ${free} empty hands`) : (NAMED[who] ?? (took(who) || "others")); by.set(name, (by.get(name) ?? 0) + (e.n ?? 0)); }
+  const all = [...by].filter(([, n]) => n > 0).toSorted((a, b) => b[1] - a[1]); if (all.length < 2) return ""; const rest = all.slice(MANY).reduce((sum, [, n]) => sum + n, 0);
+  return `: ${[...all.slice(0, MANY).map(([name, n]) => `${n} by ${name}`), ...(rest > 0 ? [`${rest} by others`] : [])].join(", ")}`;
+}
+/** Who is no ship, no hand and nobody aboard. */
+const NAMED: Readonly<Record<string, string>> = { city: "the city", storm: "the city", ram: "your own ship", shutter: "its shutters" };
+/** So many of them are named. */
+const MANY = 4;
 
 /** What happens to this as the turn ends; "": nothing that needs saying. */
 export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
@@ -78,7 +89,8 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
     // The turn's damage ends where the piece does: one stopped a point short of that and lost a whole turn (found 2026-12-25).
     const left = ask.left(foe);
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", breaks || left === null || loses < left ? "" : left === 0 ? "No more of it breaks this turn." : "That is all it can lose this turn.", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", bled && acts.length > 0 ? "But you bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);
+    const by = whence(f, foe, of("hurt", (e) => e.id === foe.id), ask.took), adds = by !== "" ? "" : ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("");
+    return said([breaks ? `Breaks this turn${by !== "" ? by : adds === "" ? "" : `: loses ${loses}${adds}`}.` : loses > 0 ? `Loses ${loses} this turn${by}${adds}.` : "", breaks || left === null || loses < left ? "" : left === 0 ? "No more of it breaks this turn." : "That is all it can lose this turn.", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", bled && acts.length > 0 ? "But you bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {

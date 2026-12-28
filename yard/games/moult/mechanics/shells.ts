@@ -39,7 +39,8 @@ export const KINDS: Readonly<Record<ShellId, Kind>> = {
   // At 10, 2 and 6 it held 89 by Loy and won 38 of 40 on Regular, and stopped newcomers in Act 1 (2026-12-28; own.md has the count).
   wallfish: { ...OWN, holds: 15, grows: 0, swells: { won: 1, hard: 3 } },
   hornet: { ...OWN, limbs: 3, runs: true },
-  dor: { ...OWN, holds: 20, grows: 0, piles: true },
+  // At 20 a first run won 20 of 45 in it on Regular, and 10 in her own on the same starts (2026-12-28; own.md).
+  dor: { ...OWN, holds: 15, grows: 0, piles: true },
   "forty-legs": { ...OWN, most: 1, part: 4, leastMost: 5 },
 };
 

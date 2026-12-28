@@ -14,7 +14,7 @@ export type Stands = Spot & { readonly w: number; readonly h: number };
 /** In heights of its number: how high an icon is, the gaps, and the word that says when. */
 /** So high is a sign beside a number, in heights of that. */
 export const HIGH = 1.28;
-const GAP = 0.2, WHEN = { high: 0.68, least: 9.5, gap: 0.24 }, APART = 0.75, SHIP = 2.1, DARK = "rgba(4,6,10,.9)", EDGE = 2.2;
+const GAP = 0.2, WHEN = { high: 0.68, least: 11, gap: 0.24 }, APART = 0.75, SHIP = 2.1, DARK = "rgba(4,6,10,.9)", EDGE = 2.2;
 const paths = new Map<Icon, readonly { readonly path: Path2D; readonly line: number | undefined }[]>();
 const layersOf = (icon: Icon): NonNullable<ReturnType<typeof paths.get>> => { let it = paths.get(icon); if (it === undefined) paths.set(icon, (it = ICONS[icon].map(([d, line]: readonly [string, number?]) => ({ path: new Path2D(d), line })))); return it; };
 

@@ -90,6 +90,8 @@ export type Book = {
   readonly sure: (at: "port" | "graveyard", act: number) => readonly string[];
   /** What a wreck of this ship may show beside its own part: what its people make, and what they can only have stolen. */
   readonly beside: (foe: string) => { readonly made: readonly string[]; readonly stolen: readonly string[] };
+  /** Whose ship it is, by the name of that people; null: nobody's here. */
+  readonly whose: (foe: string) => string | null;
   /** Who aboard keeps the smallest wreck of every fight, by their id; null: nobody, and each one pays. `two`: with what she has, one ship can leave a wreck that pays all the same. */
   readonly keeps: (people: readonly string[], deck: readonly CardInDeck[]) => { readonly by: string; readonly two: boolean } | null;
   readonly cards: Readonly<Record<string, Card>>;
