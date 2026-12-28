@@ -47,6 +47,11 @@ class Way:
         """The card as printed, in the shape of ``board()["cards"]``."""
         raise NotImplementedError
 
+    def fell(self, deck: str) -> str:
+        """Where a deck one meets carries one of the person's own side: what it has done to that one. It stands in "They robbed The Night
+        Shift" and in "The Night Shift, robbed by The Red Rite"."""
+        return "robbed"
+
 
 @lru_cache(maxsize=None)
 def worths(game: str) -> Mapping[str, float]:
@@ -248,8 +253,12 @@ class Walk:
         road, deck = self.run, self.deck()
         mine = [card for card, _ in deck]
         now = road.stops[-1] if len(road.stops) < MATCHES else None  # out of the last deck nothing is taken any more
-        stops = [{"offers": [{**offer, "best": [take for take, _ in self.best(mine, lying(offer)["cards"])]} if stop is now else offer
-                             for offer in stop["offers"]],
+
+        def told(offer: dict[str, Any], now: bool) -> dict[str, Any]:
+            best = {"best": [take for take, _ in self.best(mine, lying(offer)["cards"])]} if now else {}
+            lies = {"lies": {**offer["lies"], "fell": self.way.fell(offer["lies"]["deck"])}} if "lies" in offer else {}
+            return {**offer, **best, **lies}
+        stops = [{"offers": [told(offer, stop is now) for offer in stop["offers"]],
                   "matches": stop["matches"], "swaps": stop["swaps"]} for stop in road.stops]
         seen = {*mine, *road.cards, *(c for stop in road.stops for offer in stop["offers"] for c in (*offer["cards"], *lying(offer)["cards"])),
                 *(m["by"] for stop in road.stops for m in stop["matches"] if m["by"])}

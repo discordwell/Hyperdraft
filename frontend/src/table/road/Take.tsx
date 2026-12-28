@@ -75,7 +75,7 @@ export function Take({ road, game, strip, onGo }: { road: Road; game: GameModule
   return (
     <Laid road={road} game={game} cards={cards} moves={moves} act={act} undo={undo} strip={strip}>
       <div className="rd-take">
-        <section className="rd-theirs" aria-label={`${foe.name}’s deck`}><h2>{foe.name}</h2><Rows n={room}>{lie(theirs, (p) => took.get(p.card) ?? null)}</Rows></section>
+        <section className="rd-theirs" aria-label={`${foe.name}’s deck`}><h2>{foe.name}{met.lies && <small>{met.lies.fell} by {decks[met.deck].name}</small>}</h2><Rows n={room}>{lie(theirs, (p) => took.get(p.card) ?? null)}</Rows></section>
         <section className="rd-pairs" aria-label="What goes in, and what goes out for it">
           {pairs.map((p, i) => (
             <div key={i} className="rd-pair">

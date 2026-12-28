@@ -274,6 +274,9 @@ class Robbed(Way):
     def face(self, card: str) -> dict[str, Any]:
         return printed(C.BOOK[card])
 
+    def fell(self, deck: str) -> str:
+        return "robbed" if DECKS[deck].side == GUARDS else "caught"
+
 
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
