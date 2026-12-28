@@ -12,7 +12,7 @@
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
 // on-fill line).
 
-import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
+import type { CardSymbol, EncounterView, EnemyId, GoalView, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
 import { EVERYTHING, SYMBOLS, answerThing, capitalize, empties, openBeatIndex, orList } from "@yard/core";
 import { foundIn, noirWords } from "@yard/content-noir";
 import type { CaseView } from "@yard/mechanics";
@@ -506,12 +506,27 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
 }
 
 /**
+ * The steps that turn into another by what a spend fills, before they take anything of it (the Ball's side door, once the
+ * papers are served): what each took, what it takes then, and the words for it.
+ */
+export function turnedBy(landing: SpendLanding | null, enc: EncounterView): readonly { readonly step: StepKey; readonly was: readonly CardSymbol[]; readonly now: readonly CardSymbol[]; readonly says: string }[] {
+  const steps = enc.beats.flatMap((b) => b.steps);
+  const takes = (gs: readonly GoalView[]): readonly CardSymbol[] => gs.flatMap((g) => (g.goal === "symbols" ? g.accepts : []));
+  return (landing?.filled ?? []).flatMap((f) => steps.find((s) => s.key === f.step)?.onFillParts ?? []).flatMap((p) => {
+    const step = p.part !== "rewrite" || p.grows !== undefined ? undefined : steps.find((s) => s.key === p.step);
+    if (p.part !== "rewrite" || step === undefined || step.name === p.name) return [];
+    return [{ step: p.step, was: takes(step.goals), now: takes(p.goals), says: rewriteLine(p, step.name, (_, cast) => cast ?? "him") }];
+  });
+}
+
+/**
  * The steps that will ask another number once the turn is over, with the cards on the clip, beside what coming moves do to
  * them (`comingRewrites`). Regression (somebody at Down Number Nine on Hard, 2026-12-25): a step filled in the same spend
  * brought one more man, and the cage asked for 4 as five came up.
  */
 export function askedBy(landing: SpendLanding | null, enc: EncounterView, coming: ReadonlyMap<string, ComingRewrite>): ReadonlyMap<string, ComingRewrite> {
   const out = new Map(coming), steps = enc.beats.flatMap((b) => b.steps);
+  for (const t of turnedBy(landing, enc)) if (!out.has(t.step)) out.set(t.step, { n: null, later: false, stop: null, against: false, says: t.says });
   for (const { step, size } of landing?.asks ?? []) {
     const n = size - (steps.find((s) => s.key === step)?.size ?? size), was = coming.get(step);
     if (n !== 0) out.set(step, was !== undefined && !was.later ? { ...was, n } : { n, later: false, stop: null, against: false, says: `It asks ${size} once this turn is over.` });

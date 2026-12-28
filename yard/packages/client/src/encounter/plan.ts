@@ -14,6 +14,7 @@ import { HESITATE, STATUSES, coming } from "@yard/core";
 import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
+import { turnedBy } from "./band.ts";
 import { stepsOf } from "./beats.ts";
 import { countFirst } from "./chips.ts";
 import type { Wants } from "./Holds.tsx";
@@ -265,6 +266,10 @@ export function poolWords(pool: SymbolPool): string {
  * "No step left in this case takes key" stood under a step that asked for three keys next.
  */
 export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: string): string {
+  // Regression (a newcomer, 2026-12-28): his boot was lost beside a step that asked for one and was filling, for that step
+  // turned into another first.
+  const lost = turnedBy(l, enc).find((t) => l.lost.symbols.some((x) => t.was.includes(x) && !t.now.includes(x)));
+  if (lost !== undefined) return `${lost.says} That one doesn't take ${what}.`;
   const reached = new Set(l.steps.map((p) => p.step));
   const waits = enc.beats
     .filter((b) => b.state === "locked" && !b.steps.some((s) => reached.has(s.key)))
