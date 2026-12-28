@@ -28,40 +28,46 @@ export const rests = (id: string): boolean => (RESTS as readonly string[]).inclu
  * A ship's own parts, by the kind of foe, those that rest last: what one sees on it, and what it does to her. Each wreck shows one of these first; a rare one seldom, but at a prison ship and at the way out (`ownOdds` in rules/stock.ts); what else it shows is
  * anybody's guess (`beside`). So who has met a ship knows what may be cut out of it, and the chart says nothing of it any more. (Asked for so by the owner, 2026-12-28: "I'd like the loot that ships drop to be a bit
  * more random. Maybe it's a part from a list and then parts from sort of a random list." "It just becomes something you have to learn, like Spire.") A few Melk carry a stolen piece here, too.
+ * The more often one meets a ship, the longer its list: the Raider stands in three of four plain fights of act 1, had two parts, and one of them came in half of those fights: a known reward again, only without the label (counted, asked for so by the lead,
+ * 2026-12-28). What one learns stays true: Raiders carry what rams and piles up, Snatchers hooks and chains, Looters whatever takes hold of cargo. As a ship's own, no part comes in more than one in five plain fights of acts 1 and 2. In the last act it is
+ * more, for the Court has only ten weapons. The parts for chains count for little here: they come rarely until she has one (`withHers`), so a list that has one needs two others beside a rare one.
  * The last fight pays nothing, so the three last ships are not here.
  */
 const ROWS = {
-  // Melk of the Approach.
-  picket: ["bootScraper", "pileUp"],
-  grinder: ["goodSilver", "frontDoor"],
-  bailiff: ["coatHooks", "keelhaul", "coldHands"],
-  // It keeps behind another and does its work when that one does, and so does a Squeeze Engine. A Slow Fuse lay here and on the Fuse, and three of four decks had one (counted 2026-12-28).
-  tagalong: ["bigLoudOne", "goodBoots"],
-  bumboat: ["bagOfBolts", "readingLamp"],
-  wrecker: ["niceGun", "cargoVise", "somebodysAnchor"],
-  // It sticks to a hand of hers, and a Perch does: so a chain of hands can be begun in act 1 (counted 2026-12-27: it could not).
-  limpet: ["hatStand", "jackInTheBox"],
-  fireship: ["stillTicking", "dogLead"],
+  // Melk of the Approach. The Raider: what rams, and what piles up.
+  picket: ["bootScraper", "pileUp", "frontDoor", "cargoVise", "goodBoots"],
+  grinder: ["goodSilver", "teaUrn"],
+  bailiff: ["coatHooks", "keelhaul", "coldHands", "tugOfWar"],
+  // One thick missile; and it keeps behind another, as whoever has a Hostage Line or a Lure Magnet does. A Slow Fuse lay here and on the Fuse, and three of four decks had one (counted 2026-12-28).
+  tagalong: ["bigLoudOne", "dogLead", "readingLamp"],
+  bumboat: ["bagOfBolts", "jackInTheBox"],
+  wrecker: ["niceGun", "tinOpener", "somebodysAnchor"],
+  // It sticks to a hand of hers and lets go of nothing, and a Perch does: so a chain of hands can be begun in act 1 (counted 2026-12-27: it could not).
+  limpet: ["hatStand", "coldHands"],
+  fireship: ["stillTicking", "jackInTheBox", "teaUrn"],
   // Melk in Bitaxi pay.
   boom: ["tugOfWar", "keelhaul", "goodSilver", "somebodysAnchor", "halfABridge"],
   loft: ["jackInTheBox", "dogLead"],
-  bouncer: ["frontDoor", "bootScraper"],
+  bouncer: ["frontDoor", "bootScraper", "coldHands"],
   tick: ["teaUrn", "coldHands"],
-  pressBoat: ["cargoVise", "goodBoots"],
+  pressBoat: ["cargoVise", "goodBoots", "teaUrn"],
   // Bitaxi.
   greaser: ["sorryGun", "hatStand"],
   kettle: ["longNose", "bigLoudOne"],
   cutter: ["tinOpener", "looseOne"],
-  bosun: ["looseOne", "inTow"],
+  // Two long legs, and others do its work.
+  bosun: ["looseOne", "sorryGun", "hatStand", "inTow"],
   // The Court, and two kinds of Melk.
-  monitor: ["burningGlass", "kettleLid"],
-  oyster: ["letterbox", "convoyLine"],
-  hospital: ["bilgePump", "doorstop"],
+  monitor: ["burningGlass", "kettleLid", "dinnerGong", "oneWithButtons"],
+  oyster: ["letterbox", "kettleLid", "convoyLine"],
+  hospital: ["bilgePump", "doorstop", "convoyLine"],
   blockship: ["convoyLine", "doorstop"],
-  duellist: ["sundayBest", "letterbox", "oneWithButtons"],
-  relief: ["captainsChair", "trapeze"],
+  duellist: ["sundayBest", "letterbox", "dinnerGong", "oneWithButtons"],
+  // It does the work of others, and takes their wrecks.
+  relief: ["captainsChair", "trapeze", "doorstop", "niceGun"],
   ram: ["bootScraper", "pileUp", "goodBoots"],
-  lighter: ["cargoVise", "coatHooks"],
+  // Whatever takes hold of cargo.
+  lighter: ["cargoVise", "coatHooks", "bagOfBolts", "jackInTheBox", "readingLamp"],
   // Ships with a prisoner.
   seenAndNotHeard: ["letterbox", "frontDoor", "niceGun"],
   ifEveryoneDidThat: ["sorryGun", "goodBoots", "dogLead"],
