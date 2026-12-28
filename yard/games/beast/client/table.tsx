@@ -509,10 +509,12 @@ function placesOf(m: AsHeld): readonly { readonly uid: number; readonly enemy: s
  * by uid (a fight's things are dealt in board order, and one that comes in later stands to their right). The homes are
  * the page's whole fight from its first frame, so a figure stands where it ends from the moment it is drawn (the input
  * loop's start spec at motion off, round 1, 2026-12-11: the first thing stood in a roster of one, then moved). What is in
- * the cage for good has none: it stands where the cage does (chained.tsx).
+ * the cage for good has none: it stands where the cage does (chained.tsx). Who stayed in the cage from an earlier room has the
+ * home beside it, before every other (2026-12-28): it is in there from the start.
  */
 export function rosterOf(m: AsHeld): readonly number[] {
-  return [...new Set<number>(placesOf(m).flatMap((x) => (staysIn(x.enemy) ? [] : [x.uid])))].sort((a, b) => a - b);
+  const { sits } = pageObs(m)?.video ?? {}, first = sits !== undefined && sits.rooms > 0 ? sits.uid : undefined;
+  return [...new Set<number>(placesOf(m).flatMap((x) => (staysIn(x.enemy) ? [] : [x.uid])))].sort((a, b) => Number(b === first) - Number(a === first) || a - b);
 }
 
 // ---- where things stand ------------------------------------------------------------------------------------------------
@@ -543,12 +545,12 @@ export const UNDER_ROOM = ENDS_UNDER + UNDER_ENDS;
 /** UNDO, across, design px. */
 const UNDO = 56;
 
-/** A slot's size: a card's. */
-export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** A slot's size: a card's. As wide as the wordiest card of the game needs to keep its picture. Regression (three players, 2026-12-28): at 120 one in twelve faces had none in the hand. */
+export const SLOT = { w: 128, h: 170, gap: 10 } as const;
 /** A card's size in a hand's row, and the gap between two. */
 export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
-const SLOT_GROWS = { w: 50, h: 48, perPx: 0.25 } as const;
+const SLOT_GROWS = { from: 120, w: 50, h: 48, perPx: 0.25 } as const;
 /**
  * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
  * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
@@ -558,7 +560,7 @@ const SLOT_GROWS = { w: 50, h: 48, perPx: 0.25 } as const;
 export function slotOf(size: { readonly w: number; readonly h: number }): SlotSize {
   const grown = Math.min(SLOT_GROWS.w, Math.max(0, size.w - 1440) * SLOT_GROWS.perPx) / SLOT_GROWS.w;
   const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
-  return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
+  return { w: Math.max(SLOT.w, Math.round(SLOT_GROWS.from + SLOT_GROWS.w * grown)), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
 }
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
@@ -776,6 +778,8 @@ export type LayoutInput = {
   readonly gap?: number | undefined;
   /** The door that wins the fight has shut (`lastShut`). */
   readonly shut?: boolean;
+  /** Who stays in the cage all the time (`CageThing.sits`): the others in there stand behind it. Absent: nobody. */
+  readonly front?: number | undefined;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
   /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
@@ -1210,7 +1214,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownWayOut(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true, leads: placesOf(m).find((x) => x.enemy === RISEN.chains)?.uid } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), front: cageOf(o)?.things.find((x) => x.sits === true)?.uid, pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true, leads: placesOf(m).find((x) => x.enemy === RISEN.chains)?.uid } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };
@@ -1268,7 +1272,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       return at < 0 || goes || row[at]!.inCage || row[at]!.plain === true ? null : (row.slice(at + 1).find((x) => !x.inCage)?.uid ?? null);
     };
     // SCP-173 while his last card was aimed at it, or the card held is: his eyes stay on it (its-eye.ts `watches`; 2026-12-23).
-    const looksAt = (x: CageThing): boolean => watches(x, held?.things[String(x.uid)], turn?.played.length ?? 0);
+    const looksAt = (x: CageThing): boolean => watches(x, held?.things[String(x.uid)], o?.out?.length ?? 0);
     const watched = (turn?.cage ?? cageOf(o))?.things.some(looksAt) === true;
     // What SCP-058 sees him with: an eye for each card of this turn that still reaches it, and the card held shuts one.
     const eyesOf = (uid: number): readonly Stance[] => {
@@ -1566,7 +1570,7 @@ const PIZZA = { before: 0.42, tall: 0.42 };
 const pizzaBoxAt = (s: Stand, uid: number, local: (p: Point) => Point): StageFigure => ({ id: `pizza:${uid}`, art: PIZZA_BOX, faces: "left", feet: ((p) => ({ x: p.x - PIZZA.before * s.height, y: p.y + 1 }))(local(s.feet)), height: PIZZA.tall * s.height, weight: "small", kind: "bystander", dark: false });
 
 /** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
-export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands" | "gapAt" | "window">): Cut | null {
+export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands" | "gapAt" | "window" | "counts">): Cut | null {
   if (!ownStage()) return null;
   // SCP-3125's second fight opens: the camera goes to its field's sign and then to him (last-opens.ts).
   const opens = m.told?.opens;
@@ -1627,12 +1631,14 @@ export function upIn(l: Pick<FightLayout, "size" | "window" | "bandTop" | "hand"
 export const CARD_WHOLE_LEAST = 96;
 /** So many cards at the most give of their width to stand side by side; more give a few px, and else lie one over the other at their size (asked for so, 2026-12-23). */
 const SIDE_BY_SIDE = 7, GIVES = 8;
+/** The least between two cards side by side: a row that has not the width gives of its gaps first, for a narrower card loses its picture to its words. */
+const GAP_LEAST = 6;
 
 /**
  * The hand's places in a row `room` wide (the shell's ui/hand/lay.ts): side by side with their words while that fits;
  * else one over the other, the same of each in sight, so that the one that is up, `up` wide, has its room at any place.
  */
-export const handSlots = (count: number, room: number, slot: SlotSize = SLOT, up = Math.round(slot.w * UP_BY)): readonly HandSpot[] => layHand(Math.max(1, count), room, { h: slot.h, w: slot.w, whole: count > SIDE_BY_SIDE ? slot.w - GIVES : CARD_WHOLE_LEAST, gap: slot.gap, raised: up });
+export const handSlots = (count: number, room: number, slot: SlotSize = SLOT, up = Math.round(slot.w * UP_BY)): readonly HandSpot[] => layHand(Math.max(1, count), room, { h: slot.h, w: slot.w, whole: count > SIDE_BY_SIDE ? slot.w - GIVES : CARD_WHOLE_LEAST, gap: count > SIDE_BY_SIDE ? slot.gap : Math.max(GAP_LEAST, Math.min(slot.gap, Math.floor((room - count * slot.w) / Math.max(1, count - 1)))), raised: up });
 
 /** A card in the hand as the page draws it: its face, whether it can be played now, and the pack's reason when not. */
 export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly why?: string | null };
@@ -1664,10 +1670,10 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   // Before the fight's first turn has folded in, the piles are not dealt: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null, exhausted: null, out: [], box: [] };
   // The cards played this turn lie in the discard pile until the turn ends (core `playedStaysOut`); the page draws them
-  // in `played`. Both turns are read, the page's and the newest, so a card played or a turn being replayed keeps each
-  // card in one pile only (shape.tsx `CageTurn.played`). A card counts as played from the moment it leaves the hand:
+  // in `played`. Both are read, the page's and the newest, so a card played or a turn being replayed keeps each
+  // card in one pile only (shape.tsx `BeastObs.out`). A card counts as played from the moment it leaves the hand:
   // while its play is replayed it is in neither the hand nor a pile of the presented view.
-  const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
+  const out = new Set<number>([...((m.shown as BeastObs | null)?.out ?? []), ...((m.obs as BeastObs | null)?.out ?? [])]);
   const away = new Set<number>([...v.hand.map((h) => h.uid as unknown as number), ...drawPile(v).map((u) => u as unknown as number), ...v.exhausted.map((u) => u as unknown as number)]);
   const lying = [...out].filter((u) => !away.has(u));
   const inDiscard = v.discard.filter((u) => out.has(u as unknown as number)).length;
@@ -1705,7 +1711,7 @@ export function pileCards(m: { readonly obs: Observation | null; readonly shown:
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;
   if (v === null || v.turn === 0 || o === null || encounterOf((m.shown ?? m.obs) as BeastObs | null) === null) return [];
-  const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
+  const out = new Set<number>([...((m.shown as BeastObs | null)?.out ?? []), ...((m.obs as BeastObs | null)?.out ?? [])]);
   const uids = pile === "draw" ? drawPile(v).map((u) => u as unknown as number) : v.discard.map((u) => u as unknown as number).filter((u) => !out.has(u));
   const deck = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
   return uids.flatMap((u) => {
@@ -2451,6 +2457,8 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
  */
 export function caughtByEvery(t: Pick<CageTurn, "ends" | "cage"> | null, uid: number): boolean | "waits" | "out" {
   if (t === null || t.ends.length === 0) return false;
+  // Whoever sits in the cage all act (mechanics/cage/videos.ts) makes no move, in or out.
+  if (t.cage.things.some((x) => x.uid === uid && x.sits === true)) return true;
   if (t.ends.every((e) => e.does === "open")) return "waits";
   if (t.ends.every((e) => e.caught.includes(uid))) return true;
   return t.cage.door.stays?.uid !== uid && t.ends.every((e) => e.caught.includes(uid) || (e.stuns === true && e.out.includes(uid))) && "out";

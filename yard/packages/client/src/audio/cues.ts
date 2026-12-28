@@ -193,7 +193,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   favor: (e) => (e.how === "used" ? one("step.wood") : one("ui.stamp", { note: 0 })),
   hit: hitSounds,
   // What a boss sinks to is heard as the last blow it is.
-  hp: (e, c) => (e.cause === "bleeding" ? [...one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }), ...(c.blow === undefined ? none : hitSounds({ e: "hit", target: e.unit, amount: weighs(e), absorbed: 0, attack: false }, { ...c, within: [], card: null }))] : e.cause === "heal" && !(c.gone === true && e.unit.unit === "player") ? one("heal", { note: 0 }) : none),
+  hp: (e, c) => (e.cause === "late" ? one("status.bleed", { db: 2 }) : e.cause === "bleeding" ? [...one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }), ...(c.blow === undefined ? none : hitSounds({ e: "hit", target: e.unit, amount: weighs(e), absorbed: 0, attack: false }, { ...c, within: [], card: null }))] : e.cause === "heal" && !(c.gone === true && e.unit.unit === "player") ? one("heal", { note: 0 }) : none),
   // One that comes from somebody else is heard as it lands.
   block: (e, c) => (e.delta > 0 ? climbs(c.row ?? 0, one("block.gain", { ...(e.from === undefined ? {} : { delay: SHIELD_FLIGHT }), db: Math.min(5, 3 * Math.log2(Math.max(2, e.delta) / 6)), detune: Math.max(-300, -60 * Math.log2(Math.max(2, e.delta) / 6)) })) : none),
   status: (e, c) => {
@@ -254,6 +254,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   answered: (e) => (e.card === null ? none : one("card.clip")),
   hunch: () => one("case.hunch", { note: 0, duck: { db: -6, holdMs: 300 } }),
   floor: () => one("case.floor", { note: 0 }),
+  late: "silent",
   matched: (e) => (e.wilds === 0 ? none : one("case.floor", { note: 0 })),
   symbolsLost: () => one("case.lost"),
   held: (e) => (e.added > 0 ? one("case.held") : none),

@@ -17,6 +17,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { useMoves } from "./door.tsx";
 import { SPARE, widthOf } from "./letters.ts";
+import { BAR_H } from "./phone/rect.tsx";
 import type { BeastEvent, CageTold, Model, PlayPreview } from "./shape.tsx";
 import { roomNamed, type RoomName } from "./skin/brush.ts";
 import { PALETTE } from "./skin/palette.ts";
@@ -66,18 +67,20 @@ const BLOCK = "█";
 const SIGN = { px: 40, gap: 1.5, side: 13, over: 3, rim: 3, line: 1.12 } as const, SPACE = 0.24, WIDE = 0.42;
 
 type Hung = { readonly l: Pick<FightLayout, "stage" | "undo"> & { readonly phone?: unknown }; readonly kase: string };
+/** Whether the act's video stands in the bar (video-corner.tsx). */
+export const filmedIn = (m: Pick<Model, "obs">): boolean => m.obs?.video !== undefined;
 /** A phone has it smaller, for it is seen from nearer. */
 const sizeOn = ({ l }: Hung): number => (l.phone === undefined ? 1 : 0.68);
 
 /**
- * The place it takes, over the door; on a phone short of UNDO, which comes to stand there. Nothing said in the room lies on it
- * (room-says.tsx).
+ * The place it takes, over the door; on a phone short of UNDO, which comes to stand there, and `filmed` under the bar, whose
+ * video reaches as far as its letters. Nothing said in the room lies on it (room-says.tsx).
  */
-export function nameBox(name: string, at: Hung): Rect {
+export function nameBox(name: string, at: Hung & { readonly filmed: boolean }): Rect {
   const { stage, undo } = at.l, u = sizeOn(at), room = roomNamed(look.backdrop(at.kase as CaseId)), [x, y] = (room === null ? undefined : AT[room]) ?? HALL, k = stage.h / 1080;
   const glyphs = [...name], px = SIGN.px * u, each = glyphs.reduce((n, c) => n + (c.trim() === "" ? SPACE * px : c === BLOCK ? WIDE * px : widthOf(c, px, "loud")), 0);
   const w = (each + (glyphs.length - 1) * SIGN.gap * u) * SPARE + 2 * (SIGN.side + SIGN.rim) * u, h = px * SIGN.line + 2 * (SIGN.over + SIGN.rim) * u;
-  const box: Rect = { x: stage.x + stage.w / 2 + x * k - w / 2, y: stage.y + y * k - h / 2, w, h };
+  const box: Rect = { x: stage.x + stage.w / 2 + x * k - w / 2, y: Math.max(stage.y + y * k - h / 2, at.filmed && at.l.phone !== undefined ? BAR_H + 2 : 0), w, h };
   return box.y >= undo.y + undo.h || box.y + h <= undo.y || box.x >= undo.x + undo.w ? box : { ...box, x: Math.min(box.x, undo.x - 8 - w) };
 }
 
@@ -98,7 +101,7 @@ export type NameSignProps = Hung & {
 };
 
 export function NameSign(props: NameSignProps) {
-  const { m, name } = props, u = sizeOn(props), box = nameBox(name, props), moves = useMoves(), air = airNow(m), his = encounterOf(pageObs(m))?.enemies.find((e) => air?.who.includes(e.uid as unknown as number) === true)?.name ?? "";
+  const { m, name } = props, u = sizeOn(props), box = nameBox(name, { ...props, filmed: filmedIn(m) }), moves = useMoves(), air = airNow(m), his = encounterOf(pageObs(m))?.enemies.find((e) => air?.who.includes(e.uid as unknown as number) === true)?.name ?? "";
   const glyphs = [...name], letters = glyphs.filter((c) => c.trim() !== "").length;
   const out = air === null ? 0 : lettersOut(name, air), goes = props.then?.air === undefined ? out : Math.max(out, lettersOut(name, props.then.air));
   // Which of them went or came with the last change; as he is named all of them come.

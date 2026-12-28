@@ -178,6 +178,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   hunch: "silent",
   floor: "silent",
   matched: "silent",
+  late: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",
@@ -240,6 +241,12 @@ const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   gone: null,
   // The ones asleep in the cage, up at once.
   woken: "thing.found",
+  // He stays behind as the others go, and is off as the cage bursts, which is heard.
+  sitsDown: "thing.calms",
+  sitsOut: null,
+  worksTwice: null,
+  passedOver: null,
+  awaits: null,
   // What the cells pay is heard behind the win, by its beats (client/beats.tsx `PAYS`).
   paid: null,
   paidRungs: null,

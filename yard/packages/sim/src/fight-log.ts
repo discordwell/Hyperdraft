@@ -442,7 +442,7 @@ export class FightLog {
         }
         if (f !== null) {
           if (e.delta > 0) f.healed += e.delta;
-          else if (e.delta < 0) this.damage(f, -e.delta, e.cause, ctx);
+          else if (e.delta < 0) this.damage(f, -e.delta, e.cause === "late" ? "damage" : e.cause, ctx);
         }
         this.hp = e.after;
         return;

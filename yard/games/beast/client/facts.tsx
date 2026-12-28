@@ -39,7 +39,7 @@ import type { Housed } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { playsLeft } from "./fight.tsx";
-import { freeNow, harderBy, hypeDrawn, statusesShown } from "./cage.tsx";
+import { freeNow, harderBy, hypeDrawn, letsOut, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { counted, engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
@@ -120,6 +120,7 @@ function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"
 
 function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const uid = uidOf(x.uid);
+  if (turn !== null && turn.ends.length > 0 && turn.cage.things.some((t) => t.uid === uid && t.sits === true)) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.does === "open") && turn.cage.things.some((t) => t.uid === uid && t.inCage)) return { unread: false, chips: [{ glyph: "waits", n: null, times: 1 }] };
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
@@ -155,8 +156,8 @@ function seamScene(o: BeastObs): readonly { readonly id: string; readonly lines:
   return [{ id: `seam:${seam.ended}-${seam.began}`, lines: pictures.flatMap((p) => p.lines.map((l) => l.text)) }];
 }
 
-/** The cards played this turn that are out face up (`CageTurn.played`): the discard pile holds them until the turn ends. */
-const outNow = (o: BeastObs): ReadonlySet<number> => new Set(o.turn?.played ?? []);
+/** The cards played this turn that are out face up (`BeastObs.out`): the discard pile holds them until the turn ends. */
+const outNow = (o: BeastObs): ReadonlySet<number> => new Set(o.out ?? []);
 
 /** The things in the cage now, by uid. */
 const inCageNow = (o: BeastObs): ReadonlySet<number> => new Set((cageOf(o)?.things ?? []).filter((x) => x.inCage).map((x) => x.uid));
@@ -194,8 +195,7 @@ export const facts: FactsTable<Shape> = {
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
     // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in Wait For It's box
-    // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
-    // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
+    // (in the observation's exhausted pile, named by `standing`).
     // Those a thing took lie there too, and its line says them (mechanics/cage/foes; 2026-12-22).
     const back = e.standing?.length ?? 0;
     const boxed = back - heldNow(o).length;
@@ -205,11 +205,8 @@ export const facts: FactsTable<Shape> = {
     // would say that ending the choice frees four cards (a choice's DONE, 2026-12-22).
     if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, false, toPlay)?.n ?? 0;
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
-    if (o.turn !== null) {
-      const out = outNow(o);
-      const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
-      Object.assign(t, { [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
-    }
+    const out = outNow(o), played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
+    Object.assign(t, { [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
     if (e.pending !== null && e.pending.choice !== "scryPlace" && e.pending.list === undefined && !namesAll(e.pending.own?.ev)) t["choice-left"] = e.pending.remaining;
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));
@@ -232,7 +229,7 @@ export const facts: FactsTable<Shape> = {
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.empty ?? d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
     // Each end of the turn offered now: the health it takes in all, the things it lets out and the bars it breaks or leaves.
-    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.costs(end.payload)]: end.costs, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
+    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.costs(end.payload)]: end.costs, [VALUE.lets(end.payload)]: letsOut(end), [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the

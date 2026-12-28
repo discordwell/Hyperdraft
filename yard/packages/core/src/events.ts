@@ -68,7 +68,7 @@ export type GameEvent =
    * player before Block (mechanic.ts, ask T3-contract 1), absent when they took nothing; Block absorbed of the rest.
    * `gold`: the run's money that went for it, absent for none.
    */
-  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number; readonly gold?: number }
+  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number; readonly gold?: number; readonly late?: true }
   /**
    * A module's public event (mechanic.ts emitMech): what it did, and how much. `told`: the module's own words for it
    * (Mechanic.tell, X4b), where it has some. `about`: what it is about (the card, its place, the enemy), where the module
@@ -80,7 +80,7 @@ export type GameEvent =
    * press takes a foe's nerve) is credited to that card, not to Bleeding (HS-a; HQ's not-built 3). Absent otherwise.
    * `most`: the most you can have went down by so much, and your health came down to it (run/most-health.ts).
    */
-  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal"; readonly by?: EffectSource; readonly most?: number }
+  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "late" | "heal"; readonly by?: EffectSource; readonly most?: number }
   /** `from`: who put it up, or had it, where that is somebody else: your Block covering another (Walk Tuesday Home), and coming back. `to`, on what is lost: who has it from now on. */
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly from?: UnitRef; readonly to?: UnitRef }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
@@ -143,6 +143,8 @@ export type GameEvent =
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }
   | { readonly e: "floor"; readonly wilds: number }
+  /** After its `hit`: so much of a blow got through to you and comes off your health later (`blowsLate`); `waits`: what waits with it. */
+  | { readonly e: "late"; readonly n: number; readonly waits: number }
   /** Symbols that fit nothing are matched, two by two (`misfitsMatch`): so many wilds were made of them, none as one is counted, and `left` of them wait. */
   | { readonly e: "matched"; readonly wilds: number; readonly left: number }
   /**
