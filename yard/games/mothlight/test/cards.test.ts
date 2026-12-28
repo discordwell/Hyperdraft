@@ -178,6 +178,9 @@ it("First Light falls and Afterglow rises with each card played before it, and t
   expect(deals(then, 2)).toBeGreaterThan(deals(s, 2));
   for (const at of [s, then]) expect([says(at, 1), says(at, 2)]).toEqual([expect.stringContaining("for each energy left"), expect.stringContaining("for each card you play first")]);
   expect([says(shut, 1), says(s, 1)]).toEqual([expect.stringContaining("(halved)"), expect.not.stringContaining("(halved)")]);
+  // A hide took 4 off a hit of 8, and the face said "(halved)" (a new player, 12-28).
+  const hide = withEnergy(fight(["beam", ...FILL], { room: "2_porch", foes: one }), 1), faces = Array.from({ length: 13 }, (_, grit) => { const at = cloneState(hide); enc(at).player.statuses.grit = grit; return says(at, 1); });
+  expect(faces.filter((face) => face.includes("(halved)"))).toEqual([]);
 });
 
 // KEEP 61 (2026-12-22): a foe's own Flame gave Urchin Spines a hit more; 12-24: two cards that burned counted as one for Feeding Frenzy.
