@@ -14,7 +14,7 @@ export type LedgerPage = { readonly headline: string; readonly below: string | n
 /** The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (story v3 7.4), both in the cutscene player. */
 export const LEDGER_PAGES = {
   "2-closing": { headline: "MAYOR LOST IN MINE FLOOD", below: "ASHWORTH TRUST SAYS MINERS STILL OWE" },
-  ending: { headline: "ASHWORTH TRUST CLOSES ITS DOORS", below: null },
+  ending: { headline: "ALDERMAN ASHWORTH DEAD", below: null },
 } as const satisfies Readonly<Record<string, LedgerPage>>;
 
 export type LedgerPageId = keyof typeof LEDGER_PAGES;

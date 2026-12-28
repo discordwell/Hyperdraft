@@ -121,12 +121,12 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
 
 // ---- the points ------------------------------------------------------------------------------------------------------
 
-/** Fright past a loose thing's nerve lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone. */
+/** Fright past a loose thing's nerve lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone, and that is told. */
 function passOn({ s, port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }): void {
   let to: ThingView | undefined;
   const lands = (x: ThingView): number => kit.takes(x, over, true);
   for (const x of kit.loose()) if (x.uid !== th.uid && lands(x) > 0 && (to === undefined || x.left > to.left)) to = x;
-  if (to === undefined) return;
+  if (to === undefined) return port.emit("clean:spare", over, th.uid);
   port.emit("clean:over", lands(to), to.uid);
   kit.frighten(to.uid, over);
 }
@@ -226,6 +226,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${it} already pushes half as hard this turn.`;
     case "clean:over":
       return `${it} takes ${n} Fright that another thing had no need of.`;
+    case "clean:spare":
+      return `${it} had no need of ${n} Fright, and nothing else loose could take ${n === 1 ? "it" : "them"}.`;
     case "clean:back":
       return `${it} ran in calm, so the card comes back to your hand.`;
     case "clean:edge":

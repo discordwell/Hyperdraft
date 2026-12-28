@@ -22,6 +22,7 @@ import { tallyRow } from "../table.ts";
 import { carriages, coupledFlatcars, flatcarOf } from "../who.ts";
 import { ALIGHT, COW, HAS_HEAT, MEANS, PRICE } from "../worth.ts";
 import { howMany, severalOf } from "./pass.ts";
+import { printedCost } from "./play.ts";
 
 const above0 = (r: Readonly<Record<string, number>>): number[] => Object.values(r).filter((n) => n > 0);
 /** The Cinders in the discard pile, the last to come at the end. */
@@ -194,13 +195,17 @@ function burnSays(a: ActOf<"burn">, w: Saying): Part {
 /** The act `destroy`: the carriages named as the act begins, each wherever it stands when its turn comes. */
 function destroy(ctx: TrainCtx, a: ActOf<"destroy">, d: Doing): void {
   const gone: Lines[] = [];
+  let cost = 0;
   for (const uid of carriages(ctx, a.who, fromOf(d)).map((f) => ctx.s.cars[at(f)]!)) {
     if (ctx.port.over()) return;
     const f = flatcarOf(ctx, uid);
     const tier = worksAtNow(ctx, uid);
-    if (f !== null && leave(ctx, f, a.to ?? "discard", d.chain) !== null) gone.push({ card: uid, flatcar: f, tier });
+    if (f === null || leave(ctx, f, a.to ?? "discard", d.chain) === null) continue;
+    gone.push({ card: uid, flatcar: f, tier });
+    cost += printedCost(ctx, uid);
   }
   d.took = gone.length;
+  d.tookCost = cost;
   d.gone = gone;
   if (gone.length > 0) doAll(ctx, a.then ?? [], d);
 }

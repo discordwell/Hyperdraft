@@ -336,7 +336,8 @@ function Foe({ foe, name, n, px }: { readonly foe: string | null; readonly name:
 }
 
 function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; readonly phone: boolean }) {
-  const tip = useTip({ title: `Turn ${turn.n}`, line: turnLine(turn, useStore().game.glyphs) });
+  const { words, glyphs } = useStore().game, called = `${words.turn ?? "turn"} ${turn.n}`;
+  const tip = useTip({ title: `${called[0]!.toUpperCase()}${called.slice(1)}`, line: turnLine(turn, glyphs) });
   return (
     <span {...tip} data-kept-turn={turn.n} style={{ boxSizing: "border-box", minWidth: phone ? 40 : 34, minHeight: phone ? 40 : 34, padding: "2px 5px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.1, border: "var(--stroke-hair) solid currentColor", borderRadius: "calc(var(--radius) / 2)" }}>
       <small style={{ opacity: 0.75 }}>{turn.n}</small>

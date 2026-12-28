@@ -407,6 +407,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-first .wk-gl { grid-row: span 2; align-self: start; color: var(--w-hot); }
 .wk-first b { font-size: 25px; line-height: 1; }
 .wk-first p { margin: 5px 0 0; font-size: 17px; line-height: 1.32; }
+/* The game's own pages at the end of how to play: a picture where a first word has its sign. */
+.wk-firsts.wk-owns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-owns .wk-first { grid-template-columns: auto 1fr; } .wk-owns .wk-pic { grid-row: span 2; }
 .wk-signs2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; }
 .wk-sign { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: help; }
 .wk-sign .wk-gl { box-sizing: content-box; padding: 7px; background: var(--w-deep); border-radius: 6px; }

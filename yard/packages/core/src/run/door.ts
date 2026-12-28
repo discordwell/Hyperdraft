@@ -6,7 +6,6 @@
 import type { CallerGift, DoorDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { HubActs } from "../mechanic.ts";
-import { mechLikelier } from "../mechanic.ts";
 import type { RelicId } from "../ids.ts";
 import type { RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -18,7 +17,7 @@ import { GOLD_A_HEALTH, callerNow, callersHub, give, giftWords, giftWorth } from
 import { removable, removalPrice } from "./fence.ts";
 import { lastOpenDay } from "./leads.ts";
 import { upgradable } from "./off-duty.ts";
-import { gainGold, nearestRarity, openGifts, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import { gainGold, nearestRarity, openGifts, relicPool, relicWeight, rewardCards, rollRarity } from "./rewards.ts";
 import { sumSaid, wordsOf } from "../text/words.ts";
 
 /** About what a relic does for a run, beside a common card's 48 (run/callers.ts giftWorth): a test player's reckoning. */
@@ -52,7 +51,7 @@ function cardFor(game: Game, run: RunState): Offer | null {
 }
 
 function relicFor(game: Game, run: RunState): Offer | null {
-  const relic = drawWeighted(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => mechLikelier(game, run, r));
+  const relic = drawWeighted(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => relicWeight(game, run, r));
   if (relic === undefined) return null;
   const rarity = relicDef(game.content, relic).rarity as "common" | "uncommon" | "rare";
   return { gift: { relic, worth: relicGold(game, relic) }, price: game.content.economy.relicPrice[rarity] };
@@ -103,6 +102,8 @@ export function atDoor(game: Game, run: RunState): { readonly who: DoorDef; read
 }
 
 export const doorAct = (d: DoorDef): string => `door:${d.id}`;
+/** What his gift is drawn by, where it is drawn (callers.ts `whoOwes`). */
+export const doorId = (run: Pick<RunState, "act">, d: DoorDef): string => `door/a${run.act}/${d.id}`;
 
 /** The common card a case pays anyway (run/callers.ts giftWorth). */
 const A_CASE_PAYS = 48;
@@ -119,7 +120,7 @@ export const officeHub: HubActs = {
     const called = callersHub.menu(game, run, r, at);
     const o = called.length > 0 || (at !== undefined && at.screen !== "board") ? null : atDoor(game, run);
     if (o === null || run.gold < o.price) return called;
-    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift) } }];
+    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift, doorId(run, o.who)), leave: { worth: worthBuying(game, run, o.gift) } }];
   },
   apply: (sim, r, payload) => {
     const run = sim.state.run;
@@ -128,7 +129,7 @@ export const officeHub: HubActs = {
     if (run.gold < o.price) throw new Error(`${payload} costs ${o.price}, and there is ${run.gold}`);
     gainGold(sim, -o.price);
     run.door = { ...run.door!, now: { ...run.door!.now!, sold: true } };
-    const later = give(sim, `door/a${run.act}/${o.who.id}`, o.gift);
+    const later = give(sim, doorId(run, o.who), o.gift);
     if (later.length > 0) openGifts(sim, later);
     return r;
   },

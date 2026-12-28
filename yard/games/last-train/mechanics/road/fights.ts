@@ -81,16 +81,8 @@ export function fightCloses(es: EncSim, s: TrainState | null, before: TrainRun, 
     for (const [uid, n] of did) worked[uid] = (worked[uid] ?? 0) + n;
     out = onRoad(out, { worked });
   }
-  const on = Object.entries(s?.cars ?? {}).filter(([, uid]) => run.deck[uid as never] !== undefined);
-  if (on.length > 0) {
-    const stood: Record<string, readonly [number, number]> = { ...roadOf(out).stood };
-    for (const [place, uid] of on) {
-      const [fights, places] = stood[uid] ?? [0, 0];
-      stood[uid] = [fights + 1, places + Number(place)];
-    }
-    out = onRoad(out, { stood });
-  }
   if (!won) return offRoad(out, "fight");
+  if (s !== null) out = onRoad(out, { rode: Object.fromEntries(Object.entries(s.cars).filter(([, uid]) => run.deck[uid as never] !== undefined)) });
   const pays = (g: RewardGrant): void => void enc.bonusRewards.push(g);
   const owed = owedHere(before, run.act, enc.tier);
   if (owed.some((o) => o.pays === "common")) for (const relic of some(es, ["common"], 1, "pays")) pays({ grant: "namedRelic", relic });
