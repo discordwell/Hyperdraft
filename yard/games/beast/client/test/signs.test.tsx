@@ -264,7 +264,7 @@ describe("the plate under a thing", () => {
   // Regression (a player, 2026-12-27): the dark that keeps his white numbers clear of the picture lay round the dark number on the white shield too.
   it.each(FORMS)("has his Block's number clear on its shield, with no shadow round it, on a %s", (form) => {
     const f = foeFight(["moth"], ["duck"]), page = whole({ ...f, s: edit(f.s, (es) => void (es.enc.player.block = 11), game) }, form);
-    const on = (field: string) => readOf(page).els.filter((e) => e.attrs["data-value-of"] === field).map((e) => around(e).some((x) => /text-shadow/.test(x.attrs.style ?? "")));
+    const on = (field: string) => readOf(page).els.filter((e) => e.attrs["data-value-of"] === field).map((e) => around(e).some((x) => /text-shadow/.test(x.attrs["style"] ?? "")));
     expect([on(valueField.block(HERO)), on(valueField.hp(HERO))]).toEqual([[false], [true]]);
   });
 });
