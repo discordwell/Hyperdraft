@@ -71,7 +71,7 @@ describe("every hunter", () => {
           if (goes) met.add(f.goes ?? "dies");
           // Its numbers after the turn, less what its Sting and the slime will take, which it is told apart.
           const then = f.then ?? f.plate, is = now.fish.find((x) => x.id === f.id)?.plate;
-          if (is !== undefined) expect([at, f.name, is.power, is.toughness]).toEqual([at, f.name, f.slimes ?? then.power, then.toughness - (f.stings?.n ?? 0)]);
+          if (is !== undefined) expect([at, f.name, is.power, is.toughness]).toEqual([at, f.name, then.power, then.toughness - (f.stings?.n ?? 0)]);
         }
       }
     expect([...met].sort()).toEqual(expect.arrayContaining(["dies", "in", "over", "will"]));
