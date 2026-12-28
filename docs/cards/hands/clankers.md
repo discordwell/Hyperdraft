@@ -5,16 +5,17 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - D = clankers-desk: knows card games, at a desk, Regular and then Hard
 - W = clankers-wiki: reads the wiki first and plays to win, Hard and then Regular
 - P = clankers-phone: on a phone held sideways, Regular and then Hard
+- E = clankers2-desk: knows card games, at a desk, Regular and then Hard
+- X = clankers2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = clankers2-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
 
-### P30 WRONG: I pressed the sign for old programs on my Loop Engine and it went forward to attack instead
-where: match 2, turn 9, pictures 136 and 137
-did: pressed 1395,592 (the round arrow on the Loop Engine, the very place that opened the programs one turn earlier, picture 132), then twice where the Sweep comes up
-expected: the three old programs, as in turns 5, 6 and 8; the only difference is that a Decoder Spike is now welded on it
-saw: no programs; the Loop Engine stands in the middle as an attacker, the button says "Attack"
-
-(added to 30: my first thought was wrong. The sign does open the programs, picture 141; there were four this time and not three, so they stood elsewhere, and my next two presses fell into the gap between the second and the third. What stays: a press into that gap, a finger's breadth beside a program, sends the robot to attack. The fourth, Scrap Salvo, was not shown in turns 5, 6 and 8 although I had already run it; nothing said that it was left out, perhaps for its price.)
+### Q1 WRONG: the two deck panels lie on the lower corners of the title sign
+where: first page, picture 006
+did: looked at the first page
+expected: the green sign with its cream frame to stand free, since the frame goes all the way round it
+saw: the panels "Against Bulwark" and "You play Ethos" cover the sign's lower left and lower right corner
 
 
 ## CANNOT TELL
@@ -28,11 +29,23 @@ saw: it stands three times in Ethos, and is not in what I saw of the deck Bulwar
 (to 5: in match 2 the dial again said "next turn 3" before the first turn, the other side began, and I did get 3, pictures 069 and 071. So the number is right for whoever goes second, and in match 1, where I went first, it was not.)
 **looked up:** open: a name. Bulwark Frame is a card of Ethos; a new name touches its picture, the matches that are kept and the bots
 
-### P31 CANNOT TELL: before I press "This one" nothing shows which robot "this one" is
-where: match 2, turn 9, picture 144 (also 096 and 133)
-did: pressed their Vault Chassis as the one the old program runs on
-expected: a mark on the chosen robot that the others have not
-saw: all five of theirs lit with the same white edge
+### P32 CANNOT TELL: that my Containment Lattice had stopped working on their Embankment
+where: match 2, turn 9, pictures 153, 154-2 and 155
+did: counted their blockers before my last attack and left out the Embankment, as my Lattice was on it
+expected: two blockers; the forecast showed -17 with the crossed-out shield, and nothing at the Embankment
+saw: three blockers, the Embankment among them; their workshop stood at 1 after it. They had welded a Vault Bracer over the Lattice in turn 4, so it was no longer outermost. The only sign of it was that the little lock on the Lattice had turned from yellow to grey (089); I took that for the colour of an exhausted thing.
+(added to 25: the crossed-out shield does mean "if nobody blocks": -17 was forecast, three blocked, 1 was left.)
+
+(added to 15: the same after the lost match 2, picture 158: "workshop" lies on the yellow stripe, "Other decks" runs across my last card and its price, "Look back" across the compute round.)
+
+(added to 18: back on the first page after match 2, picture 160, the words under "Against Bulwark" are others: "Stays at home and blocks. As its turn ends, its ready robots repair themselves or fire at the other workshop." I had not touched anything there; so read, it is clear.)
+(added to 16: a second, brown and broken cog stands beside the yellow one at the top right since my loss, picture 160; on the end page of the lost match both stood too.)
+
+### X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards
+where: before match 1, wiki, page Hints, picture 010
+did: read the hints
+expected: that the words say whether the match begins with these cards in hand, or whether I should play them first
+saw: "Begins with Embankment, Bastion Frame, Mortar Lieutenant, Riot Mortar."; under "Use their guns" even "Begins with Scrap Salvo, Mortar Lieutenant, Carbon-Steel Drudge, Foundryman.", which belong to three different decks
 
 
 ## UNFINISHED
@@ -440,6 +453,24 @@ saw: 11; perhaps what is more than the blocker's life goes on to the workshop; n
 (added to 7: again in match 2, turn 7, picture 124: "Your turn" stands above while they attack me and I am asked who blocks.)
 **looked up:** mended in b3b11f523f: the lance goes past the parts, so the 2 body of the Baton stopped nothing; What happened says "past its parts" now
 
+### ~~P30 WRONG: I pressed the sign for old programs on my Loop Engine and it went forward to attack instead~~
+where: match 2, turn 9, pictures 136 and 137
+did: pressed 1395,592 (the round arrow on the Loop Engine, the very place that opened the programs one turn earlier, picture 132), then twice where the Sweep comes up
+expected: the three old programs, as in turns 5, 6 and 8; the only difference is that a Decoder Spike is now welded on it
+saw: no programs; the Loop Engine stands in the middle as an attacker, the button says "Attack"
+
+(added to 30: my first thought was wrong. The sign does open the programs, picture 141; there were four this time and not three, so they stood elsewhere, and my next two presses fell into the gap between the second and the third. What stays: a press into that gap, a finger's breadth beside a program, sends the robot to attack. The fourth, Scrap Salvo, was not shown in turns 5, 6 and 8 although I had already run it; nothing said that it was left out, perhaps for its price.)
+**looked up:** mended in e6a6b6d02f: the gap between two old programs lets no press through
+
+### ~~P31 CANNOT TELL: before I press "This one" nothing shows which robot "this one" is~~
+where: match 2, turn 9, picture 144 (also 096 and 133)
+did: pressed their Vault Chassis as the one the old program runs on
+expected: a mark on the chosen robot that the others have not
+saw: all five of theirs lit with the same white edge
+
+(added to 20: the plate does say it, picture 155: "While it is outermost, that robot cannot attack or block. It can still shoot." I had quoted it without its first and last words; the point was my own oversight. It also clears up 24: the robot under the Lattice may still fire.)
+**looked up:** mended in e6a6b6d02f: yellow edge = this one is meant, white = can be chosen
+
 
 ## After each fight
 
@@ -498,4 +529,27 @@ saw: 11; perhaps what is more than the blocker's life goes on to the workshop; n
 - Turns with nothing to decide: turn 1 (3 to spend, one robot for 3) and turn 4 (attack and it is over).
 - Best turn, mine: turn 3. Tungsten Carapace and Reactor Shell for 2 each, robot from 9/11 to 14/24, attack for 16. It needed the Smelter Frame (+1/+1 for each part), the Anvil Drone (+2 for each attack), the Lugnut Cradle for the room, and the workshop's 1 less from the third part on.
 - Best turn, theirs: turn 4. A robot that gives the others +1, a Scout Drone, and all six attacked for 18 while my one robot was exhausted. It needed five robots standing already.
+
+# Match 2: Hard, I with Ethos against Bulwark: lost, turn 9 (in their 9th turn), they had 1 left
+
+- What it asked of me: which of their robots to shut out each turn (Lattice, Sweep), whether a program goes before or after the attack, which old program to run again, and in turn 9 whether to send all or keep somebody at home.
+- How I stood (mine first): as turn 4 began, 36 to 27; turn 7, 26 to 13; turn 8, 12 to 11; turn 9, 7 to 9. At the end 0 to 1; that was my lowest.
+- From when I knew: not before the blocks of my last attack, turn 9. I had counted on two blockers and at least 9 getting through against 5. A third stood in the way, the Embankment, on which my Lattice was no longer outermost; 4 got through, 1 was left. All of mine were exhausted then, so nobody could block their Bastion Frame and Mortar Lieutenant.
+- What I had thrown away before: Reroute Power in turn 3, run after the attack instead of before it.
+- Cards I did not want by then: the second Recursive Sentinel (5), in hand from turn 7 on: each turn two or three cheaper things did more. The Soft-Cycle Ridge in turn 9: no compute left for it.
+- Turns with nothing to decide: turn 1 and turn 2 (one robot that fitted the compute each time).
+- Best turn, mine: turn 9. Decoder Spike, the old Diagnostic Sweep through the Loop Engine, the card drawn for it was Garbage Collector, run for 1, then two Cipher Rotors; their workshop from 9 to 5 by programs and to 1 by the attack. It needed the Containment Scribe (2 off their workshop for each program) and the Loop Engine from the turn before, and 10 compute.
+- Best turn, theirs: turn 7. Containment Recall sent my Loop Engine back to my hand, then they welded parts out of the yard onto the Bastion Frame for 1 each, two of them mine (Logic Lance, Soft-Cycle Ridge); it hit for 11, and with what they fire at the end of the turn I went from 26 to 12. It needed the parts that had fallen in my own attack just before.
+
+### E
+
+
+
+### X
+
+
+
+### Q
+
+
 

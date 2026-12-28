@@ -188,7 +188,7 @@ MANUAL = (
         "Power: [grows +{N2}] more for good, [surge +{N2}] more for now, [crowd +{N1}] more for each other robot of yours, [weighs] more the more body it has left, "
         "[others +{N1}] more for your other robots, [blocks +{N3}] more while it blocks.",
         "Attacking: [dash] in the turn it is built, [shoots] from home, and nothing hits back, [needle] past every part at the chassis, [slips] only a robot with no parts can block it, "
-        "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block. [guards] It blocks even when it is exhausted.",
+        "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block, [unlock] or can again, since another part lies over the one that held it. [guards] It blocks even when it is exhausted.",
         "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] a robot is hit for so much. [stops] What is left of a hit goes no further, [stops {N5}] or no more than so much gets through, "
         "[sealed] their programs do nothing to it, [repairs] it is repaired. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
         "Parts: [cuts] the outermost one of the other robot comes off, [sheds] so does its own, [takes] what it knocks off is yours, [returns] something goes back to the hand, "

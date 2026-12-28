@@ -45,6 +45,7 @@
   "[rooted]": ["It never attacks.", "the crossed out wheel"],
   "[wakes]": ["It makes a robot ready again.", "the yellow lightning", "the lightning"],
   "[lock]": ["It can neither attack nor block.", "the yellow lock"],
+  "[unlock]": ["It can attack and block again: another part lies over the one that held it.", "the grey lock", "the open lock"],
   "[guards]": ["It blocks even when it is exhausted.", "the yellow shield with a tick"],
   "[hit -2]": ["Each hit on it is so much smaller.", "the yellow star with a minus"],
   "[hit 0]": ["One hit does nothing to it.", "the yellow star with a zero"],
