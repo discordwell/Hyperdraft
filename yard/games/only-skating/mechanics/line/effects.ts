@@ -510,7 +510,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       for (let i = 0; i < n; i++) did = doAgain(at.es, at.s, t.uid as CardUid, countsFor(t), at.now) || did;
       return did;
     },
-    say: (_n, by, _d, on) => (on === "hit" ? "the last trick in your line happens again" : `do the trick before it again${by}`),
+    say: (n, by, _d, on) => (on === "hit" ? "the last trick in your line happens again" : `do the trick before it ${n > 1 ? `${numberWord(n)} more times` : "again"}${by}`),
     worth: (n, p) => n * (6 * p.point + p.symbol("spin")),
     terms: ["trick", "bar", "line"],
   },
