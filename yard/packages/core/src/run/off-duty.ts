@@ -2,6 +2,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CardDef } from "../content.ts";
+import { oneOfAKind } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { CardInstance, GameState, RunState } from "../state.ts";
 import type { CardUid } from "../ids.ts";
@@ -75,7 +76,7 @@ export function workable(game: Game, run: RunState, does: DeckWork, { of, costs 
   if (of !== undefined) return workable(game, run, does).filter((c) => of.includes(c.uid));
   if (does === "remove") return removable(game, run);
   if (does === "upgrade") return upgradable(game, run);
-  return game.content.economy.deck === "stays" ? [] : deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk");
+  return game.content.economy.deck === "stays" ? [] : deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk" && !oneOfAKind(game, c.card));
 }
 
 const WORK_ACTION = { upgrade: "upgrade", remove: "removeCard", copy: "copyCard" } as const satisfies Record<DeckWork, Action["t"]>;

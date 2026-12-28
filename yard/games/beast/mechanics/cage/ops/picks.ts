@@ -5,20 +5,27 @@
 // - `pickUsed n`: the cards used up this fight, up to n of them (Lost Episodes).
 // - `pickNew n`: one of n cards he does not own, his for this fight; `pickNewBetter n`: the same, made better
 //   (Free Samples). The same cards lie there until one is taken, however often the page is left.
+// - `backByHeads n` (as asked, 2026-12-27): of the cards played this turn that lie in his discard pile, one for each thing
+//   in the cage, each Loud n more for the fight; `betterByHeads n`: the same, each made better too, which goes back as
+//   the fight closes (Just a Rehearsal). The page opens where he played more of them than that; else all come, unasked.
+//   Until then every card of the turn came back.
 //
 // A page lists its cards by name, never by where they lie: the order of the draw pile is not told. A card cannot take
 // another of itself, so a card that goes round for ever has no start here.
 
 import type { CardFace, CardId, CardUid, EncSim, Json, ListedCard, PickAsk, PickWords } from "../../../../../packages/core/src/index.ts";
-import { andList, createCard, defOf, drawFrom, emitMech, faceOf, foundTier, gainPlace, nearestRarity, rewardCards, rngKeys, rollBelow, rollRarity } from "../../../../../packages/core/src/index.ts";
+import { andList, createCard, defOf, drawFrom, emitMech, faceOf, foundTier, gainPlace, nearestRarity, oneOfAKind, rewardCards, rngKeys, rollBelow, rollRarity } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
-import { usedUp } from "../box.ts";
-import { cageOps } from "../data.ts";
+import { playedOut, usedUp } from "../box.ts";
+import { cageOps, ruleCtx } from "../data.ts";
+import { cagePort } from "../port.ts";
+import { countHeads } from "../rules.ts";
+import { FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Family, PointCtx, Quantity } from "./family.ts";
 import { famOf } from "./index.ts";
-import { worthOf } from "./turn.ts";
+import { NOTHING_BACK, worthOf } from "./turn.ts";
 
 export type PicksState = {
   /** The cards that lie on Free Samples' page until he takes one, by kind; none before it is first opened. */
@@ -32,6 +39,31 @@ const isPick = (ev: string): ev is PickEv => (POOL_WORDS.picks as readonly strin
 
 /** The word of a face that opens a page, with its number, or null (core `picks.first`). */
 export const firstPick = (face: Pick<CardFace, "effect"> | null): { readonly ev: string; readonly n: number } | null => (face === null ? null : (cageOps(face.effect).find((o) => isPick(o.ev)) ?? null));
+
+// ---- a rehearsal ---------------------------------------------------------------------------------------------------------
+
+const isBack = (ev: string): boolean => ev === "backByHeads" || ev === "betterByHeads";
+
+/** How many cards come back: one for each thing in the cage, as every card counts them. */
+export const backNow = (es: EncSim, s: CageState): number => countHeads(s, cagePort(es, null), ruleCtx(es));
+
+/** The page a card opens before it is played (core `picks.first`): none for a rehearsal that takes back all he played. */
+export function opensPage(es: EncSim, s: CageState, face: Pick<CardFace, "effect"> | null): { readonly ev: string; readonly n: number } | null {
+  const first = firstPick(face);
+  return first !== null && isBack(first.ev) && playedOut(es).length <= backNow(es, s) ? null : first;
+}
+
+/** These cards of his discard pile are in his hand again. They are made over where they lie, which sends a card to that pile, and taken up after. */
+function bringBack({ port, kit }: Pick<PointCtx, "port" | "kit">, ev: string, n: number, cards: readonly number[]): void {
+  if (cards.length === 0) return;
+  for (const uid of cards) {
+    port.remake(uid, "louder", n);
+    if (ev === "betterByHeads") port.remake(uid, "better", 0);
+  }
+  port.emit("turn:back", cards.length);
+  port.give(cards);
+  kit.gotCards();
+}
 
 // ---- the pages -----------------------------------------------------------------------------------------------------------
 
@@ -50,14 +82,15 @@ function byName(es: EncSim, uids: readonly CardUid[]): readonly CardUid[] {
 /** Why a card of the page cannot be taken now, said on the page as it is pointed at; null where it can. */
 function whyNot(es: EncSim, s: CageState, { ev, n, taken }: PickAsk, uid: CardUid): string | null {
   if (ev === "pickDraw" && s.hype < n) return `it costs ${n} Hype, and you have ${s.hype}`;
-  if (ev === "pickUsed" && taken >= n) return "you have taken back all you can";
+  if (taken >= (ev === "pickUsed" ? n : isBack(ev) ? backNow(es, s) : Infinity)) return "you have taken back all you can";
+  if (ev === "pickUsed" && oneOfAKind(es.game, defOf(es.game, es.run, uid).id)) return "there is one, and it was used up";
   if ((ev === "pickNew" || ev === "pickNewBetter") && taken > 0) return "you have taken your card";
   if (ev === "pickDraw" || ev === "pickUsed") if (asksToo(es, uid, ev)) return "a card can't take another of itself";
   return hasRoom(es) ? null : "your hand is full";
 }
 
 export function pickList(es: EncSim, s: CageState, ask: PickAsk): readonly ListedCard[] {
-  const cards = ask.ev === "pickDraw" ? drawPile(es) : ask.ev === "pickUsed" ? usedUp(es) : ask.laid;
+  const cards = ask.ev === "pickDraw" ? drawPile(es) : ask.ev === "pickUsed" ? usedUp(es) : isBack(ask.ev) ? playedOut(es) : ask.laid;
   return byName(es, cards).map((card) => ({ card, why: whyNot(es, s, ask, card) }));
 }
 
@@ -99,6 +132,7 @@ export function pickLays(es: EncSim, s: CageState, ev: string, n: number): reado
 }
 
 export function pickTake({ s, port, kit }: PointCtx, es: EncSim, { ev, n }: PickAsk, uid: CardUid): void {
+  if (isBack(ev)) return bringBack({ port, kit }, ev, n, [uid]);
   if (ev === "pickDraw") {
     s.hype -= n;
     port.emit("hypeSpent", n);
@@ -137,15 +171,20 @@ function text(ev: PoolCardEv, k: number, q: Quantity): string {
     case "pickNew":
     case "pickNewBetter":
       return `pick one of three cards you don't own${ev === "pickNewBetter" ? ", upgraded" : ""}. It is yours for this fight`;
+    // That quiet cards come back loud: a reader, 2026-12-25, whose card had not said so.
+    case "backByHeads":
+      return `take back one of this turn's cards for each thing in the cage, Loud +${num} this fight, quiet ones too`;
+    case "betterByHeads":
+      return `take back one of this turn's cards for each thing in the cage, upgraded and Loud +${num} this fight, quiet or not`;
     default:
       return ev;
   }
 }
 
-/** A card of his choice is a card drawn, and as much again as a hand's worst card traded for a mean one; `hype` what a turn that plays The Big Reveal has saved up. A point of Hype as ops/turn.ts prices it. */
-const CHOSEN = 4.5, HYPE = 0.45, MET = { hype: 6, used: 1.5 } as const;
+/** A card of his choice is a card drawn, and as much again as a hand's worst card traded for a mean one; `hype` what a turn that plays The Big Reveal has saved up, `heads` the things in the cage as a rehearsal is called. A point of Hype as ops/turn.ts prices it. */
+const CHOSEN = 4.5, HYPE = 0.45, BETTER = 1.5, MET = { hype: 6, used: 1.5, heads: 1.5 } as const;
 
-function worth(ev: PoolCardEv, n: number, _k: CardFight): number {
+function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   switch (ev) {
     case "pickDraw":
       return Math.floor(MET.hype / n) * Math.max(0, CHOSEN - n * HYPE);
@@ -154,7 +193,10 @@ function worth(ev: PoolCardEv, n: number, _k: CardFight): number {
     case "pickNew":
       return CHOSEN;
     case "pickNewBetter":
-      return CHOSEN + 1.5;
+      return CHOSEN + BETTER;
+    case "backByHeads":
+    case "betterByHeads":
+      return MET.heads * (CHOSEN + FOE_HP * Math.min(n, k.nerve) + (ev === "betterByHeads" ? BETTER : 0));
     default:
       return 0;
   }
@@ -165,10 +207,15 @@ export const picks: Family = {
   part: "P-picks",
   words: POOL_WORDS.picks,
   fresh: (): Json => ({ three: [], took: 0 }) satisfies PicksState,
-  apply: (ev, { port, n }) => port.askPick(ev, n),
+  apply: (ev, w) => {
+    const out = isBack(ev) ? w.port.playedOut() : null;
+    if (out !== null && out.length <= w.kit.heads()) bringBack(w, ev, w.n, out);
+    else w.port.askPick(ev, w.n);
+  },
+  refuse: (ev, { s, port, ctx }) => (!isBack(ev) ? null : port.playedOut().length === 0 ? NOTHING_BACK : countHeads(s, port, ctx) === 0 ? "the cage is empty: it takes back a card for each thing in there" : null),
   text,
   worth,
-  grows: { pickDraw: "your Hype" },
+  grows: { pickDraw: "your Hype", backByHeads: "things in the cage", betterByHeads: "things in the cage" },
   line: (ev, n) => (ev === "picks:laid" ? `Free Samples: ${n === 1 ? "1 card" : `${n} cards`} to pick from.` : null),
   counts: () => [],
   value: () => 0,

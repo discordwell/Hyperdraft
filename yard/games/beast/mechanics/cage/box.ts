@@ -29,6 +29,9 @@ export function usedUp(es: EncSim): readonly CardUid[] {
   return back.length === 0 ? es.enc.piles.exhausted : es.enc.piles.exhausted.filter((uid) => !back.includes(uid));
 }
 
+/** The cards he played this turn that lie in his discard pile, in the order he played them (Just a Rehearsal). */
+export const playedOut = (es: EncSim): readonly CardUid[] => [...new Set(es.enc.turnState.out ?? [])].filter((uid) => es.enc.piles.discard.includes(uid));
+
 /** The cage's words that count the cards used up this fight. */
 export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "scareLooseByUsed", "blockByUsed"]);
 
