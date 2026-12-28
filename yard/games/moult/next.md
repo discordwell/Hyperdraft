@@ -26,6 +26,8 @@ three last fights. The evening's round is done and nothing is half built.
 
 ## Open, in this order
 
+0. **Begin with this, it is half an hour.** Since the shells came the wiki's rules leave out that foes gain Might in a fight that drags on. It is mended on the trunk (05160677dc8), and `classic/main` has a test for it (`test/wiki.test.ts`), but the build on the site on 28 December, 1fb7ca07, is older. Types and both suites were green on 99e55da44ce; the whole runs were not played to the end. Run the batch, land, name the build.
+
 1. **Three more new players.** One of them in the shells, from the page alone: do they understand what a moult is in each? One from a kept moment late in Act 3 on Hard, since few hands have seen the last
    fight there. Watch what they do with Rag Bag, Wrist Loop and Knotted Laces.
 2. **The shells' balance.** The numbers are in own.md, and so is the condition they stand under. The Wallfish's won clearly more than her own for the strongest player, the Dor's and Forty-legs' for a first run, and all three have a higher price since 28 December. The Hornet's is the weakest for a first run (4 of 40, her own 9 on the same starts) and has a warning on its hook and no change of rule.
