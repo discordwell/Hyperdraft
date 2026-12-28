@@ -136,7 +136,9 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   twin: { bendsFrom: 1, jumps: true },
   // The bosses. The Grey Man's hand is out while the next card costs one of the hand, and the same exposure caught him twice before.
   grey: { as: { asks: 1 }, copies: [[0.2, 0.34], [0.38, 0.17]] },
-  scp_939: { as: { springs: 1, curls: 2 } },
+  // SCP-939 has heard him as soon as a Loud card is held, and SCP-1471 has its hands on him at its last step.
+  scp_939: { as: { hears: 1, springs: 1, curls: 2 } },
+  a2_scp_1471: { as: { lays: 1, lays_by: 1 } },
   // With a card it has seen before it is bored; and it strikes in its sheet or out of it, as it said it would.
   scp_2006: { as: { seen_it: 3, huddles: 2, shoves: 2 }, hits: { boos: 0 } },
   // O5's lever is a tooth further down for each move of hers that got past his Block, by which her hits are harder (mechanics/cage/foes/director.ts),

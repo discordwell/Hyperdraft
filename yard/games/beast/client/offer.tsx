@@ -146,8 +146,8 @@ function cellsRow(cells: readonly number[], w: number, tall: number, post: numbe
   return cells.map((n) => ({ w: post + n * room, ...cellRow(n, post + n * room, tall, post) }));
 }
 
-/** A cell's inside, as the lockers' and the Rest room's walls are painted (low-security.tsx): steel, with a lamp over it. */
-const LIT_WALL = "radial-gradient(ellipse 60% 75% at 50% 0, #4af3ff66, transparent), linear-gradient(#2f6a82, #245069 45%, #0b2232)";
+/** A cell's inside, as the Site was filmed (2026-12-28): a concrete wall with a tube over it, and its bars plain steel. */
+const LIT_WALL = "radial-gradient(ellipse 60% 75% at 50% 0, #dfe3cf66, transparent), linear-gradient(#5c6058, #41453f 45%, #1b1d1a)";
 
 /** What the cards on the reward's page are, and whether a fuller cell would have given more: a Hard fight and a boss, which pay by their tier, always give as many. */
 export const givenIn = (o: BeastObs, cards: number): Pick<CageOffer, "cards" | "grows"> => ({ cards, ...(o.paid?.tier === undefined ? { grows: true as const } : {}) });
@@ -168,9 +168,9 @@ export function CardsCell(props: { readonly shut: readonly (readonly string[])[]
               <ThingPicture key={i} enemy={kind} who={props.came?.[k]?.[i] ?? nthOfKind(props.shut, k, i)} size={c.size} />
             ))}
           </span>
-          {c.bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: "linear-gradient(90deg, #16384c, #a5d2e0 32%, #4b8299 56%, #0b1f2e)" }, i))}
-          {bar({ left: 0, right: 0, top: 0, height: rail, background: "linear-gradient(#8fc0d0, #35667e 45%, #0e2a3b)", borderRadius: 3 })}
-          {bar({ left: 0, right: 0, bottom: 0, height: rail, background: "linear-gradient(#5b93a9, #1c4358 50%, #081622)", borderRadius: 3 })}
+          {c.bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: "linear-gradient(90deg, #34372f, #b9bcb2 32%, #6f7369 56%, #191b17)" }, i))}
+          {bar({ left: 0, right: 0, top: 0, height: rail, background: "linear-gradient(#a9ada2, #5f635a 45%, #1f211d)", borderRadius: 3 })}
+          {bar({ left: 0, right: 0, bottom: 0, height: rail, background: "linear-gradient(#80847a, #3f423c 50%, #131411)", borderRadius: 3 })}
         </span>
       ))}
     </div>
