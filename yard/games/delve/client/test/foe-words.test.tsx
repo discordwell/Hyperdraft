@@ -214,16 +214,23 @@ it("the ore on the block a stone faces goes from there once the row as laid fell
 });
 
 // Regression (a player by hand, 2026-12-27): the Great Digger's "8" lay over "next card digs." on the Brace laid there.
-it("a number at the foot of a block leaves the last line of the card laid there free, on a desk", () => {
-  const over: string[] = [], seen = new Set<string>();
+// And (a player on a phone, 2026-12-28): a Lake Eel's "15" lay on the green "+1" over a card of the hand, which stands there up to 6 px over the blocks' feet.
+it("a number at the foot of a block leaves the last line of the card laid there free on a desk, and the signs over the hand's cards on a phone", () => {
+  const over: string[] = [], seen = new Set<string>(), onPhone = new Set<string>();
   /** How far under the foot of its blocks what a number hangs on ends: a stretch's line, a shield's rim. */
-  const UNDER: Readonly<Record<string, number>> = { stretch: 4, turns: 9, lowers: 9 };
+  const UNDER: Readonly<Record<string, number>> = { stretch: 4, turns: 9, lowers: 9 }, PHONE_UNDER: Readonly<Record<string, number>> = { stretch: -1, turns: 1.2, lowers: 1.2 };
+  const AT_FOOT = /data-sign="([\w-]+)"[^>]*?[;"]height:([\d.]+)px[^>]*?;bottom:(-?[\d.]+)(?:px)?;transform:translate\(-50%, (-?[\d.]+)%\)/g;
   for (const key of FOE_KEYS) for (const move of movesOf(key)) {
     const f = foeFight([{ key, move: move.name, hp: 900, full: 900 }], ["pick", "pick", "pick", "pick", "pick"], { hard: true, lit: true, before: (es, c) => void (key === "delver" && Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 })) }), page = draw({ inner: f.s, row: rowOf(f.payload)! }, "desk");
-    for (const [, kind, height, up, down] of page.matchAll(/data-sign="([\w-]+)"[^>]*?[;"]height:([\d.]+)px[^>]*?;bottom:(-?[\d.]+)(?:px)?;transform:translate\(-50%, (-?[\d.]+)%\)/g)) {
+    for (const [, kind, height, up, down] of page.matchAll(AT_FOOT)) {
       seen.add(kind!);
       const covers = Number(height) * (1 - Number(down) / 100) + Number(up) - (UNDER[kind!] ?? 0);
       if (covers > 5) over.push(`${key}, ${move.name}: ${kind} covers ${covers.toFixed(1)}`);
+    }
+    if (page.search(AT_FOOT) >= 0) for (const [, kind, height, up, down] of draw({ inner: f.s, row: rowOf(f.payload)! }, "phone").matchAll(AT_FOOT)) {
+      onPhone.add(kind!);
+      const ends = Number(height) * Number(down) / 100 - Number(up) + (PHONE_UNDER[kind!] ?? 0);
+      if (ends > -4) over.push(`${key}, ${move.name}, on a phone: ${kind} ends ${ends.toFixed(1)} under the foot`);
     }
   }
   expect(over).toEqual([]);
