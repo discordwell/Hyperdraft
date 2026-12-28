@@ -155,6 +155,21 @@ One of the five finds lies on a table before the first boss in 18 of his 100 run
 
 Two common halves end no fight by themselves: with Switchblade and Two-Headed Coin from the third fight on, 28 of 100 fights of Act 1 are over by turn 2 (15 without them) and cost 4.8 health (7.7).
 
+Whole runs on the same seeds before and after (28 December), by the quick search, half of them careful, half with a person's habits; seventeen seeds each on Hard and on Regular:
+
+| | Before | After |
+|---|---|---|
+| Won, Hard | 3 of 33 | 3 of 33 |
+| Won, Regular | 23 of 33 | 20 of 33 |
+| Past Act 1; past Act 2 | 65; 47 of 66 | 66; 46 of 66 |
+| Health as the first boss comes | 57 | 60 |
+| Health lost in a fight of Act 1 | 3.3 | 2.4 |
+| Turns a fight of Act 1 | 3.6 | 3.6 |
+| Both halves of a pair of the first ten: 3rd fight, end of Act 1, of Act 2 | 0%, 0%, 11% | 0%, 3%, 9% |
+| of the first thirty | 0%, 3%, 39% | 0%, 20%, 47% |
+
+So an early find makes the first act a little kinder and settles no run. The wins differ by less than chance. These players build nothing round a relic, so how far a deck built round one goes stands with who plays by hand: Bar Mirror in hand from the second fight on, with Corner Booth and Dead to Rights, had Captain Royce down on his first turn, on Hard.
+
 ## Whole runs
 
 Sixty before and sixty after: Hard, the same thirty seeds for a careful player and for one who plays habits, both by the quick search.

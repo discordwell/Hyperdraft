@@ -24,6 +24,6 @@ it("the plan of a run says the chances the game deals by, names everything it gi
   expect(shut.filter((name) => open.includes(name))).toEqual([]);
 
   // The plan leaves the road's finds out and says so (wiki/plan.ts), so the game deals none here.
-  const { finds: _, ...economy } = game.content.economy;
-  expect(held(plan, coreDeal({ ...source, game: { ...game, content: { ...game.content, economy } } }, own), { runs: 400 }).apart).toEqual([]);
+  const { finds: _, ...economy } = game.content.economy, relics = Object.fromEntries(Object.entries(game.content.relics).map(([id, { found: _, ...r }]) => [id, r]));
+  expect(held(plan, coreDeal({ ...source, game: { ...game, content: { ...game.content, economy, relics } } }, own), { runs: 400 }).apart).toEqual([]);
 }, 200_000);
