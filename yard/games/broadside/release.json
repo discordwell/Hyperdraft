@@ -1,14 +1,14 @@
 {
- "commit": "13a5445dc03df23d4d9db9d7aa11a96fdd60db4c",
+ "commit": "e3c2874996b6ca77562669d3749b351511bc2192",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-28T05:26:55Z",
+ "moved": "2026-12-28T08:35:16Z",
  "news": {
-  "said": "Beat The Rake at the end of act 1 and you can start your next run in his ship. In a fight every number now stands once: what's coming at him, turn by turn, and what's coming at each side of you.",
-  "at": "2026-12-28T05:26:55Z"
+  "said": "End turn now waits until it knows what the next turn can cost you. Three new finds can make a turn great: Scuttle, Second Watch and Range Finder. And The Rake can sweep his arm all the way round one side.",
+  "at": "2026-12-28T08:35:16Z"
  }
 }
