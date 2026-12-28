@@ -678,6 +678,10 @@ export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string 
       return "Whoever goes down stays down.";
     case "symbolTwice":
       return `Each ${mod.symbol} on your cards counts twice.`;
+    case "newestInHand":
+      return `You start every ${encounterWord(wordsOf(tc.game))} with your newest card in hand.`;
+    case "hurtHitHalf":
+      return "Enemies with half their health or less hit half as hard.";
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";

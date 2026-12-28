@@ -739,7 +739,11 @@ export type StaticMod =
   /** Nobody beaten gets up again (engine/down.ts). */
   | { readonly mod: "staysDown" }
   /** Each symbol of the kind on your cards is there twice. */
-  | { readonly mod: "symbolTwice"; readonly symbol: Sym };
+  | { readonly mod: "symbolTwice"; readonly symbol: Sym }
+  /** The newest card of your deck (engine/lookup.ts `newestOf`) is in your hand as a fight starts, before the first draw. */
+  | { readonly mod: "newestInHand" }
+  /** An enemy at half its health or less hits half as hard (engine/damage.ts `factorsOf`). */
+  | { readonly mod: "hurtHitHalf" };
 
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).

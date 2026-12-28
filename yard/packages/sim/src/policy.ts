@@ -658,6 +658,11 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
     case "blockStays":
       // About half a turn's Block is left when the blows are done, and is there again next turn: a guess.
       return add(x, "block", 4 * perTurn);
+    case "newestInHand":
+      return add(x, "draw", perTurn / turns);
+    case "hurtHitHalf":
+      // Half the blow of whoever attacks, while he is hurt.
+      return add(x, "block", (rates.counts["enemies"] ?? 1.5) * 0.6 * (UNREAD["blow"]! / 2) * condShare({ cond: "targetHurt" }, rates) * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
     case "bribe":

@@ -442,6 +442,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
       } else if (moment === "runs") {
         acting = entry ?? null;
+        // What he has on him has hurt him since he came: his move is read with the health he makes it with.
+        if (actor.actor === "enemy" && entry !== undefined && entry.at !== es && !entry.ran) enemyByUid(entry.at, actor.uid)!.hp = enemyByUid(at, actor.uid)!.hp;
         mark = { events, swaps: at.enc.swaps.length };
       } else {
         acting = null;
