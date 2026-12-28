@@ -134,6 +134,18 @@ describe("what a hunter was told to do and did not", () => {
     expect([f!.blows.length, f!.blows[0]! > f!.blows[1]!, f!.blows[0]! + f!.blows[1]!]).toEqual([2, true, hunter!.hp - hunter!.after]);
   });
 
+  // Rent Book has her biggest strike once more: "1/4 ×2" stood on a Brittle Star that struck once, for the Goatfish that ate first was the biggest by then.
+  it("one is marked to strike as often as it does, also where another has eaten and is her biggest by then (a player on a phone, 2026-12-28)", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["brittle-star", "goatfish"], keepsakes: ["rent-book"], food: 6 }), [star, goat] = ["brittle-star", "goatfish"].map((k) => w.follower(k).id) as [number, number];
+    const alone = go(stateOf(w), KEY.order(star, { kind: "s" })), after = go(alone, KEY.order(goat, { kind: "e" }));
+    for (const s of [alone, after]) {
+      const b = boardIn(s), f = b.fish.find((x) => x.id === star)!;
+      expect([f.times, f.times * f.view.now.power]).toEqual([f.blows.length, b.hunter!.hp - b.hunter!.after]);
+      expect(drawn(storeOf(s)).includes("data-strikes="), `${f.times}`).toBe(f.times > 1);
+    }
+    expect(boardIn(alone).fish.find((x) => x.id === star)!.times).toBeGreaterThan(boardIn(after).fish.find((x) => x.id === star)!.times);
+  });
+
   // The light took the strike Bosun stood against, and he hung on before nothing: "I thought it was broken".
   it("a guard whose strike the held light would take goes home, and the others stay (a stranger, 2026-12-23)", () => {
     const w = new Water({ hunt: "a1-shark", floor: ["grouper^2", "wreckfish"], hand: ["source-glow"], kin: ["kin-squid-1"] }), [one, two] = ["grouper", "wreckfish"].map((k) => w.follower(k).id) as [number, number];

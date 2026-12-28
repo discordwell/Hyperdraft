@@ -52,6 +52,7 @@ import { useCardTip } from "./meant.ts";
 import { Pass } from "./pass.tsx";
 import { Figure, footTaken } from "./stays.tsx";
 import { WAY_WORDS, WaySign } from "./way-sign.tsx";
+import { roadUndo } from "./undo.tsx";
 import { YardPage, learners, leavers } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
@@ -84,6 +85,7 @@ export const STOP_WORDS = {
   done: "DONE",
   back: "BACK",
   heal: (n: number) => `+${n}`,
+  backOnly: (n: number) => (n > 0 ? `${n} health back, and you are at full health` : "You are at full health: it heals nothing"),
   restTip: (n: number) => (n > 0 ? { title: `Rest: heal ${n}`, line: `Sleep in the den and get ${n} health back.` } : { title: "Rest", line: "You are at full health: a rest heals nothing." }),
   practiseLine: "Improve a card",
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
@@ -577,7 +579,10 @@ export function unknownNow(o: PgObs): UnknownNow | null {
       // The three of a "one of three" are drawn on the button, and their faces are in its words (`WayButton`).
       const sign = o.ways[p] ?? null;
       const faces = sign?.gives.what === "cards" ? sign.gives.cards.flatMap((c) => printedView(c) ?? []) : [];
-      ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), sign, cards: faces });
+      // Health back is what there is room for. Regression (a player at 80 of 80, 2026-12-28): the stone said "+8", and it would have given nothing.
+      const back = sign?.gives.what === "health" ? Math.min(sign.gives.n, o.run.maxHp - o.run.hp) : null;
+      const gives = back !== null && back < (sign!.gives as { readonly n: number }).n ? STOP_WORDS.backOnly(back) : faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name));
+      ways.push({ key, name: h.name, price: h.price, gives, sign: back === null ? sign : { ...sign!, gives: { what: "health", n: back } }, cards: faces });
     } else if ((verb === "give" || verb === "practise" || verb === "out") && a !== undefined) {
       const c = o.run.deck.find((x) => x.uid === Number(a));
       if (c === undefined) continue;
@@ -672,7 +677,9 @@ export function Unknown(props: Props) {
     );
   }
   if (now?.step === null && piece !== null) {
-    const met = metOf(props.box, piece, others.length > 0);
+    const at = metOf(props.box, piece, others.length > 0);
+    // On a phone the stones end over UNDO, which lay on a corner of the last (a player, 2026-12-28).
+    const met = phone ? { ...at, words: { ...at.words, h: Math.min(at.words.h, roadUndo(m, props.box).y - 2 - at.words.y) } } : at;
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={<div style={{ textShadow: ON_WATER }}>{title}</div>} met={met}>
         <style>{STONES}</style>
@@ -729,7 +736,7 @@ function WayButton(props: { readonly w: Way; readonly act: number; readonly wide
   const high = phone ? 74 : 112;
   const stone = useMemo(() => it?.slabArt(act, wide, high, 5 + 6 * i) ?? null, [it, act, wide, high, i]);
   return (
-    <ActionButton actionKey={w.key} tip={tip} label={`${w.name}. ${told.line}`} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ position: "relative", width: "100%", minHeight: Math.max(props.tap, phone ? 58 : 84), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2, padding: phone ? "10px 18px 16px 20px" : "13px 28px 21px 36px", border: "none", borderRadius: 36, outline: "none", boxShadow: "none", background: stone === null ? "var(--paper)" : "none", color: "var(--ink)", textShadow: "none", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <ActionButton actionKey={w.key} tip={tip} label={`${w.name}. ${told.line}`} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ position: "relative", width: "100%", minHeight: Math.max(props.tap, phone ? 54 : 84), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2, padding: phone ? "8px 18px 11px 20px" : "13px 28px 21px 36px", border: "none", borderRadius: 36, outline: "none", boxShadow: "none", background: stone === null ? "var(--paper)" : "none", color: "var(--ink)", textShadow: "none", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       {stone !== null && <img aria-hidden="true" alt="" draggable={false} src={stone} />}
       <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
         {w.name}
