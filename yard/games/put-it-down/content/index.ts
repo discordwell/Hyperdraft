@@ -8,7 +8,7 @@ import { door } from "../fight/door.ts";
 import { GROUPS, WASHING, WET } from "../fight/foes.ts";
 import { ARTIFACTS } from "./artifacts.ts";
 import { EVENTS } from "./events.ts";
-import { ACTS, BOOK, FLOORS, STARTER } from "./house.ts";
+import { ACTS, BOOK, FLOORS, HITS, STARTER } from "./house.ts";
 import { words } from "./words.ts";
 
 /**
@@ -52,7 +52,7 @@ export const book: Book<Mine> = {
     acts: ACTS, health: BOOK.rungs,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
     rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0 },
-    foeHits: { regular: 0.45, hard: 1.2 },
+    foeHits: HITS,
     // The two sit down against it before they go on: so much of what is broken is whole again on floor 14.
     mend: { regular: 1, hard: 0.75 },
   },

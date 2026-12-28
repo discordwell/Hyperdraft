@@ -20,7 +20,7 @@ import { GAME, openHold } from "../src/hold/game.ts";
 import type { Hold, RunState } from "../src/hold/game.ts";
 import { play, splitCommands, summarize } from "../src/hold/play.ts";
 import { holdPage } from "../src/hold/page-of.ts";
-import { costsOf, create, load, metaOf, logOf, record, refuse, undoable } from "../src/hold/store.ts";
+import { create, load, metaOf, logOf, record, refuse, undoable } from "../src/hold/store.ts";
 import type { HoldPage } from "../src/hold/page.ts";
 import type { Knows, Line, Meta } from "../src/hold/store.ts";
 import { tell } from "../src/hold/tell.ts";
@@ -69,8 +69,8 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
 });
 
 /** The page as it was asked for: as data it always has everything. */
-async function pageNow({ dir, flags }: Args, h: Hold, state: RunState, lines: readonly Line[]): Promise<HoldPage> {
-  const page = holdPage(h, state, { line: lines.length, all: flags.has("--all") || flags.has("--json"), cost: costsOf(h, dir), undoes: undoable(lines)?.words ?? null });
+async function pageNow({ flags }: Args, h: Hold, state: RunState, lines: readonly Line[]): Promise<HoldPage> {
+  const page = holdPage(h, state, { line: lines.length, all: flags.has("--all") || flags.has("--json"), undoes: undoable(lines)?.words ?? null });
   return flags.has("--does") ? (await import("../src/hold/does.ts")).withDoes(h, state, page) : page;
 }
 

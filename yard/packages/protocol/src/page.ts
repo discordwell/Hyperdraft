@@ -75,7 +75,7 @@ export type Calls = {
 /** Of so many, so many left. */
 export type Count = { readonly now: number; readonly most: number };
 
-export type Thing = { readonly name: string; readonly says: string };
+export type Thing = { readonly name: string; readonly says: string; /** As a card's (`Card.works`). */ readonly works?: string };
 
 export type Word = { readonly name?: string; readonly says: string };
 
@@ -121,6 +121,8 @@ export type Card = {
   readonly says?: string;
   /** What making it better would make of it, in "all" for the cards of your deck, those on offer, and one in your hand whose numbers now are not those your deck has; absent where it can't be made better. */
   readonly better?: { readonly cost?: number | string; readonly symbols?: readonly string[]; readonly says: string };
+  /** On offer: how many of your cards interact with it and which, as the page says it. Absent where the page says nothing of it. */
+  readonly works?: string;
 };
 
 export type HandCard = Card & {
@@ -518,7 +520,7 @@ export type Offer = (CardOffered | ThingOffered | { readonly says: string }) & {
 };
 
 /** What can be done here beside the choice itself. `instead`: it is one of the things of which you do one. */
-export type Extra = { readonly act: string; readonly says: string; readonly gives?: string; readonly instead?: true; readonly card?: string };
+export type Extra = { readonly act: string; readonly says: string; readonly gives?: string; readonly instead?: true; readonly card?: string; /** It takes a card laid out to be taken: as that card's (`Card.works`). */ readonly works?: string };
 
 /** Something you may set as often as you like. */
 export type Setting = { readonly id: string; readonly says: string; /** What holds of it and of those after it. */ readonly over?: string };

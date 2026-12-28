@@ -26,7 +26,8 @@ import { STOP_SCENES } from "../content/seams.ts";
 import { rowOfScene } from "../mechanics/road/chart.ts";
 import type { At } from "../mechanics/road/steps.ts";
 import { asksWords, givesWords } from "../mechanics/road/steps.ts";
-import { carriedWords } from "../mechanics/road/terms.ts";
+import { ownersName, riderWords } from "../mechanics/road/terms.ts";
+import { takesPlainPlace } from "../mechanics/train/carriages.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { TrainRun } from "../mechanics/types.ts";
@@ -113,6 +114,16 @@ function whenOf(key: string, c: Choice): string | undefined {
 
 const KEEP = "You can always keep rolling.";
 
+/** The riders have carriages of their own (`TrainTuning.ridersCarriages`), and the wiki says what those do. */
+export const OWN = t.ridersCarriages;
+/** Which of a train's carriages is whose, where they do. */
+export const STANDS = "Your plain carriages stand first, then your riders' in the order they came aboard, and Buck's is the last of them.";
+/** What Buck's is, where they do. */
+export const BUCKS_TOO = "In your first run Buck's carriage is a plain one. From your second run on it has the rule of one rider's carriage, and you are told which as he climbs aboard.";
+/** What a rider brings, and a full train gets for it. */
+export const bringsSaid = (k: RiderKey): string =>
+  OWN ? `One more carriage. If your train has ${t.cap} already, ${takesPlainPlace(ownersName(RIDERS[k].name), `${t.pickUpAtCap} money`)}` : `One more carriage, or ${t.pickUpAtCap} money if your train has ${t.cap} already.`;
+
 /** The page of a rider, by who it is. */
 export const riderPage = (k: RiderKey): string => `rider-${k.replace(/_/g, "-")}`;
 
@@ -148,7 +159,7 @@ const pickup = (act: ActNo): Happening => ({
   key: `pickup-${act}`, name: `${game.content.map!.kinds["pickup"]!.word}, Act ${act}`, act, picture: null,
   where: `At a Pick-up in Act ${act}, which the map shows. Two of these wait there, and the one you leave is at the act's next Pick-up.`,
   says: null,
-  ways: RIDER_KEYS.filter((k) => RIDERS[k].act === act).map((k) => ({ name: cap(RIDERS[k].name), costs: RIDERS[k].health === undefined ? "" : `${RIDERS[k].health} health`, gives: `${carriedWords(game, RIDERS[k])} One more carriage, or ${t.pickUpAtCap} money if your train has ${t.cap} already.`, leads: [`u:${riderPage(k)}`] })),
+  ways: RIDER_KEYS.filter((k) => RIDERS[k].act === act).map((k) => ({ name: cap(RIDERS[k].name), costs: RIDERS[k].health === undefined ? "" : `${RIDERS[k].health} health`, gives: `${riderWords(game, k)} ${bringsSaid(k)}`, leads: [`u:${riderPage(k)}`] })),
   note: KEEP,
   asks: [...RIDER_KEYS.filter((k) => RIDERS[k].act === act).map((k) => RIDERS[k].name), "riders", "another carriage", "longer train"],
 });
@@ -162,7 +173,7 @@ export const wayLine = (w: HappeningWay): string => `${w.when === undefined ? ""
 /** The same as the page a run is planned from lists it, a line each, without what turns on what the run has done. */
 const lines = (all: readonly Happening[], opens: (h: Happening) => string = () => ""): string[] => all.flatMap((h) => h.ways.filter((w) => w.when === undefined).map((w) => `${opens(h)}${wayLine(w)}`));
 const of = (key: string): readonly Happening[] => HAPPENINGS.filter((h) => h.key === key);
-export const ridersSaid = (): string[] => RIDER_KEYS.map((k) => `Act ${RIDERS[k].act}. ${RIDERS[k].name}${RIDERS[k].health === undefined ? "" : ` (${RIDERS[k].health} health)`}: ${carriedWords(game, RIDERS[k])}`);
+export const ridersSaid = (): string[] => RIDER_KEYS.map((k) => `Act ${RIDERS[k].act}. ${RIDERS[k].name}${RIDERS[k].health === undefined ? "" : ` (${RIDERS[k].health} health)`}: ${riderWords(game, k)}`);
 export const wreckSaid = (): string[] => lines(of("wreck"));
 export const offersSaid = (): string[] => lines(of("deal"));
 export const unknownsSaid = (): string[] => lines(HAPPENINGS.filter((h) => Object.hasOwn(EVENTS, h.key)), (h) => `Act ${h.act}. ${h.name}. `);

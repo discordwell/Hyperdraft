@@ -49,10 +49,13 @@
 //   train's hits and the hand's, and dark from the hit that takes it to half its health until its order has begun again; and
 //   what she kept of the turn, its energy (`next`) and its cards (`Leaf.kept`), as the plays it adds to the next. What the
 //   hand of a later turn would keep is not read: there it spends all it has.
+// - What asks as a turn ends how much energy is left (the night shift's carriage, Coal Scuttle, Chew the Cud), at what the
+//   hand's plays leave of a turn's.
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
 // - What the fight carries into the run (promise 17: lingering earns nothing): under fork F6's arms `run` and `flatcar` the
-//   hooked cards' worth to the deck (`hooked`). `runWorth` multiplies that, and nothing else.
+//   hooked cards' worth to the deck (`hooked`), and what the win heals for the first turn's cards on the Old Milkers'
+//   carriage (`firstHeals`). `runWorth` multiplies those, and nothing else.
 //
 // Its size is checked by behaviour (test/value.test.ts): with it the reference player lays Coal Shovel ahead of Steam
 // Hammer on turn 1 of section 9's fight and a car behind the Hammer to take the Drag on turn 2 (a player without it finds
@@ -77,7 +80,7 @@ import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
 import { held, holding } from "./holds.ts";
-import { laysCost, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
+import { laysCost, linesAnywhere, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { highballCost } from "./payload.ts";
 import { ctxOf } from "./port.ts";
@@ -436,9 +439,9 @@ function movesFirst(ctx: TrainCtx): void {
   for (;;) {
     const [best] = Object.entries(ctx.s.cars).filter(([, card]) => wouldActivate(ctx, card)).sort(([, a], [, b]) => does(b) - does(a));
     if (best === undefined) return;
-    const did = ctx.s.turn.movers?.length ?? 0;
+    const did = ctx.s.turn.acted[String(best[1])];
     moveCarriage(ctx, { card: best[1], flatcar: Number(best[0]) });
-    if ((ctx.s.turn.movers?.length ?? 0) === did) return;
+    if (ctx.s.turn.acted[String(best[1])] === did) return;
   }
 }
 
@@ -463,7 +466,11 @@ function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
 function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof passOf>, hits: number): void {
   const lays = laysForNothing(c, back);
   c.at.ran = freshRan();
-  if (energyStays(c.ctx)) c.ctx.port.spendEnergy(c.ctx.port.energy());
+  // The hand's plays are paid for by now. Regression (2026-12-28): every turn thought of ended with all of its energy left, so
+  // the players took the night shift's carriage to work each turn for nothing, and lost 6 fights of 17 in Act 3 with it where
+  // they lose 2 without.
+  const { port } = c.ctx;
+  port.spendEnergy(energyStays(c.ctx) ? port.energy() : Math.min(port.energy(), hand.plays * hand.cost));
   const lever = hand !== leaf.hand && leaf.energy + turn.energy - added(leaf, hand, turn) * hand.cost >= highballCost(c.ctx) ? "highball" : "end";
   besideStays(c.s, () => whistle(c.ctx, { lays, lever }));
   for (const k of ["dmg", "felled", "hpLost", "block"] as const) turn[k] += c.at.ran[k];
@@ -476,7 +483,7 @@ function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof pass
  * by giving back the card one is laid over, to play for less (`swingLay`): one a turn, while another carriage is loaded.
  */
 const linesAdd = (c: Copy, hand: HandRates, k: number): number =>
-  (freeOf(c.s) > k ? Math.min(hand.plays, holding(c.ctx, "bothLines", 0)) : 0) + (hand.plays > 0 && Object.keys(c.s.cars).length > 1 && held(c.ctx, "swingLay").some((h) => h.rule.less !== undefined) ? 1 : 0);
+  (freeOf(c.s) > k ? Math.min(hand.plays, linesAnywhere(c.ctx)) : 0) + (hand.plays > 0 && Object.keys(c.s.cars).length > 1 && held(c.ctx, "swingLay").some((h) => h.rule.less !== undefined) ? 1 : 0);
 
 /** A turn's Block from a run: its own, and the plays it adds to that turn's hand at the hand's Block a play. */
 const blockOf = (leaf: Leaf, hand: HandRates, r: Ran): number => r.block + added(leaf, hand, r) * hand.block;
@@ -838,11 +845,20 @@ function stillBehind(ctx: TrainCtx): number {
   return n * (FOE_ALIVE + FOE_HP * hp);
 }
 
+/** The health the win gives for the cards of the first turn that stand on the Old Milkers' carriage (types.ts `FightTally.firstOn`). */
+function firstHeals(ctx: TrainCtx): number {
+  const stand = ctx.s.fight.firstOn?.length ?? 0;
+  if (stand === 0) return 0;
+  const won = ctx.port.bolted().flatMap((b) => b.rules.flatMap((r) => (r.do === "on" && r.hears === "won" ? r.then : [])));
+  return won.reduce((n, a) => n + (a.do === "heal" && a.per === "firstStands" ? a.n * stand : 0), 0);
+}
+
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
   const carried = runWorth * hooked(es, s, ctx.t);
   if (es.enc.outcome !== null) return carried;
+  const first = runWorth * firstHeals(ctx);
   const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
-  return carried + runsWorth(ctx, leafOf(es, ctx)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block) - stillBehind(ctx);
+  return carried + first + runsWorth(ctx, leafOf(es, ctx)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block) - stillBehind(ctx);
 }

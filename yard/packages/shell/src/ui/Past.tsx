@@ -56,6 +56,9 @@ export const OPEN: CSSProperties = { outline: "2px solid var(--focus)", outlineO
 /** A mark a press opens: framed, so that it looks it, and all of its box takes the press. */
 const pressed = (side: number, at: boolean): CSSProperties => ({ width: side, height: side, minWidth: 0, minHeight: 0, padding: 0, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", ...(at ? OPEN : {}) });
 
+/** What a mark says that a press opens. Regression (a new player, 2026-12-28): a box with a tick under "You won your last run" did not say what a press on it does. */
+const opens = (words: TipWords): TipWords => ({ ...words, line: `${words.line} Press to see how it went.`.trim() });
+
 /** A run as a tick or a cross: with `onClick` a button (a run he kept: it opens), `at` the one that is open. */
 export function RunMark(props: { readonly won: boolean; readonly words: TipWords; readonly side: number; readonly sign?: number; readonly at?: boolean; readonly control?: string; readonly onClick?: () => void }) {
   const { won, words, side, onClick } = props, sign = props.sign ?? MARK_PX.sign;
@@ -68,7 +71,7 @@ export function RunMark(props: { readonly won: boolean; readonly words: TipWords
   );
   if (onClick !== undefined)
     return (
-      <TipButton words={words} {...names} data-control={props.control} aria-pressed={props.at} onClick={onClick} style={pressed(side, props.at === true)}>
+      <TipButton words={props.at === true ? words : opens(words)} {...names} data-control={props.control} aria-pressed={props.at} onClick={onClick} style={pressed(side, props.at === true)}>
         {drawn}
       </TipButton>
     );
