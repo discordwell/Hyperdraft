@@ -552,12 +552,15 @@ class Depths(TableGame):
     def beats(self, before: DepthsGame, after: DepthsGame, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order. A card's name is told only where the seat can know it."""
         me, hidden = SIDE[seat], []
+        cards = {x.id: x.card for sea in (before.sea, after.sea) for x in (*sea.boats.values(), *(h for s in sea.sides for h in s.wreck))}
         for event in _strikes(before.sea, _under_way(before.sea, after)):
             e = dict(event)
             if e["kind"] == "draw":
                 e = {"kind": "draw", "who": "you" if e["side"] == me else "foe"}
             elif "side" in e:
                 e["who"] = "you" if e.pop("side") == me else "foe"
+            if e["kind"] == "found" and e["target"] in cards and "found" in cards[e["target"]].on:
+                e["does"] = True  # being found sets something off: its card says what
             hidden.append(e)
         return _together(hidden)
 
