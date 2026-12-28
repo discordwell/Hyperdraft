@@ -83,7 +83,7 @@ function hitsLine(h: TurnEnd["hits"], lead = "Then they", endsRun = false, doors
  * reason was read from the Padlock alone, so with another card that left the bars it named the Padlock for every one, and it
  * said the cell took only what it needed of bars Folding Fence put up.
  */
-function cellBarsLine(o: Pick<TurnEnd, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
+export function cellBarsLine(o: Pick<TurnEnd, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
   const { spare, kept, taken } = o.cellBars;
   const cell =
     kept <= 0
@@ -123,6 +123,9 @@ export function shutSays(o: Pick<TurnEnd, "caught" | "clears" | "barsLeft" | "ce
   const doorman = doormanSays(o).trim();
   return { title: `The door shuts on ${numberWord(o.caught.length)}`, line: `${doorman === "" ? "One cell, out of the fight." : doorman} ${cellBarsLine(o, padlock)}` };
 }
+
+/** That whoever stood in the dark comes in as this door shuts on the last one here. */
+export const bringsSaid = (names: readonly string[]): string => `That's everything here, so ${names.length === 1 ? `${names[0]} comes` : `${numberWord(names.length)} more come`} in.`;
 
 const healthList = (ns: readonly number[]): string => (ns.length === 1 ? `${ns[0]} health` : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]} health`);
 
@@ -216,7 +219,7 @@ export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHol
   else if (o.does === "holds") out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${heldIn(o)}` : heldIn(o));
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
-    const shuts = o.clears ? line : `${title}.${asItShuts(o, held)}`;
+    const shuts = o.clears ? line : `${title}.${o.brings === undefined ? "" : ` ${cellBarsLine(o, held.padlock)} ${bringsSaid(o.brings)}`}${asItShuts(o.brings === undefined ? o : { ...o, barsLeft: 0 }, held)}`;
     out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
   } else {
     out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples !== undefined ? [tramplesSaid(o.tramples)] : o.stuns === true ? [STUNNED] : []));

@@ -15,6 +15,7 @@ import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../../content/index.ts";
 import type { CameAt, ChoiceAt, Told } from "../../mechanics/road.ts";
 import { MANNER } from "../book/manner.ts";
+import { glyphs } from "../glyphs.tsx";
 import { INK } from "../inks.ts";
 import { cardFace, underRelics, upgradesOf, withArt } from "../pack.tsx";
 import { Costs, Initial, Named, Slip, useFace } from "./entry.tsx";
@@ -31,13 +32,23 @@ const GLYPH: Readonly<Record<Told["glyph"], string>> = {
   cracked: "exposed", leaking: "bleeding", upgrade: "upgrade", remove: "goes", card: "deck", relic: "relic", jar: "relic",
 };
 
+/** What waits in the fights ahead, by the mark it will have on the bar. A finger that taps it asks what it is, as it does there and in a fight, and takes nothing (a player on a phone, 2026-12-27: it hired the squire). */
+function Waits({ of, waits: { what, n, lasts } }: { readonly of: Told; readonly waits: NonNullable<Told["waits"]> }): ReactNode {
+  const mark = markOf(what, n, lasts), tip = useTipOn({ title: glyphs[mark.glyph]?.title ?? "", line: mark.line }, mark.line, { acts: false, focusable: false, hovers: false });
+  return <span className="m-term"><span {...tip} className="m-sign" role="img" aria-label={of.text} data-foes={mark.foes ? "" : undefined} data-most={mark.most === true ? "" : undefined}><b>{mark.n}</b><Glyph name={mark.glyph} size={34} /><Lasting lasts={lasts} /></span></span>;
+}
+
+/** Her most health, told by a tap as well: a line over the number is all that tells it from her health (a player on a phone, 2026-12-27). */
+function Most({ of }: { readonly of: Told }): ReactNode {
+  const tip = useTipOn({ title: "Max health", line: `${of.text}.` }, "", { acts: false, focusable: false, hovers: false });
+  return <span className="m-term"><span {...tip} className="m-sign" role="img" aria-label={of.text} data-most=""><b>{signed(of.by!)}</b><Glyph name="health" size={34} /></span></span>;
+}
+
 /** Her health, her most and her purse go by a number; what waits in the fights ahead by the mark it will have on the bar. */
 function Sign({ of }: { readonly of: Told }): ReactNode {
-  if (of.waits !== undefined) {
-    const { what, n, lasts } = of.waits, mark = markOf(what, n, lasts);
-    return <span className="m-term"><span className="m-sign" role="img" aria-label={of.text} data-foes={mark.foes ? "" : undefined} data-most={mark.most === true ? "" : undefined}><b>{mark.n}</b><Glyph name={mark.glyph} size={34} /><Lasting lasts={lasts} /></span></span>;
-  }
-  return <span className="m-term"><span className="m-sign" role="img" aria-label={of.text} data-most={of.glyph === "most" ? "" : undefined}><b>{signed(of.by!)}</b><Glyph name={GLYPH[of.glyph]} size={34} /></span></span>;
+  if (of.waits !== undefined) return <Waits of={of} waits={of.waits} />;
+  if (of.glyph === "most") return <Most of={of} />;
+  return <span className="m-term"><span className="m-sign" role="img" aria-label={of.text}><b>{signed(of.by!)}</b><Glyph name={GLYPH[of.glyph]} size={34} /></span></span>;
 }
 
 /** What a thing of a trade does, in the rules' words: a relic's or a jar's own, else the line of the trade. */

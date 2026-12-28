@@ -19,7 +19,7 @@ import { unmark } from "../../stage/fx/fx.ts";
 import { levelOf } from "../../stage/level.ts";
 import { speedFactor } from "../../stage/timing.ts";
 import type { Strip } from "./row.ts";
-import { standAside } from "./row.ts";
+import { showsAll, standAside } from "./row.ts";
 import type { HandMoves, Pose, Shift } from "./way.ts";
 import { HAND_MOVES, isSeen, shiftTo } from "./way.ts";
 
@@ -341,7 +341,8 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
       // Only those it stands over: a phone shows it above the row.
       const row = stands.filter((s) => s.uid === over.uid || Math.min(s.pose.y + s.pose.h / 2, foot) - Math.max(s.pose.y - s.pose.h / 2, top) > s.pose.h / 4);
       const by = standAside(row.map((s) => stripOf(s.pose)), row.findIndex((s) => s.uid === over.uid), stripOf(over.pose), { left: 0, right: Math.max(hand.scrollWidth, hand.offsetWidth) });
-      row.forEach((s, n) => Math.abs(by[n]!) >= 1 && to.set(s.uid, by[n]! * moves.way));
+      // Under a finger nobody is pressed together for it: where there is no room for all of them as they show themselves, they stay, and it lies over them.
+      if (hand.closest('[data-form="phone"]') === null || showsAll(row.map((s) => stripOf(s.pose)), by, row.findIndex((s) => s.uid === over.uid))) row.forEach((s, n) => Math.abs(by[n]!) >= 1 && to.set(s.uid, by[n]! * moves.way));
     }
     stand(places, to, moves === null ? 0 : to.size > 0 ? moves.grows : moves.back);
     watch();

@@ -25,7 +25,7 @@ import { storyArt } from "../../skin/story/index.ts";
 import { fresh, id, offered, shopping } from "../../test/helpers/run.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { wentAfter } from "../brought.ts";
-import { faceOf } from "../cards.tsx";
+import { faceOf, upgradesOf } from "../cards.tsx";
 import { WentNote } from "../deck.tsx";
 import { GANG_DRAWER } from "../drawers.ts";
 import { engine } from "../engine.tsx";
@@ -176,7 +176,7 @@ describe("who stays home for a card taken", () => {
     const before = { ...o, deck: { ...o.deck!, asks: [], cards: o.deck!.cards.map((c) => (c === one ? { ...c, home: true } : c)) } } as PgObs;
     const after = { ...before, run: { ...o.run, act: 2 }, deck: { ...before.deck!, cards: o.deck!.cards, least: 12 } } as PgObs;
     const local = { ...store.getSnapshot().model.local, went: wentAfter(null, { action: { t: "nextAct" } as never, before, after }) };
-    for (const shown of [before, after]) expect(by(store, DESK, { obs: after, shown, local })).toContain("Act 2 needs 12 cards: ");
+    for (const shown of [before, after]) expect(by(store, DESK, { obs: after, shown, local })).toContain("in Act 2");
   });
 });
 
@@ -238,7 +238,10 @@ describe("her deck", () => {
   it("says of a card that grew for the run how big it is, as the hunt is won, in the deck and among the deck's top cards", () => {
     const { store, shark, went } = won(), card = obsOf(store).run.deck.find((c) => (c.uid as number) === shark.card)!;
     expect(went).toMatchObject({ back: [], grew: [shark.card] });
-    expect(faceOf(card, shark.card!).head!.body).toMatchObject({ powerIs: "more", toughnessIs: "more" });
+    const { body } = faceOf(card, shark.card!).head!;
+    expect(body).toMatchObject({ powerIs: "more", toughnessIs: "more" });
+    // Regression (by finger, 2026-12-27): beside the card, what it becomes by practice read 3/5, and it kept its 5/7.
+    expect(upgradesOf(faceOf(card, shark.card!))!.map((up) => up.head!.body)).toEqual([body]);
     const sizes = (["hand", "deck"] as const).map((where) => {
       const w = new Water({ hunt: "a1-shark", hand: where === "hand" ? ["feather-star", "greenland-shark"] : ["feather-star"], deck: where === "deck" ? ["greenland-shark", "krill", "krill"] : ["krill", "krill", "krill"] });
       const uid = Number(Object.entries(w.state.run.deck).find(([, c]) => c.card === id("greenland-shark"))![0]);

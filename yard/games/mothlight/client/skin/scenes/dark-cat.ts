@@ -11,12 +11,12 @@ import { bone, dent, egg, fuzz, hairs, meld, sculpt, slowly, strand } from "./da
 import { bollard, quay, town } from "./dark-harbour.ts";
 import type { Making, Scene } from "./scene.ts";
 
-const TOP = 0.72, FUR = "#38354a", fur: Stuff = { color: FUR, under: "#15131f", of: "wool", rough: 0.86 };
+export const TOP = 0.72, FUR = "#38354a", fur: Stuff = { color: FUR, under: "#15131f", of: "wool", rough: 0.86 };
 /** Where she sits and how she is turned; her neck, her near shoulder. */
 const SITS: V3 = [0.72, TOP, -0.22], TURNED = -0.5, NECK: V3 = [0, 1.5, 0.12], SHOULDER: V3 = [-0.17, 1.02, 0.24];
 
 /** All of her but her head, her tail and the paw she strikes with. She looks along z, 0 between her paws. */
-function sits(x: number, y: number, z: number): number {
+export function sits(x: number, y: number, z: number): number {
   const a = abs(x);
   let d = egg(x, y, z, [0, 0.42, -0.14], [0.55, 0.47, 0.6]);
   d = meld(d, egg(x, y, z, [0, 0.86, 0.0], [0.42, 0.56, 0.42]), 0.26);
@@ -37,7 +37,7 @@ function walks(x: number, y: number, z: number): number {
   return meld(d, egg(abs(x), y, z, [0.17, 0.72, -0.5], [0.12, 0.26, 0.2]), 0.1);
 }
 /** A fore paw, its toes parted. */
-function paw(x: number, y: number, z: number): number {
+export function paw(x: number, y: number, z: number): number {
   let d = egg(x, y, z, [0, 0.075, 0], [0.112, 0.082, 0.155]);
   for (const s of [-0.038, 0.038]) d = dent(d, bone(x, y, z, [s, 0.13, 0.08], [s * 1.15, 0.02, 0.18], 0.012, 0.014), 0.03);
   return d;
@@ -45,7 +45,7 @@ function paw(x: number, y: number, z: number): number {
 /** The fore leg on Pip's side, from her shoulder down. */
 const leg = (x: number, y: number, z: number): number => { const [a, b, c] = SHOULDER; return max(meld(bone(x, y, z, [0, -0.04, 0], [0.02, 0.12 - b, 0.47 - c], 0.145, 0.088), paw(x - (-0.15 - a), y + b, z - (0.56 - c)), 0.06), -b - y); };
 /** Her head, 0 in the middle of her skull. */
-function skull(x: number, y: number, z: number): number {
+export function skull(x: number, y: number, z: number): number {
   const a = abs(x);
   let d = egg(x, y, z, [0, 0.02, -0.02], [0.35, 0.3, 0.32]);
   d = meld(d, egg(a, y, z, [0.17, -0.09, 0.08], [0.19, 0.15, 0.19]), 0.1);
@@ -60,8 +60,8 @@ function skull(x: number, y: number, z: number): number {
   return d;
 }
 
-const EYE_R = 0.074;
-function eyes(): THREE.ShaderMaterial {
+export const EYE_R = 0.074;
+export function eyes(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, uniforms: { shut: { value: 0 }, wide: { value: 0.16 }, looks: { value: new THREE.Vector2() }, lamp: { value: 1 } },
     vertexShader: "attribute float side; varying vec2 at; varying float s; void main() { at = uv; s = side; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
@@ -81,7 +81,7 @@ function eyes(): THREE.ShaderMaterial {
 }
 
 /** A feather of somebody Pip's size: 0 at its quill, along x to its tip. */
-function feather(heap: Heap): void {
+export function feather(heap: Heap): void {
   const long = 0.92, deep = new THREE.Color("#1c7f8c"), pale = new THREE.Color("#ffd58a"), ink = new THREE.Color("#0f2238"), cream = new THREE.Color("#fff6d8"), rust = new THREE.Color("#d9622a"), wide = (u: number) => 0.135 * sin(PI * clamp((u - 0.1) / 0.9) ** 0.8) ** 0.7 * (1 - 0.15 * u);
   for (const s of [-1, 1] as const) heap.sheet({ color: "#ffffff", under: "#5a6a70", of: "cloth", rough: 0.6, thin: 0.6 }, 56, 9, (u, v): V3 => {
     const split = 0.014 * max(0, sin(u * 47 + s)) ** 6 * v, w = v * wide(u) * (s < 0 ? 0.82 : 1);

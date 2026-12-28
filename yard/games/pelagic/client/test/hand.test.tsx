@@ -49,7 +49,7 @@ const key = (id: string): string => id.replaceAll("_", "-");
 function handAt(s: PgState, now: HandNow | null): { readonly cards: readonly HandCard[]; readonly shown: string | null } {
   const o = engine.observe(s), t = o.turn!, fall = fallIn(s), viewOf = (uid: number) => fall.hand.find((x) => x.card === uid) ?? null;
   const view = now === null ? null : viewOf(now.uid)!, plays = view === null ? null : playsOf(view, (k) => ahead(t, { t: "key", key: k }) !== null, now!.marked);
-  const held = plays === null ? null : { now: now!, view: view!, plays, key: keyNow(plays, now!), seat: null, waits: [] };
+  const held = plays === null ? null : { now: now!, view: view!, plays, key: keyNow(plays, now!), seat: null, strikes: [], guards: null, waits: [] };
   const row = o.screen.view === "encounter" ? o.screen.hand.map((x) => ({ ...x, uid: x.uid as number })) : [];
   const after = held?.key == null ? null : ahead(t, { t: "key", key: held.key as ActionKey })!.now;
   return { cards: cardsOf({ terms: null, dawns: null, row, viewOf, fall, t, given: 0, held, after, legal: engine.legal(o), answer: null }), shown: held?.key ?? null };
@@ -284,6 +284,9 @@ describe("what a card says while it is up", () => {
 
   // Regression (a stranger's whole run, 2026-12-23): a Wreckfish was played young for the food its words give, and gave none.
   it("what of it does not count yet where it would come young, and nothing of the kind where it comes whole", () => {
+    // Lying in the hand too, where she can pay for the young one alone: two let it go in one pull (by hand, 2026-12-27).
+    const lies = (mana: number) => drawn(storeOf(stateOf(new Water({ hunt: "a1-shark", hand: ["wreckfish"], mana: { glow: mana, drift: 0, heat: 0, any: 0 } }))));
+    expect([lies(1), lies(6)].map((x) => x.includes("--not-yet"))).toEqual([true, false]);
     const page = (mana: number, over: string) => {
       const s = stateOf(new Water({ hunt: "a1-shark", hand: ["wreckfish"], mana: { glow: mana, drift: 0, heat: 0, any: 0 } })), uid = firstOf(s);
       drags.set({ uid, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });

@@ -21,12 +21,14 @@ export const EVENTS: readonly EventDef[] = [
       { label: "Carry one of the dead off with you", pays: [{ curse: "grit_in" }], gets: [{ stands: 15, lasts: 4 }] },
     ],
   },
+  // What lies on his cart is one of the strong ones that else only a boss leaves, named before she gives the arm: a run can be built on it
+  // from here (the owner, 2026-12-27).
   {
     id: "scales", act: 1, name: "Plate by the Pound", who: "pask", leave: "Keep it on",
     says: "“A pearl a pound for what you stand in. For an arm, have something off the cart.”",
     choices: [
       { label: "Sell him the shoulders", pays: [{ wears: 6, lasts: 5 }], gets: [{ gold: 18 }] },
-      { label: "Sell him the small arm", pays: [{ limb: 1, lasts: "run" }], gets: [{ find: "relic" }] },
+      { label: "Sell him the small arm", pays: [{ limb: 1, lasts: "run" }], gets: [{ find: "boss" }] },
     ],
   },
   // The two stones a crayfish lays up inside itself before it moults were a stomach powder. A whole shell grown from one is the relic.

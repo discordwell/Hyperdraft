@@ -126,7 +126,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
   lost: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + flat(8.4, 7.2, 2.4, 9.6, INK.text) + flat(13.2, 7.2, 2.4, 9.6, INK.text), title: "Skips" },
-  // A move that comes to nothing by itself, its foe felled or the fight over before it acts: the strike's head struck
+  // The flag at the end: the fight is over before this comes, a card on the blocks or a foe's move.
+  late: { svg: solid("M2.4 1.2H5.4V22.8H2.4Z") + `<path d="M6 2.4H22.2V15.6H6Z" fill="none" stroke="currentColor" stroke-width="1.2"/>` + solid([0, 1, 2].flatMap((r) => [0, 1, 2, 3].flatMap((c) => ((r + c) % 2 === 0 ? [`M${6 + 4.05 * c} ${2.4 + 4.4 * r}h4.05v4.4h-4.05Z`] : []))).join("")), title: "Too late" },
+  // A move that comes to nothing by itself, its foe felled before it acts: the strike's head struck
   // through, never the pause a light or a stone puts on a move (T7 r7 fixer, 2026-12-10, looker-rules 4). Its name is
   // one word (G2 r1 p1, looker-screen 9): with Names on, "Comes to nothing" under each of three foes took the fight past
   // its 30 words at rest.

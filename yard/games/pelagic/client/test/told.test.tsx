@@ -14,6 +14,7 @@ import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
 import { DESK, modelOf, playOf, stateOf, took } from "./page.ts";
 
 type Told = { readonly key: ActionKey; readonly before: PgState; readonly after: PgState };
@@ -86,4 +87,14 @@ it("has no strike left in the water once a card has felled the hunter", () => {
   s.play({ beat: "own", move: "fell", who: b.hunter!.fig, ms: 1000 }, 1);
   for (let i = 0; i < 94; i++) s.step(0.016);
   expect([before > 0, due()]).toEqual([true, 0]);
+});
+
+// Regression (a player, 2026-12-27): Moray had a Rockfish strike at once, and the current of the strike it was still ordered to was gone.
+it("still shows the strike of one that a card has had strike before its turn", () => {
+  const w = new Water({ hunt: "a1-shark", floor: ["rockfish"], hand: ["moray"] }), rock = w.follower("rockfish").id;
+  w.s.mana = { glow: 1, drift: 0, heat: 0, any: 2 };
+  const before: PgState = { ...stateOf(w), draft: { ...NO_DRAFT, orders: [{ follower: rock, kind: "s" }] } }, key = engine.legal(engine.observe(before)).find((l) => l.key.startsWith("play:"))!.key;
+  const end = tell({ key, before, after: took(before, key).state }, 1, () => undefined)!;
+  expect(end.s.past.met.has(-rock), "it has struck, and that is over").toBe(false);
+  expect(end.s.runs.get(rock)?.open ?? 0).toBeGreaterThan(0.9);
 });

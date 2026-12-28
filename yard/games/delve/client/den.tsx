@@ -160,6 +160,10 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
     const head = hollow.current?.querySelector<HTMLElement>('[data-den-depth="head"]') ?? null;
     return dreams === null || head === null ? undefined : sleeps(head, dreams, u);
   }, [dreams, u]);
+  // Regression (a player by hand, 2026-12-27): what he will hit the front foe for, thrown a bone, stood in that foe's row of what this
+  // Work does, and the foe was counted as fallen. It is by him, and dashed as his health is: both are still to come. Before his health
+  // on a desk; at his hollow's foot on a phone, where the two in one row lay over the ore of the block beside him.
+  const blow = wakes?.blow == null ? null : <ChipFace glyph="hit" u={0.8} dashed label={`Hits the front foe for ${wakes.blow} from next turn`}><span data-den-hits="">{wakes.blow}</span></ChipFace>;
   return (
     <>
       <div ref={hollow} {...tip} data-touched={answers ? foeTouched(who.kind, "den") : undefined} data-den={who?.kind ?? ""} data-den-does={does ?? undefined} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
@@ -176,12 +180,14 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {/* As asked (2026-12-23): his press reaches over his health, which stands above his hollow. */}
         {who !== null && <span aria-hidden="true" data-den-reach="" style={{ position: "absolute", left: 0, right: 0, top: chipTop, height: -chipTop }} />}
         {who !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, pointerEvents: "none" }}>
+          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, display: "flex", gap: 4, pointerEvents: "none" }}>
             {/* As asked, 2026-12-24, after a stranger who counted "a wolf 16" among eight signs of a first turn: while he sleeps, that he sleeps
                 and no number, which his words have; his health by the heart, as everybody's, where this Work wakes him. */}
+            {!phone && blow}
             {wakes === null ? <ChipFace glyph="asleep" u={0.8} label="Asleep" /> : <ChipFace glyph="health" u={0.8} dashed label={`${wakes.hp} health`}><span>{wakes.hp}</span></ChipFace>}
           </span>
         )}
+        {phone && who !== null && blow !== null && <span aria-hidden="true" style={{ position: "absolute", right: 2, bottom: -7, display: "flex", pointerEvents: "none" }}>{blow}</span>}
       </div>
       {leaves && <canvas data-from-hollow="" aria-hidden="true" width={over.w} height={over.h} style={{ position: "absolute", left: l.stage.x, top: l.stage.y, width: over.w * unit, height: over.h * unit, imageRendering: "pixelated", pointerEvents: "none", zIndex: 6 }} />}
       {moves && <Rings l={l} look={asleep} rings={heard.rings} played={played} />}

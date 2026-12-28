@@ -278,7 +278,7 @@ const MARKS: readonly (readonly [mark: string, name: string, line: string])[] = 
   ["belly", "In its belly", "So many of your cards. It hits harder for each."],
   ["aloft", "In the air", "Nothing more hurts it this turn."],
   ["rising", "Rising", "It has only just come. Until your next hand only Bleeding hurts it."],
-  ["new", "Just in", "It makes no move this turn. The one it shows is for the next."],
+  ["new", "Just in", "It makes no move this turn, and does not bleed yet. The move it shows is for the next."],
   ["next", "More to come", "When everybody here has fallen, somebody else comes. The number is how many are still to come."],
   ["returns", "Comes back", "It isn't over when this one falls. The number is how many are still to come."],
 ];
