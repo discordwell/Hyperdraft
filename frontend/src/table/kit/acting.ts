@@ -174,6 +174,9 @@ export function tapOf(moves: readonly Move[], id: string): Move | null {
   return own.length === 1 && own[0].kind === 'mana' ? own[0] : null;
 }
 
+/** Whether a press takes it up: it has a move, and not only one that a pull finds (`Move.pulled`). */
+export const takesUp = (moves: readonly Move[], id: string): boolean => moves.some((m) => m.source === id && can(m) && !m.pulled);
+
 /** What a thing on the board can be to the hand now. */
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;
 
@@ -181,8 +184,8 @@ export function standingOf(moves: readonly Move[], hold: Hold | null, id: string
   if (hold?.source === id) return 'held';
   if (asked.spots.has(thing(id))) return 'spot';
   if (hold) return null;
-  const own = moves.filter((m) => m.source === id);
-  if (own.some(can)) return 'use';
+  if (takesUp(moves, id)) return 'use';
+  const own = moves.filter((m) => m.source === id && !m.pulled);
   return own.length ? 'no' : null;
 }
 

@@ -412,10 +412,10 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   const move = own.find((m) => !m.why_not) ?? own[0];
   const doing = table.coming?.kind === 'ability' && (table.coming.source === id || table.coming.source === `${id}:ability`);
   if (!card.ability || (!active && !(move && !move.why_not) && !doing && !card.ability_silenced)) return null;
-  const label = card.ability.name, says = abilitySays(card, move?.why_not), name = <b>{label}</b>;
+  const label = card.ability.name, not = move ? move.why_not : card.ability_not, says = abilitySays(card, not), name = <b>{label}</b>;
   const state = {
     className: active ? 'pk-power' : 'pk-ability',
-    'data-off': card.ability_silenced || move?.why_not || card.ability_used ? '' : undefined, 'data-doing': doing ? '' : undefined,
+    'data-off': card.ability_silenced || not || card.ability_used ? '' : undefined, 'data-doing': doing ? '' : undefined,
     ...(again?.source === id && { 'data-aimed': '' }),
   };
   if (active && move && (!hold || hold.source === source || hold.source === id)) {

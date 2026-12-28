@@ -24,3 +24,7 @@
 .t-table[data-game=pokemon] .t-read-line { font-size: 16px; font-weight: 600; }
 .t-table[data-game=pokemon] .t-read-terms { padding-top: 6px; border-top: 1.5px solid #c9ced8; font-size: 16px; opacity: 1; color: #3c4a63; }
 .t-table[data-game=pokemon] .t-read-terms dt { color: #1b2b45; }
+/* What an attack needs and the plate of an Ability, in the line that tells of it. */
+.t-table[data-game=pokemon] .t-read-words .pk-told-bead { margin: 0 1px 2px 0; }
+.t-table[data-game=pokemon] .t-read-words .pk-told-bead .pk-bead { --size: 19px; }
+.t-table[data-game=pokemon] .t-read-words .pk-told-power { min-height: 0; margin: 0 1px 2px 0; padding: 3px 8px; color: #fff; font: 700 15.5px/1.1 var(--t-font); }

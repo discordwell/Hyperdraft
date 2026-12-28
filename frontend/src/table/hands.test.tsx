@@ -321,6 +321,19 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
+  // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.
+  it('that goes flat out of a hand the game draws itself takes the card along', async () => {
+    plays({ Board: () => <><Thing id="imp" /><div data-hand=""><Thing id="bolt" /><Thing id="rock" /></div></> });
+    server.match = page([step(0)], [HIT, ROCK]);
+    await sit();
+    lies(hand(), 0, 300, 390, 80);
+    document.elementFromPoint = (x, y) => el(y < 300 ? 'imp' : x < 110 ? 'bolt' : 'rock');
+    point('pointerdown', el('bolt'), 50, 340, 'touch');
+    for (const [x, y] of [[80, 330], [140, 310], [200, 290], [260, 270]]) point('pointermove', window, x, y, 'touch');
+    letGo('touch', [260, 270]);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
   const read = () => document.querySelector('.t-read')?.getAttribute('aria-label') ?? null;
   // 23: reading a card and playing it were two holds. 24: whoever read one card and went on along the hand to the next aimed with the first, all the way across.
   it('that reads a card and goes on along the hand reads the next, and up out of it takes that one along', async () => {
@@ -336,6 +349,27 @@ describe('a finger', () => {
     point('pointermove', window, 12, 198, 'touch');
     point('pointermove', window, 14, 120, 'touch');
     expect([read(), held('bolt')]).toEqual([null, 'drag']);
+  });
+
+  // 27, the draft: their enchantment lay under the place of the fight, and a tap on it told nothing; nor did one on a tag. Only a finger that stayed was told.
+  it('that taps what it can do nothing with is told what one that rests there is told', async () => {
+    plays({ Board: () => <><Small /><p className="over" /><i className="tag" data-say="All out: attack with everything">All out</i></> });
+    server.match = page([step(0)], [move('burn', { source: 'bolt', placement: 'fire' })]);
+    await sit();
+    const [over, tag] = ['.over', '.tag'].map((c) => document.querySelector(c)!);
+    lies(el('imp'), 0, 0, 90, 60);
+    lies(tag, 0, 100, 60, 20);
+    document.elementsFromPoint = (_, y) => (y < 60 ? [over, el('imp')] : y < 120 ? [tag] : [table()]);
+    under(over);
+    press(over, 'touch', 40, 30);
+    expect(read()).toBe('Imp');
+    press(document.querySelector('.t-read-shade')!, 'touch', 300, 300);
+    expect(read()).toBeNull();
+    press(table(), 'touch', 300, 300);
+    expect(document.querySelector('.t-read')).toBeNull();
+    under(tag);
+    press(tag, 'touch', 30, 110);
+    expect(document.querySelector('.t-read')).toHaveTextContent('attack with everything');
   });
 
   // 24, Minecraft: rested on, the number of one's own figure was explained, and from then on it stayed where it was however far the finger went.
