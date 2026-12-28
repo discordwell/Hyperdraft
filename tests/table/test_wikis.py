@@ -19,6 +19,7 @@ NO_WORDS = re.compile(r"<[a-z]+ [^<>]*(?:'| at 0x)[^<>]*>|\{[A-Z_]{3,}\}")  # an
 @pytest.mark.parametrize("game", GAMES)
 def test_a_wiki_says_words_its_hints_name_what_there_is_and_no_two_cards_share_a_painting(game):
     wiki = get_wiki(game, get_loader())
+    type(wiki).model_validate(wiki.model_dump())  # as the route sends it: Kindling's answered 500 (2026-12-28)
     assert NO_WORDS.findall(wiki.model_dump_json()) == []
     assert hints.faults(wiki, wiki.hints) == []
     painted = Counter(art for art, _ in {(str(card.art), card.key.name) for card in wiki.cards if card.art})
