@@ -4,7 +4,10 @@ import type { Build, Piece } from './kit.ts';
 import { coat, cream, ink, navy, slate, steel, white } from './kit.ts';
 import { room } from './fodder/coats.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { DESK_ROOM, RUTH, RUTH_TALL, SEEN, STOOL } from './room-acts.ts';
+import { CHAIR_AT, DESK_ROOM, RUTH, RUTH_TALL, SEEN, STOOL } from './room-acts.ts';
+import { photograph } from './body/film-files.ts';
+import { isFilm } from './film.ts';
+import { shotsOf } from './photo-files.ts';
 import { DESK } from './ruth.ts';
 import { corners, lastFight } from './whole-now.ts';
 
@@ -100,6 +103,16 @@ function glass(c: CanvasRenderingContext2D): void {
   g.addColorStop(0, '#0000'); g.addColorStop(1, '#000a');
   c.fillStyle = g;
   c.fillRect(0, 0, TUBE.w, TUBE.h);
+}
+
+/** Her chair at the machine with nobody on it, or null where there is no photograph of it. */
+function emptyChair(): THREE.Mesh | null {
+  const shot = shotsOf('', 'ruth-chair', 0)?.stands;
+  if (shot === undefined || typeof document === 'undefined') return null;
+  const tall = RUTH_TALL / shot.tall, [w, h] = shot.size, face = new THREE.PlaneGeometry(w * tall, h * tall).translate((w / 2 - shot.foot[0]) * tall + CHAIR_AT, DESK_ROOM.low[1] + (shot.foot[1] - h / 2) * tall, -1);
+  const material = new THREE.MeshBasicMaterial({ map: photograph(shot.file, true).texture, transparent: true, depthWrite: false, toneMapped: false, color: new THREE.Color().setScalar(1.12) });
+  isFilm(material);
+  return new THREE.Mesh(face, material);
 }
 
 /** How long it takes to wake, in seconds, and how long the bar of a line fills. */
@@ -250,8 +263,15 @@ export const computer: Build = ({ body, joint, move, turn, wears }) => {
   seat.ring(steel, 0, 1.6, 0, 12.6, .6, PI / 2);
   turned(0xbc6949, [[0, high - 5], [11, high - 5], [12.6, high - 3.6], [12.8, high - 1.4], [11.8, high], [0, high]]);
   seat.ring(0xf4ab73, 0, high - 1, 0, 12.6, .5, PI / 2);
+  // Filmed, she sits on the chair of her photograph (room-acts.ts `ruthFilmed`), and it stands there before she does.
+  const chair = emptyChair();
+  if (chair !== null) {
+    seat.visible = false;
+    joint(body).add(chair);
+  }
   move((t) => {
-    const much = paints(t, wears('empty', t) > .5);
+    const empty = wears('empty', t) > .5, much = paints(t, empty);
+    if (chair !== null) chair.visible = empty;
     light.opacity = .30 * much;
     body.rotation.set(0, 0, 0);
   });

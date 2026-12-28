@@ -37,10 +37,13 @@ def write(name,what): open(O+name,'w').write(json.dumps(what,indent=1)+'\n')
 if __name__=='__main__':
     os.makedirs(O,exist_ok=True); there=lambda f: os.path.exists(D+SHOTS[f][0]+'.png'); reasons=T.get('reasons',{})
     rows=[*read('shots.json').values(),*(r for room in read('reasons.json').values() for r in room.values())]; M={m['file']:m for r in rows for p,ms in r.items() if p!='high' for m in (ms if p=='more' else [ms])}
-    files=[f for f in dict.fromkeys([*(f for _,*poses in WHO.values() for f in poses),*(f for room in reasons.values() for _,f in room.values())]) if there(f)]
+    files=[f for f in dict.fromkeys([*(f.rstrip('~') for _,*poses in WHO.values() for f in poses),*(f for room in reasons.values() for _,f in room.values())]) if there(f)]
     todo=[f for f in files if f in sys.argv[3:] or not sys.argv[3:] or f not in M or not os.path.exists(O+f+'.webp')]
     with ProcessPoolExecutor(6) as pool:
         for m in pool.map(made,todo): M[m['file']]=m; print(m['file'],m['size'],m['foot'],os.path.getsize(O+m['file']+'.webp')//1024,'KB',flush=True)
+    # A name with ~ behind it is the same picture, turned over.
+    for f in [f for _,*poses in WHO.values() for f in poses if f.endswith('~') and f[:-1] in M]: M[f]={**M[f[:-1]],'flip':True}
+    there_=there; there=lambda f: there_(f.rstrip('~'))
     J={who:{'high':high,**{pose:M[f if there(f) else poses[0]] for pose,f in zip(('stands','strikes','frightened'),poses)},**({'more':[M[f if there(f) else poses[0]] for f in poses[3:]]} if poses[3:] else {})} for who,(high,*poses) in WHO.items()}; write('shots.json',J)
     # The fights where somebody stands otherwise, for a reason that is seen on him (photo-files.ts `REASONS`).
     write('reasons.json',{room:row for room,all in reasons.items() if (row:={who:{**J[whose],'stands':M[f]} for who,(whose,f) in all.items() if there(f)})})

@@ -237,6 +237,7 @@ export const ruthThere: Build = (kit) => {
     sits = !talks;
     is = wears('behind', t) > .5 ? ruthBehind(t) : mood.comes !== null ? ruthAt(mood.comes) : talks ? ruthAt('talks', (t - (since ?? t)) * 1000) : wears('over_key', t) > .5 ? ruthAt('over_key') : ruthWorks(t, thereNow().nth);
     hatchIs(is.hatch);
+    her.stage.userData['is'] = is;
     her.stage.visible = is.here;
     her.stage.position.set(is.x, is.y, is.z);
     her.stage.scale.setScalar(is.size * RUTH_TALL / 100);

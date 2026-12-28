@@ -4,6 +4,7 @@ import { Box3, type BufferGeometry, Mesh, MeshBasicMaterial, Vector3 } from "thr
 import { afterEach, expect, it, vi } from "vitest";
 import { game } from "../../content/index.ts";
 import { storyOf } from "../../../../packages/shell/src/app/early-draw.tsx";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { look, paintingOf } from "../art.tsx";
 import { engine, fightsNext } from "../engine.tsx";
@@ -17,6 +18,7 @@ import { fights, jumping } from "../skin/body/film-figure.ts";
 import { makeCast } from "../skin/cast.ts";
 import { type Stance, stanced } from "../skin/foe-acts.ts";
 import type { Mood } from "../skin/kit.ts";
+import { ROOM_ACTS } from "../skin/room-acts.ts";
 import { HIM, himself, personPhoto, photo, photosOf, roomPhoto, shotsOf } from "../skin/photo-files.ts";
 import { WHOLE } from "../script-stage.tsx";
 import { DAY_ONE } from "../whole.ts";
@@ -114,6 +116,38 @@ it("shows in a photograph too what a rule has a thing be: gone for the next card
   expect([seen("squonk").sheet, seen("squonk", "puddle").sheet, seen("balloons").sheet, seen("balloons", "popped").sheet]).toEqual([0, 2, 0, 2]);
   expect([seen("director").drops, seen("director", "tooth_1", "tooth_2", "tooth_3").drops / seen("director", "tooth_1").drops]).toEqual([0, expect.closeTo(3)]);
   expect(seen("lizard", "fed_1", "fed_2").high).toBeGreaterThan(seen("lizard").high * 1.1);
+});
+
+// 2026-12-28: for a day after she became a photograph Ruth stood at the machine from the first moment of SCP-3125's second fight. She did not come out of the hatch, and nobody sat down.
+it("has Ruth, photographed, come out of the hatch small, stop beside the machine, and sit down at it", () => {
+  const { stands, more } = shotsOf("", "ruth", 0)!;
+  for (const { file } of [stands, ...(more ?? [])]) photograph(file, false).here = true;
+  const { root, animate } = makeCast("enemy/beast_a3_ruth"), seen = (name: string, at: number) => {
+    // Every 40 ms of it, as the stage has it, and then what is there.
+    for (let k = 0; k <= 25; k++) animate(clock += 0.04, 0, 0, { name, at, to: null } as unknown as Act);
+    root.updateMatrixWorld(true);
+    const sheets: Mesh[] = [];
+    root.traverse((o) => { if (o instanceof Mesh && o.material instanceof MeshBasicMaterial && o.geometry.type === "PlaneGeometry") sheets.push(o); });
+    const sheet = sheets.findIndex((s) => s.visible), { x, y } = sheets[sheet]!.getWorldPosition(new Vector3());
+    return { sheet, x, y, size: sheets[sheet]!.getWorldScale(new Vector3()).y };
+  };
+  let clock = 1;
+  animate(0, 0, 0);
+  const { comesIn, sitsDown } = ROOM_ACTS, hatch = seen("comesIn", 1000 / comesIn.ms), stops = seen("comesIn", 1), sits = seen("sitsDown", 1);
+  expect(hatch.size).toBeLessThan(stops.size * 0.8);
+  expect(hatch.y).toBeGreaterThan(stops.y + 0.1);
+  expect(sits.x).toBeGreaterThan(stops.x + 0.5);
+  expect([hatch.sheet, stops.sheet, sits.sheet].map((k) => [stands, stands, stands, ...(more ?? [])][k]!.file)).toEqual(["ruth-1", "ruth-3", "ruth-sits"]);
+});
+
+// 2026-12-28: for the same day the last scene's close-up of ENTER had the whole of her photograph standing over the keys. "Ruth's finger on enter" is the owner's line.
+it("shows Ruth's hand over ENTER, and no photograph of all of her", () => {
+  const { root, animate } = makeCast("enemy/beast_a3_enter"), hers: string[] = [];
+  animate(0, 0, 0);
+  animate(0.1, 0, 0);
+  root.updateMatrixWorld(true);
+  root.traverse((o) => { if (o instanceof Mesh && (o.userData as { uniforms?: { drops?: unknown } }).uniforms?.drops !== undefined) hers.push(o.name); });
+  expect(hers, "a photograph of her stands in the close-up").toEqual([]);
 });
 
 // 2026-12-27: his cell and the doors round it were asked for only as the page stood, and for five seconds a won run ended on a black wall.
