@@ -273,6 +273,19 @@ describe('a button', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  it('and where the card was pulled to a place that then asked for a target', async () => {
+    const burns = ['imp', 'orc'].map((id) => move(`burn on ${id}`, { kind: 'burn', source: 'bolt', placement: 'kiln', targets: [id] }));
+    server.match = page([step(0, board({}, { units: ['imp', 'orc'] }))], [...burns, END]);
+    await sit();
+    drag(el('bolt'), place('kiln'), 'touch');
+    await later();
+    press(el('orc'), 'touch');
+    await later();
+    expect(made()).toEqual([]);
+    press(button('Burn'));
+    await waitFor(() => expect(made()).toEqual(['burn on orc']));
+  });
+
   it('leaves it to a second touch where the game says so itself', async () => {
     plays({ fires: () => false });
     server.match = page([step(0)], [HIT, END]);
