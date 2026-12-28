@@ -3,7 +3,7 @@
 What is true of the game stands in [own.md](own.md) (the owner's words, and what this game does its own way) and in the bible (`bible/story.ts`); what players ran into in
 [hands.md](hands.md); ideas nobody has missed yet in [later.md](later.md). This page is where the work stands.
 
-## Where it stands (28 December, 05:00 UTC)
+## Where it stands (28 December, 07:30 UTC)
 
 It is on the public site and plays from the title to the last page: Regular, Hard, a tutorial, a wiki; three acts of eleven stops, four bosses that may sit at the foot of Act 1
 and four of Act 2, Carmine at the end of every run.
@@ -18,25 +18,39 @@ and four of Act 2, Carmine at the end of every run.
   pay for it too, each in its own way: Alarm Jelly (your biggest strikes back), Remora (a card), Trench Amphipod (it grows), Octopus Squid (the hunter's next strike is halved).
   The build is called `wounds` in `mechanics/types.ts`, for the offers alone; the wiki leaves it out, so that it is found by playing. A strike's arm shows the cards it will bring
   and the number it will come for (`Brought` and `Turned` in `client/board/water.tsx`).
+- **Hard is harder since this morning:** every boss, and the seven plain hunts of Act 3. 11 of 40 first runs won, 20 before (point 1 below).
 - **What may be found:** nothing is kept for a later act because it is strong. What a strong find costs is how rare it is, that there is one of it, and what it asks once one has it.
 
 ## Open, in this order
 
-1. **How hard Hard is, since the whale.** Meant is about 20 of 100 first runs won by somebody who knows such games (the owner's agent, 28 December). With the whale's stop it was 11 of 19
-   (`b083a1337b`), 4 of the same 19 starts before it. The stop stays as strong as it is: a power everybody gets is a good thing. Hard answers it, and Regular is not touched. Since
-   `05ebd4855b` every boss has a tenth more health on Hard, strikes a tenth harder, and from turn 3 on strikes as its row in `content/foes.ts` has it a turn later (`onHard`, `BOSS_ON_HARD`);
-   turn 2 stays soft, because it says what the hunt is. HARDCOUNT
-   If it is still too easy, the next lever is the plain fights of Act 3, and not a second round on the bosses. Under 10 of 100, take the bosses back a notch: `health` and `strike` in
-   `BOSS_ON_HARD` do most of it. Which turn is left out does little: with the last turn gone in place of the third (only the frenzy a turn sooner) six real decks paid 48 health to a boss of
-   Act 2, 52 as it is, 39 before (`players/measure.ts`, decks `end-1` to `end-3`, nothing from the whale in them). Act 1 is to stay a walk for whoever knows it: 47 of those 48 fights were won.
-2. What stands uncrossed in [hands.md](hands.md). The ones I would take first: the arrow and the curl on a strike's number decide the turn and were taken for ornaments (D76, F147); on
+1. **How hard Hard is, since the whale.** Meant is about 20 of 100 first runs won by somebody who knows such games (the owner's agent, 28 December). The whale's stop stays as strong as it
+   is: a power everybody gets is a good thing. Hard answers it, and Regular is not touched. On the same starts, first runs by `genre`:
+
+   | Build | What is new | Won |
+   |---|---|---|
+   | `f1f7caa1de` | before the whale | 9 of 40 |
+   | `b083a1337b` | the whale's stop | 20 of 40 |
+   | `05ebd4855b` | every boss on Hard a little stronger | 7 of 16 (10 of these 16 before) |
+   | `a161dad506` | the seven plain hunts of Act 3 too | 11 of 40 |
+
+   A little stronger is `MORE_ON_HARD` and `onHard` in `content/foes.ts`: a tenth more health, strikes a tenth harder, and one of its turns is left out (the third, for two hunts the fourth), so
+   that from there on it strikes as its row has it a turn later. Turn 2 stays soft, because it says what the hunt is. Of the 29 lost, 1 ended in Act 1 (Man o' War),
+   10 in Act 2 and 18 in Act 3. `strongest` won 9 of 12 on these starts; 10 of 19 before the whale. So it is near what was meant, rather a little over it, and nothing was turned back.
+   A boss of Act 1 costs `genre` 27 health now (15 with the whale alone, 19 before it), of Act 2 33 (21, 31), Carmine 28 (25, 33). If Act 1 is no walk any more, look at its bosses first.
+   If all of it is still too easy, or one hunt too hard: the Deep-Sea Lizardfish ends the most runs, 5 of the 29.
+   What to know before you turn it: `health` and `strike` do most of it. Which turn is left out does little: with the last one gone in place of the third, six real decks paid 48 health to a
+   boss of Act 2, 52 as it is, 39 before (`players/measure.ts`, decks `end-1` to `end-3`, nothing from the whale in them). Under 10 of 100 won, take it back a notch. Act 1 is to stay a walk
+   for whoever knows it. A fight begun before keeps its numbers: the flag `own.harder` says which it plays by (`mechanics/fall/foes.ts`).
+2. **Regular is won too often for its aim,** 25 to 45 of 100: 11 of 20 before the whale's stop, 14 of 17 since. Nothing is to be moved there until the owner has said how hard it
+   shall be.
+3. What stands uncrossed in [hands.md](hands.md). The ones I would take first: the arrow and the curl on a strike's number decide the turn and were taken for ornaments (D76, F147); on
    a phone the hunter's name comes only at a finger's rest (F26 and six more).
-3. A second round of two or three new players, one of them from a kept moment in Act 3: the last fight on Hard has been seen by few hands. Two rounds that find nothing wrong and
+4. A second round of two or three new players, one of them from a kept moment in Act 3: the last fight on Hard has been seen by few hands. Two rounds that find nothing wrong and
    nothing they can't tell: then the game is done for now.
-4. The owner's wish that the cards of the hand slide aside as one is lifted is half met (`raise.ts` carries it with its date).
-5. Do players find the unstated combinations by themselves? Only one of four was offered any of the whale's six new things: they left Harpoon Head for Lantern Shard, and took Oil Flask
+5. The owner's wish that the cards of the hand slide aside as one is lifted is half met (`raise.ts` carries it with its date).
+6. Do players find the unstated combinations by themselves? Only one of four was offered any of the whale's six new things: they left Harpoon Head for Lantern Shard, and took Oil Flask
    late, which gave them 20 mana as Carmine began. Nobody has met Crab Pot, Glass Eye or Pocket Watch yet, and nobody the four cards above.
-6. Small: in the deck of a finished run on a desk, a long name is cut ("FIREFI SQUID"): `syllables()` in the shell's `ui/card/name.ts` finds no break in "FIREFLY".
+7. Small: in the deck of a finished run on a desk, a long name is cut ("FIREFI SQUID"): `syllables()` in the shell's `ui/card/name.ts` finds no break in "FIREFLY".
 
 For the owner, not for a mend: two practised Morays side by side set each other off until the chain's own stop at 99, about 300 damage out of one strike. It takes two of one card, both
 made better, and it is foretold. It stays until the owner says otherwise.
@@ -54,6 +68,8 @@ and did not look for them in the shop, so it held three of the six at the end of
 |---|---|---|
 | `genre`, a first run by somebody who knows such games | 2 of 20 won | 11 of 20 |
 | `strongest` | 10 of 19 | 3 of 4 |
+
+On Hard today: 11 of 40 and 9 of 12 (`a161dad506`). On Regular since the whale's stop: 14 of 17 won by `genre` (the runs for the four cards below), far over its aim.
 
 - The lead `players` counted forty first runs on Hard on `32de3eeb`: 9 won, and 9 of the same forty before five strong keepsakes came to Act 1 (`be7c50d6`). None ends in Act 1, 11 in Act 2,
   20 in Act 3; Carmine ends 9 of the 18 that reach him. Every number: [`playtests/readings/pelagic.md`](../../playtests/readings/pelagic.md).
