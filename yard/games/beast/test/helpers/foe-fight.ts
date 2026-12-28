@@ -12,7 +12,7 @@ import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
-import { signIn, signsAhead } from "../../mechanics/cage/foes/forecast.ts";
+import { signIn, signsAhead, signsUnseen } from "../../mechanics/cage/foes/forecast.ts";
 import { foesEnter, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { at as points } from "../../mechanics/cage/ops/index.ts";
 import { pointOf } from "../../mechanics/cage/point.ts";
@@ -208,7 +208,7 @@ export function shown(f: FoeFight, payload: "press" | "hold" = "press"): End {
 const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
   events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
 
-/** The turn's end as the step plays it, and the fight after. */
+/** The turn's end as the step plays it, and the fight after. Its signs are as they could be told before it: which card he draws on the way is in `said` alone. */
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {
   const { state, events } = act(f.s, `endTurn:${payload}`, f.game);
   const evs = flat(events).flatMap((e) => (e.e === "mech" && e.by === "cage" ? [e] : []));
@@ -216,7 +216,8 @@ export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & T
   // What stays in the cage is held by its bars with no door shut on it.
   const stays = read(f.s, f.game).enc.enemies.some((e) => staysIn(e.enemy) && cageIn(f.s, f.game).inCage.includes(e.uid));
   const does = open !== undefined ? "open" : burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
-  return { ...toldIn(thisTurn(events)), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: flat(thisTurn(events)).reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" ? n - e.delta : n), 0), after: { ...f, s: state } };
+  const signOf = signsUnseen();
+  return { ...toldIn(thisTurn(events)), signs: flat(thisTurn(events)).flatMap((e) => signOf(e) ?? []), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: flat(thisTurn(events)).reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" ? n - e.delta : n), 0), after: { ...f, s: state } };
 }
 
 /** Ends the turn and holds it to what was shown before it; gives the turn. */

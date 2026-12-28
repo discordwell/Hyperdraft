@@ -234,6 +234,8 @@ const DOOR = { is: "doorhead", open: "open", ms: 300, in: 0.24, up: 0.02, dark: 
 const PALE = 0.34;
 /** Pushed over: how long it tips, and how long it lies whole before it goes to pieces. */
 const TOPPLES = { tips: 230, lies: 1000 } as const;
+/** Where the others of a pile lie, off the feet of the one that stands on them, shares of its height: the furthest back first. */
+const HEAPED = [{ x: -0.04, y: 0.02 }, { x: 0.1, y: 0 }, { x: -0.16, y: -0.01 }] as const;
 /** Hers still: the Squire may have got into it, and left her another. */
 const stillHers = (c: Cast): boolean => c.is === "whole" && c.taken === undefined;
 const noCast = (before: boolean): Cast => ({ is: "none", before, t: Number.NEGATIVE_INFINITY, tall: 0, red: 0, knocks: [], from: 1, onto: 0, over: Number.NEGATIVE_INFINITY });
@@ -365,6 +367,8 @@ export class Company {
   private bursts: Burst[] = [];
   private lying: Cast = noCast(false);
   private upright: Cast = noCast(true);
+  /** How many more lie at the feet of the one that stands: the Dor's pile (scene.ts `heap`). */
+  private heap = 0;
   /** The one a card uses: what lies there, else what stands (moult.ts `castOf`). */
   private used(): Cast | null { return [this.lying, this.upright].find(stillHers) ?? null; }
   private puts(c: Cast): void { if (c.before) this.upright = c; else this.lying = c; }
@@ -669,6 +673,7 @@ export class Company {
       else if (soft && !this.soft) this.wore = moults;
       this.soft = soft;
       this.moults = moults;
+      this.heap = mood["heap"] ?? 0;
       const hung = mood["hung"] ?? 0;
       this.hung = hung === 0 ? null : this.hung === null || fresh ? { n: hung, hard: 0, t: Number.NEGATIVE_INFINITY, off: Number.POSITIVE_INFINITY } : { ...this.hung, n: hung };
       if ((mood["lost"] ?? 0) > 0 !== (now >= this.lost.from && now < this.lost.to)) this.lost = { from: (mood["lost"] ?? 0) > 0 ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY, to: Number.POSITIVE_INFINITY };
@@ -1982,7 +1987,9 @@ export class Company {
   private castLooks(a: Actor, c: Cast, t: number, inside: boolean): readonly { readonly look: Look; readonly over: boolean }[] {
     const seen = (one: Cast, over: boolean) => { const look = this.castLook(a, one, t); return look === null ? [] : [{ look: one.red === 0 ? look : { ...look, red: one.red }, over }]; };
     const was = c.is === "whole" && c.was !== undefined && t < (c.before ? c.t + 230 : c.over) ? seen(c.was, false) : [];
-    return [...was, ...seen(c, (!c.before && inside) || (going(c.is) && t >= c.t) || c.is === "falls")];
+    const looks = seen(c, (!c.before && inside) || (going(c.is) && t >= c.t) || c.is === "falls"), on = looks[0];
+    const under = c.before && c.is === "whole" && on !== undefined && has("cast/fallen") ? HEAPED.slice(0, this.heap).map(({ x, y }): typeof on => ({ over: false, look: { ...on.look, pic: "cast/fallen", x: a.x + this.standsBy(a) + x * c.tall, y: a.y + 6 - y * c.tall, s: shape() } })) : [];
+    return [...was, ...under, ...looks];
   }
   private castLook(a: Actor, c: Cast, t: number): Look | null {
     if (going(c.is)) return this.castGoes(a, c, t);

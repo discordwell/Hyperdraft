@@ -3,10 +3,11 @@
 // this turn and half as much of what is still on from last turn, for that counts double (mechanics/moult.ts `mightOf`).
 
 import type { MoultView } from "../../mechanics/moult.ts";
+import { TUNING } from "../../mechanics/shells.ts";
 import type { Model, Tried } from "../engine.tsx";
 
 /** Of the view what the number is made of, with the Shell as it is on her now: while a blow is told the page knows it before the view does. */
-export type Worn = Pick<MoultView, "shell" | "old" | "idle"> & { readonly moult: Pick<MoultView["moult"], "per" | "each" | "taken" | "lent" | "hurt" | "gets"> };
+export type Worn = Pick<MoultView, "shell" | "old" | "idle"> & { readonly moult: Pick<MoultView["moult"], "per" | "each" | "taken" | "lent" | "hurt" | "gets" | "hurls"> };
 /** From where to where a piece lies, in Shell from the bar's left end; the Might in it that is hers, and what the foes would take of it. */
 export type Piece = { readonly from: number; readonly to: number; readonly hers: number; readonly theirs: number };
 export type Cut = {
@@ -17,6 +18,8 @@ export type Cut = {
   readonly idle: number; readonly old: number; readonly worn: number; readonly end: number;
   /** Its pieces give an energy and a card each, and no Might (Get My Wind Back). */
   readonly gets?: true;
+  /** It is thrown, and hits for so much: its pieces have no fists. */
+  readonly hurls?: number;
 };
 
 export function cutOf(v: Worn): Cut {
@@ -24,16 +27,17 @@ export function cutOf(v: Worn): Cut {
   // Never both: what gives nothing is left by a moult, or is there on turn 1, and then nothing is old.
   const idle = Math.min(v.idle, worn), old = Math.max(idle, Math.min(v.old, worn)), twice = 2 * (old - idle);
   const at = (counts: number): number => (counts < twice ? idle + counts / 2 : old + counts - twice), all = twice + end - old;
-  if (each === 0) return { pieces: [], rest: null, idle: worn, old: worn, worn, end };
+  const { gets, hurls } = v.moult, thrown = hurls === undefined ? undefined : gets === undefined ? Math.floor((all * TUNING.per) / per) * hurls.rate : hurls.n;
+  if (each === 0 && thrown === undefined) return { pieces: [], rest: null, idle: worn, old: worn, worn, end };
   const whole = Math.floor(all / per), shell = Math.floor((all - hurt) / per) * each, hers = Math.max(0, shell - taken);
   const pieces = Array.from({ length: whole }, (_, k): Piece => {
     const theirs = Array.from({ length: each }, (_, i) => k * each + i).filter((fist) => fist >= hers && fist < shell).length;
     return { from: at(k * per), to: at((k + 1) * per), hers: each - theirs, theirs };
   });
-  return { pieces, rest: all > whole * per ? { from: at(whole * per), to: end, full: at((whole + 1) * per) } : null, idle, old, worn, end, ...(v.moult.gets === undefined ? {} : { gets: true as const }) };
+  return { pieces, rest: all > whole * per ? { from: at(whole * per), to: end, full: at((whole + 1) * per) } : null, idle, old, worn, end, ...(gets === undefined ? {} : { gets: true as const }), ...(thrown === undefined ? {} : { hurls: thrown }) };
 }
-/** The fists on the bar: the Might she gets for what is on it, or the energy and the cards. */
-export const fistsOn = (cut: Cut): number => cut.pieces.reduce((n, p) => n + p.hers, 0);
+/** The fists on the bar: the Might she gets for what is on it, or the energy and the cards; where it is thrown, what it hits for. */
+export const fistsOn = (cut: Cut): number => (cut.gets === undefined ? cut.hurls : undefined) ?? cut.pieces.reduce((n, p) => n + p.hers, 0);
 /** How long the bar is, in Shell: as long as the shell is large. One that has no end is so long that there is always more of it. */
 export const spanOf = (v: Pick<MoultView, "holds" | "boundless">, end: number): number => Math.max(1, end, v.boundless ? Math.max(40, 10 * Math.ceil((end + 15) / 10)) : v.holds);
 
