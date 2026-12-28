@@ -29,6 +29,8 @@ held sideways (844 by 390) and one finger, Regular. Both began on build 5960c044
   "plus your Flame then", for the Flame of the next turn is not known yet.
 - ~~17. (B, Act 1, day 10) The chart said 220 health for The Buoy King; 160 stood there, and 60 came when he got up again.~~
   `afc20895ce`: "160 health, then 60".
+- ~~53. (B, Act 3, the last cove) The warm bed bought with the last 4 buttons, and Rest looked at: the bed's board said "You have too few buttons", then
+  0 buttons and +0 health.~~ `74a9a25438`: the board of a bed slept in is gone, and one that cannot be paid for keeps its whole price.
 - ~~2. (A, Act 1, first fight, turn 1) Clicked Cocoon once. Expected it to be played or clearly picked up. The energy number and
   End turn had already changed, the card stayed in the hand a little tilted; nothing said it was only held.~~ `0ead8cdfb3`: a
   held card is lifted with a lit ring, and "Click the sea." stays on it.
@@ -83,6 +85,8 @@ held sideways (844 by 390) and one finger, Regular. Both began on build 5960c044
 - ~~25. (B, Act 2, the chart) "+4 health" stayed over the picture of the fight chosen next.~~ `f699ee2998`: it goes with the first tap.
 - ~~24. (A, Act 2, Weathercock) The fifth drink of a turn put no fifth sign for next turn; the last sign said "+2", and that was two more
   signs.~~ `f699ee2998`: "2 more".
+- ~~54. (B, Act 3, Slack Water) "Stay" heals 32; what the cove after it would heal was not to be found: the chart said "Rest, or upgrade a card."~~
+  `d04979db34`: "Rest and heal up to 23, or upgrade a card."
 - ~~10. (M) "Beat each beacon's keeper to relight it." had to be read twice.~~ `a16ce1d9cf`
 
 **Looked at and right as it is:** 52. (A, the last page) Eight things in the row, nine on the string in the last fight: the ninth is Pip's own lantern, which is no
