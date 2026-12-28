@@ -11,22 +11,6 @@ How a round is played: `yard/tools/hands/README.md`.
 
 ## WRONG
 
-### D22 WRONG: on the last page the creatures of the journey lie over the buttons
-where: the page after death
-did: died and came to this page
-expected: the buttons to stand clear of the strip of foes below them
-saw: the first beetle and an old suit stand across the lower edge of "Regular", the wasp-striped pair and the fat one across the lower edge of "Undo"
-
-### D24 WRONG: the answer to "Why did I lose?" is cut through the middle of a line
-where: the page after death
-did: pressed "Why did I lose?" and waited till it had finished
-expected: to read the whole answer; there is empty paper beside "Show me"
-saw: "The game played on from there 10 times, with" and below it the upper halves of "the cards to come shuffled anew each time"; the rest is hidden, and no sign says that it can be rolled
-
-(24: it can be rolled with the wheel, and then the end can be read: "Your way it won none, the other way 10.")
-
-(21 cleared up, seen after pressing Undo on the last page: my first thought was wrong, the page does say it. The note on his sign reads "40 damage. It would be 80: the Bit of Fence halves it this once, as long as you stay Soft. The match is lit: Kill it now and it fires 80 as it falls." With the card held over him it shows "65 → 0" on me, "80" under him, and End turn turns red with "You die". I had pressed the card and then him in one go and looked at neither. What stays: the other note, "Loads", under his name, which I had read, says only "It fires with 60 in the claw, or when you moult." and nothing of his falling)
-
 ### D28 WRONG: the run I had just won "can't be told any more"
 where: the page after winning, "Look at this run"
 did: pressed "Keep this run" on the last page and then "Look at this run", straight after the win
@@ -41,31 +25,17 @@ saw: the note "Victualler's Man, 42 health", with the right-hand man framed at t
    added to 7: with the pointer on the Spitter's front legs (700,220) the note is the Spitter's; on the Spitter's back half (1000,240) the note is the first Victualler's Man's, whose frame reaches over the Spitter ().
 **looked up:** the kit's: the first note opens on the way (wiki/frame/Root.tsx), and a figure's box takes in its plate's (lit-read.ts, Table.tsx); written to the lead
 
-### P17 WRONG: the label of the new bottle lies over two cards of my deck list
-where: act 1, stop 8, after the fight
-did: won and got a bottle
-expected: the name somewhere free
-saw: "Snail Slime" in a box on top of "Crusher" and "Split the Back"; it does not say what the bottle does
+### T6 WRONG: when the first of the three lords died the whole suit vanished, though two lords in it still lived
+where: act 3, stop 39, The King at Nineteen, turn 2 (, then 379 to 382)
+did: killed the lord in the visor with The Old Claw Will Do
+expected: the suit to stand on, or to come apart, with the two living lords to be seen
+saw: suit, name line and signs of the suit gone; the two other lords' plates (165/165 each) hang in the air and their lines point at the empty scaffolding. It stayed so after two more looks.
 
-### P51 WRONG: "Look at this run" lies over the strip of my fights
-where: page "Won"
-did: pressed "Keep this run"
-expected: words beside the strip, as "Keep this run" stood
-saw: the L is written over the shell and the next foe in the strip. The strip stands still after the second fight of act three; nothing says that it goes on, or that it can be pulled
-
-on 51: the strip can be pulled and runs to an open door (). "Look at this run" then stands clear, only the ground line runs under it.
-
-### P54 WRONG: in the wiki opened from the last page the name labels lie over the foes they name
-where: page "Won", Wiki
-did: pressed Wiki
-expected: to see which figure each label belongs to
-saw: "Sir Aubrey, Brooding" and "Loy, your squire" cover their figures wholly, "Gentleman of the Seam" lies over the button Regular; the lit spots on my things run into one another, and the fourteenth has none
-
-### P55 WRONG: on the title page after a win "The story" lies over the picture and its frame
-where: title page
-did: went back to the title
-expected: the row to fit left of the picture
-saw: "SEE THE ENDING" (alone in capitals) has pushed the row to the right; "story" is written across the blue frame and into the wood
+### T7 WRONG: with Chained Collars the damage left over from a kill did not go on to another foe
+where: the same blow ()
+did: hit the lord in the visor, who had 18 health, for 49 (33 and half as much again, he was Cracked)
+expected: the 31 left over on one of the two other lords; the Collars say "Damage left over from a kill goes on to another foe"
+saw: both others still at 165 of 165
 
 ## CANNOT TELL
 
@@ -75,28 +45,6 @@ did: pressed "Take a card out"
 expected: the Deck tab as always
 saw: a pale square with a loudspeaker covers the upper part of the tab and its sign; I had touched nothing to do with sound, and nothing says what it is
 **looked up:** H5: the same loudspeaker
-
-### D23 CANNOT TELL: why the last page shows a shut door, and nobody at it
-where: the page after death
-did: died from the Master Gunner's shot while the Doorhead stood open as an ant
-expected: the picture of the place as I had just seen it, or of the one named above it
-saw: me lying before the shut stone door; neither the ant nor the Master Gunner is there, though the page is headed "Killed by Master Gunner"
-
-### H21 CANNOT TELL: "SEE THE ENDING" on the first page opens the page of my own lost run
-where: first page after the run
-did: pressed "SEE THE ENDING", which stands in capitals beside "Settings", "Wiki" and "The story"
-expected: the ending of the story
-saw: "Killed by Loy in your old shell", the page I had just left
-
-### P56 CANNOT TELL: a box with a tick beside "You won your last run on Regular."
-where: title page
-did: looked
-expected: to know whether it is a switch, or a button that puts the line away
-saw: a tick in a square, no word
-on 56, cleared up by pressing it: the tick opens the page of the kept run.
-on 49: seen again by "SEE THE ENDING" (): waited through three looks, no words come. On the page before it a second line, "You: My squire.", comes only after a while; the first time I had pressed Continue before it, and nothing showed that more was coming.
-
-on 51: left alone, the strip draws itself on to the end (). The first time it had stopped after I opened "28 cards", and did not go on.
 
 ### T2 CANNOT TELL: the Chained Collars did not crack a foe who stands alone when I took them back in the middle of the fight
 where: act 2, stop 30, turn 2
@@ -114,25 +62,27 @@ expected: that it stays alive until it has run: "Once the other is dead: until i
 saw: the sign still stood under it, and the Cut killed it. It was below a quarter already when the other died, so the words may be kept to the letter; I had chosen whom to kill by them
 **looked up:** mended: a Courser that was already lower when the other died is not held, as its longer text says, and carries the sign no more
 
+### T4 CANNOT TELL: the foe's sign went from 0 to 9 and nothing by it said why it had been 0 or why it no longer was
+where: act 3, stop 37, turn 2, the second Gentleman of the Seam ()
+did: spent my last energy on a Plate, then moulted; afterwards pointed at his sign, then at my things one after another
+expected: the words at his sign to name what makes his hit miss, and what I had just lost
+saw: "Hooks. 9 damage. Its 2 Might is in it." It was Oiled Silk (ends the turn Soft with energy left, first hit misses): the last energy was gone. I found that only by pointing at the things myself. The sign also says 9 while Don't Let It Set lets only 3 through, as End turn says (-3); the words at the sign do not name the card.
+
+### T8 CANNOT TELL: the last lord stood at 42 of 165 after 117 damage and nothing at him says why
+where: act 3, stop 39, turn 2 ()
+did: killed the lord at the belly (30 health) with a Small Claw First+ of three hits at 49; the rest went on to the Lord at the Claw, who had 79
+expected: him dead, 117 was left over
+saw: 42 of 165, just at the small mark on his bar. Pointing at his bar, his sign and his Cracked gives no word about a floor or about the mark. I take it for the quarter below which some foes do not fall before they have moved.
+
+### T9 CANNOT TELL: his sign says two hits of 9 where, as far as I can reckon, one of 18 misses and one of 18 comes
+where: the same turn ()
+did: pointed at the sign "2x9"; with Shell on it had said "2x18"
+expected: to be told which of my things takes the half away
+saw: "9 damage, 2 times. It would be 18: the rest does not reach you." The Oiled Silk (first hit misses) comes to the same sum, but the words describe two half hits, and name nothing.
+   added to 8: three more hits of 49 on him left him at 42; it is a floor.
+   added to 6: at the start of my next turn the suit stood there again, with the one lord left in it and the two other faces dark (). So it was missing only from the first death to the end of that turn.
+
 ## UNFINISHED
-
-### D18 UNFINISHED: a thin straight-edged seam lies across the squire's shins on the page between the acts
-where: between act 2 and act 3, first page, "I'll wear this one too."
-did: took my card after Number Nine and came to this page
-expected: the grass strip to run on behind his legs
-saw: a faint dark line in the shape of a flat box, wider than his legs, where the blue ground meets the green strip; another short break in the strip's upper edge stands left of the spider's cloth
-
-(11 again, act 3, stop 2 (three Gentlemen of the Seam), turn 3: with the pointer on Moult, Cover Up's text grows by a line and its last word "turn." is printed across the top of its picture)
-
-(5, 8 and 9 again, act 3, stop 3 (shop): his fist lies over the Settings tab, a cut-off piece of it stays on "Which one goes?", and the loudspeaker sits on the Deck tab)
-
-(10 again, act 3, stop 3: "Nothing else here is in your reach, so you leave." and then the shop again, with 4 pearls, waiting for Leave)
-
-### H8 UNFINISHED: a thin rectangular outline shows round the feet of Perkin Loy in the story picture
-where: story page after act 2, first of two pictures
-did: looked at the page
-expected: grass without a break under him, as under the Porter
-saw: faint straight lines left and right of his shins and along the top of the grass (about 540 to 625 across, 470 to 480 down), like the edge of a pasted piece
 
 ### P52 UNFINISHED: the page of the kept run looks as if made for another game: capitals in plain boxes, cards drawn as upright cards with names in the middle, a map of straight lines
 where: page "Won on regular"
@@ -141,6 +91,12 @@ expected: cards as rows and the map as I walked it
 saw: "SAVE", "DELETE", "ACT 1", "DECK" in thin boxes; the four boxes 1 2 3 4 under the first fight are empty below their numbers; "Burst Out of It" runs to the card's very edge
 
 on 52: act 3 of that page: "One Is Plenty" and "Burst Out of It" run over the frame of their cards, the y is cut. A tap on the empty box 1 opens "Turn 1: Plate x2, Cut."; nothing on the box says it holds that.
+
+### T5 UNFINISHED: the Wrist Loop has a big blue letter W where every other thing has a picture
+where: act 3, stop 38, the oyster ()
+did: opened the oyster
+expected: a drawing of the thing, as with Cheap Pauldron and Shell Soup Pot above it
+saw: a blue W
 
 ## Mended, or meant so
 
@@ -218,6 +174,7 @@ did: pressed "Carry off the one too heavy to sell"
 expected: the dark back of the wardrobe where the brown suit had hung
 saw: a flat patch in the outline of the suit, in another blue than the wardrobe, smooth where the rest is grained, with a thin broken line round it
 **looked up:** mended: where a limb moves in a picture after a choice nothing flat is left behind; all sixty choices looked at
+**looked up:** mended: no limb that moves uncovers a flat patch, a slit or a hole; all 60 choices looked at after they are made
 **looked up:** H15: the same flat fill behind a limb that moves in a picture; with the mender, for every event at once
 **looked up:** H15: mended with D12
 
@@ -261,6 +218,19 @@ saw: a slip "You pay the owner 2 pearls." for a moment, and my pearls went from 
 (6 again, act 2, stop 15, turn 4: with five cards in the hand the Undo button covers the number on Skin and All: "Lose" and then "health.", the 3 is under the button)
 **looked up:** mended: the slip says whose owner it is, "Borrowed Cuirass: you pay the owner 2 pearls."
 
+### ~~D18 UNFINISHED: a thin straight-edged seam lies across the squire's shins on the page between the acts~~
+where: between act 2 and act 3, first page, "I'll wear this one too."
+did: took my card after Number Nine and came to this page
+expected: the grass strip to run on behind his legs
+saw: a faint dark line in the shape of a flat box, wider than his legs, where the blue ground meets the green strip; another short break in the strip's upper edge stands left of the spider's cloth
+
+(11 again, act 3, stop 2 (three Gentlemen of the Seam), turn 3: with the pointer on Moult, Cover Up's text grows by a line and its last word "turn." is printed across the top of its picture)
+
+(5, 8 and 9 again, act 3, stop 3 (shop): his fist lies over the Settings tab, a cut-off piece of it stays on "Which one goes?", and the loudspeaker sits on the Deck tab)
+
+(10 again, act 3, stop 3: "Nothing else here is in your reach, so you leave." and then the shop again, with 4 pearls, waiting for Leave)
+**looked up:** mended: the same cause, a hole cut to the same line as what lies in it; seen on state 300
+
 ### ~~D19 UNFINISHED: the plinth keeps flat patches in the shape of the King's claws after the shell is gone~~
 where: act 3, stop 4 (event "The King at Four")
 did: pressed "Carry it off, to stand in front of you"
@@ -286,6 +256,31 @@ did: moulted (Soft, fence up), then played Small Claw First on the Master Gunner
 expected: him dead and his shot gone with him. His sign read 40 with a match beside it, End turn read -55, I had 65 health; the note I had opened on turn 2 said "It fires with 60 in the claw, or when you moult." and nothing about dying
 saw: "Fires as it falls." and "Dame Gunnora Tull is dead."; the last page says "Fires, for 80." The fence, standing in the picture, halved nothing (as in 13). I had not opened the note on the match sign in turns 2 and 3; whether it warns of this I have not seen
 **looked up:** mended: the Bit of Fence now halves every blow that comes down in her own turn, the last shot too (40 for 80, so the run would have gone on), and the match's sign says the half; the card held over the Gunner did show 65 to 0 and "You die"
+
+### ~~D22 WRONG: on the last page the creatures of the journey lie over the buttons~~
+where: the page after death
+did: died and came to this page
+expected: the buttons to stand clear of the strip of foes below them
+saw: the first beetle and an old suit stand across the lower edge of "Regular", the wasp-striped pair and the fat one across the lower edge of "Undo"
+**looked up:** mended: the column is set tighter where it is too long, and its buttons end over the strip
+
+### ~~D23 CANNOT TELL: why the last page shows a shut door, and nobody at it~~
+where: the page after death
+did: died from the Master Gunner's shot while the Doorhead stood open as an ant
+expected: the picture of the place as I had just seen it, or of the one named above it
+saw: me lying before the shut stone door; neither the ant nor the Master Gunner is there, though the page is headed "Killed by Master Gunner"
+**looked up:** mended: whoever killed her lies there if it fell with her, and the others stand as they stood
+
+### ~~D24 WRONG: the answer to "Why did I lose?" is cut through the middle of a line~~
+where: the page after death
+did: pressed "Why did I lose?" and waited till it had finished
+expected: to read the whole answer; there is empty paper beside "Show me"
+saw: "The game played on from there 10 times, with" and below it the upper halves of "the cards to come shuffled anew each time"; the rest is hidden, and no sign says that it can be rolled
+
+(24: it can be rolled with the wheel, and then the end can be read: "Your way it won none, the other way 10.")
+
+(21 cleared up, seen after pressing Undo on the last page: my first thought was wrong, the page does say it. The note on his sign reads "40 damage. It would be 80: the Bit of Fence halves it this once, as long as you stay Soft. The match is lit: Kill it now and it fires 80 as it falls." With the card held over him it shows "65 → 0" on me, "80" under him, and End turn turns red with "You die". I had pressed the card and then him in one go and looked at neither. What stays: the other note, "Loads", under his name, which I had read, says only "It fires with 60 in the claw, or when you moult." and nothing of his falling)
+**looked up:** mended: the same; an answer still too long ends on a whole line, with a foot that goes on to the rest
 
 ### ~~D25 CANNOT TELL: why I was healed 43 after this fight~~
 where: act 3, stop 13, after the fight (played on after Undo)
@@ -329,12 +324,20 @@ saw: "Shell 138" and a small 25 with a line over it, no arrow, no hatched pieces
    added to 4: it came again, act 2, stop 20, turn 5: only the headless Blackbeetle left, sign "13" over it, "Shell 25" and a small 25, no arrow.
 **looked up:** mended in eba4f39340: a turn's end that wins the fight says what is left of the Shell, and pointing at End turn says that it wins
 
+### ~~H8 UNFINISHED: a thin rectangular outline shows round the feet of Perkin Loy in the story picture~~
+where: story page after act 2, first of two pictures
+did: looked at the page
+expected: grass without a break under him, as under the Porter
+saw: faint straight lines left and right of his shins and along the top of the grass (about 540 to 625 across, 470 to 480 down), like the edge of a pasted piece
+**looked up:** mended: the same cause; seen on state 354
+
 ### ~~H9 CANNOT TELL: the wiki does not find the last boss by the name the map gives him~~
 where: act 3, map before stop 31, wiki
 did: typed "Loy" in "What do you want to know?"
 expected: his page, as "Porter" gave the page of The Porter; the map says "Loy, in four shells"
 saw: only the hint "Drawing a fight out behind your Shell."
 **looked up:** mended: the wiki finds the last boss by the name the map gives
+**looked up:** mended: the wiki finds "Loy" by the name the map gives the last boss
 
 ### ~~H10 UNFINISHED: three foes in the wiki are plain dark stick figures~~
 where: act 3, map before stop 31, wiki, Foes
@@ -342,6 +345,7 @@ did: rolled the Foes page to its end
 expected: drawn foes like all the others
 saw: "Lord at the Claw", "Lord at the Legs" and "Lord in the Head" are each a brown circle on a brown block with two legs
 **looked up:** mended: the three lords have their pictures in the wiki
+**looked up:** mended: every foe in the wiki stands there as its picture at rest
 
 ### ~~H11 WRONG: at the end of the wiki's Foes three "Boss" labels lie on one another and no boss stands over them~~
 where: act 3, map before stop 31, wiki, Foes
@@ -349,6 +353,7 @@ did: rolled the Foes page to its end
 expected: the bosses, each with its label
 saw: "Bos Bos Boss" at about 920,738, the first two cut off by the next, with an empty place above
 **looked up:** mended: no badge without a boss under it
+**looked up:** mended: a foe nobody has met leaves no plate behind; the cause is the kit's (wiki/frame/pages/foes.tsx)
 
 ### ~~H12 WRONG: the Undo button lies over the end of a card's words~~
 where: act 3, stop 31, turn 2 (also stop 30, turn 1, where it touches the last card)
@@ -389,6 +394,7 @@ did: rested on his signs, then opened his page from the fight
 expected: the same rule in both
 saw: in the fight "Broken now, it comes down as this turn ends, for 55, 5 times 11" and "Loy's first 3 hits each turn cannot miss"; in the wiki "for 40 in all" and "Loy's first hit each turn cannot miss". One more Might for him makes 5 of the 55; the rest I cannot account for
 **looked up:** mended: the wiki has Loy's numbers for both levels; one hint and one rule had Regular's alone
+**looked up:** mended: the page has Hard's numbers beside Regular's (55 for 40, three hits for one); test in wiki.test.ts
 
 ### ~~H17 WRONG: a jar I let go of away from the foe was used on him~~
 where: act 3, stop 45, turn 7
@@ -413,6 +419,7 @@ did: read "Upgraded Plate Better", then pressed the word
 expected: a word on what is better than what, or something opening
 saw: nothing came of the press; it may only mean the card got better, or that the choice was the better one
 **looked up:** the kit's: told to yardkit
+**looked up:** the kit's: the word "Better" in a kept run (kept/Kept.tsx:407); written to the lead
 
 ### ~~H20 CANNOT TELL: the page on why I lost calls a fight "Spitter and the Men"~~
 where: after the run, "Why did I lose?"
@@ -421,12 +428,20 @@ expected: names as they stood in the fight, Spitter and Victualler's Man
 saw: "On the way here Spitter and the Men cost you the most: 18 health."; I knew which fight it was only from my own notes
 **looked up:** mended: that fight is called "Spitter and two Victualler's Men"
 
+### ~~H21 CANNOT TELL: "SEE THE ENDING" on the first page opens the page of my own lost run~~
+where: first page after the run
+did: pressed "SEE THE ENDING", which stands in capitals beside "Settings", "Wiki" and "The story"
+expected: the ending of the story
+saw: "Killed by Loy in your old shell", the page I had just left
+**looked up:** mended: the button says "Your last run"
+
 ### ~~H22 CANNOT TELL: "Why did I lose?" is gone when I come back to the last page~~
 where: last page opened again by "SEE THE ENDING"
 did: opened it, waited a quarter of a minute, looked again
 expected: the button or its answer, both of which stood there before ()
 saw: neither, an empty place where the button was; nothing says why
 **looked up:** the kit's: a new build came between the loss and the second look, and the kit drops what it had told; told to yardkit
+**looked up:** meant so: a new build came between the loss and the second look, and plays that fight otherwise, so it cannot be asked about
 
 ### ~~P1 WRONG: the word "Map" on the green tab runs over the tab's right edge~~
 where: act 1, before stop 1
@@ -547,6 +562,13 @@ expected: it in my hand, as twice before in this fight: "When you moult, this co
 saw: no Small Claw First. The words do not say that it comes back only from the used pile
 looked up: it lay in the draw pile then (), under the same words.
 **looked up:** mended in 1815756946: the card says where from: "When you moult, take this back from the discard pile." (the rule stays: from the draw pile too it would be a stronger card)
+
+### ~~P17 WRONG: the label of the new bottle lies over two cards of my deck list~~
+where: act 1, stop 8, after the fight
+did: won and got a bottle
+expected: the name somewhere free
+saw: "Snail Slime" in a box on top of "Crusher" and "Split the Back"; it does not say what the bottle does
+**looked up:** mended: the jar's name stands beside the jar in the line of what was paid
 
 ### ~~P18 WRONG: on the highest stop of the map my figure sticks out of the picture and its head is cut off by the edge of the page~~
 where: act 1, stop 10, map
@@ -721,6 +743,7 @@ expected: "Deal 3 damage. When you moult, this comes back to your hand."
 saw: only "Deal 3 damage." I suppose because of Everything Must Go (each card is gone once played, so nothing can come back), but when I chose that thing nothing told me that it takes this from my card. The market's Keep Knocking, too, is only "Deal 3 damage."
 later: the card alone (tapped) says it: "Without Everything Must Go: Deal 3 damage. When you moult, this comes back to your hand."
 **looked up:** mended: in the market a card says what a relic of hers takes from it
+**looked up:** mended: in the market a card says what it does without the relic that changes it
 
 ### ~~P40 WRONG: the damage beside the card I hold is cut off at the edge of the page when I hold it over the foe at the right~~
 where: act 3, stop 4, turn 1
@@ -814,12 +837,46 @@ saw: 13 and a sliver of the fourteenth at the edge of the text, no sign that it 
 on 13 and 2: page "Won", "28 cards" pressed: the deck too lies over the page with cut words at both sides ("Perkin", "28 car", "Regu", "is run"), and the lighter patches are behind WIKI and the loudspeaker.
 **looked up:** mended: her relics stand on two rows there, all of them
 
+### ~~P51 WRONG: "Look at this run" lies over the strip of my fights~~
+where: page "Won"
+did: pressed "Keep this run"
+expected: words beside the strip, as "Keep this run" stood
+saw: the L is written over the shell and the next foe in the strip. The strip stands still after the second fight of act three; nothing says that it goes on, or that it can be pulled
+
+on 51: the strip can be pulled and runs to an open door (). "Look at this run" then stands clear, only the ground line runs under it.
+**looked up:** mended: "See this run" fits beside the strip, and the strip fades where it goes on
+
 ### ~~P53 WRONG: the kept run gives other costs than the deck page of the same run~~
 where: page "Won on regular", DECK, against
 did: looked at the same deck by "28 cards" and by "Look at this run"
 expected: the same costs in both
 saw: by "28 cards" every card costs 0 (Everything Must Go); in the kept run Crusher+ 2, Borrowed Door 1, but Cut and Plate 0, though the wiki shows Plate at 1 (). So neither all as with the thing, nor all as without it
 **looked up:** the kit's: a kept run's cards keep the cost they had when first seen; told to yardkit
+
+### ~~P54 WRONG: in the wiki opened from the last page the name labels lie over the foes they name~~
+where: page "Won", Wiki
+did: pressed Wiki
+expected: to see which figure each label belongs to
+saw: "Sir Aubrey, Brooding" and "Loy, your squire" cover their figures wholly, "Gentleman of the Seam" lies over the button Regular; the lit spots on my things run into one another, and the fourteenth has none
+**looked up:** mended: on a phone the strip leads nowhere in the wiki, so no name lies over it; at a desk the names stand under it
+
+### ~~P55 WRONG: on the title page after a win "The story" lies over the picture and its frame~~
+where: title page
+did: went back to the title
+expected: the row to fit left of the picture
+saw: "SEE THE ENDING" (alone in capitals) has pushed the row to the right; "story" is written across the blue frame and into the wood
+**looked up:** mended: "Your last run" is short enough for the row
+
+### ~~P56 CANNOT TELL: a box with a tick beside "You won your last run on Regular."~~
+where: title page
+did: looked
+expected: to know whether it is a switch, or a button that puts the line away
+saw: a tick in a square, no word
+on 56, cleared up by pressing it: the tick opens the page of the kept run.
+on 49: seen again by "SEE THE ENDING" (): waited through three looks, no words come. On the page before it a second line, "You: My squire.", comes only after a while; the first time I had pressed Continue before it, and nothing showed that more was coming.
+
+on 51: left alone, the strip draws itself on to the end (). The first time it had stopped after I opened "28 cards", and did not go on.
+**looked up:** mended: "Last runs" stands before the tick
 
 ### ~~T1 CANNOT TELL: 10 Shell came onto me when I took the Chained Collars back from the Porter~~
 where: act 2, stop 30, turn 2 (before) and 182 to 185 (after)
@@ -1020,6 +1077,16 @@ Laid out for me: health 67 of 68, 23 pearls, 18 cards (my deck from the end of a
 - act 3, stop 31: two Coursers, won, 2 turns (first run 3); asked for 208 damage before they ran, and for reading in which order they may die; two Plates and Split the Back+ with Camp Bed made 16 Might at once, one Cut blinded the first; then Claw, a free moult, Claw, Put My Back Out+, Cut; health 71, lowest 63, end 73; unwanted: On Second Thoughts+ (no Shell after a moult with Camp Bed), Plate after a moult. Offered Eat One of Your Own+, Flying Rivets, One Is Plenty; took Eat One of Your Own+.
 - act 3, stop 32: three Gentlemen of the Seam, won, 2 turns (first run 4); asked for hitting each of them before a moult, or they take the Might; first turn all three touched and On One Knee+, second turn ten cards: Pad It Out+ with five in it, On Second Thoughts+ to 61 Shell, Split the Back+ for 40 Might, and The Old Claw Will Do four times for 47 out of the big old shell; health 73, lowest 64, end 73; unwanted: Plate after a moult, Grit in the Joint. Offered Small Claw First, One Is Plenty, Push It Over+; took Small Claw First.
 - act 3, stop 33: shop, 44 pearls; bought a third Small Claw First (10), paid 19 to take out Rivet It Shut+; left On One Knee, Nothing in the Way, Duck Under, Leave Him the Arm, Sharpening Steel, Oilcloth Cover (first run bought that), a breastplate too dear, two jars.
+- act 3, stop 34: Taster and Headsman, won, 2 turns (first run 3); asked for an idle card to feed the Taster each turn, a Cut so the axe fell on him, and killing him with a Cut, so that no claw hit was wasted; health 73, lowest 61, end 71; unwanted: Plate and Point of the Elbow (fed to the Taster), Grit in the Joint. Offered Keep Knocking+ (first run took it), You Should See the New One, Don't Let It Set; took a second Don't Let It Set, for the King.
+- act 3, stop 35: rest; offered Sleep +2 or Upgrade a card; upgraded the second Small Claw First.
+- act 3, stop 36: event A Second Opinion; offered 2 Might in every fight for a limb for good, +2 health for 18 pearls; gave the arm (first run walked on), since every moult grows it back.
+- Act 3, stop 37: Barber-Surgeon and a Gentleman of the Seam, a second Gentleman coming in at the end of the first turn. Won, 2 turns. Asked: hit the Gentleman first so that he takes no Might from the moult, then moult and Small Claw over and over on the Barber until one Put My Back Out+ felled him and went on over the Gentleman. Tried Don't Let It Set for the first time: the moults still pay Might with it down, so all the Might came from the Shoehorn at 2 health a moult. Health 71 at the start, lowest 59, 65 at the end. Did not want by then: the Plates (they give 0 Shell under Don't Let It Set and were only good to set off A Slap in Passing) and Grit in the Joint.
+  Card: Clout Him With It, Nothing in the Way, Down to the One Claw+. Took Nothing in the Way (attacks cost 1 less while Soft).
+- Stop 38, oyster: Cheap Pauldron, Shell Soup Pot, Wrist Loop. Took the Shell Soup Pot: the old shell from a Shoehorn moult counts 10, so it should give an energy and a card every turn.
+- Act 3, stop 39 (the hard fight; the first run went to the event beside it): The King at Nineteen, three lords of 165 in one suit with 60 Shell on it. Won, 3 turns. Asked: when to moult, since a moult makes all three pull at once for 23 but has them kneel, Cracked, next turn. Moulted in the first turn with On One Knee+ and an energy kept back (22 health lost instead of 69), then a turn of seven energy and ten cards: 30 Shell from Plates and Pad It Out+ turned into 20 Might by Split the Back+, The Old Claw Will Do five times, two Small Claw First+ twice. The last lord stopped at a quarter; Snail Slime against his one blow, a Cut in the third turn. Health 65 at the start, lowest 43, 60 at the end. Did not want by then: Point of the Elbow and Grit in the Joint, and in the last turn the two Don't Let It Set.
+  Took Oil for New Joints (the first card after a moult costs nothing); Pickling Vinegar came along, 13 pearls.
+  Card: Sit on Them, Don't Let It Set, Drag One Over. Took none.
+- Stop 40, event The King at Four: sleep in his shell for 11 pearls (+13 health), or carry it off (10 health, 20 Shell in front of me for 5 fights). Slept: 73 of 73.
 
 ## Their fights
 
@@ -1213,3 +1280,13 @@ Laid out for me: health 67 of 68, 23 pearls, 18 cards (my deck from the end of a
 - act 3, stop 31: two Coursers, won, 2 turns (first run 3); asked for 208 damage before they ran, and for reading in which order they may die; two Plates and Split the Back+ with Camp Bed made 16 Might at once, one Cut blinded the first; then Claw, a free moult, Claw, Put My Back Out+, Cut; health 71, lowest 63, end 73; unwanted: On Second Thoughts+ (no Shell after a moult with Camp Bed), Plate after a moult. Offered Eat One of Your Own+, Flying Rivets, One Is Plenty; took Eat One of Your Own+.
 - act 3, stop 32: three Gentlemen of the Seam, won, 2 turns (first run 4); asked for hitting each of them before a moult, or they take the Might; first turn all three touched and On One Knee+, second turn ten cards: Pad It Out+ with five in it, On Second Thoughts+ to 61 Shell, Split the Back+ for 40 Might, and The Old Claw Will Do four times for 47 out of the big old shell; health 73, lowest 64, end 73; unwanted: Plate after a moult, Grit in the Joint. Offered Small Claw First, One Is Plenty, Push It Over+; took Small Claw First.
 - act 3, stop 33: shop, 44 pearls; bought a third Small Claw First (10), paid 19 to take out Rivet It Shut+; left On One Knee, Nothing in the Way, Duck Under, Leave Him the Arm, Sharpening Steel, Oilcloth Cover (first run bought that), a breastplate too dear, two jars.
+- act 3, stop 34: Taster and Headsman, won, 2 turns (first run 3); asked for an idle card to feed the Taster each turn, a Cut so the axe fell on him, and killing him with a Cut, so that no claw hit was wasted; health 73, lowest 61, end 71; unwanted: Plate and Point of the Elbow (fed to the Taster), Grit in the Joint. Offered Keep Knocking+ (first run took it), You Should See the New One, Don't Let It Set; took a second Don't Let It Set, for the King.
+- act 3, stop 35: rest; offered Sleep +2 or Upgrade a card; upgraded the second Small Claw First.
+- act 3, stop 36: event A Second Opinion; offered 2 Might in every fight for a limb for good, +2 health for 18 pearls; gave the arm (first run walked on), since every moult grows it back.
+- Act 3, stop 37: Barber-Surgeon and a Gentleman of the Seam, a second Gentleman coming in at the end of the first turn. Won, 2 turns. Asked: hit the Gentleman first so that he takes no Might from the moult, then moult and Small Claw over and over on the Barber until one Put My Back Out+ felled him and went on over the Gentleman. Tried Don't Let It Set for the first time: the moults still pay Might with it down, so all the Might came from the Shoehorn at 2 health a moult. Health 71 at the start, lowest 59, 65 at the end. Did not want by then: the Plates (they give 0 Shell under Don't Let It Set and were only good to set off A Slap in Passing) and Grit in the Joint.
+  Card: Clout Him With It, Nothing in the Way, Down to the One Claw+. Took Nothing in the Way (attacks cost 1 less while Soft).
+- Stop 38, oyster: Cheap Pauldron, Shell Soup Pot, Wrist Loop. Took the Shell Soup Pot: the old shell from a Shoehorn moult counts 10, so it should give an energy and a card every turn.
+- Act 3, stop 39 (the hard fight; the first run went to the event beside it): The King at Nineteen, three lords of 165 in one suit with 60 Shell on it. Won, 3 turns. Asked: when to moult, since a moult makes all three pull at once for 23 but has them kneel, Cracked, next turn. Moulted in the first turn with On One Knee+ and an energy kept back (22 health lost instead of 69), then a turn of seven energy and ten cards: 30 Shell from Plates and Pad It Out+ turned into 20 Might by Split the Back+, The Old Claw Will Do five times, two Small Claw First+ twice. The last lord stopped at a quarter; Snail Slime against his one blow, a Cut in the third turn. Health 65 at the start, lowest 43, 60 at the end. Did not want by then: Point of the Elbow and Grit in the Joint, and in the last turn the two Don't Let It Set.
+  Took Oil for New Joints (the first card after a moult costs nothing); Pickling Vinegar came along, 13 pearls.
+  Card: Sit on Them, Don't Let It Set, Drag One Over. Took none.
+- Stop 40, event The King at Four: sleep in his shell for 11 pearls (+13 health), or carry it off (10 health, 20 Shell in front of me for 5 fights). Slept: 73 of 73.

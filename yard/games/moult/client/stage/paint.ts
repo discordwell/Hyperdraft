@@ -5,8 +5,10 @@ import { MANNER } from "../book/manner.ts";
 import { LINE } from "../hand/lay.ts";
 import { LEAVES } from "./leaves.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
-import { lay } from "./bits.ts";
+import { LET_DOWN, lay } from "./bits.ts";
 import type { Look, Made, Seen } from "./company.ts";
+import type { Dye } from "./dye.ts";
+import { DYED, THIN, isHers, letDown } from "./dye.ts";
 import { stillOf } from "../../../../packages/shell/src/art/coming.ts";
 import { smallComes } from "../../../../packages/shell/src/art/small.ts";
 import { imageOf, sheetOf } from "./fetched.ts";
@@ -110,6 +112,9 @@ uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize;
 uniform vec3 uState; uniform float uPale; uniform float uLid;
 // How far she is cooked: her blue goes over to a boiled shell's red.
 uniform float uRed; uniform float uSunk;
+// The colours of the shell she walked out in, in place of her blue, and its first coat.
+${DYED}
+uniform vec3 uThin;
 // How far up her shell is hard, its blue and its gold; over it is what she has put on since. And how far up a card would take it.
 uniform vec3 uHard;
 /** How much of a thing done plate by plate from below is done here, when it has come so far up. */
@@ -182,6 +187,8 @@ vec3 cooked(vec3 v) {
   float blue = smoothstep(0.015, 0.1, v.b - v.r), lit = dot(v, vec3(0.3, 0.5, 0.2));
   return mix(v, mix(vec3(0.34, 0.05, 0.03), vec3(0.95, 0.46, 0.28), smoothstep(0.08, 0.6, lit)), blue * clamp(uRed * (1.0 + 0.16 * (noise(vBody * 6.0) - 0.5) * (1.0 - uRed)), 0.0, 1.0));
 }
+/** A colour of her as it is painted, in the colours it has now. */
+vec3 worn(vec3 v) { return dyed(cooked(v)); }
 /** The colour as it was before the contour went on: under a line, the deepest of what lies beside it. */
 vec3 plain(vec4 c) {
   vec3 best = c.rgb / max(c.a, 0.01); float v = 9.0;
@@ -247,21 +254,22 @@ void main() {
     vec3 own = uLag == vec2(0.0) ? full : plain(c);
     gold = smoothstep(0.4, 0.54, (own.r - own.b) / max(own.r, 0.05)) * smoothstep(0.42, 0.55, light(c));
     float shell = smoothstep(-0.03, 0.05, own.b - own.r);
-    pale = mix(mix(vec3(0.4, 0.55, 0.79), vec3(0.71, 0.81, 0.92), smoothstep(0.12, 0.5, dot(own, vec3(0.3, 0.5, 0.2)))), vec3(0.93, 0.68, 0.58), uRed);
+    bool other = uLight != vec3(0.0);
+    pale = mix(mix(other ? uThin * ${THIN.toFixed(2)} : vec3(0.4, 0.55, 0.79), other ? uThin : vec3(0.71, 0.81, 0.92), smoothstep(0.12, 0.5, dot(own, vec3(0.3, 0.5, 0.2)))), vec3(0.93, 0.68, 0.58), uRed);
     // Her face and her hair have no shell: they are let down in their own colour.
     pale = mix(mix(own, under, 0.5), mix(mix(pale, under, 0.16 + 0.22 * noise(along * vec2(5.0, 22.0))), INK, 0.85 * max(pen(vUv), 0.6 * gold)), max(gold, shell));
   }
   if (uFell.y > uFell.x) {
     // What has come off her: the plates that had their colour a moment ago, crumbling as they fall.
     if (c.a < 0.1 || order.g <= uFell.x + 0.004 || order.r > uFell.y || noise(vBody * 26.0) * 0.75 + noise(vBody * 9.0) * 0.35 < uFell.z * 1.15) discard;
-    o = vec4(dry < 0.5 ? pale : cooked(full), 1.0);
+    o = vec4(dry < 0.5 ? pale : worn(full), 1.0);
     return;
   }
   // Struck, it jumps as one piece, and its contour comes after it.
   if (line > 0.02 && (lag > 0.0 || uLag != vec2(0.0) || drawn < 1.0)) full = mix(plain(c), full, uLag == vec2(0.0) ? drawn : 0.0);
-  if (uRed > 0.0) full = cooked(full);
+  full = worn(full);
   if (min(dry, gilt) < 1.0 || would > laid) {
-    full = mix(pale, mix(full, mix(full, vec3(0.16, 0.2, 0.42), gold), 1.0 - gilt), dry * laid);
+    full = mix(pale, mix(full, mix(full, uLight == vec3(0.0) ? vec3(0.16, 0.2, 0.42) : uDark, gold), 1.0 - gilt), dry * laid);
     if (would > laid) { full = mix(under, pale, 0.62); laid = max(laid, would); }
   }
   vec3 skin = under, draft = mix(skin, INK, pen(vUv) * (1.0 - 0.45 * step(0.001, uDone.y)));
@@ -309,7 +317,8 @@ void main() {
 const BIT = `#version 300 es
 precision mediump float;
 in vec2 vUv; in vec4 vInk; uniform sampler2D uTex; uniform bool uPlain; out vec4 o;
-void main() { if (uPlain) { o = vec4(vInk.rgb * vInk.a, vInk.a); return; } vec4 c = texture(uTex, vUv); o = vec4(c.rgb * vInk.rgb, c.a) * vInk.a; }`;
+${DYED}
+void main() { if (uPlain) { o = vec4(vInk.rgb * vInk.a, vInk.a); return; } vec4 c = texture(uTex, vUv); c.rgb = dyed(c.rgb / max(c.a, 0.01)) * c.a; o = vec4(c.rgb * vInk.rgb, c.a) * vInk.a; }`;
 
 type Program = { readonly p: WebGLProgram; readonly u: (name: string) => WebGLUniformLocation | null };
 type Tex = { readonly t: WebGLTexture; ready: boolean };
@@ -322,6 +331,8 @@ export type Painter = {
   /** The page's size in design px, and the buffer's pixels for each of them; of a leaf besides how much of it is above the stage, and its first ruled line under the miniature. */
   size(w: number, h: number, per: number, head?: number, ruled?: number): void;
   draw(seen: Seen, ground: Ground, t: number): void;
+  /** The shell she is in from now on: her own blue (null), or the colours of another. */
+  dye(dye: Dye | null): void;
   /** Have a picture ready before it is asked for. */
   want(pic: string): void;
   /** Whether it is here to be painted with. */
@@ -338,7 +349,10 @@ export type Painter = {
 export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
   if (gl === null) throw new Error("no WebGL2");
-  let page = { w: 1, h: 1, head: 0, ruled: 0 }, per = 1, dead = false;
+  let page = { w: 1, h: 1, head: 0, ruled: 0 }, per = 1, dead = false, dye: Dye | null = null;
+  const NONE = [0, 0, 0] as const;
+  /** What a picture is dyed with: only hers are. */
+  const dyes = (p: Program, pic: string | null): void => { const on = pic !== null && isHers(pic) ? dye : null; gl!.uniform3fv(p.u("uDark"), on?.dark ?? NONE); gl!.uniform3fv(p.u("uLight"), on?.light ?? NONE); gl!.uniform3fv(p.u("uThin"), on?.thin ?? NONE); };
   const texes = new Map<string, Tex>();
   const waits = new Set<Promise<void>>();
   let count = { draws: 0, triangles: 0, pixels: 0 };
@@ -475,7 +489,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       run.n += 1;
     }
   }
-  const sink: Sink = { poly: (pts, ink) => put(null, pts, null, ink), piece: (pic, pts, uvs, k) => put(pic, pts, uvs, [k, k, k, 1]) };
+  const sink: Sink = { poly: (pts, ink) => put(null, pts, null, ink === LET_DOWN ? letDown(dye) ?? ink : ink), piece: (pic, pts, uvs, k) => put(pic, pts, uvs, [k, k, k, 1]) };
 
   function table(p: Program, seen: Seen): void {
     gl!.uniform2f(p.u("uPage"), page.w, page.h);
@@ -517,6 +531,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform2f(p.u("uLag"), (m.lag[0] * way) / wide, -m.lag[1] / def.tall);
     g.uniform2f(p.u("uSize"), wide, def.tall);
     g.uniform1f(p.u("uRed"), l.red ?? 0);
+    dyes(p, l.pic);
     g.uniform1f(p.u("uSunk"), l.sunk ?? 0);
     g.uniform3f(p.u("uHard"), m.hard[0], m.hard[1], m.would);
     g.uniform4fv(p.u("uScars[0]"), scarsOf(l, wide));
@@ -557,6 +572,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       const tex = r.pic === null ? null : textured(r.pic);
       if (tex !== null && !tex.ready) continue;
       g.uniform1i(p.u("uPlain"), tex === null ? 1 : 0);
+      dyes(p, r.pic);
       if (tex !== null) g.bindTexture(g.TEXTURE_2D, tex.t);
       g.drawArrays(g.TRIANGLES, r.from, r.n);
       count.draws += 1;
@@ -638,6 +654,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
 
   return {
     size, draw,
+    dye: (to) => { dye = to; },
     want: (pic) => void whole(pic),
     has: whole,
     ready: async () => { while (waits.size > 0) await Promise.all(waits); },

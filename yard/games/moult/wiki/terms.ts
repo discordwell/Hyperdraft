@@ -8,7 +8,9 @@ import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { modulesOf } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { DOUBLE, RULES, TUNING } from "../mechanics/moult.ts";
+import { COUNT, DOUBLE, HURLS, RULES, TUNING, rulesIn } from "../mechanics/moult.ts";
+import type { Kind } from "../mechanics/shells.ts";
+import { OWN } from "../mechanics/shells.ts";
 import { ASKED } from "./plain.ts";
 
 export const reading: RoleReading = { block: "holds" };
@@ -49,6 +51,19 @@ function gold(g: number | { readonly min: number; readonly max: number }): strin
   return typeof g === "number" ? `${g}` : `${g.min} to ${g.max}`;
 }
 
-const counts = modulesOf(game).flatMap((m) => (m.counts ?? []).map((c) => word(c.id, c.name, c.says, [], { rules: [RULES[0].id] })));
+const counts = modulesOf(game).flatMap((m) => (m.counts ?? []).map((c) => word(c.id, c.name, c.says, [], { rules: [RULES[0]!.id] })));
 
 export const terms: GameTerms = { game: "moult", terms: [...counts, ...WORDS, ...STOPS], questions: ASKED };
+
+/** What the words mean in the shell she is in: "A shell holds 30" stood beside one that holds 12 (by hand, 2026-12-28). */
+export function termsIn(kind: Kind): GameTerms {
+  if (kind === OWN) return terms;
+  const says: Readonly<Record<string, string | false>> = {
+    holds: rulesIn(kind)[0]!.text,
+    moult: kind.throws > 0 && `Shed all your Shell. ${HURLS} ${DOUBLE}`,
+    limb: kind.runs && `You start with ${COUNT[kind.limbs]!} and never lose the last. You draw a card fewer each turn for each one lost, and have 1 energy less.`,
+    cast: kind.piles && "The shells you have shed, piled up in front of you, with the Shell that is left in them.",
+    energy: kind.runs && "Pays for the cards you play. You have as much each turn as limbs.",
+  };
+  return { ...terms, terms: terms.terms.map((t) => { const short = says[t.id]; return typeof short === "string" ? { ...t, short, page: [short] } : t; }) };
+}
