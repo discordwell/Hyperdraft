@@ -2018,8 +2018,11 @@ function Explanation(props: {
   ) : (
     title
   );
+  // Said by the page's own line already, alone or with their terms explained under them. Regression (the kit, 2026-12-28):
+  // the small cards of a shop on a phone said their words twice, before those terms and after.
+  const told = card !== null && [card.face.text.trim(), wordsOf(card.face)].some((w) => w !== "" && `${line.trim()}\n`.startsWith(`${w}\n`));
   const section = (part?: "words" | "faces") =>
-    cardShown && <CardSection {...(part === undefined ? {} : { part })} face={card.face} ups={ups} words={saysOwn && (cardOwn || (card.face.first === undefined && ![card.face.text.trim(), wordsOf(card.face)].includes(line.trim())))} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />;
+    cardShown && <CardSection {...(part === undefined ? {} : { part })} face={card.face} ups={ups} words={saysOwn && (cardOwn || (card.face.first === undefined && !told))} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />;
   const rest = (
     <>
       {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
