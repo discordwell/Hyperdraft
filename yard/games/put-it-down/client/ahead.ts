@@ -9,8 +9,8 @@ const STREET = /^(?:bg\.house|street\.sign|man\.below\.(?:goes|hangs)|lift\.open
 const FIRST = /^(?:bg\.fight\.low|grand(?:\.leg)?|mover\.[01]\.shoulder|foe\.(?:sitter|aunt|boy)\.(?:walks|climbs|stands|sits))$/;
 /** Then what stands about in it, the map it goes up to, that landing, the two as an end goes up and down, the keys a run begins with, what else is done on that floor, all other keys, the landings above; then the pages after a fight, and the rest. */
 const ORDER = [STREET, /^(?:foe\.crate\.sits|note\.house|relic\.(?:cage|rice))$/, /^(?:map|bg\.room$)/, FIRST, /^mover\.[01]\.(?:low|hip|high)$/, /^card\.(?:brace|shove|toolbox|grip|wax|middle|geton)$/, /^foe\.(?:sitter|aunt|boy|crate)/, /^mover/, /^card/, /^foe/, /^bg\.fight/, /^bg\.offer/, /^bg/, /./];
-/** What nobody sees before floor 14, after all the rest: the landings up there, and who sleeps on the lid there. */
-const NOON = /^(?:bg\.fight\.(?:siesta|wash|corner|hot|pipe)|map\.(?:corner|noon)|lid\.|foe\.(?!night\.)\w+\.(?:sleeps|wakes)$)/;
+/** What nobody sees before floor 14, after all the rest: the landings up there, the view, who sleeps on the lid there, and the five who are painted and not met yet. */
+const NOON = /^(?:bg\.fight\.(?:siesta|wash|corner|hot|pipe)|bg\.corner\.|map\.(?:corner|far\.noon)|lid\.|foe\.(?:pegs|dog|pupil|painter|beater)\.|foe\.(?!night\.)\w+\.(?:sleeps|wakes)$)/;
 export const inOrder = (names: readonly string[]): readonly string[] => ((nth) => [...names].sort((a, b) => nth(a) - nth(b)))((name: string) => (NOON.test(name) ? ORDER.length : ORDER.findIndex((r) => r.test(name))));
 
 /** Whether a picture can be drawn at once. */

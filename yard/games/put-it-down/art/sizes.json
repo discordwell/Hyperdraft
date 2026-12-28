@@ -109,6 +109,25 @@
   "w": 93,
   "h": 76
  },
+ "foe.dog.jumps": {
+  "w": 81,
+  "h": 120,
+  "mid": 33
+ },
+ "foe.dog.sits": {
+  "w": 88,
+  "h": 85,
+  "mid": 35
+ },
+ "foe.dog.stands": {
+  "w": 93,
+  "h": 93,
+  "mid": 39
+ },
+ "foe.dog.walks": {
+  "w": 125,
+  "h": 70
+ },
  "foe.girl.sits": {
   "w": 52,
   "h": 106,
@@ -199,6 +218,33 @@
  "foe.night.struck": {
   "w": 125,
   "h": 136
+ },
+ "foe.painter.puts": {
+  "w": 122,
+  "h": 131,
+  "mid": 26
+ },
+ "foe.painter.slides": {
+  "w": 160,
+  "h": 171
+ },
+ "foe.painter.stands": {
+  "w": 78,
+  "h": 190,
+  "mid": 34
+ },
+ "foe.pegs.puts": {
+  "w": 199,
+  "h": 153,
+  "mid": 62
+ },
+ "foe.pegs.slides": {
+  "w": 167,
+  "h": 139
+ },
+ "foe.pegs.stands": {
+  "w": 79,
+  "h": 176
  },
  "foe.sailor.falls": {
   "w": 113,
@@ -356,6 +402,15 @@
  "girl.forty.plays": {
   "w": 74,
   "h": 120
+ },
+ "lid.paint": {
+  "w": 83,
+  "h": 30,
+  "low": 22
+ },
+ "lid.peg": {
+  "w": 40,
+  "h": 58
  },
  "lift.open": {
   "w": 138,
