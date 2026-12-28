@@ -3,7 +3,7 @@
 // hash, seed or trace moves. Since the words build (BUILD-WORDS W3, W4, 2026-12-09) a case has no opening (no case
 // card), an act no call and no caption (no office on its day 1), and a lead's arrival is a picture with no words.
 
-import type { ActNo, CaseId, Condition, EncounterWay, LeadId } from "@yard/core";
+import type { ActNo, CaseId, Condition, EncounterWay, EnemyId, LeadId } from "@yard/core";
 import type { ArtKey, OfficeThing } from "../city/types.ts";
 
 /** Who in Harrow would know a thing (section 11.1). A how passes a what on only when it knows one of the what's circles. */
@@ -48,6 +48,8 @@ export type CaseStory = {
   readonly speaker: Speaker;
   /** The close's one speech, read in a breath (BUILD-WORDS W6); empty when its picture carries it. */
   readonly cracked: Words;
+  /** Whose last word it is, in a case that can also be won with him on his feet: nothing is told unless he fell. */
+  readonly fallen?: EnemyId;
   /** Only where passing by fighting tells a different story (an ordinary case with people to fight). */
   readonly passed?: Words;
   /** What is said when he is out of it with nothing paid (an arrest). Absent: no close is told. */

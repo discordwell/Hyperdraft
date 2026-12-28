@@ -259,8 +259,9 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   // Typed twice as fast as Augie speaks in Room 9, every other letter is heard.
   const typing = useTyping(total, scene, reduced, { on: (nth) => nth % 2 === 0 && how.join(" ")[nth] !== " " && sound("key") });
   // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
-  // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
-  const slip = !dayOff && toldAtOnce(snap.journal) ? snap.receipt : null;
+  // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture." The run's last case has none: the run's account follows.
+  const last = snap.seam?.plan.act === null;
+  const slip = !dayOff && !last && toldAtOnce(snap.journal) ? snap.receipt : null;
   const found = scene?.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
   // A close that is a picture with no words and nothing to choose (WORDS.md rule 8; a day off's, a case's whose receipt
   // was read) goes on by itself after a breath, as the intro's wordless panel does; a press still goes at once (the
@@ -337,7 +338,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
         ));
   return (
     <div
-      ref={page} data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
+      ref={page} data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label={last ? "Go on" : "To the office"}
       data-typed={done ? "done" : "typing"} data-found={found ?? undefined} data-day-off={dayOff ? "true" : undefined}
       onClick={goesOn(() => (!done ? typing.finish() : goOn()))}
     >
