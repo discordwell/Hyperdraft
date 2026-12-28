@@ -1211,16 +1211,18 @@ export function bailiffGod(enemy: string): Kind | null {
 }
 
 /** A Bailiff's Dues chip on a phone, its god said in its words (`foePlate`'s `phone`). */
-function phoneDues(chips: StatusChip[], god: Kind | null): StatusChip[] {
+function phoneDues(chips: StatusChip[], god: Kind | null, owed: boolean): StatusChip[] {
   if (god === null) return chips;
-  return chips.map((c) => (c.glyph === "dues" ? { ...c, tip: `${c.tip} ${collectsFor(god)}` } : c));
+  return chips.map((c) => (c.glyph === "dues" ? { ...c, tip: `${c.tip} ${collectsFor(god, owed)}` } : c));
 }
 
 /**
  * Whose debt a Bailiff collects, said under his god's mark: "The Carver. He collects for the Carver." said nothing
  * (T7 r5 p1, first-timer 18; the cold read: "nobody says it this way").
  */
-export const collectsFor = (god: Kind): string => `This Bailiff collects your debt to ${godName(god)}.`;
+export const collectsFor = (god: Kind, owed: boolean): string => (owed ? `This Bailiff collects your debt to ${godName(god)}.` : `This Bailiff is ${godName(god)}'s, and no debt of yours brought him.`);
+/** Whether he came for a debt of hers. Regression (played by thumb, 2026-12-28): the Bailiff a room of Act 3 has of its own "collects your debt to the Scab", and she owed nobody. */
+const forDebt = (mech: FightMech | null, uid: number): boolean => mech?.debt.owed.some((d) => d.stands === uid) ?? false;
 
 /** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
 export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
@@ -1242,7 +1244,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(held.length === 0 ? [] : [{ glyph: "kept", n: held.length, tip: held[0]!.aTurn === true ? `Has ${held.map((x) => x.card).join(", ")} from your last landing. ${held.length === 1 ? "It is" : "They are"} yours again as this turn ends.` : `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
-    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
+    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god, forDebt(mech, e.uid as number)) }]),
   ];
 }
 
@@ -1599,7 +1601,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null),
+    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null, forDebt(mech, e.uid as number)),
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${barLine(left)}${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),

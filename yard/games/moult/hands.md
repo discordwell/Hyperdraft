@@ -11,20 +11,6 @@ How a round is played: `yard/tools/hands/README.md`.
 
 ## WRONG
 
-### D28 WRONG: the run I had just won "can't be told any more"
-where: the page after winning, "Look at this run"
-did: pressed "Keep this run" on the last page and then "Look at this run", straight after the win
-expected: to see my run stop by stop, all three acts
-saw: "The game has changed since. How this run went, step by step, can't be told any more." Beside it only the map of act 3 and a "Deck" button; the right half of the page is empty, and acts 1 and 2 are not to be found
-
-### H7 WRONG: in the wiki's picture of the fight, pressing the Spitter opens the Victualler's Man
-where: act 2, stop 26, turn 1, wiki
-did: opened the wiki and pressed the Spitter's body (870,250, then twice 890,230)
-expected: the Spitter's note; the Spitter stands lit under the pointer
-saw: the note "Victualler's Man, 42 health", with the right-hand man framed at the far edge and the Spitter covered by the note
-   added to 7: with the pointer on the Spitter's front legs (700,220) the note is the Spitter's; on the Spitter's back half (1000,240) the note is the first Victualler's Man's, whose frame reaches over the Spitter ().
-**looked up:** the kit's: the first note opens on the way (wiki/frame/Root.tsx), and a figure's box takes in its plate's (lit-read.ts, Table.tsx); written to the lead
-
 ## CANNOT TELL
 
 ## UNFINISHED
@@ -255,6 +241,13 @@ saw: everything gone, an empty page with "The page stopped. Your run is saved." 
 **looked up:** mended: pointing at Moult after a card stopped the page, when a card's words after the moult were too wide for where it stood raised; whatever is drawn has a height now; made to happen again first, and a test
 **looked up:** T10: the same, in a page opened with an earlier build; the same press goes through in the build that is up
 
+### ~~D28 WRONG: the run I had just won "can't be told any more"~~
+where: the page after winning, "Look at this run"
+did: pressed "Keep this run" on the last page and then "Look at this run", straight after the win
+expected: to see my run stop by stop, all three acts
+saw: "The game has changed since. How this run went, step by step, can't be told any more." Beside it only the map of act 3 and a "Deck" button; the right half of the page is empty, and acts 1 and 2 are not to be found
+**looked up:** mended in the kit: a run keeps the map of every act it went through, also where the game changed under it; its steps one by one are still not told after a change
+
 ### ~~H1 CANNOT TELL: a small red "1" stands above the Deck ribbon and nothing says what it is~~
 where: act 1, map before the first stop
 did: rested the mouse on the red "1" at 1406,12
@@ -278,6 +271,14 @@ saw: "Shell 138" and a small 25 with a line over it, no arrow, no hatched pieces
    added to 4: the small number is how much my shell can hold (25 since the Horn of the Stag); why the arrow was missing I still cannot tell.
    added to 4: it came again, act 2, stop 20, turn 5: only the headless Blackbeetle left, sign "13" over it, "Shell 25" and a small 25, no arrow.
 **looked up:** mended in eba4f39340: a turn's end that wins the fight says what is left of the Shell, and pointing at End turn says that it wins
+
+### ~~H7 WRONG: in the wiki's picture of the fight, pressing the Spitter opens the Victualler's Man~~
+where: act 2, stop 26, turn 1, wiki
+did: opened the wiki and pressed the Spitter's body (870,250, then twice 890,230)
+expected: the Spitter's note; the Spitter stands lit under the pointer
+saw: the note "Victualler's Man, 42 health", with the right-hand man framed at the far edge and the Spitter covered by the note
+   added to 7: with the pointer on the Spitter's front legs (700,220) the note is the Spitter's; on the Spitter's back half (1000,240) the note is the first Victualler's Man's, whose frame reaches over the Spitter ().
+**looked up:** mended in the kit on 28 December, a press opens what is seen there; it was: the first note opens on the way (wiki/frame/Root.tsx), and a figure's box takes in its plate's (lit-read.ts, Table.tsx); written to the lead
 
 ### ~~H8 UNFINISHED: a thin rectangular outline shows round the feet of Perkin Loy in the story picture~~
 where: story page after act 2, first of two pictures

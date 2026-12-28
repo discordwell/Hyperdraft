@@ -59,7 +59,7 @@ export type Item =
   | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean; flight: Flight | null; /** Which of its row it is. */ readonly nth: number; /** It does not stir as it waits. */ readonly still: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
   | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: Rises; /** A slip of paper out of his notebook. */ readonly slip?: true; /** What it tells of, and over how many others there it stands. */ readonly of?: string; readonly line?: number }
-  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number; /** How often it has lit in this one light. */ readonly times: number }
+  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number; /** How often it has lit in this one light. */ readonly times: number; readonly relic?: string | undefined }
   /** What a blow took, `size` px high, from the place it struck (`starts`, known once the stage has drawn its mark) to where it is read (`at`); `his`: Augie's own; `blocked`: a shield where it was stopped, which stays there. */
   | { readonly kind: "loss"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; starts: Point; at: Point; readonly from: number; readonly until: number }
   /** Block on its way from one to the other: from `starts`, to the shield on the plate of `who`, which counts it as it lands. */
@@ -1080,7 +1080,7 @@ export class EncounterFx {
         return;
       }
       case "light": {
-        this.light(req.on, t0, FLASH, d.flash?.times);
+        this.light(req.on, t0, FLASH, d.flash?.times, req.relic);
         return;
       }
     }
@@ -1162,10 +1162,10 @@ export class EncounterFx {
   }
 
   /** Light on the first of these the page draws. One that still stands there begins again: one thing is lit once. */
-  private light(on: readonly string[], from: number, lasts: number, times = 1): void {
+  private light(on: readonly string[], from: number, lasts: number, times = 1, relic?: string): void {
     const at = this.found(on);
     if (at === null) return;
-    const it: Item = { kind: "light", id: this.id("light"), on, at, from, until: from + lasts, times };
+    const it: Item = { kind: "light", id: this.id("light"), on, at, from, until: from + lasts, times, relic };
     const there = this.items.findIndex((x) => x.kind === "light" && x.at.x === at.x && x.at.y === at.y && x.until > from);
     if (there === -1) this.items.push(it);
     else this.items[there] = it;
