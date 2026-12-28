@@ -80,6 +80,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   countsTwice: null,
   hunch: null,
   floor: null,
+  matched: null,
   // He sets out for the step as its first symbol leaves (encounter/model.ts `augieOf`), and works as each comes home.
   placed: (e) => (e.optional ? null : (dir, t, dur) => dir.placed(homecomings(e.n, dur).map((x) => t + x.home), e.after)),
   unplaced: null,

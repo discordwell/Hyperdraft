@@ -6,6 +6,7 @@ import { moveOf, type Fight } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { step } from "../fight/engine.ts";
+import { plans } from "../fight/words.ts";
 import type { Act, State } from "../fight/types.ts";
 import { ICONS } from "../look/icons.ts";
 import { ask, board, K } from "./board.ts";
@@ -111,4 +112,10 @@ test("when a blow comes, or what drifts goes, is said of the very turn on which 
   const until = (s: State, t: string): number => { for (let n = 0, at = s; n < 9; n++) { const { state, events } = step(K, at, "end"); if ((events as readonly { t: string }[]).some((e) => e.t === t)) return n; at = state; } return -1; };
   for (const waits of [0, 1, 2]) { const s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 99, acts: [] }], things: [{ kind: "wreck", n: 5 }] }), x = s.things.find((q) => q.kind === "wreck")!; x.left = waits; expect(says(s, x.id)).toContain(WHEN[waits]); expect(until(s, "gone"), `drifts ${waits}`).toBe(waits); }
   for (const waits of [1, 2, 3]) { const s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 99, acts: [{ t: "blast", n: 9, rib: 2, in: waits, always: true }] }], blood: 900 }); expect(says(s, "f1")).toContain(WHEN[waits]); expect(until(s, "blast"), `goes off ${waits}`).toBe(waits); }
+});
+
+// The Lurker's plate had one sentence three times over, and hid half of her on a phone (a player, 2026-12-27).
+test("what a ship does several times is said once, with how often", () => {
+  const blow = { t: "lob", n: 3, in: 1 } as const, s = board({ hand: ["palm"], foes: [{ kind: "tagalong", acts: [blow, blow, blow] as never }] }), f = s.foes[0]!, said = plans(K, s, f, f.acts);
+  expect(said).toMatch(/^Lets three missiles of 3 go/); expect(said.match(/missile/g)).toHaveLength(1); expect(said.match(/gets through/g)).toHaveLength(1);
 });

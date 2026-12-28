@@ -24,16 +24,13 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
 1. Whether more cards in a turn are of any use to a train. Let the next new player on Hard try one run in which they take Mail Car,
    Porter, Baggage Car and Whistle Stop, and say. If they are of none, three or four of these want a second line that works once they
    are coupled, in the manner of the owner's own unstated pieces: each says plainly what it does and never what goes with it.
-2. The three pictures of Old Tarp, Leftovers and Loop Line come on `last-train/story`. Then `node games/last-train/art/take-in.ts` lays them
-   beside the others and their words into `art/grown.json`, and `client/sizes.tsx` gets their three boxes. Until then the client's test
-   that asks for a picture of everything fails for these three and for nothing else.
-3. Whoever you pick up brings a carriage of their own, one plain rule for whatever card stands on it, and Buck's carriage has one of the
+2. Whoever you pick up brings a carriage of their own, one plain rule for whatever card stands on it, and Buck's carriage has one of the
    nine from a player's second run on. It is built beside the game (branch `lasttrain/riders-cars`, `?variant=riders-carriages`) and becomes the
    game once the owner has played and liked it. To be counted then: later runs apart from first ones, and by whose rule Buck's has. The
    page of a kept run shows the riders beside the fittings with it (P51).
-4. New players by hand again, others than these: two at a desk and one with a phone. Done after two rounds that find nothing wrong and
+3. New players by hand again, others than these: two at a desk and one with a phone. Done after two rounds that find nothing wrong and
    nothing they can't tell.
-5. Two hints for the wiki on how long a train should be (what the seventh and the eighth carriage are worth): to be counted once 3 is
+4. Two hints for the wiki on how long a train should be (what the seventh and the eighth carriage are worth): to be counted once 2 is
    decided, for it changes what a carriage is worth.
 
 ## What was tried and did not work
@@ -64,3 +61,5 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
   reads the fight, and only then (`client/engine.tsx` `observe`): made at every step, it kept the page of a kept run waiting for minutes.
 - A player who presses from memory presses the picture that has come over the map since. Before such a point is called a fault, play it
   again from the player's own save (`yard/tools/hands`), and look at what lies there.
+- Pictures that come cut and measured from elsewhere need two things more in `art/grown.json`: their words under `fittings`, and the first 12
+  signs of the painted file's sum under `taken`, or `art/take-in.ts` would take them in once more.

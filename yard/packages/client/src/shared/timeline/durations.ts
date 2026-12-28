@@ -226,6 +226,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // His own symbols come out of his notebook, the first on its way before the slip that says so has gone.
   hunch: () => ({ dur: 400, gap: 160, runsOn: true }),
   floor: () => ({ dur: 400, gap: 160, runsOn: true }),
+  matched: (e) => (e.wilds === 0 ? fixed(0) : { dur: 400, gap: 160, runsOn: true }),
   placed: (e) => {
     const lands = SYMBOL_FLIGHT + SYMBOL_EVERY * Math.max(0, e.n - 1);
     return { dur: lands, gap: lands + BREATH };

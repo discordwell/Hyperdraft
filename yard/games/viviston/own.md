@@ -345,6 +345,8 @@ Of a part that did not belong to that:
 
 > (12-27) When you hover the mouse over, it jitters
 
+> (12-27) Generally Hold Fast feels like it's just full of powerful things
+
 **Not in this game:** nothing Victorian, no lamps, letterboxes or suchlike; no goofy enemies; no enemy ship with hands; nothing on her that reads
 as whale bones, no fins, no row of eyes in front, no hefty flesh bottom, no human bodies making up the ship; nothing that explains the shields
 

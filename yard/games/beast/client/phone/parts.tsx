@@ -164,7 +164,8 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
         </div>
       )}
       {s.act !== null && props.act !== undefined && (
-        <div data-sheet-act="" style={{ ...rel(s.act), display: "flex", alignItems: "stretch" }}>
+        // On a ground of its own: a dim button let the page's button under it be read through it (a player, 2026-12-28).
+        <div data-sheet-act="" style={{ ...rel(s.act), display: "flex", alignItems: "stretch", background: "var(--ground)" }}>
           {props.act}
         </div>
       )}

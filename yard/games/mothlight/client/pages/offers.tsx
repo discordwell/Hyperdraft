@@ -11,6 +11,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { buttons } from "../../content/economy.ts";
 import type { Model, Shape } from "../engine.tsx";
 import { ASKS, LanternStand, lanternFire } from "../lantern.tsx";
@@ -298,6 +299,7 @@ export function Thing(props: { readonly relic: { readonly relic: string; readonl
     <>
       <span className="thing-picture" aria-hidden="true" data-body={`relic/${relic}`}>
         <Art artKey={`relic/${relic}`} w={300} h={300} fit="contain" />
+        <WorksWith thing={props.relic} style={{ top: 0, right: 0 }} />
       </span>
       <span className="thing-words">
         <b>{name}</b>
