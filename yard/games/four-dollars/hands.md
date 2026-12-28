@@ -2,7 +2,7 @@
 
 People who had seen nothing of the game carry whole runs through by hand and write down where they winced. The numbers are for good. What is mended is crossed out, with its commit.
 
-Found 95, mended 70, open 24, left as it is 1.
+Found 96, mended 70, open 25, left as it is 1.
 
 ## What is wrong
 
@@ -30,6 +30,7 @@ Found 95, mended 70, open 24, left as it is 1.
 - **93.** act 2, stop 12 (MAYOR HALE), turn 2, pictures 494 to 496. I did: played COME ON IN ("The last wave comes in now. Deal 12 damage to each of them.") while the door sign at the left showed the face of a man in a yellow hat I expected: him, since he is the one the sign says is coming in; hitting a clapper was what I wanted to weigh up I saw: which men COME ON IN would bring. two men with guns came in (10 of 22 each) that no sign had shown, and the yellow hat is still announced. Nothing on the page showed that a "last wave" of gunmen was waiting. I took it back with UNDO.
 - **94.** Act 3 day 3, the Toll on Hill Road, turn 1, after the Scry of Two Fingers. I did: pressed Done and in the same line dragged the card at x 852, where The Whole Story+ had stood under the Scry window I expected: The Whole Story+ to be played I saw: the drink had drawn two cards more after Done, the hand moved left and Dutch Courage+ was played (it exhausts itself, 4 Grit against a man who cannot be reached). My own haste: I pressed without looking again. Took it back with Undo
 - **95.** act 2, day 6, Rosa Hears Things, turn 2, pictures 458, 463 and 464. I did: he had a key with a small "put it in a slot" sign beside his "?"; I put two cards with a key into the slots (Filing System, Loose Thread) and ended the turn I expected: his blow to be stopped, as the wiki says of the man beside him: "A book stops the Ledger Swat" I saw: what the key over the Bouncer wanted of me. health 70 to 38 with 8 Block: both men hit in full. The key on Filing System had turned yellow, so I took it for used; nothing said that the Bouncer did not count it
+- **96.** act 3, stop 1, on the way (THE MORNING AFTER), picture 531. I did: read the third choice: "Tuesday's chalk, which fills 1 circle of "Old Tuesday" in the last case" I expected: to be able to weigh it against a junk card for the rest of the run I saw: what the circle of "Old Tuesday" in the last case is. I know neither the last case nor a step of that name, and nothing here explains it; "Chalked Palm" is not explained on the face of it either
 
 ## What looks unfinished
 
@@ -138,6 +139,7 @@ Found 95, mended 70, open 24, left as it is 1.
 - Act 2 day 12, boss Mayor Hale (210, came in at 185 through the strike fund) with two Divers and Big Sal's Torpedo (dead at the start by the 25 damage), 1 turn; asked for boot/key 3, lens/book 4, key 4, lips 3 and to beat him; Dutch Courage+ 8 Grit, Hit Him With Everything+ 6x18=108, Jab+ 4x24, all other steps filled too; health 84 of 84, nobody got to move, 3 energy left; Rough Up, Snoop+, Bathtub Gin+ not needed
 - Act 3 day 1, the Civic Improvement Ball, a footman and a torchbearer, then two more, a mirror that copies my first card, 1 turn; asked for boot/lips 5 (2 already filled), then book 2, boot/key 2; one Whole Story+, Anything Goes+ and two spent cards; health 78 of 78, nobody got to move, 7 energy left; no attack played; offered Buy Him a Drink, Haymaker, Low Blow+, none wanted
 - Act 3 day 3, the Toll on Hill Road, a gatekeeper who cannot be reached, 1 turn; asked for five gates of any 2 symbols, one gate a turn by spending, more by Fill; three Whole Story+ filled 9, Rough Up spent for the last; never learnt what a toll is, none was taken; health 78 of 78; the hand was full at 10 so that Case File+ drew 2 and the last Whole Story+ 1; attacks not wanted; offered Off the Books+, One for the Road+, Throw Out the Duds+, none taken
+- Act 3 day 5, the New Lamp at the yards, two Lamplighters (49, 45), 1 turn; asked for boot/key 5, boot/lips 5; Payday+ (4 to 10 energy), two Whole Story+, Anything Goes+, two cards spent; health 78 of 78, nobody got to move, 5 energy left; no attack or drink played; offered Run for It+, the Old One-Two, Palm a Card, none taken
 
 **ha-phone**
 
@@ -183,6 +185,7 @@ Found 95, mended 70, open 24, left as it is 1.
 - after act 2 stop 11: offered Every Man Has His Price, Spill It, The Long Con+, took The Long Con+; 45 dollars
 - act 2 stop 12 (MAYOR HALE, the boss, 273 health; a tuba man, a lady, a farmer who clap for him, one gunman): won, 3 turns; reading the paymaster's book so that the clappers turn on him, stopping the train, then beating him down; health 70, 70, 70. Did not want Signed Statement; Master Plan and Everybody Gets Theirs stayed in the hand, too slow for three turns.
 - after act 2 stop 12: offered Blank Check, Retainer, Violin Case, took Blank Check; offered Long Memory, The Whole Story, Double Shift, took The Whole Story; 100 dollars
+- act 3 stop 1, on the way: THE MORNING AFTER: first to come in a turn later; 90 dollars for 6 max health; Tuesday's chalk for a junk card; took the first
 
 **ha-wiki**
 
@@ -217,3 +220,4 @@ Found 95, mended 70, open 24, left as it is 1.
 - act 2 day 4, day off, shop: Payday 75, Shake the Truth Out 50, Blackjack 50, Roundhouse 25, Anything Goes 50, Fire Escape 50, Loaded Dice 150, Prize Belt 300, Address Book 300, Revolver 350, a card out 75; bought Address Book and Shake the Truth Out.
 - act 2 day 5, three Deep Shift men, a Precinct Dick, a Torpedo (The Women at the Gate): won by the steps, 3 turns; asked for 6 lips/book and 6 boot/key, then 5 more, and killing those who do hit; health 68, lowest 68, end 70; $48 and 5 health for Walt's name. Hangover not wanted, nor Duck. Offered Burn the Letter, Deduce, Pass the Hat; took Burn the Letter.
 - act 2 day 6, Bouncer, Bookkeeper, Precinct Dick, Bootlegger (Rosa Hears Things): won by the steps, 3 turns; asked for lips, lens and book, a drink a man counting one each, and to be shielded on turn 2; health 70, lowest 38, end 38; $124 and a hot tip, no card on offer. Hangover not wanted; attacks missed when drunk.
+- act 2 day 7, in the office: Doc Hennessy, all health back for $100: took it, 38 to 70.

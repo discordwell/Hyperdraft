@@ -8,6 +8,7 @@
 import type { EconomyField, StaticMod } from "../ops.ts";
 import type { ActNo, CaseTier, Content, Economy, Gold, GoldRange, Grudges, PayWay } from "../content.ts";
 import type { Game } from "../rules.ts";
+import type { RelicId } from "../ids.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
 import type { Bps } from "../math.ts";
@@ -123,6 +124,9 @@ export function wayGold(run: Pick<RunState, "byFists">, way: PayWay): GoldRange 
 /** What a fight pays once the relics held have changed it (`EconomyField` goldTimes), in whole coins: what is paid and what is said both come through here. */
 export const paidGold = (game: Game, run: RunState, gold: number): number => timesWhole(gold, economyValue(game, run, "goldTimes"));
 
+/** The things he holds that change a number of the run, in the order he came by them. */
+export const changedBy = (game: Game, run: RunState, field: EconomyField): RelicId[] => run.relics.filter((r) => relicDef(game.content, r).passives.statics.some((s) => s.mod === "economy" && s.field === field));
+
 /** The least and the most a `Gold` pays: a flat number is both. */
 export function goldBounds(g: Gold): GoldRange {
   return typeof g === "number" ? { min: g, max: g } : g;
@@ -219,4 +223,18 @@ export function economyFaults(content: Content): readonly string[] {
   for (const c of new Set(content.starterDeck)) if (fenceOnly.has(c)) out.push(`starterDeck holds ${c}, which only the shop sells`);
   checked.set(content, out);
   return out;
+}
+
+/**
+ * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front"): why no off-duty action
+ * may be taken today, or null when one may: none left this act; or, under economy.offDutyWhen's `afterLead`, no lead
+ * followed yet this act, or one taken yesterday.
+ */
+export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" | "yesterday" | null {
+  if (run.offDutyLeft <= 0) return "noneLeft";
+  if (game.content.economy.offDutyWhen === "afterLead") {
+    if (run.actLog.followed === 0) return "noLeadYet";
+    if (run.actLog.lastOffDuty !== 0 && run.actLog.lastOffDuty === run.day - 1) return "yesterday";
+  }
+  return null;
 }

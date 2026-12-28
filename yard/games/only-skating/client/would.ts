@@ -95,7 +95,7 @@ export type Numbers = {
   readonly draw: N;
   /** What each card of the hand costs whichever of the turn it is, by uid (`fullCost`). */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
-  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; /** What the multiplier was made of before each card of it (`LineView.times`). */ readonly was: Maybe<LineView["times"]["was"]>; readonly bar: Readonly<Record<Kind, N>>; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
+  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; /** What the multiplier was made of before each card of it (`LineView.times`). */ readonly was: Maybe<LineView["times"]["was"]>; readonly bar: Readonly<Record<Kind, N>>; /** What of her hand a landing counts besides (`LineView.inHand`). */ readonly inHand: Readonly<Record<Kind, N>> | null; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
   readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean>; readonly shuts: Maybe<boolean> }>[]>>>;
   readonly spot: { readonly state: string; readonly does: Maybe<boolean>; /** How much of it the line does (`SpotDid.n`): which bell. Null where it does nothing. */ readonly n: Maybe<number | null>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>>; /** Which of its prices she would pay, by where that tag hangs; null for none of them. */ readonly tag: Maybe<number | null> }; /** The kind the place's net goes to next (`SpotNet`). */ readonly nets: Maybe<Kind | null> } | null;
@@ -137,7 +137,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     block: o.screen.block,
     draw: o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
-    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
+    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, inHand: v.inHand === null ? null : { ...v.inHand }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), n: trickIn(o.turn), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])), tag: litTag(trick.sign) }, nets: trick.net?.next ?? null },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, move: JSON.stringify(e.intent), stands: JSON.stringify(e.traits ?? []) }])),
@@ -336,7 +336,14 @@ function rideOf(o: SkateObs): SkateObs | null {
   if (ride === null) return null;
   redrawPiles(copy, SCREEN_SEED);
   const r = step(g, copy, ride.action, { events: false });
-  return r.ok ? engine.observe(r.state) : null;
+  return r.ok ? engine.observe(unheld(r.state)) : null;
+}
+/** The fight a turn later as far as she can know it: under Hand-Me-Downs a landing counts a hand nobody has dealt yet, and what that adds comes on top. */
+export function unheld(s: GameState): GameState {
+  if (s.screen.screen !== "encounter" || !s.run.relics.some((r) => (r as string) === "hand_me_downs")) return s;
+  const copy = cloneState(s);
+  if (copy.screen.screen === "encounter") copy.screen.enc.piles.hand = [];
+  return copy;
 }
 
 /** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */

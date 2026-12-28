@@ -236,9 +236,9 @@ export type FollowerAfter = {
 };
 
 export type FoeAfter = {
-  /** The health it loses in both parts. */
+  /** The health it loses in both parts, and the hunter as her next turn starts too, as far as that hangs on no card she has not seen. */
   readonly loses: number;
-  /** Its health as the hunt's turn leaves it (0 when it dies; a kin's wounds wear off as her next turn starts). */
+  /** Its health as that leaves it (0 when it dies; a kin's wounds wear off as her next turn starts). */
   readonly hp: number;
   /** Where it dies, or not (a kin that flees as the hunter dies does not). */
   readonly dies: "end" | "hunt" | null;
@@ -305,6 +305,8 @@ export type Now = {
   readonly hand: { readonly in: readonly number[]; readonly out: readonly number[] };
   /** The cards in her hand then that she could play: what is left to pay with, and to play. */
   readonly plays: readonly number[];
+  /** Those who come with an ink that is still being told, and have no place yet: what they are, as they join. */
+  readonly waits: readonly string[];
   /** Cards it draws or looks at, and the first of `told` that may come out otherwise for it. */
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly won: boolean;
