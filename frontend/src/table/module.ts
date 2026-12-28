@@ -162,6 +162,9 @@ export interface GameModule<B extends Board = Board> {
   readies?: (page: Page<B>) => void;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
+  /** A deck on the road, for a game whose decks have no painting (`art`): it fills its box, a circle of 28 px and more (cut round), or, `large`,
+   * half the page, whose lower half lies in the dark behind the words. Default: the painting. */
+  RoadDeck?: ComponentType<{ deck: Deck; large?: boolean }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
    * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
   DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
