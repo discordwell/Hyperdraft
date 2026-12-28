@@ -17,6 +17,7 @@ import type { CallOp, Effect, Op } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
 import type { EffectSource, EncounterState, EnemyState, WaveState } from "../state.ts";
+import { keepOpen } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { enemyDef } from "./lookup.ts";
@@ -141,7 +142,7 @@ function comeIfQuiet(es: EncSim): void {
   const w = enc.waves[next];
   if (w === undefined || es.run.difficulty !== "hard" || caseHere(es).waves[next]?.ifQuiet !== true) return;
   const hits = (enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "attack"));
-  if (enc.enemies.some((e) => hits(e.enemy))) return;
+  if (enc.enemies.some((e) => e.beside !== true && hits(e.enemy))) return;
   const first = next === caseHere(es).waves.findIndex((x) => x.turn !== null);
   const soon = enc.turn + (enc.phase === "player" ? 1 : 2) + (first ? laterFirst(es.game, es.run) : 0);
   if (typeof w.due === "number" && w.due <= soon) return;
@@ -194,7 +195,7 @@ export function callWave(es: EncSim, call: Calls = {}, told?: true, at?: number)
 
 /** A call with `upTo` (ops.ts CallOp): the waves still to come, one after another, until `n` enemies stand or none is left. */
 export function callUpTo(es: EncSim, n: number): void {
-  while (es.enc.outcome === null && es.enc.enemies.length < n && es.enc.waves.some((w) => w.came === 0)) callWave(es);
+  while (es.enc.outcome === null && keepOpen(es.enc) < n && es.enc.waves.some((w) => w.came === 0)) callWave(es);
 }
 
 /**
@@ -219,7 +220,7 @@ export function checkCleared(es: EncSim): void {
   if ((def.enemies.length === 0 && enc.waves.length === 0) || def.shut === true) return;
   if (enc.outcome === null) comeIfQuiet(es);
   for (;;) {
-    if (enc.outcome !== null || enc.enemies.length > 0) return;
+    if (enc.outcome !== null || keepOpen(enc) > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);
     // Somebody lies there who will get up (engine/down.ts): the room is quiet, not cleared, and a wave with a turn of its
     // own waits for it. With nobody left to come an ordinary case is passed, all of them being down at once; an elite or a
