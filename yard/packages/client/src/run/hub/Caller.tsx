@@ -4,7 +4,7 @@
 
 import { useRef } from "react";
 import type { Action, BoardView, RunView } from "@yard/core";
-import { actionKey } from "@yard/core";
+import { actionKey, favorOnce } from "@yard/core";
 import { nameOf } from "@yard/content-noir";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
@@ -51,6 +51,7 @@ function Answer(props: { readonly way: Way; readonly given: boolean; /** The pag
       <b>{w.label}</b>
       {w.pays !== "" && <span data-side="pays">Costs {w.pays}</span>}
       {w.gets !== "" && <span data-side="gets">{capital(w.gets)}</span>}
+      {w.owes !== undefined && <span data-side="owes">{favorOnce(w.owes.text)}</span>}
       {w.later !== undefined && <i>{w.later}</i>}
     </ActionButton>
   );

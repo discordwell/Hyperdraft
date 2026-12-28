@@ -1704,7 +1704,7 @@ Built 2026-12-22 (`content-noir/src/act2/callers.ts`). What an answer leaves wit
 #### Dot at Your Desk (day 1)
 Dot at his desk behind a pile of papers, rain on the window.
 - **Sleep till noon:** heal fully.
-- **Let Dot go through the files:** pick one favor of five, from people you may not have met.
+- **Let Dot go through the files:** one of five people owes you one; the answer says who, and what he does.
 - **Answer the telephone:** your next case pays twice the gold, and has one more man in it, a cop on the take.
 - **The doubt:** you have never had a morning off. **Wrong:** answering at half health because it is ringing.
 
