@@ -1402,5 +1402,83 @@
    ],
    "tall": 640
   }
+ },
+ "captain": {
+  "high": 1.0,
+  "stands": {
+   "file": "captain-1",
+   "size": [
+    183,
+    769
+   ],
+   "foot": [
+    91,
+    765
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "captain-2",
+   "size": [
+    444,
+    617
+   ],
+   "foot": [
+    284,
+    614
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "captain-3",
+   "size": [
+    547,
+    616
+   ],
+   "foot": [
+    273,
+    612
+   ],
+   "tall": 640
+  }
+ },
+ "director": {
+  "high": 1.0,
+  "stands": {
+   "file": "o5-1",
+   "size": [
+    379,
+    644
+   ],
+   "foot": [
+    172,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "o5-2",
+   "size": [
+    376,
+    645
+   ],
+   "foot": [
+    177,
+    642
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "o5-3",
+   "size": [
+    377,
+    646
+   ],
+   "foot": [
+    187,
+    643
+   ],
+   "tall": 640
+  }
  }
 }

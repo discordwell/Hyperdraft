@@ -1060,5 +1060,87 @@
     "tall": 640
    }
   }
+ },
+ "a3_radio": {
+  "captain": {
+   "high": 1.0,
+   "stands": {
+    "file": "captain-dog",
+    "size": [
+     942,
+     644
+    ],
+    "foot": [
+     241,
+     641
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "captain-2",
+    "size": [
+     444,
+     617
+    ],
+    "foot": [
+     284,
+     614
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "captain-3",
+    "size": [
+     547,
+     616
+    ],
+    "foot": [
+     273,
+     612
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a3_gate": {
+  "captain": {
+   "high": 1.0,
+   "stands": {
+    "file": "captain-list",
+    "size": [
+     340,
+     646
+    ],
+    "foot": [
+     223,
+     642
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "captain-2",
+    "size": [
+     444,
+     617
+    ],
+    "foot": [
+     284,
+     614
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "captain-3",
+    "size": [
+     547,
+     616
+    ],
+    "foot": [
+     273,
+     612
+    ],
+    "tall": 640
+   }
+  }
  }
 }
