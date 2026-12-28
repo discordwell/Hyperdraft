@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:06 UTC.
+Last changed: 28 December 2026, 04:33 UTC.
 
 ## Where it stands
 
@@ -29,7 +29,8 @@ Last changed: 28 December 2026, 04:06 UTC.
 4. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"): rarity, price and what a thing asks do that work, and one of five
    boss relics can lie on a hard fight's table before the first boss or among the relics a caller lets one choose from ([pairs.md](../../../docs/yard/four-dollars/pairs.md), "Where the halves are met"). Somebody who built none of it tried
    to break the first act on 28 December (eight by hand on Hard, 900 by program, 2,000 runs dealt): no pair locks runs except by luck; at most 4 of 1,000 runs have a strong one by the third fight. The one strong thing that is not rare is
-   The Big Picture twice, by a copy for $100 or 5 max health; it stays, for strong is allowed. Old Badge, Desk Drawer, Lamp Pin and Thermos do little in Act 1 ([later.md](../../../docs/yard/four-dollars/later.md)).
+   The Big Picture twice, by a copy for $100 or 5 max health; it stays, for strong is allowed. The Whole Story is the same kind: rare, but made better it is not used up, and three copies closed every case but two on turn 1
+   from Act 1, day 10 to the end of somebody's first run on Regular. That is a run settled in its first act, which the owner once regretted of another game's find; look at how often a rare card can be copied before anything else. Old Badge, Desk Drawer, Lamp Pin and Thermos do little in Act 1 ([later.md](../../../docs/yard/four-dollars/later.md)).
 5. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): Late City Final, Work the Body, Torn Photograph and Novocain are in the game, each one plain sentence. No
    page says what goes with one of them, and it stays so. Next, somebody new plays with them and is asked nothing about them. The small row of cards on an offer's foot, which shows how many cards of your deck it speaks of, is read off
    the piece's own rule (`packages/content-noir/src/speaks.ts`) and says only what the piece says itself.
@@ -67,6 +68,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 
 ## What surprised us
 
+- **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; under six hours, 22 cards, the last case closed on turn 1 at 86 of 86 health). Three times The Whole Story for the steps, drinks and Dutch
+  Courage under Hit Him With Everything for the bosses. They never touched three favors they had earned, nor pressed a step to make it go first, and used the cot once.
 - **By the tenth run nearly everything has been met** (73 runs dealt in four series that remember): of about 25 fights one is new, no hard case, no boss, 3 of 67 cards on offer. The four first rooms come round in a fixed order and play much alike.
 - **The great turn here is a good hand and not a find** (24 runs by the strongest player): a run's best turn is five times its usual one, and what lies in it is Jab and Case File, made better, under Bad Temper and The Long Con. Those
   two habits are taken every time they are offered; everything else that gives cards or energy back is refused more often than taken.
