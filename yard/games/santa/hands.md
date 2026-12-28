@@ -31,6 +31,10 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~H21: Triage threw away Crunch Time, on which I had not meant to press~~ A card that is chosen is marked first and can be put back. Only the button lets it go.
 - ~~H26: the promotion strip in the bar lies over my health and touches the cookies~~ The ribbon stands in one line only where the bar has room for the whole line, then in two, then as the time alone.
 - ~~H27: the line over Fable's card is covered by the foe's plate~~ The line has its own place in the hand's row, and the card stands under it.
+- ~~H28: the held card covers the number that says what it will do~~ The same as P8: since the build of 00:16 UTC the number stands over the card that is held, on a ground of its own.
+- ~~H30: the wiki gives Krampus 26 for his third hit on Hard, and the fight announces 62~~ His page says what the hit on the dry turn is and how much each card, thing or link adds, on Regular and on Hard, and that the table's number is only one example.
+- ~~H31: Find Who Did It lay on Krampus, and my hit was no harder for it~~ Meant so, and it is said now: the Rubber Duck adds nothing on a foe that already takes 50% more (with D7).
+- ~~H36: the kept run shows four reindeer at the start, and I set out with one~~ The four are what was offered. The one that was taken has a frame now, as a card has.
 - ~~P2: the tutorial's white frame lies across the words of the enlarged card~~ No ring is drawn round what lies under a card held up large, or under a sheet.
 - ~~P3: the tutorial's banner covers the top of the enlarged card~~ The line goes while a card is held up large.
 - ~~P4: the tutorial's banner covers the enemy's coming hits while it speaks of them~~ The line stands in two rows and ends before the foe and its hits.
@@ -95,6 +99,10 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~H23: the wiki's page of Consensus announces a choice and shows none, and does not say how hard it hits~~ The page says what 4 and 3 votes hit for, on Regular and on Hard, and announces no choice where there is none.
 - ~~H24: the cards in my hand show no words when the hand is wide  (also D25)~~ A card with no room for its words has on its picture what it gives.
 - ~~H25: on the second turn of Double Shift the foe shows no sign of what it will do~~ A fault of the rules: the foe that waited in the first turn of Double Shift could not be let go in the second. A cheap card lets it go again, and it shows what it will do.
+- ~~H29: the wiki says that the map shows which of three things Krampus brings, and I do not find it there~~ Pointed at or held, the last house says what Krampus has with him there, and what it does. The wiki says where to point.
+- ~~H32: the clock is to give 10 tokens, and by its own numbers I count 11~~ The list's words say it: 2 more tokens, up to 10 in all, or as many as the bar has.
+- ~~H33: after the last fight the picture stands still and does not say whether I am to press~~ The same as D27.
+- ~~H34: a tick stands alone on the last page~~ The same as D28.
 - ~~P1: the cards in the hand do not say what they do, only a name and a cost~~ On its picture each card has what it gives: damage, Block, cards or tokens.
 - ~~P10: what "left to give away" is good for~~ The page says "left to give away after your fights".
 - ~~P11: the tutorial gave my turn back without saying what I did wrong~~ The tutorial says what the hit is and how many Double-Checks stop it.
@@ -128,5 +136,6 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D23: a white frame around half of the office has only its two sides, and one of them runs through the picture~~ The same as H19.
 - ~~D30: House, Vending machine and Hacker house all have the same empty dashed square  (also P67)~~ Every kind of stop has a picture of its own, on the map of a kept run, in its list and in the wiki.
 - ~~H19: a white line cuts the office in two from top to bottom~~ The ring goes round the words of the half that is pointed at.
+- ~~H35: in the kept run three kinds of stop have the same empty square for a sign~~ The same as D30.
 - ~~P36: the Regular button is an empty white box under its name~~ Regular and Hard are as large as each other on purpose. Its name stands in the middle.
 - ~~P63: the list of cards has a round button to go down and none to go up again~~ There is a round button up as well.
