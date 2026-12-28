@@ -877,8 +877,8 @@ export type RewardRoll =
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
-  /** `of`: these and no others, the ones held already left out. */
-  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number; readonly of?: readonly RelicId[] }
+  /** `of`: these and no others, the ones held already left out. `from`: `count` drawn from these (`StopDoes` prize `relicsOf`). */
+  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number; readonly of?: readonly RelicId[]; readonly from?: readonly RelicId[] }
   /** What the side road held (`MapStop.holds`): this one, to take or leave. */
   | { readonly choice: "roadRelic"; readonly relic: RelicId }
   | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }

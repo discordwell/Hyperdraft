@@ -19,6 +19,7 @@ import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DIFFICULTY_NAME, type PastRun, pastRunWords } from "../../../packages/shell/src/session/past.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
@@ -89,13 +90,16 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
     if (phone && el !== null) el.scrollTop = p.y(at?.row ?? 0) - el.clientHeight * 0.8;
   }, [phone, map.at, h]);
   const small = phone ? null : houseIn(p, null);
+  // The stop pointed at shows the stairs there and all it still leads to, and its words keep off those (BRIEF 5.178; two flights cross behind most doors).
+  const [pointed, points] = usePointedStop(), by = pointed === null || pointed === map.at ? null : waysBy(map, pointed);
+  const goesBy = (id: string): boolean => by !== null && (by.there.has(id) || by.on.has(id));
   return (
-    <div ref={root} style={{ position: "relative", width: w, height: h }}>
-      <Building map={map} act={props.act} p={p} spent={props.spent} />
+    <div ref={root} {...points} style={{ position: "relative", width: w, height: h }}>
+      <Building map={map} act={props.act} p={p} spent={props.spent} by={by} />
       <Stayed left={useLeft()} map={map} act={props.act} p={p} />
       <RunMap
         map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} here="" style={{ position: "absolute", inset: 0 }}
-        drawn={{ at: p.at, size: p.sign.h, glyph: 0, look: (s, how) => doorOf(p, s, how, s.id === map.at) }}
+        drawn={{ at: p.at, size: p.sign.h, glyph: 0, look: (s, how) => doorOf(p, s, how, s.id === map.at, by !== null && !goesBy(s.id) && s.been !== "taken"), spares: goesBy }}
       />
       <Carried map={map} p={p} to={props.climbs} ms={climb} />
       {!phone && <Names map={map} p={p} />}
@@ -375,7 +379,7 @@ export function PickPage(props: Props) {
         key={page.left}
         top={phone ? PHONE_BAR : BAR_H}
         zone={page.why}
-        words={PICKS[page.why]}
+        words={{ ...PICKS[page.why], ...(page.left > 1 ? { ask: PICKS[page.why].several(page.left) } : {}) }}
         price={page.price > 0 ? <Minutes n={page.price} /> : null}
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}

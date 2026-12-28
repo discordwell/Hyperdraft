@@ -112,7 +112,7 @@ const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [st
 
 // ---- who lives there ----------------------------------------------------------------------------------------------------
 
-const LOOKS = ["fight", "hard", "shop", "rest", "treasure", "unknown"] as const satisfies readonly Look[];
+const LOOKS = ["fight", "hard", "shop", "rest", "treasure", "whale", "unknown"] as const satisfies readonly Look[];
 const isLook = (kind: string): kind is Look => (LOOKS as readonly string[]).includes(kind);
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 

@@ -13,6 +13,7 @@ import type { PackNow } from "./gloves.ts";
 import { keepPack, newPack, stepPack } from "./gloves.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { clamp, lerp } from "./measure.ts";
+import type { Parting } from "./parting.ts";
 import type { Actor, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import { hunterSize, inkedAt } from "./stand.ts";
@@ -43,8 +44,10 @@ export type BossNow = Moving & {
   hold: HoldNow;
   /** Gloves' pack, and the blood in the water (gloves.ts). */
   readonly pack: PackNow;
+  /** The arm that Act 2's end costs her, once it is beaten (parting.ts). */
+  parting: Parting | null;
 };
-export const newBoss = (): BossNow => ({ v: {}, arms: [], blade: null, holder: null, inside: [], flash: -9, hush: -9, flare: -9, wild: 0, dark: 0, blood: 0, hold: newHold(), pack: newPack() });
+export const newBoss = (): BossNow => ({ v: {}, arms: [], blade: null, holder: null, inside: [], flash: -9, hush: -9, flare: -9, wild: 0, dark: 0, blood: 0, hold: newHold(), pack: newPack(), parting: null });
 
 /** With nothing being told, it is what the board says. */
 export function keepBoss(now: BossNow, b: Board): void {
