@@ -7,11 +7,11 @@ import { kindly } from "../content/about-words.ts";
 import { ACT_NAMES, NAMES, SIGNAL_NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
 import { PEOPLE as TOLD } from "../story/people.ts";
 import { SIGNALS as TALES } from "../story/signals.ts";
-import { type FoeKind, fullHull, onHard } from "../fight/types.ts";
+import { evened, type FoeKind, fullHull, onHard } from "../fight/types.ts";
 import type { Sheet, Tale } from "./shape.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
-import { hitsIn, hullIn, standsIn } from "../rules/reckon.ts";
+import { gives, hitsIn, hullIn, standsIn } from "../rules/reckon.ts";
 import { EXACT_FOES, TELLS } from "./exact.ts";
 import { readSheet } from "./sheet.ts";
 
@@ -56,13 +56,15 @@ export function hardSheetOf(id: string, act = homeOf(id)): Sheet | null {
 }
 /** `said`: the difficulty whose numbers stand in its rule. */
 function readIn(id: string, kind: FoeKind, act: number, said: Difficulty): Sheet {
-  const shares = { hard: hitsIn(book, act, "hard"), regular: hitsIn(book, act, "regular") };
+  const shares = { hard: hitsIn(book, act, "hard"), regular: hitsIn(book, act, "regular"), even: { hard: gives(book, act, "hard").even, regular: gives(book, act, "regular").even } };
   return { ...readSheet(id, { ...kind, hull: fullHull(kind, hullIn(book, act)) }, shares, said, nameOf), last: isLast(id) };
 }
+/** What its blows are multiplied by in this act. */
+export const blowsIn = (id: string, act: number, on: Difficulty): number => { const { even } = gives(book, act, on); return hitsIn(book, act, on) * (even === undefined ? 1 : evened(KINDS[id]!.hard?.even, even, false, on === "hard")); };
 /** The other acts it is met in where its numbers are not those of its page, and by which share its blows and its hull are larger there. */
 export const elsewhere = (id: string): { readonly act: number; readonly harder: number; readonly regular: number; readonly hull: number }[] => {
   const home = homeOf(id), fires = sheetOf(id).fires !== null;
-  return actsOf(id).map((act) => ({ act, harder: fires ? hitsIn(book, act, "hard") / hitsIn(book, home, "hard") - 1 : 0, regular: fires ? hitsIn(book, act, "regular") / hitsIn(book, home, "regular") - 1 : 0, hull: KINDS[id]?.tally === true ? 0 : hullIn(book, act) / hullIn(book, home) - 1 })).filter((a) => a.harder !== 0 || a.hull !== 0);
+  return actsOf(id).map((act) => ({ act, harder: fires ? blowsIn(id, act, "hard") / blowsIn(id, home, "hard") - 1 : 0, regular: fires ? blowsIn(id, act, "regular") / blowsIn(id, home, "regular") - 1 : 0, hull: KINDS[id]?.tally === true ? 0 : hullIn(book, act) / hullIn(book, home) - 1 })).filter((a) => a.harder !== 0 || a.hull !== 0);
 };
 /** What stands under a ship's line, "Exactly", with its own numbers. */
 export const exactOf = (id: string): string[] => [...(EXACT_FOES[id] ?? []), ...(KINDS[id]?.tells === true ? [TELLS] : [])].map((x) => fill(x, { ...KINDS[id]?.n, hits: hitsIn(book, homeOf(id), "hard") }));

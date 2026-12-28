@@ -1,7 +1,7 @@
 // A foe's sheet, read off its record: its plan is asked for one turn after another, as if nobody had laid a hand on it,
 // and what it answers is written down until it comes round again.
 
-import type { Act, C, FoeKind, SeenFoe } from "../fight/types.ts";
+import { type Act, type C, evened, type FoeKind, type SeenFoe } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import type { Move, Round, Sheet } from "./shape.ts";
@@ -62,12 +62,16 @@ function sayActs(k: FoeKind, acts: readonly Shown[], share: number, name: (id: s
   return [...lines.filter((x) => x.includes(". ")), rest].filter((x) => x !== "").join(". ") || FOE_SAYS.acts.none;
 }
 
+/** What an act multiplies the numbers of its ships by, on each difficulty, and `even` as a fight on either has it (`State.even`). */
+type Shares = Readonly<Record<Difficulty, number>> & { readonly even: Readonly<Record<Difficulty, number | undefined>> };
 type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** Every shot of the turn with its number, for each way the dice can choose. */ readonly fired: readonly (readonly number[])[]; /** Turns until its shot goes off: until then it plans nothing new. */ readonly waits: number; /** Its plan goes by what has happened to it. */ readonly minds: boolean };
 /** A shot that is on its way for some turns. */
 const onItsWay = (a: Act): boolean => (a.t === "shot" || a.t === "lob") && (a.in ?? 0) > 0;
 /** What it does on a turn, and how often each if the dice choose. `gone`: so many turns after the one it was planned on. */
-function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: number, gone: number, shares: Readonly<Record<Difficulty, number>>, name: (id: string) => string): Asked {
+function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: number, gone: number, shares: Shares, name: (id: string) => string): Asked {
   let minds = false;
+  // As the fight reckons it (`Fight.sized`): no ship strikes for more on Regular than on Hard.
+  const by = (d: Difficulty): number => shares[d] * (shares.even[d] === undefined ? 1 : evened(k.hard?.even, shares.even[d], turn === 1, d === "hard")), share = { hard: by("hard"), regular: by("regular") };
   const f = standsAt(kind, k, slot, hull, () => { minds = true; }), c = nobody(f, turn);
   const fired: number[][] = [];
   let waits = 0;
@@ -78,8 +82,8 @@ function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: numbe
     if (planned.some((a) => a.counts === true)) minds = true;
     waits = Math.max(waits, ...planned.filter(onItsWay).map((a) => a.in ?? 0));
     const acts = gone === 0 ? planned : planned.filter((a) => onItsWay(a) && (a.in ?? 0) >= gone).map((a) => ({ ...a, in: (a.in ?? 0) - gone }));
-    const words = { hard: sayActs(k, acts, shares.hard, name), regular: sayActs(k, acts, shares.regular, name) };
-    fired.push(acts.filter((a) => a.rib !== undefined && a.n !== undefined && a.counts !== true && !onItsWay(a)).map((a) => Math.round((a.n ?? 0) * shares.hard) + (a.plus ?? 0)));
+    const words = { hard: sayActs(k, acts, share.hard, name), regular: sayActs(k, acts, share.regular, name) };
+    fired.push(acts.filter((a) => a.rib !== undefined && a.n !== undefined && a.counts !== true && !onItsWay(a)).map((a) => Math.round((a.n ?? 0) * share.hard) + (a.plus ?? 0)));
     const had = seen.get(words.hard);
     if (had) had.n++;
     else seen.set(words.hard, { n: 1, words, once: acts.some((a) => a.t === "blast"), aims: acts.some((a) => typeof a.rib === "number") });
@@ -103,7 +107,7 @@ function roundOf(turns: readonly Asked[], hangs: string | null): Round {
   return { if: hangs, moves: turns.slice(0, ROUND).map((t, i) => ({ words: t.words, when: FOE_SAYS.turn(i + 1) })), picks: `${FOE_SAYS.noRound}${aims}` };
 }
 
-export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Difficulty, number>>, said: Difficulty, name: (id: string) => string): Omit<Sheet, "last"> {
+export function readSheet(kind: string, k: FoeKind, shares: Shares, said: Difficulty, name: (id: string) => string): Omit<Sheet, "last"> {
   const turnsOf = (slot: number, hull: number): Asked[] => {
     const out: Asked[] = [];
     let planned = 1, left = 0;

@@ -38,6 +38,8 @@ export type FightSetup = {
   readonly habit?: Habit;
   /** On Hard some ships are otherwise (`FoeKind.hard`). Left out: Regular. */
   readonly difficulty?: Difficulty;
+  /** What the ships of this act strike for on Regular, as a share of that on Hard, where the blows of this difficulty give way to those of the other (`gives`, rules/reckon.ts). */
+  readonly even?: number;
   /** Another fight comes at once as this one is won. */
   readonly follows?: true;
   /** What was done at the last stops changes how it begins. */
