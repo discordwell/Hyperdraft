@@ -47,6 +47,7 @@ class Attack:
     spread: int = 0  # and in any way on the Bench behind it
     flips: bool = False  # a coin decides how much of ``most`` it does
     anywhere: bool = False  # it may strike a Benched Pokémon as well as the Active
+    harms: bool = True  # not those that touch no Pokémon of theirs
 
     def __post_init__(self) -> None:
         faults.spare(self, self.name, amount=self.damage, most=self.damage)

@@ -222,6 +222,7 @@ export function Inspect() {
     }
     const room = roomFor(it, whole);
     if (!room) return null;
+    it.toggleAttribute('data-cut', cut.current); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
     if (way !== 'hand') {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
@@ -278,8 +279,9 @@ export function Inspect() {
   useEffect(() => {
     if (!pinned || !at) return;
     const lift = () => cut.current && setPressed((was) => ({ at, bare: was.at === at && was.bare, lifted: true }));
-    window.addEventListener('pointerup', lift);
-    return () => window.removeEventListener('pointerup', lift);
+    const ends = ['pointerup', 'pointercancel'] as const; // however it ends: without this no X would come
+    for (const end of ends) window.addEventListener(end, lift);
+    return () => { for (const end of ends) window.removeEventListener(end, lift); };
   }, [pinned, at]);
   // Held open, or with one more of its words explained, it is another size.
   useLayoutEffect(() => {

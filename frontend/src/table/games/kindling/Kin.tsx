@@ -70,7 +70,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const cups = cupsOf(lights, list(then?.lights));
   // What is held can be fed to it: an empty cup waits for each light that would come.
   const held = play.card(play.hold?.source ?? '');
-  const waits = eats ? doing !== 'feed' && held?.gives : play.asked.spots.has(thing(id)) && !(list(then?.lights)?.length! > lights.length) && held?.hands_on;
+  const passed = held?.hands_over && own && play.hold?.picked.length === 1 ? play.card(play.hold.picked[0].replace(/^thing:/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them
+  const waits = eats ? doing !== 'feed' && held?.gives : play.asked.spots.has(thing(id)) && !(list(then?.lights)?.length! > lights.length) && passed;
   if (waits) cups.push(...waits.map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
   const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0) || (!ghost && c.kind === 'creature' && known(c.health) === 0); // it is torn from when the blow lands until it burns

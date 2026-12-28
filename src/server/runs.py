@@ -77,6 +77,8 @@ class Runs(Generic[T]):
                 self.open.pop(old, None)
 
     def lock(self, id: str) -> asyncio.Lock:
+        if not _ID.fullmatch(id):  # whatever anybody sends would be kept as a name
+            raise HTTPException(status_code=404, detail=self.gone)
         if len(self.locks) > 1000:
             for old in [k for k, lock in self.locks.items() if not lock.locked() and k not in self.open]:
                 del self.locks[old]

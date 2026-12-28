@@ -133,6 +133,8 @@ function useSpread(play: P, root: React.RefObject<HTMLElement>, stage: React.Ref
       }
       const word = held?.depth == null ? undefined : names[held.depth]; // where it goes to
       if (word) taken.push({ x: word.offsetLeft + word.offsetWidth / 2, y: word.parentElement!.offsetTop + word.offsetTop, w: word.offsetWidth, h: word.offsetHeight });
+      const flags = m.phone ? 18 : 28; // the post with its flags says how deep a boat lies, and the hull of one at the far left stood on it (2026-12-28)
+      taken.push({ x: m.lead + flags / 2 - 2, y: (m.water + m.band[LOWEST] + m.pitch / 2) / 2, w: flags, h: m.band[LOWEST] + m.pitch / 2 - m.water });
       for (const orders of root.current?.querySelectorAll('.dp-orders') ?? []) if (orders.children.length) taken.push(boxOf(root.current!, [...orders.children])); // and a ship's hull lay on their edge
       const arrow = root.current?.querySelector('.dp-step > .dp-again')?.parentElement; // the next tap is for it, and her own numbers lay over it and its price (2026-12-27)
       if (arrow) taken.push(boxOf(root.current!, stepSigns(arrow)));
