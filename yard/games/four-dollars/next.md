@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 05:26 UTC.
+Last changed: 28 December 2026, 05:29 UTC.
 
 ## Where it stands
 
@@ -17,7 +17,8 @@ Last changed: 28 December 2026, 05:26 UTC.
 ## What is open, in this order
 
 1. Of 139 points in [hands.md](hands.md) nine are open. Eight wait for paintings: his tie is green in the fights, dark red and golden yellow in the story's pictures; his office has two telephones and two colours of wall; the furnace, the coat
-   of day 8, Hale's three portraits, the ballroom with Ashworth, the Ragman's book and the headlines of the newspaper differ between a fight and the picture after it. The ninth is small: on a phone the row of cards on YOU WON does not say how
+   of day 8, Hale's three portraits, the ballroom with Ashworth, the Ragman's book and the headlines of the newspaper differ between a fight and the picture after it. Look first whether the figure in the fights can take
+   the paintings' dark red tie: that one colour settles three of the eight. The ninth is small: on a phone the row of cards on YOU WON does not say how
    many there are of each (`packages/client/src/run/end/CardRow.tsx`).
 2. **Somebody whom one can ask for a kind: first thing of the next round.** Counted on 27 December over 128 runs by program: the tricks are here and good, and nobody ever holds one. Rumor Mill twice and Twist the Knife take
    The Mayor's Special down with nothing beside them but the starting deck, and the two were never once both laid out. The game has 301 finds, twice as many as our others, and what it lays out takes no notice of the deck. Letting
