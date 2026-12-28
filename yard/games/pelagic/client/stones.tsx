@@ -176,8 +176,9 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
 
   const offered = waits && set.length < n;
   const flown = (i: number): boolean => flights.some((f) => f.hole === i);
-  // That one must be taken, and for how long (two players, 2026-12-27: "YOUR MANA STONE" over three of them said neither).
-  const title = n === 1 ? "Pick a mana stone for this fight" : `Pick ${n} mana stones for this fight`;
+  // That one must be taken, and for how long (a player, 2026-12-27: "YOUR MANA STONE" over three of them said neither).
+  // A phone has no room for how long beside the kin's numbers: its box says that.
+  const title = `${n === 1 ? "Pick a mana stone" : `Pick ${n} mana stones`}${phone ? "" : " for this fight"}`;
   // On a phone a stone that rises under the finger may touch them: there is no room for it above her life and the kin's numbers.
   const top = row.length === 0 ? 0 : row[0]!.y - (phone ? 0 : lift) - saidTall(phone);
   return (
