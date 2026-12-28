@@ -714,6 +714,17 @@ const TROPHY_DRAWN: Readonly<Record<string, string | ((rest: number, work: numbe
   clearance: inked("M30 20h44l16 16v44H30L14 50Z", PALETTE.highlight) + inked(ellipse(28, 50, 5, 5), PALETTE.paper, 2) + stroke("M46 42h28M46 58h28", PALETTE.ink, 3) + stroke("M44 64L76 36", PALETTE.grease, 3) + stroke("M23 50C14 40 8 30 10 18", PALETTE.ink, 2),
   // Everything Must Go: a sale board on its stake, every line of it shouting.
   must_go: inked(box(10, 14, 80, 48), PALETTE.hazard) + stroke("M50 62v32", PALETTE.ink, 6) + stroke("M20 30h40M20 44h52", PALETTE.ink, 4) + inked(box(70, 22, 10, 16), PALETTE.paper, 2),
+  // ---- 2026-12-28, five good for anybody --------------------------------------------------------------------------------
+  // Sticky Fingers: a sticky toy hand, its fingers spread, on the string it is thrown by, and the ring at the string's end.
+  sticky_fingers: stroke("M62 70C74 74 86 68 82 58C79 50 90 44 90 32", PALETTE.ink, 8) + stroke("M62 70C74 74 86 68 82 58C79 50 90 44 90 32", PALETTE.green, 4) + stroke(ellipse(88, 21, 8, 9), PALETTE.ink, 7) + stroke(ellipse(88, 21, 8, 9), PALETTE.green, 3) + inked("M62 78C54 90 34 90 28 78L10 66C2 60 8 50 17 54L25 58L14 32C11 23 22 19 26 27L35 46L34 17C34 8 46 8 46 17L48 45L57 22C60 13 71 17 68 26L62 52C67 60 67 70 62 78Z", PALETTE.greenLight) + stroke("M30 68q12 8 24-2", PALETTE.green, 3.4),
+  // Top Hat: a magician's hat standing on its crown, its mouth open and nothing in it.
+  top_hat: inked("M24 34L30 84C36 94 64 94 70 84L76 34Z", PALETTE.night) + inked("M25 42C36 52 64 52 75 42L73.5 55C64 65 36 65 26.5 55Z", PALETTE.greaseRed, 2.4) + inked(ellipse(50, 32, 44, 15), PALETTE.nightLight) + inked(ellipse(50, 31, 27, 8.5), PALETTE.glass, 2.4),
+  // Newton's Cradle: steel balls hung in a row from their frame, the first of them swung out.
+  newton: stroke("M12 92V12H88V92M4 92h92", PALETTE.ink, 9) + stroke("M12 92V12H88V92M4 92h92", PALETTE.doorLight, 4.6) + stroke("M44 14L26 54M46 14V66M62 14V66M77 14V66", PALETTE.ink, 2.6) + inked(ellipse(25, 57, 10, 10), PALETTE.paper) + [45, 61.5, 78].map((x) => inked(ellipse(x, 72, 8.2, 10), PALETTE.paper)).join(""),
+  // Baby Monitor: one half of a pair, its aerial up, its light on, and the holes its sound comes out of.
+  baby_monitor: stroke("M70 30V7", PALETTE.ink, 9) + stroke("M70 30V7", PALETTE.steel, 4) + inked("M20 38q0-12 12-12h36q12 0 12 12L76 82q-1 12-12 12H36q-11 0-12-12Z", PALETTE.paper) + flat(ellipse(50, 47, 15, 15), PALETTE.highlight) + inked(ellipse(50, 47, 8, 8), PALETTE.greenLight, 2.6) + flat([38, 50, 62].map((x) => ellipse(x, 71, 3, 3) + ellipse(x, 82, 3, 3)).join(""), PALETTE.ink),
+  // Oven Mitts: a pair of quilted mitts, one laid over the other.
+  oven_mitts: inked("M50 82V34C50 8 84 8 84 34V42L87 39C93 33 101 42 95 50L88 60L86 82Z", PALETTE.lemon) + stroke("M58 20L84 46M52 34L87 70M52 54L78 80M82 26L52 56M86 44L54 76", PALETTE.hedge, 1.6) + inked(box(48, 78, 42, 14), PALETTE.paper) + inked("M16 82L14 60L4 50C-3 42 6 32 14 39L18 43V34C18 8 54 8 54 34V82Z", PALETTE.greaseRed) + stroke("M20 34L52 62M20 54L46 78M30 18L53 38M52 36L20 66M42 18L20 38M53 58L30 80", PALETTE.paper, 2) + inked(box(10, 78, 48, 14), PALETTE.paper),
 };
 
 /** The cup a trophy with no drawing of its own takes. */

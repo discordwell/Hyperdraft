@@ -545,6 +545,28 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const two = foeFight([short("eyes", 6), "monitor"], [["surprise", 1], "duck"], { bars: 40 }), one = foeFight([short("eyes", 6), { key: "monitor", in: true }], [["surprise", 1], "duck"], { bars: 40 });
     return [[two, null, { "data-spare": [] }], [two, [0, 0], { "data-spare": [2] }], [two, [0, 1], { "data-spare": [] }], [one, null, { "data-spare": [2] }]];
   },
+  // 2026-12-28: what a trophy of his will do stands on the page before he lets go of the card or ends the turn.
+  "all the Fright Newton's Cradle sends on, a card's and its noise's": () => {
+    const row = ["security", { key: "eyes", fright: enemyDef(game.content, thingId("eyes")).hp - 1 }], [f, g] = [["newton"], []].map((trophies) => foeFight(row, ["surprise", "duck"], { bars: 40, trophies: trophies as TrophyKey[] }));
+    const went = lineOf(playIn(f!, 0, 1), 0).fright - lineOf(playIn(g!, 0, 1), 0).fright;
+    return [[f!, null, { "data-spare": [] }], [f!, [0, 1], { "data-spare": [went] }], [g!, [0, 1], { "data-spare": [] }]];
+  },
+  "the Fright Baby Monitor gives whoever is loose as the door shuts, 1 short of breaking them, and none where the cage bursts": () => {
+    const row = ["security", { key: "moth", fright: enemyDef(game.content, thingId("moth")).hp - 3 }, { key: "eyes", in: true }] as const, hand = ["duck", "slam"] as const;
+    const f = foeFight(row, hand, { bars: 40, trophies: ["baby_monitor"] }), short = foeFight(row, hand, { trophies: ["baby_monitor"] }), then = press(f).after;
+    const gave = [0, 1].map((i) => lineOf(then, i).fright - lineOf(f, i).fright), on = f.things.slice(0, 2);
+    expect(lineOf(then, 1)).toMatchObject({ fright: lineOf(then, 1).nerve - 1, inCage: false });
+    return [[f, null, { "data-at-door-on": on.map(will), "data-at-door-n": gave.map(will), "data-door-gives": [gave[0]!] }], [short, null, { "data-at-door-on": [], "data-door-gives[data-count]": [] }]];
+  },
+  "the cards the next turn has no room for, all of his hand staying in it": () => {
+    const hand = Array.from({ length: 8 }, () => "duck" as const), [f, g] = [["sticky_fingers"], []].map((trophies) => foeFight(["security"], hand, { trophies: trophies as TrophyKey[], pile: Array.from({ length: 9 }, () => "duck" as const) }));
+    const gets = (x: FoeFight): number => read(press(x).after.s, game).enc.piles.hand.length - read(x.s, game).enc.piles.hand.length;
+    return [[f!, null, { "data-draws-next": [gets(f!)] }], [f!, 0, { "data-draws-next": [will(gets(playIn(f!, 0)))] }], [[0, 1, 2].reduce<FoeFight>((x, i) => playIn(x, i), f!), null, { "data-draws-next": [] }], [g!, null, { "data-draws-next": [] }]];
+  },
+  "the cards Top Hat draws for the last card of a hand": () => {
+    const f = foeFight(["security"], ["duck", "surprise"], { trophies: ["top_hat"], pile: ["duck", "duck", "duck"] }), g = playIn(f, 0);
+    return [[f, null, { "data-hat-draws": [] }], [g, null, { "data-hat-draws": [will(read(playIn(g, 1, 0).s, game).enc.piles.hand.length)] }]];
+  },
 };
 /** And those that have one on a desk alone: a phone says them in the thing's own line. */
 const ON_A_DESK: typeof RULES = {
