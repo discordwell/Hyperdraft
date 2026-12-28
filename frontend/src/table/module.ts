@@ -271,6 +271,8 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** A sign on it, under its word: what else it does. Default: none. */
+  endSign?: (move: Move, board: B) => ReactNode;
   /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
    * would do anyhow. Default: none does, and the button puts back what is held. */
   endsToo?: (move: Move) => boolean;

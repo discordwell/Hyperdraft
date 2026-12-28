@@ -166,7 +166,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   known.forEach((c, i) => {
     const card = find(c.id), x = at.ears.x + (i - (all - 1) / 2) * gap, y = at.ears.y, u = at.ears.u;
     const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', 'sit', u * at.s);
-    out.push({ id: c.id, ghost: c.ghost, card, where: 'ears', who: 'foe', x, y, u, flip: false, pose: 'sit', mood: 'up', z: Z.ears, box: { x: x + bx, y: y + by, w, h }, tag: play.table.over ? undefined : numberOf(board.known?.[c.id], card, over), ...(at.phone && { patch: [0, at.hedge.y + at.hedge.h * 0.62 - y] }) }); // upright only their eyes look over it: what they are worth is pinned to the leaves
+    out.push({ id: c.id, ghost: c.ghost, card, where: 'ears', who: 'foe', x, y, u, flip: false, pose: 'sit', mood: 'up', z: Z.ears, box: { x: x + bx, y: y + by, w, h }, tag: last ? undefined : numberOf(board.known?.[c.id], card, over), ...(at.phone && { patch: [0, at.hedge.y + at.hedge.h * 0.62 - y] }) }); // upright only their eyes look over it: what they are worth is pinned to the leaves
   });
 
   // Who ran off is out in the garden.
@@ -186,7 +186,9 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
 
 /** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. After the last trick none is asked for any more, and it keeps the one it has. */
 function useTurned({ id, where, tag: is, turns = 0, couch, ghost, card }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
-  const { table, el } = usePlay<CatsBoard>(), hand = where === 'hand' && !ghost, kept = useRef<Spot['tag']>(null), tag = is !== undefined || !hand ? is ?? null : kept.current ?? card?.number ?? null, now = hand ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now }), wasBack = useRef(table.lookingBack);
+  const { table, el } = usePlay<CatsBoard>(), hand = where === 'hand' && !ghost, kept = useRef<Spot['tag']>(null), wasBack = useRef(table.lookingBack);
+  // After the last trick a cat keeps the number it had; after a look back, when each would have one of another round, all have their own (a player, 2026-12-28).
+  const tag = is !== undefined || !hand ? is ?? null : (table.lookingBack || wasBack.current ? null : kept.current) ?? card?.number ?? null, now = hand ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
   useEffect(() => void (kept.current = now));
   useEffect(() => {
     if (shown.tag === now) return;
