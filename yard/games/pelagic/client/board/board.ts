@@ -78,6 +78,11 @@ export type Fish = {
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
   /** What its strike has beyond its power, from a keepsake, its shoal or a held trick: seen on it while it stands to strike (a 1/1 with the Sword Tip hit for 5 and said 1/1, 2026-12-23). */
   readonly adds: number;
+  /**
+   * How often it strikes as its strike comes, which the plan may change. Regression (a player on a phone, 2026-12-28): Rent Book has her biggest
+   * strike once more, and "1/4 ×2" stood on a Brittle Star that struck once, for the Goatfish that ate first was the biggest by then.
+   */
+  readonly times: number;
   /** Each of its strikes, in order: the first may be the harder one ("37 x2" was read as 74 and dealt 70: a stranger's play, 2026-12-23). */
   readonly blows: readonly number[];
   /** What it throws at a hunter that does not take all of it: no hit takes so much from it, its kin ward it, or it is curled up; null where all of it lands. */
@@ -219,6 +224,8 @@ export type Board = {
   readonly heals: ReadonlyMap<string, number>;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
+  /** Those who come with the ink in her arms and have no place yet (whose.tsx): what they are, as they join. */
+  readonly waits: readonly string[];
   readonly swift: readonly Swift[];
   /** Cards the key in the hand would draw or look at, which nobody can know yet. */
   readonly draws: number;
@@ -413,6 +420,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       rise: f.rise,
       takes: a?.takes ?? 0,
       strike: capped ? { n: most, at: "h" } : (a?.strike ?? null),
+      times: out?.strikers[f.id]?.times ?? f.strikes,
       blows: (a?.lands ?? []).map((x, i, all) => {
         if (i === 0) return capped ? most : (a?.strike?.n ?? x.n);
         // Of a blow that a kin or the hunter's last health stops short it is said what it throws, as of the first one.
@@ -567,6 +575,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,
+    waits: key?.waits ?? [],
     swift: swiftOf(key?.told ?? []),
     draws: key?.unknown.draws ?? 0,
     // Once the hunt has turned none comes but those that brings, and the plan that turns it says so.

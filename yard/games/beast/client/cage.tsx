@@ -276,7 +276,8 @@ type BarsAsk = { readonly key: string; readonly words: string; readonly met: boo
  * What the things in the room ask of the bars at the door (mechanics/cage/foes `bars`; 2026-12-22), one chip for each
  * ask, beside the bars and the push it is judged on: at most so many to spare, or a wall at least so tall. `met`: the door
  * at this turn's end would hold it. With a card held, as the cage stands after it. `loose`: whoever asks it is not in the
- * cage yet, so it is said from the first turn and judged once it is in (2026-12-23).
+ * cage yet, so it is said from the first turn and judged once it is in (2026-12-23). One chip stands for all of a kind, so it
+ * wears their name without a number (a player, 2026-12-28: "SCP-7566 1").
  */
 export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly BarsAsk[] {
   const door = pv?.door ?? cage.door;
@@ -292,7 +293,7 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
     // One that is in says it for its like outside.
     if (!inside && out.has(key)) continue;
     const now = spare ? `${Math.max(0, bars - push)} to spare` : `${bars} up`;
-    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, loose: !inside, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
+    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, loose: !inside, tip: { title: x.name.replace(/ \d+$/, ""), line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
   }
   return [...out.values()];
 }

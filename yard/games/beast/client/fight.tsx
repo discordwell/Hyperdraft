@@ -2354,9 +2354,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const his = own.on ? traySpot(upCard) : null;
   const slots = his === null ? lies.spots : [his, ...lies.spots];
   tray.current = his === null ? null : { uid: own.tray, to: his.x + his.w + TRAY.rim + TRAY.gap / 2, foot: his.y + his.h };
-  // For a player who has the text larger, what the cards in the row are read at: as large as the wordiest of this turn's hand lets them all be.
+  // What the cards in the row are read at through the turn: for a player who has the text larger as large as the wordiest of this turn's hand lets them all be.
+  // Regression (a player, 2026-12-28): at the normal size a hand of seven had larger letters once one was played, and Encore+ lost its picture and its Loud to them.
   const first = slots[0];
-  handRead.current = textLarger <= 1 || first === undefined ? null : throughTurn(handRead.current, `${turnKey} ${first.w} ${first.h} ${textLarger}`, readTogether([...dealtHand, ...held.hand].map((x) => saidBy(faceOf(x, x.uid, onIt))), first.w, first.h, textLarger, slotCount));
+  handRead.current = first === undefined ? null : throughTurn(handRead.current, `${turnKey} ${first.w} ${first.h} ${textLarger}`, readTogether([...dealtHand, ...held.hand].map((x) => saidBy(faceOf(x, x.uid, onIt))), first.w, first.h, textLarger, slotCount));
   const inHand = lies.spots.filter((s) => inSlot[slots.indexOf(s)] !== undefined);
   // The card that is up: the one pointed at, else the one the keys or a finger took up.
   const upAt = (inAir !== null && aiming === null) || back !== null || won ? -1 : inSlot.findIndex((x) => x !== undefined && x.uid === (aiming ?? peek ?? aim));

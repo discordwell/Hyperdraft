@@ -15,7 +15,7 @@ import { goesWith } from "./goes-with.ts";
 import { NAMES } from "./names.ts";
 import { NUMBERS } from "./numbers.ts";
 import { keeps } from "./pays.ts";
-import { lies, mayShow, sure } from "./parts/found.ts";
+import { beside, lies, mayShow, sure } from "./parts/found.ts";
 import { PEOPLE } from "./people.ts";
 import { NOT_YET } from "./people-2.ts";
 import { SALVAGE } from "./salvage.ts";
@@ -36,7 +36,7 @@ const inFights = (of: Readonly<Record<string, Person | Arm>>): Record<string, Ru
 const people: Readonly<Record<string, Person>> = Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => !NOT_YET.includes(id)));
 
 export const book: Book = {
-  tongue, mayShow, lies, sure, keeps, cards: CARDS, people, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, starts: STARTS, numbers: NUMBERS, goesWith: goesWith(CARDS, people),
+  tongue, mayShow, lies, sure, beside, keeps, cards: CARDS, people, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, starts: STARTS, numbers: NUMBERS, goesWith: goesWith(CARDS, people),
   door: door({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, name: tongue.name }),
 };
 

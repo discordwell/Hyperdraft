@@ -769,6 +769,8 @@ export type EncounterState = {
   calledAgain?: true;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
+  /** The symbols you spent that fitted nothing and made no wild yet (`misfitsMatch`): one at most, between two placements. Absent for none. */
+  misfits?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */
