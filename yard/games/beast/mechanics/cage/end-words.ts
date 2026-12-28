@@ -176,9 +176,6 @@ export const tramplesSaid = (n: number): string => `The burst frightens everythi
 /** What Baby Monitor does as the door shuts at a turn's end (2026-12-28): a thing runs in on a card alone, so none does now. */
 export const givesSaid = (n: number): string => `The door frightens everything loose ${n}, up to 1 short of breaking.`;
 
-/** That his hand has no room for all of his next turn's cards (`TurnEnd.cramped`, 2026-12-28). */
-export const crampedSaid = ({ stays, draws, of, holds }: NonNullable<TurnEnd["cramped"]>): string => `${stays} cards are in your hand as your next turn starts, and it holds ${holds}, so you draw ${draws === 0 ? "none" : draws} of your ${of}.`;
-
 /** What Beast Mode does at one (2026-12-25). */
 const STUNNED = "What got out is stunned and makes no move.";
 
@@ -234,7 +231,6 @@ export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHol
   if (o.does === "burst" && o.stays === undefined && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
   if (!o.clears) out.push(...(o.still !== true ? hitsAfter(o, out.length === 0 ? "They" : thenWho(o)) : out.length === 0 ? ["Nobody makes a move."] : []));
   out.push(...dareSaid(o.dare));
-  if (o.cramped !== undefined) out.push(crampedSaid(o.cramped));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.filter((x) => x !== "").join(" ");
 }
@@ -268,5 +264,5 @@ export function pastTheDoor(o: TurnEnd, held: DoorTrophies): string {
       : o.does === "burst"
         ? [o.stays === undefined ? breaksLine(o) : "", o.tramples !== undefined ? tramplesSaid(o.tramples) : o.stuns === true ? STUNNED : ""]
         : [o.stays !== undefined && o.stays.breaks > 0 && o.barsLeft > 0 ? `${barsStay(o.barsLeft)}.` : "", breaksLine(o)];
-  return [...door, hits, o.cramped === undefined ? "" : crampedSaid(o.cramped)].filter((x) => x !== "").join(" ");
+  return [...door, hits].filter((x) => x !== "").join(" ");
 }

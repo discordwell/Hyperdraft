@@ -55,7 +55,7 @@ import { HYPE_UNREAD, cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { countedWhy } from "../mechanics/cage/moves.ts";
-import { STAYS_OPEN, WAITS_THERE, andHits, breaksLine, bringsSaid, burstClause, burstSaid, cellBarsLine, comesThrough, crampedSaid, dareSaid, endLine, givesSaid, heldIn, hitsAfter, mayBeMore, priceSaid, pricedEnd, shutSays, thenWho, tramplesSaid, walksFree } from "../mechanics/cage/end-words.ts";
+import { STAYS_OPEN, WAITS_THERE, andHits, breaksLine, bringsSaid, burstClause, burstSaid, cellBarsLine, comesThrough, dareSaid, endLine, givesSaid, heldIn, hitsAfter, mayBeMore, priceSaid, pricedEnd, shutSays, thenWho, tramplesSaid, walksFree } from "../mechanics/cage/end-words.ts";
 import type { DoorTrophies } from "../mechanics/cage/end-words.ts";
 import { MONEY } from "../mechanics/cage/pay-words.ts";
 import { bellyTip } from "../mechanics/cage/sign-tips.ts";
@@ -1166,17 +1166,12 @@ function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | und
   return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: signsGap(fit), borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} fit={fit} air /></span>;
 }
 
-/** What a trophy of his makes of an end besides (2026-12-28): the Fright its door gives what is loose, and how many cards his next turn has room for. `then`: as `DoorUnder` has it. */
-function TrophiesUnder(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly fit: SignFit }) {
-  const { gives, cramped } = props.then ?? props.o;
-  if (gives === undefined && cramped === undefined) return null;
-  const signs = (
-    <>
-      {gives !== undefined && <Count glyph="scare" tone="his" {...props.fit} n={gives} attrs={{ "data-door-gives": String(gives) }} tip={{ title: `${gives} Fright as the door shuts`, line: givesSaid(gives) }} />}
-      {cramped !== undefined && <Count glyph="draw" tone="warn" {...props.fit} n={cramped.draws} attrs={{ "data-draws-next": String(cramped.draws) }} tip={{ title: `${cramped.draws === 0 ? "No" : cramped.draws} ${cramped.draws === 1 ? "card" : "cards"} to draw next turn`, line: crampedSaid(cramped) }} />}
-    </>
-  );
-  return props.then === undefined || (gives === props.o.gives && cramped?.draws === props.o.cramped?.draws) ? signs : <span data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: signsGap(props.fit), borderRadius: 3, ...IN_THE_AIR }}>{signs}</span>;
+/** The Fright the door of an end gives what is loose (Baby Monitor, 2026-12-28). `then`: as `DoorUnder` has it. */
+function GivesUnder(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly fit: SignFit }) {
+  const { gives } = props.then ?? props.o;
+  if (gives === undefined) return null;
+  const sign = <Count glyph="scare" tone="his" {...props.fit} n={gives} attrs={{ "data-door-gives": String(gives) }} tip={{ title: `${gives} Fright as the door shuts`, line: givesSaid(gives) }} />;
+  return props.then === undefined || gives === props.o.gives ? sign : <span data-preview="" style={{ display: "inline-flex", borderRadius: 3, ...IN_THE_AIR }}>{sign}</span>;
 }
 
 /** How a sign under an end is drawn (`Count`): as large as the player has the words; as at the normal ones, where a row stands under it; or narrower too, where three or more share that row. */
@@ -1244,9 +1239,9 @@ function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | unde
 /** Whether what an end does to the cage draws anything (`DoorDoes`). */
 const doorShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0);
 
-/** How many signs END TURN has beside its price of so much of `hp`: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his cell opened from inside, what stops the hits, the skull, his Hype, what a trophy of his makes of it. */
+/** How many signs END TURN has beside its price of so much of `hp`: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his cell opened from inside, what stops the hits, the skull, his Hype, the Fright it gives. */
 const signsBeside = (o: EndOffer, hp: number): number =>
-  (o.oneHand?.pays.length ?? 0) + (hypeByPrice(o, hp) ? 0 : hypeSigns(o)) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, o.brings !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun, o.gives !== undefined, o.cramped !== undefined].filter((on) => on).length;
+  (o.oneHand?.pays.length ?? 0) + (hypeByPrice(o, hp) ? 0 : hypeSigns(o)) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, o.brings !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun, o.gives !== undefined].filter((on) => on).length;
 
 /**
  * The signs over an end's price, or over the card SCP-106 takes (`under`): all in one row, for the page has no room for three.
@@ -1541,7 +1536,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; /** No other end stands besi
           {o.oneHand !== undefined && <RoomUnder o={o} then={props.then} />}
           <DoorUnder o={o} then={props.then} held={props.held} fit={fit} />
           <DoorsUnder o={o} then={props.then} keeps={keeps} />
-          <TrophiesUnder o={o} then={props.then} fit={fit} />
+          <GivesUnder o={o} then={props.then} fit={fit} />
           {priced && said.endsRun && <DiesUnder o={said} />}
           {!priced && cost}
           {!hypeByPrice(said, props.hp) && <HypeUnder o={o} then={props.then} fit={fit} />}
@@ -1561,7 +1556,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endSays(o, props.held), key: HOLD_KEY });
-  const said = props.then ?? o, priced = pricedEnd(said), over = priced && ((!hypeByPrice(said, props.hp) && hypeSigns(said) > 0) || said.gives !== undefined || said.cramped !== undefined), icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
+  const said = props.then ?? o, priced = pricedEnd(said), over = priced && ((!hypeByPrice(said, props.hp) && hypeSigns(said) > 0) || said.gives !== undefined), icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <EndsAsSaid o={o} then={waits ? undefined : props.then}>
@@ -1577,7 +1572,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
           {o.oneHand !== undefined && <RoomUnder o={o} then={props.then} />}
           {priced && said.endsRun && <DiesUnder o={said} />}
           {over && !hypeByPrice(said, props.hp) && <HypeUnder o={o} then={props.then} fit={HOLD_FIT} />}
-          <TrophiesUnder o={o} then={props.then} fit={HOLD_FIT} />
+          <GivesUnder o={o} then={props.then} fit={HOLD_FIT} />
         </SignsOver>
         <Claimed claims={endClaims(o)}>
           <PaysUnder o={o} hp={props.hp} then={props.then} w={props.w} keeps={false} />

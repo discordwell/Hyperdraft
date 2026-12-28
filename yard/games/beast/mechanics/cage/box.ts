@@ -62,17 +62,6 @@ export function nextHand(es: EncSim, s: CageState): number | null {
   return Math.min(es.game.content.economy.handCap, hand.length - left + box + (back ? left : 0) + Math.min(es.game.content.tuning.draw + moreDealt(s), toDraw));
 }
 
-/** How many of his next turn's `of` cards his hand has room for, beside the `stays` that stay in it or come back to it first. */
-export type Cramped = { readonly stays: number; readonly draws: number; readonly of: number; readonly holds: number };
-
-/** The same were he to end this turn now, told where not all of the deal has room (2026-12-28); null where it has, or where his whole deck is his hand anyway. */
-export function crampedNext(es: EncSim, s: CageState): Cramped | null {
-  if (holdsWholeDeck(es.game)) return null;
-  const left = leftOver(es).length, holds = es.game.content.economy.handCap, of = es.game.content.tuning.draw + moreDealt(s);
-  const stays = es.enc.piles.hand.length - left + boxed(es).length + (s.fam?.turn?.back === true ? left : 0);
-  return holds - stays >= of ? null : { stays, draws: Math.max(0, holds - stays), of, holds };
-}
-
 /** A card has come to his hand, drawn or given back: what it does only while he holds it starts anew (Hold It In). */
 export function inHandAnew(es: EncSim, uid: CardUid): void {
   const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;

@@ -6,9 +6,7 @@ import type { Game, GameState, MechEvent } from "../../../../packages/core/src/i
 import { cloneState, createLog, encSim, endTurnPlan, forecastTurn, planOf, runTurnEnd, step } from "../../../../packages/core/src/index.ts";
 import type { CageState, DoorPayload } from "../types.ts";
 import { CAGE, DARE } from "../types.ts";
-import type { Cramped } from "./box.ts";
-import { crampedNext } from "./box.ts";
-import { atTheDoor, outIn, signIn } from "./foes/forecast.ts";
+import { outIn, signIn } from "./foes/forecast.ts";
 import type { DoorsDo } from "./gate.ts";
 import { doorsAhead } from "./gate.ts";
 import { FILMED } from "./ops/show.ts";
@@ -40,8 +38,6 @@ export type TurnEnd = {
   readonly tramples?: number;
   /** The Fright the door this end shuts gives everything still loose, up to 1 short of breaking (Baby Monitor, 2026-12-28); absent with none. */
   readonly gives?: number;
-  /** His hand has no room for all of his next turn's cards after it (box.ts `crampedNext`, 2026-12-28); absent where it has, or where no turn comes. */
-  readonly cramped?: Cramped;
   /** Whoever gets out of the burst makes no move (Stampede, 2026-12-24; Beast Mode, 2026-12-25). */
   readonly stuns?: true;
   /** Holding the door takes his foot out of it first (Foot in the Door, 2026-12-24). */
@@ -172,8 +168,6 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const rams = mech.flatMap((e) => ((s) => (s?.kind === "rams" ? [s] : []))(signIn(e)));
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
   const gives = said(mech, CAGE, "trophies:baby_monitor")[0];
-  const door = p.closes || p.falls || cage.oneHand !== undefined ? null : atTheDoor(encSim({ game, state, log: createLog(false) }));
-  const cramped = door === null ? null : crampedNext(door, door.enc.mech![CAGE] as unknown as CageState);
   const stuns = tramples !== undefined || said(mech, CAGE, "stunned").length > 0;
   // One that does nothing on its own turn (SCP-173).
   const idle = new Set(shown.filter((x) => x.idle).map((x) => x.uid));
@@ -190,7 +184,6 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     hype: hypeAt(game, state, payload),
     ...(tramples === undefined ? {} : { tramples }),
     ...(gives === undefined ? {} : { gives }),
-    ...(cramped === null ? {} : { cramped }),
     ...(stuns ? { stuns: true as const } : {}),
     ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
     costs: Math.max(0, p.lost) + later,

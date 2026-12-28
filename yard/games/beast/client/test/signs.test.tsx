@@ -558,11 +558,6 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     expect(lineOf(then, 1)).toMatchObject({ fright: lineOf(then, 1).nerve - 1, inCage: false });
     return [[f, null, { "data-at-door-on": on.map(will), "data-at-door-n": gave.map(will), "data-door-gives": [gave[0]!] }], [short, null, { "data-at-door-on": [], "data-door-gives[data-count]": [] }]];
   },
-  "the cards the next turn has no room for, all of his hand staying in it": () => {
-    const hand = Array.from({ length: 8 }, () => "duck" as const), [f, g] = [["sticky_fingers"], []].map((trophies) => foeFight(["security"], hand, { trophies: trophies as TrophyKey[], pile: Array.from({ length: 9 }, () => "duck" as const) }));
-    const gets = (x: FoeFight): number => read(press(x).after.s, game).enc.piles.hand.length - read(x.s, game).enc.piles.hand.length;
-    return [[f!, null, { "data-draws-next": [gets(f!)] }], [f!, 0, { "data-draws-next": [will(gets(playIn(f!, 0)))] }], [[0, 1, 2].reduce<FoeFight>((x, i) => playIn(x, i), f!), null, { "data-draws-next": [] }], [g!, null, { "data-draws-next": [] }]];
-  },
   "the cards Top Hat draws for the last card of a hand": () => {
     const f = foeFight(["security"], ["duck", "surprise"], { trophies: ["top_hat"], pile: ["duck", "duck", "duck"] }), g = playIn(f, 0);
     return [[f, null, { "data-hat-draws": [] }], [g, null, { "data-hat-draws": [will(read(playIn(g, 1, 0).s, game).enc.piles.hand.length)] }]];

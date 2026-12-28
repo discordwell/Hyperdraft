@@ -1555,7 +1555,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
 
 /**
  * What an end costs, as marks on its control: the bars that break, where they fit (`endRow`), and the health lost, one number (cage.tsx `CostUnder`),
- * then the rare ones: the Doorman's own door, the key he comes back by, the run's end. What the door does is on the page
+ * then the rare ones: the Doorman's own door, the key he comes back by, the Fright the door gives, the run's end. What the door does is on the page
  * already (the cage's bars over their push, in yellow where they are short) and in the control's own words. Regression (a
  * first fight by finger, 2026-12-23): a phone's END TURN had a door with a 1, bars with a 6 and a price in one row, or a
  * shield alone, and none of it was read at once.
@@ -1567,7 +1567,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: nu
   const breaks = barsGone, barsOther = breaks(priced) !== breaks(o), swingsOther = doorsOther(o, props.then);
   const hype = [...(priced.hype.pays > 0 ? [`−${priced.hype.pays}`] : []), ...(priced.hype.gets > 0 ? [`+${priced.hype.gets}`] : [])];
   const price = hitOnly(priced) ? `00${priced.costs}` : pricedEnd(priced) ? `−${priced.costs > 0 ? priced.costs : ""}${mayBeMore(priced) ? (priced.costs > 0 ? "+?" : "?") : ""} HEALTH` : "";
-  const rare = (priced.brings !== undefined ? 1 : 0) + (doors !== null && doors.swings > 0 ? 1 : 0) + (doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0);
+  const rare = (priced.brings !== undefined ? 1 : 0) + (doors !== null && doors.swings > 0 ? 1 : 0) + (doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0) + (priced.gives === undefined ? 0 : 1);
   const half = takesHalf(priced, props.hp) ? halfRow(props.w, { price, rare, hype }) : null;
   const row = half === null ? endRow(props.w, { hype, broken: breaks(priced), price, rare }, props.px) : { px: TEXT_LEAST, bars: false };
   const parts: ReactNode[] = [];
@@ -1590,6 +1590,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: nu
       </span>,
     );
   if (doors?.back === true) parts.push(<Glyph key="comes-back" name="opensOwn" size={12} />);
+  if (priced.gives !== undefined) parts.push(<span key="gives" data-door-gives={priced.gives} {...dashed(priced.gives !== o.gives)} style={{ display: "inline-flex", alignItems: "center", ...air(priced.gives !== o.gives) }}><Glyph name="scare" size={12} />{priced.gives}</span>);
   if (o.endsRun) parts.push(<Glyph key="run-ends" name="runEnds" size={14} />);
   if (pricedEnd(priced))
     parts.push(
