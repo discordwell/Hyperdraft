@@ -165,6 +165,8 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Duct Tape adds its 1 to the 6 and to the other 6. It says "each time a card puts up bars" now (555e95c2b7).
 80. The last fight, turn 1: nobody is there to fight, and nothing says that the turn is there to get ready (P47).
    Open. The first hand comes as that turn ends. What I would do: the arrow that announces whoever comes next, at the hole in the wall.
+85. The last fight, turn 8: the fifth limb is shut in, a box asks for the camera and goes by itself, and nothing says what the fight still wants (P51).
+   Open. That turn is free, and its end wins. What I would do: END TURN says there that it ends the fight, in the line under it, once no limb is loose.
 
 ## Unfinished
 
