@@ -19,6 +19,8 @@ const RUN_VERBS = runVerbs({
 /** What a piece bends for the fight: a number of `book.numbers.rules` that the fight reads (fight/door.ts). */
 const bends = (rule: string, says: (n: number) => string, each: number) => verb<{ readonly n: number }>({ rule: (r, p) => void (r[rule] = (r[rule] ?? 0) + p.n), words: (p) => says(p.n), worth: (p) => p.n * each });
 
+/** What an evening leaves, and a morning would take. */
+const KEEPS = { energy: "Energy you do not use is there tomorrow", cards: "Cards you do not play stay in your hand, ten at the most", shrugs: "Shrugs you do not need are there tomorrow" } as const;
 const GEAR_VERBS = {
   piece: gearVerb,
   louder: bends("louder", (n) => `Your cards hand over ${n} more hours`, 6),
@@ -27,6 +29,9 @@ const GEAR_VERBS = {
   early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
   cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "one more can" : `${n} more cans`}`, 16),
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
+  empty: bends("empty", (n) => `Whenever your hand is empty, you draw ${n === 1 ? "a card" : `${n} cards`}`, 24),
+  opens: bends("opens", (n) => `The first of yours to work each day works ${n === 1 ? "twice" : `${n + 1} times`}`, 24),
+  keeps: verb<{ readonly what: keyof typeof KEEPS }>({ rule: (r, p) => void (r[`keeps-${p.what}`] = 1), words: (p) => KEEPS[p.what], worth: () => 24 }),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
 /** What is said over a closing-down sale, by its act. Somebody else holds the sign there, as he did until yesterday. */
@@ -43,7 +48,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   fasttrack: "Fast Track", titles: "Titles for All", month: "Employee of the Month", demotion: "Demotion", sametitle: "Same Title",
   team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Five in the Morning",
   copier: "Reply All", ooo: "Out of Office", everybody: "Cc Everybody", conference: "Conference Call", archive: "4,000 Unread", readout: "Per My Last Email",
-  hedge: "The Hedge", recycling: "The Recycling", sowhat: "So What", sleepin: "Sleep In",
+  hedge: "The Hedge", recycling: "The Recycling", sowhat: "So What", sleepin: "Sleep In", referral: "Referral Bonus",
   headcount: "Headcount", wedding: "Somebody's Wedding", friends: "Bring a Friend", letgo: "Let Him Go", party: "Block Party",
   treadmill: "The Treadmill", sleepwalk: "Sleepwalking", snooze: "Snooze", dayoff: "A Day Off", openbar: "Open Bar",
   attic: "The Attic", bookcase: "The Bookcase", passwords: "The Passwords", overqualified: "Overqualified", cake: "Birthday Cake", options: "Stock Options",
@@ -51,6 +56,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   urgent: "URGENT", voicemail: "Forty Voicemails", unsubscribe: "Unsubscribe", thread: "The Long Thread", inboxzero: "Inbox Zero", receipts: "Read Receipts",
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
   boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
+  dark: "Deep Pockets", mitts: "Fingerless Gloves", coat: "Green Coat", laced: "Laced Boots", flatcap: "Flat Cap",
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "The Voice in the Elevator",
   pitch: "The Elevator Pitch", leaving: "Somebody's Last Day", alarms: "Six Alarms", retired: "Retired at Forty", sleep: "The Woman Who Sells Sleep", bet: "The Bet", club: "Have You Two Met?",
 };

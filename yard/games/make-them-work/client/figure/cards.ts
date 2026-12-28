@@ -336,6 +336,11 @@ const THINGS: Readonly<Record<string, (p: Pen) => void>> = {
   sowhat(p) {
     bubble(p, -18, -18, 36, 14, W), p.text("SO", -14, -16, L, 2), p.rect(5, -16, 6, 2, L), p.rect(9, -14, 2, 3, L), p.rect(7, -11, 2, 2, L), p.rect(7, -8, 2, 2, L);
   },
+  referral(p) {
+    // An envelope, left on the table, and what is in it looks out.
+    floor(p), p.rect(-13, -22, 26, 14, L), p.rect(-12, -21, 24, 13, G), p.rect(-10, -19, 20, 10, G2), p.text("$", -3, -19, W, 2);
+    p.box(-18, -9, 36, 17, W, L), p.line(-17, -8, 0, 2, S), p.line(17, -8, 0, 2, S), p.line(-17, 7, -5, -1, W2), p.line(17, 7, 5, -1, W2), p.disc(0, 2, 3, R), p.rect(-1, 1, 2, 1, "#e98a7c");
+  },
   sleepin(p) {
     floor(p, O), p.box(-24, -18, 3, 20, O2, L), p.box(21, -9, 3, 11, O2, L), p.box(-21, -8, 42, 8, W, L), p.box(-20, -12, 12, 5, W, L), p.disc(-12, -13, 4, L), p.disc(-12, -13, 3, SKIN[1]!), p.rect(-14, -17, 6, 2, L), p.rect(-13, -12, 2, 1, L);
     p.poly([[-9, -11], [4, -15], [20, -10], [20, 0], [-9, 0]], L), p.poly([[-8, -10], [4, -14], [19, -9], [19, -1], [-8, -1]], B), many(4, (i) => p.rect(-5 + i * 6, -11, 1, 10, B2)), p.text("Z", 2, -24, W, 1), p.text("Z", 8, -30, W, 2);

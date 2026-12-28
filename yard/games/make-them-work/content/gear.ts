@@ -29,6 +29,13 @@ export const GEAR: Readonly<Record<string, Piece>> = {
   golf: { slot: "gloves", tier: "event", always: [{ v: "louder", n: 2 }] },
   driving: { slot: "gloves", tier: "event", always: [{ v: "rests", by: 0.2 }] },
   dish: { slot: "gloves", tier: "opening", always: [{ v: "cooler", n: 1 }] },
+  // The set of the settled sheet, good for anybody: each changes what a row wants, and its one sentence names no kind (the owner, 2026-12-28:
+  // "I do like my \"unstated combos\" where you kind of have to figure it out").
+  dark: { slot: "pants", tier: "opening", always: [{ v: "keeps", what: "energy" }] },
+  mitts: { slot: "gloves", tier: "opening", always: [{ v: "empty", n: 1 }] },
+  coat: { slot: "torso", tier: "event", always: [{ v: "keeps", what: "cards" }] },
+  laced: { slot: "feet", tier: "event", always: [{ v: "keeps", what: "shrugs" }] },
+  flatcap: { slot: "head", tier: "event", always: [{ v: "opens", n: 1 }] },
 };
 export const slotOf = (id: string): Slot => GEAR[id]!.slot;
 /** What he wears, by its place. */

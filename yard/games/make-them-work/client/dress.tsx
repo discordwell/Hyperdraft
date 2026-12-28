@@ -54,7 +54,8 @@ export function DressPage(props: Props) {
           </div>
         ))(worn[slot]))}
         {!phone && obs.own.signed.length > 0 && (
-          <div className="row" data-staff-cards={obs.own.signed.length} style={{ gap: 10, flexWrap: "nowrap", alignItems: "center", background: "var(--ink)", color: "var(--paper)", padding: "8px 14px", minHeight: 80, boxSizing: "border-box" }}>
+          // The hair's breadth of another grey at its edge: a corner of one colour alone is drawn a dot too large by a browser without a graphics card.
+          <div className="row" data-staff-cards={obs.own.signed.length} style={{ borderRight: "1px solid #2a2a2a", borderBottom: "1px solid #2a2a2a", gap: 10, flexWrap: "nowrap", alignItems: "center", background: "var(--ink)", color: "var(--paper)", padding: "8px 14px", minHeight: 80, boxSizing: "border-box" }}>
             <svg aria-hidden="true" width={pic} height={pic} viewBox="0 0 20 20" shapeRendering="crispEdges" style={{ flex: "none", background: "#8791a0" }}><path d="M5 0H9V9H11V0H15V10H5Z" fill="var(--game-red)" /><path d="M4 9H16V19H4Z" fill="var(--ink)" /><path d="M5 10H15V18H5Z" fill="var(--paper)" /><path d="M8 12H12V15H8Z" fill="#a58e80" /><path d="M7 16H13V17H7Z" fill="var(--game-kerb)" /></svg>
             <span className="col" style={{ gap: 1, fontSize: small, minWidth: 0 }}><b>{obs.own.signed.length === 1 ? "A staff card" : `${obs.own.signed.length} staff cards`}</b><span>One from everybody who signed.</span></span>
           </div>

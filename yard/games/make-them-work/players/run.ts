@@ -46,7 +46,7 @@ const POINTS: Readonly<Record<string, number>> = {
   passwords: 8, carpool: 7, sowhat: 7, welcome: 7, everybody: 7, letgo: 7, meeting: 6, openplan: 6, conference: 6, alarm: 6, noclocks: 6, fasttrack: 6,
   ooo: 6, bookcase: 6, recycling: 5, offer: 5, archive: 5, party: 5, cake: 5, parking: 5, thread: 5, inboxzero: 5, hedge: 5, sleepwalk: 5,
   dayoff: 5, openbar: 5, allhands: 4, overqualified: 4, groupchat: 4, agency: 4, month: 4, everyone: 4, demotion: 4, wedding: 4, treadmill: 4, options: 4,
-  receipts: 4, unsubscribe: 3, gossip: 3, friends: 3, trophy: 3, readout: 3, olympics: 3, headcount: 5, firstday: 5,
+  receipts: 4, unsubscribe: 3, gossip: 3, friends: 3, trophy: 3, readout: 3, olympics: 3, headcount: 5, firstday: 5, referral: 5,
 };
 const LEAST = 4, THIN = 14;
 function points(id: string, level: number, deck: S["deck"]): number {

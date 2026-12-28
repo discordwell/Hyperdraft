@@ -31,8 +31,10 @@ export type Stands = {
   trophy: number;
   /** Calls for each five emails, each morning. */
   receipts: number;
+  /** Energy for whoever signs. */
+  referral: number;
 };
-export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0 };
+export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0 };
 
 /** What a verb of the fight may do (rules.ts). `it`: whom the card was let go on. */
 export type Work = {
@@ -157,11 +159,12 @@ export const FIGHT_VERBS = {
   thread: verb<{ readonly every: number }, Work>({ run: (c, p) => c.thread(p.every), words: (p) => `Whoever is highest goes up a step for every ${p.every} emails`, worth: (p) => 90 / p.every, reads: ["emails"], makes: ["steps"] }),
   spend: verb<N, Work>({ run: (c, p) => c.spend(p.n), words: (p) => `${p.n} emails go`, worth: (p) => -p.n * 0.6, reads: ["emails"] }),
   receipts: verb<N, Work>({ run: (c, p) => c.stand("receipts", p.n), words: (p) => `Every morning you get ${one(p.n, "call")} for every 5 emails`, worth: (p) => 14 * p.n, reads: ["emails"], makes: ["calls"] }),
+  referral: verb<N, Work>({ run: (c, p) => c.stand("referral", p.n), words: (p) => `Whenever somebody signs, you get ${p.n} energy`, worth: (p) => 18 * p.n }),
   sleepIn: verb<{}, Work>({ ...on("foe"), run: (c) => c.sleepIn(), words: () => "Somebody up there does nothing today", worth: () => 9 }),
   archive: verb<{ readonly all: boolean }, Work>({ run: (c, p) => c.stand(p.all ? "doubles" : "halves", 1), words: (p) => (p.all ? "Every morning your emails double" : "Every morning your emails grow by half"), worth: (p) => (p.all ? 16 : 10), makes: ["emails"], reads: ["emails"] }),
 };
 export type FightVerb = keyof typeof FIGHT_VERBS;
-const STANDING: ReadonlySet<string> = new Set<FightVerb>(["firstday", "noclocks", "month", "openplan", "copier", "each", "archive", "party", "openbar", "options", "trophy", "receipts"]);
+const STANDING: ReadonlySet<string> = new Set<FightVerb>(["firstday", "noclocks", "month", "openplan", "copier", "each", "archive", "party", "openbar", "options", "trophy", "receipts", "referral"]);
 
 type Does = UseOf<typeof FIGHT_VERBS>[];
 /** What a deck can be built around, by the cards that want each other. */
@@ -212,6 +215,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   recycling: card("common", "chores", 1, [{ v: "hands", n: 5, times: 3 }], { does: [{ v: "hands", n: 5, times: 5 }] }),
   sowhat: card("common", "chores", 1, [{ v: "shrug", n: 6 }, { v: "draw", n: 1 }], { does: [{ v: "shrug", n: 10 }, { v: "draw", n: 1 }] }),
   sleepin: card("uncommon", "chores", 0, [{ v: "sleepIn" }], { does: [{ v: "sleepIn" }, { v: "draw", n: 1 }] }),
+
+  referral: card("rare", "chores", 1, [{ v: "referral", n: 1 }], { cost: 0 }),
 
   // main, 2026-12-27: "a card is what makes mixing pay when its amount is what ANOTHER kind has made". Each of these stands in one
   // kind and counts what another has made; what it counts is under `reads` of its verb.

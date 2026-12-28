@@ -51,6 +51,10 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4, so that one meets what he does before he is full.
 - Nothing waits for a later act: every rare, a card with its plus, all five executives and every piece of clothing can be met in the first. What a strong
   find costs is how rare it is, that there is one of it, and what it asks (a place in the row, a chair of three, energy, patience, a deck round it).
+- Some pieces are simply good for anybody and change what a row wants, and their one sentence names no kind: that they work together is found out and not
+  told (the owner, 28 December). So far the set of the settled sheet, one for each place: Deep Pockets keep energy, the Green Coat cards, the Laced Boots
+  shrugs, the Flat Cap lets the first who works each day work twice, the Fingerless Gloves draw into an empty hand; and the card Referral Bonus, energy for
+  whoever signs. Pockets and gloves can lie in his room before the first stop. No page says what goes with what.
 
 **Counted, 27 December 2026** (whole runs of two test players, on the numbers of that evening). Regular: whoever sees the game for the first time wins 40 of
 100, whoever knows it 99. Hard: 2 and 59. With the ten cards of the start and no other, whoever knows it wins 16 of 100 on Hard, with cards of one

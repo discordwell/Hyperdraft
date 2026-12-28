@@ -13,6 +13,8 @@ import { BUILDINGS, EMAILS, ME, PEOPLE, isOwner, readWho } from "./people.ts";
 
 /** Desks in his row, places in the room, rounds in a night, the highest step, and the most jobs a turn does before it is over. */
 export const DESKS = 10, PLACES = 6, NIGHT = 12, TOP = 5;
+/** How many cards a hand holds that nothing is taken out of in the evening. */
+const HELD = 10;
 const MOST_WORKS = 3000;
 /** What Doug's own work costs him for each step he is on. */
 const TIRED = 1;
@@ -249,6 +251,7 @@ function filled(f: Fight, m: Man, ev: Log): void {
   f.room.splice(f.room.indexOf(m), 1);
   f.aim.splice(f.aim.indexOf(m.id), 1);
   ev?.push({ t: "signs", id: m.id });
+  f.energy += f.stands.referral ?? 0;
   if (f.aim.length === 0) arrive(f, ev);
   sit(f, m, ev, "room");
 }
@@ -351,6 +354,7 @@ function take(f: Fight, side: Side, by: Man, ev: Log): number {
 function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
   if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && !f.crew.includes(m))) return;
   const row = side === 1 ? f.room : f.crew, T = f.desk[side], { does, n } = PEOPLE[m.who]!, k = m.step;
+  const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
   ev?.push({ t: "work", side, id: m.id, why });
   const hand = (hours: number): void => strike(f, side, hours, m.id, ev);
@@ -457,6 +461,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
       const q = row.find((x) => x.id === id);
       if (q !== undefined) work(f, side, q, ev, { ...by, rival: true }, m.id);
     }
+  for (let i = 0; i < opens; i++) work(f, side, m, ev, by, why);
 }
 
 /** Something comes to lie on his table. */
@@ -488,7 +493,7 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
 // The turn.
 
 function deal(f: Fight, n: number, ev: Log): void {
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n && !(f.rules["keeps-cards"] !== undefined && f.hand.length >= HELD); i++) {
     if (f.draw.length === 0) {
       if (f.used.length === 0) return;
       f.draw = shuffle(f, f.used);
@@ -502,7 +507,7 @@ function deal(f: Fight, n: number, ev: Log): void {
 
 function morning(f: Fight, ev: Log): void {
   f.day++;
-  f.energy = f.rules["energy"]!;
+  f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy);
   f.works = 0;
   f.today = [];
   f.alarm = false;
@@ -510,7 +515,7 @@ function morning(f: Fight, ev: Log): void {
   // Doug answers no mail: his emails and calls stay. Theirs are done every evening.
   const [mine] = f.desk, B = buildingOf(f), late = B.top[1] > 0;
   mine.push = 0;
-  mine.shrug = f.day === 1 ? (f.rules["ready"] ?? 0) : 0;
+  mine.shrug = f.day === 1 ? (f.rules["ready"] ?? 0) : f.rules["keeps-shrugs"] === undefined ? 0 : mine.shrug;
   for (let i = f.stands.halves; i > 0; i--) mine.emails += Math.ceil(mine.emails / 2);
   for (let i = f.stands.doubles; i > 0; i--) mine.emails *= 2;
   ev?.push({ t: "morning", day: f.day });
@@ -552,8 +557,10 @@ function morning(f: Fight, ev: Log): void {
   // A boss who is at it himself from the first day stands behind whoever is there.
   if (f.day === 1 && B.top[1] === 1) arrive(f, ev, true);
   if (f.aim.length === 0) arrive(f, ev);
-  f.used.push(...f.hand);
-  f.hand = [];
+  if (f.rules["keeps-cards"] === undefined) {
+    f.used.push(...f.hand);
+    f.hand = [];
+  }
   deal(f, f.rules["cards"]! - f.fewer + (f.day === 1 ? (f.rules["early"] ?? 0) : 0), ev);
   f.fewer = 0;
   if (f.day === 1 && PEOPLE[topId(f)]!.odd === "lends") {
@@ -740,6 +747,7 @@ function play(f: Fight, uid: string, a: number | null, b: number | null, ev: Log
     f.stays.push(uid);
     ev?.push({ t: "stays", uid });
   } else f.used.push(uid);
+  if (f.hand.length === 0 && f.over === null) deal(f, f.rules["empty"] ?? 0, ev);
 }
 
 // ---------------------------------------------------------------------------

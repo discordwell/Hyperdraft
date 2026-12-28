@@ -1,7 +1,7 @@
 // A thing to wear, shown on him: he is one flat shape and only the piece has its colours, so that one sees at once what it is
 // and where it goes. By itself a strap or two sleeves say neither (a player by hand, 2026-12-27). Made of the parts of drawn/.
 import { Figure } from "./drawn/body.js";
-import { FOUND } from "./drawn/gear.js";
+import { GEAR } from "./drawn/gear.js";
 import { hero } from "./drawn/hero.js";
 import { blank } from "./drawn/pose.js";
 import { Raster } from "./drawn/raster.js";
@@ -11,6 +11,7 @@ const GLOVES = {
   dish: { ink: [226, 121, 154], cuff: 8, two: true, roll: true },
   golf: { ink: [238, 233, 220], cuff: 3, strap: [150, 160, 176] },
   driving: { ink: [138, 85, 52], cuff: 3, two: true, bare: true },
+  mitts: { ink: [104, 76, 66], cuff: 6, two: true, bare: true },
 };
 const LINE = [30, 24, 30];
 /** A glove is drawn by itself with its fingers up: on his hand it is six dots, which are nothing (a player by hand, 2026-12-27). Null where there is none of that name. */
@@ -41,7 +42,7 @@ export function gloves(id) {
 const W = 132, H = 158, FEET = 148, SHAPE = [184, 178, 166], EDGE = [148, 142, 131];
 /** Square, cut about the piece with some of him round it. `data`: rgba. */
 export function wornOn(id) {
-  const place = FOUND.find(([had]) => had === id)?.[1].place;
+  const place = GEAR[id]?.place;
   if (place === undefined) return { side: 1, data: new Uint8ClampedArray(4) };
   const glove = gloves(id);
   if (glove !== null) {
