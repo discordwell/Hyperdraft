@@ -1,5 +1,5 @@
 /** Magic's five colours: their signs, a cost, and the colour of a card's frame. */
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { Card, Colour } from './shape';
 
 const SIGNS: Record<string, string> = {
@@ -40,9 +40,15 @@ export function Cost({ of, className = '' }: { of?: string; className?: string }
   ) : null;
 }
 
+/** A sign and what follows it without a space, on one line: the bracket after "kicker {4}" does not begin the next one (a player, 2026-12-28). */
+export function holding(sign: ReactNode, after: string, always = false): ReactNode {
+  const [word] = /^\S*/.exec(after)!;
+  return word || always ? <><span className="t-whole">{sign}{word || '\u2060'}</span>{after.slice(word.length)}</> : <>{sign}{after}</>;
+}
+
 /** Rules text with its symbols drawn. */
 export function withSigns(text: string) {
-  return text.split(/(\{[^}]+\})/).map((part, i) => (/^\{.*\}$/.test(part) ? <Pip key={i} of={part.slice(1, -1)} /> : part));
+  return text.split(/\{([^}]+)\}/).map((part, i, all) => (i % 2 ? null : <Fragment key={i}>{i ? holding(<Pip of={all[i - 1]} />, part) : part}</Fragment>)); // words, sign, words
 }
 
 /** What colour a card's frame is: its own, "M" for more than one, "C" for none. */
