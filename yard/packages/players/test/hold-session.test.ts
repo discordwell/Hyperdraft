@@ -32,15 +32,21 @@ function hold(command: string, run: string, ...args: string[]): { readonly ok: b
 const pilotOf = async (seed: number): Promise<(s: RunState) => string> => ((await import(new URL("players/run.ts", GAME).href)) as { pilot(p: undefined, id: string, seed: number): (s: RunState) => string }).pilot(undefined, "QUICK", seed);
 const pageOf = (h: Hold, s: RunState): HoldPage => holdPage(h, s, { all: true });
 /** The states of a run, each with what is done there. `noise`: of a hundred acts so many are any that can be done, which leads to boards that good play does not come to. */
-async function* walk(h: Hold, seed: number, noise = 0): AsyncGenerator<{ readonly s: RunState; readonly key: string }> {
+async function* walk(h: Hold, seed: number, noise = 0, from = h.run.newRun({ seed, difficulty: "hard" })): AsyncGenerator<{ readonly s: RunState; readonly key: string }> {
   const choose = await pilotOf(seed);
-  let s = h.run.newRun({ seed, difficulty: "hard" });
+  let s = from;
   for (let i = 0; h.run.ended(s) === null; i++) {
     const any = h.run.legal(s).filter((a) => a.key !== "f:end"), key = (i * 7919) % 100 < noise && any.length > 0 ? any[(i * 104729) % any.length]!.key : choose(s), r = h.run.step(s, key);
     yield { s, key };
     if (!r.ok) throw new Error(r.why);
     s = r.state;
   }
+}
+/** The battle over the city as it begins against Talok, for one who is as the run began: few runs come to it, and none of them soon. */
+function battle(h: Hold): RunState {
+  const s: RunState = { ...h.run.newRun({ seed: 13, difficulty: "hard" }), act: 3, lights: 25, asks: [] }, rank = "boss", group = "talok";
+  const fight = h.book.door.start({ ...h.meetingOf(h.book, s, rank, group, { blood: s.blood, lights: s.lights, day: s.day }), seed: 13 });
+  return { ...s, place: { at: "fight", rank, group, fight } };
 }
 /** Every third state of a run. */
 async function* someOf(h: Hold, seed: number): AsyncGenerator<RunState> {
@@ -55,14 +61,12 @@ function after(h: Hold, s: RunState, key: string): Extract<ReturnType<Hold["run"
 }
 
 describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of HOLD FAST", () => {
-  // Promise: whatever can be done has words of its own on the screen, and a run played in nothing but them comes to its end (2026-12-25),
-  // through the battle over the city as well, where Swarmers are sent.
+  // Promise: whatever can be done has words of its own on the screen, and a run played in nothing but them comes to its end (2026-12-25).
   it("can be played to its end in the screen's words", async () => {
-    const h = await openHold(), seed = 110, meta = { game: "viviston", seed, difficulty: "hard", knows: "page" } as const, choose = await pilotOf(seed), lines: Line[] = [], lost: string[] = [];
-    let s = h.run.newRun(meta), fights = 0, sent = 0;
+    const h = await openHold(), seed = 13, meta = { game: "viviston", seed, difficulty: "hard", knows: "page" } as const, choose = await pilotOf(seed), lines: Line[] = [], lost: string[] = [];
+    let s = h.run.newRun(meta), fights = 0;
     while (h.run.ended(s) === null) {
       const offers = offersOn(h, s), key = choose(s), words = offers.find((o) => o.key === key)!.words;
-      sent += offers.filter((o) => o.words.startsWith("Swarmers: to ")).length;
       for (const o of offers) { const r = read(offers, o.words, false); if (!r.ok || r.offer.key !== o.key) lost.push(`${o.key}: ${o.words}`); }
       // A look can be had at every step: at those of the first fight, and at each that has only the end of a won fight before it.
       const f = inFight(s);
@@ -76,9 +80,19 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       expect([...done.lines.flatMap((l) => l.happened), tell(holdPage(h, s))].join("\n")).not.toMatch(/undefined|NaN|\[object/);
     }
     expect(lost).toEqual([]);
-    expect(sent).toBeGreaterThan(0);
     expect(summarize(h, meta, lines, 0)).toMatchObject({ result: h.run.ended(s), fights: { length: fights } });
   }, 120_000);
+
+  // The battle over the city has acts of its own, and Swarmers are sent. Regression (2026-12-28): there neither look nor --does said
+  // anything but a stack trace, for what Talok notes of his aim was dealt anew as if he kept it back.
+  it("has words, does and look for the battle over the city", async () => {
+    const h = await openHold(), s = battle(h), offers = offersOn(h, s), sent = offers.filter((o) => o.words.startsWith("Swarmers: to "));
+    expect(sent.map((o) => read(offers, o.words, false))).toEqual(sent.map((offer) => ({ ok: true, offer })));
+    expect(sent.length).toBeGreaterThan(0);
+    const { acts } = await withDoes(h, s, holdPage(h, s)), [{ words }] = sent as [(typeof sent)[number]];
+    expect(acts.filter((a) => a.does === undefined)).toEqual([]);
+    expect((await look(h, s, [words])).join("\n")).toContain(words);
+  }, 60_000);
 
   // Promise: the data gives away nothing that the page hides: with the seed, the deck's order, the dice and what ships keep back made
   // otherwise it is the same to the letter, with --does too; and a blow's number is the one that its ship's sentence says (2026-12-25).
@@ -135,7 +149,7 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
   // In the battle over the city the lights are told too, and what the Swarmers hold is told apart from hands and lines.
   it("tells the end of a turn as it comes", async () => {
     const h = await openHold(), wrong: string[] = [], met = { won: 0, trades: 0, loose: 0, battle: 0 };
-    for (const [seed, noise] of [[1, 5], [6, 5], [19, 5], [110, 0]] as const) for await (const { s, key } of walk(h, seed, noise)) {
+    for (const [seed, noise, from] of [[1, 5], [6, 5], [19, 5], [13, 0, battle(h)]] as const) for await (const { s, key } of walk(h, seed, noise, from)) {
       const { at, run } = pageOf(h, s), is = (what: string, told: unknown, came: unknown): void => { if (JSON.stringify(told) !== JSON.stringify(came)) wrong.push(`${seed}, turn ${at.place === "fight" ? at.turn : "none"}: ${what}: told ${JSON.stringify(told)}, came ${JSON.stringify(came)}`); };
       if (run.largerAt !== undefined && run.largerAt.lights >= run.lights) wrong.push(`${seed}: blows get larger with ${run.largerAt.lights} lights left, and there are ${run.lights}`);
       for (const { act, price } of at.place === "map" ? at.offers ?? [] : []) {
