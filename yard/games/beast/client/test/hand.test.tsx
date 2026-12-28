@@ -496,6 +496,29 @@ describe("the hand's row", () => {
     expect(page).toContain('class="card-text"');
   });
 
+  // B7. Regression (a player, 2026-12-28): with eight cards in the hand Last to Leave showed its die and not its bars, with room for both.
+  it("shows on a phone both numbers of a card with eight in the hand, as with seven", () => {
+    const numbers = (n: number): readonly (string | undefined)[] => {
+      const f = foeFight(["moth", "moth"], ["last_to_leave", ...Array.from({ length: n - 1 }, () => "duck" as const)]), page = pageOf(storeAt(f.s), "phone", BOX.phone);
+      const tab = page.split('data-peg=""')[0]!.split(/(?=<[^>]* data-tab="")/).find((x) => x.includes(`data-hand-card="${f.hand[0]}"`))!;
+      return [...tab.matchAll(/data-card-number="([^"]*)"/g)].map((x) => x[1]);
+    };
+    expect(numbers(7)).toHaveLength(2);
+    expect(numbers(8)).toEqual(numbers(7));
+  });
+
+  // Regression (a player, 2026-12-28): of eleven cards on a phone the last was cut in two, and nothing said that the row goes on.
+  it("says on a phone at each end how many cards are not whole in sight there", async () => {
+    const said = async (n: number, along: number): Promise<readonly unknown[]> => {
+      Object.assign(Knot.prototype, { scrollLeft: along });
+      const page = await stand(storeAt(foeFight(["moth"], Array.from({ length: n }, () => ["lights_low", 1] as const)).s), BOX.phone);
+      return ["left", "right"].map((side) => page.having("data-hand-more", side).map((k) => k.attrs.get("aria-label")));
+    };
+    expect(await said(7, 0)).toEqual([[], []]);
+    expect(await said(11, 0)).toEqual([[], ["1 more card to the right"]]);
+    expect(await said(11, 60)).toEqual([["1 more card to the left"], []]);
+  });
+
   // As asked, 2026-12-23. Regression (LN400, 2026-12-17): a new session on the same room and turn kept the places of the last one.
   it("has a card drawn at its end and one taken back where it was, nobody else changes places, and a new session lays it afresh", () => {
     const key = placesKey(1, "beast_rats", 1);

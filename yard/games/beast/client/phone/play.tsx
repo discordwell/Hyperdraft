@@ -79,7 +79,7 @@ import { NO_WIN, NO_WIN_W, NoWinTab, noWinOf } from "../dare-no-win.tsx";
 import type { NoWin } from "../dare-no-win.tsx";
 import { OUT_CARD, atTheDoor, betOf, platesRule, cageOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
-import { CAPTION_PX, END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_MARKS_H, TAB_PAD, TAB_SAYS_W, TAB_TOP, TAB_TRAY, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
+import { CAPTION_PX, END_ROW, beyondRow, HELD_PX, TAB_IN, TAB_LINE, TAB_MARKS_H, TAB_PAD, TAB_SAYS_W, TAB_TOP, TAB_TRAY, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import { movedTo } from "../../../../packages/shell/src/ui/hand/order.ts";
 import { Deeds } from "../deeds.tsx";
 import { TRAY } from "../tray.ts";
@@ -1136,8 +1136,8 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const order: readonly (readonly [uid: number | null, name: string])[] = stood !== null ? Array.from({ length: Math.max(2, ...hand.map((h) => stood.get(h.uid)! + 1)) }, (_, i) => [hand.find((h) => stood.get(h.uid) === i)?.uid ?? null, wide] as const) : b.row.map((h) => [h?.uid ?? null, h === undefined ? "" : cardLabel(h)] as const);
   const rots = behindAt(b.cage, b.preview, m.told ?? null);
   const tabs = phoneHandSlots(l, order.map(([, name]) => name), one ? undefined : { n: laid.current.n, names: [...laid.current.names] }, own.on);
-  // How many tabs stand past the row's right edge (coordinator's choice c: a "+N" mark there says a swipe shows them).
-  const [past, setPast] = useState(0);
+  // How many tabs stand past the row's ends (coordinator's choice c: a mark there says a swipe shows them).
+  const [past, setPast] = useState({ left: 0, right: 0 });
   // A card carried is under the finger, so its place stands empty, as on the desk, until it is home.
   const uidDragged = () => (drags.get()?.aims === true ? null : ((drags.get() ?? drags.getBack())?.uid ?? null));
   const dragged = useSyncExternalStore(drags.subscribe, uidDragged, uidDragged);
@@ -1145,9 +1145,8 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   useSwings(scroller);
   const count = () => {
     const el = scroller.current;
-    if (el === null || !tabs.scrolls) return setPast(0);
-    const edge = el.scrollLeft + el.clientWidth;
-    setPast(tabs.slots.slice(0, order.length).filter((r) => r.x + r.w / 2 > edge).length);
+    const now = el === null || !tabs.scrolls ? { left: 0, right: 0 } : beyondRow(tabs.slots, el.scrollLeft, l.hand.w);
+    setPast((was) => (was.left === now.left && was.right === now.right ? was : now));
   };
   useEffect(count);
   // A tab lifted hangs over the finger, so it is over the row where the finger is.
@@ -1222,16 +1221,24 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
         })}
       </div>
       </div>
-      {past > 0 && <MoreMark n={past} />}
+      <MoreMark n={past.left} side="left" />
+      <MoreMark n={past.right} side="right" />
     </div>
   );
 }
 
-/** A hand too long for its row: a "+N" mark at its right edge says how many more a swipe shows (coordinator's choice c). */
-function MoreMark(props: { readonly n: number }) {
+/**
+ * At an end of a hand too long for its row, how many cards are not whole in sight there (coordinator's choice c), over the picture of the one cut
+ * off and none of its words. Regression (a player, 2026-12-28): of eleven cards the last was cut in two and nothing said so, for only one
+ * more than half gone was counted; and none was at the left end.
+ */
+function MoreMark(props: { readonly n: number; readonly side: "left" | "right" }) {
+  const right = props.side === "right";
+  if (props.n === 0) return null;
+  const way = <svg width={8} height={10} viewBox="0 0 8 10" aria-hidden="true" style={{ flex: "none" }}><path d={right ? "M2 1l4 4-4 4" : "M6 1l-4 4 4 4"} style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4 }} /></svg>;
   return (
-    <span data-hand-more={props.n} className="display" style={{ position: "absolute", right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", padding: "0 6px 0 14px", fontSize: 14, color: "var(--paper)", background: "linear-gradient(to right, transparent, rgba(4, 11, 20, 0.92) 12px)", pointerEvents: "none" }}>
-      +{props.n}
+    <span data-hand-more={props.side} className="display" role="img" aria-label={`${props.n} more ${props.n === 1 ? "card" : "cards"} to the ${props.side}`} style={{ position: "absolute", [props.side]: 0, top: "50%", transform: "translateY(-50%)", zIndex: 3, display: "inline-flex", alignItems: "center", gap: 3, height: 18, padding: "0 5px", boxSizing: "border-box", borderRadius: 3, border: `1.5px solid ${PALETTE.cream}`, background: PALETTE.ink, color: PALETTE.cream, fontSize: 13, lineHeight: 1, pointerEvents: "none" }}>
+      {right ? <>{props.n}{way}</> : <>{way}{props.n}</>}
     </span>
   );
 }
