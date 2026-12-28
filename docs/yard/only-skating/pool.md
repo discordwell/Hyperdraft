@@ -264,8 +264,8 @@ A part that waits for something she can still find is offered all the same, and 
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Flat Bar** | boss | Whatever a card costs, you pay 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
-| **Razor Tail** | boss | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | any boss | The three Ollies go away by being played, and a fight opens cheap. |  |
+| **Flat Bar** | boss | Whatever a card costs, you pay 1. | any boss, seldom the road | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
+| **Razor Tail** | boss | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | any boss, seldom the road | The three Ollies go away by being played, and a fight opens cheap. |  |
 | **The Strongbox** | boss | The landing that wins a fight pays you 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. Every fight won is 15 coin nearer; at 300 it is 75 a landing. |  |
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good. | The Teeming, Grown's own, and dealt anywhere | Every fight she can turn a card she took into three free plays, and never has it again: a card taken for this, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | When a line rides on a second time, every foe loses its turn, and nobody closes in. | the Provost's own | A free turn for whoever has paid for one: the first ride costs what it costs, the second nothing. |  |
@@ -277,11 +277,11 @@ A part that waits for something she can still find is offered all the same, and 
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Double Set** | boss | Your first landing each turn does not end it. | any boss | Two landings a turn, for the whole run. | `land` |
+| **Double Set** | boss | Your first landing each turn does not end it. | any boss, seldom the road | Two landings a turn, for the whole run. | `land` |
 | **Locals Only** | common | Your plain cards are tricks of this spot's kind, and every trick of that kind has 5 more points. | the run list | An Ollie at a rail is a grind, and the multiplier takes it. The spot's own kind lands harder in any deck. |  |
 | **Long Ride Home** | rare | Win after turn 1: the bar of your first line that could win starts the next fight. | the run list | The line that wins a fight pays twice, and what it brings to the next one is there from the first card. |  |
-| **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | any boss | The hand is a pocket, and it fills. The first one is full already. |  |
-| **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
+| **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | any boss, seldom the road | The hand is a pocket, and it fills. The first one is full already. |  |
+| **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss, seldom the road | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
 | **Training Wheels** | rare | You can't wipe out, and each ride on this line adds 1 to your multiplier. Your multiplier stops at 6, plus 5 for each ride. | the run list | Safety, a multiplier for the asking, and a ceiling that a long ride lifts. |  |
 | **Dumpster Key** | uncommon | When you skip a card, you can pay 30 coin to throw one of yours away. | the run list | For this run a page with nothing on it is still worth walking to, and coin has a second use. |  |
@@ -292,8 +292,8 @@ A part that waits for something she can still find is offered all the same, and 
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **The Cleaver** | boss | Each landing in a fight deals 15 more than the one before it. | the Cook's own | Small landings first. |  |
-| **Grip Tape Halo** | boss | Each kind on the bar counts as one more than you have. | any boss | Three spins are a 720, and two kinds are worth having. |  |
+| **The Cleaver** | boss | Each landing in a fight deals 15 more than the one before it. | the Cook's own, seldom the road | Small landings first. |  |
+| **Grip Tape Halo** | boss | Each kind on the bar counts as one more than you have. | any boss, seldom the road | Three spins are a 720, and two kinds are worth having. |  |
 | **Thin Soles** | boss | Draw 2 more cards every turn. Lose 25 of your most health. | any boss | A third of her health for a hand that is always full. |  |
 | **Bald Grip Tape** | uncommon | Draw 2 cards for every Grip you spend. Every ride spends one, hurt or not, or 3 health in its place. | the run list | Turns Grip into cards, and riding into a cost. Without Grip, health is the price and the cards still come. |  |
 | **Best Trick Medal** | uncommon | When you land, your biggest trick counts twice. “The trick before it” means your biggest trick. | dealt anywhere | One enormous trick is a deck. Backspin, Bluntslide and Fingerflip stop caring about order. |  |
@@ -308,7 +308,7 @@ A part that waits for something she can still find is offered all the same, and 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
-| **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
+| **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss, seldom the road | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
 | **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 2 points for each symbol on the bar. | dealt anywhere | Decay pays. A landing with a full bar starts the next line. | `shed` |
 | **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
 | **Hit List** | rare | What a foe hits you for, it owes you. Your next landing on it deals that much more. | dealt anywhere | Let the big one swing first, and land on him. |  |
