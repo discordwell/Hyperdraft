@@ -45,8 +45,8 @@ export type Fight = {
   lost: number; spared: number; lostFight: number;
   /** The cast that lies there (0: none), and the one that stands in front of her; tied to her (1), and what she sheds goes on to it (2). */
   cast: number;
-  /** `in`: attacks that lie in it, for the foe that breaks it. */
-  stand: { hp: number; of: number; readonly in?: readonly CardUid[] } | null;
+  /** `in`: attacks that lie in it, for the foe that breaks it; `dead`: it is a dead beast's, and none of hers. */
+  stand: { hp: number; of: number; readonly in?: readonly CardUid[]; readonly dead?: boolean } | null;
   roped: 0 | 1 | 2;
   /** Shell she gains straight after her next moult; for each of these, half of what she sheds and so much at least; the next hits that miss her. */
   eyes: number; eyesHalf: number[]; slip: number;
@@ -543,10 +543,11 @@ const hurdled = (es: EncSim, s: Fight): boolean => soft(es) && s.wedge === 0 && 
 /** What of this foe's blow meets the cast in front of her, were her turn to end as things stand. */
 export const atCast = (es: EncSim, s: Fight, e: EnemyState): number => hitsAtHer(es, hurdled(es, s) ? { ...s, wedge: 1 } : s, [e], true).reduce((n, hit) => n + hit, 0);
 
-/** A shell with `hp` Shell in it stands in front of her, with what stands there already. */
-function standUp(es: EncSim, s: Fight, hp: number, says: string): void {
+/** A shell with `hp` Shell in it stands in front of her, with what stands there already. `dead`: it is a dead beast's. */
+function standUp(es: EncSim, s: Fight, hp: number, says: string, dead = false): void {
   if (hp <= 0) return;
-  s.stand = s.stand === null ? { hp, of: hp } : { ...s.stand, hp: s.stand.hp + hp, of: s.stand.of + hp };
+  const { dead: _, ...was } = s.stand ?? { hp: 0, of: 0 };
+  s.stand = { ...was, hp: was.hp + hp, of: was.of + hp, ...(dead ? { dead } : {}) };
   emitMech(es, MOULT, "stood", hp, () => says);
 }
 /** She is asked what goes into the shell in front of her. */
@@ -715,9 +716,9 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     s.cast = 0;
     standUp(es, s, hp, `The old shell stands in front of you, ${hp} Shell in it.`);
   },
-  drag: (es, s, n) => standUp(es, s, n, `A dead beast's shell stands in front of you, ${n} Shell in it.`),
+  drag: (es, s, n) => standUp(es, s, n, `A dead beast's shell stands in front of you, ${n} Shell in it.`, true),
   dragAll(es, s, n) {
-    standUp(es, s, n + s.cast, `A dead beast's shell stands in front of you, ${n + s.cast} Shell in it.`);
+    standUp(es, s, n + s.cast, `A dead beast's shell stands in front of you, ${n + s.cast} Shell in it.`, true);
     s.cast = 0;
   },
   shutIn(es, s, n, ctx) {
