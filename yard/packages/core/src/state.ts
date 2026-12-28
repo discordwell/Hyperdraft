@@ -388,7 +388,12 @@ export type EnemyState = {
   nextStopped?: true;
   /** What it is worth to the case the next time it falls or you make it flee (Pin It on Him), in wilds; absent for nothing. */
   pinned?: number;
+  /** It is there beside the room's own and keeps no room open: with nobody else left, the room is cleared (`keepOpen`). Absent for everybody a room is held by. */
+  beside?: true;
 };
+
+/** How many of those on the board keep the room open: everybody but who is only there beside them (`EnemyState.beside`). */
+export const keepOpen = (enc: { readonly enemies: readonly Pick<EnemyState, "beside">[] }): number => enc.enemies.reduce((n, e) => n + (e.beside === true ? 0 : 1), 0);
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
 export type DownState = { readonly enemy: EnemyState; readonly up: number };

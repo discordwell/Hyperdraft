@@ -17,7 +17,7 @@ import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
 import type { CardOffer, Choice, CountsTwice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, ListChoice, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
-import { cardsTaken } from "./state.ts";
+import { cardsTaken, keepOpen } from "./state.ts";
 import type { CallerGift, CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
 import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
@@ -1531,11 +1531,11 @@ function risesSays(es: EncSim, step: StepDef): string | null {
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come, or beating those here fills its last step. */
 function fightThroughView(es: EncSim, cleared: IfClearedView | null): EncounterView["fightThrough"] {
   if (!fightsThrough(es)) return null;
-  if (cleared?.then === "cracked") return { standing: es.enc.enemies.length };
+  if (cleared?.then === "cracked") return { standing: keepOpen(es.enc) };
   if (fightHeldUp(es) !== null) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
   const [coming, onFall] = [mechComing(es), mechComing(es, "onFall")];
-  return { standing: es.enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
+  return { standing: keepOpen(es.enc), ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
 }
 
 /** Whether beating everybody is a way to close this case at all. */

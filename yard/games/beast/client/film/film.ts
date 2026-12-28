@@ -128,10 +128,11 @@ export function filmOn(canvas: HTMLCanvasElement): Film | null {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      for (const { shot, ms, eye = eyeAt(shot, ms), red = 1, alpha = 1, dim = 1 } of stills) {
+      const size = { w: canvas.width, h: canvas.height };
+      for (const { shot, ms, eye = eyeAt(shot, ms, size), red = 1, alpha = 1, dim = 1 } of stills) {
         const own = kept.get(shot.key);
         if (own === undefined) continue;
-        const view: Shown = shownBy(eye, { w: canvas.width, h: canvas.height });
+        const view: Shown = shownBy(eye, size);
         gl.bindTexture(gl.TEXTURE_2D, own);
         gl.uniform4f(where.shown, view.x, view.y, view.w, view.h);
         gl.uniform1f(where.shut, shot.key === FRONT_DOOR ? doorsAt(ms) : 0);

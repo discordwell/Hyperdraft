@@ -314,4 +314,11 @@ describe("a kept run's story", async () => {
     expect(page(template, null)).toContain("data-kept-fight");
     expect(page(game, null)).toBe(page(template, null));
   });
+
+  // Regression (two players by hand, 2026-12-28): in a game that leaves cards at home, a kept run's deck listed those among the others, and nobody could tell with which the run was won.
+  it("lists the cards that were out of the last fight after the others, under the game's word for it", () => {
+    const c = (card: string, uid: number): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1, uid }), deck = [c("a", 1), c("a", 2), c("b", 3)];
+    const html = page({ ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }), out: { says: "Stayed home", of: () => [1] } } }, null);
+    expect([...html.matchAll(/aria-label="Read (\w+)|(Stayed home)/g)].map((m) => m[1] ?? m[2])).toEqual(["a", "b", "Stayed home", "a"]);
+  });
 });

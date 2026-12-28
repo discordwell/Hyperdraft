@@ -174,7 +174,7 @@ function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) 
   const when = [...(o.chance === undefined || o.chance >= 1 ? [] : [`${percent(o.chance)} of the time`]), ...(o.acts === undefined ? [] : [`in ${actsWord(plan, o.acts)} only`])];
   const parts = partsOf(plan, o).map((p, _, all) => {
     const head = all.length === 1 ? "" : `<b>${esc(count(p.n, p.what))}</b> `;
-    if (p.odds.length === 0) return `<p>${head}Any of ${p.of}, each as likely.</p>`;
+    if (p.odds.length === 0) return `<p>${head}Any of ${p.of}.</p>`;
     if (p.odds.length === 1) return `<p>${head}${esc(cap(p.odds[0]!.rarity))} every time.</p>`;
     const bar = `<span class="pl-split" aria-hidden="true">${p.odds.map((x, i) => `<i style="flex-grow:${x.p.toFixed(4)};--r:${(0.3 + (0.7 * i) / (p.odds.length - 1)).toFixed(2)}"></i>`).join("")}</span>`;
     const whole = Object.values(o.draws.find((d) => d.luck !== undefined)?.odds ?? {}).reduce((a, b) => a + b, 0);
