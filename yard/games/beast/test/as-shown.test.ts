@@ -241,6 +241,19 @@ describe("what a thing is said to push with later, and the cage to pay with one 
   });
 });
 
+describe("what a card says the cage pushes less", () => {
+  // Regression (a player, 2026-12-28): with The Architect Duck said 39 less push, and the push fell by 29.
+  it("is what the push falls by, with every trophy", () => {
+    const apart = TROPHY_KEYS.flatMap((k) => {
+      const f = foeFight([{ key: "pole", in: true, panic: 9 }, { key: "moth", in: true, panic: 6 }], ["duck"], { trophies: [k], bars: 60 });
+      const { screen } = observe(f.game, f.s), says = screen.view === "encounter" ? Number(/(\d+) less push now/.exec(screen.hand[0]!.text)?.[1]) : Number.NaN;
+      const less = viewOf(f).push - viewOf(playIn(f, 0)).push;
+      return says === less && less > 0 ? [] : [`${k}: ${says} said, ${less} less`];
+    });
+    expect(apart).toEqual([]);
+  });
+});
+
 describe("what a thing winds up for is what it then hits for", () => {
   // Regression (2026-12-24): out of a burst cage their signs said 11 while he chose between the burst and holding the door, and they hit for 15.
   it("for everybody, as it stands and out of one burst and of two, a turn and two turns before", () => {
