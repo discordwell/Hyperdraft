@@ -151,10 +151,11 @@ export const printed = (game: Pick<GameModule, 'about'>, id: string, board: Boar
   return typeof card?.text === 'string' && card.text ? card.text : (card && aboutOf(game, card, id, board).text) ?? '';
 };
 
+const wordsIn = (text: string): number => text.split(/\s+/).length;
 /** Only a part of what is printed on it is told under it (what its fire does, as it burns): the card itself is still to be read. */
 export const inPart = (game: Pick<GameModule, 'about'>, id: string, board: Board): boolean => {
   const card = board.cards[id], told = card && aboutOf(game, card, id, board).announced;
-  return typeof told === 'string' && told.length < printed(game, id, board).length;
+  return typeof told === 'string' && wordsIn(told) < wordsIn(printed(game, id, board)); // not by length: a card of theirs says "your" where "their" is printed
 };
 
 const held = new WeakMap<Step, string[]>();
