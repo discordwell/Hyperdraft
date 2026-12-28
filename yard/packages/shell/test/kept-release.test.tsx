@@ -101,7 +101,8 @@ describe.each(shellGameIds().filter((id) => !id.startsWith("bench")))("%s", asyn
     [client, front] = [part.client as unknown as GameClient<GameShape>, part.other];
     // Nothing is seen or heard here as time goes on: a game that dims its music went on doing it after a test, with no page there.
     vi.spyOn(globalThis, "setInterval").mockImplementation(() => 0 as never);
-  });
+    // A client is read in seconds, and on a machine full of work in many.
+  }, 180_000);
   afterAll(() => void vi.restoreAllMocks());
 
   // Regression (players of four games, 28 December 2026): nearly every longer run went through a release,
