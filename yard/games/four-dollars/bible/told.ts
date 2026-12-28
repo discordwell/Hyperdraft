@@ -11,7 +11,7 @@ export const told: Readonly<Record<string, Told>> = {
     lines: [
       { by: "ida", text: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
       { by: "ida", text: "That's my Dot. She's run off from the Ragman. Will you bring her home?" },
-      { by: "ida", text: "I put my X on Mr. Ashworth's paper, and a policeman signed it for me." },
+      { by: "ida", text: "I put my X for the Ragman's boss, Mr. Ashworth, and a policeman signed it for me." },
       { by: "augie", text: "I read her all of it but my name." },
     ],
   },
@@ -124,7 +124,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a2.open": {
     lines: [
       { by: "ida", text: "Keep it, Mr. Sloane. I won't have it in the house." },
-      { by: "dot", text: "Hire me, mister. Half the miners at Number Nine are still paying on these." },
+      { by: "dot", text: "The book's burned, and half the miners at Number Nine still pay on these. Hire me, mister." },
     ],
   },
   "a2.call": {

@@ -68,7 +68,7 @@ const cast: Bible["cast"] = [
     id: "dot", name: "Dot Pruitt", role: "ally", born: 1912,
     want: "The note that put her on account voided, and nobody else on account; then it written down where nobody can burn it.",
     fear: "Paper with her name on it, and being owned again.",
-    voice: ["Hire me, mister. Half the miners at Number Nine are still paying on these.", "We can sue the Ashworth Trust over Ma's paper. You're the witness.", "They've come to burn the books. Don't let them near the table.", "Nothing now, Ma."],
+    voice: ["The book's burned, and half the miners at Number Nine still pay on these. Hire me, mister.", "We can sue the Ashworth Trust over Ma's paper. You're the witness.", "They've come to burn the books. Don't let them near the table.", "Nothing now, Ma."],
   },
   {
     id: "ida", name: "Ida Pruitt", role: "ally", born: 1885,

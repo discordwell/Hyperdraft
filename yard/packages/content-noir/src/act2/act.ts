@@ -22,7 +22,7 @@ const ida = (says: string): Line => ({ who: { by: "person", person: IDA }, says 
 const act2Opening: readonly EndingSlot[] = [
   // BUILD-WORDS W2 (2026-12-09): Ida's words as Augie holds the paper out to her (BUILD-WORDS C11), never Augie's.
   panel("a2.home", ida("Keep it, Mr. Sloane. I won't have it in the house.")),
-  panel("a2.office", dot("Hire me, mister. Half the miners at Number Nine are still paying on these.")),
+  panel("a2.office", dot("The book's burned, and half the miners at Number Nine still pay on these. Hire me, mister.")),
   panel("a2.pithead"),
 ];
 
