@@ -14,6 +14,7 @@ import { mulBps } from "../math.ts";
 import { hasStatic } from "./in-force.ts";
 import { enemyByUid, enemyDef, isHurt } from "./lookup.ts";
 import { settle } from "./encounter.ts";
+import { feelLater, feelsLate, takeLate } from "./late.ts";
 import { applyStatus } from "./statuses.ts";
 import { firstHit } from "./triggers.ts";
 import { provoke } from "./second.ts";
@@ -108,7 +109,7 @@ export function twinsOf(es: EncSim, unit: UnitRef): UnitRef[] {
 }
 
 /** Takes up to `n` HP from a unit, never below 0, and emits `hp` (with `by` where the loss names its source). Returns the HP lost. */
-function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding", by?: EffectSource): number {
+function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding" | "late", by?: EffectSource): number {
   if (n <= 0) return 0;
   const e = enemyOrNull(es, unit);
   const before = e === null ? es.run.hp : e.hp;
@@ -185,13 +186,15 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const half = answer.half === true;
   const absorbed = answer.block ? Math.min(half ? Math.floor(block / 2) : block, passed, answer.stops ?? Infinity) : 0;
   const spent = half ? absorbed * 2 : absorbed;
-  if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) });
+  const through = passed - absorbed;
+  const late = e === null && attack && attacker?.unit !== "player" && through > 0 && feelsLate(es) ? { late: true as const } : null;
+  if (dealt > 0 || amount === 0) es.log.emit({ e: "hit", target, amount: dealt, attack, absorbed, ...(passed === dealt ? {} : { taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) }), ...late });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= spent;
     else e.block -= spent;
     es.log.emit({ e: "block", unit: target, delta: -spent, after: block - spent });
   }
-  const lost = takeHp(es, target, passed - absorbed, "damage");
+  const lost = late === null ? takeHp(es, target, through, "damage") : feelLater(es, through);
   // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.
   if (e === null && attack && es.enc.turnState.tookFromYou !== undefined) es.enc.turnState.tookFromYou += lost;
   if (yours && source.src === "card") {
@@ -220,6 +223,14 @@ function flinch(es: EncSim, unit: UnitRef, source: EffectSource): void {
   const e = enemyOrNull(es, unit);
   const behind = e === null ? undefined : enemyDef(es.game.content, e.enemy).behind;
   if (behind?.flinch !== undefined) applyStatus(es, unit, behind.unless, behind.flinch, { source, target: null, subject: null, paired: false });
+}
+
+/** Your turn ends, and what blows took of you a turn ago comes off your health (engine/late.ts). */
+export function feelLate(es: EncSim): void {
+  const n = takeLate(es);
+  if (n <= 0) return;
+  takeHp(es, { unit: "player" }, n, "late");
+  settle(es);
 }
 
 /**

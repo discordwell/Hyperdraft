@@ -16,8 +16,11 @@ import { HisThings, favorTip } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { pageOfCall } from "../../shared/wiki/pages.ts";
-import { InDeck, givenWith } from "../InDeck.tsx";
+import { pageOfCall, printedCard } from "../../shared/wiki/pages.ts";
+import { Card } from "../../shared/ui/card/Card.tsx";
+import { skin } from "../../shared/theme/skin.ts";
+import type { TipExtra } from "../../shared/ui/Tip.tsx";
+import { InDeck, cardsWith, givenWith } from "../InDeck.tsx";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
@@ -47,9 +50,30 @@ type Way = NonNullable<BoardView["caller"]>["ways"][number];
 /** What an answer costs and brings, in sentences: held, each word of it can be asked in its turn. */
 const saidOf = (w: Way): string => [w.pays === "" ? "" : `Costs ${w.pays}.`, w.gets === "" ? "" : `${capital(w.gets)}.`, w.later ?? ""].filter((s) => s !== "").join(" ");
 
-function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null; /** Whoever asks, by name. */ readonly from: string }) {
-  const w = props.way, given = givenWith(useStore().game.content, props.from, w.label);
-  const tip = useTip(w.owes === undefined ? { page: props.page, title: w.label, line: saidOf(w), only: null } : { ...favorTip(w.owes), page: props.page });
+/** The cards an answer puts into his deck, drawn under its words: "(Chalked Palm)" says nothing of what he takes on (the Morning After, 2026-12-28). */
+function cardsDrawn(ids: readonly string[], act: number): TipExtra | undefined {
+  const faces = ids.map(printedCard).filter((f) => f !== null);
+  if (faces.length === 0) return undefined;
+  const { w, h } = skin.card.wide;
+  return {
+    key: ids.join(" "),
+    node: (
+      <span style={{ display: "flex", gap: 8 }}>
+        {faces.map((f) => (
+          <span key={f.card} data-takes-card={f.card} style={{ position: "relative", display: "block", width: w, height: h }}>
+            <Card face={f} act={act} w={w} h={h} tip={false} />
+          </span>
+        ))}
+      </span>
+    ),
+  };
+}
+
+function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null; /** Whoever asks, by name. */ readonly from: string; readonly act: number }) {
+  const { content } = useStore().game;
+  const w = props.way, given = givenWith(content, props.from, w.label);
+  const extra = cardsDrawn(cardsWith(content, props.from, w.label), props.act);
+  const tip = useTip(w.owes === undefined ? { page: props.page, title: w.label, line: saidOf(w), only: null, ...(extra === undefined ? {} : { extra }) } : { ...favorTip(w.owes), page: props.page });
   return (
     <ActionButton actionKey={w.key} className={props.given ? "caller-way given" : "caller-way"} tip={tip}>
       <b>{w.label}</b>
@@ -91,7 +115,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         </div>
         <div className="caller-ways" style={{ paddingRight: clear === undefined ? undefined : `calc(${clear}px - var(--caller-side))` }}>
           {ways.map((w) => (
-            <Answer key={w.label} way={w} from={name} page={pageOfCall(name)} given={w.key !== null && w.key === given.current} />
+            <Answer key={w.label} way={w} from={name} act={act} page={pageOfCall(name)} given={w.key !== null && w.key === given.current} />
           ))}
         </div>
       </div>

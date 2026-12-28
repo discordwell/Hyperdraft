@@ -74,6 +74,17 @@ The rest, one line each:
   a 14 again (7 twice) and then a 19, where a reader had reckoned with 18. The slip could give the sum of its next move if she waits; the page
   has that number only once it no longer asks.
 
+**Three parts that help little when they come early** (28 December, somebody who had built none of it, 24 first acts on Hard with each put in after the
+first fight). They were left as they are:
+
+- Flat Bar without a dear card is worse than nothing: 17 of 100 fights won on turn 1 against 24, the first boss in 3.7 turns against 3.2. It makes her
+  free cards cost 1. It would be good early if it left cards that cost 0 alone.
+- Double Set alone changes nothing: with three energy nothing is left for the second landing. One card or one energy after the first landing would make it a
+  start and not a wait.
+- Marble Bearings and Patchwork Deck do not shorten a fight. They give Block alone: in those 24 acts she lost 3.7 and 3.4 health a fight with them and 4.2
+  without, and over a whole run each is worth about 7 ([pairs.md](pairs.md)). The Bearings wait for an Ultimate, which a starting deck seldom lands. A plain
+  good card tempts more in Act 1.
+
 **What the owner's words of 25 December for all games would ask here** (docs/yard/BRIEF.md 5.177 to 5.179, said over Santa Claude; every card,
 part and term read against them that evening):
 

@@ -688,6 +688,8 @@ export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string 
       return "Enemies with half their health or less hit half as hard.";
     case "misfitsMatch":
       return "Two symbols that fit nothing make one that does.";
+    case "blowsLate":
+      return "You feel every blow a turn late.";
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";

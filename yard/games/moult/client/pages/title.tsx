@@ -29,6 +29,7 @@ import type { Props } from "./page.tsx";
 import { Figures, bossesOf, painted } from "./figures.tsx";
 import { PLATES } from "./pictures.ts";
 import { Picture, onPhone, sized, unitOf } from "./page.tsx";
+import { OnTitle } from "./shells.tsx";
 import { Trumpet } from "./trumpet.tsx";
 
 /** Where the great picture stands. `noted`: with a line of words beneath it. */
@@ -49,12 +50,12 @@ let climbed = false;
 
 /** `noted`: the line about recording runs along the foot of the page. */
 function Front(props: { readonly box: Props["box"]; readonly noted: boolean; readonly children: ReactNode }) {
-  const { title } = useStore().game.words, { box } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box);
+  const store = useStore(), { title } = store.game.words, hung = store.dealsNow()?.offered ?? [], { box } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box);
   const [climbs] = useState(!climbed);
   useEffect(() => { climbed = true; }, []);
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region="title" style={sized(props.box)}>
-      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box, props.noted)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} over={(room) => <Falls ground="ground/hanger-wood" free={[[0, 0.2 * room.w], [0.84 * room.w, room.w]]} />} />
+      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box, props.noted)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} over={(room) => <><Falls ground="ground/hanger-wood" free={[[0, 0.2 * room.w], [0.84 * room.w, room.w]]} /><OnTitle shell={hung.at(-1)?.id ?? null} /></>} />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" data-climbs={climbs ? "" : undefined} aria-hidden="true">{title}</span>
@@ -90,8 +91,7 @@ function LastRun({ way: w }: { readonly way: Way }) {
 export function Title({ box, model, send }: Props) {
   wornNow(null);
   const store = useStore(), { words } = store.game, { save } = model.shell;
-  // Whoever has a shell hung beside her own picks one first (shells.tsx): on Hard the kit goes there itself.
-  const { onward, regular, hard, tutorial, ending } = useStarts((store.dealsNow()?.offered.length ?? 0) === 0 ? {} : { goes: () => send({ kind: "newRunPage", difficulty: "regular" }) });
+  const { onward, regular, hard, tutorial, ending } = useStarts();
   // Beneath all else in the column its last line was under the window's edge on every phone (2026-12-24). Only for who is new: whoever has played has no such line, and the title before the script cannot tell.
   const noted = onPhone(box) && store.recordNotice && onward === null && store.past.last.length === 0;
   return (

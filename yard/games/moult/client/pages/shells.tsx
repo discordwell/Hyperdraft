@@ -1,5 +1,7 @@
 // The page before a run, once she has broken a boss: her own shell and those she has won (../shells.ts), on hooks, each with what it
 // does, and she in the one that is pointed at. A press puts it on, and the run begins. Her own hangs first and has the keys' focus.
+// The hooks of those she has not won are bare and say nothing, and so is the one on the title for whoever has broken none (the
+// Mac, 2026-12-28: "Whoever has broken no boss sees nothing of it but an empty hook, without a word: one asks what hangs there.").
 // What a shell does is said in its deal's own words (../../deals), here and wherever else a run's shell is told.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -38,31 +40,38 @@ export function Empty({ shell }: { readonly shell: string | null }): ReactNode {
   return <img className="m-empty" src={pic.url} alt="" draggable={false} style={{ aspectRatio: pic.w / pic.h, filter: own === undefined ? dyeFilter(shell) : undefined }} />;
 }
 
+const Hook = (): ReactNode => <svg className="m-hook-iron" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 0V12.5C12 15 13 16 15 16.8C19 18.4 20 24 16.4 27C12.8 30 6.6 28.6 5.6 23.6" /></svg>;
+/** The hook at the frame of the title's picture, with the last shell she has won on it, or bare. */
+export function OnTitle({ shell }: { readonly shell: string | null }): ReactNode {
+  return <span className="m-on-title" aria-hidden="true"><Hook />{shell !== null && <Empty shell={shell} />}</span>;
+}
+
 /** So long after the page has come a press is still the end of the one that brought it, ms. */
 const LANDS_MS = 350;
 
 function Shells({ box, send }: Props) {
   const store = useStore(), phone = onPhone(box), u = phone ? 1 : unitOf(box), came = useRef(performance.now());
   useSnap();
-  const difficulty = store.lastDifficulty, hung: readonly (Deal | null)[] = [null, ...(store.dealsNow()?.offered ?? [])];
+  const difficulty = store.lastDifficulty, deals = store.dealsNow(), offered = deals?.offered ?? [], wall = deals?.wall ?? [];
   const [on, wears] = useState<string | null>(null), first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus({ preventScroll: true }), []);
-  // On a phone a press puts a shell on without having pointed at it: where there are many, their words have her place.
-  const many = hung.length > 3, alone = phone && many, x = phone ? 640 : (many ? 1300 : 1120) * u, edge = (phone ? 8 : 26) * u;
+  // On a phone a press puts a shell on without having pointed at it: their words have her place.
+  const x = 1300 * u, edge = 26 * u;
   const puts = (deal: Deal | null) => (): void => {
     if (performance.now() - came.current > LANDS_MS) send({ kind: "newRun", difficulty, variant: deal?.tuning ?? store.withoutDeal(difficulty) });
   };
   return (
-    <div className="m-page m-shells" data-region="new-run" data-form={box.form} data-many={many ? "" : undefined} style={{ ...sized(box), ...dyeOn(on) }}>
-      {!alone && <Picture figures={herIn(on)} field="gold" ground="ground/hanger-wood" at={{ x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge }} k={phone ? 0.5 : 1} clear={(phone ? 4 : 30) * u} />}
+    <div className="m-page m-shells" data-region="new-run" data-form={box.form} style={{ ...sized(box), ...dyeOn(on) }}>
+      {!phone && <Picture figures={herIn(on)} field="gold" ground="ground/hanger-wood" at={{ x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge }} k={1} clear={30 * u} />}
       <header className="m-head">
         <h1>Pick a shell</h1>
         <p>You wear it for the whole run, on {levelName(difficulty, store.hard()?.at)}.</p>
         <TipButton words={{ title: "Title", line: "Your last run stays as it is until you put a shell on." }} data-control="back" className="m-way" onClick={() => send({ kind: "title" })}>Title</TipButton>
       </header>
-      <div className="m-hooks" data-region="deals" style={{ ["--n" as string]: many ? 3 : hung.length }}>
-        {hung.map((deal) => {
+      <div className="m-hooks" data-region="deals">
+        {[null, ...wall.map((w) => w.deal)].map((deal) => {
           const id = deal?.id ?? null, { name, face } = deal ?? OWN;
+          if (deal !== null && !offered.includes(deal)) return <span key={id} className="m-hangs" data-bare="" aria-hidden="true"><span className="m-hook-it"><Hook /></span></span>;
           return (
             <button
               key={id ?? ""} ref={deal === null ? first : undefined} type="button" className="m-hangs" data-control={deal === null ? "start" : `deal-${id}`} data-deal={id ?? ""} data-move-on="new-run" data-on={on === id ? "" : undefined}
@@ -71,7 +80,7 @@ function Shells({ box, send }: Props) {
               onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
             >
               <Slip />
-              <span className="m-hook-it" aria-hidden="true"><svg viewBox="0 0 24 34"><path d="M12 0V12.5C12 15 13 16 15 16.8C19 18.4 20 24 16.4 27C12.8 30 6.6 28.6 5.6 23.6" /></svg><Empty shell={id} /></span>
+              <span className="m-hook-it" aria-hidden="true"><Hook /><Empty shell={id} /></span>
               <span className="m-hook-says"><b>{name.replace(/ Shell$/, "")}</b><span data-words="rules">{face}</span></span>
             </button>
           );
@@ -100,28 +109,25 @@ export const SHELLS_CSS = `
 /* The kit's bar names the run's deal; here it hangs in her margin. */
 [data-region="run-bar"] > [data-run-deal] { display: none !important; }
 .m-empty { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; }
-.m-shells > .m-head { position: absolute; left: ${u(80)}; top: ${u(44)}; right: ${u(640)}; } .m-shells > .m-head > p { margin-top: ${u(8)}; }
+.m-shells > .m-head { position: absolute; left: ${u(80)}; top: ${u(44)}; right: ${u(460)}; } .m-shells > .m-head > p { margin-top: ${u(8)}; }
 .m-shells > .m-head > .m-way { position: absolute; right: 0; top: 0; }
-.m-hooks { position: absolute; left: ${u(64)}; top: ${u(196)}; width: ${u(1010)}; bottom: ${u(56)}; display: grid; grid-template-columns: repeat(var(--n), 1fr); align-content: start; gap: 0 ${u(18)}; }
-/* The rail they hang on. */
-.m-hangs.m-hangs.m-hangs { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: ${u(18)}; min-width: 0; min-height: 0; padding: 0 ${u(18)} ${u(20)}; background: none; border: none; box-shadow: none; color: ${INK.iron}; text-align: left; }
+.m-hooks { position: absolute; left: ${u(64)}; top: ${u(196)}; width: ${u(1200)}; bottom: ${u(56)}; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: ${u(20)} ${u(14)}; }
+/* The rail they hang on, each with its words beside it. */
+.m-hangs.m-hangs.m-hangs { position: relative; isolation: isolate; display: flex; align-items: flex-start; gap: ${u(12)}; min-width: 0; min-height: 0; padding: 0 ${u(12)} 0 ${u(6)}; background: none; border: none; box-shadow: none; color: ${INK.iron}; text-align: left; }
 .m-hangs::before { content: ""; position: absolute; left: ${u(-10)}; right: ${u(-10)}; top: 0; border-top: 3px solid ${INK.umber}; }
 .m-hangs > .m-slip.m-slip { z-index: -1; left: 0; top: 3px; width: 100%; height: calc(100% - 3px); }
 .m-hangs[data-on] > .m-slip.m-slip { opacity: 1; } .m-hangs.m-hangs:focus-visible { outline: none; } .m-hangs:is(:active, [data-down]) > .m-slip path { stroke-width: 2.8; }
 .m-hangs.m-hangs:is(:active, [data-down]) { translate: none; filter: none; }
-.m-hook-it { position: relative; flex: none; width: ${u(290)}; height: ${u(356)}; padding-top: ${u(34)}; box-sizing: border-box; }
-.m-hook-it > svg { position: absolute; z-index: 1; left: 50%; top: 0; width: ${u(34)}; height: ${u(48)}; translate: -28% 0; fill: none; stroke: ${INK.umber}; stroke-width: 3; stroke-linecap: round; }
-.m-hook-says { display: flex; flex-direction: column; gap: ${u(8)}; align-self: stretch; font-family: var(--font-body); font-weight: 500; font-size: max(15px, ${u(25)}); line-height: 1.24; text-wrap: pretty; }
-.m-hook-says > b { font-family: var(--font-display); font-weight: 600; font-size: max(20px, ${u(38)}); line-height: 1.02; text-decoration: underline ${fillet.gold} 2.4px; text-underline-offset: .16em; }
+.m-hook-it { position: relative; flex: none; width: ${u(160)}; height: ${u(214)}; padding-top: ${u(34)}; box-sizing: border-box; }
+.m-hook-iron { position: absolute; z-index: 1; left: 50%; top: 0; width: ${u(34)}; height: ${u(48)}; translate: -28% 0; fill: none; stroke: ${INK.umber}; stroke-width: 3; stroke-linecap: round; }
+.m-hook-says { display: flex; flex-direction: column; flex: 1; gap: ${u(8)}; min-width: 0; padding-top: ${u(24)}; font-family: var(--font-body); font-weight: 500; font-size: max(15px, ${u(23)}); line-height: 1.24; text-wrap: pretty; }
+.m-hook-says > b { font-family: var(--font-display); font-weight: 600; font-size: max(18px, ${u(31)}); line-height: 1.02; text-decoration: underline ${fillet.gold} 2.4px; text-underline-offset: .16em; }
 .m-hangs[data-on] .m-hook-says > b { text-decoration-thickness: 4px; }
-/* Four or more hang in two rows, and there each has its words beside it. */
-.m-shells[data-many] .m-hooks { width: ${u(1200)}; grid-auto-rows: 1fr; align-content: stretch; gap: ${u(20)} ${u(14)}; } .m-shells[data-many] > .m-head { right: ${u(460)}; }
-[data-many] .m-hangs.m-hangs.m-hangs { flex-direction: row; align-items: flex-start; gap: ${u(12)}; padding: 0 ${u(12)} 0 ${u(6)}; }
-[data-many] .m-hook-it { width: ${u(160)}; height: ${u(214)}; } [data-many] .m-hook-says { flex: 1; min-width: 0; align-self: auto; padding-top: ${u(24)}; font-size: max(15px, ${u(23)}); } [data-many] .m-hook-says > b { font-size: max(18px, ${u(31)}); }
-${P} > .m-head { left: 12px; top: 4px; right: 214px; gap: 2px; } ${P} > .m-head h1 { font-size: 24px; } ${P} > .m-head p { font-size: 15px; } ${P} > .m-head > .m-way { font-size: 17px; padding: 6px 12px; }
-${P} .m-hooks { left: 8px; top: 66px; width: 622px; bottom: 6px; gap: 6px; } ${P}[data-many] .m-hooks { width: auto; right: 8px; } ${P}[data-many] > .m-head { right: 164px; }
-${P} .m-hangs.m-hangs.m-hangs { gap: 6px; padding: 0 8px 8px; } ${P} .m-hangs::before { left: -3px; right: -3px; border-top-width: 2px; }
-${P} .m-hook-it { width: 124px; height: 156px; padding-top: 16px; } ${P} .m-hook-it > svg { width: 16px; height: 22px; }
-${P} .m-hook-says { gap: 4px; font-size: 15px; line-height: 1.16; } ${P} .m-hook-says > b { font-size: 19px; text-decoration-thickness: 1.6px; }
-${P}[data-many] .m-hangs.m-hangs.m-hangs { gap: 6px; padding: 0 6px 0 2px; } ${P}[data-many] .m-hook-it { width: 88px; height: 118px; padding-top: 14px; } ${P}[data-many] .m-hook-says { gap: 2px; padding-top: 8px; font-size: 15px; } ${P}[data-many] .m-hook-says > b { font-size: 18px; }
+${P} > .m-head { left: 12px; top: 4px; right: 164px; gap: 2px; } ${P} > .m-head h1 { font-size: 24px; } ${P} > .m-head p { font-size: 15px; } ${P} > .m-head > .m-way { font-size: 17px; padding: 6px 12px; }
+${P} .m-hooks { left: 8px; right: 8px; top: 66px; width: auto; bottom: 6px; gap: 6px; }
+${P} .m-hangs.m-hangs.m-hangs { gap: 6px; padding: 0 6px 0 2px; } ${P} .m-hangs::before { left: -3px; right: -3px; border-top-width: 2px; }
+${P} .m-hook-it { width: 88px; height: 118px; padding-top: 14px; } ${P} .m-hook-iron { width: 16px; height: 22px; }
+${P} .m-hook-says { gap: 2px; padding-top: 8px; font-size: 15px; line-height: 1.16; } ${P} .m-hook-says > b { font-size: 18px; text-decoration-thickness: 1.6px; }
+.b-miniature > .m-on-title { position: absolute; inset: var(--in) auto auto calc(var(--in) + 11%); width: ${u(132)}; height: ${u(176)}; padding-top: ${u(40)}; box-sizing: border-box; } .m-on-title > .m-hook-iron { width: ${u(41)}; height: ${u(58)}; stroke: ${INK.iron}; }
+[data-form="phone"] .b-miniature > .m-on-title { left: calc(var(--in) + 1%); width: 58px; height: 78px; padding-top: 18px; } [data-form="phone"] .m-on-title > .m-hook-iron { width: 19px; height: 27px; }
 `;

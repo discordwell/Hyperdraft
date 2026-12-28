@@ -4,6 +4,7 @@
 
 import type { CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { PACE } from "./pace.ts";
 import type { Said } from "./shape.tsx";
@@ -40,7 +41,7 @@ export function LetOff(props: { readonly said: Said | null | undefined; readonly
   return (
     <>
       <style>{FRAMES}</style>
-      <img key={props.said.n} data-let-off="" src={LET_OFF} alt="" draggable={false} style={{ position: "absolute", left: Math.round((props.wide - w) / 2), top: Math.round(props.stage.y + props.stage.h * props.top), width: w, height: h, maxWidth: "none", transform: "rotate(-1.6deg)", pointerEvents: "none", zIndex: "var(--z-live)", animation: `skate-let-off ${paced(SKY.comes)} linear both, skate-let-off-goes ${paced(SKY.goes)} linear ${paced(until(props.on))} forwards` }} />
+      <Img key={props.said.n} data-let-off="" src={LET_OFF} style={{ position: "absolute", left: Math.round((props.wide - w) / 2), top: Math.round(props.stage.y + props.stage.h * props.top), width: w, height: h, maxWidth: "none", transform: "rotate(-1.6deg)", pointerEvents: "none", zIndex: "var(--z-live)", animation: `skate-let-off ${paced(SKY.comes)} linear both, skate-let-off-goes ${paced(SKY.goes)} linear ${paced(until(props.on))} forwards` }} />
     </>
   );
 }

@@ -23,9 +23,9 @@ export type Shown = { readonly state: unknown; readonly ways: readonly Way[] };
  */
 export type Told = { readonly lines: readonly string[]; readonly end: "found" | "nothing" | "cannot" | null; readonly show?: Shown };
 
-/** To a worker. `lead`: it thinks the whole thing through; every worker plays what it is asked. */
+/** To a worker. `lead`: it thinks the whole thing through; every worker plays what it is asked. `workers`: how many they are. */
 export type ToWorker =
-  | { readonly t: "begin"; readonly fight: FightKept; readonly lead: boolean }
+  | { readonly t: "begin"; readonly fight: FightKept; readonly lead: boolean; readonly workers: number }
   | { readonly t: "play"; readonly asked: Asked }
   | { readonly t: "played"; readonly id: number; readonly came: unknown };
 
