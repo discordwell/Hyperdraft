@@ -29,6 +29,7 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { numberWord } from "../mechanics/line/words.ts";
 import type { Bar, Symbols } from "../mechanics/types.ts";
+import { WheelInLine } from "./brakes.tsx";
 import { PicturePlus } from "./card-plus.tsx";
 import { useThing } from "./cost.tsx";
 import { lineInTheAir } from "./hand-moves.tsx";
@@ -348,8 +349,8 @@ const GROUND = {
   airPhone: { k: 0.68, least: 24, total: 29, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: 0, gold: 0 },
 } as const;
 type Ground = keyof typeof GROUND;
-/** Between two cards. */
-const GAP = 4;
+/** Between two cards, and between the wheel of No Brakes and the first of them, that one in a card's own px. */
+const GAP = 4, WHEEL_GAP = 4;
 
 /** How far one card of `n` lies from the next in `long` px of a ground, less what the total `takes` of it, and what of each is seen, in its own px: beside each other, or laid over each other where they would not fit. */
 function lieIn(n: number, long: number, on: Ground, takes = 0): { readonly step: number; readonly seen: number } {
@@ -581,7 +582,9 @@ const LIES = "0 3px 2px rgba(9,11,16,.6)";
  */
 export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; /** On a phone, the card of her hand that is up. */ readonly up?: Rect | null; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
   const { line: v, lies, cards, turn, k, phone = false } = props, then = props.dealt ? (props.then ?? null) : null, gets = props.gets ?? null;
-  const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], long = lies.w / k, as = useTextPx();
+  const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], as = useTextPx();
+  // The wheel that never stopped lies before its first card, as high as one, and keeps its place however close they lie.
+  const wheel = CARD.h * g.k, from = v.wheel === null ? 0 : wheel + WHEEL_GAP * g.k, long = lies.w / k - from;
   const ends = landings(turn), tally = tallyOf(v, props.on ?? null), bar = then?.bar ?? v.bar, stars = then === null ? v.stars : starsIn(then);
   const loose = looseOn(KINDS.some((x) => bar[x] === UNSURE) ? v.bar : (bar as Bar), cards);
   // A card on its way there has its place at the end, where nothing of it is seen yet.
@@ -618,7 +621,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const lifted = useSyncExternalStore(drags.subscribe, lineInTheAir, lineInTheAir);
   const row = useKnock(v.cards.length, v.times.n), plate = useRef<HTMLSpanElement>(null), wax = useThing("wax"), below = Math.max(0, g.wax.down + g.wax.h);
   /** The place so many px from the left. */
-  const place = (x: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(x)})`, transition: "transform var(--short) var(--ride-ease)" });
+  const place = (x: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(from + x)})`, transition: "transform var(--short) var(--ride-ease)" });
   const drawn: CSSProperties = { position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `scale(${g.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES };
   /** The place the next one flies to: past the last, or where it lies already as she looks at it. */
   const there = cards.some((c) => c.uid === gets?.uid && c.comes === true), end = there ? lay.at(n - 1) : lay.end;
@@ -628,7 +631,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   return (
     <>
       {/* It is the kerb's: it stays while a landing takes the line off it. */}
-      <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: lies.x - g.wax.before * k, width: u(long + g.wax.after), top: lies.y + lies.h + g.wax.down * k, height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
+      <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: lies.x - g.wax.before * k, width: u(from + long + g.wax.after), top: lies.y + lies.h + g.wax.down * k, height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
       <div
         {...tip}
         ref={row}
@@ -643,6 +646,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         aria-label={words.title}
         style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
+        {v.wheel !== null && <WheelInLine wheel={v.wheel} size={wheel} style={{ position: "absolute", left: 0, bottom: u(below) }} />}
         <span data-line-tricks="" style={{ position: "absolute", inset: 0, ...(lifted ? LIFTED : LIES_THERE) }}>
           {lay.loose.held && (
             <Told off={phone} words={{ title: "On the bar", line: `${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.` }} attrs={{ "data-loose": "" }} style={place(0)}>
@@ -655,7 +659,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
           ))}
           {/* What the multiplier is made of, while she asks: at the multiplier, or by a finger or the keys on the line. */}
           {asked && then === null && v.cards.length > 0 && v.times.n !== 1 && (
-            <Brought from={broughtBy(v.times).from} cards={[...(piles === 1 ? [together(pile)] : []), ...rest.map((c) => c.brings)]} at={(i) => lay.at(i)} wide={(i) => (i === last ? CARD.w : lay.seen) * g.k} high={CARD.h * g.k + below} most={phone ? 15 : 24} />
+            <Brought from={broughtBy(v.times).from} cards={[...(piles === 1 ? [together(pile)] : []), ...rest.map((c) => c.brings)]} at={(i) => from + lay.at(i)} wide={(i) => (i === last ? CARD.w : lay.seen) * g.k} high={CARD.h * g.k + below} most={phone ? 15 : 24} />
           )}
           {/* Where it goes home to, let go where nothing takes it. */}
           <span aria-hidden="true" data-card-uid={LINE_UID} data-card-zone={ZONE.line} style={{ position: "absolute", left: 0, bottom: u(below), width: air.w, height: air.h, pointerEvents: "none" }} />
