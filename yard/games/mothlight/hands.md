@@ -70,7 +70,8 @@ closed from outside in that moment. 34. (B) Ripples struck again for less, becau
   `0ead8cdfb3`: its photograph stands there until the place is built.
 - 9. (A, Act 1, day 4, the shop) The same: cards and relics on plain dark blue, the boat and the trader came later.
 - 26. (A, Act 2, the cove) The same as 9.
-- 11. (M) The opening shows three slim lighthouses; the second beacon is a church tower and the third an iron one.
+- ~~11. (M) The opening shows three slim lighthouses; the second beacon is a church tower and the third an iron one.~~ SHA: a church tower stands
+  on the left and an iron one on the right, each with its lamp in it.
 
 ## The fights, a line each
 
