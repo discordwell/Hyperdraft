@@ -453,7 +453,7 @@ const act4: Scene[] = [
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
       say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
-      say("player", "I will. I need a sit-down first."),
+      say("player", "I will. I need to sit down first."),
     ],
   },
   // The act's one Rest (LN613: the owner's fire; LN614: the last two blessings are offered here): its page is the scene, and
