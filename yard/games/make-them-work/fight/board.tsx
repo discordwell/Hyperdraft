@@ -293,7 +293,7 @@ function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; rea
         </span>
       )}
       {m !== null && !door && (word !== null || m.step > 1) && (
-        <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 7, fontSize: l.text.tag * 0.95, fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", ...(word !== null ? { background: "var(--focus)", color: "var(--ink)" } : { background: "var(--ink)", color: "var(--focus)" }) }}>
+        <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: plate, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 7, fontSize: l.text.tag * (!phone && s.f.lift.length > 4 ? 0.8 : 0.95), fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap", ...(word !== null ? { background: "var(--focus)", color: "var(--ink)" } : { background: "var(--ink)", color: "var(--focus)" }) }}>
           {(l.phone && m.step > 1 && s.f.lift.length > 4) ? null : word}{m.step > 1 && <span style={{ display: "inline-flex", alignItems: "center" }}><Glyph name="step" size={l.text.tag} />{m.step}</span>}
         </span>
       )}
@@ -315,7 +315,7 @@ function Noise({ s, l }: { readonly s: Scene; readonly l: Lay }) {
   // Beside whoever makes it, as large as the room to the next one is; upstairs as large as the words over it leave.
   const left = r === null ? 0 : r.x + r.w / 2 + l.figure * (l.phone ? 0.34 : 0.2), room = r === null ? Infinity : (i < f.room.length - 1 ? r.x + r.w * 1.5 - l.figure * 0.36 : end) - left, fits = Math.min(size, room / (word.length * 0.6), up ? (b.w - (l.phone ? 154 : 246)) / (word.length * 0.64) : size);
   return (
-    <span aria-hidden="true" data-region="noise" className="display loud" style={{ position: "absolute", ...(r !== null ? { left, top: r.y + l.number + l.figure * 0.66 } : { right: l.theirs.w - b.x - b.w + (l.phone ? 6 : 14), top: b.y + (l.phone ? 1 : 3) }), zIndex: 4, pointerEvents: "none", opacity: s.by === null ? 1 : 0, transition: "opacity .2s", whiteSpace: "nowrap", fontStyle: "italic", fontSize: fits, lineHeight: 1, color: "var(--focus)", WebkitTextStroke: `${l.phone ? 3 : 6}px var(--ink)`, paintOrder: "stroke fill" }}>
+    <span aria-hidden="true" data-region="noise" className="display loud" style={{ position: "absolute", ...(r !== null ? { left, top: r.y + l.number + l.figure * (f.aim[0] === f.room[i]!.id && (s.then ?? f).desk[1].shrug > 0 ? 0.3 : 0.66) } : { right: l.theirs.w - b.x - b.w + (l.phone ? 6 : 14), top: b.y + (l.phone ? 1 : 3) }), zIndex: 4, pointerEvents: "none", opacity: s.by === null ? 1 : 0, transition: "opacity .2s", whiteSpace: "nowrap", fontStyle: "italic", fontSize: fits, lineHeight: 1, color: "var(--focus)", WebkitTextStroke: `${l.phone ? 3 : 6}px var(--ink)`, paintOrder: "stroke fill" }}>
       <style>{"@keyframes loud { 0% { transform: rotate(-7deg) translate(0,0) } 25% { transform: rotate(-5deg) translate(2px,-2px) } 50% { transform: rotate(-8deg) translate(-2px,1px) } 75% { transform: rotate(-6deg) translate(1px,2px) } } @media (prefers-reduced-motion: no-preference) { .loud { animation: loud .34s steps(4) infinite } }"}</style>
       {word}
     </span>

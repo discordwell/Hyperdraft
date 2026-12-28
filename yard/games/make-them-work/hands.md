@@ -194,7 +194,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F171. ~~Job Offer says NOT NOW and never how many hours are few enough today. (phone6 0078)~~ mended: "Today somebody with at most 18 free hours signs", and the number stands in its note while it can be played
 - F172. ~~WINS, 6 SIGNED with four up there: read as something the night will do. (phone3 0417)~~ mended: "6 to pick from", for that is what they are after the fight
 - F173. A card that is clicked rises over the line that says what to do next, "Click your row." (desk6 0062) The kit's: its line stands at the lower edge of the table.
-- F174. The Flat Cap makes the first of yours work twice, and that is Doug, though "whoever is highest" is never Doug: whether he is one of "yours" has to be tried each time. (desk5 0316)
+- F174. ~~The Flat Cap makes the first of yours work twice, and that is Doug, though "whoever is highest" is never Doug: whether he is one of "yours" has to be tried each time. (desk5 0316)~~ mended: "Whoever in your row works first each day works twice", and that can be Doug (desk6 0394)
 - F175. ~~Open Plan: "Whoever signs outdoes the last one in your row", and every second one who signs gets no thread. (phone6 0226, 0311, twice)~~ mended: two with the same job never outdo each other, so it is the next one before them with another job; The Seating Plan the same, and "Outdo" says it
 - F176. ~~Job Offer is crossed out with 17 free hours on the boss and 54 allowed: "nobody up there has so few". (desk6 0174)~~ mended: "but no boss does"
 - F177. ~~Mine Too on the Chief of Staff cost 6 of 9 patience, for Doug worked again six times; neither the card nor the red number at the heart said so. (phone3 0642)~~ mended: "now 3" stands at the heart while a card is held that costs him some at once
@@ -242,6 +242,12 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F219. ~~"The price itself is a bare red number and has no joke in it." (desk7)~~ mended: pointed at, each has their own reason, "Costs you 2 patience a fight: films you eating."
 - F220. ~~A night of 1,304 h in three rounds was over in two seconds, and the green bar after it stood longer. (desk7 0428; desk6 0606 and others before)~~ mended: each round of a night begins slower again than the last one ended; a night of six rounds takes 7.3 s in place of 5.4
 - F221. ~~The noise of a boss lay on the sum that flew to them. (desk7 0428)~~ mended: it is quiet while a turn is played
+- F222. ~~The band after a win said 7,181 hours of the last turn, the last page 8,544: what the cards had handed over was left out of the one. (phone6 0818, 1117)~~ mended: both count the turn, cards and all
+- F223. ~~THE BOSS lay on their own hours, and what a boss says on his body, for five seconds. (desk6, phone6, check6: "I had still not properly seen the last boss when his fight was nearly over")~~ mended: the word stands at the windows he comes from, and his sentence goes once it is read
+- F224. ~~"7 to pick" on the button that wins: read by two, understood by neither. (phone6 0553)~~ mended: the box of the button says what it leads to
+- F225. ~~The lesson: the moment Promotion is let go the room is another one, and nobody has seen the Lawyer do her 8. On a phone its sentence lay on the patience in the bar. (check6p tut3, tut4)~~ mended: one step more, she works once; the bar is free for the sentence
+- F226. On a phone the number that climbs at night covers "+1 week" on the sign of a boss from some 170 h on. (check6p fin)
+- F227. Everybody Works Now and Crate of Cans with the whole row asleep: used up, and nothing came of it; neither was crossed out or said so. (desk6 0447)
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -361,7 +367,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P98. ~~The boss of an act ends on the same green strip as any fight, and "It is quiet" every time. (phone6 0150-film, 0358-film; desk6)~~ mended: each noise has its own words for having stopped ("The violin is back in its case."), and after the boss of an act "All of Madison is quiet."
 - P99. ~~A finger that begins low on the list of cards, beside the round arrow, moves nothing. (phone6 0448, five of five)~~ mended in the kit's ScrollMore: the strip and the room over it take the list along
 - P103. ~~"In one evening they did 1,338 hours of your work" on the last page, and the last evening had done 3,753. (phone3 0777, 0784)~~ mended, with a test in packages/run: the Book hears of the last fight won too (`last`)
-- P104. The title with SEE THE ENDING on a phone: RULES falls into a row of its own. (phone3 0781) The kit's.
+- P104. The title with SEE THE ENDING on a phone: RULES falls into a row of its own. (phone3 0781, phone6 1124) The kit's.
 - P105. ~~The night bus after a boss fills the patience up again, and nothing before says so: "I had weighed 1 patience against 5 for nothing". (desk7)~~ mended: the boss's stop on the map says it
 - P106. ~~On a city map the name plate of a stop lies on the sale sign below it. (desk7 0165)~~ mended: 60 calendars of all twenty cities looked at in the page itself, none has it any more
 - P107. ~~A card in an elevator had words under 11 px. (desk7 0251)~~ mended: the card is larger

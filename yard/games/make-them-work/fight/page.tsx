@@ -110,7 +110,8 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     const fly = flying.current;
     if (e.t === "signs" || e.t === "join" || e.t === "home") fly?.gone(e.t === "join" ? e.man.id : e.id);
     if (fly === null || quiet || late) return;
-    // What is said of a boss as they come stands on their week, which it is about, and not on their face.
+    // A boss is called at the windows they come from: over themselves the words hid a face, and then their hours, just when one
+    // looks (four players by hand, 2026-12-28). What fails or begins anew stands on the week it is about.
     const week = l.theirs.y + l.number + l.figure + l.foot * 0.4;
     const spot = (id: number): readonly [number, number] => spotOf(v, l, id), hand = [l.hand.x + l.hand.w / 2, l.hand.y] as const, ms = night ? 120 : 260;
     const tray = (side: 0 | 1): readonly [number, number] => ((r) => [l.x0 * 0.4, r.y + r.h / 2] as const)(side === 1 ? l.theirs : l.his);
@@ -136,7 +137,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       if (lifts !== undefined && PEOPLE[lifts.who]!.does === "lift") fly.fly("step", spot(by!), spot(e.id), 380);
       fly.move(e.id, "step");
     }
-    else if (e.t === "arrive" && e.top === true) fly.word("THE BOSS", [Math.max(l.x0, spot(e.id)[0] - (phone ? 40 : 110)), week], phone ? 22 : 50);
+    else if (e.t === "arrive" && e.top === true) ((size) => fly.word("THE BOSS", [l.building.x + (l.building.w - size * 4.9) / 2, l.building.y + l.building.h / 2], size))(phone ? 22 : 50);
     else if (e.t === "anew") {
       // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
       fly.move(e.id, "fails");
@@ -204,7 +205,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
       <Cards {...props} f={f} can={can} ends={now.playing && shown.ev.some((e) => e.t === "night" || e.t === "theirs")} over={shown.fight.over !== null} />
       {seated && <AllTwelve l={l} f={f} />}
-      {f.over !== null && !now.playing && (says || !won) && <Over l={l} f={f} w={w} hours={now.total} city={(m.obs === null ? undefined : CITIES[cityOf(m.obs.chart)]?.name) ?? "the town"} />}
+      {f.over !== null && !now.playing && (says || !won) && <Over l={l} f={f} w={w} hours={f.handed ?? now.total} city={(m.obs === null ? undefined : CITIES[cityOf(m.obs.chart)]?.name) ?? "the town"} />}
     </div>
   );
 }
@@ -237,20 +238,20 @@ function Opens({ l, w, f, last, gone }: { readonly l: Lay; readonly w: number; r
   );
 }
 
-/** What a boss says as he comes down, for a while, and as he sits down in the row. */
-const HEARD = 5200;
+/** What a boss says as he comes down, for as long as one reads at it, for it lies on his body, and as he sits down in the row. */
+const heardFor = (words: string): number => 1600 + words.length * 60;
 function BossSays({ l, f, won, hidden, asks, signed }: { readonly l: Lay; /** Who has signed so far. */ readonly signed: readonly string[]; readonly f: Fight; readonly won: boolean; readonly hidden: boolean; /** What he asks Doug as the fight begins, in place of his own words. */ readonly asks: string | null }) {
   // Where no such boss is there yet, whoever stands first asks.
   const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined) ?? (asks === null ? undefined : f.room[0]), [quiet, setQuiet] = useState(false), { phone } = l;
   // As it was when the fight began: he counts among them himself as soon as he has signed.
   const [before] = useState(signed), met = boss !== undefined && before.includes(boss.who);
+  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   useEffect(() => {
     if (boss === undefined) return;
     setQuiet(false);
-    const wait = setTimeout(() => setQuiet(true), asks === null ? HEARD : ASKS);
+    const wait = setTimeout(() => setQuiet(true), asks === null ? heardFor(words ?? "") : ASKS);
     return () => clearTimeout(wait);
   }, [asks === null ? boss?.id : "asks", won]);
-  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((said) => ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(met && said?.again !== undefined ? { ...said, ...said.again } : said))(BOSS_SAYS[boss.who]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
     <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w, won ? 0.72 : LOW.has(boss.who) ? 0.61 : undefined), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
@@ -402,6 +403,9 @@ function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fi
   );
 }
 
+/** What a turn that wins leads to: "7 to pick" was read by two players and understood by neither (2026-12-28). */
+const leadsTo = (t: Turn | undefined, f: Fight): string => (t?.end.over !== "won" || THE_LAST(f) ? "" : ((n) => (n === 0 ? "\nIt wins." : `\nIt wins. Then one of those who signed can come along, and there are ${n} to pick from.`))(mayCome(signedOf(t.end)).length));
+
 /** What a turn costs him, by whom, for the note on its button. */
 function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
@@ -426,7 +430,7 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
         const t = counts ? over?.[which] : sums?.[which], won = t?.end.over === "won", lost = t?.end.over === "lost";
         return (
           <span style={{ display: "contents" }} onPointerEnter={(e) => e.pointerType === "mouse" && onLate(which === "night")} onPointerLeave={() => onLate(false)}>
-            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + costOf(t, f)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
+            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + leadsTo(t, f) + costOf(t, f)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
               <span>{word}</span>
               {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} bossFirst={!won && firstWins(f, which)} />}
             </EndButton>
@@ -517,7 +521,7 @@ function AllTwelve({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   );
 }
 
-/** The end of a fight, in the room where it happened: the noise has stopped. `hours`: what the last turn handed over. */
+/** The end of a fight, in the room where it happened: the noise has stopped. `hours`: what the last turn handed over, cards and all, as the run's last page counts it. */
 function Over({ l, f, w, hours, city }: { readonly city: string; readonly l: Lay; readonly f: Fight; readonly w: number; readonly hours: number }) {
   const [boss] = readWho(buildingOf(f).top[0]), won = f.over === "won", { phone } = l;
   return (

@@ -95,7 +95,8 @@ export function Bar(props: Props) {
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barOf(phone) }}
-      left={
+      // The lesson's sentence takes a phone's whole bar, and it lay on these. His patience stands beside his cards too.
+      left={phone && props.model.shell.coached !== null ? null :
         <>
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && !phone && <Changed n={changed.health} phone={phone} />}</span>
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && (phone ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8, zIndex: 30, display: "flex", gap: 6 }}><Changed n={changed.health} phone /><Changed n={changed.gold} money phone /></span> : <Changed n={changed.gold} money phone={phone} />)}</span>

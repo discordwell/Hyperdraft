@@ -30,7 +30,7 @@ const GEAR_VERBS = {
   cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "one more can" : `${n} more cans`}`, 16),
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
   empty: bends("empty", (n) => `Whenever your hand is empty, you draw ${n === 1 ? "a card" : `${n} cards`}`, 24),
-  opens: bends("opens", (n) => `The first of yours to work each day works ${n === 1 ? "twice" : `${n + 1} times`}`, 24),
+  opens: bends("opens", (n) => `Whoever in your row works first each day works ${n === 1 ? "twice" : `${n + 1} times`}`, 24),
   keeps: verb<{ readonly what: keyof typeof KEEPS }>({ rule: (r, p) => void (r[`keeps-${p.what}`] = 1), words: (p) => KEEPS[p.what], worth: () => 24 }),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
