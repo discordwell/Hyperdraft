@@ -286,7 +286,7 @@ function ruleOf(enc: EncounterView, step: string): string | null {
   return said.length === 0 ? null : said.join(" ");
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number, placed: number): TipWords {
   if (found !== null) return { page: pageOfStep(enc.case.id, s.key), title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const onHim = defeat?.goal === "defeat" ? defeat.symbolWorth : undefined;
@@ -307,6 +307,8 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   } else {
     const symbols = s.goals.find((g) => g.goal === "symbols");
     lines.push(symbols?.goal === "symbols" ? takesWords(symbols) : sentence(s.text));
+    // Regression (a newcomer, 2026-12-28): the tile said 2 and its words 4, for his piece of evidence had put 2 there.
+    if (symbols?.goal === "symbols" && placed > 0) lines.push(`${placed === 1 ? "1 is" : `${placed} are`} in already.`);
   }
   // The tray draws which steps are open together and which wait (rule 183), so the tooltip no longer says it: the words
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
@@ -392,7 +394,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         startRelic: s.startRelic ?? (inp.given?.has(s.key) === true ? (enc.given?.at(-1)?.relic ?? null) : null),
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1, w.reduce((n, x) => n + (x.way === "symbols" ? x.owed : 0), 0)),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1, w.reduce((n, x) => n + (x.way === "symbols" ? x.owed : 0), 0), placed),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });

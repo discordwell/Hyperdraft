@@ -282,7 +282,7 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
         )}
         {t.startedBy.map((n) => (
           <span key={n} className="tile-extra-start" data-started-by={n}>
-            {n}
+            From {n}
           </span>
         ))}
       </span>
