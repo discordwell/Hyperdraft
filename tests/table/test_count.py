@@ -31,6 +31,13 @@ def test_a_card_was_played_when_the_game_says_so(game):
         assert Counter(h[0] for h in m["held"][seat] if h[3] == "played") == Counter(m["casts"][seat])
 
 
+def test_a_card_that_another_card_puts_on_the_table_was_played():  # 28 Dec: Rare Candy's Charizards were counted lost
+    m = job("pokemon")  # Charizard sits first
+    candy = sum(e[2] == "Rare Candy" for row in m["rows"] if row["seat"] == 0 for e in row["moves"])
+    grown = [h for h in m["held"][0] if h[0] in ("Charizard ex", "Pidgeot ex", "Dusknoir") and h[3] == "played"]
+    assert candy and sum(m["casts"][0].get(name, 0) for name in ("Charizard ex", "Pidgeot ex", "Dusknoir")) == len(grown) >= candy
+
+
 def written(kind, winner, eyes, held=((), ()), moves=()):
     """A match of deck A in seat 0 against deck B, a turn for each pair of ``eyes`` (each side's chance as it sees it itself)."""
     rows = [{"turn": n + 1, "seat": n % 2, "moves": [[1, "play", name, 1, f"Play {name}"] for name in (moves if n == 0 else ())], "eyes": list(both)}

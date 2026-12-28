@@ -6,11 +6,14 @@ import { toReader } from '../../kit/sides';
 import { signOf } from './signs';
 import { MARKS, type Card, type KinBoard, type Need, type Told } from './types';
 
+/** Said at the question who comes to the front as well: cards speak of it, and nothing on the table told what it costs (2026-12-27). */
+export const STEP = 'Once a turn the one in front may step back, and one from the bench comes forward. It loses its newest lights by that: a small one none, a grown one 1, a vast one 2.';
 export const TERMS: Readonly<Record<string, string>> = {
   feed: 'Burn a card from your hand, or a ghost from either side, at a creature: its lights stay in that creature.',
   grow: 'A creature that holds all the lights a shadow wants can step into it. Not in the turn it came, and once a turn.',
   candle: 'Each side begins with six. When one of its creatures falls, a small one puts out 1, a grown one 2, a vast one 3. A side with none left has lost.',
   ghost: 'What is left on the table of a creature that fell. Either side may feed it to one of its own instead of a card.',
+  'step back': STEP, 'steps back': STEP,
   haunt: 'What a ghost leaves for good with the creature it is fed to.',
   asleep: 'It cannot attack, step back or use a power on its next turn, unless it grows.',
   held: 'It cannot step back on its next turn.',
@@ -68,7 +71,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     candles: () => (move !== 'attack' || !!on) && `${n === 1 ? 'One' : n} of ${whose} candles ${n === 1 ? 'goes' : 'go'} out`,
     relight: () => `One of ${whose} candles burns again`,
     grow: () => move !== 'grow' && `${it} grows into ${name(b.form)}`,
-    shrink: () => `${it} goes back to ${name(b.form)}`,
+    shrink: () => `${it} goes back to ${step.board.cards[b.id ?? '']?.name.replace(/^Ghost of /, '') ?? name(b.form)}`, // no board has the smaller form as a card: it is what stands there afterwards, or has fallen there
     front: () => !/^(open|lay|step|promote|alone)$/.test(move) && `${it} comes to the front`,
     light: () => `${it} gains ${lit(b.lights ?? [])}`,
     unlight: () => `${it} loses ${lit(b.lights ?? [])}`,

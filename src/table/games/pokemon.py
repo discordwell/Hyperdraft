@@ -98,6 +98,13 @@ def theirs_to_spread(g: Game, me: int) -> bool:
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
 
 
+def idle(tool: str, holder: Card) -> Optional[str]:
+    """Why this Tool does nothing for whoever holds it."""
+    if tool == "Sparkling Crystal" and "tera" not in holder.tags:
+        return f"{holder.name} is not a Tera Pokémon"
+    return f"{holder.name} is not a Basic Pokémon" if tool == "Bravery Charm" and holder.stage else None
+
+
 def down(g: Game) -> list[str]:
     """Who has no HP left while a question is still open that no longer touches them: they are Knocked Out whatever is answered. The
     rules take them away after the last answer, but there is no need to wait for that to see them fall."""
@@ -376,6 +383,9 @@ class Pokemon(TableGame):
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")
+                if what == "find" and beat["seat"] == "you" and action.id == "|".join(self.only(before) or ()):  # nobody was asked: a Tool came with Arven's Item, and nothing said where from (2026-12-28)
+                    out.append({**beat, "kind": "look", "sought": before.asked.prompt, "arts": [picture(after.cards[c]) for c in shown or ()]})
+                    continue
                 if beat["seat"] == "you" and what in ("find", "recover", "discard", "draw"):
                     continue  # one's own hand shows it
                 beat |= {"n": b.get("n", len(shown or ())), "arts": [picture(after.cards[c]) for c in shown or ()],
@@ -524,6 +534,8 @@ class Pokemon(TableGame):
                           "weakness": bool(most and g.weakness(1 - whose, g.face(target)) == card.type)}
                 if n and not asks_on(g, m, a):
                     known["made_of"] = made_of(g, whose, m, target, known["damage"])
+                if not a.harms:
+                    known["harmless"] = True
                 if a.anywhere:
                     known["anywhere"] = True
                 if counters:
@@ -545,7 +557,7 @@ class Pokemon(TableGame):
             **printed(card), "side": "you" if whose == me else "foe", "place": "active" if front else "bench",
             "hp": g.max_hp(m), "printed_hp": card.hp, "hp_left": max(0, g.max_hp(m) - m.damage + unseen), "damage": m.damage - unseen,
             "energy": [{"id": e, "type": TYPES[g.cards[e].type]} for e in m.energy],
-            "tool": {**printed(g.cards[m.tool]), "id": m.tool} if m.tool else None,
+            "tool": {**printed(g.cards[m.tool]), "id": m.tool, "idle": idle(g.cards[m.tool].name, card)} if m.tool else None,
             "attacks": [strike(i, a) for i, a in enumerate(g.attacks(m))],
             "retreat": g.retreat_cost(m), "printed_retreat": card.retreat, "conditions": statuses,
             "notes": [MARKS[what] for what, _, last in m.marks if what in MARKS and g.turn <= last],

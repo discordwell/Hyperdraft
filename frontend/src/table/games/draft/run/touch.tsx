@@ -90,7 +90,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
   const looks = useRef<{ hold: unknown; looking: Look | null }>({ hold: null, looking: null });
   looks.current = { hold: read ?? carried, looking: sign };
   useLayoutEffect(() => setPage(root.current), []);
-  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing });
+  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing, taps: true });
   const shown = read?.way === 'finger' ? read.name : null;
   useEffect(() => onShow?.(shown), [shown, onShow]);
   /** Where a tap has just moved a card, and in which row: what lies there now has only come under the finger. */

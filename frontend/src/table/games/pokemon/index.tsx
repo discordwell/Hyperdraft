@@ -212,7 +212,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
     const soon = mine && theirs ? setTimeout(() => void decksAhead([theirs, mine]), 1500) : undefined;
     return () => clearTimeout(soon);
   }, [mine, theirs]);
-  const won = table.over && !table.lookingBack ? table.over.won : null;
+  const won = table.ended?.won ?? null; // put away, the last page leaves the table as it stood: who had lost lay flat there and could not be read (2026-12-28)
   const toss = useToss();
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;

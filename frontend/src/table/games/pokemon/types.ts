@@ -36,6 +36,8 @@ export interface Strike {
   bench_counters?: number;
   /** It strikes any one of theirs. */
   anywhere?: boolean;
+  /** It touches no Pokémon of theirs: no arrow goes to them. */
+  harmless?: boolean;
 }
 
 export interface Card {
@@ -64,7 +66,8 @@ export interface Card {
   printed_hp?: number;
   printed_retreat?: number;
   energy?: { id: string; type: Type }[];
-  tool?: (Card & { id: string }) | null;
+  /** `idle`: why it does nothing for this Pokémon. */
+  tool?: (Card & { id: string; idle?: string | null }) | null;
   conditions?: string[];
   notes?: string[];
   under?: { name: string; art: string }[];
@@ -194,7 +197,7 @@ export interface PkBeat {
   struck_by?: string;
   /** Of a search that finds nothing: which pile. */
   where?: 'deck' | 'discard';
-  /** And what for: "Arven: take a Tool". */
+  /** And what for: "Arven: take a Tool". Of a card that is looked at: it was the only kind there is, and has been taken. */
   sought?: string;
   /** Of the last hand of a side that had no Basic Pokémon: so many cards the other side draws for that. */
   more?: number;

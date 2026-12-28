@@ -30,6 +30,7 @@ import random
 import sys
 import time
 import traceback
+from collections import Counter as Counts
 from pathlib import Path
 from typing import Any, Iterator, Optional, Sequence
 
@@ -50,6 +51,7 @@ DEALS = {"mtg": 4, "clankers": 8, "cats": 16, "pokemon": 16}  # of what is hidde
 ROUGH, BEST = 4, 5  # the first look at every move of a turn, and how many of them get a second one
 LOOKS = {"mtg": 0.1}  # in how many of the turns every first move is weighed (0.15)
 ENDLESS = 300  # moves in one turn, and it is stopped
+IDLE = 10**6  # from this number on every match is the dawdlers'
 
 RESTS = frozenset({"end", "end_turn", "pass"})
 ENDS = {"kindling": RESTS | {"attack"}, "pokemon": RESTS | {"attack"}}  # an attack ends the turn there
@@ -58,10 +60,14 @@ PLAYS = frozenset({"play", "cast", "land", "act", "lay", "door", "launch", "lead
 BURNS = frozenset({"burn", "feed"})  # the card is paid away, for mana or light
 UNNAMED = frozenset({"lay", "door"})  # SCP: the move does not say which card it lays face down
 
-#: What a turn did, in the fields of the board that say it: of a list, how much lies in it.
-SHOWN = {"hearthstone": ("life", "minions"), "draft": ("life", "creatures"), "kindling": ("candles", "bench"), "scp": ("score", "table"),
-         "depths": ("hull", "boats"), "minecraft": ("health", "oil"), "cats": ("score",), "clankers": ("workshop", "robots"),
-         "yugioh": ("life", "monsters"), "pokemon": ("prizes_left", "bench"), "finance": ("capital", "floor"), "mtg": ("life", "creatures")}
+#: Where a card stands that is in play, in the fields of the board.
+TABLE = ("active", "bench", "monsters", "backs", "minions", "creatures", "robots", "boats")
+
+#: What a turn did and what had been saved for it, in the fields of the board that say it: of a list, how much lies in it.
+SHOWN = {"hearthstone": ("life", "stones", "minions", "hand_size"), "draft": ("life", "lands", "creatures", "hand_size"), "kindling": ("candles", "bench", "hand_size"),
+         "scp": ("score", "money", "table", "hand_size"), "depths": ("hull", "torpedoes", "sonar", "boats", "hand_size"), "minecraft": ("health", "oil", "hand_size"),
+         "cats": ("score",), "clankers": ("workshop", "compute", "robots", "hand_size"), "yugioh": ("life", "monsters", "backs", "hand_size"),
+         "pokemon": ("prizes_left", "bench", "hand_size"), "finance": ("capital", "cash", "debt", "floor", "hand_size"), "mtg": ("life", "lands", "creatures", "hand_size")}
 
 
 class Endless(Exception):
@@ -89,6 +95,7 @@ class Book:
         self._hands: tuple[dict, dict] = ({}, {})
         self._did: list[Optional[tuple[Action, list]]] = [None, None]  # by each since its hand was last looked at
         self._begun: list[Optional[str]] = [None, None]  # a card each has begun to play, which lies in the hand until all is chosen
+        self._stood = [Counts(), Counts()]  # names of what each had on the table then
         self._cards: dict[str, Any] = {}
         self._times: dict[tuple, int] = {}
         self._places: set[int] = set()
@@ -113,10 +120,9 @@ class Book:
             self._look(seat, board)
             if opening:
                 self._look(1 - seat, self.rules.board(game, self.seats[1 - seat]))
-            row: dict[str, Any] = {"turn": turn, "seat": seat, "moves": []}
+            row: dict[str, Any] = {"turn": turn, "seat": seat, "moves": [], "was": shown(self.rules.id, board)}
             if self.judged:
                 row["eyes"] = [round(self.chance(game, s), 3) for s in (0, 1)]
-                row["was"] = shown(self.rules.id, board)
                 if self.dice.random() < LOOKS.get(self.rules.id, 0.15):
                     row["ways"] = self._ways(game, seat, d, port)
             self.turns.append(row)
@@ -134,14 +140,12 @@ class Book:
         if self.key is None:
             return
         seat, row = self.asked[0], self.turns[-1]
-        entry = [int(seat == self.key[1]), action.kind, (self._cards.get(action.source) or {}).get("name"), int(action.source in self._hands[seat])]
+        entry = [int(seat == self.key[1]), action.kind, (self._cards.get(action.source) or {}).get("name"), int(action.source in self._hands[seat]), action.label]
         self._did[seat] = (action, entry)
         if entry[3] and action.kind in PLAYS:
             self._begun[seat] = action.source
         if action.kind in RESTS:
             return
-        if self.judged:
-            entry.append(action.label)
         row["moves"].append(entry)
         if entry[0]:
             what = (action.kind, action.source)
@@ -171,14 +175,19 @@ class Book:
         return self.rules.play_out(world, seat, seed)
 
     def _over(self, game: Any) -> None:
-        if self.judged and self.turns:
+        if self.turns:
             self.turns[-1]["is"] = shown(self.rules.id, self.rules.board(game, self.seats[self.turns[-1]["seat"]]))
 
     def _look(self, seat: int, board: dict[str, Any]) -> None:
         hand, mine, did = board["you"].get("hand") or [], self._hands[seat], self._did[seat]
+        stand = Counts(board["cards"][c]["name"] for field in TABLE for c in _listed(board["you"].get(field)) if c in board["cards"])
+        new, self._stood[seat] = stand - self._stood[seat], stand
         for card in [c for c in mine if c not in hand]:
             row = mine.pop(card)
-            row[2:] = [self.own[seat], "played" if card == self._begun[seat] else _left(did and did[0], card)]
+            how = "played" if card == self._begun[seat] else _left(did and did[0], card)
+            if how == "lost" and new[row[0]] > 0:  # another card put it on the table: a Charizard by Rare Candy
+                how, new[row[0]] = "played", new[row[0]] - 1
+            row[2:] = [self.own[seat], how]
             if did and row[3] == "played" and did[1][2] is None:
                 did[1][2:4] = [row[0], 1]
         for card in hand:
@@ -198,6 +207,10 @@ class Book:
         rough = sorted(((self.chance(game, seat, [a], ROUGH, "rough"), n, a) for n, a in enumerate(apart.values())), key=lambda x: (-x[0], x[1]))
         best = sorted((self.chance(game, seat, [a], self.deals, "again") for _, _, a in rough[:BEST]), reverse=True)
         return {"n": len(apart), "best": [round(v, 3) for v in best], "worst": round(min(best[-1], rough[-1][0]), 3)}
+
+
+def _listed(cards: Any) -> list[str]:
+    return [c for c in (cards if isinstance(cards, list) else [cards]) if isinstance(c, str)]
 
 
 def _left(did: Optional[Action], card: str) -> str:
@@ -257,7 +270,7 @@ def pairs(registry: Any, rules: TableGame) -> list[tuple[str, str]]:
 def job(registry: Any, rules: TableGame, n: int, seed: int, every: int) -> dict[str, Any]:
     """The ``n``th match. Whatever is reached of them is a fair part of all pairings and seats."""
     listed = pairs(registry, rules)
-    if n % 16 == 15:
+    if n >= IDLE or n % 16 == 15:
         dice = random.Random(seed_for(seed, "dawdle", n))
         return {"n": n, "kind": "dd", "decks": dice.choice(listed), "round": n, "judged": False}
     whole, m = [(p, k) for p in listed for k in KINDS], n - n // 16
@@ -288,7 +301,7 @@ def play(registry: Any, rules: TableGame, job: dict[str, Any], seed: int, bots: 
             except Endless:
                 record.update(cause="endless")
             book.close(match.game)
-            record.update(first=book.turns[0]["seat"] if book.turns else None, rows=book.turns, held=book.held, casts=registry.casts(match))
+            record.update(first=book.turns[0]["seat"] if book.turns else None, rows=book.turns, shown=SHOWN[rules.id], held=book.held, casts=registry.casts(match))
     except Exception:
         record["error"] = traceback.format_exc()
     record["s"] = round(time.time() - begun, 2)
@@ -318,8 +331,8 @@ def run(args: argparse.Namespace, file: Path) -> None:
         for deck in {d for p in registry.pairings() for d in p}:  # load the cards once, before the workers part
             registry.deck_list(deck)
     done = {r["n"] for r in read(file)}
-    most = args.matches or 10**6
-    missing = [n for n in range(len(done) + most) if n not in done][:most]
+    most, start = args.matches or 100_000, IDLE if args.dawdlers else args.first
+    missing = [n for n in range(start, start + len(done) + most) if n not in done][:most]
     ctx = mp.get_context("fork")
     turn, out, until = ctx.Value("i", 0), ctx.Queue(), time.time() + args.seconds
     workers = [ctx.Process(target=_worker, args=(args, registry, rules, missing, turn, until, out), daemon=True) for _ in range(args.cores)]
@@ -361,6 +374,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("game")
     parser.add_argument("--matches", type=int, default=0, help="at most this many more")
     parser.add_argument("--seconds", type=float, default=45, help="how long to begin new ones (45)")
+    parser.add_argument("--first", type=int, default=0, help="the number of the first match: two machines at one game begin far apart (0)")
+    parser.add_argument("--dawdlers", action="store_true", help="play only the matches of those who never end a turn")
     parser.add_argument("--every", type=int, default=3, help="ask the game how it stands in one match of so many (3)")
     parser.add_argument("--cores", type=int, choices=(1, 2, 3), default=3)
     parser.add_argument("--load", type=float, default=12, help="stand back while the machine's load is over this (12)")

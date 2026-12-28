@@ -19,6 +19,7 @@ from src.table.game import Setup, table_game
 from src.table.games._as_cast import as_cast
 from src.table.guest import Guest, Seat
 from src.table.ids import Counter, counted
+from src.table.match import Match
 from tests.table.mtg_table import Hitter, Passer, after, card, do, foe_moves, labels, may, names, side, table
 
 SENTINEL = "Sentinel of the Nameless City"
@@ -41,6 +42,15 @@ def test_you_are_asked_when_you_could_answer_and_only_then():
     assert match.board()["active"] == "you" and "cast" in [s.kind for s in match.steps], "their whole turn went by with nothing to ask"
     match = after({"board": ["Mountain"], "hand": ["Shock"]}, {"board": ["Forest"]}, "Go on", active="foe")
     assert (match.board()["active"], match.board()["step"]) == ("foe", "end"), "and once more before their turn is over"
+
+
+# 2026-12-28, three players at once: while they were asked for their first hand the other side stood there with no card and 60 in its library.
+def test_both_sides_hold_their_seven_before_either_is_asked_to_keep_them():
+    decks = ("mono_red_netdeck", "azorius_simulacrum_netdeck")
+    for first in range(4):  # whoever begins
+        match = Match("first", Setup("mtg", decks, 0, "regular", first), table_game("mtg"))
+        assert match.board()["ask"]["kind"] == "mulligan"
+        assert [(s["hand_size"], s["library"]) for s in (side(match), side(match, "foe"))] == [(7, 53)] * 2
 
 
 # 2026-12-22: with the last mana spent, or nothing left to play, the other side's turn began at once and nothing could be taken back.

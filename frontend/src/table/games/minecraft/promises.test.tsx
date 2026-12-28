@@ -184,6 +184,20 @@ it.each([['a', '1'], ['p1', '20']])('whoever is held over somebody who strikes b
   expect(thing(id).querySelector('.mc-plate .mc-health .t-then')?.textContent).toBe(left);
 });
 
+// 27: the body of one's own Enderman, inside their base, lay over the red square behind him, and four strikes in a row were lost on him, the last of a match among them.
+it('one of yours inside their base lets a strike past him to the square behind, and is himself taken up when nothing is held', async () => {
+  const start = stand({ hills: ['a'] }, {}, { e: { name: 'Enderman', side: 'you', inside: true, square: 1 } as Partial<McCard> });
+  const board = { ...start, foe: { ...start.foe, base: start.foe.base.map((s, q) => (q === 1 ? { ...s, piece: 'e' } : s)) } };
+  await open(board, move('strike', { kind: 'strike', source: 'a', placement: 'base1' }), move('no:e', { kind: 'strike', source: 'e', placement: 'base0', why_not: 'It strikes what is beside it' }));
+  const lets = () => all('.mc-body[data-lets]').map((e) => e.dataset.thing);
+  expect(lets()).toEqual([]);
+  click(thing('torch'));
+  expect(lets()).toEqual([]);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  click(thing('a'));
+  await waitFor(() => expect(lets()).toEqual(['e']));
+});
+
 // 24, the first ten minutes of a new player: red corners lay under a player out of reach, and a click there moved the mob to another lane.
 // The four of the recorded positions that have a guard, a torch, a wall and an open player between them.
 it.each([8, 9, 20, 21])('position %i: whatever has corners is struck by a click on it, and whatever a click strikes has corners', async (n) => {
