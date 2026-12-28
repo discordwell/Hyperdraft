@@ -79,7 +79,8 @@
 .clk .clk-part { position: absolute; z-index: auto; }
 .clk-part[data-can=use] { cursor: grab; }
 .clk-part[data-can=spot] > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); cursor: pointer; }
-.clk-part:is([data-aimed], [data-held]) > .clk-cut { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 8px #fffdf4); }
+.clk-part[data-aimed] > .clk-cut { filter: drop-shadow(2.5px 0 0 #ffd35c) drop-shadow(-2.5px 0 0 #ffd35c) drop-shadow(0 2.5px 0 #ffd35c) drop-shadow(0 -2.5px 0 #ffd35c) drop-shadow(0 0 8px #ffd35c); }
+.clk-part[data-held] > .clk-cut { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 8px #fffdf4); }
 @media (hover: hover) { .clk-part[data-can=use]:hover > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } }
 .clk-part[data-lost] > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); opacity: .72; }
 .clk-part[data-lost] { rotate: calc(var(--way) * -11deg); translate: calc(var(--way) * 7%) 13%; transition: rotate .2s, translate .2s; } /* a part that comes off is seen to hang loose: who loses one of his own by his own cannon had only a nut the size of a nail (2026-12-24) */
@@ -116,8 +117,8 @@
 .clk-robot[data-dead] .clk-whole { filter: brightness(.48) saturate(.35); animation: none !important; }
 .clk-robot[data-dead] .clk-marks { opacity: 0; }
 .clk-robot[data-can=spot] .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
-.clk-robot[data-aimed] .clk-whole, .clk-robot[data-held] .clk-whole { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 10px rgb(255 253 244 / .7)); }
-.clk-robot[data-told-of] .clk-whole { filter: drop-shadow(2.5px 0 0 #ffd35c) drop-shadow(-2.5px 0 0 #ffd35c) drop-shadow(0 2.5px 0 #ffd35c) drop-shadow(0 -2.5px 0 #ffd35c) drop-shadow(0 0 10px rgb(255 211 92 / .8)); }
+.clk-robot:is([data-aimed], [data-told-of]) .clk-whole { filter: drop-shadow(2.5px 0 0 #ffd35c) drop-shadow(-2.5px 0 0 #ffd35c) drop-shadow(0 2.5px 0 #ffd35c) drop-shadow(0 -2.5px 0 #ffd35c) drop-shadow(0 0 10px rgb(255 211 92 / .8)); } /* white can be chosen, yellow is meant: among five white edges a thicker one was not seen (2026-12-28) */
+.clk-robot[data-held] .clk-whole { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 10px rgb(255 253 244 / .7)); }
 .clk-robot[data-can] { cursor: pointer; }
 .clk-robot[data-can=no] { cursor: default; }
 @media (hover: hover) { .clk-robot[data-can=use]:hover .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } .clk-robot[data-can=use]:hover .clk-saw { animation-duration: 2s; } }
@@ -232,9 +233,10 @@
 .clk-run > span { position: absolute; width: 62em; height: 56em; margin: -28em 0 0 -31em; cursor: help; }
 .clk-line { position: absolute; left: 0; right: 0; z-index: 2060; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 0 8px; }
 .clk-pinned { --print: calc(var(--s) * 12px); cursor: pointer; }
+.clk-pinned::before { content: ''; position: absolute; inset: -12px -7px; } /* no gap between two of them: a press there went to the hall behind, and the robot that was held to attack (2026-12-28) */
 .clk-pinned > .clk-price { position: absolute; left: 0; top: 0; translate: -34% -34%; }
 .clk-pinned .clk-print-does { font-size: .86em; }
-.clk-pinned:hover, .clk-pinned[data-aimed] { transform: translateY(-4px) rotate(-1deg); }
+.clk-pinned:hover, .clk-pinned[data-aimed] { transform: translateY(-4px) rotate(-1deg); } .clk-pinned[data-aimed] { filter: drop-shadow(2.5px 0 0 #ffd35c) drop-shadow(-2.5px 0 0 #ffd35c) drop-shadow(0 2.5px 0 #ffd35c) drop-shadow(0 -2.5px 0 #ffd35c); }
 
 /* ---- chalk */
 /* The light of one deck over the whole hall (`whole.ts`): over everybody who has no part in it, under every number. */
