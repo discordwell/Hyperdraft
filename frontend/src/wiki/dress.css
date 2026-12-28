@@ -59,3 +59,5 @@
 .wk-root .wk-begin .gw-plate :is(p, .gw-uses) { display: none; } .wk-root .wk-begin .gw-plate h5 { font-size: 13.5px; }
 /* Words: one that has no sign begins where the signs begin. */
 .wk-first:has(> .wk-gl:empty) { grid-template-columns: minmax(0, 1fr); } .wk-first > .wk-gl:empty { display: none; }
+/* A list of further pages stands in rows: in columns each began at its own height (Clankers on a phone, 2026-12-28). */
+.wk-root .wk-allw:has(> a) { display: grid; columns: auto; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); align-items: baseline; }

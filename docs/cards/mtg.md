@@ -52,12 +52,16 @@ Hard thinks through its whole turn, plays its creatures after the attack when th
 - **"End the turn" on Ultima is done in `_end_the_turn` in `src/ai/mtg/port.py`, and only there.** `src/engine/turn.py` does not know it: whoever compares the two leaves matches with Ultima out.
 - **A new creature needs two entries that belong together:** `src/server/printings.json` names the printing its painting comes from, `frontend/src/table/games/mtg/outlines.json` holds the outline cut from that very painting. With another printing the outline cuts through the figure; without an outline the whole painting stands in a round.
 - **Whether a person is asked for an answer is read from the words of their card.** `src/ai/mtg/answers.py` sorts instants and abilities by patterns in the rules text; words it does not know count as a strike. Look up every new instant there, or the table stops at the wrong moments.
+- **What a power is comes before what is added to it, whichever is older** (`Interceptor.sets_base`): "becomes a 0/0 creature" is marked so, and a new effect of that kind has to be. `becomes_copy_of` is not marked, for it reads the power of what it copies with everything already added to it; under two effects that give all your creatures something a copy may still be wrong.
+- **Creatures keep their places within a turn, until one more would hide a fifth of somebody** (`HIDES` in `games/mtg/layout.ts`); then the whole row is drawn up anew. On a phone held upright the "×7" of a pile may still lie behind the numbers of the one beside it.
 - **Two orders are not asked of the player:** that of own abilities which trigger together, and that of cards put on the bottom by Stock Up and Accumulate Wisdom. Everything else is meant to do what is printed.
 - **Azorius and Jeskai lose to Dimir with an empty library, and not through weak play:** Dimir's demon leaves each side six cards, and the slow decks have drawn more.
 
 **Tried, and did not work**
 
 - Evening the lists: three rounds, two dozen changes, ten new cards, some 3,000 matches, and still 15 of 28 pairings beyond 60 to 40. The last rebuilt lists went from 42, 43 and 35 to 39, 32 and 37 on fresh deals. Red a card or two weaker was not tried.
+- Keeping a bracket beside the sign before it with a word joiner: the line still broke there. `.t-whole` round the two holds.
+- An animation that reads a custom property while it changes: it is drawn with the value it had as it began. Set the value first, then let it begin.
 - Looking through their whole next turn: 54.8 ± 5.8, for up to 4.4 s a move instead of 0.2 in the slowest tenth. Not taken; the branch `saved/cards-mtg-control` holds it.
 - Four times the search in its own turn: 27 of 60 against 28 of 60 on the same deals. Sixteen new worths for cards, lands and answers at once: none clear of luck (101 matches).
 - A judge learned from quick matches: it named the winner 70 times of 100 there and the hand-made one 61, and was worse on positions from Hard's own matches.

@@ -611,7 +611,8 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None, fires: 
         if 0 < s.seats[i].life <= n:
             s.cause = cause
         if s.log is not None and s.seats[i].life > 0:
-            key = i, cause, by or ""
+            itself = fires if fires and card(cause).kind == CHASSIS else ""  # and no part or AI that has it fire
+            key = i, cause, by or itself
             s.dealt = {**s.dealt, key: s.dealt.get(key, 0) + min(n, s.seats[i].life)}
         s.seats[i].life -= n
         note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause, fires=fires)
