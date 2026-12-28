@@ -1,14 +1,14 @@
 {
- "commit": "bbf200a847b57b1262cadb90fc7b22469ed5991a",
+ "commit": "d3c22d876d3f319975f44dac0d32085354a97479",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T09:29:32Z",
+ "moved": "2026-12-28T10:02:31Z",
  "news": {
-  "said": "The ships you meet most carry more kinds of parts, so you no longer know what a Raider will leave.",
-  "at": "2026-12-28T09:29:32Z"
+  "said": "When you win, as many lamps burn over Viviston as you held, and a ship you can't reach yet says so.",
+  "at": "2026-12-28T10:02:31Z"
  }
 }
