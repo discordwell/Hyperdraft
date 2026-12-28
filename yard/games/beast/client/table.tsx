@@ -44,6 +44,7 @@ import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { neared, watches } from "./its-eye.ts";
 import { aheadLine, lostTip, orderLine } from "../mechanics/cage/moves.ts";
+import { LEAST_BACK } from "../mechanics/cage/ops/picks.ts";
 import { cardPrinted, firstSentence, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -584,7 +585,7 @@ const EDGE = 16;
 /** Between the picture's edge and the furthest anybody is drawn. */
 const PICTURE_EDGE = 5;
 /** What an intent's chips stand in over a head. */
-const INTENT_H = 34;
+export const INTENT_H = 34;
 /** An intent's chips, as far as they reach each side of its centre and above its foot (the captions and the fallen keep clear of them). */
 export const INTENT_REACH = 70;
 export const INTENT_ROOM = 40;
@@ -865,7 +866,9 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box. The Doorman
     // Unlocked has the whole row (shares.ts `behindThem`), and where that ends sooner he stands further left and is no smaller.
     const holds = (uid: number, k: number): number => (behindThem(row, furnace, size(uid)) ? rowW - column : shares[k]!);
-    const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), back - ceiling - INTENT_H - 12));
+    // And as low as lets its next move, which stands over what it reaches above its height (`FigureSize.air`), stay under the corners. Regression (a player,
+    // 2026-12-28): The Hider's lay on the trophies.
+    const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), (back - ceiling - INTENT_H - 12) / (1 + Math.max(0, size(uid).air ?? 0))));
     return { widths, starts, shares, middles, signed, back, talls };
   };
   // The row ends sooner by as much as keeps all of its last inside the picture (asked for, 2026-12-23). Regression: a thing
@@ -1676,7 +1679,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
 }
 
 /**
- * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Give It Away's card),
+ * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Triple Dog Dare's card),
  * then the cards still unseen. Regression (the check of the look, 2026-12-20): the count and the drawer read the unseen
  * cards alone, so after Sneak Peek kept three the pile read 1 while it held 4, and after Sneak Peek+ kept all five it
  * read 0 with five cards on it.
@@ -1703,9 +1706,11 @@ export function pileCards(m: { readonly obs: Observation | null; readonly shown:
 
 // ---- a card's face -------------------------------------------------------------------------------------------------------
 
-/** The trophy that keeps one card of his hand as the turn ends, where he holds one. */
-export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null =>
-  o.run.relics.find((r) => gameAt(o).content.relics[r.relic]?.passives.statics.some((s) => s.mod === "endOfTurnKeep")) ?? null;
+/** The trophy that keeps one card of his hand as the turn ends, where he holds one; none beside one that keeps them all (Sticky Fingers). */
+export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null => {
+  const keeps = o.run.relics.flatMap((r) => (gameAt(o).content.relics[r.relic]?.passives.statics ?? []).flatMap((s) => (s.mod === "endOfTurnKeep" ? [{ r, all: s.which === "all" }] : [])));
+  return keeps.some((k) => k.all) ? null : (keeps[0]?.r ?? null);
+};
 
 /** A card of his hand as it prints itself, where the numbers on it now are others: they are drawn in the colour of more or of less. */
 function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {
@@ -1787,13 +1792,16 @@ export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
   return made?.hushed === undefined ? undefined : { n: made.hushed, saved: made.saved === true };
 }
 
+/** Just a Rehearsal's: so many of the turn's cards, one more for each thing in the cage, and how much louder each. */
+const BACK: WordGlyph = { glyph: "played", n: LEAST_BACK, and: { glyph: "played", n: 1, per: "cage", scaled: true }, more: { glyph: "loud", per: "played" } };
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
  * a scaler's number is so much for each of what it counts (`per`), `n` one its words say and it carries
  * none, `plus` what its words say over its number, `and` is a second thing the word does, and `more` one that its number is for, where it has one.
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } }>> = {
+type WordGlyph = { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } };
+const WORD_GLYPH: Readonly<Record<string, WordGlyph>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
@@ -1837,8 +1845,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   amp: { glyph: "power", bare: true },
   megaphone: { glyph: "power", bare: true },
   // It lands once anyway, and its words say the whole ("three times over").
-  louder: { glyph: "scare", per: "noise", plus: 1 },
-  wall: { glyph: "bars", per: "noise" },
+  // This and Wall of Sound count each card's own Loud as it is played, and not the turn's so far, whose sign is `noise`.
+  louder: { glyph: "scare", per: "loud", plus: 1 },
+  wall: { glyph: "bars", per: "loud" },
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
   // word that only takes a mark off draws nothing here, and its card's words say it.
   scareByStar: { glyph: "scare", per: "starstruck" },
@@ -1895,14 +1904,18 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByPlays: { glyph: "bars", per: "played" },
   quietTwice: { glyph: "played", per: "quiet", n: 2 },
   trade: { glyph: "discard", bare: true },
-  drawTraded: { glyph: "draw", bare: true },
+  drawTraded: { glyph: "draw", per: "discard", n: 1 },
+  barsByTraded: { glyph: "bars", per: "discard" },
   // Nobody he leaves alone hits him.
   leftAlone: { glyph: "block", bare: true, and: { glyph: "hit", n: 0 } },
   hypeByLeft: { glyph: "hype", per: "deck" },
   blockByLeft: { glyph: "block", per: "deck" },
   leftBack: { glyph: "box", bare: true },
-  takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
-  takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  // The prices of five cards that draw (as asked, 2026-12-27). Sneak Peek's, a card fewer next turn, has no glyph: its words say it, and the draw pile while it is held.
+  backByHeads: BACK,
+  betterByHeads: BACK,
+  rile: { glyph: "cornered" },
+  giveMoney: { glyph: "prize", as: "cost" },
   payIn: { glyph: "prize", per: "scare", as: "every", and: { glyph: "runs", n: null } },
   // FREE PIZZA!: how many come in, and one more for each thing in the cage.
   letIn: { glyph: "loose" },

@@ -12,6 +12,7 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BARE, LookAt } from "./closer.tsx";
+import { CardFit } from "./fit.tsx";
 import { kerbH } from "./kerb.tsx";
 import { cornerSizes } from "./margins.ts";
 import { PageCard } from "./pick.tsx";
@@ -29,6 +30,13 @@ import { WHEELS_BROAD } from "./wheels-stands.tsx";
  * and a shelf of cards with their prices, a card, and what is between it and its price; and what of a card is its words and its strip.
  */
 export const CART = { col: 172, step: 186, across: 7, edge: 28, top: 26, parts: 180, shelf: 296, card: 244, under: 6, line: { words: 79, strip: 38 }, lean: [-0.6, 0.4, 0.7, -0.4, 0.5, -0.7, 0.3], cards: 5, wheels: { tall: 480, least: 330, air: 14 } } as const;
+
+/**
+ * So much higher than the barrel the parts hang, whose slips end before the page's signs: with the longest words on it
+ * (Bail Money's, six lines) a slip still ends over the cards. Regression (played by mouse, 2026-12-28): Slate Tape's lay
+ * behind them with its last line.
+ */
+const UP = 10;
 
 /** Where the shelves stand on a page, in design px: `s`, one px of theirs, how many cards stand on one, and Wheels beside them, `x` the left end of her and her cart. */
 export function cartOf(box: DesignBox): { readonly s: number; readonly top: number; readonly x: (col: number) => number; readonly end: number; readonly foot: number; readonly cards: number; readonly wheels: { readonly tall: number; readonly x: number } } {
@@ -48,12 +56,12 @@ export function Shelves(props: { readonly shop: ShopRead; readonly box: DesignBo
   const { shop, box, onLook } = props, c = cartOf(box), y = (shelf: number): number => c.top + (CART.parts + (shelf - 1) * CART.shelf) * c.s;
   const cards = (of: readonly ShelfCard[], shelf: "offered" | "only" | "fixed", row: number, from: number) => of.length > 0 && (
     <div data-shelf={shelf} data-zone={ZONE.shop} data-glide="" style={{ display: "contents" }}>
-      {of.map((card, i) => <CardForSale key={card.uid} card={card} fixed={shelf === "fixed"} lean={CART.lean[(from + i) % CART.lean.length]!} onLook={onLook} style={{ position: "absolute", left: c.x((from + i) % c.cards), top: y(row + Math.floor((from + i) / c.cards)) }} />)}
+      {of.map((card, i) => <CardForSale key={card.uid} card={card} held={shop.held} fixed={shelf === "fixed"} lean={CART.lean[(from + i) % CART.lean.length]!} onLook={onLook} style={{ position: "absolute", left: c.x((from + i) % c.cards), top: y(row + Math.floor((from + i) / c.cards)) }} />)}
     </div>
   );
   return (
     <div data-region="fence" style={{ position: "absolute", left: 0, top: 0, width: box.size.w, height: c.foot, ...unit(c.s) }}>
-      <PartsForSale parts={shop.parts} onLook={onLook} at={(i) => ({ position: "absolute", left: c.x(2 * i), top: c.top })} />
+      <PartsForSale parts={shop.parts} onLook={onLook} at={(i) => ({ position: "absolute", left: c.x(2 * i), top: c.top - UP * c.s })} />
       {shop.takesOut && <div data-shelf="out" style={{ position: "absolute", left: c.x(CART.across - 1), top: c.top }}><TakeOutTile takeOut={shop.takeOut} onOpen={props.onOpen} /></div>}
       {cards(shop.offered, "offered", 1, 0)}
       {cards(shop.fixed, "fixed", 2, 0)}
@@ -63,13 +71,14 @@ export function Shelves(props: { readonly shop: ShopRead; readonly box: DesignBo
 }
 
 /** A card for sale, the control that brings it up close, and its price under it. */
-function CardForSale(props: { readonly card: ShelfCard; readonly fixed: boolean; readonly lean: number; readonly onLook: (name: string) => void; readonly style: CSSProperties }): ReactNode {
+function CardForSale(props: { readonly card: ShelfCard; readonly held: ShopRead["held"]; readonly fixed: boolean; readonly lean: number; readonly onLook: (name: string) => void; readonly style: CSSProperties }): ReactNode {
   const { card: c, style } = props, box = useDesignBox(), s = box === null ? 1 : cartOf(box).s, size = { w: CART.col * s, h: CART.card * s };
   if (c.sold) return <Sold style={{ ...style, width: size.w, height: size.h }} />;
   return (
     <span {...(c.key === null ? { "data-dear": "" } : {})} style={{ ...style, display: "flex", flexDirection: "column", alignItems: "center", gap: u(CART.under) }}>
-      <LookAt at={shelfName.card(c.face)} label={cardLabel(c.face)} tip={{ title: cardLabel(c.face), line: c.key === null ? `You need ${c.price} coin.` : "Take a closer look. Looking is free." }} onLook={props.onLook} style={BARE}>
+      <LookAt at={shelfName.card(c.face)} label={cardLabel(c.face)} tip={{ title: cardLabel(c.face), line: c.key === null ? `You need ${c.price} coin.` : "Take a closer look. Looking is free." }} onLook={props.onLook} style={{ ...BARE, position: "relative" }}>
         <PageCard face={faceOf(c.face, c.uid)} size={size} zone={ZONE.shop} even={{ lean: props.lean, line: CART.line }} />
+        <CardFit face={c.face} held={props.held} />
       </LookAt>
       <span style={{ display: "inline-flex", alignItems: "center", gap: u(8) }}>
         {props.fixed && <FixedSign />}

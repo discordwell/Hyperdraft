@@ -43,7 +43,7 @@ export function sailor(R, toy, plan) {
     return best
   }
   /** What is tried there one after the other. Of the steel for her hull only as much as she can use or pay then, for whatever else is bought is tried before it, and half of that. */
-  const points = (q) => { const all = R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further|place|plates)/.test(k.key)).map((k) => k.key), most = R.legal(q).reduce((n, { key }) => Math.max(n, +(/^plates:(\d+)$/.exec(key)?.[1] ?? 0)), 0); return [...all, ...[most, most >> 1].filter((n) => n > (q.want.plates ?? 0)).map((n) => `plates:${n}`)] }
+  const points = (q) => { const all = R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further|place|plates|ship)/.test(k.key)).map((k) => k.key), most = R.legal(q).reduce((n, { key }) => Math.max(n, +(/^plates:(\d+)$/.exec(key)?.[1] ?? 0)), 0); return [...all, ...[most, most >> 1].filter((n) => n > (q.want.plates ?? 0)).map((n) => `plates:${n}`)] }
   /** At a stop: whatever he can point at there is tried, a few things together, and the best of it is kept. */
   const keys = (s) => {
     left = lying(s)

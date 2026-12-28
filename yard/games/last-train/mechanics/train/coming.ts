@@ -7,12 +7,12 @@ import { SIGHTED, sightedNow } from "./aim.ts";
 import { foeDataOf } from "./data.ts";
 import { showsOn, showsOver } from "./foe-words/bottles.ts";
 import { asNow } from "./foe-words/table.ts";
-import { turnAhead } from "./forecast.ts";
+import { turnAhead, type Falls } from "./forecast.ts";
 import { payloadOf } from "./payload.ts";
 import { ctxOf, trainIn } from "./port.ts";
 
 /** `falls`: when a foe falls as the turn ends now; what one that is gone would give the others never comes. */
-export function foesComing(es: EncSim, falls: (uid: number) => "before" | "after" | "leaves" | null): ReadonlyMap<EnemyUid, MovesToCome> {
+export function foesComing(es: EncSim, falls: (uid: number) => Falls | null): ReadonlyMap<EnemyUid, MovesToCome> {
   const ts = trainIn(es);
   if (ts === null) return new Map();
   const ctx = ctxOf(es, ts);
@@ -22,7 +22,7 @@ export function foesComing(es: EncSim, falls: (uid: number) => "before" | "after
   const kinds = new Map(es.enc.enemies.map((e) => [e.uid, String(e.enemy)]));
   return movesToCome(later, (uid) => {
     const f = falls(uid as number);
-    return { skip: asNow(ctx, kinds.get(uid)!, uid as number)?.twice === true ? 1 : 0, again: ts.again?.[String(uid)] ?? 0, ...(f === null ? {} : { acts: f === "before" ? 0 : 1 }) };
+    return { skip: asNow(ctx, kinds.get(uid)!, uid as number)?.twice === true ? 1 : 0, again: ts.again?.[String(uid)] ?? 0, ...(f === null ? {} : { acts: f === "before" || f === "spared" ? 0 : 1 }) };
   });
 }
 

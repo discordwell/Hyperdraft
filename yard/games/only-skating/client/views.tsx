@@ -13,6 +13,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
+import type { CardFace } from "../../../packages/shell/src/game.ts";
+import { changeIn } from "../../../packages/shell/src/ui/card/diff.ts";
 import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -102,7 +104,7 @@ function useBand(o: SkateObs | null, box: Props["box"]): number | undefined {
 function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
   const o = props.o, { box } = props, k = unitOf(box);
   if (offerOf(o).length === 0 || o === null) return null;
-  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o) }, x = OFFER_EDGE * k;
+  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held }, x = OFFER_EDGE * k;
   return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={slipW(box)} onLook={look} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
 }
 /** How far from the page's edge its slips begin, and how wide one is, in px of the page as drawn. */
@@ -281,7 +283,7 @@ function Reward(props: Props) {
   if (choice?.choice === "thing")
     return (
       <>
-        <StashPlace things={choice.options} legal={legal} room={{ w, h }} foot={kerbH(props.box)} behind={<TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <StashPlace things={choice.options} held={o!.held} legal={legal} room={{ w, h }} foot={kerbH(props.box)} behind={<TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
         <KerbBar {...props} />
       </>
     );
@@ -313,7 +315,7 @@ function Reward(props: Props) {
     return page(
       <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - kerbH(props.box), ...unit(k) }}>
         {boss && <div className="col" style={{ position: "absolute", left: body.x, width: body.w, top: body.y, alignItems: "center" }}>{won()}</div>}
-        <Hung deck={run.deck as unknown as readonly Owned[]} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={boss ? body.y : null} />
+        <Hung held={o!.held} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={boss ? body.y : null} />
         {paid}
         {own !== null && <span data-own-cards="" className="display" style={{ position: "absolute", left: body.x, width: body.w, top: HANGS.feet * k + lower, height: (HANGS.board.top - HANGS.feet) * k, display: "grid", placeItems: "center", fontSize: asText(30 * k), lineHeight: 1, color: "var(--game-brass)" }}>{own}</span>}
         <div style={{ position: "absolute", right: 0, bottom: tailH(props.box) - kerbH(props.box) + APART / 2, width: tailW(props.box), display: "flex", flexDirection: "column", alignItems: "center", gap: APART / 2 }}><OfferSigns run={run} choice={choice} /></div>
@@ -343,11 +345,8 @@ function Reward(props: Props) {
   );
 }
 
-/** How many of her deck an offered card works with, over its upper edge. */
-const OVER_IT: CSSProperties = { position: "absolute", left: "50%", top: 0, translate: "-50% -55%", zIndex: 1 };
-
 /** The cards themselves, each hung by its middle over one line of feet: under what stands `over` them they are as large as there is room for. */
-function Hung(props: { readonly cards: readonly OfferedCard[]; readonly deck: readonly Owned[]; readonly raised: Raised; readonly all: boolean; readonly says: string; readonly at: (i: number) => number; readonly size: Size; readonly feet: number; readonly over: number | null }) {
+function Hung(props: { readonly cards: readonly OfferedCard[]; readonly held: SkateObs["held"]; readonly raised: Raised; readonly all: boolean; readonly says: string; readonly at: (i: number) => number; readonly size: Size; readonly feet: number; readonly over: number | null }) {
   const { size, feet, raised } = props, row = useRef<HTMLDivElement>(null), [top, setTop] = useState(feet - size.h);
   // What stands over them has the height its words ask, which only the page knows.
   useLayoutEffect(() => {
@@ -360,7 +359,7 @@ function Hung(props: { readonly cards: readonly OfferedCard[]; readonly deck: re
       {props.cards.map((c, i) => (
         <Raise key={c.uid} k={c.key} raised={raised} all={props.all} name={cardLabel(c.face)} line={props.says} onto={{ uid: c.uid }} at={{ position: "absolute", left: props.at(i) - wide / 2, top, width: wide, height: high }}>
           <PageCard face={faceOf(c.face, c.uid)} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: HANGS.lean[i % HANGS.lean.length]!, line: HANGS.line }} />
-          <CardFit face={c.face} deck={props.deck} style={OVER_IT} />
+          <CardFit face={c.face} held={props.held} />
         </Raise>
       ))}
       <OfferedInAir faceOf={(uid) => { const c = props.cards.find((x) => x.uid === uid); return c === undefined ? null : faceOf(c.face, uid); }} own={{ w: wide, h: high }} draw={(face) => <PageCard face={face} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: 0, line: HANGS.line }} />} />
@@ -576,12 +575,18 @@ export function WorkAsked(props: { readonly study: StudyView; /** Whose pay it i
 export const fixKey = (m: Model, uid: number): ActionKey | null => m.legal.find((l) => isWork(l) && "card" in l.action && l.action.card === uid)?.key ?? null;
 const fixName = (uid: number, does: DeckWork): string => `${WORK[does].act}:${uid}`;
 
+/**
+ * A card as it is, beside what a fix makes of it: the words that go with the fix are faint on it. Regression (played by thumb,
+ * 2026-12-28): Full Send+ has its new words in green, and that it adds nothing to the line any more was told by nothing.
+ */
+const asItGoes = (was: CardFace, face: CardFace): CardFace => ((goes) => (goes.length === 0 ? was : { ...was, idle: goes }))(changeIn(was.text, face.text).flat().flatMap((c) => ("was" in c && c.now === "" && /[a-z]/i.test(c.was) ? [c.was] : [])));
+
 /** The deck as a page works on it: at a fix each card as it becomes, its new words marked, and as it is. */
 export function fixList(o: Observation, study: StudyView): readonly Listed[] {
   const does = workOf(study);
   return study.upgrades.map((c) => {
     const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === c.uid) : undefined, face = faceOf(c, c.uid), at = fixName(c.uid, does);
-    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: faceOf(was), at, tip: fixWords(was, c) };
+    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: asItGoes(faceOf(was), face), at, tip: fixWords(was, c) };
   });
 }
 

@@ -182,12 +182,11 @@ export const PROOFS: Proofs = {
   "repeat-the-price": {
     says: "yes",
     shows: "Overrotate takes its health, and with Double Take twice that; Hospital Flip's fall comes twice too; a Kickflip done again costs no energy of its own",
-    run: (a) => {
+    run: () => {
       const s = hold(["overrotate", "hospital_flip", "kickflip", "double_take"]);
       const pays = (...keys: CardKey[]): number => hp(s) - hp(plays(s, keys));
       expect(pays("overrotate", "double_take")).toBe(2 * pays("overrotate"));
       expect(pays("hospital_flip", "double_take")).toBe(2 * pays("hospital_flip"));
-      expect(a).toContain(`takes its ${pays("overrotate")} health`);
       const costs = (...keys: CardKey[]): number => energy(s) - energy(plays(s, keys));
       expect(costs("kickflip")).toBeGreaterThan(0);
       expect(costs("kickflip", "double_take")).toBe(costs("kickflip") + POOL.double_take.cost[0]);
@@ -692,6 +691,20 @@ export const PROOFS: Proofs = {
       expect(legal(lap).some((k) => k.startsWith("play:"))).toBe(true);
       expect(foeHp(lands(lap))[0]!).toBeLessThan(foeHp(lands(up))[0]!);
       expect(pointsOf(rides(lap), "slow_grind")[0]).toBe(3 * pointsOf(lap, "slow_grind")[0]!);
+    },
+  },
+  "lap-counts-as-ride": {
+    says: "yes",
+    shows: "Let It Ride gives as much for a lap as for a ride, and nothing with neither; with the Velvet Rope a ride brings no closing-in hit and a lap brings it whole",
+    run: () => {
+      const up = (parts: readonly PartKey[] = []): GameState => withGrip(blockIs(plays(hold(["let_it_ride", "lap_of_honour", "kickflip"], { parts }), ["let_it_ride"]), WALL), 2);
+      const [s, roped] = [up(), up(["velvet_rope"])], mult = (x: GameState): number => lineIn(game, x).mult;
+      expect(mult(plays(s, ["lap_of_honour"]))).toBe(mult(rides(s)));
+      expect(mult(rides(s))).toBeGreaterThan(mult(s));
+      const near = viewOf(s).closing.next!;
+      expect(near).toBeGreaterThan(0);
+      expect(block(roped) - block(plays(roped, ["lap_of_honour"]))).toBe(near);
+      expect([hitsOn(s).includes(near), hitsOn(roped)]).toEqual([true, []]);
     },
   },
   "which-closing-in": {

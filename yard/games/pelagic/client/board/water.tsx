@@ -739,7 +739,7 @@ export function Water(props: Props) {
       })}
 
       {/* The kin still to come, each turn's under its number. */}
-      {!fallen(b) && edge.turns.map((q) => <Comes key={q.turn} at={q} now={q.turn === b.turn} till={b.hunter?.own?.later == null ? undefined : TURNS_AS[b.hunter.own.word]} k={k} size={small} />)}
+      {!fallen(b) && edge.turns.map((q) => <Comes key={q.turn} at={q} of={edge.kin.filter((x) => x.turn === q.turn)} left={q.turn - b.turn} till={b.hunter?.own?.later == null ? undefined : TURNS_AS[b.hunter.own.word]} k={k} size={small} />)}
 
       {/* What the second green button does, while the fish is by it: its picture is one for every Act. */}
       {(acting ?? (overAct ? heldFish : undefined))?.act?.does != null && (
@@ -841,14 +841,17 @@ function WillEat(props: { readonly eats: EatView; readonly was: Numbers; readonl
 /** The same in words, for whoever points at it. The game's inner number for a kin is never shown (the lead, 2026-12-22). */
 const eatLine = (e: EatView | null, hunter: number | null): string => (e === null ? "" : ` ${eatSaid(e, hunter).replace(`${e.name} ${e.foe}`, e.name)}`);
 
-/** The turn a group of kin comes on, over the first of them. */
-function Comes(props: { /** The card she holds brings them. */ readonly now: boolean; readonly at: Pt & { readonly turn: number; readonly kin: readonly { readonly name: string }[] }; /** What stops them for good. */ readonly till: string | undefined; readonly k: number; readonly size: number }) {
-  const { at: q } = props;
+/** In how many turns a group of kin comes, over the first of them. Not the number of the turn, which nothing on the page counts (a player, 2026-12-28, of the birds over the Gannets: "nothing says what the numbers are"). */
+function Comes(props: { /** In how many turns; 0: the card she holds brings them. */ readonly left: number; readonly at: Pt & { readonly turn: number; readonly kin: readonly { readonly name: string }[] }; /** Where they wait: a finger on one of them is told the same as one on their number. */ readonly of: readonly (Pt & { readonly h: number })[]; /** What stops them for good. */ readonly till: string | undefined; readonly k: number; readonly size: number }) {
+  const { at: q, left, k } = props;
+  const now = left <= 0;
   const names = q.kin.map((x) => x.name).join(", ");
-  const tip = useTip(props.now ? { title: "Now", line: `This card brings: ${names}.` } : { title: `On turn ${q.turn}`, line: `Still to come: ${names}.${props.till === undefined ? "" : ` None come once ${props.till}.`}` });
+  const tip = useTip(now ? { title: "Now", line: `This card brings: ${names}.` } : { title: left === 1 ? "Next turn" : `In ${left} turns`, line: `Still to come: ${names}.${props.till === undefined ? "" : ` None come once ${props.till}.`}` });
+  const at = now ? { x: q.x - (props.size * 0.7) / k, y: q.y } : q;
   return (
-    <span {...tip} data-comes-on={q.turn} data-kin={q.kin.length} style={{ transition: "transform .6s", position: "absolute", left: 0, top: 0, transform: placed(props.now ? { x: q.x - (props.size * 0.7) / props.k, y: q.y } : q, props.k), pointerEvents: "auto", zIndex: 2 }}>
-      <Tag size={props.size} tone="plain">{props.now ? "Now" : q.turn}</Tag>
+    <span {...tip} data-comes-on={q.turn} data-kin={q.kin.length} style={{ transition: "transform .6s", position: "absolute", left: 0, top: 0, transform: placed(at, k), pointerEvents: "auto", zIndex: 2 }}>
+      {props.of.map((x, i) => <span key={i} aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: Math.max(x.h, 44) * k, height: Math.max(x.h, 44) * k, translate: `calc(-50% + ${(x.x - at.x) * k}px) calc(-50% + ${(x.y - at.y) * k}px)` }} />)}
+      <Tag size={props.size} tone="plain">{now ? "Now" : left}</Tag>
     </span>
   );
 }

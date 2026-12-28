@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, Difficulty, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drawWeighted, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drawWeighted, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, kindSaid, lowerMostHealth, pluralOf,
   raiseMostHealth, raiseTier, relicDef, relicId, relicText, relicWeight, removableAt, restHealOf, rngKeys, roadRelics, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -13,7 +13,7 @@ import { glowCards } from "../content/cards/glow.ts";
 import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
-import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
+import type { Answer, Change, Choice, Friend, Omen, Plan } from "../content/road.ts";
 import { MONEY, buttons } from "../content/economy.ts";
 import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
@@ -139,6 +139,14 @@ export function choiceAt(run: Pick<RunState, "map" | "deal">, r: Json | null, st
     if (at === stop.row) return holds[stops.findIndex(s => s.id === stop.id) % holds.length] ?? null;
   }
   return null;
+}
+
+/** How many a cove has room for. */
+const COMPANY = 3;
+/** Who is at a cove with Pip: whoever he helped so far, in this act or before (`Choice.friend`), the last met first. */
+export function companyOf(r: Json | null): readonly Friend[] {
+  const met = roadIn(r).done.flatMap(({ choice, answer }) => { const friend = choices.find(c => c.id === choice)?.friend; return friend?.by.includes(answer) === true ? [friend.who] : []; });
+  return [...new Set(met.reverse())].slice(0, COMPANY);
 }
 
 /** The choice in front of the run, unanswered: null anywhere else. */
@@ -666,7 +674,10 @@ export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
  * What waits ahead, in a few words beside the lantern's. The Flame of the next fight is said whole, the lantern's with it: an answer promised
  * "start your next fight with 3 Flame", and the chart then said "1 more Flame" (a stranger, 2026-12-23). A relic's own is not in it, so it does not say what the fight starts with. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight.
  */
-export const carriedWords = (r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): string[] => carried(r, fight, game).map((c) => c.text);
+export const carriedWords = (r: Json | null, fight: "beacon" | "before" | null = null, game?: Game, run?: RunState): string[] => carried(r, fight, game, run).map((c) => c.text);
+/** The cards an Oilskin Bag holds for the next fight, by name, in the order they are drawn: those that are still in the deck. */
+export const baggedIn = (game: Game, run: RunState): readonly string[] =>
+  (heldRule(game, run, "bag") === null ? [] : (run.mech?.["wick"] as Lantern | undefined)?.bag ?? []).flatMap((uid) => { const c = run.deck[uid]; return c === undefined ? [] : [kindSaid(game, c.card, c.tier)]; });
 const startFlames = (r: Json | null): readonly Waiting[] => roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined);
 /** The Flame the next fight starts with, by the lantern and by what was left for it, between two fights. */
 export const startsWith = (r: Json | null, game?: Game): number => flameOf(litIn(r), game) + startFlames(r).reduce((sum, omen) => sum + omen.you!.flame!, 0);
@@ -680,7 +691,7 @@ export function nextFlame(run: RunState, r: Json | null, lit: number, at: MapSto
   return flameOf(lit) + roadIn(r).omens.reduce((n, { fights, act, you }) => n + (fights !== "beacon" || (beacon && act === run.act) ? you?.flame ?? 0 : 0), 0);
 }
 /** The same with its signs. */
-export function carried(r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): { readonly text: string; readonly sums: readonly Sum[]; readonly bad: boolean }[] {
+export function carried(r: Json | null, fight: "beacon" | "before" | null = null, game?: Game, run?: RunState): { readonly text: string; readonly sums: readonly Sum[]; readonly bad: boolean }[] {
   const when = (omen: Waiting): string => {
     const { fights } = omen, aside = sparesBosses(omen) ? ", bosses aside" : "";
     if (fights === "beacon") return fight === "beacon" ? "this fight" : "at the beacon";
@@ -688,7 +699,9 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
     return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
   };
   const starts = fight === null ? startFlames(r) : [], whole = startsWith(r, game);
-  return roadIn(r).omens.flatMap((omen) => {
+  const bagged = fight !== null || game === undefined || run === undefined ? [] : baggedIn(game, run);
+  const bag = bagged.length === 0 ? [] : [{ text: `next fight: you draw ${list(bagged)} first`, sums: [["fights"], ["draw", `${bagged.length}`]] as const, bad: false }];
+  return [...bag, ...roadIn(r).omens.flatMap((omen) => {
     const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [
       foes.bleeding === undefined ? null : `foes there from the start have ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes there from the start have ${foes.flame} more Flame`,
@@ -700,5 +713,5 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
       ...(you.flame === undefined || start > 0 ? [] : [["flame", signed(start === 0 ? whole : you.flame)] as const]), ...(you.energy === undefined ? [] : [["energy", signed(you.energy)] as const]), ...(you.draw === undefined ? [] : [["draw", signed(you.draw)] as const]),
     ];
     return parts.length === 0 ? [] : [{ text: `${when(omen)}: ${parts.join(", ")}`, sums: whose(omen, sums), bad: foes.flame !== undefined || (you.draw ?? 0) < 0 }];
-  });
+  })];
 }

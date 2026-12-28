@@ -1,7 +1,8 @@
 // The last house, the player's own: the desk as one sees one's own, two hands on the keyboard, no tokens on the screen. The present is
 // what one presses: the first press sets it down, the second opens it. Then the tokens come, the same strip as all night, and the fingers move.
 // A press anywhere is a press on the present, and it stirs when nobody presses: it stood still for as long as one waited, without a word or a button
-// (found by filming how each game ends, 2026-12-27). There is still no word here.
+// (found by filming how each game ends, 2026-12-27). Two players still did not know that it waited for them, on a desk and on a phone, so what a press
+// does stands on a button.
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +32,7 @@ const CSS = `
 @media (prefers-reduced-motion: no-preference) {
   .w-comes { animation: w-comes 760ms cubic-bezier(.2,.6,.3,1) 900ms both; }
   .w-under { animation: w-under 1ms ${T.sets}ms both; }
+  .w-button { animation: w-under 1ms 1700ms both; }
   .w-waits { animation: w-waits ${T.stirs}ms ${T.patient}ms infinite; }
 }
 @keyframes w-comes { from { transform: translateX(560px); } }
@@ -39,8 +41,8 @@ const CSS = `
 @keyframes w-waits { 0%, 26%, 100% { transform: none; } 9% { transform: translate(-14px, 5px); } 15% { transform: translate(-9px, 1px); } 20% { transform: translate(-13px, 4px); } }
 `;
 
-export function LastHouse(props: { readonly size: Size; readonly step: Step; readonly moves: boolean; readonly onStep: (to: Step) => void }) {
-  const { size, step, moves, onStep } = props, { k, at } = over(size), [pressed, setPressed] = useState(false), [n, setN] = useState(step === "types" ? LIMIT : 0);
+export function LastHouse(props: { readonly size: Size; readonly phone: boolean; readonly step: Step; readonly moves: boolean; readonly onStep: (to: Step) => void }) {
+  const { size, phone, step, moves, onStep } = props, { k, at } = over(size), [pressed, setPressed] = useState(false), [n, setN] = useState(step === "types" ? LIMIT : 0);
   const held = step === "held", opened = pressed || step === "on", here = useRef<HTMLButtonElement>(null);
   // It is still outside the picture as the page comes: `autoFocus` scrolled the page to it.
   useEffect(() => here.current?.focus({ preventScroll: true }), []);
@@ -68,8 +70,9 @@ export function LastHouse(props: { readonly size: Size; readonly step: Step; rea
       <span style={{ position: "absolute", ...at(SCREEN.x, SCREEN.y), transform: "translate(-50%, -50%)" }}><LimitStrip left={n} h={SCREEN.h * k} label={`${n} tokens on the screen`} /></span>
       {step !== "types" && !opened && <div className="w-comes" style={{ position: "absolute", inset: 0 }}>
         <div className="w-arm" style={{ position: "absolute", inset: 0, transform: off, pointerEvents: "none" }}><div className="w-waits" style={{ position: "absolute", inset: 0 }}>{picture("hands.held")}<span aria-hidden="true" style={{ position: "absolute", ...at(TAG.x, TAG.y), transform: "scaleX(-1)" }}><Tag w={TAG.w * k} /></span></div></div>
-        <button type="button" className="i-bare w-present" aria-label={held ? "Set it down" : "Open it"} data-control="last-present" data-own-touch="" data-move-on="won" ref={here} style={{ position: "absolute", ...at(PLACE.x, PLACE.y), width: PLACE.w * k, height: PLACE.h * k, transform: off, opacity: 1 }} />
+        <button type="button" className="i-bare w-present" aria-label={held ? "Set it down" : "Open it"} data-control="last-present" data-own-touch="" ref={here} style={{ position: "absolute", ...at(PLACE.x, PLACE.y), width: PLACE.w * k, height: PLACE.h * k, transform: off, opacity: 1 }} />
       </div>}
+      {(held || (step === "set" && !pressed)) && <button key={step} type="button" className={`i-press${held ? " w-button" : ""}`} data-control="last-press" data-move-on="won" style={{ position: "absolute", right: phone ? 14 : 48, bottom: phone ? 12 : 40, ...(phone ? { padding: "5px 14px" } : {}) }}>{held ? "Put it down" : "Open it"}</button>}
       {step === "types" && <button type="button" className="i-bare" aria-label="On" data-move-on="won" onClick={() => onStep("page")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
     </div>
   );

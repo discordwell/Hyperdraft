@@ -2,7 +2,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -12,6 +12,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { ShellId } from "../../mechanics/shells.ts";
 import client from "../index.tsx";
 
 export const ROOMS = Object.keys(game.content.cases);
@@ -22,12 +23,12 @@ export function encOf(state: GameState): Fighting {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
   return state.screen.enc;
 }
-export type Met = { readonly cards?: string; readonly relics?: readonly string[]; readonly n?: number; readonly difficulty?: "regular" | "hard"; readonly hp?: number };
+export type Met = { /** The shell she is in, where it is not her own. */ readonly shell?: ShellId | undefined; readonly cards?: string; readonly relics?: readonly string[]; readonly n?: number; readonly difficulty?: "regular" | "hard"; readonly hp?: number };
 /** She walks into this room with these cards for a deck ("plate cut+") and these relics. */
-export function fight(room: string, { cards = "cut plate cut plate cut plate cut plate cut plate", relics = [], n = 1, difficulty = "hard", hp }: Met = {}): GameState {
-  const state = newRun(game, { seed: seed(n), difficulty, relics, deck: cards.split(" ").map((c) => ({ card: c.replace("+", ""), upgraded: c.endsWith("+") })) } as never);
+export function fight(room: string, { shell, cards = "cut plate cut plate cut plate cut plate cut plate", relics = [], n = 1, difficulty = "hard", hp }: Met = {}): GameState {
+  const tuning = shell === undefined ? {} : { tuning: `deal-${shell}` }, state = newRun(game, { ...tuning, seed: seed(n), difficulty, relics, deck: cards.split(" ").map((c) => ({ card: c.replace("+", ""), upgraded: c.endsWith("+") })) } as never);
   Object.assign(state.run, { act: actOf(room) }, hp === undefined ? {} : { hp, maxHp: hp });
-  startEncounter({ game, state, log: createLog(false) }, { caseId: room as never, soured: false, street: null });
+  startEncounter({ game: gameForRun(game, tuning), state, log: createLog(false) }, { caseId: room as never, soured: false, street: null });
   return state;
 }
 

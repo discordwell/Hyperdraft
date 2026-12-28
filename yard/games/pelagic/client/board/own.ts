@@ -76,7 +76,7 @@ export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: short
 export function rowOf(own: Own): string {
   // Its first half alone says nothing.
   if (own.word === "parts") return "When one falls, others strike harder";
-  if (own.word === "blinds") return own.turned ? "The two your cards cost most in go dark" : "What your cards cost most in goes dark";
+  if (own.word === "blinds") return own.turned ? "Your two costliest colours go dark" : "Your costliest colour goes dark";
   // How much each half has, or she reckons with the one bar (a player, 2026-12-28: "153 health in all, not the 102 the page gave me").
   if (own.word === "splits" && !own.turned) return `At half it breaks in two: ${own.at} + ${own.at}`;
   const { says } = plateOf(own);

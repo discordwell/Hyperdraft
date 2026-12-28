@@ -22,12 +22,14 @@ import { alive } from "../../packages/lock/src/folder.ts";
 import { atEnd } from "../../packages/tmp/src/index.ts";
 import { type Ask, type Checked, type Much, type Red, type Stop, compileAgain, redIn, under } from "./land-asks.ts";
 import { GIT_ENV, git, gitTry, indexBusy, isAncestor, refuseNever, sha } from "./lanes.ts";
-import { type PushOut, defaultRenew, fetchTrunk, pushTrunk, renewToken, runTimed } from "./push.ts";
+import { type PushOut, defaultRenew, fetchTrunk, pushTrunk, renewToken, runTimed, sendPictures } from "./push.ts";
 import { installIn, lackingIn, partsOf, snapshot } from "./site-copy.ts";
 
 const REMOTE = "origin";
 /** Seconds a fetch or a push may take; and how often a landing somebody else was faster than is joined again. */
 const GIT_S = 300;
+/** A game's whole paintings on the owner's line. */
+const PICTURES_S = 1800;
 const TRIES = 5;
 /** A lock this old is of a landing that is gone, whatever process has its number now. */
 const LOCK_MS = 60 * 60_000;
@@ -438,6 +440,8 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
   if (inStore(root, changedBy(joined.commit))) {
     const r = await renewToken(defaultRenew(root, REMOTE), root, GIT_S);
     if (!r.ok) return no(r.message);
+    const sent = await sendPictures(root, REMOTE, joined.commit, PICTURES_S);
+    if (!sent.ok) return no(`it was checked, and ${sent.message}`);
   }
   for (let n = 1; ; n++) {
     const p: PushOut = await pushTrunk(root, REMOTE, to, GIT_S, joined.commit);

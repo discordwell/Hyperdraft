@@ -127,7 +127,7 @@ export function callsIn(session: Session | null, options: readonly PlayOption[])
 export function putOn(session: Session | null, options: readonly PlayOption[]): Map<StepKey, number> {
   const each = options.map((o) => {
     const out = new Map<StepKey, number>();
-    for (const { e } of eventsOf(session?.previewPlay(o.key)?.events ?? [])) if (e.e === "placed") out.set(e.step, e.after);
+    for (const { step, after } of session?.previewPlay(o.key)?.puts ?? []) out.set(step, after);
     return out;
   });
   const [one, ...rest] = each;

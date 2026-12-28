@@ -788,7 +788,7 @@ function addRubble(s: GameState): void {
 }
 
 /** Wren come to a Rest of the first act, `change`d on the way. */
-function atRest(change: (s: GameState) => void): GameState {
+export function atRest(change: (s: GameState) => void): GameState {
   const s = cloneState(intoFirstFight(pack, newRun(pack, { seed: seed(5), difficulty: "regular" })));
   s.screen = { screen: "board" };
   s.run.act = 1;

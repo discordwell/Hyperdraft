@@ -80,22 +80,28 @@ export function orbsAt(n: number, m: Measure): readonly (Pt & { readonly c: Colo
 /**
  * What the card in arm `i` gives, on its own face: its colours' signs, each with its number. Where the cards lie over one
  * another they stand in two rows, by turns. Regression (a stranger's run, 2026-12-23): each card of two showed all three colours in a
- * row over it, five signs in a heap, and nobody could see that each gives its own.
+ * row over it, five signs in a heap, and nobody could see that each gives its own. `bare`: where the cards themselves lie over one
+ * another, the sign alone, without its number and on its own card's upper edge: with it, each lay across two cards (two players by finger, 2026-12-28).
  */
-export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[]): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
+export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[]): readonly (Pt & { readonly c: Colour; readonly r: number; readonly bare: boolean })[] {
   const slot = armSlot(n, m, i);
   const size = (part: number): number => Math.max(slot.w * part, m.phone ? 11.5 / m.k : 0);
   const close = n > 1 && Math.abs(armSlot(n, m, 0).x - armSlot(n, m, 1).x) < slot.w * 1.2;
   const r = size(close || as.length > 1 ? 0.23 : 0.26);
+  const bare = overlaid(n, m);
+  if (bare) return as.map((c, j) => ({ c, r, bare, x: slot.x, y: Math.max(slot.y - slot.h / 2 - 0.2 * r + j * 2.1 * r, 1.2 * r) }));
   const row = Math.max(close ? 3.4 * r : 1.8 * r, m.phone ? 36 / m.k : 0);
   // On the lowest phones the first of the rows would stand over the water's edge.
   const y = Math.max(close ? armSlot(n, m, n >> 1).y : slot.y, m.phone ? 1.5 * row + 1.1 * r : 0);
   const mid = close ? (i % 2 === 1 ? y : y - row) : y - 0.12 * slot.h;
-  return as.map((c, j) => ({ c, r, x: slot.x, y: mid + (j - (as.length - 1) / 2) * 1.8 * r }));
+  return as.map((c, j) => ({ c, r, bare, x: slot.x, y: mid + (j - (as.length - 1) / 2) * 1.8 * r }));
 }
 
 /** Her arms' places, the last of them the nearest her head and the first to be filled. */
 export const armSlot = (n: number, m: Measure, i: number): Slot => slotsAt(n, m)[n - 1 - i]!;
+
+/** Whether the cards of an ink of `n` lie over one another in her arms: there only their pictures are drawn, for their names cut each other off. */
+export const overlaid = (n: number, m: Measure): boolean => n > 1 && Math.abs(armSlot(n, m, 0).x - armSlot(n, m, 1).x) < armSlot(n, m, 0).w * 0.96;
 
 export class InkPainter {
   told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, parts: {}, idle: [], look: null, held: null };
@@ -286,7 +292,7 @@ export class InkPainter {
       limb(g, act, a.pts, { up: clamp(a.up), clock, side: armSlot(n, m, i).side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT, wan: this.wan });
       // Asked once the card that is held is let go; and over all the others.
       if (i === open || (c.wild && c.picked === null)) return;
-      for (const q of signsAt(n, m, i, c.as)) tag(g, act, q.c, q, q.r, gives[q.c], { on: 0.2, done }, a.fill, clock);
+      for (const q of signsAt(n, m, i, c.as)) tag(g, act, q.c, q, q.r, q.bare ? "" : gives[q.c], { on: 0.2, done }, a.fill, clock);
     });
     this.three(g, m);
   }

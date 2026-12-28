@@ -315,18 +315,27 @@ export const PROOFS: Proofs = {
   },
   "grip-and-a-card-that-falls": {
     says: "no",
-    shows: "Hospital Flip and Learn the Hard Way with two Grips and Block to spare: the health goes at once, the energy next turn, and the Grips stay; on a ride one of them answers a hit; with No Comply in the line the cards cost nothing",
+    shows: "Hospital Flip and Learn the Hard Way with two Grips and Block to spare: the health goes at once, the energy next turn, and the Grips stay; on a ride one of them answers a hit",
     run: (a) => {
       for (const k of ["hospital_flip", "drop_in"] as const) {
         const s = marked(blockIs(holding([k]), 50), { grip: 2 }), after = plays(s, [k]);
         expect(a).toContain(`for ${loses(s, after)} health and one energy less next turn`);
         expect(lineIn(game, after).grip).toBe(2);
         expect(energyOf(rides(s)) - energyOf(rides(after))).toBe(1);
-        const guarded = plays(holding(["no_comply", k]), ["no_comply"]);
-        expect(loses(guarded, plays(guarded, [k])), k).toBe(0);
       }
       const hit = marked(lined(start(), 5), { grip: 2 });
       expect([falls(hit), lineIn(game, rides(hit)).grip]).toEqual([false, 1]);
+    },
+  },
+  "stop-my-own-wipe-out": {
+    says: "yes",
+    shows: "Hospital Flip and Learn the Hard Way cost health with Grip and Block to spare, and none with No Comply in the line",
+    run: () => {
+      for (const k of ["hospital_flip", "drop_in"] as const) {
+        const s = marked(blockIs(holding([k]), 50), { grip: 2 }), guarded = plays(holding(["no_comply", k]), ["no_comply"]);
+        expect(loses(s, plays(s, [k])), k).toBeGreaterThan(0);
+        expect(loses(guarded, plays(guarded, [k])), k).toBe(0);
+      }
     },
   },
   "block-and-a-card-that-costs-health": {

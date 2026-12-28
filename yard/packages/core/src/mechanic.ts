@@ -9,7 +9,7 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
-import { dealRule } from "./content.ts";
+import { dealRule, mayGain } from "./content.ts";
 import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
@@ -338,13 +338,13 @@ export type HealthLeft = { readonly hp: number; readonly orLess?: true };
  * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`), and where it wins the fight (`won`: with
  * whatever is hidden) what stands as it is won, before what a win heals. `you.unknown`: a foe acts whose move is hidden, so it
  * can't be told. `you.onTheWay`: what becomes of your health before it stands so, in the module's words. `falls`: before the
- * foe acts, after it has, or it leaves by itself. `comes`: the name of one that is not on the board yet, and is by then.
+ * foe acts, after it has, or it leaves by itself, or is spared and stands as the fight is won. `comes`: the name of one that is not on the board yet, and is by then.
  * `opens`: what the next turn starts with on the player's side before the player acts, and `also`: what else holds then, in
  * the module's words.
  */
 export type TurnLeaves = {
   readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
-  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves"; readonly comes?: string })[];
+  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves" | "spared"; readonly comes?: string })[];
   readonly won: boolean;
   readonly also?: readonly string[];
   readonly opens?: string;
@@ -943,7 +943,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
-   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, none that is marked, or null to stop. Where a card goes on
    * the case, `steps` are those it may be put on by hand, and `foes` the enemies it may be given to; `take` is told which;
    * not told, the module says.
    */
@@ -1866,11 +1866,12 @@ export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => 
 /** How many times as likely a relic, or a card on a shop's shelf, is to be drawn for the run as it stands (`likelier`). */
 export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => game.rules.mechanics.defining.likelier?.(game, run, thing) ?? 1;
 
-/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
+/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none; never the one of a kind the run holds. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[], laid: readonly CardId[] = []): readonly C[] {
   const offers = game.rules.mechanics.defining.offersCard;
-  const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id, laid));
-  return may.length > 0 ? may : pool;
+  const free = pool.every((c) => mayGain(game, run, c.id)) ? pool : pool.filter((c) => mayGain(game, run, c.id));
+  const may = offers === undefined ? free : free.filter((c) => offers(game, run, c.id, laid));
+  return may.length > 0 ? may : free;
 }
 
 /** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */

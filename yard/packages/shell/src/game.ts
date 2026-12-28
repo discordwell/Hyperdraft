@@ -39,7 +39,7 @@ import type { Stood } from "./session/stood.ts";
 import type { Delta } from "./session/delta.ts";
 import type { HardRule } from "./session/harder.ts";
 import type { Begins } from "./session/way.ts";
-import { fightsKeptOf } from "./lookback/kept.ts";
+import { fightCarried, fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
 export type { RunKept, RunSaid, TextSize };
@@ -267,7 +267,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
       if (undo !== null && e.undo === null) e.begins = "changed";
       const fights = fightsKeptOf<G>(e.fights);
       const began = fights?.now && expect.migrateSave!(fights.now.base, previous as string, hash);
-      e.fights = fights === null ? null : { ...fights, now: began == null || fights.now === null ? null : { ...fights.now, base: began as StateOf<G> } };
+      e.fights = fights === null ? null : { ...fights, now: fights.now === null ? null : fightCarried(fights.now, (began ?? null) as StateOf<G> | null, state as StateOf<G>) };
       e.state = state;
     } else if (!same) return refused("the save is of another build's content", SAVE_REFUSED.version, profile);
   }
@@ -2695,14 +2695,14 @@ export type GameClient<G extends GameShape> = {
   readonly lookback?: () => Worker;
   /**
    * The page of a run its player kept (kept/; docs/yard/shell/kept-runs.md). `map`: which way an act goes on its map there, on a
-   * desk, as on the game's own: up where this says nothing; a phone's goes across. `look`: what a state of the run shows, for a
+   * desk, as on the game's own: up where this says nothing; a phone's goes across, from the right for "back". `look`: what a state of the run shows, for a
    * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
    * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
    * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
    * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
    * to it (null); null where that says nothing of it. `answers`: whether a step answers somebody, which is told though it changed no number.
    */
-  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
+  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
