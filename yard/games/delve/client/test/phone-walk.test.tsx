@@ -16,7 +16,8 @@ import { TIP_PRESS_MS, Tips, tips, useTip } from "../../../../packages/shell/src
 import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { cardWidth, cardData } from "../../mechanics/course/data.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
@@ -30,7 +31,7 @@ import { beyond } from "../phone/hand.tsx";
 import { phoneFightLayout } from "../phone/fight.tsx";
 import { phoneFightPage, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
-import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineW, meets } from "../phone/rect.tsx";
 import { closeShutsWords } from "../phone/sheet.tsx";
 import type { DelveState } from "../shape.tsx";
 import { tallOf } from "../table.tsx";
@@ -163,6 +164,17 @@ it("a hand too long for its row says at each end how many cards lie past it, and
   expect(all.says).toEqual([undefined, `${all.past}`]);
   const slots = [0, 100, 200, 300].map((x) => ({ x, w: 95 }));
   expect([0, 50, 100, 145].map((x) => beyond(slots, x, 250))).toEqual([{ left: 0, right: 2 }, { left: 1, right: 1 }, { left: 1, right: 1 }, { left: 2, right: 0 }]);
+});
+
+// Regression (a player on a phone, 2026-12-28): in the forge beside the map "Spit on Your Hands++" ended at the paper's edge, half an "s" and no marks of its level.
+it("every card's name in the forge beside the map stands whole, on one line", () => {
+  const base = frame("run"), kinds = Object.keys(KINDS) as KindKey[], deck = Object.fromEntries(kinds.map((k, i) => [i + 1, { ...Object.values(base.inner.run.deck)[0]!, uid: i + 1, card: kindId(k), upgraded: true, tier: 3 }]));
+  const { els, texts } = readOf(pageOf(storeAt({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 3, deck, mech: { ...base.inner.run.mech, [COURSE]: { ...(base.inner.run.mech![COURSE] as object), ore: { 1: 99, 2: 99, 3: 99, 4: 99 } } } } } } as unknown as DelveState), "phone")), names = els.filter((e) => "data-tile-name" in e.attrs);
+  const cut = names.flatMap((e) => {
+    const name = texts.filter((t) => around(t.el).includes(e)).map((t) => t.text).join(""), room = around(e).some((x) => "data-own-row" in x.attrs) ? 148 - 6 - 12 : 148 - 6 - 44 - 12;
+    return lineW(name, 13, "display") > room ? [name] : [];
+  });
+  expect([names.length > 20, cut]).toEqual([true, []]);
 });
 
 // Regression (a player on a phone, 2026-12-28): WORK stood as yellow as ever beside Wren's sheet, and the press on it did nothing but shut that.
