@@ -3,10 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, LogEntry } from "@yard/core";
-import { endTurnPlan, legalActions, spendAction, step } from "@yard/core";
+import { endTurnPlan, goldBounds, legalActions, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { askedBy, bandOf } from "../../src/encounter/band.ts";
-import { closeCosts, heartOf } from "../../src/encounter/plan.ts";
+import { closeCosts, heartOf, paysAsEnds } from "../../src/encounter/plan.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { setHand } from "../../../content-noir/test/verify/helpers.ts";
 import { dealt, shown } from "../shared/stands.ts";
@@ -102,5 +102,33 @@ describe("a card that draws", () => {
     const last = holding(5, DECK.slice(0, 6));
     const face = enc(open(last)).hand.find((h) => h.card === "case_file")!;
     expect([face.text, face.rule, drawn(last)]).toEqual(["Draw 1 card. Once a turn.", "Draw 3 cards. You have only 1 more to draw.", 1]);
+  });
+});
+
+// Regression (a new player at the Bag Man's, 2026-12-28): both steps were full and the button said CLOSE THE CASE, and the sum
+// without the money stood lit.
+describe("what a case pays by how it ends", () => {
+  const gold = (events: readonly LogEntry[]): number => events.reduce((n, x) => n + ("block" in x ? gold(x.children) : x.e === "gold" ? x.delta : 0), 0);
+
+  it("stands lit, with the cards on the clip that close it, as the sum it then pays", () => {
+    const lit = new Set<string>();
+    for (const id of ["the_bag_man_act2", "two_undertakers", "down_in_the_third", "both_sides_of_the_street"]) {
+      const s = dealt(id, ["snoop", "sweet_talk", "case_file", "jab", "duck"]);
+      if (s.screen.screen !== "encounter") throw new Error("no fight");
+      // One symbol short of every step.
+      for (const x of s.screen.enc.progress.beats.flatMap((b) => b.steps)) for (const g of x.def.goals) if (g.goal === "symbols") x.placed = g.count - 1;
+      const page = enc(open(s));
+      for (const a of legalActions(noir, s)) {
+        const plan = a.key.startsWith("endTurn:") ? endTurnPlan(noir, s, a.key.slice("endTurn:".length)) : null;
+        if (plan?.closes !== true || page.paying === undefined) continue;
+        const r = step(noir, s, a.action), now = paysAsEnds(page, plan).paying!.now;
+        if (!r.ok) throw new Error("the turn does not end");
+        const { min, max } = goldBounds(now.goldRange ?? now.gold);
+        expect(gold(r.events), `${id} ${a.key}`).toBeGreaterThanOrEqual(min);
+        expect(gold(r.events), `${id} ${a.key}`).toBeLessThanOrEqual(max);
+        lit.add(`${id} ${now.says}`);
+      }
+    }
+    expect(lit.size).toBeGreaterThan(1);
   });
 });

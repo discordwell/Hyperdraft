@@ -48,12 +48,12 @@ export type Seam = { readonly plan: SeamPlan; readonly phase: SeamPhase };
 export type Beat =
   | { readonly at: "cutscene"; readonly scene: Cutscene; readonly again: boolean }
   | { readonly at: "heal"; readonly from: number; readonly to: number; readonly max: number; readonly over: Cutscene | null }
-  | { readonly at: "act"; readonly act: number };
+  | { readonly at: "act"; readonly act: number; /** What the act before gave back as it ended (`SeamPlan.heal`). */ readonly heal: SeamPlan["heal"] };
 
 export function beatOf(seam: Seam | null, cutscene: Cutscene | null): Beat | null {
   if (cutscene !== null) return { at: "cutscene", scene: cutscene, again: seam === null && cutscene.id !== "ending" };
   if (seam?.phase === "heal" && seam.plan.heal !== null) return { at: "heal", ...seam.plan.heal, over: seam.plan.closing };
-  return seam?.phase === "act" ? { at: "act", act: seam.plan.act } : null;
+  return seam?.phase === "act" ? { at: "act", act: seam.plan.act, heal: seam.plan.heal } : null;
 }
 
 const ORDER: readonly SeamPhase[] = ["close", "closing", "heal", "act", "opening"];

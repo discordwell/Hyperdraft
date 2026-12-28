@@ -701,6 +701,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number, by?: EffectSource) => void;
+    /** So much of the hero's Block has fallen off as a new turn started (engine/turn.ts `openPlayerTurn`). */
+    readonly blockFell?: (es: EncSim, s: S, n: number) => void;
     /**
      * As the player's energy changes during the turn, by a cost or an effect (engine/energy.ts). The energy a turn starts
      * with, and what is lost as it ends, are no such change.
@@ -1454,13 +1456,15 @@ let held: { readonly enc: EncounterState | null; before: string } | null = null;
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
   if (!comparing) return body();
   if (m.role !== "risk") return ownWrite(game, run, enc, body);
-  const outer = held;
-  const mine = { enc, before: definingJson(game, run, enc) };
+  const outer = held, start = definingJson(game, run, enc);
+  const mine = { enc, before: start };
   held = mine;
   try {
     const out = body();
     const after = definingJson(game, run, enc);
     if (after !== mine.before) throw new Error(riskWrote(m.id, game.rules.mechanics.defining.id, hook, mine.before, after));
+    // What the defining module wrote of its own in here is no write of the hook outside this one either: a blow that goes on through two falls (Mothlight, 2026-12-28).
+    if (outer !== null && outer.enc === enc && outer.before === start) outer.before = after;
     return out;
   } finally {
     held = outer;
@@ -1664,6 +1668,15 @@ export function runBlockGained(es: EncSim, n: number, by?: EffectSource): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.blockGained;
     if (hook !== undefined) ask(es, m, "blockGained", hook, n, by);
+  }
+}
+
+/** As the hero's Block falls off with a new turn (`hooks.blockFell`), in the same order. */
+export function runBlockFell(es: EncSim, n: number): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.blockFell;
+    if (hook !== undefined) ask(es, m, "blockFell", hook, n);
   }
 }
 
