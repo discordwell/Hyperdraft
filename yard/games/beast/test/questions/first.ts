@@ -22,7 +22,7 @@ import { HP, LOST, WON, bars, block, board, canHold, canPlay, card as c, cageOf,
 
 // ---- a fight ------------------------------------------------------------------------------------------------------------
 
-type Rest = Partial<Pick<ExampleSetup, "act" | "hp" | "shuffles" | "mech">> & { readonly relics?: readonly TrophyKey[] };
+type Rest = Partial<Pick<ExampleSetup, "act" | "hp" | "gold" | "shuffles" | "mech">> & { readonly relics?: readonly TrophyKey[] };
 /** A room of the pack, its things labelled in the order they stand, those still to come after them. */
 const fight = (room: string, enemies: readonly string[], deck: readonly DeckEntry[], { relics = [], ...rest }: Rest = {}): ExampleSetup => ({
   case: pieceCaseId({ key: room }), difficulty: "regular", hp: HP, gold: 0, deck, relics: relics.map(trophyId), flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: Object.fromEntries(enemies.map((e, i) => [e, i + 1])), ...rest,
@@ -385,7 +385,7 @@ export const PROOFS: Proofs = {
       expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS), game.content.cards[kindId("big_reveal")]!.name].sort());
       const others = Object.values(game.content.cards).filter((x) => x.type !== "junk" && !spend.includes(x));
       const left = others.flatMap((x) => {
-        const setup = fight("a2_rot", ["Big"], [c("Man", "hype_man"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
+        const setup = fight("a2_rot", ["Big"], [c("Man", "hype_man"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)], { gold: 50 });
         const at4 = after({ setup, script: [play("Man")] });
         const l = legalActions(game, at4).find(({ action: a }) => a.t === "play" && a.card === 2);
         if (l === undefined) return [];

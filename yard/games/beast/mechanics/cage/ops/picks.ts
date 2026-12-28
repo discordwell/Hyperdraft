@@ -175,7 +175,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity): string {
     case "backByHeads":
       return `take back one of this turn's cards for each thing in the cage, Loud +${num} this fight, quiet ones too`;
     case "betterByHeads":
-      return `take back one of this turn's cards for each thing in the cage, upgraded and Loud +${num} this fight, quiet or not`;
+      return `take back one of this turn's cards for each thing in the cage, upgraded and Loud +${num} this fight`;
     default:
       return ev;
   }

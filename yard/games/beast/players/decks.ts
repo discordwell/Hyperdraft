@@ -128,7 +128,7 @@ export function nearestPlay(obs: Observation, plays: readonly LegalAction[]): Le
 export const playsOf = (obs: Observation, card: CardUid): LegalAction[] => obs.legal.filter((l) => l.action.t === "play" && l.action.card === card);
 
 /**
- * A choice inside a card (Give It Away puts a card of his hand back on the draw pile, New Plan discards some): the
+ * A choice inside a card (Triple Dog Dare puts a card of his hand back on the draw pile, New Plan discards some): the
  * last card of the hand, as sim.py's careless and slow players put it back (`payOwed`). Any other choice: the first the
  * engine lists.
  */

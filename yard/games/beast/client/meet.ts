@@ -42,11 +42,11 @@ const REST: readonly KindKey[] = ["air_horn", "put_up_bars", "surprise", "found_
 
 /** One run of a test player's on Hard, one of the middling ones: its deck, a card made better with a plus after it, its trophies and its money on the fifth or sixth row of each act. */
 const FIRST = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello", "buffering", "under_bed", "look_behind", "over_shoulder"];
-const SECOND = [...FIRST, "dont_flinch+", "crowd_barrier", "cardboard_box", "bring_friend", "night_terrors", "lights_low", "reaction_shot", "just_a_rehearsal", "just_a_rehearsal", "peekaboo", "double_feature"];
+const SECOND = [...FIRST, "dont_flinch+", "crowd_barrier", "cardboard_box", "bring_friend", "night_terrors", "lights_low", "reaction_shot", "just_a_rehearsal", "peekaboo", "double_feature"];
 const OF_A_RUN: Readonly<Partial<Record<ActNo, { readonly cards: readonly string[]; readonly trophies: readonly string[]; readonly money: number }>>> = {
   1: { cards: [...FIRST, "dont_flinch"], trophies: ["toolbox", "donation_box"], money: 32 },
   2: { cards: SECOND, trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper"], money: 115 },
-  3: { cards: [...SECOND, "just_a_rehearsal", "double_feature", "gift_card"], trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper", "commentary"], money: 243 },
+  3: { cards: [...SECOND, "double_feature", "gift_card"], trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper", "commentary"], money: 243 },
 };
 
 /** The game with one room's things in the place of another's, for the moment a fight is laid: what is laid holds them, and nothing of this game. */

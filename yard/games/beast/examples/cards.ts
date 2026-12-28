@@ -124,6 +124,7 @@ const playedStaysOut: ModuleExample = {
   title: "Your draw pile runs out in the middle of a turn: Give It Away shuffles in only the cards of earlier turns, and the two you played this turn stay out",
   teaches: [],
   setup: room("two_guards", [S(1), S(2), S(3), B(1), B(2), B(3), D(1), D(2), HELLO, card("Give", "give_away")], { G1: 1, G2: 2 }, {
+    gold: 10,
     shuffles: [
       order("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3", "Give"),
       order("Hello", "Duck1", "Surprise1", "Surprise2", "Bars1"),
@@ -141,9 +142,7 @@ const playedStaysOut: ModuleExample = {
     // The draw pile is empty: the shuffle takes the first turn's five and leaves Surprise3 and Bars2 where they are.
     play("Give"),
     choose("Duck2"),
-    expect(hand("Bars3", "Hello", "Duck1"), pile("discard", "Surprise3", "Bars2"), canPlay("Surprise3", "G2", false)),
-    choose("Duck1"),
-    expect(hand("Bars3", "Hello"), pile("draw", "Duck1", "Surprise1", "Surprise2", "Bars1"), pile("discard", "Surprise3", "Bars2", "Give")),
+    expect(hand("Bars3", "Hello", "Duck1"), pile("draw", "Surprise1", "Surprise2", "Bars1"), pile("discard", "Surprise3", "Bars2", "Give"), canPlay("Surprise3", "G2", false)),
   ],
 };
 
@@ -215,57 +214,53 @@ const firstHandShuffle: ModuleExample = {
 
 const putBack: ModuleExample = {
   id: "put-back",
-  title: "Give It Away draws two, and you put Hello, Everybody! back: it is the top of your draw pile, and the first card of your next hand",
+  title: "Triple Dog Dare draws three, and you put Hello, Everybody! back: it is the top of your draw pile, and the first card of your next hand",
   teaches: [],
-  setup: room("two_guards", [card("Give", "give_away"), S(1), B(1), D(1), S(2), HELLO, S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }, {
+  setup: room("two_guards", [card("Dog", "triple_dog"), S(1), B(1), D(1), S(2), HELLO, S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }, {
     shuffles: [
-      order("Give", "Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3"),
-      order("Give", "Surprise1", "Surprise3", "Bars1", "Duck1"),
+      order("Dog", "Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3"),
+      order("Surprise1", "Surprise3", "Bars1", "Duck1", "Surprise2", "Bars2"),
     ],
   }),
   script: [
-    expect(hand("Give", "Surprise1", "Bars1", "Duck1", "Surprise2")),
-    play("Give"),
-    // The card he gives away is used up; then the two it draws are in hand.
-    choose("Surprise2"),
+    expect(hand("Dog", "Surprise1", "Bars1", "Duck1", "Surprise2")),
+    play("Dog"),
     // The put-back waits: no card can be played until it is chosen.
-    expect(hand("Surprise1", "Bars1", "Duck1", "Hello", "Surprise3"), canPlay("Surprise1", "G1", false), { check: "can", do: { do: "choose", card: "Hello" }, is: true }),
+    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2"), canPlay("Surprise1", "G1", false), { check: "can", do: { do: "choose", card: "Hello" }, is: true }),
     choose("Hello"),
-    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise3"), pile("draw", "Hello", "Bars2", "Duck2", "Bars3"), canPlay("Surprise1", "G1", true)),
+    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise2", "Surprise3", "Bars2"), pile("draw", "Hello", "Duck2", "Bars3"), canPlay("Surprise1", "G1", true)),
     play("Duck1"),
     end(),
-    expect(hand("Hello", "Bars2", "Duck2", "Bars3", "Give")),
+    expect(hand("Hello", "Duck2", "Bars3", "Surprise1", "Surprise3")),
   ],
 };
 
 // L26: deck manipulation used twice is worth more than once. A card's draw takes from below the cards put back
-// (mechanics/cage/port.ts `drawBelowPutBack`), so the second Give It Away draws two new cards, as the first did,
+// (mechanics/cage/port.ts `drawBelowPutBack`), so the second Triple Dog Dare draws three new cards, as the first did,
 // and its put-back goes on top of the first's.
 const putBackTwice: ModuleExample = {
   id: "put-back-twice",
-  title: "Two Give It Away in one turn: each draws two new cards, the card the second puts back goes on top of the first one's, and the next hand opens on both",
+  title: "Two Triple Dog Dares in one turn: each draws three new cards, the card the second puts back goes on top of the first one's, and the next hand opens on both",
   teaches: [],
-  setup: room("two_guards", [card("Give1", "give_away"), card("Give2", "give_away"), S(1), B(1), D(1), HELLO, S(2), S(3), B(2), D(2)], { G1: 1, G2: 2 }, {
+  setup: room("two_guards", [card("Dog1", "triple_dog"), card("Dog2", "triple_dog"), S(1), B(1), D(1), HELLO, S(2), S(3), B(2), D(2), B(3), D(3)], { G1: 1, G2: 2 }, {
     shuffles: [
-      order("Give1", "Give2", "Surprise1", "Bars1", "Duck1", "Hello", "Surprise2", "Surprise3", "Bars2", "Duck2"),
-      order("Surprise2", "Surprise3", "Duck1", "Give1", "Give2"),
+      order("Dog1", "Dog2", "Surprise1", "Bars1", "Duck1", "Hello", "Surprise2", "Surprise3", "Bars2", "Duck2", "Bars3", "Duck3"),
+      order("Surprise2", "Surprise3", "Duck1", "Surprise1", "Bars1", "Duck2", "Bars3"),
     ],
   }),
   script: [
-    play("Give1"),
-    choose("Surprise1"),
-    expect(hand("Give2", "Bars1", "Duck1", "Hello", "Surprise2")),
+    play("Dog1"),
+    expect(hand("Dog2", "Surprise1", "Bars1", "Duck1", "Hello", "Surprise2", "Surprise3")),
     choose("Hello"),
-    expect(pile("draw", "Hello", "Surprise3", "Bars2", "Duck2")),
-    // Drawn from below Hello: two new cards, as the first drew.
-    play("Give2"),
-    choose("Bars1"),
-    expect(hand("Duck1", "Surprise2", "Surprise3", "Bars2"), pile("draw", "Hello", "Duck2")),
+    expect(pile("draw", "Hello", "Bars2", "Duck2", "Bars3", "Duck3")),
+    // Drawn from below Hello: three new cards, as the first drew.
+    play("Dog2"),
+    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise2", "Surprise3", "Bars2", "Duck2", "Bars3"), pile("draw", "Hello", "Duck3")),
     choose("Bars2"),
-    expect(pile("draw", "Bars2", "Hello", "Duck2"), pile("discard", "Give1", "Give2")),
+    expect(pile("draw", "Bars2", "Hello", "Duck3")),
     play("Duck1"),
     end(),
-    expect({ check: "turn", is: 2 }, hand("Bars2", "Hello", "Duck2", "Surprise2", "Surprise3")),
+    expect({ check: "turn", is: 2 }, hand("Bars2", "Hello", "Duck3", "Surprise2", "Surprise3")),
   ],
 };
 

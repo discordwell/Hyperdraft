@@ -175,8 +175,8 @@ it("Shush Storage: who is shut in sleeps in the next fight's cage, with the inte
 // fight must begin the same.
 describe("a won fight is worth the same however long he stays", () => {
   const STAYS = 5;
-  /** Cards that cover him, and cards that use cards up. */
-  const MORE: readonly KindKey[] = ["take_cover", "take_cover", "clear_shelves", "give_away", "gift_card", "scaffolding"];
+  /** Cards that cover him, and cards that use cards up; never Give It Away, which gives prize money away. */
+  const MORE: readonly KindKey[] = ["take_cover", "take_cover", "clear_shelves", "gift_card", "scaffolding"];
   const COVERS: ReadonlySet<string> = new Set([...MORE, "put_up_bars", "duck"].map((k) => kindId(k as KindKey)));
   /** Each found card makes one starter better whenever it is played, and is gone, so waiting brings nothing that would not come. */
   const EXCUSED = "same-again-porridge";

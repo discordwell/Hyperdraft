@@ -1032,9 +1032,9 @@ export const terms: GameTerms = {
       name: "Hits half again as hard",
       kind: "status",
       forms: ["hits? half again as hard", "harder hits"],
-      short: "It got out when the cage burst. This lasts until a door shuts on it.",
+      short: "It got out when the cage burst, or a card made everything loose hit harder. This lasts until a door shuts on it.",
       // W1 r1, looker-rules F14: what the number beside its sign on the screen is.
-      page: ["The number beside its sign is how many bursts it got out in."],
+      page: [`The number beside its sign is how many times over: once for each burst it got out in, and once for each ${cardName("musical_chairs")} you played this fight.`],
       rules: ["cage.cornered", "cage.short"],
     }),
     row({
