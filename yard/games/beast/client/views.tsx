@@ -747,12 +747,11 @@ export function Heading(props: PageHead) {
 type Won = Observation & Partial<Pick<BeastObs, "wonLast" | "bosses" | "video">>;
 
 /**
- * Whether the trophies offered are those of the gold plaque of the act's video (mechanics/cage/videos.ts `closeVideo`): the act's boss is beaten,
- * and its own come as `bossRelic`. In the last act a plaque pays after any fight, and nothing here tells its trophies from that fight's own.
+ * Whether the trophies offered are those of the gold plaque of the act's video (mechanics/cage/videos.ts `closeVideo`), whichever fight it came after.
  * Regression (a player, 2026-12-28): the sign over them said "HIGH SECURITY", and nothing that the video had earned them.
  */
 const ofGoldPlaque = (o: Won): boolean =>
-  o.video !== undefined && o.wonLast != null && o.screen.view === "reward" && o.screen.choice.choice === "eliteRelic" && (gameAt(o).content.cases as Readonly<Record<string, CaseDef | undefined>>)[o.wonLast]?.tier === "boss";
+  o.video?.gold !== undefined && o.screen.view === "reward" && o.screen.choice.choice === "eliteRelic" && o.screen.choice.options.every((x) => o.video!.gold!.includes(x.relic));
 
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Lockers' trophy (no fight's). */
 export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; readonly words: string } | null {
