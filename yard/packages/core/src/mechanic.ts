@@ -1454,13 +1454,15 @@ let held: { readonly enc: EncounterState | null; before: string } | null = null;
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
   if (!comparing) return body();
   if (m.role !== "risk") return ownWrite(game, run, enc, body);
-  const outer = held;
-  const mine = { enc, before: definingJson(game, run, enc) };
+  const outer = held, start = definingJson(game, run, enc);
+  const mine = { enc, before: start };
   held = mine;
   try {
     const out = body();
     const after = definingJson(game, run, enc);
     if (after !== mine.before) throw new Error(riskWrote(m.id, game.rules.mechanics.defining.id, hook, mine.before, after));
+    // What the defining module wrote of its own in here is no write of the hook outside this one either: a blow that goes on through two falls (Mothlight, 2026-12-28).
+    if (outer !== null && outer.enc === enc && outer.before === start) outer.before = after;
     return out;
   } finally {
     held = outer;

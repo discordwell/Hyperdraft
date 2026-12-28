@@ -253,6 +253,12 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
       {pending?.choice !== "scryPlace" && <SlotNo index={index} />}
       {/* Regression (a look at a phone, 2026-12-24): the Drunk badge said "Jab misses this turn", and of two Jabs neither was marked. */}
       <span className="enc-tab-marks">
+        {/* Regression (a new player on a phone, 2026-12-28): Marked Deck gives a card for each Paired one, and only a held finger said which were. */}
+        {slot.paired && (
+          <span className="enc-tab-paired" data-paired-tab="true">
+            <Sym name="link" size={12} />
+          </span>
+        )}
         {drink !== undefined && <MissStamp marks={drink} size={15} flat />}
         {props.tag !== undefined && <HandTagMark tag={props.tag} small />}
       </span>
