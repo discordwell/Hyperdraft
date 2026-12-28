@@ -146,6 +146,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     lean.multiplyScalar(1 - .42 * (1 - let_go)).addScaledVector(q, .42 * (1 - let_go)).normalize();
     // As it is measured, and in a small picture of it, it ends where its own room does.
     const small = fresh || on === null;
+    skin.ends.value = Number(on === null);
     E.copy(W).addScaledVector(lean, small ? min(kind.fore, (kind.high[1] - 8 - W.y) / lean.y) : kind.fore);
     side.set(1, 0, 0);
     lay(fore, E, W, side, kind.fore);

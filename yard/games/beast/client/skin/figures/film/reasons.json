@@ -1019,5 +1019,46 @@
     "tall": 640
    }
   }
+ },
+ "a3_kennels": {
+  "third_chair": {
+   "high": 1.0,
+   "stands": {
+    "file": "breacher-handler",
+    "size": [
+     640,
+     644
+    ],
+    "foot": [
+     336,
+     641
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "breacher-2",
+    "size": [
+     860,
+     615
+    ],
+    "foot": [
+     341,
+     612
+    ],
+    "tall": 610
+   },
+   "frightened": {
+    "file": "breacher-3",
+    "size": [
+     671,
+     645
+    ],
+    "foot": [
+     282,
+     642
+    ],
+    "tall": 640
+   }
+  }
  }
 }

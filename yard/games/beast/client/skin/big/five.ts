@@ -53,26 +53,28 @@ function skin(): THREE.DataTexture {
 }
 
 /** What a coat is told every frame, beside its light. */
-export type Torn = { /** How much of its picture is gone, 0 to 1. */ readonly gone: { value: number }; /** Which bands of it are, another number for others. */ readonly beat: { value: number }; /** How dark a limb is toward its root, 0 to 1: it hangs from somewhere no lamp reaches (limb.ts). */ readonly hides: { value: number }; /** How much of its colour is gone, 0 to 1: bone, in a place with no lamps (own-place.ts). */ readonly drains: { value: number } };
+export type Torn = { /** How much of its picture is gone, 0 to 1. */ readonly gone: { value: number }; /** Which bands of it are, another number for others. */ readonly beat: { value: number }; /** How dark a limb is toward its root, 0 to 1: it hangs from somewhere no lamp reaches (limb.ts). */ readonly hides: { value: number }; /** How much of its colour is gone, 0 to 1: bone, in a place with no lamps (own-place.ts). */ readonly drains: { value: number }; /** 1 in a small picture of it, where its arm is lost in the dark under the elbow. */ readonly ends: { value: number } };
 /**
  * Its skin, torn across as a bad picture is where some of it is gone (the script's last turn;
  * `goesOut`): bands as wide as they like, and what is left of them ends in flecks.
  */
 export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
-  const material = coated(kit, 'polished', { map: skin() }), base = material.onBeforeCompile, gone = { value: 0 }, beat = { value: 0 }, hides = { value: 0 }, drains = { value: 0 };
+  const material = coated(kit, 'polished', { map: skin() }), base = material.onBeforeCompile, gone = { value: 0 }, beat = { value: 0 }, hides = { value: 0 }, drains = { value: 0 }, ends = { value: 0 };
   material.userData['torn'] = { gone, beat };
   material.customProgramCacheKey = () => 'five bones';
   material.onBeforeCompile = (shader, renderer) => {
     base.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { tornGone: gone, tornBeat: beat, rootHides: hides, boneDrains: drains, flesh: { value: fleshOf().map }, fleshHere: fleshOf().here });
-    shader.fragmentShader = `uniform float tornGone, tornBeat, rootHides, boneDrains, fleshHere;\n uniform sampler2D flesh;\n float tornDice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n${shader.fragmentShader}`
+    Object.assign(shader.uniforms, { tornGone: gone, tornBeat: beat, rootHides: hides, boneDrains: drains, armEnds: ends, flesh: { value: fleshOf().map }, fleshHere: fleshOf().here });
+    shader.fragmentShader = `uniform float tornGone, tornBeat, rootHides, boneDrains, armEnds, fleshHere;\n uniform sampler2D flesh;\n float tornDice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n${shader.fragmentShader}`
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (tornGone > 0.) {
           float band = tornDice(vec2(floor(gl_FragCoord.y / 9.), tornBeat)) * .7 + tornDice(vec2(floor(gl_FragCoord.y / 31.), tornBeat + 3.)) * .3;
           if (band < tornGone * 1.02 || tornDice(floor(gl_FragCoord.xy / 3.) + tornBeat) < tornGone * tornGone) discard;
         }
         // Its root goes over into the dark, and has no end there.
-        if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.035, .19, vMapUv.y)) discard;`)
+        if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.035, .19, vMapUv.y)) discard;
+        // So has its forearm, where a small picture of it ends.
+        if (armEnds > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.44, .60, vMapUv.y)) discard;`)
       // Its skin is the skin of the whole of it, as it was filmed (art-runs' `whole.scene.a3-whole`, tools: skin_3125.webp): wrinkles across it, and they are deep.
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (fleshHere > .5 && vMapUv.y < ${OWN_UV.nail.toFixed(1)}) {
@@ -86,9 +88,9 @@ export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
           vec3 p_ = -vViewPosition, sx = dFdx(p_), sy = dFdy(p_), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - .07 * sign(det) * (hx * r1 + hy * r2));
         }`)
-      .replace('outgoingLight *= diffuse;', 'outgoingLight *= diffuse;\n outgoingLight *= mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
+      .replace('outgoingLight *= diffuse;', 'outgoingLight *= diffuse;\n if (vMapUv.y < 1.) outgoingLight *= mix(1.0, .04 + .96 * smoothstep(.47, .80, vMapUv.y), armEnds);\n outgoingLight *= mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
   };
-  return { material, gone, beat, hides, drains };
+  return { material, gone, beat, hides, drains, ends };
 }
 
 /** A bone of a limb: how far along it, how wide to its sides (the way it hinges) and how thick from front to back. */

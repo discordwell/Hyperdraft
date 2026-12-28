@@ -28,4 +28,5 @@ export const WHY: Readonly<Record<string, string>> = {
   a2_sign_in: "The rules for SCP-3092 ask for an agent with a net.",
   a2_out_106: "Whatever SCP-106 touches rots. It has touched his sleeve.",
   a2_late: "People see SCP-4723 as men in suits. He takes them for gentlemen from head office.",
+  a3_kennels: "SCP-3097 is a stick, and any dog that runs after it changes size. These are the Foundation's own trained dogs, and he is their handler.",
 };
