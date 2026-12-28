@@ -11,6 +11,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RUN } from "../../../packages/shell/src/ui/plate/Fill.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { letters, u, unitOf } from "./unit.ts";
 import { SPECKS } from "./worn.ts";
 
@@ -73,7 +74,7 @@ export function KerbSign(props: { readonly of: keyof typeof DRAWN; readonly w: n
   const url = usePiece(props.of);
   const drawn = DRAWN[props.of], px = Math.min(props.w, props.h);
   if (url === null) return "glyph" in drawn ? <Glyph name={drawn.glyph} size={px} /> : <span aria-hidden="true" style={{ width: props.w, fontSize: px, lineHeight: 1, textAlign: "center" }}>{drawn.letter}</span>;
-  return <img src={url} alt="" draggable={false} data-kerb-sign={props.of} style={{ display: "block", flex: "none", width: props.w, height: props.h, objectFit: "contain", ...props.style }} />;
+  return <Img src={url} data-kerb-sign={props.of} style={{ display: "block", flex: "none", width: props.w, height: props.h, objectFit: "contain", ...props.style }} />;
 }
 /** Coin, what a thing costs or (`paid`) what she is given: the coins that lie on her kerb, and the number, `f` px of its page's unit high; before it what it would have been where the half is off. */
 export function Coins(props: { readonly n: number; readonly full?: number | undefined; readonly f?: number; readonly paid?: boolean }) {

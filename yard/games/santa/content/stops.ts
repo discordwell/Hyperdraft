@@ -40,14 +40,16 @@ const HIS: Readonly<Record<Brings[number], string>> = { basket: "his basket", li
 const basketHolds = (left: number): string => (left === 0 ? "It is empty so far: you gave everybody a present." : `It holds 1 token for ${left === 1 ? "the one" : `each of the ${left}`} you gave no present.`);
 const theySend = (gave: number): string => (gave === 0 ? "" : gave === 1 ? "The one you gave a present sends you 1 token there." : `The ${gave} you gave a present send you 1 token each there.`);
 /** What Krampus brings to the last fight, as things stand now (krampus.ts `brought`, foes.ts): `left` desks without a present, `gave` with one. */
-export function krampusTold({ brings, left, gave }: { readonly brings: Brings; readonly left: number; readonly gave: number }): string {
+export const krampusTold = (of: Parameters<typeof krampusHas>[0]): string => `He goes into every house you have been in. ${krampusHas(of)}`.trim();
+/** The same without his way through the houses: for the house where he waits. */
+export function krampusHas({ brings, left, gave }: { readonly brings: Brings; readonly left: number; readonly gave: number }): string {
   const does: Readonly<Record<Brings[number], string>> = {
     basket: `${HIS.basket}. ${basketHolds(left)}${left === 0 ? "" : ` He hits for 2 more${left === 1 ? "" : " for each"}, until you knock it out.`}`,
     list: `${HIS.list}. He puts cards from your hand on it, and those cost double.`,
     chain: `${HIS.chain}. Each link takes 1 token from the next clock reset. It has 1 at the start, and he adds more every turn.`,
   };
   const his = brings.map((b) => `To the last fight he brings ${does[b]}`);
-  return ["He goes into every house you have been in.", ...his, theySend(gave)].filter((x) => x !== "").join(" ");
+  return [...his, theySend(gave)].filter((x) => x !== "").join(" ");
 }
 /** The counts of it alone, for a fight on the way there: the page has the map a press away (2026-12-26). Null before anybody was asked, and where nothing hangs on them. */
 export function krampusSoFar({ brings, left, gave }: { readonly brings: Brings; readonly left: number; readonly gave: number }): string | null {

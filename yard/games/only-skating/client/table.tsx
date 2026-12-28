@@ -16,7 +16,7 @@
 // An intent is a glyph by the party's want or its act and a number; a status a chip under its owner; sentences sit
 // behind a hover (L74). Every chip's words are its own part's.
 
-import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardUid, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel, opsIn } from "../../../packages/core/src/index.ts";
 import type { Manners } from "../../../packages/shell/src/cinema/figure/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -912,12 +912,14 @@ type Presented = { readonly obs: Observation | null; readonly shown: Observation
 /** The cards of her deck, by their uids. */
 const facesOf = (m: Presented): Map<number, CardFaceView & { readonly uid: number }> => new Map(((m.obs ?? m.shown)?.run.deck ?? []).map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
 
+/** Her draw pile: what a Scry left on top of it, and the rest. Regression (played by hand, 2026-12-28): ten cards kept in a Scry were in no pile, neither in its number nor in what it opened. */
+const drawPile = (v: Pick<NonNullable<View["encounter"]>, "window" | "unseen">): readonly CardUid[] => [...v.window, ...v.unseen];
 /** The cards of a pile beside her hand as the replay has folded it, as many as its number says; none before the fight has dealt. Not in their order: the draw pile's is hidden, and the page has none (core `foldPlayerEvents`). */
 export function pileOf(m: Presented, pile: "draw" | "discard"): readonly CardFace[] {
   const v = m.view?.encounter ?? null;
   if (v === null || v.turn === 0) return [];
   const faces = facesOf(m);
-  return (pile === "draw" ? v.unseen : v.discard).flatMap((uid) => {
+  return (pile === "draw" ? drawPile(v) : v.discard).flatMap((uid) => {
     const c = faces.get(uid as unknown as number);
     return c === undefined ? [] : [faceOf(c)];
   });
@@ -961,7 +963,7 @@ export function presentedHand(m: Presented): { readonly hand: readonly HandCard[
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, last: null, inPlay };
   const last = faces.get(v.discard.at(-1) as unknown as number);
-  return { hand, draw: v.unseen.length, discard: v.discard.length, last: smallCard(last), inPlay };
+  return { hand, draw: drawPile(v).length, discard: v.discard.length, last: smallCard(last), inPlay };
 }
 
 /**

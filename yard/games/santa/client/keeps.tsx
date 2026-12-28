@@ -42,19 +42,21 @@ function Empty({ w, h, line }: { readonly w: number; readonly h: number; readonl
 /** What is said of the card that lies there: what it costs in the next turn. */
 function Next({ n, phone }: { readonly n: number | null; readonly phone: boolean }) {
   return (
-    <span data-region="next-cost" className="display" style={{ position: "absolute", left: 0, right: 0, ...(phone ? { top: -17, height: 17, fontSize: 14 } : { top: -27, height: 27, fontSize: 17 }), display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 5, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, whiteSpace: "nowrap" }}>
+    <span data-region="next-cost" className="display" style={{ position: "absolute", left: 0, right: 0, ...(phone ? { top: -SIGN.phone, height: SIGN.phone, fontSize: 14 } : { top: -SIGN.desk, height: SIGN.desk, fontSize: 17 }), display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 5, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, whiteSpace: "nowrap" }}>
       {!phone && <Art artKey={`relic/${FABLE}`} w={34} h={24} fit="contain" style={{ width: 34, height: 24, flex: "none" }} />}
       {n === null ? "STAYS" : <>NEXT TURN {phone ? <span style={{ color: n === 0 ? "var(--paper)" : "var(--game-light)", fontSize: 16 }}>{n}</span> : <Cost n={n} />}</>}
     </span>
   );
 }
 
+/** What stands over the card there, in the row and not over it: the plate of the last foe comes down to the row. Regression (a player, 2026-12-27): it read "EXT TURN 10". */
+const SIGN = { desk: 27, phone: 17 } as const;
 const W = { desk: 142, phone: 92 } as const, GAP = { desk: 18, phone: 10 } as const;
 
 /** How the row gives up its right end for it. */
 export const rowBeside = (row: Rect, phone: boolean): { readonly row: Rect; readonly place: Rect } => {
-  const w = phone ? W.phone : W.desk;
-  return { row: { ...row, w: row.w - w - (phone ? GAP.phone : GAP.desk) }, place: { x: row.x + row.w - w, y: row.y, w, h: row.h } };
+  const w = phone ? W.phone : W.desk, over = phone ? SIGN.phone : SIGN.desk;
+  return { row: { ...row, w: row.w - w - (phone ? GAP.phone : GAP.desk) }, place: { x: row.x + row.w - w, y: row.y + over, w, h: row.h - over } };
 };
 
 /** The place as the hand takes it (packages/shell/src/ui/hand/side.ts). */
