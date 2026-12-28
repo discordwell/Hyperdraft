@@ -1,8 +1,10 @@
 // Decided 2026-12-26: a ship of the Court shows this turn's act and the next one's, and what it shows comes, unless the player changes it.
 
 import { expect, it } from "vitest";
+import { rules } from "../client/fight/rules.ts";
+import type { Fight as Seen } from "../client/fight/seam.ts";
 import { peopleOf } from "../client/peoples.ts";
-import { Fight, forecast, keys } from "../fight/engine.ts";
+import { Fight, forecast, keys, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 import { loose } from "../rules/dice.ts";
 import { board, end, K, press } from "./board.ts";
@@ -32,4 +34,19 @@ it.each(TELLS.flatMap((kind) => [[kind, true], [kind, false]] as const))("%s doe
     }
   }
   expect(seen).toBeGreaterThan(5);
+});
+
+// A Champion on Hard comes with two blows of 26 and strikes for 51 from then on: what stood on the page a turn before was "next", and no bay (2026-12-28).
+it("what is said a turn before is what comes: the bay and the number of a ship that shows two turns, and the blows of one that is still to come", () => {
+  let over = 0, came = 0;
+  for (const kind of [...K.foes].filter(([, k]) => k.act === 3).map(([id]) => id)) for (const seed of [1, 2, 3, 4]) for (const hard of [false, true]) {
+    let s: State = { ...board({ hand: ["palm"], foes: ["bailiff"], hard, hits: 1.7, blood: 9999, seed }), act: 3, ...(hard ? { even: 1.4 } : {}), comes: [{ kind, in: 1, slot: 1 }] };
+    for (let turn = 1; turn <= 5 && s.over === null; turn++) {
+      const f = s as unknown as Seen, ship = f.foes.find((x) => x.kind === kind), said = ship === undefined ? null : rules.overNext(f, ship), waits = s.comes?.some((x) => x.kind === kind) === true ? rules.ready(f, 1) : null;
+      s = step(K, { ...s, blood: 9999 }, "end").state; const blows = s.foes.find((x) => x.kind === kind)?.acts.filter((a) => a.t === "shot" && !((a.in ?? 0) > 0)) ?? [];
+      if (said !== null) { over++; expect([said.rib, said.n], `${kind}, turn ${turn}`).toEqual([blows[0]?.rib, blows[0]?.n]); }
+      if (waits !== null) { came++; expect([waits.n, waits.times], kind).toEqual([blows[0]?.n, blows.length]); }
+    }
+  }
+  expect(over).toBeGreaterThan(20); expect(came).toBeGreaterThan(8);
 });
