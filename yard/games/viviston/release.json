@@ -1,14 +1,14 @@
 {
- "commit": "a6889f29bcbc8e4617cddf1295721dca5c3b0e74",
+ "commit": "b60c51fcf286ff4b4b80de02aed158f57a95791f",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T02:21:14Z",
+ "moved": "2026-12-28T03:16:22Z",
  "news": {
-  "said": "Wrecks are a surprise now: one part always comes off that very ship, the rest is luck, and the map no longer tells you who is waiting.",
-  "at": "2026-12-28T02:21:14Z"
+  "said": "Press a hand that has been given an order and you get that hand, a Sling or a lance now carries a container as itself, and the bill at the landing counts ships only.",
+  "at": "2026-12-28T03:16:22Z"
  }
 }
