@@ -65,8 +65,8 @@ export type FlatcarView = {
   readonly plays?: readonly { readonly uid: number; readonly name: string; readonly key: string; readonly tier: number }[];
   /** It is not beside the foe's train, and can't touch it (foe-words/beside.ts); absent for one that can. */
   readonly far?: true;
-  /** Whose own carriage it is, loaded or empty: whose rule it has, whose it is said to be ("Nell's", "Buck's") and its sentence (content/riders.ts `Carriage`). Absent for one with no rule. `chip` says nothing of it. */
-  readonly whose?: { readonly rider: RiderKey; readonly name: string; readonly says: string };
+  /** Whose own carriage it is, loaded or empty: whose rule it has, whose it is said to be ("Nell's", "Buck's") and its sentence (content/riders.ts `Carriage`). `bucks`: it is Buck's, with that rider's rule. Absent for one with no rule. `chip` says nothing of it. */
+  readonly whose?: { readonly rider: RiderKey; readonly name: string; readonly says: string; readonly bucks?: true };
   /** The damage this carriage dealt in the last whole pass (its words in the text game). */
   readonly last: number;
 };
@@ -166,7 +166,7 @@ function sitsOutNow(game: Game, ctx: TrainCtx | null, uid: number, card: Observe
 function whoseAt(game: Game, s: TrainState, flatcar: number): Pick<FlatcarView, "whose"> {
   const w = s.whose?.[at(flatcar)];
   const says = w === undefined ? null : carriageWords(game, w.rider);
-  return w === undefined || says === null ? {} : { whose: { rider: w.rider, name: ownersName(w.bucks === true ? "Buck" : RIDERS[w.rider].name), says } };
+  return w === undefined || says === null ? {} : { whose: { rider: w.rider, name: ownersName(w.bucks === true ? "Buck" : RIDERS[w.rider].name), says, ...(w.bucks === true ? { bucks: true as const } : {}) } };
 }
 
 /** Whether sitting out stops nothing of what a card's carriage does. */

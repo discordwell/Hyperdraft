@@ -73,7 +73,7 @@ import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { isOut } from "../mechanics/train/foe-words/moon.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { BUCKS_CARRIAGE, boltedOf, paysOnWin } from "../mechanics/train/bolted.ts";
-import { countingFirst, fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import { countingFirst, fightFlatcars, trainCount, whoseCarriages } from "../mechanics/train/carriages.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
@@ -938,9 +938,11 @@ function trainOf(g: Game, run: RunState): RunTrain {
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
   const goes = backCarGoesAt(g, run, r);
+  const whose = r === null ? undefined : whoseCarriages(trainTuning(g), r, boltedOf(g, run));
   return {
     cars: standsOnTrain(run, r, n).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
     riders: (r?.riders ?? []).filter(isRider),
+    ...(whose === undefined ? {} : { own: Object.fromEntries(Object.entries(whose).flatMap(([n, w]) => (w.bucks === true ? [] : [[w.rider, Number(n)]]))) }),
     ...(hauled(run) ? { hauled: true } : {}),
     ...(goes === null ? {} : { takesAt: goes }),
   };

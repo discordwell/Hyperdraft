@@ -652,7 +652,7 @@ export type RoadRun = {
 // ---- what the train tells ------------------------------------------------------------------------------------------
 
 /** The page's marks of where an answer begins and ends (train/hear.ts), which do nothing: a forecast and an example's list of events pass them over. */
-export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked"]);
+export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked", "theirs"]);
 /**
  * The train's public events (port `emit`), each with n and what it is about; `words.ts` `TRAIN_TELLS` says each, and the
  * page and the forecast read them. Those of `first`, beside the ones run.ts, whistle.ts and foes.ts list:
@@ -682,6 +682,8 @@ export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", 
  *   starts): it has done it. The flatcar of both is the one it answered from. `works` (n which of `bolted` it is, from 0):
  *   what is bolted on is about to do what it does as it hears something, and `worked` (n as for `replied`): it has done it.
  *   All four are quiet, and told also where the answer comes to nothing.
+ * - `theirs` (card, flatcar): the rule of a rider's own carriage does something now, for the card that stands there or, as
+ *   the fight is won, stood there since the first turn (train/whose.ts `tellsTheirs`). Quiet.
  * - `moved` (card, flatcar; n the place it came from): you moved a carriage. What stood there, or was laid there, is where it came from.
  * - `out` (card, flatcar): the fire on a carriage goes out. `rest` (card, flatcar): a carriage misses its turn in the pass.
  * - `returned` (card): a card of the train is back in the hand.

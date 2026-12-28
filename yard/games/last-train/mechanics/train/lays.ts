@@ -39,7 +39,7 @@ import { newChain, sitsOut } from "./run.ts";
 import { dataOfCard, isBoxcar, sideOf } from "./side.ts";
 import { flatcarOf } from "./who.ts";
 import { doneAsPlayed } from "./cards.ts";
-import { placeRules } from "./whose.ts";
+import { placeRules, tellsTheirs } from "./whose.ts";
 
 /** A card's name in a line a player reads ("Coal Shovel"); a search, which shows none, names nothing. */
 export type Namer = (uid: number) => string;
@@ -135,16 +135,17 @@ export const linesAnywhere = (ctx: TrainCtx): number => linesOf(held(ctx, "bothL
 /** The same for this card, which may have none. */
 export const linesLaid = (ctx: TrainCtx, card: number): number => (dataOfCard(ctx, card) === null ? 0 : linesAnywhere(ctx));
 
+/** The rules of the rider's carriage a laid card lies on that have it do its Play line too. */
+const linesHere = (ctx: TrainCtx, l: Laid): readonly Rule[] => (dataOfCard(ctx, l.card) === null ? [] : placeRules(ctx.s, l.flatcar).filter((r) => r.do === "while" && r.what === "bothLines" && r.who === "self"));
+
 /** How often a laid card does its Play line before it stands: as its lay has it do so, and as the rider's carriage it lies on does. */
-export function linesDone(ctx: TrainCtx, l: Laid): number {
-  const here = dataOfCard(ctx, l.card) === null ? [] : placeRules(ctx.s, l.flatcar).filter((r) => r.do === "while" && r.what === "bothLines" && r.who === "self");
-  return (l.lines?.n ?? 0) + linesOf(here);
-}
+export const linesDone = (ctx: TrainCtx, l: Laid): number => (l.lines?.n ?? 0) + linesOf(linesHere(ctx, l));
 
 /** A laid card does its Play line, as often as it is to, before it stands. */
 export function doesBothLines(ctx: TrainCtx, l: Laid): void {
   const n = linesDone(ctx, l);
   if (n === 0 || ctx.port.over()) return;
+  for (const r of linesHere(ctx, l)) tellsTheirs(ctx, r, l.card, l.flatcar);
   doesPlayLine(ctx, { card: l.card, flatcar: l.flatcar, tier: dataOfCard(ctx, l.card)?.tier ?? 0 }, n, newChain("hand"));
   settleFoes(ctx);
 }
@@ -311,6 +312,7 @@ export function moveCarriage(ctx: TrainCtx, m: Lay): void {
   s.turn.movers ??= [];
   if (rule === undefined) return;
   const own = rule.rule.who === "self";
+  if (own && sideOf(ctx, m.card) !== null && !sitsOut(ctx, m.flatcar, "hand")) tellsTheirs(ctx, rule.rule, m.card, from);
   const before = s.turn.acted[String(m.card)] ?? 0;
   setOff(ctx, { at: whoLets(own ? { ...rule, flatcar: m.flatcar } : rule), chain: newChain("hand"), about: null, dealt: 0, took: 0 }, [m.card], 1);
   if ((s.turn.acted[String(m.card)] ?? 0) > before) {

@@ -72,6 +72,8 @@ import { round, withCount } from "./train-said.tsx";
 import { BurntAfter, CHIP_W, behindLine, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, SightHere, WorkLines, aheadObs, asItFalls, fallsInRow, badgeRect, badgeWide, chipsAt, chipsRoom, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, energyWith, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightRect, sightX, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid, hitU, chipsBy, CHIPS_MOST, grownChips, rowWide, widerBy, COMES_PHONE, WORK_ROW, WORK_WIDE } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
+import type { Whose } from "./whose.tsx";
+import { CardSign, EmptySign, HeldSays, emptyOwn, ownSaid, withOwn } from "./whose.tsx";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { BesideLight } from "./beside.tsx";
@@ -115,7 +117,7 @@ import type { TextPx } from "./text.ts";
 import { DRAWN_PX, asTextTo, fitPx, grown } from "./text.ts";
 import { pullsByKey, takesNone } from "./touch.ts";
 import { AIM_HERE, ALIGHT_ALREADY, HEAT_LINE, SIGHT_LESSON, SIGHT_LINE, burnsLine, endTurnLine, fellsLine, firstLine, givesLine, highballLine, joinsLine, throwsLine, wideLine } from "./words.tsx";
-import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, isHouse, pageObs, paintToken, troubleOf } from "./shape.tsx";
+import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, isHouse, pageObs, paintToken, placeRung, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, StaysFor, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
 import { comingExtra } from "./coming.tsx";
@@ -354,9 +356,11 @@ function handLine(p: { readonly plays: number; readonly target: string | null; r
  * No sign stands on one that was lost. Regression (a stranger's look, 2026-12-24): it bore the sign of the foe's move that
  * had taken it, which is the sign of a blow to come, and she kept her cards off that carriage for nothing.
  */
-function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly count: TrainCount | undefined; readonly lost: TipWords | null }) {
-  const free = { title: `Carriage ${props.flatcar}: empty`, line: freeFlatcarLine(useInputKind()) };
-  const tip = useTip(withCount(props.lost ?? free, props.count), { focusable: false });
+function FreeFlatcar(props: { readonly flatcar: number; readonly whose: Whose | null; readonly rect: Rect; readonly count: TrainCount | undefined; readonly lost: TipWords | null }) {
+  const { flatcar, whose } = props;
+  const kind = useInputKind();
+  const free = whose === null ? { title: `Carriage ${flatcar}: empty`, line: freeFlatcarLine(kind) } : emptyOwn(whose, flatcar, kind);
+  const tip = useTip(withCount(props.lost === null ? free : withOwn(props.lost, whose), props.count), { focusable: false });
   return <span {...tip} data-free-flatcar={props.flatcar} {...(props.lost === null ? {} : { role: "img", "aria-label": props.lost.title })} style={at(props.rect)} />;
 }
 
@@ -653,7 +657,9 @@ function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f:
     if (card.lift !== null) liftLaid(e, { card: card.uid, flatcar: f.flatcar, rect: props.rect, places: props.places, blocked: () => store.getSnapshot().shell.replayKind === "other", act: (key) => void store.send({ kind: "act", key }) });
   };
   const ms = LAYS_MS * paceOf(store.getSnapshot().shell);
-  const words = { title: card.name, line: `${markedLine(card.line, useInputKind(), card.stays, card.kind !== null && waitsForHerTurn(card.kind, card.upgraded ? 1 : 0))}${props.work}` };
+  // What a rider's own carriage does with the card may come before her next turn.
+  const waits = f.whose === null && card.kind !== null && waitsForHerTurn(card.kind, card.upgraded ? 1 : 0);
+  const words = withOwn({ title: card.name, line: `${markedLine(card.line, useInputKind(), card.stays, waits)}${props.work}` }, f.whose);
   const tip = useTip(words);
   return (
     <Rests onRest={props.onRest}>
@@ -694,6 +700,9 @@ const isCrate = (card: TrainCard): boolean => card.kind !== null && card.kind !=
  * stands over its car's own box, and said nothing when it was pointed at; the wheels under it did.
  */
 const drawnCar = (car: Rect, card: TrainCard): Rect => (isCrate(card) ? (round([car, crateRect(car)]) ?? car) : car);
+
+/** The room over a small card where what its carriage does stands, in so many rows (ahead.tsx `CarriageWork`). */
+const workOver = (chip: Rect, rows: number): Rect => ({ x: chip.x + chip.w / 2 - WORK_WIDE / 2, y: chip.y - 10 - rows * WORK_ROW, w: WORK_WIDE, h: 10 + rows * WORK_ROW });
 
 /** Marks a car that sits out this pass, and is stopped by it (table.tsx `isDark`); the stage draws the car itself in the dark (scene.tsx `figuresOf`). */
 function SitsOut(props: { readonly flatcar: number; readonly rect: Rect }) {
@@ -1077,6 +1086,7 @@ export function Fight(props: Props) {
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
   const resting = (r: Rest) => (on: boolean) => setRest((was) => (on ? r : was !== null && JSON.stringify(was) === JSON.stringify(r) ? null : was));
   const details = m.details === true;
+  const still = levelOf(m.shell.settings.motion) === "off";
   const comes = turn !== null && details ? comesOf(turn, nameOfFoe) : [];
   /** A carriage Drag holds now, or will hold from next turn's pass; null for one it does not. */
   const heldBy = (f: FlatcarCards): HeldBack | null => {
@@ -1264,7 +1274,12 @@ export function Fight(props: Props) {
   // On a phone the hand and the finger hide what stands low: why a card in the air would do nothing is said on the bar, where
   // the sheet of one that is up says it, in the place of any other line. Regression (a stranger's look by finger,
   // 2026-12-24): there it was said of a card pressed and not of one dragged.
-  const idleSaid = phone === null || dragged === null || heldIdle === null ? null : phoneIdleRoom(phone, heldIdle, o.inner.run.relics.length, tx);
+  /** The rider's own carriage that a card is held over, of the hand or of the train, and what stands of that card there. */
+  const heldPlace = heldAt ?? moveTo;
+  const ownAt = heldPlace === null || (dragged === null && moveTo === null) ? undefined : cars.find((f) => f.flatcar === heldPlace);
+  const ownHeld = ownAt?.whose == null || l.cars[ownAt.flatcar - 1] === undefined ? null : { whose: ownAt.whose, over: workOver(l.cars[ownAt.flatcar - 1]!.chip, ownAt.coupled === null ? 2 : 5) };
+  const barSays = dragged !== null && heldIdle !== null ? heldIdle : ownHeld !== null ? ownSaid(ownHeld.whose) : null;
+  const idleSaid = phone === null || barSays === null ? null : phoneIdleRoom(phone, barSays, o.inner.run.relics.length, tx);
   const captionAt = idleSaid ?? (m.saying === undefined ? room : (sayingAt.current?.at ?? room));
   const onBar = captionAt !== null && captionAt.y < l.bar.h;
   const undos = useSnap().shell.undoDepth;
@@ -1298,12 +1313,12 @@ export function Fight(props: Props) {
   const claims = claimsOf(m.shell.busy ? null : turn, [...foes.values()].filter((e) => stands(e.uid as unknown as number)));
   /** What a carriage does this turn, after who climbs onto it. */
   const worksAt = (flatcar: number, card: number): string => `${claims.has(flatcar) ? `\n${claims.get(flatcar)!.words.line}` : ""}${turn === null ? "" : workLine(turn.cars, card, nameOfFoe)}`;
-  /** What each coupled carriage says of itself, on its small card and on the carriage. */
+  /** What each coupled carriage says of itself, on its small card and on the carriage, and what the rider's rule does whose it is. */
   const coupled = new Map(
     cars.flatMap((f) =>
       f.coupled === null
         ? []
-        : [[f.flatcar, coupledWords({ flatcar: f.flatcar, card: f.coupled, boarder: boarders.get(f.flatcar) ?? null, held: f.marked === null ? heldBy(f) : null, work: worksAt(f.flatcar, f.coupled.uid), moves: movesNow(f.coupled.uid), kind })] as const],
+        : [[f.flatcar, withOwn(coupledWords({ flatcar: f.flatcar, card: f.coupled, boarder: boarders.get(f.flatcar) ?? null, held: f.marked === null ? heldBy(f) : null, work: worksAt(f.flatcar, f.coupled.uid), moves: movesNow(f.coupled.uid), kind }), f.whose)] as const],
     ),
   );
   // On a desk, what the lever's words would stand over: the hand and UNDO. Regression (played, 2026-12-22): END TURN's
@@ -1357,7 +1372,7 @@ export function Fight(props: Props) {
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} says={foeSays} aiming={aiming} count={o.count} riding={ridersOn(trainInFight(o, []).seated, { engine: l.engine, cars: [], caboose: l.caboose })} aboard={o.aboard ?? []} />}
       {/* A hired foe before any carriage: he stands over the ones beside his, whose own words they keep. */}
       {aim === null && choice === null && [...cars.flatMap((f) => { const he = f.coupled?.hired == null || f.marked !== null ? null : hiredBox(f.flatcar, f.coupled.hired, l, form); return he === null ? [] : [{ f, rect: he }]; }), ...cars.map((f) => ({ f, rect: null }))].map(({ f, rect }) => {
-        const [car, words] = [l.cars[f.flatcar - 1]!, f.marked !== null ? laidWords(f.marked, worksAt(f.flatcar, f.marked.uid)) : coupled.get(f.flatcar)];
+        const [car, words] = [l.cars[f.flatcar - 1]!, f.marked !== null ? withOwn(laidWords(f.marked, worksAt(f.flatcar, f.marked.uid)), f.whose) : coupled.get(f.flatcar)];
         return words === undefined ? null : <CarriageSaid key={`${f.flatcar}${rect === null ? "" : ":hired"}`} flatcar={f.flatcar} rect={rect ?? (f.marked === null ? drawnCar(car.box, f.coupled!) : car.box)} words={words} lift={f.marked === null ? liftCar(f, car.chip) : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />;
       })}
       {caster !== null && aim === null && choice === null && cars.map((f) => (f.coupled === null || m.view?.riding.copies?.[String(f.coupled.uid)] === undefined ? <NoCopySaid key={f.flatcar} flatcar={f.flatcar} rect={copyRect(l.cars[f.flatcar - 1]!.box, caster)} /> : <CopySaid key={f.flatcar} flatcar={f.flatcar} name={cardName(f.coupled.uid)} rect={copyRect(l.cars[f.flatcar - 1]!.box, caster)} gives={copiesGive === null ? null : (copiesGive[String(f.coupled.uid)] ?? 0)} dealt={m.obs?.fight?.train.flatcars.find((x) => x.card?.uid === f.coupled!.uid)?.copied ?? 0} u={phone === null ? 1 : PHONE.u} />))}
@@ -1488,8 +1503,10 @@ export function Fight(props: Props) {
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
         const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} hired={fight?.train.hired[String(x.card)]?.key ?? null} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
+        const signOn = (rect: Rect, acts: boolean, words?: TipWords): ReactNode => f.whose !== null && <CardSign flatcar={f.flatcar} whose={f.whose} chip={rect} inside={spot.chip.y > l.rail} acts={acts} rung={m.rung?.[placeRung(f.flatcar)]} still={still} {...(words === undefined ? {} : { words })} />;
         const marks = (
           <>
+            {signOn(raised, f.marked !== null, top === null ? undefined : { title: top.name, line: top.line })}
             {moveKey === null && lineMarks(top?.uid)}
             {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
             {hat}
@@ -1500,7 +1517,7 @@ export function Fight(props: Props) {
         return (
           <OnCarriage key={f.flatcar} card={f.coupled?.uid ?? null}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
-            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} lost={lostSays(f.flatcar)} />}
+            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} whose={f.whose} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} lost={lostSays(f.flatcar)} />}
             {f.coupled !== null && isCrate(f.coupled) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} leaps={l.moon !== undefined && v !== null && v.enemies.length === 0} />}
             {/* Where a card that burned up on it comes back from (beats.tsx), with nothing on it any more. */}
             <span data-zone={ZONE.car(f.flatcar)} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none" }} />
@@ -1508,8 +1525,9 @@ export function Fight(props: Props) {
             {phone === null && top !== null && rest?.on === "carriage" && rest.flatcar === f.flatcar && <span data-tip-clear="" aria-hidden="true" style={{ ...at(raised), pointerEvents: "none" }} />}
             {top !== null && isDark(top) && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
             {f.coupled !== null && <CoupledChip count={o.count} f={f} card={better ? { ...f.coupled, upgraded: true } : f.coupled} rect={spot.chip} clears={f.coupled.kind === null ? 0 : chipClears(spot.chip, spot.box, risesAtWork(f.coupled.kind), l.bar.h)} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim?.works === false && f.marked === null} marks={f.marked === null ? marks : null} lift={liftCar(f, spot.chip)} aloft={laidHeld?.card === f.coupled.uid || changesWith === f} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {f.whose !== null && top === null && lies === null && <EmptySign flatcar={f.flatcar} whose={f.whose} rect={spot.chip} deck={spot.box.y} rung={m.rung?.[placeRung(f.flatcar)]} still={still} />}
             {/* Over the light of the place it lies on, whose top edge it stands across where the carriage is loaded. */}
-            {lies !== null && <span data-lies={f.flatcar} aria-hidden="true" style={{ ...at(raised), pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" }}><ChipFace card={lies} flatcar={f.flatcar} zone={null} rect={raised} marked /></span>}
+            {lies !== null && <span data-lies={f.flatcar} aria-hidden="true" style={{ ...at(raised), pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" }}><ChipFace card={lies} flatcar={f.flatcar} zone={null} rect={raised} marked />{top === null && signOn(raised, false)}</span>}
             {f.marked !== null && <MarkedChip count={o.count} f={f} card={f.marked} rect={raised} work={worksAt(f.flatcar, f.marked.uid)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} claimed={claim?.works === false} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {/* The Play line of the card held over it, and of whatever will stand here once the one in the air is let go: over
                 the picture held, which is as wide as the place. Regression (a stranger's look, 2026-12-24): it lay on the line. */}
@@ -1525,6 +1543,7 @@ export function Fight(props: Props) {
           </OnCarriage>
         );
       })}
+      {phone === null && ownHeld !== null && <HeldSays whose={ownHeld.whose} over={ownHeld.over} l={l} tx={tx} taken={[...(captionAt === null ? [] : [captionAt]), ...(working === null ? [] : [working.rect]), ...(sightLine === null ? [] : [sightLine.rect]), ...(details ? cars.flatMap((f) => (f.coupled === null && f.marked === null ? [] : [workOver(l.cars[f.flatcar - 1]!.chip, 3)])) : [])]} />}
       {starts !== null && <StartsWith starts={starts} l={l} />}
       {/* As he in the moon goes, her engine leaves its place (rail/lamp.ts), and its Heat would stand there alone. No number before Heat is anything to the run (mechanics/train/heat-here.ts). */}
       {fight !== null && fight.train.heats && v !== null && !(l.moon !== undefined && v.enemies.every((e) => e.hp <= 0)) && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line={HEAT_LINE} />}

@@ -8,7 +8,7 @@
 
 import type { RiderKey } from "../../content/riders.ts";
 import { RIDERS, RIDER_KEYS } from "../../content/riders.ts";
-import type { Act, Rule, TrainState, Whose } from "../types.ts";
+import type { Act, Rule, TrainCtx, TrainState, Whose } from "../types.ts";
 import { at, hearsOf } from "../types.ts";
 
 const NONE: readonly Rule[] = [];
@@ -27,6 +27,11 @@ export const runRules = (rider: RiderKey): readonly Rule[] => SPLIT[rider].run;
 
 /** The rules of the carriage at this place; none for a plain one. */
 export const placeRules = (s: Pick<TrainState, "whose">, flatcar: number): readonly Rule[] => rulesOf(s.whose?.[at(flatcar)]);
+
+/** Tells the page that a rule does something, where it is one of this place's and not the card's own: the place's sign lights up then. */
+export function tellsTheirs(ctx: TrainCtx, rule: Act, card: number, flatcar: number): void {
+  if (placeRules(ctx.s, flatcar).some((r) => r === rule)) ctx.port.emit("theirs", 0, { card, flatcar });
+}
 
 /** Those of every place, each place's its own list. */
 export const allPlaceRules = (whose: TrainState["whose"]): readonly (readonly Rule[])[] => (whose === undefined ? [] : Object.values(whose).map(rulesOf));

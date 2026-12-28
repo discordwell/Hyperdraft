@@ -31,6 +31,7 @@ import { held, holding, holdsNow, useOne, wear } from "./holds.ts";
 import { leave, newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { coupledFlatcars, laidStand } from "./who.ts";
+import { tellsTheirs } from "./whose.ts";
 
 /** A foe's hit as it comes: its number before Block, its words, and the foe, or null. */
 type Hit = { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null };
@@ -110,6 +111,7 @@ function saves(ctx: TrainCtx, landing: Landing, n: number): boolean {
 function goesForHer(ctx: TrainCtx, landing: Landing, h: Held<"saves">): boolean {
   if (h.card === null || h.flatcar === null || ctx.s.cars[at(h.flatcar)] !== h.card) return false;
   if (!destroys(ctx, landing, h.flatcar, "discard", h.rule.n === undefined ? "saved" : undefined)) return false;
+  tellsTheirs(ctx, h.rule, h.card, h.flatcar);
   useOne(ctx, h);
   if (h.rule.rest === true) ctx.s.lasting.push({ key: `saved.${h.card}.${ctx.port.turn()}`, by: h.card, rule: { do: "while", what: "noHits", till: "nextTurn" }, till: "nextTurn" });
   return true;

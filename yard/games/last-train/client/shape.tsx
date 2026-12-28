@@ -86,8 +86,8 @@ export type StopSeen = { readonly kind: string; readonly marks?: readonly string
 
 /** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
 export type Coupled = { readonly kind: string | null; readonly billed: boolean };
-/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. `takesAt`: the row of the chart where he will take it, while that is ahead. */
-export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true; readonly takesAt?: number };
+/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. `takesAt`: the row of the chart where he will take it, while that is ahead. `own`: which carriage is whose, where the riders have carriages of their own. */
+export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly own?: Readonly<Partial<Record<RiderKey, number>>>; readonly hauled?: true; readonly takesAt?: number };
 /** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. `torn`: what was owed at the Company Store as the men it sends were beaten, which ends it. */
 export type RoadDid = { readonly collected?: RunTrain; readonly lost?: true; readonly healed?: number; readonly torn?: number };
 /** A rider aboard: her name and what she does for the train. */
@@ -130,6 +130,9 @@ export const BLOCK = { car: "car", bolted: "bolted" } as const;
 
 /** The fitting a `works` is told of (mechanics/train/hear.ts): the nth of those with a rule, before the riders and what the run owes, which have no sign in the bar; null for one of these. */
 export const fittingOf = (o: LtObs | null | undefined, n: number): string | null => o?.inner.run.relics.filter((r) => relicRules(game.content.relics[r.relic]!).length > 0)[n]?.relic ?? null;
+
+/** Where the page keeps that a rider's own carriage has done what its rule says (`Local.rung`), by its place. */
+export const placeRung = (flatcar: number): string => `place/${flatcar}`;
 
 /** What comes with a carriage's burning up, told after it: its cows gone on, its damage to each foe with that of whatever answers it, and what that does to them. */
 export const ofBurnUp = (e: LtEvent): boolean => (e.e === "mech" ? e.by === TRAIN && ["cows", "cab", "works"].includes(e.ev) : ["hit", "block", "hp", "status", "defeated"].includes(e.e));
@@ -329,7 +332,7 @@ export type Local = {
    * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
    */
   readonly near?: true;
-  /** The fittings that have answered something in the step that plays out, or in the last one, each with the cue that told it last: its sign in the bar lights at each (absent: none has). */
+  /** The fittings that have answered something in the step that plays out, or in the last one, and the riders' own carriages that have (`placeRung`), each with the cue that told it last: its sign lights at each (absent: none has). */
   readonly rung?: Readonly<Record<string, string>>;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };

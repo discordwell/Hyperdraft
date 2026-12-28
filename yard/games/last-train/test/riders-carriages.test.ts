@@ -356,7 +356,7 @@ describe("Buck's carriage", () => {
     expect(text.toLowerCase()).toContain(`Buck's carriage: ${says(rider)}`.toLowerCase().replace(/\.$/, ""));
     const seen = trainSeen(game, fights(s));
     expect(whose(seen)).toEqual([`${seen.flatcars.length} Buck's`]);
-    expect(seen.flatcars.at(-1)!.whose).toEqual({ rider, name: "Buck's", says: says(rider) });
+    expect(seen.flatcars.at(-1)!.whose).toEqual({ rider, name: "Buck's", says: says(rider), bucks: true });
     // What the Hangman took comes back as it was.
     const beaten = trainRunOf(winFight(inFight(between({ act: 1, train: { backCar: "taken", bucks: rider } }), "a1_hangman")).state);
     expect([beaten.backCar, beaten.bucks]).toEqual(["home", rider]);
