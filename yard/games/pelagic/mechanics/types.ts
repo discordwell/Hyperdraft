@@ -388,7 +388,7 @@ export type FallFoe = {
   readonly second?: { readonly health: number; readonly each: number };
   readonly own?: OwnRule;
   readonly turned?: { readonly turns: number; readonly frenzy: boolean; readonly grow: number };
-  /** Of a boss: the health its marks are written for. On Hard it has more, and turns of its own (foes.ts `HARDER`). */
+  /** Of one with more on Hard: the health its marks are written for. There it has more, and turns of its own (foes.ts `HARDER`). */
   readonly written?: number;
 };
 /**

@@ -25,9 +25,12 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
    Porter, Baggage Car and Whistle Stop, and say. If they are of none, three or four of these want a second line that works once they
    are coupled, in the manner of the owner's own unstated pieces: each says plainly what it does and never what goes with it.
 2. Whoever you pick up brings a carriage of their own, one plain rule for whatever card stands on it, and Buck's carriage has one of the
-   nine from a player's second run on. It is built beside the game (branch `lasttrain/riders-cars`, `?variant=riders-carriages`) and becomes the
-   game once the owner has played and liked it. To be counted then: later runs apart from first ones, and by whose rule Buck's has. The
-   page of a kept run shows the riders beside the fittings with it (P51).
+   nine from a player's second run on. It is built, on the trunk and switched off (`ridersCarriages` in `mechanics/train/tuning.ts`).
+   `?variant=riders-carriages` plays a run with it, and `?trial&start=nell` one fight on Nell's carriage; the other eight have their own
+   names in the list of `?trial`. It becomes the game once the owner has played and liked it. Then: turn the switch on (the wiki reads
+   it, so in a run by the variant it still says the help of today); count later runs apart from first ones, and by whose rule Buck's
+   has; look at the night shift's and the Old Milkers' in the Auditor's fight, where the programs that play lost health by them; show
+   the riders beside the fittings on the page of a kept run (P51, the shell's page).
 3. New players by hand again, others than these: two at a desk and one with a phone. Done after two rounds that find nothing wrong and
    nothing they can't tell.
 4. Two hints for the wiki on how long a train should be (what the seventh and the eighth carriage are worth): to be counted once 2 is
