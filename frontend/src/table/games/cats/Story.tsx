@@ -42,7 +42,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
               if (!finger.current.came) onRound(r.n);
               finger.current = { down: false, came: false };
             }}
-            title={`Look back at round ${r.round}`} aria-label={`Round ${r.round}, the ${r.place}: ${r.swing > 0 ? '+' : ''}${r.swing}`} style={{ '--far': Math.abs(r.swing) / most } as CSSProperties}
+            aria-label={`Round ${r.round}, the ${r.place}: ${r.swing > 0 ? '+' : ''}${r.swing}`} style={{ '--far': Math.abs(r.swing) / most } as CSSProperties}
           >
             <Token place={r.place} size={ROUND} />
             <i />

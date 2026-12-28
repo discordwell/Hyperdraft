@@ -26,6 +26,7 @@
   "[at end]": ["This happens as your turn ends.", "the small yellow circle with an hourglass"],
   "[at 3]": ["You pay so much compute for it.", "the small white circle with a number at a sign"],
   "[most 5]": ["At most so much will be left: they can still build and run programs before it comes to that.", "the number with a smaller than sign", "the sign before the number in the ring", "the less than sign at my workshop", "the arrow with a line under it before a number"],
+  "[unsure]": ["Nobody can tell what will be left of the workshop: a robot they build in their next turn may attack at once.", "the question mark over my workshop", "the grey question mark in the broken ring", "the question mark in the ring"],
   "[dial 3]": ["", "the white dial with a number", "the brass circle with a number", "the clock with a number on a card", "the clock number bottom right", "the number at the top of a card", "the round clock thing", "the round clock with a number"],
   "[papers 5]": ["So many cards are in that hand.", "the white papers with a number"],
   "[crate 20]": ["So many cards are in that deck.", "the brown box with a number", "the wooden crate"],

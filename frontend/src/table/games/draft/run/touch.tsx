@@ -64,12 +64,14 @@ const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
 
-export function Cards({ cards, came = '', does = () => null, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
+export function Cards({ cards, came = '', does = () => null, why = () => undefined, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
   cards: Record<string, PackCard>;
   /** Another word whenever all of it is laid out anew (the next pack): for a moment nothing of that is taken. */
   came?: string;
   /** What pressing a card does: it comes to what is yours, or goes from it. Null: it is only wanted closer. */
   does?: (name: string) => Does;
+  /** Said of a card that is held up: why it lies there pale. */
+  why?: (name: string) => string | undefined;
   onTap?: (name: string) => void;
   onDrop?: (name: string, place: string) => void;
   /** The card a finger holds up, before it does anything with it. */
@@ -90,7 +92,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
   const looks = useRef<{ hold: unknown; looking: Look | null }>({ hold: null, looking: null });
   looks.current = { hold: read ?? carried, looking: sign };
   useLayoutEffect(() => setPage(root.current), []);
-  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing });
+  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing, taps: true });
   const shown = read?.way === 'finger' ? read.name : null;
   useEffect(() => onShow?.(shown), [shown, onShow]);
   /** Where a tap has just moved a card, and in which row: what lies there now has only come under the finger. */
@@ -348,7 +350,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
     <Carry.Provider value={carried}>
       <div ref={root} className={`dr ${className ?? ''}`} data-carrying={carried ? '' : undefined}>{children}<Air /></div>
       <div ref={copy} className="dr-carried" aria-hidden />
-      {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
+      {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} why={why(read.name)} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
       {sign?.at && !read && !carried && <Meaning at={sign.at} finger={sign.pinned ? pointer.current : null} onClose={() => setSign(null)} />}
     </Carry.Provider>
   );

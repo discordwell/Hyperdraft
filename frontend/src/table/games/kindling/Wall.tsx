@@ -45,8 +45,9 @@ export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoin
   const become = (seen?.form === now?.form && list(seen?.can_become)) || now?.can_become || foretold(now, play.board.cards);
   if (!id || !now) return null;
   const forms = become.map((b) => play.card(b.form));
-  const { front } = play.board[who], aside = !!front && front !== id && play.board.cards[front]?.size === 'vast';
-  const spots = plan.half[who][aside ? 'aside' : 'shadows'];
+  const { front, hand } = play.board[who], read = !play.hold && play.looking?.id === id && !!hand?.includes(id);
+  const aside = read ? 'read' : !!front && front !== id && play.board.cards[front]?.size === 'vast' ? 'aside' : undefined;
+  const spots = plan.half[who][aside ?? 'shadows'];
   return (
     <div className="kin-wall" data-who={who}>
       {become.map((b, i) => (
@@ -90,7 +91,7 @@ function Press({ move, ...own }: { move: Move } & ButtonHTMLAttributes<HTMLButto
 }
 
 function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
-  who: Who; id: string; onPoint: Points; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number]; aside: boolean;
+  who: Who; id: string; onPoint: Points; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number]; aside?: 'aside' | 'read';
 }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
@@ -104,7 +105,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const wants = wantsOf(needs, short, lights);
   const missed = (list(was?.short_of) ?? short).length;
   const [cx, height, free] = spot;
-  const { wide, tall } = shade(b.form, height, plan.widest[aside ? 'aside' : 'shadows']);
+  const { wide, tall } = shade(b.form, height, plan.widest[aside ?? 'shadows']);
   const move = who === 'you' ? play.table.moves.find((o) => o.kind === 'grow' && o.source === id && o.placement === `form_${b.form}`) : undefined;
   // Let go over it, the shadow keeps its face until the creature steps in.
   const aimed = play.aimed ?? (play.sent ? play.preview?.move : null);
@@ -115,7 +116,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const mirror = turned(b.form, half.faces);
   const [fx, fy, fr] = m.face ?? [0.5, 0.25, 0.1];
   const head = { y: (s.y + fy * s.h) * tall, r: Math.max(fr * s.h * tall, plan.wide ? 26 : 11) };
-  const cup = aside ? (plan.wide ? 34 : 15) : plan.wide ? 46 : 20;
+  const cup = aside === 'aside' || (aside && !plan.wide) ? (plan.wide ? 34 : 15) : plan.wide ? 46 : 20;
   // The cups hang where neither the creature in front nor the shadow's own eyes are; over a small one's crown, those of two in one line: the lower ones lay in the flames.
   const [from, to, block] = [head.y - head.r * 1.25, head.y + head.r * 1.25, cup * 1.75];
   const lower = height - tall; // a shadow with wide wings is not so tall: its crown is further down the wall
@@ -146,8 +147,8 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
         } as CSSProperties} />
       </span>
       <i className="kin-hit" style={{ clipPath: dark }} />
-      {/* As with every creature here, what comes of it is shown first and then done: a finger's first touch shows it, a mouse has seen it when it presses. */}
-      {move && !move.why_not && <MoveButton move={move} twice={lit && !play.pointer.current.touch ? false : 'card'} className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} /></MoveButton>}
+      {/* As with every creature here, what comes of it is shown first and then done: a finger's first touch shows it, a mouse has seen it when it presses, be it ever so quick: it was one press or two, and nobody could tell which (a new player, 2026-12-28). */}
+      {move && !move.why_not && <MoveButton move={move} twice className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} /></MoveButton>}
     </Place>
     <span className="kin-wants" data-aside={aside ? '' : undefined} style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>

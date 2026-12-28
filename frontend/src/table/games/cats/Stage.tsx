@@ -166,7 +166,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   known.forEach((c, i) => {
     const card = find(c.id), x = at.ears.x + (i - (all - 1) / 2) * gap, y = at.ears.y, u = at.ears.u;
     const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', 'sit', u * at.s);
-    out.push({ id: c.id, ghost: c.ghost, card, where: 'ears', who: 'foe', x, y, u, flip: false, pose: 'sit', mood: 'up', z: Z.ears, box: { x: x + bx, y: y + by, w, h }, tag: play.table.over ? undefined : numberOf(board.known?.[c.id], card, over) });
+    out.push({ id: c.id, ghost: c.ghost, card, where: 'ears', who: 'foe', x, y, u, flip: false, pose: 'sit', mood: 'up', z: Z.ears, box: { x: x + bx, y: y + by, w, h }, tag: play.table.over ? undefined : numberOf(board.known?.[c.id], card, over), ...(at.phone && { patch: [0, at.hedge.y + at.hedge.h * 0.62 - y] }) }); // upright only their eyes look over it: what they are worth is pinned to the leaves
   });
 
   // Who ran off is out in the garden.
@@ -348,9 +348,9 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, patches 
           {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
           {!key && <span className="cats-nobody">?</span>}
           {whisked && <span className="cats-whisk" data-who={spot.who} onAnimationEnd={() => whisk(false)}><Drawing name={spot.who === 'you' ? 'drape' : 'blanket'} u={u} /></span>}
-          {!air && tag != null && <Tag key={way ? `${tag}` : ''} r={where === 'ears' ? sewn * 0.56 : r} won={spot.won} way={way} style={where === 'ears' ? { left: tx - sewn * 0.6, top: sewnTop } : { left: tx, top: ty }}>{tag}</Tag>}
+          {!air && tag != null && !(where === 'ears' && spot.patch) && <Tag key={way ? `${tag}` : ''} r={where === 'ears' ? sewn * 0.56 : r} won={spot.won} way={way} style={where === 'ears' ? { left: tx - sewn * 0.6, top: sewnTop } : { left: tx, top: ty }}>{tag}</Tag>}
           {spot.covered && spot.who === 'foe' && key && <Sign of="peek" size={Math.max(LEAST, r * 1.7)} style={{ position: 'absolute', left: tx, top: ty - r * 2.3, translate: '-50% -50%' }} />}
-          {!air && card?.breed && spot.patch && patches && createPortal(<span className="cats-patch-of" data-crowd={spot.cell ? '' : undefined} data-look={id} data-small="no" data-ghost={ghost ? '' : undefined} style={{ left: spot.x + spot.patch[0], top: spot.y + spot.patch[1] }}><Patch of={card.breed} size={sewn} plain /></span>, patches)}
+          {!air && card?.breed && spot.patch && patches && createPortal(<span className="cats-patch-of" data-crowd={spot.cell ? '' : undefined} data-look={id} data-small="no" data-ghost={ghost ? '' : undefined} style={{ left: spot.x + spot.patch[0], top: spot.y + spot.patch[1] }}>{where === 'ears' && tag != null && <Tag r={sewn * 0.6} style={{ left: -sewn * 0.6, top: 0 }}>{tag}</Tag>}<Patch of={card.breed} size={sewn} plain style={where === 'ears' && tag != null ? { position: 'absolute', left: sewn * 0.6, top: 0, translate: '-50% -50%' } : undefined} /></span>, patches)}
           {!air && card?.breed && !(spot.patch && patches) && <Patch of={card.breed} size={sewn} idle={spot.idle} plain={!tagged} counted={!spot.idle} style={{ position: 'absolute', left: tx + (where === 'ears' && tag != null ? sewn * 0.6 : 0), top: tagged ? ty : sewnTop, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
         </span>
       </span>

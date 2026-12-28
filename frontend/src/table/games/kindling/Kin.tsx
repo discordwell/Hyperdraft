@@ -77,7 +77,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const room = plan.cup.room[front ? 'front' : 'bench'], each = plan.wide ? 1.08 : 0.9; // of its width, from one to the next: as close as they stand in kindling.css
   const inRow = (rows: number) => Math.ceil(cups.length / rows || 1);
   const wide = (rows: number) => Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / inRow(rows) / each);
-  const rows = front ? (cups.length > 6 ? 2 : 1) : [1, 2].find((n) => wide(n) >= plan.cup.least) ?? 3; // so many that they can be counted
+  const rows = [1, 2].find((n) => wide(n) >= plan.cup.least) ?? 3; // so many that they can be counted; in front a second one lies behind the hand (a new player with seven lights, 2026-12-28)
   const cup = wide(rows);
   const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];
   const now = c.attacks ?? [];
