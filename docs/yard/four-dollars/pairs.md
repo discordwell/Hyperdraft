@@ -139,8 +139,8 @@ What such a count could not tell, and a person finds in an evening:
 
 - Every relic that is no boss's is dealt and sold from the first day, a common one three times as often as a rare one and an uncommon one twice as often (`relicOdds` in `packages/content-noir/src/economy.ts`).
 - Field Glasses, Bar Mirror, Range Finder, Switchblade, Dossier, Police Gazette and Thermos lie on the table of one hard fight of Act 2 each time besides (`relics/tables.ts` there).
-- Gin Mill, Desk Drawer, Lamp Pin, Old Badge and Revolver want a deck built round them. One of the five in each act may lie on a hard fight's table (`finds`). The other seven boss relics make any deck stronger as they come, and a boss alone lays them down.
-- Any boss relic can be under the shop's counter for 350 gold, in every act.
+- Gin Mill, Desk Drawer, Lamp Pin, Old Badge and Revolver want a deck built round them. One of the five in each act may lie on a hard fight's table, or among the relics a caller lets you choose from (`finds`; the pair at Feld's Shelf in Act 1). The other seven boss relics make any deck stronger as they come, and never lie there.
+- Bosses leave three of all twelve to choose from, and any of them can be under the shop's counter for 350 gold, in every act.
 
 What two thousand dealt runs hold in which somebody takes hard cases first and wants nothing but these pairs, on 28 December. It is the most anybody can be dealt, not what players get:
 

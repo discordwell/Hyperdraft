@@ -8,12 +8,12 @@ import { sound } from "../audio/door.ts";
 import type { ActCard as Card, BeatPanel } from "../shared/app/store.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { STAGE } from "../shared/layout/stand.ts";
-import { WholePicture } from "./parts.tsx";
+import { Fact, WholePicture } from "./parts.tsx";
 import "./style.ts";
 
 const ORDINAL = ["", "ONE", "TWO", "THREE"] as const;
 
-export function ActCard(props: { readonly card: Card; /** What is otherwise from this act on, a line each (Seam.tsx). */ readonly says?: readonly string[] }) {
+export function ActCard(props: { readonly card: Card; /** What is otherwise from this act on, a line each (Seam.tsx). */ readonly says?: readonly string[]; /** The health the act before gave back as it ended. */ readonly heal?: number }) {
   const c = props.card;
   useEffect(() => sound("place"), [c.act]);
   return (
@@ -24,6 +24,13 @@ export function ActCard(props: { readonly card: Card; /** What is otherwise from
       </WholePicture>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "clamp(400px, 40%, 560px)", padding: "72px 48px", gap: 12, justifyContent: "center", background: "linear-gradient(to right, var(--ink) 70%, transparent)" }}>
         <h1 className="act-word" style={{ fontSize: "calc(var(--fs-title) * 1.4)", lineHeight: 0.9, margin: 0, letterSpacing: "0.06em" }}>ACT {ORDINAL[c.act] ?? c.act}</h1>
+        {/* Regression (a newcomer, 2026-12-28): his health went from 58 to 68 between two acts, the bar that shows it was gone
+            in a moment, and this page said that a closed case heals nothing from here on. */}
+        {(props.heal ?? 0) > 0 && (
+          <span style={{ color: "var(--paper)" }}>
+            <Fact sym="heal" n={`+${props.heal}`} size={40} tone="paper" tip={{ title: `Healed ${props.heal}`, line: "As the act ended." }} focusable={false} data={{ "act-healed": props.heal! }} />
+          </span>
+        )}
         {(props.says ?? []).map((line) => (
           <p key={line} className="act-says" data-words="rules">
             {line}

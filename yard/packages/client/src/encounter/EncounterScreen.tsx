@@ -54,7 +54,7 @@ import { currentModel, encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { asLetGo, fireAsEnds, firstOf, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
+import { asLetGo, fireAsEnds, firstOf, heartOf, hookAsEnds, idleOf, overHisBox, paysAsEnds } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -128,7 +128,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const swing = provoked(settled ? session : null, shownOptions);
   const said = swing.size === 0 || plan === null || previewUid === null ? null : thenOf(store, now!, { uid: previewUid as CardUid, zone: "play", target: null });
   const swung = said === null ? shown : asLetGo(plan!, said);
-  const m = now === null ? null : { ...now, ...laid, ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
+  const m = now === null ? null : { ...now, ...laid, ...(shown === null ? {} : { enc: paysAsEnds(fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan), shown.plan) }) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion, m.layout.phone === true);
     rememberModel(store, m);

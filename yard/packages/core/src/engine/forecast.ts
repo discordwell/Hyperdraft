@@ -54,6 +54,7 @@ import { createLog } from "./log.ts";
 import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, clearsHisOwn, patternOf } from "./intents.ts";
 import { evalCondition } from "./interpreter.ts";
+import { wayPaid } from "../run/rewards.ts";
 import { hasStatic } from "./in-force.ts";
 import { activeTriggers } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
@@ -229,6 +230,8 @@ export type TurnForecast = {
   readonly asks: readonly { readonly step: StepKey; readonly size: number }[];
   /** What the module's own count comes to (`Mechanic.comesTo`); null where it says none. */
   readonly comesTo: number | null;
+  /** By what name the case pays as it closes so (`PayWay.says`); null where it does not close, or pays in one way. */
+  readonly pays: string | null;
 };
 
 /** What to end the turn with on the copy, and an ear on its events (plan.ts reads the spend's landing there). */
@@ -325,6 +328,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let deeds: TurnForecast["deeds"] = [];
   let asks: TurnForecast["asks"] = [];
   let comesTo: number | null = null;
+  let pays: string | null = null;
   const then: Record<EnemyUid, FoeThen> = {};
   const standing = (at: EncSim, who: ReadonlySet<EnemyUid>): void => {
     for (const e of at.enc.enemies) if (who.has(e.uid)) then[e.uid] = { hp: e.hp, block: e.block };
@@ -503,6 +507,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     const sizes = new Map(progressSteps(es.enc.progress).map((s) => [s.key, stepSize(s.def)]));
     asks = progressSteps(sim.enc.progress).flatMap((s) => ((size) => (size === null || size === sizes.get(s.key) ? [] : [{ step: s.key, size }]))(stepSize(s.def)));
     comesTo = mechComesTo(sim);
+    if (closes) pays = wayPaid(sim)?.says ?? null;
     // One who fell in the enemy turn may stand again as your turn opens (Harrow's Around the Block), and one who came in
     // may be gone by then.
     const everyone = new Set([...onBoard, ...ended.enemies.map((e) => e.uid)]);
@@ -614,6 +619,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     deeds,
     asks,
     comesTo,
+    pays,
   };
   return { told, fell };
 }
