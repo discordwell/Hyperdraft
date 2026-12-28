@@ -107,7 +107,7 @@ measures of its own, and one game's rule for a drawer at the side stretched it.
   Each moment of the run holds the story until then, so UNDO takes back what it takes back. A save that a build sets aside has its story with it.
 - **What it takes** (measured 28 December 2026, runs of 120 to 440 steps in eleven games): a story is 15 to 68 KB at the run's end, 10 to 45 KB in its middle, and its log 6 to 21 KB. A kept run is both.
   A save was 29 to 102 KB at its largest and is 42 to 150 KB. A third to a half of a story is the cards' faces with their words, which a later build may not have any more.
-- **The browser has about 5 MB for all games together** (Safari half of that). A run's story is written into its save only while another game's save would still fit beside it (`SAVE_ROOM`), asked again
+- **The browser has about 5 MB for all games together**. A run's story is written into its save only while another game's save would still fit beside it (`SAVE_ROOM`), asked again
   after every 20 saves. Where a save finds no room all the same, its story goes first, then a save that was set aside; the run itself never. In the page the story goes on, so that a run ended there is kept whole.
   A run is kept with its story or not at all, and only while the save of the next one still fits beside it: a later build could not tell it again.
 - **A story that does not go back to the run's start** (a save of before 28 December 2026, or one there was no room for) is told by the run's log instead, a few milliseconds at a time, where the
