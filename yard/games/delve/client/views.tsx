@@ -1160,7 +1160,7 @@ const WAYS_PX = { desk: [20, 18, 16, 14, 12], phone: [14, 13, 12, 11, 10], dealt
 const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 0; right: 0; top: 6px; width: fit-content; margin: 0 auto !important;" } as const;
 const NO_ROOM_CSS = {
   desk: `[data-ending]:not([data-low], [data-ending="credits"]) [data-region="ways"]:has([data-region="keep-refused"]) { top: 11px; }`,
-  phone: `[data-ending]:has([data-region="keep-refused"]) [data-region="ending-words"], [data-ending="credits"]:has([data-region="keep-refused"]) > :is(h1, p) { visibility: hidden; }`,
+  phone: `[data-ending]:has([data-region="keep-refused"]) [data-region="ending-words"], [data-ending="credits"]:has([data-region="keep-refused"]) > [data-region="credits-words"] { visibility: hidden; }`,
 } as const;
 
 /**
@@ -1229,13 +1229,16 @@ function Ending(props: Props) {
     return (
       <Page {...props} region="ending" her={null}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
-        <div data-ending="credits" style={slab}>
-          {heading(store.game.words.title)}
-          {CREDITS.map((line) => (
-            <p key={line} className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center" }}>
-              {line}
-            </p>
-          ))}
+        {/* At the foot, its words on one line: over the middle of the page it lay on the house itself (2026-12-28, a player by finger). */}
+        <div data-ending="credits" style={{ ...slab, marginTop: "auto" }}>
+          <div data-region="credits-words" className="row" style={{ gap: phone ? 20 : 36, alignItems: "baseline", justifyContent: "center" }}>
+            {heading(store.game.words.title)}
+            {CREDITS.map((line) => (
+              <p key={line} className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center", whiteSpace: "nowrap" }}>
+                {line}
+              </p>
+            ))}
+          </div>
           {phone ? <div style={onSlab}>{ways(false, NO_ROOM.slab, "static")}</div> : ways(false, NO_ROOM.over)}
         </div>
       </Page>
