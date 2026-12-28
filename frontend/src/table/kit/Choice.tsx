@@ -7,7 +7,7 @@ import { usePlay } from '../here';
 import { useSeasoned } from '../seasoned';
 import type { Move, Step } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
-import { Tick } from './icons';
+import { AimSign, Tick } from './icons';
 import { useOpens } from './opens';
 import { atRest } from './Over';
 import { MoveButton } from './things';
@@ -21,6 +21,10 @@ export interface ChoiceProps {
   onClose?: () => void;
   /** Stand by this thing or place (on a phone: at the foot, as without it). */
   at?: Spot;
+  /** What else it can do, once it is aimed at something: the words of each. */
+  aims?: readonly string[];
+  /** One of them was pressed. */
+  onAim?: () => void;
 }
 
 /** A finger's click comes after the finger has gone, at the same place, whatever has come up there meanwhile. */
@@ -34,12 +38,12 @@ const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) =>
   return source && !moves.some((m) => m.source === source || m.targets.includes(source)) ? source : undefined;
 };
 
-export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
+export function Choice({ moves, title, children, onClose, at, aims = [], onAim }: ChoiceProps) {
   const { game, board, card, el, landed, table, laid, laying, lay, makeLaid, rest, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   // Once, when it opens: it stands still until it is answered. The same moves come as a new list with every look at one of them, and the strip
   // went up by 89 px under the pointer that had come for it (Yu-Gi-Oh!, 2026-12-25).
-  const which = moves.map((m) => m.id).join('\n');
+  const which = [...moves.map((m) => m.id), ...aims].join('\n');
   useLayoutEffect(() => {
     const place = () => {
       const box = own.current;
@@ -115,7 +119,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     </div>
   ));
   /** The only way there is: the finger that brought it up has asked already, so that what it does is shown at once and the first touch does it. */
-  const only = !faces && !several && moves.length === 1 && moves[0].why_not === null ? moves[0] : null, meant = useRef(only);
+  const only = !faces && !several && !aims.length && moves.length === 1 && moves[0].why_not === null ? moves[0] : null, meant = useRef(only);
   meant.current = only;
   useEffect(() => {
     if (meant.current && pointer.current.touch) rest(meant.current);
@@ -140,6 +144,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
       {by && <span className="t-choice-by" data-look={by}><Face id={by} card={card(by)} size="hand" /></span>}
       {(title || at === undefined) && <div className="t-choice-head">{title ?? one}</div>}
       {rows.size > 1 ? <div className="t-choice-rows">{[...rows].map(row)}</div> : row([...rows][0] ?? ['', []])}
+      {aims.length > 0 && <div className="t-choice-row">{aims.map((words) => <button key={words} type="button" className="t-button t-choice-one t-choice-aim" onClick={onAim}><AimSign /><span className="t-choice-word">{game.signs?.(words) ?? words}</span></button>)}</div>}
       {several && <button type="button" className="t-button t-choice-all" aria-disabled={!laying!.ready || laying!.going || undefined} onClick={makeLaid}>{laying!.word}</button>}
       {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}
     </div>
@@ -151,6 +156,10 @@ export function AskedChoice() {
   const { game, table, board, ways, beside, hold, aim, drop, stands, laying } = usePlay(), stop = laying?.stop; // the big button says it
   const { moves, yours, step } = table;
   const [lost, setLost] = useState<Move[]>([]), seasoned = useSeasoned(game.id);
+  // Nobody was told that what is lit is for another use of the same card, and the strip lay over it (Magic, two of a player's points, 2026-12-28).
+  const held = hold?.source ?? null, [aiming, setAiming] = useState(false);
+  const aims = held && !ways ? [...new Set(moves.flatMap((m) => (m.source === held && m.targets.length && m.why_not === null && game.aimName?.(m, board)) || []))] : [];
+  useEffect(() => setAiming(false), [held, step]);
   // A board may draw itself in stages (its paintings first): a move is lost only if it still has nothing after a moment, and
   // no longer than that.
   useEffect(() => {
@@ -167,9 +176,10 @@ export function AskedChoice() {
     return () => clearTimeout(timer);
   }, [moves, yours, step, game, stands, seasoned, stop]);
   const all = ways ?? beside, can = all?.filter((m) => game.modeName?.(m, board) !== null), asks = can?.length ? can : all; // null: the game leaves it out
+  if (asks && aiming && aims.length) return null;
   if (asks) {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
-    return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} />;
+    return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} aims={aims} onAim={() => setAiming(true)} />;
   }
   if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} /></div>;
   return null;
