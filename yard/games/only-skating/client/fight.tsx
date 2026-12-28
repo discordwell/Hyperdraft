@@ -100,6 +100,7 @@ import { cornerSizes } from "./margins.ts";
 import { NEXT_FOOT, NextIn, letsIn, nextAs, nextAt, nextFrom } from "./next-in.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING, darkened, scoresNothing } from "./line.tsx";
+import { KIND_INK } from "./skin.tsx";
 import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
 import { deedGlyph, pileShuts, shutsNext, stampKept, stampNext } from "./shut-out.tsx";
