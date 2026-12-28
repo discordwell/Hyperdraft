@@ -26,6 +26,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 77. `R` **The Old Cork brings back the card the page names,** and names none where a Power stays in play, a card has burned or a foe digs it up.
 78. `R` **The Harbour Wall hits the foe the page names, for as much,** and nobody where the Block stays.
 80. `R` `C` **No cap on a great turn** (2026-12-28). Who comes for the fallen can be hurt at once, and what is left of the blow has gone on into each of them. The page says how much, before the card is let go.
+81. `R` `C` **The lights spent at a beacon** (on trial, 2026-12-28, by the page's address alone) give what the press says before it, each light more than the one before, once a fight, and leave a dark lantern. No run without the trial has the press.
 79. `R` **The Candle Snuffer gives a fallen foe's Flame once the card is done,** so every foe takes what the card said.
 
 ## Rulings of the owner

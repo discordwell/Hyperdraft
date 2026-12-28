@@ -76,9 +76,9 @@ export async function begin(page: Page, { difficulty = "regular", press = (at) =
  * middle first: a person presses a card of a fanned hand on the part the row leaves in sight (ui/hand.ts), never its
  * middle under the next card. Null when no point of it is in sight.
  *
- * Where that point lies on a marked word (ui/Words.tsx `.kw`) inside the element, it is one beside the words: at another
- * height of its middle, else anywhere. A finger's tap on such a word may read it and press nothing (a trader's stall,
- * 2026-12-23: a tap on a word bought the keepsake). With words all over it, the point stays.
+ * Where that point lies on a marked word (ui/Words.tsx `.kw`) inside the element, or in the room a finger has round one
+ * (ui/asked.ts), it is one beside the words: at another height of its middle, else anywhere. A finger's tap on such a word reads
+ * it and presses nothing. With words all over it, the point stays.
  */
 export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ readonly x: number; readonly y: number; readonly dx: number; readonly dy: number } | null> {
   return page.evaluate(([s, nth]) => {
@@ -106,10 +106,15 @@ export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ rea
       const word = mine(x, y) ? document.elementFromPoint(x, y)!.closest(".kw") : el;
       return word === null || (word !== el && !el.contains(word) && !(place?.contains(word) ?? false));
     };
+    const rooms = [...(place ?? el).querySelectorAll(".kw")].flatMap((word) => [...word.getClientRects()]);
+    const clear = (x: number, y: number) => beside(x, y) && rooms.every((r) => Math.abs(x - (r.left + r.right) / 2) > Math.max(40, r.width) / 2 || Math.abs(y - (r.top + r.bottom) / 2) > Math.max(40, r.height) / 2);
     const p = first(mine);
-    if (p === null || beside(p.x, p.y)) return p;
-    const y = ys.find((y) => beside(middle, y));
-    return y === undefined ? (first(beside) ?? p) : at(middle, y);
+    if (p === null || clear(p.x, p.y)) return p;
+    for (const ok of [clear, beside]) {
+      const y = ys.find((y) => ok(middle, y)), found = y === undefined ? first(ok) : at(middle, y);
+      if (found !== null) return found;
+    }
+    return p;
   }, [sel, nth] as const);
 }
 
