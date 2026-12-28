@@ -283,12 +283,13 @@ act1.push(
 
 const act2: Scene[] = [
   // The opening: who the brute beside her is, and what Lord Alabaster has taken from him. The lifted crater crosses the sky.
+  // He keeps behind her, and says so: he is in no fight, and not beside her at the dome's door.
   {
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Nibs", fight: false,
     meets: meet(["tagalong", "tagalong"]), names: { people: ["boss-3"] }, states: ["want.meal"],
     lines: [
       say("tagalong", "I'm Nibs. I'm not going to eat you.", { when: "a young brute, twice her size, climbing out of a trench; a whole crater hangs in the sky on chains, and drop ships go over in the flare light" }),
-      say("tagalong", "Lord Alabaster's got our crater. I'm coming with you."),
+      say("tagalong", "Lord Alabaster's got our crater. You go first. I'm right behind you."),
     ],
   },
   { key: "a2-first-scouts", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Scouts", fight: true, meets: meet(["scout", "scout"]) },
