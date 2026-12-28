@@ -10,9 +10,13 @@ import { beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 import { POSED, makePip } from "./pip.ts";
+import type { Place } from "./places.ts";
 import { DOING } from "./places.ts";
 import { DARKS } from "./scenes/darks.ts";
 import { drawSpoils } from "./spoils.ts";
+import { tellCompany } from "../company.ts";
+import { tellStall } from "../stall.ts";
+import { PHOTO } from "../road/lighter.ts";
 import { choices } from "../../content/road.ts";
 
 const stand = (id: string, art: string, x: number, y: number, size: number, more: Partial<Stand> = {}): Stand => ({ id, art, x, y, size, sx: 1, sy: 1, turn: 0, attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0, ...more });
@@ -42,7 +46,11 @@ const OTHERS: Readonly<Record<string, (canvas: HTMLCanvasElement) => string>> = 
 /** What stands in the dark water, each before an answer is given, for its page in the wiki (../../wiki/events.ts); a wreck as it lies in the first act. */
 const PLACES = Object.keys(DARKS).map((id) => `dark-${id}`), ACTS: Readonly<Record<string, number>> = Object.fromEntries(choices.map((c) => [c.id, c.act]));
 const placeStill = (id: string): Still => ({ act: ACTS[id] ?? 1, beacons: (ACTS[id] ?? 1) - 1, ground: -1.35, stands: [stand("hero", "hero", -2.75, 0, 2.1)], lights: { flame: 3, within: { place: `dark:${id}`, way: 2 }, doing: DOING } });
-export const stills = [...Object.keys(STILLS), ...Object.keys(OTHERS), ...PLACES];
+/** The coves and the trading boat, with nobody at a cove but Pip and all on the boat to be had: what a slow machine shows of them until they are built. How large each is drawn, and how wide it is kept. */
+const COVE = { size: [1665, 900], kept: 1280 }, WIDE = { size: [1980, 900], kept: 1280 }, SHOP = { size: [PHOTO.w, PHOTO.h], kept: 1408 };
+const WAITED: Readonly<Record<string, { readonly size: readonly number[]; readonly kept: number }>> = Object.fromEntries([1, 2, 3].flatMap((act) => [[`cove-${act}`, COVE], [`cove-${act}-wide`, WIDE], [`shop-${act}`, SHOP]]));
+export const sizeOf = (id: string): readonly number[] | undefined => WAITED[id]?.size;
+export const stills = [...Object.keys(STILLS), ...Object.keys(OTHERS), ...PLACES, ...Object.keys(WAITED)];
 
 /** Pip alone, on nothing, for the pages that are not the sea: lit by the moon behind and the lantern. */
 function drawPip(canvas: HTMLCanvasElement) {
@@ -84,9 +92,29 @@ export { WHOLE, castIn, fileOf } from "../road/skin/pictures/cast.ts";
 export { paintings, picture } from "../road/skin/pictures/index.ts";
 export { drawFigure } from "./figures.ts";
 
+/** A photograph `wide` px across of so much of the canvas: from the left edge and `top`, all in parts of it. */
+function photograph(canvas: HTMLCanvasElement, wide: number, part = 1, top = 0): string {
+  const small = document.createElement("canvas");
+  [small.width, small.height] = [wide, Math.round((wide * canvas.height) / canvas.width)];
+  small.getContext("2d")!.drawImage(canvas, 0, top * canvas.height, part * canvas.width, part * canvas.height, 0, 0, small.width, small.height);
+  return small.toDataURL("image/webp", 0.82);
+}
+
+function drawWaited(id: string, kept: number, canvas: HTMLCanvasElement): string {
+  const [name, act] = id.split("-") as [string, string], { clientWidth: w, clientHeight: h } = canvas, place = `${name}-${act}` as Place, lies = { x: -PHOTO.x, y: -PHOTO.y, k: 1, w, h };
+  tellCompany([]);
+  tellStall({ lies, lay: lies, cards: Array.from({ length: 5 }, () => "lit" as const), finds: Array.from({ length: 3 }, () => "lit" as const), pace: 0 });
+  const show = makeShow(canvas, Number(act), Number(act) - 1), { x, y, size } = show.seat(place, (2.5 * w) / h, "sits");
+  show.size(1, "desk");
+  // The pieces it is made of come with the first picture, and stand in the second.
+  for (let n = 0; n < 2; n++) show.draw([stand("hero", "hero", x, y, size)], -1.35, { ...LIGHTS, cover: eclipseOf(Number(act), 0, 0.5), within: { place, way: 2 }, doing: DOING }, () => {});
+  return photograph(canvas, kept);
+}
+
 export function drawStill(id: string, canvas: HTMLCanvasElement) {
-  const other = OTHERS[id];
+  const other = OTHERS[id], waited = WAITED[id];
   if (other !== undefined) return other(canvas);
+  if (waited !== undefined) return drawWaited(id, waited.kept, canvas);
   const place = id.startsWith("dark-"), s = place ? placeStill(id.slice(5)) : STILLS[id]!, show = makeShow(canvas, s.act, s.beacons), fray = makeFray();
   show.size(1, "desk");
   const once = () => show.draw(s.stands, s.ground, { ...LIGHTS, ...s.lights }, (pen, spots, sky) => { fray.draw(235, pen, spots, sky); });
@@ -99,8 +127,5 @@ export function drawStill(id: string, canvas: HTMLCanvasElement) {
   if (!place) return canvas.toDataURL("image/webp", id === "cover" ? 0.82 : 0.72);
   // The pieces it is made of come with the first picture, and stand in the second. The right of it is what the answers' boards lie on in the game, and is left out.
   once();
-  const small = document.createElement("canvas");
-  [small.width, small.height] = [960, 540];
-  small.getContext("2d")!.drawImage(canvas, 0, 0.03 * canvas.height, 0.8 * canvas.width, 0.8 * canvas.height, 0, 0, 960, 540);
-  return small.toDataURL("image/webp", 0.82);
+  return photograph(canvas, 960, 0.8, 0.03);
 }

@@ -13,7 +13,7 @@ import { glowCards } from "../content/cards/glow.ts";
 import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
-import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
+import type { Answer, Change, Choice, Friend, Omen, Plan } from "../content/road.ts";
 import { MONEY, buttons } from "../content/economy.ts";
 import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
@@ -139,6 +139,14 @@ export function choiceAt(run: Pick<RunState, "map" | "deal">, r: Json | null, st
     if (at === stop.row) return holds[stops.findIndex(s => s.id === stop.id) % holds.length] ?? null;
   }
   return null;
+}
+
+/** How many a cove has room for. */
+const COMPANY = 3;
+/** Who is at a cove with Pip: whoever he helped so far, in this act or before (`Choice.friend`), the last met first. */
+export function companyOf(r: Json | null): readonly Friend[] {
+  const met = roadIn(r).done.flatMap(({ choice, answer }) => { const friend = choices.find(c => c.id === choice)?.friend; return friend?.by.includes(answer) === true ? [friend.who] : []; });
+  return [...new Set(met.reverse())].slice(0, COMPANY);
 }
 
 /** The choice in front of the run, unanswered: null anywhere else. */

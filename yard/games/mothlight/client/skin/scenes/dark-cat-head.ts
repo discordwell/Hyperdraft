@@ -58,11 +58,11 @@ function turning(all: readonly THREE.Mesh[]): (left: number, right: number) => v
   });
 }
 
-/** `skin` and `hair`: what she and her hairs are drawn with; `fur`: the stuff of her. */
-export function* catHead(skin: THREE.Material, hair: THREE.Material, roll: () => number, fur: Stuff): Generator<void, CatHead> {
-  const root = new THREE.Group(), collar = new THREE.Group(), face = yield* sculpt(skull, [-0.46, -0.3, -0.38], [0.46, 0.6, 0.42], 0.0235);
+/** `skin` and `hair`: what she and her hairs are drawn with; `fur`: the stuff of her; `fine`: less than 1 where she is small on the glass. */
+export function* catHead(skin: THREE.Material, hair: THREE.Material, roll: () => number, fur: Stuff, fine = 1): Generator<void, CatHead> {
+  const root = new THREE.Group(), collar = new THREE.Group(), face = yield* sculpt(skull, [-0.46, -0.3, -0.38], [0.46, 0.6, 0.42], 0.0235 / fine);
   const heap = new Heap(), over = new Heap(), bits = new Heap(), nose: Stuff = { color: "#b0646c", rough: 0.35 }, line: Stuff = { color: "#07060b", rough: 0.6 };
-  fuzz(over, face, 5200, 0.042, "#38354e", [0, -0.5, -0.75], roll, (x, y, z) => (z > 0.24 ? 0 : y > 0.26 ? 0.55 : z > 0.1 && abs(x) < 0.2 ? 0.25 : 1));
+  fuzz(over, face, 5200 * fine ** 3, 0.042 / fine, "#38354e", [0, -0.5, -0.75], roll, (x, y, z) => (z > 0.24 ? 0 : y > 0.26 ? 0.55 : z > 0.1 && abs(x) < 0.2 ? 0.25 : 1));
   heap.add(face, fur, (x, y, z) => [x * 2.6, y * 2.6, z * 2.6]);
   yield;
   bits.ball(nose, [0, -0.066, 0.352], 0.037, 0.024, 0.022, 14).ball(nose, [0, -0.082, 0.349], 0.016, 0.02, 0.018, 10);

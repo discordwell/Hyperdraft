@@ -3,8 +3,9 @@
 
 import type { CardFaceView, CardId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
+import type { Friend } from "../../content/road.ts";
 import type { AnswerView as Answers, Passed, Sale, Sum, Told } from "../../mechanics/road.ts";
-import { answersAt, carried, chartDrawn, choiceAt, choiceHere, foesOf, lightOf, lightRow, roadOf, saleOf, sees, waitingAt, wayOf } from "../../mechanics/road.ts";
+import { answersAt, carried, chartDrawn, choiceAt, choiceHere, companyOf, foesOf, lightOf, lightRow, roadOf, saleOf, sees, waitingAt, wayOf } from "../../mechanics/road.ts";
 
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
 export type LineView = Omit<Told, "card" | "relic"> & { readonly card?: CardFaceView; readonly relic?: { readonly relic: RelicId; readonly name: string; readonly text: string } };
@@ -28,6 +29,8 @@ export type RoadView = {
   readonly choice: ChoiceView | null;
   /** The last answer given to such a choice, and the stop it was given at. */
   readonly given: { readonly act: number; readonly stop: string; readonly answer: string } | null;
+  /** Who is at a cove with Pip, the last met first. */
+  readonly company: readonly Friend[];
   /** Who waits at each fight the run knows of, and who comes after, by stop: always the beacon's, the others by the lantern's light. */
   readonly foes: Readonly<Record<string, string>>;
   /** The choice at each dark stop the lantern has shown, by stop. */
@@ -65,7 +68,7 @@ export function roadView(game: Game, state: GameState): RoadView {
         ...(relic === undefined ? {} : { relic: relicView(game, relic as RelicId) }),
       })) })),
     },
-    given: roadOf(run).done.at(-1) ?? null,
+    given: roadOf(run).done.at(-1) ?? null, company: companyOf(r),
     foes: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const foes = waitingAt(game, run, r, stop); return foes === null ? [] : [[stop.id, foes]]; })),
     dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, r, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
     way: wayView(game, run), sold: roadOf(run).sold ?? 0, sale: saleOf(run, r),

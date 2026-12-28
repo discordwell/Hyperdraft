@@ -40,7 +40,7 @@ export function body(fine: number, roll: () => number = () => 0.5, heap = new He
   heap.sheet(fur, n, 26, (u, v): V3 => { const a = u * 2 * PI, t = v, r = 0.125 * sin(PI * clamp(0.16 + 0.8 * t)) ** 0.8 * (1 - 0.25 * t) * (1 + 0.06 * sin(t * 44)); return [r * cos(a), mix(0.16, -0.5, t), 0.03 + r * 0.95 * sin(a)]; }, undefined, true, (_u, v) => (sin(v * 44) > 0.2 ? "#d6d2ea" : "#aba4c6"));
   heap.ball(fur, [0, 0.2, 0.045], 0.15, 0.19, 0.14, n).ball({ ...fur, color: "#dedaf0" }, [0, 0.4, 0.05], 0.092, 0.085, 0.09, n);
   const hair = (at: V3, to: V3, r: number, color: string) => heap.limb({ ...fur, color }, [at, [mix(at[0], to[0], 0.5), mix(at[1], to[1], 0.5), mix(at[2], to[2], 0.5) + 0.01], to], (t) => r * (1 - 0.9 * t), 3, 3);
-  times(150, (i) => { const a = i * 2.4, k = (i * 0.618) % 1, y = mix(0.06, 0.36, k), r = 0.15 * sin(PI * mix(0.24, 0.86, k)), l = 0.05 + 0.05 * roll(); hair([r * cos(a), y, 0.045 + r * sin(a) * 0.95], [(r + l) * cos(a), y - 0.05 - 0.03 * roll(), 0.045 + (r + l) * sin(a) * 0.95], 0.008, i % 3 === 0 ? "#efecff" : "#c3bdda"); });
+  times(Math.round(150 * fine), (i) => { const a = i * 2.4, k = (i * 0.618) % 1, y = mix(0.06, 0.36, k), r = 0.15 * sin(PI * mix(0.24, 0.86, k)), l = 0.05 + 0.05 * roll(); hair([r * cos(a), y, 0.045 + r * sin(a) * 0.95], [(r + l) * cos(a), y - 0.05 - 0.03 * roll(), 0.045 + (r + l) * sin(a) * 0.95], 0.008, i % 3 === 0 ? "#efecff" : "#c3bdda"); });
   for (const s of [-1, 1]) {
     heap.ball({ color: "#17131f", rough: 0.12 }, [s * 0.075, 0.425, 0.05], 0.032, 0.036, 0.036, 12);
     // Feelers like small feathers.
@@ -68,10 +68,10 @@ export const alight = (burns: THREE.IUniform<number>): THREE.ShaderMaterial => n
   }`,
 });
 
-/** One of them by itself, 1 from her middle to the tip of a wing. */
+/** One of them by itself, 1 from her middle to the tip of a wing. `fine`: less than 1, and over .4, where so much of her body is enough: small on the glass. */
 export type Moth = { readonly root: THREE.Group; /** How far her wings are up, in radians from flat: past a right angle they meet over her back. */ wings(up: number): void };
-export function oneMoth(stuff: THREE.Material, roll: () => number): Moth {
-  const root = new THREE.Group(), right = wing(1).mesh(stuff), left = new THREE.Mesh(right.geometry, stuff), b = body(1, roll).mesh(stuff, false);
+export function oneMoth(stuff: THREE.Material, roll: () => number, fine = 1): Moth {
+  const root = new THREE.Group(), right = wing(1).mesh(stuff), left = new THREE.Mesh(right.geometry, stuff), b = body(fine, roll).mesh(stuff, false);
   left.castShadow = true;
   // The other side is the same one, turned over.
   left.scale.x = -1;
