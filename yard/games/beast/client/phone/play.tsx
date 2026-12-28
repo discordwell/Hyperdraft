@@ -1307,13 +1307,15 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   };
   const beside = props.better ? BETTER_PX + 6 : 0;
   const againBeside = beside + (props.fits ? FITS_W + 2 : 0);
-  const harder = props.wish !== null && "harder" in props.wish ? props.wish.harder : null, harderBeside = againBeside + (props.again !== null ? AGAIN_W + 2 : 0);
+  // What a card left in his hand does stands on every card, so it has a row of its own over the foot. Regression (a player, 2026-12-28): with SCP-2303 and
+  // SCP-7416 in the room both lay on the foot of every tab, and no card said how loud it is. How many times over it frightens stands in that row too, where
+  // there is room: the same day, at the foot, it took the place of the very number he had to compare.
+  const leftW = Math.min(CUT_W, Math.floor((r.w - TAB_IN - 2) / 2)), leftUp = 1 + TAB_MARKS_H + 2, blankBeside = props.cut !== null ? leftW + 2 : 0;
+  const upBeside = blankBeside + (props.blank !== null ? leftW + 2 : 0), againUp = upBeside + AGAIN_W <= r.w - TAB_IN;
+  const harder = props.wish !== null && "harder" in props.wish ? props.wish.harder : null, harderBeside = againBeside + (props.again !== null && !againUp ? AGAIN_W + 2 : 0);
   const spareBeside = harderBeside + (harder !== null ? CUT_W + 2 : 0);
   const again = props.again === null ? null : overAgainTab(props.again);
   const seenBeside = spareBeside + (props.spare !== null ? SPARE_W + 2 : 0);
-  // What a card left in his hand does stands on every card, so it has a row of its own over the foot. Regression (a player, 2026-12-28): with SCP-2303 and
-  // SCP-7416 in the room both lay on the foot of every tab, and no card said how loud it is.
-  const leftW = Math.min(CUT_W, Math.floor((r.w - TAB_IN - 2) / 2)), leftUp = 1 + TAB_MARKS_H + 2;
   const noWinBeside = seenBeside + (props.seen ? SEEN_W + 2 : 0);
   const drawsBeside = noWinBeside + (props.noWin !== null ? NO_WIN_W + 2 : 0);
   const marked = drawsBeside + (props.draws !== null ? CUT_W + 2 : 0);
@@ -1338,7 +1340,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
         </span>
       )}
       {props.blank !== null && (
-        <span data-blank={props.blank} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", right: 1 + (props.cut !== null ? leftW + 2 : 0), bottom: leftUp, width: leftW, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: "3px 7px 3px 3px", border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.sheet, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
+        <span data-blank={props.blank} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", right: 1 + blankBeside, bottom: leftUp, width: leftW, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: "3px 7px 3px 3px", border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.sheet, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
           <Glyph name="scare" size={12} />
           {props.blank}
         </span>
@@ -1347,7 +1349,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
       {props.seen && <SeenTab right={1 + seenBeside} />}
       {props.noWin !== null && <NoWinTab of={props.noWin} right={1 + noWinBeside} />}
       {again !== null && (
-        <span {...again.attrs} data-preview="" role="img" aria-label={again.label} className="display" style={{ position: "absolute", right: 1 + againBeside, bottom: 1, width: AGAIN_W, boxSizing: "border-box", textAlign: "center", borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
+        <span {...again.attrs} data-preview="" role="img" aria-label={again.label} className="display" style={{ position: "absolute", right: 1 + (againUp ? upBeside : againBeside), bottom: againUp ? leftUp : 1, width: AGAIN_W, boxSizing: "border-box", textAlign: "center", borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
           ×{again.times}
         </span>
       )}
