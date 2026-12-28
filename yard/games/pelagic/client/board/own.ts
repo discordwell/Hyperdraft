@@ -60,7 +60,7 @@ function shortRule(own: Own): string {
     case "whale": return own.turned ? "Nothing is left of the whale" : "He eats of the whale each turn, and strikes harder for good";
     case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
     case "steals": return own.turned ? "He takes no more" : "He takes your most expensive card";
-    case "blinds": return own.turned ? "She takes the two colours you spend most on" : "The colour you spend most on gives no mana next turn";
+    case "blinds": return own.turned ? "She takes the two colours whose cards cost you most" : "The colour whose cards cost you most gives no mana next turn";
     case "splits": return own.turned ? "Both halves must fall" : "At half it breaks in two, each with all that is left";
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
     default: return own.says;
@@ -76,7 +76,7 @@ export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: short
 export function rowOf(own: Own): string {
   // Its first half alone says nothing.
   if (own.word === "parts") return "When one falls, others strike harder";
-  if (own.word === "blinds") return own.turned ? "She takes your two top colours" : "Your most spent colour goes dark";
+  if (own.word === "blinds") return own.turned ? "The two your cards cost most in go dark" : "What your cards cost most in goes dark";
   // How much each half has, or she reckons with the one bar (a player, 2026-12-28: "153 health in all, not the 102 the page gave me").
   if (own.word === "splits" && !own.turned) return `At half it breaks in two: ${own.at} + ${own.at}`;
   const { says } = plateOf(own);
