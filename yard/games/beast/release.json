@@ -1,14 +1,14 @@
 {
- "commit": "07aabf5fc2574ad305c2888161c4995c41879168",
+ "commit": "1569c516b5b8eed5a5e140d609f6a042facbea16",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T16:56:35Z",
+ "moved": "2026-12-28T17:56:06Z",
  "news": {
-  "said": "The last room is a real one, with a hole in its wall, and when it gives way you are standing on something.",
-  "at": "2026-12-28T16:56:35Z"
+  "said": "The Foundation's emblem is on the last gate.",
+  "at": "2026-12-28T17:56:06Z"
  }
 }
