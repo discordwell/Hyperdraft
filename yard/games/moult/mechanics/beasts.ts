@@ -50,7 +50,7 @@ const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule
 
 /** A beast's rules in words, for its plate and the wiki. */
 export const traitsOf = (rules: readonly Rule[]): readonly TraitDef[] =>
-  rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: calledBy(words, r), says: words.says(r) }]; });
+  rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: calledBy(words, r), says: words.says(r), ...(words.hard === undefined ? {} : { hardSays: words.hard(r) }) }]; });
 
 const SMELLS = "smells_moult";
 /** What is true of a beast's rules and is not on the fight's page, for the wiki: each rule's name, and what else there is to it. */
@@ -109,7 +109,8 @@ class Beast implements At {
   private get def(): EnemyDef { return enemyDef(this.es.game.content, this.e.enemy); }
   of(now: EnemyState): At { return new Beast(this.es, this.s, now, this.mine, this.cracked); }
   show(): void { show(this.es, this.s); }
-  order(ahead = 0): string { return ordered(this.def.pattern, this.e, ahead); }
+  /** The one after a move it is kept from and makes all the same is that move: "Runs you down" stood over a Courser that then stopped to look (2026-12-28). */
+  order(ahead = 0): string { return ordered(this.def.pattern, this.e, ahead > 0 && waitsWith(this) ? ahead - 1 : ahead); }
   next(): string { const to = this.order(1); return dataOf(this.es, this.e.enemy).rules.reduce<string | null>((move, r) => move ?? answers(r).ahead?.(this, r, to) ?? null, null) ?? to; }
   drew(ago = 0): boolean { const { def, e } = this; return e.cursor.taken > ago && def.pattern.actions.some((x) => (x.id as string) === ordered(def.pattern, e, -ago) && drawsBack(x)); }
   anew(now: EnemyState): At { return about(this.es, this.s, now, (this.s.beasts.foes[now.uid] = fresh(this.es, now))); }
@@ -398,14 +399,13 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   ask(a, (rule, r) => rule.acted?.(a, r, move));
 }
 
-/** A blow it was kept from drawing back is not drawn: it does that again, and strikes the turn after. A blow it is kept from is lost. */
+/**
+ * It makes no move this turn, and next turn the one it was kept from: a blow it was kept from drawing back is not drawn, so it does that
+ * again and strikes the turn after; and one that rests, for it made two moves last turn, makes this one when it has rested. A blow it is kept from is lost.
+ */
+const waitsWith = (a: At): boolean => !a.e.justIn && a.e.intent?.hesitate === true && a.mine.moved !== a.es.enc.turn && (a.drew() || a.s.rests?.includes(a.e.uid) === true);
 function keptBack(es: EncSim, s: S): void {
-  for (const e of es.enc.enemies) {
-    if (e.justIn || e.intent?.hesitate !== true) continue;
-    const a = seen(es, s, e);
-    // One that rests, for it made two moves last turn, makes this one when it has rested.
-    if (a.mine.moved !== es.enc.turn && (a.drew() || s.rests?.includes(e.uid) === true)) e.cursor.taken -= 1;
-  }
+  for (const e of es.enc.enemies) if (waitsWith(seen(es, s, e))) e.cursor.taken -= 1;
 }
 
 /** A card she drew: the spit is on it, or a grub bites as it comes up. */
@@ -465,11 +465,11 @@ function marks(a: At): FoeTrait[] {
   ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? []).filter((t) => t.id !== "keeps" || !out.some((was) => was.id === "keeps"))));
   // A move that draws its blow back says which it is and what each hit of it is: one blow is told once, whatever else would tell it.
   const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
-  if (a.s.unwound?.includes(a.e.uid) === true) return out.filter((t) => t.id !== "next");
+  // One that makes its next move this turn too makes none in the next, whichever rule tells it (a Courser's run stood there, 2026-12-28).
+  if (a.s.unwound?.includes(a.e.uid) === true || a.s.both?.some((b) => b.foe === a.e.uid) === true) return out.filter((t) => t.id !== "next");
   if (move === undefined || !opsIn(move.effect).some((o) => o.op === "mech" && isDeed(o.ev) && deedOf(o.ev).next === true)) return out;
   const { each, all } = a.hitsNext(), after = a.next();
-  // What comes this turn too is no blow of the next.
-  return all === 0 || a.s.both?.some((b) => b.foe === a.e.uid) === true ? out : [...out.filter((t) => t.id !== "next"), comesNext(def.pattern.actions.find((x) => (x.id as string) === after)!.name, each)];
+  return all === 0 ? out : [...out.filter((t) => t.id !== "next"), comesNext(def.pattern.actions.find((x) => (x.id as string) === after)!.name, each)];
 }
 
 /** What the beasts' rules leave for the turns to come, in health, for the players that measure the game. */
@@ -534,6 +534,10 @@ function whose(es: EncSim, s: S, k: Answer, says: (rule: RuleOf<Rule>, r: Rule, 
 }
 /** The foe that has the next card she plays; the one that has grown into her. */
 const eater = (es: EncSim, s: S): EnemyState | null => whose(es, s, "eats", (rule, r, a) => rule.eats?.(a, r));
+/** Nobody eats the card she plays next. For its words: they say what it is, and not what becomes of it. */
+export function fed(es: EncSim, s: S, card: CardUid): void {
+  for (let by = eater(es, s); by !== null; by = eater(es, s)) { const a = at(es, s, by); ask(a, (rule, r) => rule.ate?.(a, r, card)); }
+}
 const rooted = (es: EncSim, s: S): EnemyState | null => whose(es, s, "roots", (rule, r, a) => rule.roots?.(a, r));
 const cutNow = (es: EncSim, s: S): BeastsView["cuts"] => es.enc.enemies.flatMap((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.map((r) => ((x) => (x === null ? null : { by: e.uid, ...x }))(answers(r).cuts?.(a, r) ?? null)); }).find((x) => x !== null) ?? null;
 /** Whom a foe's blow is for where its move does not tell; her cast, if that stands in front of her. */

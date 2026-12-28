@@ -58,12 +58,14 @@ export function HerBoard(props: { readonly deck: readonly Owned[]; readonly wide
   const taken = next === null && deck.length > 10 ? deck.reduce((a, b) => (b.uid > a.uid ? b : a)) : null;
   const laid = deck.filter((c) => c !== taken).map((c) => ({ c, kinds: kindsOf(c) })).sort((a, b) => order(a.kinds) - order(b.kinds) || (a.c.card as string).localeCompare(b.c.card as string) || a.c.uid - b.c.uid);
   const at = places(laid.length), tail: Place = { x: ON.tail.x, y: -ON.tail.h / 2, w: ON.tail.w, h: ON.tail.h };
+  // How much of the `i`th is seen: the next one in its row lies over the rest of it.
+  const seen = (i: number): number => { const p = at[i]!, q = at[i + 1]; return px(q !== undefined && q.y === p.y ? Math.min(p.w, q.x - p.x) : p.w); };
   const lies = (p: Place, uid: number): CSSProperties => ({ position: "absolute", left: px(p.x), top: px(p.y) + high / 2, width: px(p.w), height: px(p.h), rotate: `${askew(uid) * 2.4}deg` });
   return (
     <div data-her-board="" {...(says ? {} : { "aria-hidden": true })} style={{ position: "relative", width: wide, height: high, flex: "none", pointerEvents: "none", ...props.style }}>
       <Art artKey="thing/her_board" w={wide} h={high} fit="fill" />
       {laid.map(({ c, kinds }, i) => (
-        <One key={c.uid} card={c} kinds={kinds} w={px(ON.w)} h={px(ON.h)} style={lies(at[i]!, c.uid)} />
+        <One key={c.uid} card={c} kinds={kinds} w={px(ON.w)} h={px(ON.h)} seen={seen(i)} style={lies(at[i]!, c.uid)} />
       ))}
       {taken !== null && <One card={taken} kinds={kindsOf(taken)} w={px(tail.w)} h={px(tail.h)} style={lies(tail, taken.uid)} />}
       {next !== null && "card" in next && <One key={next.card} card={next} kinds={kindsOf(next)} w={px(ON.w)} h={px(ON.h)} style={{ ...lies({ x: tail.x + (tail.w - ON.w) / 2, y: -ON.h / 2, w: ON.w, h: ON.h }, 3), animation: "skate-sticks var(--grab) ease-out" }} attrs={{ "data-next-sticker": "" }} />}
@@ -83,13 +85,17 @@ function FreePlace(props: { readonly style: CSSProperties }) {
   return <span {...tip} data-free-place="" style={{ ...props.style, pointerEvents: "auto" }} />;
 }
 
-type Sticker = { readonly card: Owned; readonly kinds: readonly Kind[]; readonly w: number; readonly h: number; readonly style: CSSProperties; readonly attrs?: object };
+type Sticker = { readonly card: Owned; readonly kinds: readonly Kind[]; readonly w: number; readonly h: number; /** How much of its width no other lies over, where one does. */ readonly seen?: number; readonly style: CSSProperties; readonly attrs?: object };
 /** One that says which card it is, pointed at. */
 function SaysItself(props: Sticker) {
   const face = faceOf(props.card), name = faceTitle(face), tip = useTip({ title: name, line: wordsOf(face) }, { focusable: false, page: cardPage(face) });
   return <Stuck {...props} style={{ ...props.style, pointerEvents: "auto" }} attrs={{ ...props.attrs, ...tip, role: "img", "aria-label": name }} />;
 }
-/** A small sticker: the card's picture in its cut, with its rarity's edge. */
+/**
+ * A small sticker: the card's picture in its cut, with its rarity's edge. A fixed card's + is in the corner of what is seen
+ * of it. Regression (played by hand, 2026-12-27): it was in the sticker's own corner, under the next one, and two fixed
+ * cards were taken for cards that still could be.
+ */
 function Stuck(props: Sticker) {
   const { w, h, kinds } = props, face = faceOf(props.card), cut = cutPath(kinds), edge = Math.max(1, w * 0.018);
   const layer = (inset: string, background: string): CSSProperties => ({ position: "absolute", inset, background, clipPath: cut });
@@ -98,7 +104,7 @@ function Stuck(props: Sticker) {
       <span style={{ ...layer("0", "var(--game-ink)"), translate: `0 ${edge * 1.4}px`, opacity: 0.55 }} />
       <span style={layer("0", face.rarity === "uncommon" || face.rarity === "rare" ? `var(--rarity-${face.rarity})` : "var(--game-bone)")} />
       <span style={layer(`${edge}px`, "var(--game-ink)")}>{face.art !== null && <Art artKey={face.art} w={Math.round(w)} h={Math.round(h)} fit="cover" style={{ width: "100%", height: "100%" }} />}</span>
-      {face.upgraded && <PicturePlus h={h} style={{ top: kinds.length === 0 ? 0 : cutCorner(kinds) * w }} />}
+      {face.upgraded && <PicturePlus h={h} style={{ right: w - (props.seen ?? w), top: kinds.length === 0 ? 0 : cutCorner(kinds) * w }} />}
     </span>
   );
 }

@@ -55,7 +55,7 @@ export const dance: Fight = {
   where: { district: "lantern_row", spot: [0.49, 0.54] },
   close: {
     speaker: "bust/eddie_marsh", head: "bust/major_farrell", knows: ["lantern", "street"],
-    cracked: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\""],
+    cracked: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up Crown Hill.\""],
     hands: {},
   },
   comes: { channel: "phone" },

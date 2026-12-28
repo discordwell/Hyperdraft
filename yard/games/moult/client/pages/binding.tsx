@@ -64,7 +64,7 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
         left={
           <>
             <aside className="m-margin" data-in={fight ? "fight" : undefined} data-form={f.phone ? "phone" : "desk"}>
-              <Health hp={hp} run={run} healed={healed} />
+              <Health hp={hp} run={run} healed={healed} won={props.map !== true && !fight} />
               <Purse gold={gold} run={run} fight={fight} />
               {!fight && <Jars jars={run.favors ?? []} {...(f.phone ? { onAll: opens("relics") } : {})} />}
               <Hers o={o} f={f} size={wholeOf(props.box).size} fight={fight} onAll={opens("relics")} />
@@ -102,9 +102,14 @@ function leafOn(run: Run): number {
   return (act - 1) * ((map?.rows ?? 0) + 1) + (row === undefined ? 1 : row + 1);
 }
 
-function Health(props: { readonly hp: number; readonly run: Run; readonly healed: number }) {
-  const { hp, run, healed } = props, back = game.content.economy.healAfterCase[run.difficulty];
-  const tip = useTip({ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}` });
+/** The relics that heal her when she has won a fight. */
+const MENDS: readonly string[] = ["moss", "shirt"];
+/** `won`: what healed her is the fight she won. */
+function Health(props: { readonly hp: number; readonly run: Run; readonly healed: number; readonly won: boolean }) {
+  const { hp, run, healed, won } = props, back = game.content.economy.healAfterCase[run.difficulty], by = run.relics.filter((r) => MENDS.includes(r.relic));
+  // "+43" stood there after a hard fight, and nothing said that the Moss Bandage had given most of it (a player, 2026-12-28).
+  const rest = !won || healed <= back || by.length === 0 ? "" : ` The rest of these ${healed} came from ${by.length > 1 ? "your relics" : by[0]!.name}.`;
+  const tip = useTip({ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}${rest}` });
   return (
     <span {...tip} className="m-heart" role="img" aria-label={`Health ${hp} of ${run.maxHp}`}>
       <Glyph name="health" size={38} />
@@ -175,10 +180,13 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly size
 }
 /** What a badge takes of a phone's margin, where they begin there, under her jars, and how much farther her relics stand from what waits than from each other; from there to the way back they have the room. */
 const CELL = 45;
-/** What is between the things in a phone's margin, how high her purse and her jars are there, and where what is under them begins; and the same on a low page, where they stood under the way back. */
-const HIGH = { gap: 5, purse: 44, jars: 44, under: 175 }, LOW = { gap: 2, purse: 36, jars: 28, under: 142 };
+/** What is between the things in a phone's margin, and how high her purse and her jars are there; and the same on a low page, where they stood under the way back. Her purse is never lower than its pearl over its number. */
+const HIGH = { gap: 5, purse: 44, jars: 44 }, LOW = { gap: 2, purse: 42, jars: 28 };
+/** Where her health ends there (edges.ts). */
+const HEART_ENDS = 75;
 const setOn = (f: Frame): typeof HIGH => (isLow(f) ? LOW : HIGH);
-const freeOn = (f: Frame): number => f.tabs.undo.top - setOn(f).under + 1;
+/** From under her jars to the way back. */
+const freeOn = (f: Frame): number => (({ gap, purse, jars }) => f.tabs.undo.top - HEART_ENDS - purse - jars - 3 * gap + 1)(setOn(f));
 /** How many of them there is room for: on a phone's page one under the other. */
 const roomIn = (f: Frame, both: boolean): number => (f.phone ? Math.floor((freeOn(f) - (both ? setOn(f).gap - 1 : 0)) / CELL) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
 

@@ -4,7 +4,7 @@
 
 import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, Nested, Op, Passives, Subject, Trigger, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  aboutToAttack, actionDef, addBlock, applyStatus, attackNow, beginModuleChoice, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fact, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
+  aboutToAttack, actionDef, addBlock, applyStatus, attackNow, beginModuleChoice, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fact, fireHook, foeDeals, handAtEndOfTurn, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toDiscard, toHandOrDiscard, touchable, triggersOn,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
@@ -45,8 +45,8 @@ export type Fight = {
   lost: number; spared: number; lostFight: number;
   /** The cast that lies there (0: none), and the one that stands in front of her; tied to her (1), and what she sheds goes on to it (2). */
   cast: number;
-  /** `in`: attacks that lie in it, for the foe that breaks it. */
-  stand: { hp: number; of: number; readonly in?: readonly CardUid[] } | null;
+  /** `in`: attacks that lie in it, for the foe that breaks it; `dead`: it is a dead beast's, and none of hers. */
+  stand: { hp: number; of: number; readonly in?: readonly CardUid[]; readonly dead?: boolean } | null;
   roped: 0 | 1 | 2;
   /** Shell she gains straight after her next moult; for each of these, half of what she sheds and so much at least; the next hits that miss her. */
   eyes: number; eyesHalf: number[]; slip: number;
@@ -543,10 +543,11 @@ const hurdled = (es: EncSim, s: Fight): boolean => soft(es) && s.wedge === 0 && 
 /** What of this foe's blow meets the cast in front of her, were her turn to end as things stand. */
 export const atCast = (es: EncSim, s: Fight, e: EnemyState): number => hitsAtHer(es, hurdled(es, s) ? { ...s, wedge: 1 } : s, [e], true).reduce((n, hit) => n + hit, 0);
 
-/** A shell with `hp` Shell in it stands in front of her, with what stands there already. */
-function standUp(es: EncSim, s: Fight, hp: number, says: string): void {
+/** A shell with `hp` Shell in it stands in front of her, with what stands there already. `dead`: it is a dead beast's. */
+function standUp(es: EncSim, s: Fight, hp: number, says: string, dead = false): void {
   if (hp <= 0) return;
-  s.stand = s.stand === null ? { hp, of: hp } : { ...s.stand, hp: s.stand.hp + hp, of: s.stand.of + hp };
+  const { dead: _, ...was } = s.stand ?? { hp: 0, of: 0 };
+  s.stand = { ...was, hp: was.hp + hp, of: was.of + hp, ...(dead ? { dead } : {}) };
   emitMech(es, MOULT, "stood", hp, () => says);
 }
 /** She is asked what goes into the shell in front of her. */
@@ -651,12 +652,22 @@ const aimOf = (es: EncSim, ctx: EffectCtx): EnemyUid | null => {
 const blow = (es: EncSim, ctx: EffectCtx, foe: EnemyUid, n: number): void => void dealHit(es, ctx.source, PLAYER, foeUnit(foe), n, true);
 const cardOf = (ctx: EffectCtx): CardUid | null => (ctx.source.src === "card" ? ctx.source.card : null);
 
+/**
+ * What a foe does to her in the middle of her turn. The hurdle halves it as it would at the end, and is not used up by it: the page says that foes do
+ * half damage this turn, and an arm she brought down herself did 44 for 22, the Master Gunner's last shot 80 for 40 (players, 2026-12-27 and 28).
+ */
+export function inHerTurn(es: EncSim, strikes: () => void): void {
+  const s = fightOf(es)!, halves = hurdled(es, s);
+  if (halves) s.wedge = 1;
+  strikes();
+  if (halves) s.wedge = 0;
+}
 /** A foe makes the move it shows in the middle of her turn, and none as that turn ends. */
 export function movesNow(es: EncSim, uid: EnemyUid): void {
   const e = enemyByUid(es, uid);
   if (es.enc.outcome !== null || e === null || e.justIn || e.intent === null || e.intent.hesitate) return;
   const { effect } = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty);
-  if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
+  inHerTurn(es, () => { if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null); });
   if (es.enc.outcome !== null || enemyByUid(es, uid) === null) return;
   runFoeActed(es, uid);
   hesitate(es, uid);
@@ -710,9 +721,9 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     s.cast = 0;
     standUp(es, s, hp, `The old shell stands in front of you, ${hp} Shell in it.`);
   },
-  drag: (es, s, n) => standUp(es, s, n, `A dead beast's shell stands in front of you, ${n} Shell in it.`),
+  drag: (es, s, n) => standUp(es, s, n, `A dead beast's shell stands in front of you, ${n} Shell in it.`, true),
   dragAll(es, s, n) {
-    standUp(es, s, n + s.cast, `A dead beast's shell stands in front of you, ${n + s.cast} Shell in it.`);
+    standUp(es, s, n + s.cast, `A dead beast's shell stands in front of you, ${n + s.cast} Shell in it.`, true);
     s.cast = 0;
   },
   shutIn(es, s, n, ctx) {
@@ -1087,7 +1098,7 @@ export type MoultView = {
   /** Shell she has hung up until her turn ends. */
   readonly hung: number;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
-  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; /** It is the one moult of this turn, and she is in the first act: later she knows. */ readonly once?: true; readonly smells: readonly EnemyUid[]; readonly after: number };
+  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; /** The Might that comes as limbs grow back. */ readonly back?: number; readonly left: number; /** It is the one moult of this turn, and she is in the first act: later she knows. */ readonly once?: true; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; /** Cards fewer she draws for those she lacks; below nothing where they bring her more. */ readonly fewer: number;
   readonly cast: number; readonly stand: Fight["stand"];
   /** The attacks that lie in the shell in front of her, by name. */
@@ -1474,6 +1485,8 @@ const mechanic: Mechanic<Fight & Json> = {
       if (es.enc.outcome !== null) return;
       if (s.hung > 0) addBlock(es, PLAYER, s.hung);
       s.hung = 0;
+      const rags = sum(es, "rags");
+      if (rags > 0) for (const _ of handAtEndOfTurn(es).thrown) addBlock(es, PLAYER, rags);
       for (const { foe, n, might } of [...s.grips]) {
         if (es.enc.outcome !== null) return;
         if (!foes(es).includes(foe)) continue;

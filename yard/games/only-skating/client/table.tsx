@@ -35,6 +35,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
+import { oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { countSaidNow, glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
@@ -1163,7 +1164,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   const held = him ? `him${thing === undefined ? ", until he falls or" : ` or on ${thing}, until he falls, ${thing} tips or`}` : `${thing}, until it tips or`;
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on ${held} you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${oneOf(nameIn(enc, m.grabbedBy))} has you. You land only on ${held} you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on(m.ropedOff === undefined ? "roped" : `no-${m.ropedOff}`, `Roped off. You can't play ${KIND_WORD[m.ropedOff ?? "grind"].many} this turn.`)] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
@@ -1366,7 +1367,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   strikes_hour: "health",
   strikes_next: "health",
 };
-/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Town Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`), and is in his plate's words too: a thumb asks him, and not the sign. */
+/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Gatehouse Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`), and is in his plate's words too: a thumb asks him, and not the sign. */
 const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), NO_PART, "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
   (e.traits ?? []).flatMap((t) => {
@@ -1376,7 +1377,7 @@ const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mec
     return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }];
   });
 
-/** Whether what the place takes of her health stands over him: the hour the Town Clock strikes. */
+/** Whether what the place takes of her health stands over him: the hour the Gatehouse Clock strikes. */
 export const takesHealth = (e: Pick<EnemyView, "traits">): boolean => (e.traits ?? []).some((t) => STANDS[t.id] === "health");
 
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
@@ -1417,7 +1418,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
   if (holdsBlows(e)) return null;
   if (e.intent === null) {
-    // The Town Clock makes no move: what it strikes is all that stands over it.
+    // The Gatehouse Clock makes no move: what it strikes is all that stands over it.
     const stands = standsChips(e, enc);
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }

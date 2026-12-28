@@ -147,7 +147,6 @@ const hills = (it: Making): void => ridges(it, [[-64, 4.4, "#2d5663", -66, 6], [
 
 export const beach = (): Cove => ({
   skies: { zenith: "#050b1e", upper: "#0f2a48", haze: "#2f7580", moon: "#f3f4dd", at: [1.22, 1.5], size: 0.36, shine: 0.95, deep: "#03101c", swell: 0.05, stars: 0.75, band: 0, cloud: [0.52, 0.86], fog: 0.45, shore: [0.02, 1] },
-  water: -1.24,
   moon: { color: "#a9cdf0", way: [0.42, 0.62, -0.72], shine: 0.42 }, over: "#3f6da8", under: "#0c1226", dim: 0.24,
   pieces: [sand, wrack, hull, clothes, post, seat, bench, silks, work, fire, sail, floats, hills],
 });

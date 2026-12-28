@@ -27,7 +27,8 @@ import { CardList } from "./card-list.tsx";
 import { Coins } from "./kerb.tsx";
 import { OnTail, Tail } from "./way-on.tsx";
 import { ThingPicture } from "./placed.tsx";
-import { FitStrip, fitsOf } from "./fit.tsx";
+import type { Held } from "../mechanics/line/parts.ts";
+import { CardFit, FitStrip, fitsOf } from "./fit.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import type { Model } from "./shape.tsx";
 import { ART, TERM, VALUE, ZONE, pageObs } from "./shape.tsx";
@@ -47,6 +48,8 @@ export type ShopRead = {
   readonly fixed: readonly ShelfCard[];
   readonly only: readonly ShelfCard[];
   readonly parts: readonly ShelfPartFor[];
+  /** What she holds, for what a thing on the shelf says of it (fit.tsx). */
+  readonly held: Held;
   /** Whether this run's shops take a card out at all (deals/the-same-ten.ts takes none). */
   readonly takesOut: boolean;
   /** The card taken out: its price, and each card of the deck with the key that takes it; null once one is gone. */
@@ -72,6 +75,7 @@ export function shopOf(m: Model): ShopRead | null {
     offered: cards.filter((_, i) => part(i) === "offered"),
     fixed: cards.filter((_, i) => part(i) === "fixed"),
     only: cards.filter((_, i) => part(i) === "shopOnly"),
+    held: o.held,
     parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic, r.price) })),
     takesOut: f.noRemoval !== true,
     takeOut: f.removalUsed ? null : { price: f.removalPrice, short: shortOf(f.removalPrice, o.run.gold), keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
@@ -86,7 +90,7 @@ export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
   const buy = (n: number, full?: number): CloseUp["take"] => ({ word: "Buy it", costs: <OnTailCosts n={n} full={full} /> });
   const short = (key: ActionKey | null, n: number) => (key === null ? { says: `You need ${n} coin.` } : {});
   const c = [...shop.offered, ...shop.fixed, ...shop.only].find((x) => !x.sold && shelfName.card(x.face) === name);
-  if (c !== undefined) return { key: c.key, show: { cards: [faceOf(c.face, c.uid)] }, take: buy(c.price, c.full), ...short(c.key, c.price) };
+  if (c !== undefined) return { key: c.key, show: { cards: [faceOf(c.face, c.uid)], over: <CardFit face={c.face} held={shop.held} /> }, take: buy(c.price, c.full), ...short(c.key, c.price) };
   const p = shop.parts.find((x) => !x.sold && shelfName.part(x.relic) === name);
   return p === undefined ? null : { key: p.key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={p.fit} left /> }, take: buy(p.price), ...short(p.key, p.price) };
 }
@@ -157,7 +161,7 @@ function PartForSale(props: { readonly part: ShelfPartFor; readonly slip: number
         <span data-words="rules" data-tip-clear="">
           <RulesText text={part.text} size={t.words * k} tips={!phone} />
         </span>
-        <FitStrip fit={part.fit} phone={phone} left />
+        <FitStrip fit={part.fit} phone={phone} left short />
       </Slip>
     </LookAt>
   );

@@ -1,5 +1,5 @@
 /// <reference path="../../../../../packages/shell/node_modules/vite/client.d.ts" />
-// The square before the only gate (gate.ts), in the runs in which the Town Clock stands in the way out, and in those in which
+// The square before the only gate (gate.ts), in the runs in which the Gatehouse Clock stands in the way out, and in those in which
 // the Giant sits in the gate itself: nobody pays, and nobody waits. It is painted, and all of the stage is the painting. She
 // rides the beam that barred the gate, laid over two blocks since the iron came.
 

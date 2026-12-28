@@ -17,6 +17,7 @@ import type { Held } from "./limbs.ts";
 import { limbsOf } from "./limbs.ts";
 import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
+import { dirOf } from "./alone.ts";
 import { PARTS, SUIT, lordOf } from "./suit.ts";
 import type { Hers } from "./reach.ts";
 import { AWAY, castsAt, fromAbove, opensAt, reachOf, risesOf, roomOf, standsAt, tallAs } from "./reach.ts";
@@ -350,13 +351,6 @@ const picOf = (key: string) => PICTURES[key] ?? (key.startsWith("foe/") && PICTU
 const has = (key: string): boolean => picOf(key) !== undefined;
 /** Whom one leaves standing that climbs out a size larger, where that is painted. */
 export const emptyOf = (foe: string): string | null => { const left = foe.replace(/_(\d)$/, "_empty_$1"); return left !== foe && has(`foe/${left.replaceAll("_", "-")}/rest`) ? left : null; };
-/** Where a foe's pictures are. Loy in the shell of a boss has that boss's own. */
-/** Where a foe's pictures are filed. */
-export const dirOf = (foe: string): string => {
-  // What she left him he wears as he wore her old one.
-  const id = foe === "loy_cast" && PICTURES["foe/loy-her/rest"] !== undefined ? "loy-her" : foe.replaceAll("_", "-"), boss = id.replace(/^loy-/, "");
-  return `foe/${PICTURES[`foe/${id}/rest`] === undefined && PICTURES[`foe/${boss}/rest`] !== undefined ? boss : id}`;
-};
 
 const kinOf = (f: StageFigure): number => f.mood?.["kin"] ?? 0;
 /** Where the pictures of the second or third of a kind are, where it has a face of its own (`foe/chucker-out-2`). */
@@ -450,8 +444,9 @@ export class Company {
   // ---- who is there -------------------------------------------------------------------------------------------------
 
   /** The scene as the page has it now; `playing`: a step's cues are still coming, and they say how everybody is. */
-  place(scene: StageScene, clock: number, playing: boolean): void {
-    const now = this.felt(clock);
+  /** `back`: one came to this by UNDO, or forward again, and no step led here. */
+  place(scene: StageScene, clock: number, playing: boolean, back = false): void {
+    const now = this.felt(clock), as = JSON.stringify(scene.figures.map((f) => [f.id, f.art, f.mood]));
     this.ground = scene.backdrop ?? "";
     this.room = roomOf(scene.rect.w);
     this.above = scene.rect.y;
@@ -472,6 +467,8 @@ export class Company {
     const red = this.cooled ? 0 : REDS[Math.min(REDS.length - 1, hero.mood?.["red"] ?? 0)]!;
     if (red !== this.red.to) this.red = { from: first || another || this.still ? red : this.redness(now), to: red, t: now };
     if (another) this.clear();
+    if (back) this.undone(here, as);
+    else if (!playing && this.settled.at(-1)?.as !== as) this.settled.push({ as, count: this.count });
     this.fight = fight;
     this.opening = playing && (this.opening || first || another);
     if (this.opening && ![...this.actors.values()].some((x) => x.kind === "foe")) this.coming = { ...comingOf(scene.figures.filter((f) => f.id !== HERO).map((f) => f.weight)), t: now };
@@ -502,6 +499,7 @@ export class Company {
       if (!playing && foe !== a.foe) Object.assign(a, { foe, beast: beastOf(foe), pose: "" });
       a.tall = foe === a.foe ? f.height : a.then?.foe === a.foe ? a.then.tall : this.tallAs(a.foe, a.y);
       a.face = f.faces === "right" ? 1 : -1;
+      if (back && was === undefined) a.doing = null;
       if (!playing || was === undefined) this.adopt(a, f, now, was === undefined);
     }
     // Who the scene has no more went down (and lies there), or was never told of: it is not there.
@@ -509,6 +507,20 @@ export class Company {
     if (!playing) { this.leftStanding(); this.nextShell(now, first || another); }
     const her = this.actors.get(HERO);
     if (her !== undefined && this.standing()) her.swells = her.swells.filter((w) => w.stays !== true);
+  }
+  /** How the fight stood after each step, and how many things had been flung about by then (`Burst.seed`). */
+  private settled: { readonly as: string; readonly count: number }[] = [];
+  /**
+   * What the step taken back has done to the picture is undone with it. The foe it had killed stayed down, with his signs over
+   * nobody, and the pieces of a shell it had broken lay there still (a player, 2026-12-27).
+   */
+  private undone(here: ReadonlySet<FigureId>, as: string): void {
+    this.settled.length = this.settled.findLastIndex((x) => x.as === as) + 1;
+    const { count } = this.settled.at(-1) ?? { count: 0 };
+    this.bursts = this.bursts.filter((b) => b.lies === true && b.seed <= count);
+    for (const a of [...this.actors.values()]) if (here.has(a.who) ? a.fallen || a.gone || a.doing !== null : !a.fallen) this.actors.delete(a.who);
+    for (const a of this.actors.values()) Object.assign(a, { knocks: [], swells: [], put: null });
+    Object.assign(this, { due: [], later: [], table: [], numbers: [], last: null });
   }
   /** The empty shell stands there as long as it has still to come down, and no longer; on a page opened after it broke too. */
   private leftStanding(): void {
@@ -601,6 +613,7 @@ export class Company {
     this.last = null;
     this.table = [];
     this.numbers = [];
+    this.settled = [];
   }
 
   /** One that somebody has just climbed out of comes from there, not from the edge. */
@@ -659,11 +672,12 @@ export class Company {
       const hung = mood["hung"] ?? 0;
       this.hung = hung === 0 ? null : this.hung === null || fresh ? { n: hung, hard: 0, t: Number.NEGATIVE_INFINITY, off: Number.POSITIVE_INFINITY } : { ...this.hung, n: hung };
       if ((mood["lost"] ?? 0) > 0 !== (now >= this.lost.from && now < this.lost.to)) this.lost = { from: (mood["lost"] ?? 0) > 0 ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY, to: Number.POSITIVE_INFINITY };
-      const lay = stillHers(this.lying);
+      const lay = stillHers(this.lying), dead = mood["dead"] === 1;
       for (const [c, want] of [[this.lying, (mood["cast"] ?? 0) > 0], [this.upright, (mood["stand"] ?? 0) > 0]] as const) {
+        if (want && c.before && (dead || moults > 0)) c.beasts = dead;
         if (want === stillHers(c)) continue;
         // One that stands there before she has climbed out of any is not hers: she has bought it, or carried it off.
-        this.puts(want ? { ...noCast(c.before), is: "whole", t: fresh ? Number.NEGATIVE_INFINITY : now, tall: a.tall * grown(this.moults - 1), red: this.lying.red, from: c.before && lay ? 0 : 1, beasts: c.before && moults === 0 } : { ...c, is: "left", t: now });
+        this.puts(want ? { ...noCast(c.before), is: "whole", t: fresh ? Number.NEGATIVE_INFINITY : now, tall: a.tall * grown(this.moults - 1), red: this.lying.red, from: c.before && lay ? 0 : 1, beasts: c.before && (dead || moults === 0) } : { ...c, is: "left", t: now });
       }
       return;
     }

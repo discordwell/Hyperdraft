@@ -110,12 +110,12 @@ const column = (size: Size): Rect => ({ x: size.w - SIDE - COL_W, y: BAR_H + GAP
 const content = (size: Size, col: boolean): Rect => ({ x: SIDE, y: BAR_H + GAP, w: (col ? size.w - SIDE - COL_W - GAP : size.w - SIDE) - SIDE, h: size.h - FOOT - BAR_H - GAP });
 
 /** The ways on at the column's foot (SKIP, LEAVE, BACK), from the foot up; returns their top. */
-function wayParts(col: Rect, names: readonly string[]): { readonly parts: Part[]; readonly top: number } {
+function wayParts(col: Rect, names: readonly string[], tall: (name: string) => number = () => TAP): { readonly parts: Part[]; readonly top: number } {
   const parts: Part[] = [];
   let y = col.y + col.h;
   for (const name of [...names].reverse()) {
-    y -= TAP;
-    parts.push(part(name, "control", { x: col.x, y, w: col.w, h: TAP }, { px: 14 }));
+    y -= tall(name);
+    parts.push(part(name, "control", { x: col.x, y, w: col.w, h: tall(name) }, { px: 14 }));
     y -= GAP;
   }
   return { parts, top: names.length === 0 ? col.y + col.h : y + GAP };
@@ -223,6 +223,9 @@ const MANY_FACE_LEAST = 88;
  */
 export const LOW_FACE_W = 168;
 
+/** How high a bonus's row is: two lines of its name, one of its price, and room over and under them. */
+const BONUS_H = 56;
+
 /**
  * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
  * in sight, a tap raising its whole face and TAKE), the fight's cells between them where those gave them,
@@ -230,8 +233,9 @@ export const LOW_FACE_W = 168;
  */
 export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean } {
   const col = column(size);
-  // A room's bonus (A4: its prize money for the crowd's thumbs-up) a finger's row each, above the ways out.
-  const ways = wayParts(col, [...Array.from({ length: need.bonus ?? 0 }, (_, k) => `bonus ${k + 1}`), ...Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`)]);
+  // A room's bonus (A4: its prize money for the crowd's thumbs-up) a row each, above the ways out, as high as its three lines need. Regression
+  // (2026-12-28): in a finger's row the first line of "Leave them an enormous tip" lay on the upper edge and the last on the lower.
+  const ways = wayParts(col, [...Array.from({ length: need.bonus ?? 0 }, (_, k) => `bonus ${k + 1}`), ...Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`)], (name) => (name.startsWith("bonus") ? BONUS_H : TAP));
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
   let y = col.y;
   if (need.paid) {
@@ -314,7 +318,8 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
  */
 export function phoneTraySheet(room: Rect, things: number): { readonly faces: readonly Rect[]; readonly close: Rect; readonly act: Rect } {
   const act: Rect = { x: room.x + room.w - SIDE - COL_W, y: room.y + room.h - FOOT - TAP - 8, w: COL_W, h: TAP + 8 };
-  const h = Math.min(250, room.h - FOOT - 10);
+  // As tall as the page. Regression (2026-12-28): at 250 of the 328 there are, Triple Dog Dare's words took its picture's place.
+  const h = room.h - FOOT - 10;
   const across = act.x - 2 * GAP - (room.x + SIDE) - (things - 1) * GAP;
   const w = Math.min(Math.floor(across / Math.max(1, things)), Math.round(h / 1.2));
   const x0 = room.x + SIDE + Math.max(0, Math.floor((across + (things - 1) * GAP - things * w - (things - 1) * GAP) / 2));

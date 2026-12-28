@@ -36,7 +36,7 @@ export type Tally = {
   /** What she had as the last fight ended, before it paid, and the stop it was at. */
   readonly had?: Had & { readonly stop: string | null };
 };
-type InFight = { might: number; blow: Blow; /** Her health as it began. */ hp?: number; by?: Tally["by"]; had?: Had; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number>; /** How hard the blow lands that is landing now. */ lands?: number; /** What the card being played has struck each foe for so far, by uid: all its hits on one foe are one blow (nine of 24 were told as 24, 2026-12-23). */ strikes?: Record<number, number> };
+type InFight = { might: number; blow: Blow; /** Her health as it began. */ hp?: number; by?: Tally["by"]; had?: Had; /** What each foe has struck her for in this fight, as its blows came down (halved by the hurdle, 0 where they missed), before Shell, by uid. */ struck?: Record<number, number>; /** How hard the blow lands that is landing now. */ lands?: number; /** What the card being played has struck each foe for so far, by uid: all its hits on one foe are one blow (nine of 24 were told as 24, 2026-12-23). */ strikes?: Record<number, number> };
 const NO_BLOW: Blow = { n: 0, card: null };
 const NONE: Tally = { fights: 0, turns: 0, moults: 0, might: 0, blow: NO_BLOW, cast: null };
 
@@ -49,7 +49,7 @@ const without = (x: Json): Json => ({ ...(x as object), tally: null }) as unknow
 const carriedWithout = fact((r: object) => without(r as Json) as object);
 const harder = (a: Blow, b: Blow): Blow => (b.n > a.n ? b : a);
 
-/** What each foe has struck her for in the fight as it stands, before Shell, by uid. */
+/** What each foe has struck her for in the fight as it stands, as its blows came down and before Shell, by uid. */
 export const struckIn = (enc: EncounterState): Readonly<Record<number, number>> => (enc.mech?.[MOULT] as unknown as { readonly tally?: InFight } | undefined)?.tally?.struck ?? {};
 
 /** How many of its kind stand before it in the fight, dead or alive. */
@@ -116,7 +116,7 @@ export function withTally(inner: Mechanic): Mechanic {
       // What a rule of its takes from her is said in that rule's own words, and not as a blow.
       if (source.src === "enemy" && hit.attack) {
         const struck = (of(s).tally.struck ??= {}), uid = source.enemy as number;
-        struck[uid] = (struck[uid] ?? 0) + hit.amount;
+        struck[uid] = (struck[uid] ?? 0) + (of(s).tally.lands ?? hit.amount);
       }
       const foe = source.src === "enemy" && es.run.hp <= 0 ? es.enc.enemies.find((e) => e.uid === source.enemy) : undefined;
       if (foe !== undefined) of(s).tally.by ??= { foe: foe.enemy, kin: kinOf(es, foe), move: foe.intent?.action ?? null, blow: { n: of(s).tally.lands ?? hit.amount, shell: hit.absorbed ?? 0 } };

@@ -67,6 +67,8 @@ export function Offer(props: Props) {
   const { rail, up } = landLay(m, box, offerUnder(box));
   const L = offerLay(box, rail, found === null ? { tickets: cards.length } : { fittings: found }, tx);
   const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
+  /** What the car's side says where no fight paid: that one of them can be taken, and where she is. */
+  const place = won === null ? foundAt(o) : "", asks = cards.length + (found?.length ?? 0) > 1 ? TAKE_ONE : place;
   const his = brought(leaves, L.back);
   const needs = needsOf(m);
   return (
@@ -78,7 +80,7 @@ export function Offer(props: Props) {
           <div {...his}>
             <NearCar r={L.car} />
           </div>
-          {L.side !== null && L.named !== null ? <OnItsSide at={won === null ? L.named : L.side} px={won === null ? namePx(foundAt(o), L.named) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
+          {L.side !== null && L.named !== null ? <OnItsSide at={won === null ? L.named : L.side} px={won === null ? namePx(asks, L.named) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{asks}{asks !== place && !L.phone && <span style={{ display: "block", fontSize: "0.5em" }}>{place}</span>}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
           <div {...his} data-zone={ZONE.reward} data-at-once="">
             {cards.map((face, i) => (
               <Ticket key={`${face.card}-${i}`} face={face} needs={needs(face)} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
@@ -88,7 +90,7 @@ export function Offer(props: Props) {
             ))}
           </div>
         </div>
-        {won !== null && won.heal > 0 && <Healed won={won} o={o} l={L.healed} phone={L.phone} />}
+        {won !== null && (won.heal > 0 || won.cows !== undefined) && <Hangs won={won} o={o} l={L.healed} phone={L.phone} />}
         {won !== null && <Closing won={won} L={L} rail={rail} w={box.size.w} />}
       </div>
       {lever}
@@ -245,22 +247,33 @@ function payWords(w: Won): { readonly n: string; readonly tab: string | null; re
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
 }
 
-/** What the fight healed, on a board that hangs from the rail under her engine. */
-function Healed(props: { readonly won: Won; readonly o: Observation; readonly l: OfferLay["healed"]; readonly phone: boolean }) {
-  const { heal } = props.won;
+/** What the fight healed, and how many cows of a herd she spared came along, on a board that hangs from the rail under her engine. */
+function Hangs(props: { readonly won: Won; readonly o: Observation; readonly l: OfferLay["healed"]; readonly phone: boolean }) {
+  const { won, phone } = props;
   const { x, y, h, px } = props.l;
   const { run } = props.o;
-  const own = (props.won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.upTo === true ? "up to " : ""}${p.heal} more.`).join("");
-  const tip = useTip({ title: `Healed ${heal}`, line: `${healsAfterFight(game.content.economy, run.difficulty)}, up to her full health.${own}` });
-  const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${props.phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
+  const { heal, cows = 0 } = won;
+  const own = (won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.upTo === true ? "up to " : ""}${p.heal} more.`).join("");
+  const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (
-    <span {...tip} data-page-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(props.phone ? aFinger(h) : {}) }}>
-      <span className="display" style={{ position: "relative", height: h, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: px * 0.3, padding: `0 ${px * 0.55}px`, background: DEEP, border: `${props.phone ? 1 : 2}px solid var(--game-ink-plum-light)`, borderRadius: props.phone ? 4 : 7, color: "var(--game-ink-bone)", fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>
+    <span data-page-head="" style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(phone ? aFinger(h) : {}) }}>
+      <span className="display" style={{ position: "relative", height: h, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: px * 0.8, padding: `0 ${px * 0.55}px`, background: DEEP, border: `${phone ? 1 : 2}px solid var(--game-ink-plum-light)`, borderRadius: phone ? 4 : 7, color: "var(--game-ink-bone)", fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>
         <span aria-hidden="true" style={{ ...strap, left: "18%" }} />
         <span aria-hidden="true" style={{ ...strap, right: "18%" }} />
-        <Glyph name="health" size={px} />
-        <span>{run.hp >= run.maxHp ? `+${heal}, to full` : `+${heal}`}</span>
+        {heal > 0 && <OnBoard paid="health" title={`Healed ${heal}`} line={`${healsAfterFight(game.content.economy, run.difficulty)}, up to her full health.${own}`} px={px} phone={phone} says={run.hp >= run.maxHp ? `+${heal}, to full` : `+${heal}`} />}
+        {cows > 0 && <OnBoard paid="cows" title={cows === 1 ? "1 cow rides with you" : `${cows} cows ride with you`} line="You spared them. They ride in the cab for the rest of the run, and climb aboard the front card you couple on your first turn of a fight." px={px} phone={phone} says={`+${cows}`} />}
       </span>
+    </span>
+  );
+}
+/** One thing on that board: its sign and how much. */
+function OnBoard(props: { readonly paid: "health" | "cows"; readonly title: string; readonly line: string; readonly says: string; readonly px: number; readonly phone: boolean }) {
+  const { px, title, line } = props;
+  const tip = useTip({ title, line });
+  return (
+    <span {...tip} data-paid={props.paid} role="img" aria-label={title} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.3, ...(props.phone ? { minHeight: TAP } : {}) }}>
+      <Glyph name={props.paid} size={px} />
+      <span>{props.says}</span>
     </span>
   );
 }
@@ -289,9 +302,11 @@ function Closing(props: { readonly won: Won; readonly L: OfferLay; readonly rail
 }
 
 /**
- * Where a stop gives what no fight paid: left on a siding where it is a Wreck, else the stop's own name. Regression (a
- * player's look, 2026-12-23): a stop's three cards stood on a bare page, with no word of where she was.
+ * Where a stop gives what no fight paid: left on a siding where it is a Wreck, else the stop's own name. Regressions (a
+ * player's look, 2026-12-23): a stop's three cards stood on a bare page, with no word of where she was; (two players by
+ * hand, 28 December): "Left on a siding" alone, as large as a fight's pay, was taken for a third thing to take.
  */
+const TAKE_ONE = "Take one";
 export function foundAt(o: Observation): string {
   const { map } = o.run;
   return map?.stops.find((s) => s.id === map.at)?.kind === "find" ? bible("find/title") : nameOfStop(o);

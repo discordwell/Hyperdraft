@@ -17,6 +17,7 @@ import { favorTip } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
+import { InDeck } from "../InDeck.tsx";
 import { Face } from "./parts.tsx";
 import { Plus } from "../../shared/ui/card/Name.tsx";
 import { pageOfCall } from "../../shared/wiki/pages.ts";
@@ -115,7 +116,7 @@ function Good(props: { readonly door: DoorView; readonly act: number; readonly f
   if (card !== undefined)
     return (
       <div style={{ ["--face-k" as string]: k }}>
-        <ScaledCard face={card} act={props.act} textFloor={props.frame.form === "phone" ? phoneTextFloor(k) : undefined} />
+        <ScaledCard face={card} act={props.act} textFloor={props.frame.form === "phone" ? phoneTextFloor(k) : undefined} foot={<InDeck piece={card} />} />
       </div>
     );
   if (owes !== undefined) return <Owing door={props.door} owes={owes} act={props.act} />;
@@ -133,6 +134,7 @@ function Good(props: { readonly door: DoorView; readonly act: number; readonly f
           <Words text={relic.text} />
         </span>
       )}
+      {relic !== undefined && <InDeck piece={{ relic: relic.relic }} />}
     </div>
   );
 }

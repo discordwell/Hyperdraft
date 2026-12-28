@@ -100,3 +100,6 @@ relic and term read against them that evening):
   starts. The cheapest are Bluff+ and Everybody Freeze+, for no energy.
 - "You should be able to explain a keyword without referencing other keywords": Attack, Skill, Drink and the late case can't be understood from
   their own line alone (`wiki/terms.ts`). No card has more than 34 words or five short sentences.
+
+**The road's finds in the plan of a run** (28 December). The plan's page leaves out the one boss relic an act may lay on a hard case's table, and says so: with the five of them in both pools one relic's
+chance takes a minute in the reader's browser, not seconds (`yard/games/four-dollars/wiki/plan.ts`). Quicker sums in `odds.ts` would let them in.

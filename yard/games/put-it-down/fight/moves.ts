@@ -200,7 +200,7 @@ const THROWN = 0.36, CREEPS = 0.5, SLIPS = 0.92;
 /** Whether he goes on down the lid by himself, now that whoever was before him is gone: he can't hold on where it slopes so, and the next place is free. `struck`: whoever was run into lets go. */
 export function slipping(f: Fight, w: Body, struck = false): boolean {
   const k = slope(f), dir = k > 0 ? -1 : 1, next = w.place + dir;
-  if (k === 0 || w.place < 0 || isThing(w) || (struck ? sleeps(w) : !w.loose && (kindOf(w).way === "jump" || (!letGo(f, w) && holdsOn(w, Math.abs(k)))))) return false;
+  if (k === 0 || w.place < 0 || isThing(w) || (struck ? sleeps(w) : !w.loose && (kindOf(w).way === "jump" || (!letGo(f, w) && holdsOn(f, w, Math.abs(k)))))) return false;
   return next < 0 || next >= PLACES ? !f.shut[dir < 0 ? 0 : 1] : f.who.every((x) => x.place !== next);
 }
 /** The crate that has just come down beside whoever this takes from (beam.ts `put`), if that is what it is. */
