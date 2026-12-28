@@ -184,7 +184,8 @@ export function useFound(map: MapView, drawn: number, moving: boolean): { readon
     const t = setTimeout(() => setHid(false), FOUND_MS * pace);
     return () => clearTimeout(t);
   }, [hid, moving, pace]);
-  const shown = useMemo(() => (hid ? { ...map, stops: map.stops.map(({ name, ...s }) => (found.has(s.id) ? { ...s, kind: UNKNOWN_STOP } : { ...s, ...(name === undefined ? {} : { name }) })) } : map), [map, hid]);
+  // Of a chart all of which the lantern has shown nothing is called "Dark water" any more, and for this moment something is. Regression (a new player, 2026-12-28): the page stopped.
+  const shown = useMemo(() => (hid ? { ...map, kinds: { ...map.kinds, [UNKNOWN_STOP]: game.content.map!.unknown! }, stops: map.stops.map(({ name, ...s }) => (found.has(s.id) ? { ...s, kind: UNKNOWN_STOP } : { ...s, ...(name === undefined ? {} : { name }) })) } : map), [map, hid]);
   return { map: shown, found: hid ? NONE : found };
 }
 

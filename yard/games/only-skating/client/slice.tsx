@@ -108,7 +108,7 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   }
   if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
     const ev = SAID_TO_READ[c.event.ev];
-    if (ev !== undefined) return { ev, n: c.event.n };
+    if (ev !== undefined) return { ev, n: c.event.n, ...(c.event.told === undefined ? {} : { told: c.event.told }) };
   }
   if (said === null) return null;
   if (toRead(said)) return d.beats.some((b) => b.beat === "cut") ? null : said;
@@ -368,7 +368,7 @@ export const slice: Slice<Shape> = {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet, but where she took
     // the choice before it back and made another.
-    const beaten = beatenOf(step, NEW_DIARY), seam = beaten === null ? seamOf(step.shown) : [fallOf(beaten, step.before.run.act)];
+    const beaten = beatenOf(step, NEW_DIARY), seam = beaten === null ? seamOf(step.shown) : [fallOf(beaten)];
     return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: toldOf(scenesOf(step.after)), said: null, next: nextOf(step.before, step.after), seam: toldOf(roadTo(step.after)) > 0 ? null : seam };
   },
   onCue: (d, local) => {

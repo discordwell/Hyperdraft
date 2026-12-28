@@ -23,6 +23,7 @@ export const CARD_CSS = `
 /* On a card too narrow for its name to lie level (Card.tsx TURNED), they stand one under another. */
 .enc-band[data-turned] { padding: 0; justify-content: center; }
 .enc-band[data-turned] > span { flex-wrap: wrap; justify-content: center; }
+.enc-foot { flex: 1 1 0; min-width: 0; margin-left: 8px; display: flex; justify-content: flex-end; }
 /* A symbol the open step takes (encounter/serves.ts). */
 .sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
 .enc-band[data-tight] .sym-lit { padding-inline: 1px; }

@@ -62,7 +62,7 @@ import type { Without } from "./without.ts";
 import { saidOf, useWithout } from "./without.ts";
 import { Slip } from "./stage/Slip.tsx";
 import { SUIT } from "./stage/suit.ts";
-import { Tags, tagsIn, tagsTo } from "./tags.tsx";
+import { Tags, tagRows, tagsIn, tagsTo } from "./tags.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import { BACK, beastsIn } from "../mechanics/beasts.ts";
@@ -462,6 +462,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
+  /** With Perkin Loy sitting there and his shells gone, ending the turn is a deed of its own. */
+  const endsBy = enc.enemies.some((e) => (e.enemy as string) === MAN && e.intent?.action === "goes") ? LOY.go : "End turn";
   const held = dealt!;
   const hero = placed(HERO), hurdle = hurdleIn(l, shell, v?.block ?? enc.block);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
@@ -594,12 +596,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const pic = miniatureOn(l.stage, l.floor - l.stage.y);
   const overs = [...signs].flatMap(([uid, { sign, across }]): Over[] => ((f) => (sign === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent: sign, other: across }]))(placed(enemyId(uid))));
   const heads = overHeads(overs, skyBeside(hero, pic, phone), phone);
-  const habits = enc.habits.map((h) => faceOf(h)), tagged = phone ? tagsAt(box.size) : l.stage.y + INSIDE.y, moulting: Climb = { then: climb, hit: atMoult(o, enemies) };
+  const tagged = phone ? tagsAt(box.size) : l.stage.y + INSIDE.y, moulting: Climb = { then: climb, hit: atMoult(o, enemies) };
   // The note of the moult lies on nothing that the moult changes: no card's words, not her nor a shell of hers, no foe and no sign.
   const first = enemies[0] === undefined ? undefined : placed(enemyId(enemies[0].uid)), order = enemies.find((e) => (e.traits ?? []).some((t) => t.id === "order")), hung = order === undefined || phone ? undefined : orderAt(hero, placed(enemyId(order.uid)));
-  const note = shell === null ? null : noteAt(climbWords(shell, moulting), l, written.at, phone ? skyOf(box.size, order !== undefined) : skyIn(l, pic.y + 4), shell, [
-    ...overs.map((x) => boxOf(x, heads.get(x.id)!, phone)), ...tagsIn(habits, phone ? { x: l.hand.x, y: tagged } : { x: l.stage.x + INSIDE.x, y: tagged }, phone, letters),
+  const above: readonly Rect[] = [
+    ...overs.map((x) => boxOf(x, heads.get(x.id)!, phone)),
     ...(hung === undefined ? [] : [{ ...hung, y: l.window.y, h: 130 }]), ...(beasts?.eats === true && first !== undefined ? [{ x: eatsAt(hero, first) - 36, y: l.window.y, w: 72, h: 110 }] : []),
+  ];
+  // Her lasting cards reach as far along the picture's upper edge as nothing else hangs there.
+  const habits = tagRows(enc.habits.map((h) => faceOf(h)), Math.min(l.window.x + l.window.w, ...above.filter((r) => r.y < tagged + 72).map((r) => r.x)) - l.stage.x - INSIDE.x - 12, phone, letters);
+  const note = shell === null ? null : noteAt(climbWords(shell, moulting), l, written.at, phone ? skyOf(box.size, order !== undefined) : skyIn(l, pic.y + 4), shell, [
+    ...above, ...tagsIn(habits, phone ? { x: l.hand.x, y: tagged } : { x: l.stage.x + INSIDE.x, y: tagged }, phone),
   ], letters, phone);
   return (
     // Her hand is scraped off the page where the fight is won (hand/Entry.tsx), and the shell leaves it to the knife.
@@ -611,7 +618,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
       {note !== null && <style>{noteCss(note, phone)}</style>}
       <Binding box={box} model={m} send={send} fight />
-      <Tags faces={habits} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
+      <Tags rows={habits} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <FigureTip foe={false} name="Dame Gunnora Tull" line={mine.tip ?? ""} own={toldOf(mine)} rect={bodyRect(hero)} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {(hers !== undefined || left !== null) && <HerSays took={hers ?? { health: 0, shell: 0 }} gains={left === null ? [] : more(onHer(enc), onHer(left))} hp={hp} shell={v?.block ?? enc.block} at={hero} over={l.shell.y} phone={phone} />}
@@ -622,11 +629,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
         if ((e.enemy as string) === MAN) {
-          const { tip: _, ...means } = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc);
+          const { tip, ...means } = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc);
           return (
             <div key={e.uid}>
               {o === m.obs && <Says words={LOY.floor} f={f} her={hero} clear={l.window} phone={phone} />}
-              {/* Its note says his health and no more: that she can let him go is told by the sign over him alone. */}
+              <FigureTip foe page={`e:${e.enemy}`} name={e.name} line={tip ?? ""} own={toldOf(means)} rect={bodyRect(f)} />
               <AtFeet plate={means} name={e.name} rect={f.plate} written={l.written!.get(f.id)!} />
               {/* On the phone his words are over his head, and what he means to do stands behind him. */}
               {o === m.obs && <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={means.figure} intent={means.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>}
@@ -688,7 +695,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <Counter glyph="draw" n={held.draw} {...COUNTERS.draw} valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
           <Counter glyph="discard" n={held.discard} {...COUNTERS.discard} valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
-        {turns && <Corner end={end} cost={theirs ? null : ends} onPeek={peeks("end")} spent={spent} flat={theirs || beaten} right={box.size.w - l.window.x - l.window.w} h={cornerHigh(box)} />}
+        {turns && <Corner says={endsBy} end={end} cost={theirs ? null : ends} onPeek={peeks("end")} spent={spent} flat={theirs || beaten} right={box.size.w - l.window.x - l.window.w} h={cornerHigh(box)} />}
         <div className="row" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + (turns ? CORNER.undo.right : 20), bottom: turns ? CORNER.undo.bottom : 24, alignItems: "center", gap: 10, pointerEvents: "auto" }}>
           <UndoButton />
           {choice !== null ? (
@@ -696,7 +703,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           ) : !turns && (
             <EndButton cost={theirs ? null : ends} onPeek={peeks("end")} actionKey={end} attrs={{ ...(spent ? { "data-spent": "" } : {}), ...(deadly ? { "data-dies": "" } : {}) }} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
               {dress?.endTurn === undefined ? (
-                <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 3, lineHeight: 1, textTransform: "none" }}>{!theirs && <OnEndTurn cost={ends} />}<span>End turn</span></span>
+                <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 3, lineHeight: 1, textTransform: "none" }}>{!theirs && <OnEndTurn cost={ends} />}<span>{endsBy}</span></span>
               ) : (
                 // The drawing over the words, so the control keeps the column's width (table.tsx END_COLUMN).
                 <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
