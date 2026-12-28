@@ -64,7 +64,8 @@ export interface Card {
   printed_hp?: number;
   printed_retreat?: number;
   energy?: { id: string; type: Type }[];
-  tool?: (Card & { id: string }) | null;
+  /** `idle`: why it does nothing for this Pokémon. */
+  tool?: (Card & { id: string; idle?: string | null }) | null;
   conditions?: string[];
   notes?: string[];
   under?: { name: string; art: string }[];

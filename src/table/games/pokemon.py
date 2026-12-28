@@ -98,6 +98,13 @@ def theirs_to_spread(g: Game, me: int) -> bool:
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
 
 
+def idle(tool: str, holder: Card) -> Optional[str]:
+    """Why this Tool does nothing for whoever holds it."""
+    if tool == "Sparkling Crystal" and "tera" not in holder.tags:
+        return f"{holder.name} is not a Tera Pokémon"
+    return f"{holder.name} is not a Basic Pokémon" if tool == "Bravery Charm" and holder.stage else None
+
+
 def down(g: Game) -> list[str]:
     """Who has no HP left while a question is still open that no longer touches them: they are Knocked Out whatever is answered. The
     rules take them away after the last answer, but there is no need to wait for that to see them fall."""
@@ -545,7 +552,7 @@ class Pokemon(TableGame):
             **printed(card), "side": "you" if whose == me else "foe", "place": "active" if front else "bench",
             "hp": g.max_hp(m), "printed_hp": card.hp, "hp_left": max(0, g.max_hp(m) - m.damage + unseen), "damage": m.damage - unseen,
             "energy": [{"id": e, "type": TYPES[g.cards[e].type]} for e in m.energy],
-            "tool": {**printed(g.cards[m.tool]), "id": m.tool} if m.tool else None,
+            "tool": {**printed(g.cards[m.tool]), "id": m.tool, "idle": idle(g.cards[m.tool].name, card)} if m.tool else None,
             "attacks": [strike(i, a) for i, a in enumerate(g.attacks(m))],
             "retreat": g.retreat_cost(m), "printed_retreat": card.retreat, "conditions": statuses,
             "notes": [MARKS[what] for what, _, last in m.marks if what in MARKS and g.turn <= last],
