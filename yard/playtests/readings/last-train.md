@@ -1,4 +1,4 @@
-# Last Train on Hard (dc6886318c, counted by 02:12 UTC on 28 December 2026). Live now is b768fe354b, which nobody has counted: three new fittings can be found from Act 1 on (Old Tarp, Leftovers, Loop Line), and a turn has no limit of plays any more
+# Last Train on Hard (dc6886318c, counted by 02:12 UTC on 28 December 2026). Live now is 2eec6f24d3, which nobody has counted: three new fittings can be found from Act 1 on (Old Tarp, Leftovers, Loop Line), and a turn has no limit of plays any more. `?variant=riders-carriages` tries a rule that is not in the game yet, a carriage of their own for everybody picked up
 
 - **Hard stands where it should.** A first run won 4 of 40, about 4 of 100 is the aim; the strongest won 13 of 40, 20 to 30 of 100 is the aim. The build of 26 December gave 3 and 12 of 40 on the same starts.
 - **That the cards which pay for themselves pay less, and that five fittings can be met from Act 1 on, cannot be told from who wins.** Few runs held one of the cards that pay less, before or now: Second Wind, Dining Car, Dine and Dash, Cut Loose, Pressure Valve.
