@@ -147,14 +147,12 @@ const ON_SILL: readonly ((p: Pen, x: number, y: number, t: number) => void)[] = 
 ];
 /** `nth` says who it is: one fight's window is not the last one's. `tall`: a tower, and not a town's house. `taken`: so many seconds ago a line of the list was taken; before that it is held out, for it was read as the beaten boss asleep over a list that hung there by itself (letter 714, 2026-12-27). */
 export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: number, nth: number, tall: boolean, taken: number | null): void {
-  const p = sheet(canvas, w, h, WINDOW), [hair, light, dark] = HAIR[nth % 4]!, skin = SKIN[Math.floor(lot(nth, 5) * 4)]!, [cloth, stripe] = SLEEVE[nth % 3]!;
-  const shut = taken === null ? 0 : Math.min(1, taken / DRAWS), out = taken === null, sways = Math.floor(t * 1.5) % 2;
+  const p = sheet(canvas, w, h, WINDOW), [x, y] = AT;
   // The wall: boards in a small town, bricks in a city.
   p.rect(-200, -200, 600, 600, tall ? "#7d7a7c" : "#98a0a6");
   if (tall) for (let y = -200; y < 400; y += 6) (p.rect(-200, y, 600, 1, "#6a686b"), Array.from({ length: 50 }, (_, i) => p.rect(-200 + i * 12 + ((y / 6) % 2 ? 6 : 0), y, 1, 6, "#6a686b")));
   else for (let y = -200; y < 400; y += 7) p.rect(-200, y, 600, 1, "#7f878e");
   // The room behind it is still dark; somebody has come to the window in their blanket, and is asleep again before the list is read.
-  const [x, y] = [18, 14];
   p.box(x - 5, y - 5, 96, 84, "#d5d3cb", LINE);
   p.box(x, y, 86, 74, "#4d5260", LINE);
   p.rect(x, y, 86, 20, "#454a57");
@@ -163,6 +161,21 @@ export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: 
   p.poly([[x + 8, y + 74], [x + 11, y + 63], [x + 23, y + 54], [x + 33, y + 58], [x + 45, y + 58], [x + 55, y + 54], [x + 67, y + 63], [x + 70, y + 74]], "#7e8696");
   p.line(x + 34, y + 59, x + 30, y + 73, "#6c7484");
   p.line(x + 46, y + 59, x + 50, y + 73, "#6c7484");
+  holds(p, t, nth, taken);
+}
+/** Where the pane begins. */
+const AT = [18, 14] as const;
+/** The same over a painting of the window and of whoever is awake in it. `asleep`: the same window once they sleep, as soon as it is there. */
+export function paintInWindow(canvas: HTMLCanvasElement, t: number, w: number, h: number, nth: number, taken: number | null, asleep: HTMLImageElement): void {
+  const p = sheet(canvas, w, h, WINDOW);
+  p.to.clearRect(0, 0, w, h);
+  if (t >= AWAKE && asleep.complete) p.to.drawImage(asleep, Math.round((w - asleep.naturalWidth) / 2), Math.round((h - asleep.naturalHeight) / 2));
+  holds(p, t, nth, taken);
+}
+/** What moves at the window: the curtain, what stands on the sill, the arm with the list, and the bird. */
+function holds(p: Pen, t: number, nth: number, taken: number | null): void {
+  const [x, y] = AT, skin = SKIN[Math.floor(lot(nth, 5) * 4)]!, [cloth, stripe] = SLEEVE[nth % 3]!;
+  const shut = taken === null ? 0 : Math.min(1, taken / DRAWS), out = taken === null, sways = Math.floor(t * 1.5) % 2;
   // The curtain, two halves.
   const half = 9 + Math.round(shut * 34), turns = shut === 1 && t % 5 < 0.5 ? 1 : 0;
   for (let i = 0; i < half; i++) ((ink) => (p.rect(x + i, y, 1, 74, ink), p.rect(x + 85 - i, y, 1, 74, ink)))(["#a7a3a0", "#a7a3a0", "#b8b4b0", "#8f8b89"][(i + turns) % 4]!);

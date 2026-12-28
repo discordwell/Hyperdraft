@@ -4,7 +4,7 @@
 // whole and is never edited here. What is drawn here beside it (pen.ts, home.ts, worn.js) is on the same grid.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Worn } from "../../content/gear.ts";
 import { HERO as NAME, PARTNER } from "../../content/who.ts";
@@ -16,7 +16,7 @@ import { CELL, paintPlan } from "./plan.ts";
 import type { PlaceName, Scenery, Today } from "./places.ts";
 import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInElevator, paintOver, paintPlace } from "./places.ts";
 import { drawBroom, paintHome, paintStop } from "./ends.ts";
-import { KITCHEN, WINDOW, paintInKitchen, paintKitchen, paintWindow } from "./home.ts";
+import { KITCHEN, WINDOW, paintInKitchen, paintInWindow, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
@@ -212,7 +212,7 @@ const EDGE = 4;
 type Paint = { readonly src: string; readonly w: number; readonly h: number };
 const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { bed: [720, 360], bus: [844, 360], bushome: [844, 360] };
 const PAINTED: Readonly<Record<string, Paint | undefined>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("./painted/**/*.png", { eager: true, query: "?url", import: "default" })).map(([path, src]) => ((name) => [name, (([w, h]) => ({ src, w, h }))(name.startsWith("opens/") ? [OPENS_SIZE.w, OPENS_SIZE.h] : (SIZES[name.split("/").at(-1)!] ?? [640, 360]))])(path.slice("./painted/".length, -".png".length))),
+  Object.entries(import.meta.glob<string>("./painted/**/*.png", { eager: true, query: "?url", import: "default" })).map(([path, src]) => ((name) => [name, (([w, h]) => ({ src, w, h }))(name.startsWith("opens/") ? [OPENS_SIZE.w, OPENS_SIZE.h] : name.startsWith("window/") ? [264, 360] : (SIZES[name.split("/").at(-1)!] ?? [640, 360]))])(path.slice("./painted/".length, -".png".length))),
 );
 
 /** `low`: whoever is in it is cut off at its foot, so it stands on the foot of its box. */
@@ -333,6 +333,8 @@ export const Opens = ({ act, city, him, ...box }: OnBus & { readonly act: number
 export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} painted={PAINTED["kitchen"]} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} people={paintInKitchen} />;
 /** After a fight: somebody holds a list of their own out of the window, draws the curtain and turns over. `nth`: a new one is somebody else; `tall`: in a city, and not a small town. */
 export function Neighbour({ nth, tall, taken, ...box }: { readonly w: number; readonly h: number; readonly nth: number; readonly tall: boolean; /** A line of it is taken. */ readonly taken: boolean }) {
-  const since = useRef<number | null>(null);
-  return <Frame part={{ x0: 10, x1: 122 }} {...box} name="neighbour" size={WINDOW} says="Somebody in bed holds a list out of the window" paint={(canvas, t, wide, high) => ((since.current = taken ? (since.current ?? t) : null), paintWindow(canvas, t, wide, high, nth, tall, since.current === null ? null : t - since.current))} />;
+  const since = useRef<number | null>(null), ago = (t: number): number | null => ((since.current = taken ? (since.current ?? t) : null) === null ? null : t - since.current!);
+  // Painted, there are four in a town and four in a tower, each awake and asleep: `window/town-0`, `window/town-0-asleep`.
+  const who = `window/${tall ? "tower" : "town"}-${nth % 4}`, awake = PAINTED[who], sleeps = PAINTED[`${who}-asleep`], asleep = useMemo(() => Object.assign(new Image(), { src: sleeps?.src ?? "" }), [sleeps]);
+  return <Frame part={{ x0: 10, x1: 122 }} {...box} name="neighbour" size={WINDOW} painted={sleeps && awake} says="Somebody in bed holds a list out of the window" paint={(canvas, t, wide, high) => paintWindow(canvas, t, wide, high, nth, tall, ago(t))} people={(canvas, t, wide, high) => paintInWindow(canvas, t, wide, high, nth, ago(t), asleep)} />;
 }
