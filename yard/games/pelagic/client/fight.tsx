@@ -695,7 +695,8 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     if (next === null) return live.denies(m.local.pick, kind), true;
     // Put down first, so an UNDO of the order finds an empty hand.
     send({ kind: "local", msg: { t: "pick", follower: null } });
-    send({ kind: "act", key: next });
+    // It is there already, as a guard is with one strike to guard: the engine takes no order twice.
+    if (next !== KEY.order(m.local.pick, orderOf(t.draft, m.local.pick))) send({ kind: "act", key: next });
     return true;
   }
   if (t !== null && m.local.pick !== null && key === "r") {

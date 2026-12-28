@@ -33,7 +33,7 @@ describe("in a fight UNDO takes back", () => {
   // (2026-12-21), and for one that named several things (2026-12-22).
   it("every kind of step that shows nothing hidden, by one press, and calls it by its card or its fish; what showed a card stays on Hard", () => {
     const met = new Set<string>(), over = go(overLimit(turns[0]!), KEY.spendOpen);
-    const listed = [over, ...turns.filter((_, i) => i % 48 === 0), ...runs.flat().filter((x) => x.key.startsWith("scryPlace:")).map((x) => x.s)].flatMap((s) => keysOf(s).map((key) => ({ s, key })));
+    const listed = [over, stateOf(new Water({ hunt: "a1-shark", floor: ["yeti-crab"], hard: true })), ...turns.filter((_, i) => i % 48 === 0), ...runs.flat().filter((x) => x.key.startsWith("scryPlace:")).map((x) => x.s)].flatMap((s) => keysOf(s).map((key) => ({ s, key })));
     // What the page's lists leave out: an ink, a card cast young, several things named.
     const loosely = Array.from({ length: 8 }, (_, i) => i + 1).flatMap((n) => [...loose(n, 2)].flatMap((s, i) => (engine.observe(s).turn === null ? [] : looseKeys(dice(n * 100 + i), engine.observe(s)).map((key) => ({ s, key: key as string }))))).filter((x) => engine.step(x.s, x.key as ActionKey).ok);
     for (const { s, key } of [...listed, ...loosely]) {
