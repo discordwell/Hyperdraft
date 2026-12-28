@@ -412,7 +412,7 @@ export class Session {
       s.recorder = recorderFromJournal(game, env, s.box);
       // One this build cannot replay goes on for his own browser alone, so that he can keep the run still. Regression (found by reading,
       // 2026-12-28): a run that went through two builds could not be kept at all.
-      if (s.recorder === null && env.older !== undefined) [s.recorder, s.home] = [RunRecorder.resume(s.game, env.older, s.box.now), true];
+      if (s.recorder === null && env.older?.lines?.[0]?.t === "head" && env.older.tally !== undefined) [s.recorder, s.home] = [RunRecorder.resume(s.game, env.older, s.box.now), true];
     }
     if (s.recorder !== null) s.tale = env.tale ?? talePickedUp(s.game, s.observation, s.recorder.snapshot());
     if ((s.owed ?? (s.free ? env.journal.length : 0)) > 0 && (env.state.screen.screen !== "over" || s.unlost !== null)) s.behind = Session.doneOver(game, env);

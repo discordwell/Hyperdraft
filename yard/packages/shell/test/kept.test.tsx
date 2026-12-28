@@ -18,6 +18,7 @@ import { SAVE_ROOM, Shelf, textOfRun } from "../src/kept/shelf.ts";
 import type { FightTold, KeptStory } from "../src/kept/story.ts";
 import { storyOf } from "../src/kept/story.ts";
 import { storyAt, taleFrom } from "../src/kept/tale.ts";
+import { keepEnded } from "../src/kept/telling.ts";
 import { sameBuild, summed, tellRun } from "../src/kept/tell.ts";
 import type { RecordLine } from "../src/session/record.ts";
 import type { Transport } from "../src/session/runlog.ts";
@@ -113,6 +114,27 @@ describe("a run that has ended", () => {
     expect(store.shelf.text(run.runId)).toContain('"t":"end"');
     expect(storage.data.has(storageKey(tiny.ns, KEY.player))).toBe(false);
   });
+});
+
+// The coordinator, 2026-12-28: "Never may the store being full lose the run itself." Every game of the site shares one store.
+it("a run whose story finds no room any more goes on being saved without it, and is kept whole all the same", () => {
+  // Its story is large from its first page on.
+  const look = (): RunLook => ({ act: 1, map: { stops: [{ id: "a", kind: "fight", name: "x".repeat(3_000) }], paths: [], kinds: {}, at: "a", next: [] }, hp: 9, most: 9, gold: 0, deck: [], relics: [] });
+  const storage = small(SAVE_ROOM + 60_000), { box: runlog } = box(tiny.ns, storage), { store } = testStore({ storage, runlog, game: { ...tiny, kept: { look } } }), slot = storageKey(tiny.ns, KEY.save), saved = () => JSON.parse(storage.getItem(slot)!) as { readonly tale?: unknown; readonly state: unknown };
+  const turn = () => (expect(store.press(store.obs()!.page === "reward" ? "skip" : "end")).toBeNull(), store.settleNow());
+  store.newRun("hard", { seed: 4 });
+  turn();
+  expect(saved().tale).toBeDefined();
+  // Another game's runs come to lie there, and leave this one's save hardly any more room than it has.
+  const { tale: _, ...bare } = saved(), used = [...storage.data].reduce((n, [k, v]) => n + (k === slot ? 0 : k.length + v.length), 0);
+  storage.data.set("yard.other.run.r-1", "x".repeat(SAVE_ROOM + 60_000 - used - JSON.stringify(bare).length - 1_500));
+  turn();
+  expect([saved().tale, store.getSnapshot().shell.saveError, saved().state]).toEqual([undefined, null, JSON.parse(JSON.stringify(store.obs() && store.currentSession()!["now" as never]["state"]))]);
+  storage.data.delete("yard.other.run.r-1");
+  for (let i = 0; i < 400 && store.endedRun() === null; i++) turn();
+  const page = store as unknown as Store<GameShape>, ended = page.endedRun()!;
+  expect(keepEnded(page, ended, store.obs())).toBe("kept");
+  expect(page.shelf.story(ended.run.runId)!.whole).toBe(true);
 });
 
 describe("the shelf", () => {

@@ -10,7 +10,7 @@ import { greedyPolicy, rand } from "@yard/sim";
 import { textOfRun } from "../../../shell/src/kept/shelf.ts";
 import type { FightTold, KeptStory, OfferTold } from "../../../shell/src/kept/story.ts";
 import { storyOf } from "../../../shell/src/kept/story.ts";
-import { tellKept } from "../../../shell/src/kept/telling.ts";
+import { keepEnded, tellKept } from "../../../shell/src/kept/telling.ts";
 import { didOf } from "../../../shell/src/session/did.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
@@ -19,10 +19,10 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 
-function open(storage: KeyValueStore, record = true): Store {
+function open(storage: KeyValueStore, record = true, game = noir): Store {
   let t = Date.parse("2026-12-20T10:00:00Z");
   const runlog = new RunLogBox({ storage, url: null, transport: null, commit: "test0001", now: () => (t += 1500), randomId: () => "0000-kept-0001", enabled: record });
-  const store = new Store({ game: noir, clock: new ManualClock(), storage, strict: true, randomSeed: () => 1, runlog });
+  const store = new Store({ game, clock: new ManualClock(), storage, strict: true, randomSeed: () => 1, runlog });
   store.setSettings({ speed: "instant", record });
   return store;
 }
@@ -112,6 +112,36 @@ describe("a run he keeps", () => {
     expect(store.currentSession()!.recording).toBe(false);
     expect(store.keeps.shelf.keep(store.endedRun()!.lines)).toBe("kept");
   });
+});
+
+// Regression (28 December 2026): a run that went through a release which played its first days otherwise could not be kept at all, and one that
+// could be told nothing of them. Each of these builds would give him other money as he begins.
+it("is kept as it was played through every release on the way, what he went back over left out", async () => {
+  const build = (n: number): typeof noir => (n === 0 ? noir : { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, startGold: noir.content.economy.startGold + n } } });
+  const plays = async (releases: boolean) => {
+    const storage = memoryStore(), r = rand(5), bot = rand(5);
+    let builds = 0, store = open(storage, true, build(0));
+    store.newRun("regular", { seed: 5 });
+    for (let n = 1; n < 4000 && store.endedRun() === null; n++) {
+      const s = store.currentSession()!, back = r.chance(0.05);
+      const state = (s as unknown as { readonly state: GameState }).state, { key } = greedyPolicy(bot, s.obs().legal, state, noir);
+      expect(s.act(key).ok).toBe(true);
+      if (back && store.endedRun() === null && s.undoDepth() > 0) {
+        expect(s.undo()).not.toBe(false);
+        expect(s.act(key).ok).toBe(true);
+      }
+      if (!releases || n % 60 !== 0 || store.endedRun() !== null) continue;
+      store = open(storage, true, build(++builds));
+      expect(store.continueRun()).toBe(true);
+    }
+    const ended = store.endedRun()!;
+    expect(keepEnded(store.keeps, ended, store.currentSession()!.obs())).toBe("kept");
+    return { builds, story: store.keeps.shelf.story(ended.run.runId)! };
+  };
+  const { builds, story } = await plays(true), one = await plays(false);
+  expect(builds).toBeGreaterThan(1);
+  expect(story).toEqual(one.story);
+  expect(story.whole).toBe(true);
 });
 
 /** The story against the run as it stands: every day a stop, on the map, with the case it had; and what he had at the end. */

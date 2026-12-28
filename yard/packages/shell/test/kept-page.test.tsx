@@ -71,6 +71,15 @@ it("frames a card that was taken, once, as it came, though it came better than i
   expect(drawn.says()).toMatch(/Ram\+.*Oar.*75.*Out.*Net/);
 });
 
+// Seen by the coordinator, 2026-12-28: "Why did I lose?" needs the last fight alone, and was gone from every run that had gone through a release.
+it.each([["asks why he lost a run that went through builds, in the one that played its last fight", true], ["says in a sentence that a later one can't", false]] as const)("%s", async (_, mine) => {
+  const lost: FightTold = { t: "fight", id: "tug", name: "The Tug", foes: [], from: 4, cost: 4, took: 2, result: "lost", turns: [] };
+  const fight = { id: "tug", name: "The Tug", hp: 4, whole: true, base: {}, keys: [], before: [], lost: true } as const, store = shelved("an older one", { lookback: () => ({}) as Worker });
+  store.shelf.tell("r-1", { v: 1, whole: true, faces: {}, relics: {}, end: null, acts: [{ act: 1, map: MAP }], stops: [{ act: 1, at: "0.0", kind: "fight", name: "The Mole", parts: [lost] }], lost: { by: mine ? tiny.engine.contentHash(null)! : "another", fight } });
+  const drawn = await page(store);
+  expect([drawn.of("button").some((b) => b["data-control"] === "why-lost"), drawn.says().includes("Why you lost it can't be worked out")]).toEqual([mine, !mine]);
+});
+
 // Pelagic's lead, 2026-12-25: most long runs are begun on an older build than they end on, and one sentence was all that stood there.
 it("has the last map, the deck and what else a run ended with where its steps can't be told, and says that they can't", async () => {
   const look = (): RunLook => ({ act: 2, map: MAP, hp: 0, most: 40, gold: 12, relics: [], deck: [{ card: "ram", name: "Ram", text: "Rams.", type: "Attack", rarity: "common", cost: 1 }] });
