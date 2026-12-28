@@ -55,11 +55,10 @@ describe("the pack hangs together", () => {
 
   // Regression (a stranger, 28 December 2026): the act sends Sloane out with the court's papers, and the case he opened on closed without a word of them.
   it("every case Act 3 may open on has him serve the papers, and closes on what the man who got them says", () => {
-    const opens = content.acts.find((a) => a.act === 3)!.opensOn!.map((l) => content.leads[l]!.case as string);
+    const opens = content.acts.find((a) => a.act === 3)!.opensOn!.map((l) => { const t = content.leads[l]!.target; return t.kind === "case" ? content.cases[t.case]! : null; });
     expect(opens.length).toBeGreaterThan(1);
-    const serves = (id: string) => content.cases[id as never] !== undefined && (content.cases[id as never] as (typeof cases)[number]).beats.some((b) => b.steps.some((x) => x.name === "Serve the papers"));
-    expect(opens.filter((id) => !serves(id))).toEqual([]);
-    expect(opens.filter((id) => !/\bpapers?\b/.test(noirStory.cases.find((c) => c.case === id)?.cracked.join(" ") ?? ""))).toEqual([]);
+    expect(opens.filter((c) => !c?.beats.some((b) => b.steps.some((x) => x.name === "Serve the papers"))).map((c) => c?.id)).toEqual([]);
+    expect(opens.filter((c) => !/\bserved?\b.*\bpaper/.test(noirStory.cases.find((x) => x.case === c?.id)?.cracked.join(" ") ?? "")).map((c) => c?.id)).toEqual([]);
   });
 
   // The owner, of the first line he read, "Read me this carbon. Bring my Dot home." (BRIEF 5.21, 9 December 2026): an act begins with no call.
