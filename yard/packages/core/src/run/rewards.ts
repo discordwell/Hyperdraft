@@ -272,7 +272,7 @@ export function relicPool(game: Game, run: RunState, rarities: readonly RelicRar
  * nothing. A boss's all count alike, so among themselves they are drawn evenly.
  */
 export function relicOdds({ economy: { relicOdds: by, finds } }: Content, rarity: RelicRarity): number {
-  if (rarity === "boss") return finds?.odds ?? 1;
+  if (rarity === "boss") return finds?.odds ?? by?.boss ?? 1;
   return by === undefined ? 1 : rarity === "fence" ? (by.fence ?? by.common) : by[rarity];
 }
 
@@ -379,9 +379,6 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
 export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", joins?: CaseTier, cards?: number): CardOffer[] {
   return rollOffer(game, run, key, offerSlots(game, run, tier, joins, cards), tier);
 }
-
-/** How many times as likely a relic is to be drawn as another: by its rarity, and by what the defining module says of it. */
-export const relicWeight = (game: Game, run: RunState, r: RelicId): number => ((by, rarity) => (rarity === "fence" ? 1 : by?.[rarity] ?? 1))(game.content.economy.relicWeight, relicDef(game.content, r).rarity) * mechLikelier(game, run, r);
 
 /**
  * Up to `count` different relics from the pool, drawn from `start` on the
