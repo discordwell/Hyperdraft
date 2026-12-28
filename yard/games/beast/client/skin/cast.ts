@@ -213,7 +213,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   /** The trained man one of the others is built on, and what stands in his place out of a painting. */
   let trained: Trained | null = null, wearing: Worn | null = null;
   /** What it is seen as in photographs beside its three; nothing for one who has none. */
-  let filmed: Seen = {}, jumps: ReturnType<typeof jumping> | null = null, winds: ReturnType<typeof winding> | null = null, seenAt: readonly [x: number, y: number] | null = null;
+  let filmed: Seen = {}, jumps: ReturnType<typeof jumping> | null = null, winds: ReturnType<typeof winding> | null = null, apart = 0, seenAt: readonly [x: number, y: number] | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
   let goes: Goes | null = null;
   // How far to its side of the middle its blow ends, in the rig's units, where it has said so.
@@ -527,6 +527,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     }
     if ((jumps !== null || winds !== null) && on !== null) {
       const seen = (jumps ?? winds)!.goes([here, on.position.y / (on.scale.y || 1)], took, leant);
+      apart = seen[0];
       seenAt = [on.position.x + (root.position.x + seen[0]) * on.scale.x, on.position.y + (root.position.y + seen[1]) * on.scale.y];
       return seen;
     }
@@ -653,7 +654,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { planted: true as const, face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }), ...(man.lit === undefined ? {} : { lit: man.lit }), ...(man.shoes === undefined ? {} : { shoes: man.shoes }) }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...(ape === null && wearing === null ? {} : { planted: true as const }), ...(wearing === null ? {} : { trails: false as const }), ...waits };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...(ape === null && wearing === null ? {} : { planted: true as const }), ...(wearing === null ? {} : { trails: false as const }), ...(jumps === null && winds === null ? {} : { apart: () => apart }), ...waits };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------
