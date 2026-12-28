@@ -174,7 +174,7 @@ def _printed(d: Duel, cid: str, me: int, side: Optional[int] = None) -> dict[str
     if me != (d.owner[cid] if side is None else side) and told_across(c.text) != c.text:
         out["told"] = told_across(c.text)
     if c.kind == Y.MONSTER:
-        out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": Y.tributes(c), "flips": c.sub == "flip"}
+        out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": 0 if c.sub == "fusion" else Y.tributes(c), "flips": c.sub == "flip"}
     return out
 
 
