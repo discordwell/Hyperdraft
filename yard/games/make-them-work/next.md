@@ -8,8 +8,8 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 - The branch is `work/run`, and one person leads all of it, the fight too. Every push goes to the page the owner plays within two minutes, so only
   what builds and plays is pushed. It goes onto `yard-trunk` when main says so, and not before.
 - It is a whole game from the title to both ends. Thirteen people have played it by hand, each new to it, at a desk and on a phone, on Regular and on
-  Hard; most who came as far as the last building have won it, and the last three, on 28 December, all did. Their rounds are told in `hands.md`, worst first, crossed out when mended, and
-  under them the great turns and what they had cost.
+  Hard; most who came as far as the last building have won it, and the last three, on 28 December, all did. Their rounds are told in `hands.md`,
+  worst first, crossed out when mended, and under them the great turns and what they had cost.
 - After a win the title changes and nothing says so: whoever has won on Hard sees Saturday, 11:40, he asleep and the strivers mowing; whoever has won on
   Regular the first street with his own lawn mown (`client/figure/won.js`). There is no third step of difficulty (main, 28 December).
 - `told.md`: what three players who saw it for the first time told of their whole evening, 28 December. Read it before anything is changed.
