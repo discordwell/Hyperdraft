@@ -34,7 +34,7 @@ three last fights. The evening's round is done and nothing is half built.
 3. **Pictures.** Asked for and not in: the gold chain on Loy's shell in the last fight and the King's door with the shell standing empty (139; it goes into `content/story.ts`, `DOOR`, as a second picture under the
    condition `boss`, `a3_loy_squire`); the three relics (140); the acres without what moves in front of them, Loy at the Hornet and Loy at the Porter (141; `client/pages/acts.ts` holds the parts that move over the first, look that they still
    fit). Not asked for yet, for the shells: her page and her front in each of the five (`page/her-…`, `book/cast/front-…`), the empty Dor and the empty Forty-legs. The story's pictures show her in blue whatever she wears.
-4. **Small things seen and left.** On a phone the last page puts thirteen relics into five rows when the deck has 33 cards (`client/pages/phone.ts`). With the suit
+4. **Small things seen and left.** With the suit
    round the lords still standing, the last lord does not count as alone for the Chained Collars. After Skin and All in the queue of Act 2 the page was once seen to say that a foe only winds up, and it hit as well; two tries to make it happen again found the signs right.
 5. **The kit's, told to those who keep it:** the steps of a run that went over two builds "can't be told any more" (the desk's 28; since 28 December it keeps the maps of all its acts); the wiki's picture of a fight opens the wrong foe's page (Hard's 7), "Better" stands beside every upgraded card of a kept run
    (Hard's 19), and the page of a kept run looks like another game's and gives other costs than the deck (the phone's 52 and 53); `DealBook` opens a deal by Hard only; `leaves` cannot name jars; a boss broken in a run that is
