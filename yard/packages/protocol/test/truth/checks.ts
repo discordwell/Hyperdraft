@@ -143,6 +143,9 @@ function promises(sentence: string): Expect[] | "none" | null {
   return null;
 }
 
+/** Words that say one number for several foes ("Deal 8 to 12 damage.", core `leastToMost`), read as the least of them: aimed at one, a card says that one's, and `checkPlay` holds it to what comes. */
+const leastOf = (text: string): string => text.replace(/(\d+) to \d+/g, "$1");
+
 /** The text's promises for this play: a "Paired:" sentence applies only to a Paired card, an "instead" one replaces the one before it, and an "If" sentence's kinds go unchecked. */
 export function promisesOf(game: Game, card: HandCardView): { expects: Expect[]; unchecked: Set<string>; unread: string[] } {
   const expects: Expect[][] = [];
@@ -747,7 +750,7 @@ export function ask(what: Kind, on: Instrumented, state: GameState, r: Rand): { 
         const card = l.action.t === "play" ? hand.find((h) => l.action.t === "play" && h.uid === l.action.card) : undefined;
         // A favor is thrown from the rack beside the hand.
         if (card === undefined) continue;
-        bad.push(...promisesOf(on.game, card).unread.map((u) => `unread: ${u}`));
+        bad.push(...promisesOf(on.game, { ...card, text: leastOf(card.text) }).unread.map((u) => `unread: ${u}`));
         bad.push(...checkPlay(on, v, card, l, state, r).filter((b) => FIGHT_TAKES[at.id as string]?.test(b) !== true));
         checked++;
       }

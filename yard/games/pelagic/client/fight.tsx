@@ -64,7 +64,7 @@ import { Inked } from "./inked.tsx";
 import { Looking } from "./looking.tsx";
 import { called } from "./meant.ts";
 import { useMurmurs } from "./murmur.ts";
-import { AskLook, Said as Told, saidRoom, useAway } from "./offered.tsx";
+import { AskLook, Said as Told, saidTall, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
@@ -620,7 +620,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
           <EndTurnButton actionKey={end} first={end !== null || board.playing ? null : looking ? "Take one of the cards first." : (t?.end.why ?? null)} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} board={real} anyway={sure ? unmade!.line : null} />
         )}
       </div>
-      {phone && sure && <Told x={l.endTurn.x} end={l.endTurn.x + l.endTurn.w} y={l.endTurn.y - saidRoom(true) - 14} phone pace={paceOf(m.shell.settings)}>{unmade!.line}</Told>}
+      {phone && sure && <Told x={l.endTurn.x} room={{ from: 0, end: l.endTurn.x + l.endTurn.w }} y={l.endTurn.y - saidTall(true) - 14} phone pace={paceOf(m.shell.settings)}>{unmade!.line}</Told>}
 
       {/* ---- the piles, the limit and the hand */}
       {piles}

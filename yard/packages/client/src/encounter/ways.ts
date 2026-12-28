@@ -46,8 +46,10 @@ export const AHEAD = 0.8;
 /** The pause a just-in row leads with at u = 1 (ChipRow). */
 const PAUSE_W = 42;
 
+/** The arrow between a chip and what comes of it, or of the turn after, at u = 1 (IntentChips.tsx Then). */
+export const THEN_W = 18;
 /** Chips of the turn after, at u = 1, with the arrow before them. */
-const behindW = (chips: number): number => AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
+const behindW = (chips: number): number => AHEAD * (THEN_W + (chips + 0.5) * (CHIP_W + CHIP_GAP));
 
 /**
  * About how wide an arrival's row is drawn at u = 1: its chips, of one just in small behind his pause, never under a door's.
@@ -61,7 +63,7 @@ export function arrivalW(chips: number, justIn: boolean): number {
 export const doorAheadW = (door: number, chips: number): number => door + behindW(chips);
 
 /** A door's row behind the one whose fall opens it, a glyph and a face, with what they do as they come after it. */
-export const doorFallW = (chips: number): number => DOOR_W + (chips - 1) * (CHIP_W + CHIP_GAP);
+export const doorFallW = (chips: number): number => DOOR_W + THEN_W + (chips - 1) * (CHIP_W + CHIP_GAP);
 /** The door with NOW on it before any face, and a count before the word, at u = 1. */
 const NOW_W = 106, COUNT_W = 24;
 /** The door with NOW on it, and what each blow at them takes. Regression (seen on a phone, 2026-12-25): reckoned a chip too wide, it found no room beside the Runner, and its −12 lay under his row. */
