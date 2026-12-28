@@ -213,6 +213,17 @@ describe('a number', () => {
     expect(toldAt(document.body, 60, 60, false, () => false)).toEqual({ sign: me });
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
+
+  // 28, Nine Fires: on the last page a player rested the mouse on the sign of a match, and the words of a card behind the page covered "You won".
+  it('tells nothing of a card that lies behind the last page', () => {
+    render(at(seat(), <><Thing id="imp"><i data-testid="body" /></Thing><div className="t-ending"><i data-testid="mark" /></div></>));
+    const drawn = [screen.getByTestId('mark'), screen.getByTestId('body')], told = () => toldAt(document.body, 1, 1, false, (id) => id === 'imp');
+    document.elementsFromPoint = () => drawn;
+    expect(told()).toBeNull();
+    drawn.shift();
+    expect(told()).toMatchObject({ id: 'imp' });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
 });
 
 // 24, SCP: Broken Auction sells a card of the hand, and a large arrow that says "back" stood on it.
