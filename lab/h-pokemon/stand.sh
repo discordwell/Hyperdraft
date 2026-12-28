@@ -10,5 +10,5 @@ print(next(r["match"] for r in reversed(rows) if r["n"] <= int(sys.argv[2]) and 
 P
 )
 for f in ~/hands/matches/"$m"*; do cp "$f" "$MATCHES/"; done
-cd ~/wt/h-pokemon
+cd ~/wt/hands
 python scripts/table/hands/stand.py pokemon "$1" "$2"

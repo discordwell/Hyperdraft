@@ -41,7 +41,7 @@ async function order(p, o, said) {
     case 'press': { const [x, y] = await spot(tail); if (phone) await page.touchscreen.tap(x, y); else { await page.mouse.move(x, y); await wait(150); await page.mouse.down(); await page.mouse.up() } await settle(p); break }
     case 'quick': { const [x, y] = await spot(tail); if (phone) await page.touchscreen.tap(x, y); else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up() } break }
     case 'point': { const [x, y] = await spot(tail); await page.mouse.move(x, y); await wait(700); break }
-    case 'hold': { const [x, y] = await spot(tail); await touch('touchStart', x, y); await wait(900); p.held = true; break }
+    case 'hold': { const [x, y] = await spot(tail); await touch('touchStart', x, y); await wait(900); p.held = true; p.from = [x, y]; break }
     case 'lift': await touch('touchEnd'); break
     case 'take': { const [x, y] = await spot(tail); if (phone) await touch('touchStart', x, y); else { await page.mouse.move(x, y); await page.mouse.down() } p.from = [x, y]; await wait(60); break }
     case 'over': { const [x, y] = await spot(tail), [a, b] = p.from; for (let i = 1; i <= 12; i++) { const q = [a + (x - a) * i / 12, b + (y - b) * i / 12]; await (phone ? touch('touchMove', ...q) : page.mouse.move(...q)); await wait(16) } p.from = [x, y]; await wait(250); break }
