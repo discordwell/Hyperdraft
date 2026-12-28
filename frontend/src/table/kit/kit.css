@@ -107,8 +107,9 @@
 .t-again[data-yet] { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 55%, transparent); color: inherit; } /* it stands there from the first look, and the first click lights it */
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 /* It stands on the button's edge: nothing moves under the finger that presses again. */
-.t-again-word[data-loses] { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 11px); margin: 0; translate: -50% 0; font-size: 13px; line-height: 1.5; white-space: nowrap; pointer-events: none; } :where(.t-button:has(> .t-again-word[data-loses])) { position: relative; }
+.t-again-word[data-loses] { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 11px); margin: 0; translate: -50% 0; font-size: 13px; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 2px var(--t-accent-ink); } :where(.t-button:has(> .t-again-word[data-loses])) { position: relative; }
 .t-controls .t-end > .t-again-word[data-loses] { left: auto; right: max(0px, calc(50% - 56px)); translate: none; } /* a small button in the corner is narrower than the word, which would hang over the edge of the screen, on a phone held sideways too */
+@media (max-width: 700px), (max-height: 480px) { .t-controls .t-end > .t-again-word[data-loses] { bottom: calc(100% - 4px); } } /* off the words of a button that is hardly higher than they are */
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
 /* How much of one and the same: a flat strip of numbers. The word for the second touch stands on the rim of its number, and no number moves for it. */

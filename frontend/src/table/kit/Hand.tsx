@@ -65,7 +65,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
   // So much of a card is free beside the next one: a game that has numbers there lays them by it (`--t-step`).
   const step = n > 1 ? Math.min(size.card * 0.93, (size.width - size.card - 2 * lean) / (n - 1)) : 0;
   const reach = Math.max(0, (size.width - size.card * 1.5) / 2); // a raised card is larger: the outermost still comes up whole
-  const side = Math.max(0, (size.width - size.card) / 2);
+  const side = Math.max(0, (size.width - size.card) / 2 - lean); // pushed aside by one that comes up, they stay in the window
   const at = (id: string | null | undefined) => cards.findIndex((c) => c.id === id && !c.ghost);
   const out = at(carried ? hold?.source : play.table.coming?.source); // gone with the pointer, or held up over the board: the others close up behind it
   const up = hold === null ? at(raised) : carried ? -1 : at(hold.source); // one that points at its target stays up, where it lies
