@@ -174,6 +174,8 @@ export const WRECKS = {
   worth: (eat: number, strip: number | null, feasts: boolean): string => (eat <= 0 && strip === null ? "Your blood is full, and no cubicle is free for a container." : strip === null ? `You eat it for ${eat} blood. No cubicle is free for a container.` : `You eat it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strip it for ${boxes(strip)}`}.`),
   /** Somebody aboard keeps the smallest wreck of a fight. */
   kept: (name: string): string => `${name} keeps it.`,
+  /** And there is no other. `ship`: "the Raider". */
+  only: (name: string, ship: string): string => `${name} keeps the wreck of ${ship}, and you hold no other.`, on: "Go on",
   fate: { graft: "grafted", eat: "eaten", strip: "stripped" },
 } as const;
 

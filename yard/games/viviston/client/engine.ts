@@ -184,7 +184,7 @@ function said(obs: Observation, a: Act): string {
     case "done": return GRAVES.done;
     case "choose": return "at" in page && page.at === "signal" ? signalWords(page.id, page.about).choice(a.id) : a.id;
     case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
-    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : SEAM.on;
+    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : "ask" in page ? WRECKS.on : SEAM.on;
     case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
   }
 }
