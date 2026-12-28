@@ -204,6 +204,8 @@ export type RelicDef = {
    * often as it comes.
    */
   readonly is?: string;
+  /** A boss's relic that lies on the road too, seldom: it may be its act's find (`Economy.finds`). Its boss deals it as he deals any. Absent: only a boss has it. */
+  readonly found?: true;
   /**
    * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
    * line said of it, and the foe it is as well. Core reads none of them.
@@ -1200,6 +1202,19 @@ export type Economy = {
   readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
+  /**
+   * How many times as likely a relic of each rarity is as one that counts 1, wherever ordinary relics are rolled: a hard fight's table,
+   * a stash, a shop, a door, a gift. Whole numbers, on top of what the defining module makes likelier (`likelier`); one only the shop
+   * sells counts as a common one unless `fence` says otherwise. Absent: all are as likely, and a rarity is only a price.
+   */
+  readonly relicOdds?: ByRarity<number> & { readonly fence?: number };
+  /**
+   * An act's find: one of the bosses' relics marked `found`, drawn by the run's seed, may lie at a hard fight's table, in a stash,
+   * in what a fight or a stop gives, and in a shop that has a `price` for it. An act has one and no other, so none is ever met beside
+   * a second; once held it is met no more. `odds`: how many times as likely it is there as a relic that counts 1. For what a whole
+   * run can be built around, so that it can be met before its boss (the owner, 2026-12-27, BRIEF 5.236). Absent: a boss's relics lie with bosses alone.
+   */
+  readonly finds?: { readonly odds: number; readonly price?: number };
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
   /** "stays": no card of the deck is ever taken out or doubled, by a shop, a boss, a stash or anybody. Absent: "changes". */
   readonly deck?: "changes" | "stays";

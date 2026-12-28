@@ -1,6 +1,6 @@
 // Every event of the game on its page, one picture each and a sheet of them all: where a picture runs under the tabs or words run into it shows at once.
 //
-//   node games/moult/tools/see-events.mjs SAVE OUT [844x390f|1500x811 ...]      (the build in packages/shell/dist/moult, or DIST=folder)
+//   [ONLY=scales,crown] node games/moult/tools/see-events.mjs SAVE OUT [844x390f|1500x811 ...]      (the build in packages/shell/dist/moult, or DIST=folder)
 //
 // SAVE: a save, or a seat's whole storage as `pnpm hands` keeps it, of a run that stands at an event nobody has answered yet. Its other events are told as met,
 // but for the one that is wanted (mechanics/road.ts `standing` draws among those not met), and the act is set to that one's.
@@ -18,7 +18,7 @@ const read = JSON.parse(readFileSync(file, "utf8")), kept = "yard.moult.save" in
 const site = await serve(0, process.env.DIST ?? "packages/shell/dist/moult"), browser = await chromium.launch({ channel: "chromium", args: ["--disable-gpu", "--disable-software-rasterizer"] });
 for (const size of sizes.length > 0 ? sizes : ["844x390f"]) {
   const phone = size.endsWith("f"), [width, height] = size.replace("f", "").split("x").map(Number);
-  const todo = [...EVENTS], one = async () => {
+  const todo = EVENTS.filter((e) => (process.env.ONLY ?? e.id).split(",").includes(e.id)), one = async () => {
     const context = await browser.newContext({ viewport: { width, height }, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) }), page = await context.newPage();
     page.on("pageerror", (e) => console.log("ERROR", e.message.split("\n")[0]));
     await page.goto(`${site.url.replace(/\/$/, "")}/index.html?hooks=1`);

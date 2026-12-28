@@ -6805,3 +6805,9 @@ About 00:08 UTC, of the line that a part on offer in Only Skating names the card
 > I do like my "unstated combos" where you kind of have to figure it out. For example ice cream in Slay the Spire is just a good card but there are definitely decks that build around it better than others. I would like more pieces like that in general. I do think that there's nothing wrong with explicit combo pieces and I generally love when you have a card that improves something. It shows you at a glance how many cards in your deck interact with it.
 >
 > So that's a long way of saying: yes, keep the feature, keep building the feature, but make sure that you're not relying on the feature.
+
+### 5.238 Full of powerful things (HOLD FAST, 2026-12-28)
+
+About 00:17 UTC, of the Throwing Spar, which adds a thrown ship's whole hull to its own blow, and which we had wanted to curb:
+
+> I feel like that's actually fine to have. Generally Hold Fast feels like it's just full of powerful things

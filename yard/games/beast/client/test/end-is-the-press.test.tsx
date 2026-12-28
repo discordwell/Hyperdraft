@@ -24,12 +24,13 @@ import { BEARS_LET_OUT, foeFight, press as pressed } from "../../test/helpers/fo
 import { SHUT_DOOR_WORDS, WALK_ON_WORDS, endSays, endWords, signMarks } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
 import { Fight } from "../fight.tsx";
+import { lastPresses } from "../last-press.ts";
 import type { CageTurn, EndOffer, Model } from "../shape.tsx";
 import { encounterOf, fightLayout } from "../table.tsx";
 import { turnFrom, turnOf } from "../turn.tsx";
 import type { Form } from "./page.tsx";
 import { FORMS, boxAt, local, pageOf, plainly, storeAt, tagged, words } from "./page.tsx";
-import { stand } from "./stand.tsx";
+import { mouse, stand } from "./stand.tsx";
 
 const plans = new Map<number, GameState["run"]["map"]>();
 /** One plan for each act: a fight that is won draws up its own where the run has none, and most of the time went on that. */
@@ -327,6 +328,21 @@ describe("with a card in the air", () => {
       expect([model().aim, hp(), says()], "the card is laid back, and nothing is spent").toEqual([null, whole, now]);
       await tap();
       expect(whole - hp()).toBe(Number(now));
+    });
+
+    // Regression (2026-12-27): END TURN stands where the story's CONTINUE did, and one tap too many there ended the first turn with every card unplayed.
+    it.each(FORMS)("takes no press on a %s that goes on from the page before, while the whole hand lies there, and takes the next", async (form) => {
+      const { page, hp } = await fight(form), whole = hp(), at = { x: 700, y: 300 };
+      const press = async () => {
+        lastPresses.pressed({ ...at, fight: true });
+        await page.point("data-control", "end-turn", mouse(at));
+        await page.click(mouse(at));
+      };
+      lastPresses.pressed({ ...at, fight: false });
+      await press();
+      expect(hp()).toBe(whole);
+      await press();
+      expect(hp()).toBeLessThan(whole);
     });
 
     // 2026-12-26: on every phone a finger held on either key showed what the turn leaves him, and shut the key's own words as they opened.
