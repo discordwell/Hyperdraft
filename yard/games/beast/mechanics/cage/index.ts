@@ -390,19 +390,19 @@ export function keptFromSwap(es: EncSim, s: CageState, card: CardUid, enemy: Ene
 }
 
 /**
- * Why a card that is nothing without whom it lands on is refused while an aim at each loose thing lands on nobody, or null.
- * Regression (a player, 2026-12-28): with SCP-4723 alone loose, I'll Pay You to Get In said that nothing was loose.
+ * Why a card that is nothing without whom it lands on is refused while an aim goes over each loose thing (SCP-4723), or null.
+ * Regression (a player, 2026-12-28): with him alone loose, I'll Pay You to Get In said that nothing was loose.
  */
-function missesAll(es: EncSim, s: CageState, card: CardUid): string | null {
-  const loose = pointOf(es, s, card).kit.loose();
-  return loose.length > 0 && loose.every((th) => wouldLand(es, s, card, th.uid as EnemyUid).length === 0) ? REFUSED.missesAll() : null;
+function goesOverAll(es: EncSim, s: CageState, card: CardUid): string | null {
+  const loose = pointOf(es, s, card).kit.loose(), first = es.enc.enemies.find((e) => e.uid === loose[0]?.uid);
+  return first !== undefined && loose.every((th) => wouldLand(es, s, card, th.uid as EnemyUid).length === 0) ? REFUSED.goesOver(es.game.content.enemies[first.enemy]!.name) : null;
 }
 
-/** Why Switcheroo is refused while something keeps every loose thing out of the cage, or it would miss each, or null. With nothing loose there is nobody to aim it at, and core says so. */
+/** Why Switcheroo is refused while something keeps every loose thing out of the cage, or it goes over each, or null. With nothing loose there is nobody to aim it at, and core says so. */
 function nobodyToSwap(es: EncSim, s: CageState, card: CardUid): string | null {
   if (!swaps(es, card) || himself(es, s, card)) return null;
   const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
-  return loose.length > 0 && loose.every((e) => keptFromSwap(es, s, card, e.uid) !== null) ? REFUSED.allKept() : missesAll(es, s, card);
+  return loose.length > 0 && loose.every((e) => keptFromSwap(es, s, card, e.uid) !== null) ? REFUSED.allKept() : goesOverAll(es, s, card);
 }
 
 /** For how much Fright a card pays 1 prize money (I'll Pay You to Get In), or null for every other card. */
@@ -426,11 +426,11 @@ export function asksAt(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid)
   return { of: th.uid, price, not: price > port.purse() ? "dear" : null };
 }
 
-/** Why a card that pays is refused while nobody loose would walk in for what he has, or it would miss each, or null. With nothing loose there is nobody to aim it at, and core says so. */
+/** Why a card that pays is refused while nobody loose would walk in for what he has, or it goes over each, or null. With nothing loose there is nobody to aim it at, and core says so. */
 function nobodyToPay(es: EncSim, s: CageState, card: CardUid): string | null {
   if (payRate(es, card) === null) return null;
   const asks = es.enc.enemies.flatMap((e) => (s.inCage.includes(e.uid) ? [] : (asksAt(es, s, card, e.uid) ?? [])));
-  if (asks.length === 0) return missesAll(es, s, card);
+  if (asks.length === 0) return goesOverAll(es, s, card);
   if (asks.some((a) => a.not === null)) return null;
   const dear = asks.filter((a) => a.not === "dear").map((a) => a.price);
   return dear.length === 0 ? REFUSED.allKept() : REFUSED.tooDear(Math.min(...dear), es.run.gold);

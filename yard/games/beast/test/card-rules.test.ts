@@ -195,10 +195,18 @@ describe("what a card gives", () => {
   });
 
   // Regression (a player, 2026-12-28): core said none could be aimed at, and the page that nothing was loose.
-  it.each(["pay_you_to_get_in", "switcheroo"] as const)("%s says it would miss, with nobody loose but SCP-4723", (card) => {
+  it.each(["pay_you_to_get_in", "switcheroo"] as const)("%s says that it goes over SCP-4723, with nobody else loose", (card) => {
     const with4723 = (...more: readonly ThingPut[]): FoeFight => foeFight([caged("moth"), "suit", ...more], [card], { before: (es) => void (es.run.gold = 90) });
-    expect([ways(with4723()), why(with4723())]).toEqual([[], "it would miss everything loose right now"]);
+    expect([ways(with4723()), why(with4723())]).toEqual([[], "it goes over SCP-4723: only noise and cards you don't aim reach him"]);
     expect(ways(with4723("monitor"))).toHaveLength(1);
+  });
+
+  // Regression (a player, 2026-12-28): "(0 now)" and "(2 now)", and nothing said that it was for SCP-4723, whom only the noise reaches.
+  it("a number for SCP-4723 alone says that the card goes over him, or that it is only its noise", () => {
+    const f = foeFight(["suit"], ["previously_on", "short_circuit"]), g = foeFight(["suit", "monitor"], ["previously_on", "short_circuit"]);
+    const said = (x: FoeFight, i: number): string => ((c) => cardWith(game, game.content.cards[c.card]!, c.tier, [], cageAmounts(now(x), x.hand[i] as CardUid))!)(now(x).run.deck[x.hand[i] as CardUid]!);
+    expect([said(f, 0), said(f, 1)]).toEqual([expect.stringContaining("(0 now: it goes over)"), expect.stringMatching(/\([1-9]\d* now: only its noise\)/)]);
+    expect(said(g, 0) + said(g, 1)).not.toMatch(/goes over|only its noise/);
   });
 
   // 2026-12-17: with nothing below them, a card's draw took the cards put back.
