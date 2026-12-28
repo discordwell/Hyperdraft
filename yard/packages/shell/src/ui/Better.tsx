@@ -1,6 +1,6 @@
 // Which card got better. The page that a card is made better on closes with the press, and two games' players could not say which
-// card it had been (a player of Make Them Work! and one of Last Train, 2026-12-28). So the card stands in the middle of the page
-// for a moment as it was, turns over, is the new one with its new words marked, and goes to the deck.
+// card it had been (2026-12-28). So the card stands in the middle of the page for a moment as it was, turns over, is the new one
+// with its new words marked, and goes to the deck.
 //
 // Nobody waits for it: it takes no press, the page under it is live from its first frame, and the next press or key sends it off.
 // With motion off, or a game's speed at instant, the new card stands there and is gone. A step taken back shows none, nor does a
