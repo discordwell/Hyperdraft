@@ -35,7 +35,7 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~P58 The bow bay could be hit only in a narrow strip between two side bays.~~ 28 Dec: 24 to 30 dots of the phone there, and 60 at her nose.
 - ~~D11 Go lay over the foot of a refitted card.~~ 28 Dec: where the rule is long the picture is lower. ~~H14, P47 A name lay on "Freighters, frozen in".~~ 28 Dec: it keeps clear of the next two stops and of the end. ~~P36 Names and figures on the map lay on one another.~~ 28 Dec, with P18. ~~P63 The list of his orders was cut through its fifth line.~~ 28 Dec.
 - D21 One picture on the map has a grey ground. P44 Signs from stern to bow over her.
-- P10, P67, P68 The cards, or the bar at the top, lie over the place where the next foe comes in, or over a foe. Better since P14, not gone: whoever is out of the picture has his name and a small arrow at the rim.
+- P10, P67, P68 The cards, or the bar at the top, lie over the place where the next foe comes in, or over a foe. Better since P14, not gone: whoever is out of the picture has a plate at the rim, with his picture and an arrow.
 - P12 Near the upper edge the name of a foe covers it.
 
 ## Nobody can tell
@@ -43,7 +43,7 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~C3 The freighters fly behind her on the first page and ahead of her on the map.~~ 27 Dec: those three come after her.
 - ~~C4 "She is through."~~ ~~C5 the ship beyond the wall has no name~~ ~~C7 "Fight" is "match" on the cards~~ ~~C9 "None at her ends"~~ ~~C11 the counts on the last page~~ ~~C14 sentences read twice~~ 27 Dec.
 - C8 What comes after turn 8, and why a boss has no last turn.
-- C10 "Launcher" stands over the card "Boarding Pod" and reads as its name.
+- ~~C10 "Launcher" stood over the card "Boarding Pod" and read as its name.~~ 28 Dec: whoever is out of the picture has a plate at the rim, with his picture, his name and the way to him.
 - ~~D1 Who is "he" on the first page?~~ 27 Dec: "Captains think one turn ahead." and "Captains think as far ahead as you do."
 - ~~D3 Go stayed grey, and no word said that a second stop is wanted.~~ 27 Dec: "And the one after it".
 - ~~H3 Which ships go out at once.~~ ~~P4 "the pale one" is the darker one.~~ ~~P5 "Point at a swing", with a finger.~~ ~~P6 "leaves", with no word on who.~~ 27 Dec.
