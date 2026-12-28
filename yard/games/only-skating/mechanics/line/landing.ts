@@ -33,6 +33,7 @@ import type { Falls } from "./spot-verbs.ts";
 import { callOff, lotsLeft, theirs } from "./spot-verbs.ts";
 import { offLine } from "./foes.ts";
 import { lineTuning } from "./tuning.ts";
+import { roundsIn } from "./wheel.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
 export const LINE_SOURCE: EffectSource = { src: "module", id: LINE };
@@ -309,6 +310,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     ...(on === null ? {} : { comes }),
     ...(falls === null ? {} : { pours: falls.pours, ...(falls.rest === undefined ? {} : { rest: falls.rest }) }),
     ...(carry.putsDown ? { keeps: ((out) => ({ n: out.takes.length, hand: out.held }))(cardsOut(es, s.cards)) } : {}),
+    ...((rounds) => (rounds === 0 ? {} : { rounds }))(roundsIn(s.cards)),
   };
   return withTrick(es, s, foe, landing, carry.clears);
 }
