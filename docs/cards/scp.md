@@ -82,6 +82,9 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 - **Three lists are as they are on purpose.** The Black Files hold one Black Vault: with it they won 11 to 32 more of 100 against each deck of thieves, and with two more still. The Red Rite has no Red-String Office, which is the card against the Black Files (37 against it, 62 without). The Wrecking Crew has nobody who breaks an alarm: with Agent No-Name the Black Files won 26 against it.
 - **A move that points at a hidden card names its place, never the card's number,** as The Burning Elevator does. The bot thinks in dealt worlds, where another card lies in that place; with a number Hard thought the move did nothing.
 
+- **New players take the thieves' hand for cards to play and not for their life** (six matches of three new players, 28 December 2026, [hands/scp.md](hands/scp.md)). Both who lost as thieves were burned out in round 4 by the guards' own turn (The Amnestic Broadcast, The Helpful Knife) with one or two cards in hand, not in a break-in. "End turn" warns of it now. No number was changed.
+- **The guards can be stuck ahead.** One new player had 4 of 6 locked up after turn 3 and lost in round 12: The Basement Ocean needs a second turn to be locked up, and in the hand it is worth 3 points to a break-in into the office. Not counted yet over many matches.
+
 **Tried, and did not work**
 
 - More tries for Hard: four times as many, 49 of 100 (216 matches). One that sees every hidden card wins 61. A search tree over its own turn: 47 to 51.
