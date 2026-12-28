@@ -103,12 +103,12 @@ function One(props: Own & { readonly at: Point; readonly end: Point; readonly fa
       <span data-by="way" {...tip} role="img" aria-label={props.name} style={{ display: "block" }}>
         <span data-by="join" style={{ display: "block" }}>
           <span data-by="turn" style={{ display: "block", scale: `${props.face} 1` }}>
-            <span data-by="hang" style={{ display: "block", width: w, height: h }}>
+            <span data-by="hang" style={{ position: "relative", display: "block", width: w, height: h }}>
               <Art artKey={ART.crew(props.card)} w={w} h={h} fit="contain" />
+              {/* One practised has its + here too (the owner, 2026-12-24: mechanics/fall/say.ts `withPlus`). It is on its body and moves with it: over the box of a long fish it lay on the one behind (a stranger, 2026-12-28). */}
+              {props.name.endsWith("+") && <span aria-hidden="true" className="display" style={{ position: "absolute", right: "12%", top: "50%", translate: "0 -80%", fontSize: Math.max(16, Math.round(h * 0.28)), lineHeight: 1, color: "var(--game-glow)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink)" }}>+</span>}
             </span>
           </span>
-          {/* One practised has its + here too (the owner, 2026-12-24: mechanics/fall/say.ts `withPlus`). */}
-          {props.name.endsWith("+") && <span aria-hidden="true" className="display" style={{ position: "absolute", right: 0, top: -6, fontSize: 22, lineHeight: 1, color: "var(--game-glow)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink)" }}>+</span>}
         </span>
       </span>
     </span>

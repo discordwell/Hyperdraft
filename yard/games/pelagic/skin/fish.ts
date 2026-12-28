@@ -75,43 +75,25 @@ export function hollis({ body: j, moves }: Rig) {
 }
 
 
-// The ventral pleats turn towards the viewer on the way down. The
-// flukes and pectorals hang under their own weight, without a tail beat.
-export function whale({ body: j, moves }: Rig, falling: boolean) {
-  const trunk = j.joint()
-  trunk.rotation.x = falling ? -2.08 : -.19
-  const base = falling ? '#a7b4bc' : '#929ea3'
-  trunk.tube(p.whale, [[-58, 1, 0, 3], [-47, 1, 0, 4.7], [-33, 1, 0, 8], [-15, 1, 0, 14], [4, 1, 0, 17], [22, 1, 0, 18], [38, 2, 0, 16], [49, 3, 0, 13], [54, 4, 0, 8], [55, 4, 0, 0]], 7, base)
-  trunk.fin(p.whale, [[-28, 6], [-21, 13], [-23, 17], [-20, 18], [-9, 12]], 0, 2)
-  const tail = j.joint(-53, 1)
-  tail.rotation.x = falling ? -.54 : .76
-  tail.rotation.z = falling ? .54 : 0
+// Regression (a stranger at the end of a won run, 2026-12-28): the whale Carmine is beaten beside was a blunt-headed one, and on every other
+// page she is the one of story/whale.ts.
+/** The dead whale as she lies, throat up: a long head that comes to a point, pleats from her chin to her belly, and flippers a fifth as long as she is. */
+export function whale({ body: j, moves }: Rig) {
+  j.tube(p.whale, [[-58, 0, 0, 3], [-46, 0, 0, 5], [-32, 0, 0, 8.6], [-14, 0, 0, 13], [4, 0, 0, 15.6], [20, 0, 0, 15.7], [34, 0, 0, 13.4], [46, 0, 0, 9.5], [55, 0, 0, 5.3], [60.5, 0, 0, 2], [61.5, 0, 0, 0]], 7, '#c3cdc3')
+  j.fin(p.whale, [[-31, 6], [-26, 11], [-28, 14], [-24, 14], [-15, 10]], 0, 2)
+  const tail = j.joint(-53)
+  tail.rotation.x = .76
   for (const s of [-1, 1]) {
     tail.fin(p.whale, [[0, 1], [-4, 9 * s], [-11, 18 * s], [-20, 21 * s], [-16, 13 * s], [-13, 3 * s], [-10, 0]], 0, 2)
+    const flipper = j.joint(16 + 3 * s, -8, s * 11)
+    flipper.fin(p.whale, [[5, 0], [2, -8], [-6, -18], [-16, -27], [-25, -31], [-26, -27], [-21, -19], [-15, -10], [-9, -3], [-2, 0]], 0, 2.2)
+    flipper.rotation.x = -s * .5
+    j.tube('#414b57', [[25, -3.4, s * 15, .1], [36, -3, s * 12.7, .8], [48, -1.6, s * 8.6, .7], [60, 0, s * 2.2, .1]])
+    j.tube('#414b57', [[21, -1.4, s * 15.9, .1], [24, -2.2, s * 15.4, .55], [27, -1.5, s * 15, .08]])
   }
-  for (let i = -4; i <= 4; i++) {
-    const a = i * .151
-    trunk.tube('#87939f', [[-10, -12, 6 * a, .03], [6, 1 - 17.1 * Math.cos(a), 17.1 * Math.sin(a), .21], [23, 1 - 18.2 * Math.cos(a), 18.2 * Math.sin(a), .29], [39, 2 - 16.25 * Math.cos(a), 16.25 * Math.sin(a), .24], [50, 3 - 12 * Math.cos(a), 12 * Math.sin(a), .02]], 7)
+  for (let i = -5; i <= 5; i++) {
+    const [y, z] = [-Math.cos(i * .19), Math.sin(i * .19)]
+    j.tube('#87939f', [[-12, 13.3 * y, 13.3 * z, .03], [4, 15.7 * y, 15.7 * z, .21], [20, 15.8 * y, 15.8 * z, .3], [34, 13.5 * y, 13.5 * z, .26], [46, 9.6 * y, 9.6 * z, .16], [55, 5.4 * y, 5.4 * z, .02]], 7)
   }
-  for (const s of [-1, 1]) {
-    const fin = j.joint(12 + 5 * s, falling ? -3 : -4, s * 13)
-    fin.fin(p.whale, [[6, 0], [-7, -3], [-22, -16], [-25, -21], [-20, -22], [-10, -19], [3, -9]], 0, 2.4)
-    fin.rotation.z = falling ? (s < 0 ? .29 : 1.04) : 0
-    fin.rotation.x = -s * (falling ? .25 : .54)
-  }
-  const rand = sequence(1691)
-  for (let i = 0; i < 73; i++) {
-    const x = 29 + 22 * rand(), y = -3 - rand() * 7
-    const radius = x < 38 ? 17.3 : 17 - (x - 38) * .34
-    const z = Math.sqrt(Math.max(.1, radius ** 2 - (y - 2) ** 2))
-    j.oval(i % 3 ? '#849099' : '#515f69', x, y, z, .14 + rand() * .48, .21 + rand() * .28, .36, 0, 7)
-  }
-  const jaw = j.joint(22, -8, 6)
-  jaw.rotation.z = falling ? -.39 : .11
-  jaw.tube('#8897a3', [[-4, -1, 0, .2], [5, -4, 0, 5.6, 8], [17, -5, 0, 4.6, 6], [27, -5, 0, 2.8, 4], [32, -2, 0, .1]], 7)
-  jaw.tube('#505868', [[0, -2, 3, .1], [9, -1, 2, 1, 6], [23, -2, 1, 1.17, 4], [31, -2, 0, 0]])
-  if (falling) j.tube('#48515e', [[21, -8, 14, .1], [35, -13, 7, .9], [48, -10, 4, .71], [54, -2, 2, .12]], 7)
-  else j.tube('#414b57', [[24, -7, 14, .1], [37, -8, 12, .86], [50, -6, 8, .68], [54, -2, 2, .12]])
-  j.tube('#414b57', [[24, -5, 17, .1], [27, -5.6, 17.6, .5], [30, -5, 16.5, .08]])
-  moves.push(() => { j.rotation.set(0, -.11, 0) })
+  moves.push(() => { j.rotation.set(Math.PI, -.11, 0) })
 }
