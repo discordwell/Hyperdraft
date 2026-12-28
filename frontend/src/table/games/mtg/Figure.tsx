@@ -108,11 +108,16 @@ export function tagOf(card: Card | undefined, phone: boolean, mine: boolean): nu
   return pair + sign * Math.min(4, signsOf(card).length) + (waits(card, mine) ? snail : 0) + (card?.counters?.['+1/+1'] ? more : 0);
 }
 
+/** Its name without what follows a comma, and how wide that is as large as it is written. */
+const calledOf = (card: Card | undefined): string => card?.name?.split(/,| \/\/ /)[0] ?? '';
+const wideOf = (name: string, phone: boolean): number => name.length * (phone ? 5.4 : 8.2) + 6;
+export const saysOf = (card: Card | undefined, phone: boolean): number => wideOf(calledOf(card), phone);
+
 /** A creature's name under its numbers: whole, or without what follows a comma or "of the", a little smaller where it is
  *  crowded, and none where they stand too close to read it. */
 export function Called({ id, card, room = 0, phone }: { id: string; card: Card | undefined; room?: number; phone: boolean }) {
   const { hold } = usePlay(); // what is held goes to the place under the name
-  const whole = card?.name?.split(/,| \/\/ /)[0] ?? '', fits = (name: string) => room / (name.length * (phone ? 5.4 : 8.2) + 6);
+  const whole = calledOf(card), fits = (name: string) => room / wideOf(name, phone);
   const name = [whole, whole.split(/ (?:of|the|from) /)[0]].find((n) => n && fits(n) >= 0.8);
   return name ? <span className="ty-called" data-look={hold ? undefined : id} style={{ '--s': Math.min(1, fits(name)) } as CSSProperties}>{name}</span> : null;
 }

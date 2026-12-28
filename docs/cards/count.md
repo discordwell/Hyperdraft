@@ -45,6 +45,24 @@ How to read it:
 
 The answers on Depths and Cats were read out of the same files, from what stood on the board before and after each turn (`was`, `is`). For Clankers 876 further matches were played by a program that is not kept, which wrote down how much each robot took.
 
+## Does one turn win at once?
+
+The owner's rule (28 December 2026): "It's fun to hit big combos and chunk through enemies but you have to earn it", and never "one trick that's dominant".
+So this was asked of every game in which a side has a life: how many of its matches does a deck end in one turn, while the other side stood at 60 of 100 of its life or better
+(`scripts/table/one_turn.py`)?
+
+| Deck | of 100 of its matches | by its own 4th turn | What the other side could see |
+|---|---|---|---|
+| Depths, Wolfpack | 29 (47 of 163) | 21 of the 47 | nothing: boats move into place, are launched and loaded a second time in the turn that wins |
+| Magic, Simic | 26 (23 of 87) | 2 of the 23 | a table of creatures that has grown for seven turns |
+| Nine Fires, Warrior and Warlock | 23 and 21 (30 of 132, 25 of 119) | 3 of the 55 | the cards that lie in the hearth, open, and grow cheaper there; three and more of them are needed |
+| Clankers, Mirth | 22 (110 of 490) | 32 of the 110 | the robots, most of which have stood there since the turn before; what makes them strong comes out of the hand |
+| Clankers, Forge | 8 (39 of 478) | 14 of the 39 | the one robot that carries everything |
+
+Every other deck of these eight games stays under 18. **Only the Wolfpack breaks the rule**, and only it was changed. Mirth is the next to look at: a third of such turns come early.
+New players named the same one: of the turns they called their best, only the Wolfpack's took everything out of nothing. In Finance two of three won early with Bull Run (To the Moon on
+the Bull Calf, on a day when borrowing costs nothing); in the count that deck ends 2 of 100 so.
+
 ## What not to trust
 
 - **Programs are no people.** Regular stands for a first-timer who knows such games, and nobody has held that against a person yet. The nearest there is: AI models that saw a game for the first time and played it by its page (`hands/`) won 24 of 28 matches against Regular and 11 of 20 against Hard, so they do better against Hard than Regular's bot does.

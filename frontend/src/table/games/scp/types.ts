@@ -166,10 +166,12 @@ export const priceIn = (label: string): number | null => {
   return at ? Number(at[1]) : null;
 };
 
-/** The break-in the other side is about to make, or in: once the curtain is open, or they have turned back, the rest of its step is told without it. */
-export function breaksIn({ coming, beats, board }: { coming: { kind: string | null; placement: string | null } | null; beats: readonly { kind: string }[]; board: Pick<Scp, 'run'> }): string | null {
+/** The break-in the other side is about to make, or in: once the curtain is open, or they have turned back, the rest of its step is told without it.
+ *  A card can send them in too (The Counterfeit Oracle; 2026-12-28: the corridor came so late behind it that the frame asked first, on a plate of its own). */
+export function breaksIn({ coming, beats, board }: { coming: { kind: string | null; placement: string | null; beats?: readonly object[] } | null; beats: readonly { kind: string }[]; board: Pick<Scp, 'run'> }): string | null {
   const told = (...kinds: string[]) => beats.some((b) => kinds.includes(b.kind));
-  return coming?.kind === 'run' && !told('reveal') && (board.run !== null || !told('run', 'open', 'back')) ? coming.placement : null;
+  const sends = coming?.kind === 'run' || coming?.beats?.some((b) => (b as { what?: string }).what === 'run');
+  return coming && sends && !told('reveal') && (board.run !== null || !told('run', 'open', 'back')) ? coming.placement : null;
 }
 
 /** The place a move is about: its own, or the one whose door it points at. */
