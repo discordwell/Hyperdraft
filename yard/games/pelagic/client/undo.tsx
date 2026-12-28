@@ -170,9 +170,10 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
         <>
           {!long && (
             <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, marginRight: phone ? 10 : 0 }}>
-              <Arrow size={phone ? 14 : 18} />
+              {/* On a phone the mark of what a fish did stands in the arrow's place: beside the name it pushed "Greenland" over the button's edge (2026-12-28). */}
+              {phone && did !== null ? null : <Arrow size={phone ? 14 : 18} />}
               UNDO
-              {!low && did}
+              {(phone || !low) && did}
             </span>
           )}
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
@@ -180,7 +181,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
             <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 4, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
               {long && <Arrow size={16} />}
               <span style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", textTransform: "none", letterSpacing: 0, whiteSpace: phone || long || !low ? "normal" : "nowrap" }}>{face.who}</span>
-              {low && did}
+              {low && !phone && did}
             </span>
           )}
         </>

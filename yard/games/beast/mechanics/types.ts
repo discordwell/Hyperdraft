@@ -1380,6 +1380,8 @@ export const POOL_TROPHY_KEYS = [
   "feedback_loop",
   // A3 r2 referee (G2, LN177): the Giveaway's trophy that makes its count, at the rare tier.
   "must_go",
+  // 2026-12-28: five good for anybody.
+  "sticky_fingers", "top_hat", "newton", "baby_monitor", "oven_mitts",
 ] as const;
 export type PoolTrophyKey = (typeof POOL_TROPHY_KEYS)[number];
 export type TrophyKey = BuiltTrophyKey | PoolTrophyKey;
