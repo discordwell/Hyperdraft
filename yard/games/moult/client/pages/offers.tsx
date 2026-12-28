@@ -9,6 +9,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
 import { groundOf } from "../stage/scene.ts";
+import { SHELL } from "../table.tsx";
 import type { Owned } from "./deck.tsx";
 import { foughtIn } from "./killed.tsx";
 import { useTipOn } from "./meaning.tsx";
@@ -85,16 +86,23 @@ const isHis = (relic: string): boolean => game.content.relics?.[relic as never]?
  */
 function PaidOut(props: { readonly paid: Paid | null }) {
   if (props.paid === null) return null;
-  const { gold, jars } = props.paid;
+  const { gold, jars, swelled } = props.paid;
   return (
     <p className="m-paid" data-region="paid">
       {gold > 0 && <span><Glyph name="gold" size={30} />+{gold}</span>}
+      {swelled > 0 && <Swelled by={swelled} />}
       {jars.map((j, i) => {
         const jar = game.content.favors?.[j as never];
         return jar === undefined ? null : <JarFound key={i} id={j} name={jar.name} />;
       })}
     </p>
   );
+}
+
+/** The Wallfish's shell has grown by the fight she has won. */
+function Swelled({ by }: { readonly by: number }) {
+  const tip = useTipOn({ title: `+${by} Shell`, line: `Your shell holds ${by} more from now on.` }, "");
+  return <span {...tip}><Glyph name={SHELL} size={30} />+{by}<Said>Your shell holds {by} more from now on.</Said></span>;
 }
 
 function JarFound(props: { readonly id: string; readonly name: string }) {

@@ -29,7 +29,7 @@ export function putBehind(room: Room, line: number, [first, ...rest]: readonly S
 
 export function Fallen(props: { readonly her: Stands | undefined; readonly foes: readonly Stands[]; /** Whoever fell with her, as it lies in a row so high. */ readonly dead?: ((row: number) => Drawn) | undefined; readonly room: Room }) {
   const { her, foes, room } = props, dead = props.dead?.(DEAD * room.h), lies = her === undefined ? 0 : Math.min((LIES.wide * room.w) / her.wide, 0.4 * room.h);
-  const put = (p: Put, key: string) => <span key={key} className="m-figure" style={{ position: "absolute", left: p.x, bottom: p.bottom, height: p.high, translate: "-50% 0" }}>{sheetsOf(p.of).map((url, i) => <img key={url} src={url} alt="" draggable={false} style={i === 0 ? undefined : { position: "absolute", inset: 0 }} />)}</span>;
+  const put = (p: Put, key: string) => <span key={key} className="m-figure" data-of={key === "her" ? key : undefined} style={{ position: "absolute", left: p.x, bottom: p.bottom, height: p.high, translate: "-50% 0" }}>{sheetsOf(p.of).map((url, i) => <img key={url} src={url} alt="" draggable={false} style={i === 0 ? undefined : { position: "absolute", inset: 0 }} />)}</span>;
   return (
     <div className="m-standing m-fallen" aria-hidden="true" style={{ width: room.w, height: room.h }}>
       {putBehind(room, LIES.over * lies, foes).map((p, i) => put(p, `${i}`))}

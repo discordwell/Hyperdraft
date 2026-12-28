@@ -23,7 +23,7 @@ import { DRAWS } from "./times.ts";
 import { QUILL } from "./tools.ts";
 
 /** One figure: the sheets of its picture as large as it is drawn, how it is turned, and the room it takes so. */
-export type Drawn = { readonly sheets: readonly string[]; readonly w: number; readonly h: number; readonly bend: string; readonly wide: number; readonly high: number };
+export type Drawn = { /** Whose it is: hers are in the colours of the shell of that run (pages/shells.tsx). */ readonly of: string; readonly sheets: readonly string[]; readonly w: number; readonly h: number; readonly bend: string; readonly wide: number; readonly high: number };
 type Put = Drawn & { /** Its middle, from the left of its fight, and its lowest, over the ground. */ readonly x: number; readonly up: number };
 export type Fight = { readonly bout: Bout | null; /** The act that begins with it. */ readonly act: number | null; readonly wide: number; readonly puts: readonly Put[] };
 
@@ -44,9 +44,9 @@ export function lying(foe: string, kin: number, row: number): Drawn {
   const nose = is.wide > 1.2 && Math.abs(Math.sin(s.rot)) > 0.7, turn = nose ? Math.PI : s.rot;
   const h = row * ONE * Math.sqrt(is.tall), w = h * is.wide, [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
   const wide = w * s.sx * cos + h * s.sy * sin, high = w * s.sx * sin + h * s.sy * cos, most = Math.min(1, (LONGEST * row) / wide, (HIGHEST * row) / high);
-  return { sheets: sheetsOf(is), w: w * most, h: h * most, bend: `rotate(${turn.toFixed(2)}rad) scale(${s.sx.toFixed(2)}, ${s.sy.toFixed(2)})`, wide: wide * most, high: high * most };
+  return { of: "foe", sheets: sheetsOf(is), w: w * most, h: h * most, bend: `rotate(${turn.toFixed(2)}rad) scale(${s.sx.toFixed(2)}, ${s.sy.toFixed(2)})`, wide: wide * most, high: high * most };
 }
-const upright = (is: Stands, h: number): Drawn => ({ sheets: sheetsOf(is), w: h * is.wide, h, bend: "none", wide: h * is.wide, high: h });
+const upright = (is: Stands, h: number): Drawn => ({ of: is.of, sheets: sheetsOf(is), w: h * is.wide, h, bend: "none", wide: h * is.wide, high: h });
 
 /** A fight: whoever fell in it one over the other, every second a little up, and the shells she left. */
 function fought(bout: Bout, row: number): { readonly wide: number; readonly puts: readonly Put[] } {
@@ -120,7 +120,7 @@ type Seen = { readonly fight: Fight; readonly row: number; readonly blow: number
 function Group({ fight, row, blow, children, ...tip }: Seen & Partial<ReturnType<typeof useTip>> & { readonly role?: string; readonly "aria-label"?: string }) {
   return (
     <span {...tip} className="m-run-fight" style={{ width: fight.wide }}>
-      {fight.puts.flatMap((p, i) => p.sheets.map((url) => <img key={`${i} ${url}`} src={url} alt="" draggable={false} decoding="sync" style={{ width: p.w, height: p.h, left: p.x - p.w / 2, bottom: p.up + (p.high - p.h) / 2, transform: p.bend }} />))}
+      {fight.puts.flatMap((p, i) => p.sheets.map((url) => <img key={`${i} ${url}`} data-of={p.of} src={url} alt="" draggable={false} decoding="sync" style={{ width: p.w, height: p.h, left: p.x - p.w / 2, bottom: p.up + (p.high - p.h) / 2, transform: p.bend }} />))}
       {blow !== null && <b style={{ bottom: Math.min(0.56 * row, 0.7 * Math.max(...fight.puts.map((p) => p.up + p.high))) }}>{blow}</b>}
       {children}
     </span>

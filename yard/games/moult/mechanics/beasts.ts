@@ -21,6 +21,7 @@ import type { CountOf } from "./kinds.ts";
 import type { Fight } from "./moult.ts";
 import { LUNGE, answered, arrives, attacks, cannotSmell, findsHer, holdsNow, holdsRule, later, outOfIt, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
+import { kindOf } from "./shells.ts";
 
 export { ASIDE, BALL, BANG, FALL, GRUB, GRUB_BITES, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
 export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
@@ -348,7 +349,7 @@ function sips(es: EncSim, s: S, might: number): readonly { readonly uid: EnemyUi
   return es.enc.enemies.flatMap((e) => { const a = seen(es, s, e), n = Math.min(left, total(a, (rule, r) => rule.sips?.(a, r))); left -= n; return n > 0 ? [{ uid: e.uid, n }] : []; });
 }
 /** The health a moult that gives so much Might costs her now by what the beasts have done to her. */
-export const tornBy = (es: EncSim, gives: number): number => { const s = es.enc.mech![MOULT] as unknown as S; return es.enc.enemies.reduce((n, e) => { const a = seen(es, s, e); return n + total(a, (rule, r) => rule.tears?.(a, r, gives)); }, 0); };
+export const tornBy = (es: EncSim, gives: number): number => { const s = es.enc.mech![MOULT] as unknown as S; return Math.min(kindOf(es.game).most ?? Infinity, es.enc.enemies.reduce((n, e) => { const a = seen(es, s, e); return n + total(a, (rule, r) => rule.tears?.(a, r, gives)); }, 0)); };
 /** What is left to her of the Might a moult would give her now. */
 export const keptOf = (es: EncSim, might: number): number => sips(es, es.enc.mech![MOULT] as unknown as S, might).reduce((left, x) => left - x.n, might);
 

@@ -1,0 +1,34 @@
+[
+ {
+  "out": "../book/scene/acres.png",
+  "size": "2172x724",
+  "transparent": true,
+  "refs": [
+   "../book/scene/acres.png",
+   "../book/scene/loy-nine.png"
+  ],
+  "prompt": "This is an EDIT of the FIRST reference picture, for the same place in the same game: give back the same picture, the same size, every outline and every line where it is, with the same flat colours and the same clean transparent background, but for what is said here. Only the small figure beside the plank door in the great lobster's side is new. Where that man in the blue shell stands now, stands the blue shell ALONE, empty, without a head, upright on a small wooden stand, just as it stands at the left of the SECOND reference picture: ultramarine with ochre edges, one huge blunt crusher claw, the collar open and dark; it is as high as the man is now, and its feet are on the same ground. On the other side of the door, to the LEFT of it, in front of the lobster's last leg, stands the man himself, out of the shell: the thin sandy-haired man of the SECOND reference picture, in the same undyed belted jerkin and green hose, clean-shaven, his arms hanging down. He is a head smaller than the empty shell beside the door, stands very upright, and looks to the left, along the road the woman comes by. The door between the two stays free and whole. The woman at the far left, the road, the fields, the lobster, the town on its back, the crack and the scaffolding stay exactly as they are. Nothing else is changed, nothing is added, no lettering, no shadow, no gloss, nothing red."
+ },
+ {
+  "out": "../book/scene/loy-hornet.png",
+  "size": "2172x724",
+  "transparent": true,
+  "refs": [
+   "../book/scene/loy-hornet.png",
+   "../book/foe/hornet/dead.png"
+  ],
+  "prompt": "This is an EDIT of the FIRST reference picture, for the same place in the same game: give back the same picture, the same size, every outline and every line where it is, with the same flat colours and the same clean transparent background, but for what is said here. Only the hornet between the man and the tower is new, for it is DEAD, and in the picture it stands on its feet. It lies now as the dead hornet of the SECOND reference picture lies: sunk down on its belly on the green strip, the head on the ground with the jaws a little open, the feelers slack along the ground, all six legs folded in close under it, the striped hind part curled round. It has NO wings, and two short torn stumps show where they were: they are the two wings the man holds up. It is as long as it is now and lies in the same place, clear of the wing at the left and of the tower at the right. The man, his shell, his chain, both wings in his hands, the ground, the tower and its flag stay exactly as they are. Nothing else is changed, nothing is added, no lettering, no shadow, no gloss, nothing red."
+ },
+ {
+  "out": "../book/scene/loy-porter.png",
+  "size": "2172x724",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/scene/loy-nine.png",
+   "../book/foe/porter/dead.png",
+   "../book/foe/porter/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a story picture of a game, alone on the page in a frame 1624 px wide and 590 high, with one line of words under it or none; cut out, on full transparency; gold, deep blue or near black is laid behind it. A very wide strip, 3 to 1, composed for that width from the start: a story told in one look from left to right, as on a painted chest. Everything stands on one narrow level strip of floor and is seen straight from the side. Every person, beast and thing is WHOLE, from the top of the head to the feet, about three quarters as high as the picture, with bare space between one and the next; no head is cut off, nobody stands half behind somebody else, nothing that matters lies in the outer sixteenth on any side. A house or a room is shown cut open like a box: a thin floor, a thin roof, a thin wall, nothing in perspective. As few things as the story needs and no others. The SECOND reference picture is the same place on another day: the same empty blue shell on its wooden stand at the left, the same thin sandy-haired man in the undyed belted jerkin and green hose beside it, the same narrow tower with the blue banner at the right, the same green strip of ground, and they are to be drawn again as they are, at the same scale and in the same places. The door with the 9 on it and the spider are NOT there. What it shows in their place: the shell of the great crab of the THIRD and FOURTH reference pictures, dead and empty: umber and slate, with its rows of bone-white hooks on the back. It has been tipped up on its hind edge and leans with its back against a low wooden trestle, so that its underside is turned to the man: under the rim it is hollow and plain dark, big enough for somebody to creep in. Its eight legs and both its small claws hang down limp and folded, its two eyes on their stalks have sunk and are shut. On one of its hooks, at the top, hangs already a plain brown leather apron. The man looks into the hollow, his hands at his sides. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ }
+]

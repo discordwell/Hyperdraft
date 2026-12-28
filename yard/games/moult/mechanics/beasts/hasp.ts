@@ -8,6 +8,7 @@ import type { Rule as FightRule } from "../kinds.ts";
 import { MOULT, ONCE } from "../kinds.ts";
 import type { ThingRule } from "../things.ts";
 import { LUNGE, holdsNow, movesNow, throughSet, trim } from "../moult.ts";
+import { kindOf, partOf } from "../shells.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
@@ -411,7 +412,7 @@ export const HASP: Table<HaspRule> = {
       const off = Math.abs(a.es.enc.player.block - a.mine.n);
       a.mine.in = false;
       say(a, off === 0 ? "fits" : "misfit", off, off === 0 ? "It fits." : null);
-      if (off > 0) loseHp(a.es, PLAYER, off, { src: "enemy", enemy: a.e.uid });
+      if (off > 0) loseHp(a.es, PLAYER, partOf(kindOf(a.es.game), off), { src: "enemy", enemy: a.e.uid });
     },
     marks: (a) => (a.mine.in ? [{ id: "named", name: "Shell she wants", n: a.mine.n, says: `This turn: ${a.mine.n} Shell.` }] : []),
     // She has a turn to come nearer.

@@ -9,9 +9,12 @@ import { useStore, useSnap } from "../../../../packages/shell/src/app/context.ts
 import { KeepRun } from "../../../../packages/shell/src/kept/Keep.tsx";
 import { useLostFight } from "../../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton } from "../../../../packages/shell/src/ui/Again.tsx";
+import { useFreshDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import type { Difficulty } from "../../../../packages/shell/src/game.ts";
 import { DIFFICULTIES, DIFFICULTY_NAME } from "../../../../packages/shell/src/session/past.ts";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -57,7 +60,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
   useFits(side);
   const { box } = props, o = pageObs(props.model), over = o?.screen.view === "over" ? o.screen : null;
   const phone = onPhone(box), low = isLow(frameOf(wholeOf(box))), u = phone ? 1 : unitOf(box), won = over?.result === "won";
-  const { last, tally } = moreOf(o);
+  const { last, tally } = moreOf(o), brought = useFreshDeal();
   // Nobody struck her down: it was her own card, a jar or a leak. Her shell is dug in, and nobody stands over it.
   const alone = !won && (last?.by ?? null) === null;
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
@@ -82,6 +85,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
           <Name of={name} wide={wide} most={phone ? 34 : 92 * u} least={phone ? 24 : 46 * u} />
           <p className="m-where">{lineOf(won, last, o === null ? "" : `${howFar(o, { one: "stop", many: "stops" })} of ${ACTS[game.content.acts.length] ?? game.content.acts.length}`)}</p>
           <EndLine />
+          {brought !== null && <p className="m-where" data-region="brought">{brought.name} is yours: you can begin your next run in it.</p>}
         </section>
         {tally !== null && <p className="m-sum" data-region="beat">{sumOf(tally)} {tally.blow.n > 0 && <span>{hardestOf(tally.blow, featsOf(props.model))}</span>}</p>}
         <section className="m-end-deck">
@@ -96,7 +100,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
         <nav>
           {/* A run lost on Regular can be taken back: its button stands with the ways on, and on a phone, where that row is full, over them by the rules. */}
           {/* How hard is chosen here, with no page between (the owner, 2026-12-24): the one just played first. */}
-          {[difficulty, ...DIFFICULTIES.filter((d) => d !== difficulty)].map((d, i) => <AgainButton key={d} label="New run" difficulty={d} send={props.send} className={i === 0 ? "m-way m-main" : "m-way"}>{DIFFICULTY_NAME[d]}</AgainButton>)}
+          {[difficulty, ...DIFFICULTIES.filter((d) => d !== difficulty)].map((d, i) => <Next key={d} on={d} send={props.send} main={i === 0} />)}
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
           {!phone && <Undo />}
           {lost !== null && phone && (asked ? <ShowMe lost={lost} /> : <AskWhy lost={lost} />)}
@@ -107,6 +111,12 @@ export function Ending(props: Props & { readonly under: boolean }) {
       {run !== null && tally !== null && <Run run={run} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
     </div>
   );
+}
+/** The next run on a difficulty: at once, or by the hooks for whoever has a shell there beside her own (shells.tsx). */
+function Next(props: Pick<Props, "send"> & { readonly on: Difficulty; readonly main: boolean }) {
+  const { on, main, send } = props, className = main ? "m-way m-main" : "m-way", says = DIFFICULTY_NAME[on];
+  if ((useStore().dealsNow()?.offered.length ?? 0) === 0) return <AgainButton label="New run" difficulty={on} send={send} className={className}>{says}</AgainButton>;
+  return <TipButton words={{ title: "New run", line: `Pick a shell for a new run on ${says}.` }} data-control="again" data-move-on="new-run" className={className} onClick={() => send({ kind: "newRunPage", difficulty: on })}>{says}</TipButton>;
 }
 /** Of how many acts, as the line before it counts them. */
 const ACTS = ["", "one", "two", "three", "four"];

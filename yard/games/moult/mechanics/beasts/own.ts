@@ -7,7 +7,7 @@ import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, dealHit, defO
 import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
-import { TUNING, holdsRule, inHerTurn } from "../moult.ts";
+import { holdsRule, inHerTurn, limbsOf } from "../moult.ts";
 
 /** Said of every foe that draws a blow back. */
 export const STAYS_DRAWN = "The blow it was winding up still comes.";
@@ -265,7 +265,7 @@ export function atDusk<T extends Pick<S, "cast" | "stand">>(es: EncSim, s: T): T
   return cast > 0 ? { ...s, cast: Math.floor(cast / 2) } : { ...s, cast, stand: s.stand === null ? null : { ...s.stand, hp: Math.ceil(s.stand.hp / 2) } };
 }
 /** She has a limb to spare. */
-export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs + a.s.grown - 1;
+export const spare = (a: Pick<At, "s">): boolean => limbsOf(a.s) > 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** It strikes her in her own turn, for `n`. */
 export const strikesNow = (a: Pick<At, "es" | "e">, n: number, attack: boolean, flags: readonly string[] = []): void =>
