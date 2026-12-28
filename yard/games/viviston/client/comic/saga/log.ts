@@ -160,6 +160,8 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
   for (const a of now?.arms ?? []) if (!arms.has(a.id)) arms.set(a.id, a.card);
   const kinds = new Map([...was.foes, ...(now?.foes ?? [])].map((f) => [f.id, f.kind])), things = new Map(was.things.map((x) => [x.id, x.kind])), grip = new Map(was.arms.map((a) => [a.id, a.grip]));
   for (const x of now?.things ?? []) if (!things.has(x.id)) things.set(x.id, x.kind);
+  /** Which of her containers it is; of several that are tied together, the first of them. */
+  const lays = new Map([...(now?.things ?? []), ...was.things].map((x) => [x.id, x.memo?.["lay"]] as const)), crateNo = (id: string): number | undefined => { const n = (/^c(\d+)$/.exec(id) ?? /(?:^| )c(\d+),/.exec(String(lays.get(id) ?? "")))?.[1]; return n === undefined ? undefined : Number(n); };
   // One that she has made better is told apart from the others of its kind until the end of this: `+`.
   const ways = new Map([...was.arms, ...(now?.arms ?? [])].map((a) => [a.id, a.way] as const));
   const hand = (arm: string | undefined | null): Who | null => { const card = arm == null ? undefined : arms.get(arm); return card === undefined ? null : `c:${card}${ways.get(arm!) == null ? "" : "+"}`; };
@@ -179,7 +181,7 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
       case "squeeze": squeezed = e; break;
       // A ship of theirs strikes one of theirs, or itself: whoever turned it did that (a player had Talok struck down by his own blade, and the page named the hand that held him; 2026-12-27).
       case "gun": { if (e.to == null || things.get(e.id ?? "") === "gun") break; const its = (a: string): boolean => TURNS.has(arms.get(a) ?? ""), arm = on(e.id ?? "").find(its) ?? [...holds].find(([a, what]) => what !== null && its(a))?.[0] ?? thrower, who: Who | null = person !== null ? `p:${person}` : hand(arm); if (who !== null) turning.set(e.id ?? "", who); break; }
-      case "throw": { const what = kinds.get(e.id ?? "") ?? ({ crate: "box", wreck: "wreck", shell: "missile" } as Readonly<Record<string, string>>)[things.get(e.id ?? "") ?? ""], at = kinds.get(e.to ?? ""); thrower = on(e.id ?? "")[0] ?? null; flying = e.id ?? null; if (what !== undefined && at !== undefined) threw.push([what, at]); if (what === "box" && at !== undefined && /^c\d+$/.test(e.id ?? "")) crates.push([Number(e.id!.slice(1)), at]); if (e.id !== undefined && kinds.has(e.id) && at !== undefined) flew.set(e.id, at); break; }
+      case "throw": { const what = kinds.get(e.id ?? "") ?? ({ crate: "box", wreck: "wreck", shell: "missile" } as Readonly<Record<string, string>>)[things.get(e.id ?? "") ?? ""], at = kinds.get(e.to ?? ""); thrower = on(e.id ?? "")[0] ?? null; flying = e.id ?? null; if (what !== undefined && at !== undefined) threw.push([what, at]); const no = what === "box" ? crateNo(e.id ?? "") : undefined; if (no !== undefined && at !== undefined) crates.push([no, at]); if (e.id !== undefined && kinds.has(e.id) && at !== undefined) flew.set(e.id, at); break; }
       case "hurt": {
         const by = e.by ?? "", n = e.n ?? 0, first = by[0] ?? "";
         // What hands do to the Winch's chain is taken off the Winch: it counts for them whichever ship it is that is hurt by it.

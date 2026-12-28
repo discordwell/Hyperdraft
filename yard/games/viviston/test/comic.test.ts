@@ -240,8 +240,8 @@ describe("the comic of a run", () => {
     const armsIn = (page: Page): readonly { readonly part: string }[] => page.panels.flatMap((p) => (p.picture.lays ?? []).flatMap((l) => (shotOf(l.put)?.things ?? []).flatMap((q) => (q.t === "her" ? (q.arms ?? []) : q.t === "hand" ? [q] : []))));
     for (const [seed, who] of SEEDS) {
       const run = runOf(seed, who), has = new Set(run.end.deck.map((c) => c.id as string));
-      // Of every container that went at a ship it is known which one it was.
-      for (const { fights } of run.acts) for (const f of fights) { const n = f.threw.filter(([what]) => what === "box").length; thrown += n; if ((f.crates ?? []).length !== n) wrong.push(`run ${seed}, day ${f.day}: ${n} containers thrown, ${(f.crates ?? []).length} known`); }
+      // Which of her containers it was is known; some that are thrown are none of hers, a ship of theirs had them.
+      for (const { fights } of run.acts) for (const f of fights) { const n = f.threw.filter(([what]) => what === "box").length, own = (f.crates ?? []).length; thrown += own; if (own > n || (f.crates ?? []).some(([no]) => no < 0 || no > 40)) wrong.push(`run ${seed}, day ${f.day}: ${n} containers thrown, and of hers ${JSON.stringify(f.crates)}`); }
       if (!run.won) continue; won++;
       const arms = armsIn(runPages(run.log, run.end).pages.at(-1)!); if (arms.length !== Math.min(8, run.end.arms.length) || arms.some(({ part }) => part !== "plain-bare" && !has.has(part))) wrong.push(`run ${seed}: ${run.end.arms.length} arms, and on the last page ${arms.map((q) => q.part).join()}`);
     }
