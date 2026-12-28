@@ -8,12 +8,6 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D11 WRONG: a card I drew was lost, and nothing told me
-where: match 2, turn 5, start of my turn, pictures 148 (and 148-7), 152 and 153
-did: ended turn 4 with nine cards in my hand; my next turn drew two
-expected: that both come into my hand, or words saying that the hand holds ten and one is lost
-saw: ten cards in hand, the deck went from 11 to 9, the pile of gone cards from 4 to 5 with Scroll Keeper on top. In the list "What happened" the last line is "Shaman ends the turn"; no line about it, and no word on the table at any moment I was shown.
-
 ### W3 WRONG: on the deck page the "×2" lies over the red "+ Hold" button and over the end of a card's words
 where: before match 1, wiki, Decks, Paladin, pictures 008, 009 and 010
 did: rolled the page down, the pointer resting on "Sworn Brothers"
@@ -51,7 +45,7 @@ saw: "Rogue uses Out of the Fire on Ashborn F...", "Rogue plays Throwing Stars o
 
 ## CANNOT TELL
 
-### W11 CANNOT TELL: a small sign that is new at the top right of the first page  (also D10)
+### W11 CANNOT TELL: a small sign that is new at the top right of the first page  (also D10, P21)
 where: after match 1, first page, pictures 051 and 052
 did: rested the pointer on it
 expected: a word that says what it is
@@ -59,6 +53,7 @@ saw: a tiny window with a break in it and no word; it was not there before the m
 more to 7 (match 2, picture 055, after the page had been brought up to date): the opening hand now lies over the clear table, "Undo" stands whole beside "Keep this hand".
 **looked up:** h-clankers mends it for all: only the browser's own label says it so far
 **looked up:** D10: h-clankers mends it for all (the label of the matches played)
+**looked up:** P21: the same
 
 ### P10 CANNOT TELL: the card whose sheet I opened is not shown with it
 where: match 1, turn 1, pictures 018 and 019
@@ -77,14 +72,6 @@ saw: an arrow, a broken card, 2 going to 0, and the same heading "choose a targe
 
 (added to 9: not only the last card. In a hand of seven the sixth, Last Stand, has the narrow strip too: "Last Stan", "Choo", "minion.", "all the e"; picture 046. I cannot read what the card does. The other cards of the same hand had wide sheets)
 **looked up:** h-yugioh mends it for all (the big button does it and says what)
-
-### P21 CANNOT TELL: a small red window at the top right of the first page, and a tiny one on the Warrior's picture
-where: between the matches, picture 115
-did: "Other decks" after the won match
-expected: a word saying what they are
-saw: no word at either; I guess they stand for the match I won with the Warrior
-
-(added to 1 and 2: in match 2, after the page was brought up to date, all four texts can be read whole, "Keep this hand" stands clear of "Undo", and the heading, now "Tap the cards to swap", is not cut; picture 118)
 
 
 ## UNFINISHED
@@ -161,6 +148,23 @@ expected: to read both what is left of my Armor and what they can do to me then
 saw: a grey shield "0" covers the left of the red sign; of the skull and the minus nothing is left, only "7 (flame) -4" stands there
 Added to 7 (picture 104): "You attack Kuro Nightblade with Tetsu the Smith" in the list of what happened: so Tetsu is my hero and Kuro the other one. Neither name stands at the heroes on the table.
 **looked up:** mended in 89d588664a: the red number moves up when the Armor as it will be is shown
+
+### ~~D11 WRONG: a card I drew was lost, and nothing told me~~
+where: match 2, turn 5, start of my turn, pictures 148 (and 148-7), 152 and 153
+did: ended turn 4 with nine cards in my hand; my next turn drew two
+expected: that both come into my hand, or words saying that the hand holds ten and one is lost
+saw: ten cards in hand, the deck went from 11 to 9, the pile of gone cards from 4 to 5 with Scroll Keeper on top. In the list "What happened" the last line is "Shaman ends the turn"; no line about it, and no word on the table at any moment I was shown.
+Added to 11 (match 2, turn 6, picture 169): the list does say it, under "Shaman ends the turn": "You have a full hand, and the card is lost". In turn 5 (picture 152) the list opened with "Shaman ends the turn" as its lowest line and nothing showed that one more stood under it, so I took it to be missing. On the table itself I saw no word.
+Added to 9 (match 2, turn 6, picture 175): the same again while I hold The Moon Queen over the table: the shield "6" covers the skull and the minus, "13 (flame) -4" is left.
+**looked up:** mended in 3fec53c8d8: a card lost to a full hand is held up with "Hand is full", and "What happened" names it; with a test
+
+### ~~D12 CANNOT TELL: a sign in the top bar is gone, the one like three lines of wind~~
+where: match 2, turn 6, pictures 176 and 178
+did: pulled two attacks; the page did not answer (the machine had run out of memory just then, so I do not count that against the page); a minute later it answered again
+expected: the same five signs at the top right as before, as I had pressed none of them
+saw: four; the wind is missing. Of my two attacks neither was made, all else stands as it was. I had never pressed that sign and do not know what it does.
+Added to 12 (picture 180): the wind sign is back by itself after my next move.
+**looked up:** mended in the landing after 3fec53c8d8, for all games: the wind (the sound of the place) came only at the first move after the page was loaded
 
 ### ~~W1 UNFINISHED: three of the eight words on the page "Words and signs" have no sign beside them~~
 where: before match 1, wiki, Words, picture 005
@@ -278,7 +282,14 @@ expected: the words inside the yellow board under "You won"
 saw: the upper half of the board is empty; "Rogue's hero fell" stands at its lowest edge, "You still had 27 life." below the edge on the pattern of the table, the round picture of my hero half outside, "Look back" far below on the row of my stones, hardly to be told from a label of the table; "Again on Regular" sits at the bottom of its red field
 
 (added to 17: "What happened", picture 112, says "You attack Kuro Nightblade with Tetsu the Smith", so Tetsu is my hero and Kuro Nightblade the Rogue's)
-**looked up:** mended with the landing that follows 89d588664a: on a phone held sideways the last page hangs larger and its words and buttons stand in it
+**looked up:** mended with af0d7c4aeb: on a phone held sideways the last page hangs larger and its words and buttons stand in it
+
+### ~~P22 UNFINISHED: the figure on my hero's power has no head~~
+where: match 2, turn 1, picture 125
+did: held Moonbeam
+expected: a whole figure in the round window
+saw: a blue robe with arms and legs; where the head should be there is the diamond with the 2, and nothing of a head beside it
+**looked up:** mended in the same: the diamond stands beside the figure's head, on the board too
 
 
 ## After each fight

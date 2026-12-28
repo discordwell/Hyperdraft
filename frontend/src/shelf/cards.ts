@@ -23,13 +23,13 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Offered cards lie by your hand', at: '2026-12-24T22:21:52Z' } },
+    news: { said: 'See what each card grows into', at: '2026-12-28T00:35:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'On a phone you read who is Active', at: '2026-12-25T01:20:00Z' } },
+    news: { said: 'The match waits for your Ready', at: '2026-12-28T00:14:00Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'Its windows flare up as you press', at: '2026-12-25T01:10:00Z' } },
+    news: { said: 'Beat a deck, take three cards', at: '2026-12-28T00:20:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'It asks only when it matters', at: '2026-12-24T22:54:12Z' } },
@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'Your hand stays while they ask', at: '2026-12-25T01:45:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'Press a rock and you walk up to it', at: '2026-12-27T23:34:00Z' } },
+    news: { said: 'Press a rock and walk up to it', at: '2026-12-27T23:34:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'What happened tells every point', at: '2026-12-28T00:15:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Forge gets a robot out sooner', at: '2026-12-25T02:14:45Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Today’s flag shows the right bill', at: '2026-12-25T03:42:00Z' } },
+    news: { said: 'A Trader stands where you put it', at: '2026-12-28T00:42:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

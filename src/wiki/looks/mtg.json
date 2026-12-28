@@ -5,6 +5,7 @@
   "{B}": ["Black mana. A Swamp gives it.", "the grey circle with a skull", "the black skull in a circle"],
   "{R}": ["Red mana. A Mountain gives it.", "the red circle with a flame", "the red flame"],
   "{G}": ["Green mana. A Forest gives it.", "the green circle with a tree", "the green tree"],
+  "{C}": ["Mana without a colour. It pays what any colour may pay, and nothing that asks for one.", "the diamond in a grey circle", "the grey diamond", "the diamond"],
   "{2}": ["So much mana of any colour.", "the grey circle with a number", "the number at the top of a card", "the grey number"],
   "{X}": ["As much mana as you choose to pay.", "the circle with an X", "the X in a cost"],
   "{R/G}": ["Mana of either of the two colours.", "the circle with two colours", "the half red half green circle"],
