@@ -55,6 +55,7 @@ import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
 import { Backs, NARROW_PRICES, PHONE_GHOST, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, opensInk, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
+import { orbRow } from "./board/ink/painter.ts";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -470,6 +471,9 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const listed: ReadonlySet<string> = new Set(m.legal.map((x) => x.key as string));
   const legalKey = (k: ActionKey | null | undefined): ActionKey | null => (k !== null && k !== undefined && listed.has(k) ? k : null);
   const spending = t?.spend?.open === true;
+  // Where the three of a card of no colour stand: chosen before one is held or asked, so that they stay where they are while she picks.
+  const asksColour = m.local.arms.some((c) => c.colour === undefined && fall.hand.find((h) => h.card === c.card)?.clouds.length === 0);
+  if (inkPainter.row === null || (card === null && !asksColour)) inkPainter.row = orbRow(fall.ink.takes, u, inWater(l, u, board).map((r) => ({ x: (r.x - l.stage.x) / u.k, y: (r.y - l.stage.y) / u.k, w: r.w / u.k, h: r.h / u.k })));
   const viewOf = (uid: number): HandView | null => handViewOf(m, uid);
   const cardOfHand = (uid: number): HandCard | null => hands.hand.find((x) => x.uid === uid) ?? null;
   /** What the play she holds comes to at once. */
