@@ -412,7 +412,7 @@ const PANE = { plain: [150, 20, 140, 76], good: [20, 4, 335, 112] } as const;
  */
 type Window = { readonly pane: readonly [x: number, y: number, w: number, h: number]; readonly feet: readonly [x: number, y: number]; readonly hangs?: true; readonly round?: true };
 const WINDOWS: Readonly<Record<string, Window>> = {
-  newyork: { pane: [20, 4, 320, 105], feet: [287, 124], hangs: true },
+  newyork: { pane: [186, -78, 176, 180], feet: [302, 86], hangs: true },
   saltlake: { pane: [139, 16, 98, 64], feet: [206, 96] },
   pittsburgh: { pane: [-97, -12, 570, 38], feet: [318, 68] },
   austin: { pane: [-170, -5, 720, 138], feet: [318, 112] },
@@ -487,7 +487,7 @@ function isUp(p: Pen, t: number, at: Scenery, him: Today, painted = false): void
   p.line(x + 16, 159, x + 19, 152, G.line);
 }
 /** The clock beside the bed: in a painting it stands where the painter has put the table, its middle and its foot. */
-const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [345, 139], sanfrancisco: [363, 133], washington: [325, 138] };
+const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [385, 148], sanfrancisco: [363, 133], washington: [325, 138] };
 function bedside(p: Pen, at: Scenery, says: string, painted: boolean): void {
   const [bx, w] = bedOf(at.act), [x, foot] = (painted ? CLOCKS[at.city] : undefined) ?? [bx + w + 21, HIGH + 3];
   if (painted) p.box(x - 10, foot - 11, 20, 11, G.dark, G.line);
