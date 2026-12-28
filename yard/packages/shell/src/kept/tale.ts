@@ -318,14 +318,25 @@ function added(a: Got, b: Got): Got {
   return { ...n("hp"), ...n("most"), ...n("gold"), ...l("cards"), ...l("gone"), ...l("better"), ...l("relics"), ...l("lost") };
 }
 
-/** Where a story begins that has nothing in it yet but what its first page shows. */
-function opened<G extends GameShape>(game: Tells<G>, first: ObsOf<G>, model: () => unknown, tale: Tale): Tale {
-  const { tells } = game.kept ?? {};
-  if (tells !== undefined) return { ...tale, own: tells.begins(first) };
-  const teller = new Teller(game, model, tale);
-  teller.opens(first);
-  return teller.now;
+/** The story with what `tells` adds to it. What a game says of its states may fail there, and never stops the run: it is not told then. */
+function on(tale: Tale, what: string, tells: () => Tale): Tale {
+  try {
+    return tells();
+  } catch (e) {
+    console.error(`the run's story: ${what} could not be told`, e);
+    return { ...tale, whole: false };
+  }
 }
+
+/** Where a story begins that has nothing in it yet but what its first page shows. */
+const opened = <G extends GameShape>(game: Tells<G>, first: ObsOf<G>, model: () => unknown, tale: Tale): Tale =>
+  on(tale, "its first page", () => {
+    const { tells } = game.kept ?? {};
+    if (tells !== undefined) return { ...tale, own: tells.begins(first) };
+    const teller = new Teller(game, model, tale);
+    teller.opens(first);
+    return teller.now;
+  });
 
 /** A run's story on its first page. `model`: the page's own then, which some games read a card's better face with. */
 export const taleOf = <G extends GameShape>(game: Tells<G>, first: ObsOf<G>, model: () => unknown): Tale => opened(game, first, model, NONE);
@@ -361,18 +372,15 @@ function standingAt(fights: readonly FightTold[], { acts, stops }: Tale): readon
   return last !== undefined && here !== undefined && here.at !== null && last.at === here.at && last.act === here.act ? [...told.slice(0, -1), { ...here, parts: [...last.parts, ...here.parts] }, ...stops.slice(1)] : [...told, ...stops];
 }
 
-/** The story with one step more. What a game says of its states may fail here and never stops the run: that step is not told then. */
+/** The story with one step more. */
 export function toldOn<G extends GameShape>(game: Tells<G>, tale: Tale, key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, marks: readonly RunMark[], log: Log<EventOf<G>>, model: () => unknown): Tale {
-  const { none: _, ...on } = tale, { tells } = game.kept ?? {};
-  try {
-    if (tells !== undefined) return { ...on, own: tells.step(tale.own, key, before, after, log) };
-    const teller = new Teller(game, model, on);
+  const { none: _, ...told } = tale, { tells } = game.kept ?? {};
+  return on(told, key, () => {
+    if (tells !== undefined) return { ...told, own: tells.step(told.own, key, before, after, log) };
+    const teller = new Teller(game, model, told);
     teller.step(key, before, after, marks);
     return teller.now;
-  } catch (e) {
-    console.error("a step of the run could not be told", key, e);
-    return { ...on, whole: false };
-  }
+  });
 }
 
 /** The story as it is kept, of a run that has come to `last`. */
