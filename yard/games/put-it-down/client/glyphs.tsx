@@ -86,7 +86,8 @@ export const glyphs: GlyphSet = {
   worn: { svg: line("M3 6h18M3 18h18M8 9l3 6M13 9l3 6"), title: "Scratched" },
   startle: { svg: line("M12 3v11M12 19v.5M4 7l3 2M20 7l-3 2"), title: "Lets go" },
   shut: { svg: line("M19 4v16M5 12h10M11 8l4 4-4 4"), title: "Nothing falls off" },
-  crate: { svg: line("M4 7h16v13H4zM4 13h16M12 7v13"), title: "Crate" },
+  // Two rails and a slat across: with four panes three new players took it for a window (12-28).
+  crate: { svg: line("M3 4.500h18v15.500H3zM3 9.200h18M3 15.400h18M6.500 15.400L17.500 9.200", 2), title: "Crate" },
   word: { svg: line("M4 5h16v11h-9l-4 4v-4H4z"), title: "Wants it less" },
   note: { svg: line("M9 18V5l10-2v12M9 18a2.5 2.5 0 1 1-.1-.1M19 15a2.5 2.5 0 1 1-.1-.1"), title: "Music" },
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },

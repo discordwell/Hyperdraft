@@ -158,20 +158,21 @@ const wordOf = (t: (typeof terms.terms)[number]): WordEntry => ({ id: t.id, name
 
 // ---- how it goes -----------------------------------------------------------------------------------------------------
 
-/** A turn in three signs. What a step opens with is its head. */
-const HEADS = ["Play keys", "Pull one end down", "End the turn"] as const;
-const turn = TURN.map(({ glyph, says }, i): Step => ((head) => ({ head, text: mark(says.startsWith(`${head}. `) ? says.slice(head.length + 2) : says), shows: [`glyph:${glyph}`] }))(HEADS[i]!));
+/** A turn in three pictures of the game itself (12-28: a sign alone on black was taken for a picture that is missing). What a step opens with is its head. */
+const HEADS = [["Play keys", "keys"], ["Pull one end down", "pull"], ["End the turn", "turn"]] as const;
+const turn = TURN.map(({ says }, i): Step => (([head, scene]) => ({ head, text: mark(says.startsWith(`${head}. `) ? says.slice(head.length + 2) : says), scene: `how/${scene}` }))(HEADS[i]!));
 const step = (head: string, text: string, ...signs: readonly string[]): Step => ({ head, text: mark(text), shows: signs.map((s) => `glyph:${s}`) });
-const often = (hard: boolean): string => (Math.round(wants(BOOK.last - 1, hard) * 2) / 2).toLocaleString("en");
+/** "14 times, on Regular" beside "6 times" on Hard read as if Regular were the harder one, since it begins lower (12-28): so the numbers themselves. */
+const further = ([r1, r11]: readonly [number, number], [h1, h11]: readonly [number, number]): string => `${r1} on the first floor and ${r11} on the eleventh, and on Hard ${h1} and ${h11}`;
 const heavy: readonly Step[] = [
   step("Their arms tire", `${everySo(TIRE)} the piano weighs 1 more at each end.`, "down"),
   step("Somebody hears it", `Behind the doors others wait for a place on it: ${from(1) === 2 ? "one" : "more"} from floor ${from(1)} on, two from floor ${from(2)}, three from floor ${from(3)}.`, "door"),
   step("The upper floors", `From floor ${UPPER + 1} on the piano weighs 1 more at each end from the first turn on. Where the stairs say ${STOPS.hard.name}, the first of them gets on as the first turn ends.`, "geton"),
-  step("Further up", `Each floor everybody wants it more: on the eleventh ${often(true)} times as much as on the first, on Regular ${often(false)} times.`, "up"),
+  step("Further up", `Each floor everybody wants it more. ${KINDS["sitter"]!.name} wants it ${further(wanted(KINDS["sitter"]!.want, "regular"), wanted(KINDS["sitter"]!.want, "hard"))}.`, "up"),
   step("Noon", `The morning has ${MORNING / 60} hours, and a turn takes ${TURN_MINUTES} minutes of it. After noon people are home, and each floor has one more of them.`, "gold"),
 ];
 /** The lines of how to play that tell of the run, by what they tell of. */
-const run: readonly Step[] = ([["A floor", 0, ["fight"]], ["Rungs and minutes", 4, ["health", "gold"]], ["A new key, and then the lift", 5, ["deck", "boss"]]] as const).map(([head, at, signs]) => step(head, hints.play[at]!, ...signs));
+const run: readonly Step[] = ([["A floor", 0, "floor"], ["Rungs and minutes", 4, "rungs"], ["A new key, and then the lift", 5, "lift"]] as const).map(([head, at, scene]) => ({ head, text: mark(hints.play[at]!), scene: `how/${scene}` }));
 
 // ---- what one gets wrong ---------------------------------------------------------------------------------------------
 
@@ -201,7 +202,7 @@ export const entries: Entries = {
     helper: { name: "One of the two", pic: "mover/1/glad" },
   },
   sections: {
-    how: { name: "How it goes", pic: "glyph:slope", line: "A turn, in three signs." },
+    how: { name: "How it goes", pic: "glyph:slope", line: "A turn, in three steps." },
     cards: { name: "Keys", pic: "c:heave" },
     foes: { name: "People", pic: "e:aunt", line: "Who lives here, and who stands with whom." },
     relics: { name: "On the lid", short: "Things", pic: "r:oil", line: "What people give you to take up. It helps in every fight, and it weighs on neither end." },
@@ -209,9 +210,9 @@ export const entries: Entries = {
     words: { name: "Words", pic: "glyph:word", line: "The ones you need first." },
     hints: { name: "Ways to win", short: "Ways", pic: "glyph:straps", line: "What a deck can be about." },
   },
-  how: { line: "A turn, in three signs.", turn, hard: heavy, run },
+  how: { line: "A turn, in three steps.", turn, hard: heavy, run },
   cards: cards.map(keyOf),
-  groups: [{ id: "starter", name: "The first ten", line: "What the two begin with." }, ...ways.map((w) => ({ id: w.group, name: w.name, line: parted(w.lines[0]!)[0] }))],
+  groups: [{ id: "starter", name: "The first ten", line: "What the two begin with." }, ...ways.filter((w, i) => ways.findIndex((x) => x.group === w.group) === i).map((w) => ({ id: w.group, name: ways.filter((x) => x.group === w.group).map((x, n) => (n === 0 ? x.name : low(x.name))).join(", or "), line: parted(w.lines[0]!)[0] }))],
   foes: people.map(personOf), fights, aims: Object.fromEntries(people.map(([id, k]) => [id, k.way === "lift" ? k.name : slidesOf(k)])),
   relics: things.map(thingOf),
   stops: Object.entries(STOPS).map(([id, s]) => ({ id, name: s.name, line: s.says, pic: `glyph:${id}`, ...(id === "rest" ? { text: rest } : {}) })),
