@@ -606,6 +606,10 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = foeFight(["security"], ["duck", "surprise"], { trophies: ["top_hat"], pile: ["duck", "duck", "duck"] }), g = playIn(f, 0);
     return [[f, null, { "data-hat-draws": [] }], [g, null, { "data-hat-draws": [will(read(playIn(g, 1, 0).s, game).enc.piles.hand.length)] }]];
   },
+  "the cards Top Hat draws for a last card that has Fright to spare, beside that": () => {
+    const f = foeFight([{ key: "eyes", fright: enemyDef(game.content, thingId("eyes")).hp - 6 }, { key: "monitor", in: true }], [["surprise", 1]], { bars: 40, trophies: ["top_hat"], pile: ["duck", "duck", "duck"] });
+    return [[f, null, { "data-spare": [2], "data-hat-draws": [will(read(playIn(f, 0, 0).s, game).enc.piles.hand.length)] }]];
+  },
 };
 /** And those that have one on a desk alone: a phone says them in the thing's own line. */
 const ON_A_DESK: typeof RULES = {

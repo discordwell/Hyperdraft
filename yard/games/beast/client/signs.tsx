@@ -839,8 +839,10 @@ export function wishOf(plays: readonly (PlayPreview | null)[], card: number): { 
   return sureOf(plays).some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
 }
 
-/** The slip a thing's rule puts on a card of the hand, at its top edge. */
-const slipOnCard = (background: string): CSSProperties => ({ position: "absolute", left: "50%", top: -17, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
+/** Where the slips on a card of the hand lie, over the middle of what is seen of it: at its top edge, side by side. */
+export const slipsOnCard = (seen: number): CSSProperties => ({ position: "absolute", left: 0, top: -17, width: seen, height: 0, display: "flex", justifyContent: "center", gap: 3 });
+/** One of them. */
+const slipOnCard = (background: string): CSSProperties => ({ flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
 
 /** On a card of the hand, at its top edge: what SCP-738 makes of it. */
 export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {

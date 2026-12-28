@@ -111,7 +111,7 @@ import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { lifeOf, trophyKeyOf, worksOf } from "./trophy-lives.ts";
 import { TrophySign } from "./trophy-sign.tsx";
 import { SmallFry } from "./fry-signs.tsx";
-import { CellFlame, ComesBack, CutStamp, HatMark, OVER_IT, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, doorGivesNow, endingOf, endsHeld, fatesOf, hatOf, landsOn, missedBy, movesSays, overAgain, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, HatMark, OVER_IT, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, doorGivesNow, endingOf, endsHeld, fatesOf, hatOf, landsOn, missedBy, movesSays, overAgain, slipsOnCard, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
 import type { HandRead } from "./reads.ts";
 import { readTogether, sizesAt, throughTurn } from "./reads.ts";
 import { Deeds, rowBeside } from "./deeds.tsx";
@@ -2830,11 +2830,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {isUp && !stands && <Peg plays={!dead} w={size.w} drop={6} bite={6} />}
                   {rot !== undefined && <Fingers uid={h.uid} so={rot} w={size.w} u={covered ? 0.5 : 1} name={cardLabel(h)} />}
                   {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
-                  <span style={{ position: "absolute", left: 0, top: 0, width: seen, height: 0 }}>
+                  <span style={slipsOnCard(seen)}>
                     {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
                     {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
-                    {draws !== null && spare === null && wish === null && again === null && <HatMark n={draws} name={cardLabel(h)} />}
+                    {draws !== null && <HatMark n={draws} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>
