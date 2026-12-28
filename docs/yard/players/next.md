@@ -1,7 +1,7 @@
 # The test players: where the work stands
 
 For whoever leads the test players next. Read this first, then [README.md](README.md) (who finds out what), then
-`yard/playtests/readings/hard.md` (every game's numbers, side by side). Renewed 28 December 2026, 01:40 UTC.
+`yard/playtests/readings/hard.md` (every game's numbers, side by side). Renewed 28 December 2026, 02:30 UTC.
 
 ## What the job is
 
@@ -16,36 +16,34 @@ games well, and what such a player finds in it. A reading advises. It never hold
 
 ## Where it stands
 
-- **Counted on the rules that are live:** Hold Fast (first run 13 of 200 on Hard, 96 of 200 on Regular) and Santa
-  Claude (4 of 40, 19 of 40), both 27 December, and Moult (0 of 40, 7 of 40), 28 December. The others were last
-  counted between 24 and 26 December, and their rules may have moved since. `hard.md` names the build of every number.
-- **No number of the balance moves** until the measure for "you have to earn it" is there: a great turn is to be
-  had, but it has to have cost something, and no single trick may win by itself. The measure is made elsewhere and
-  comes as a tool, the same for every game.
-- **A strong find may be met in Act 1** (BRIEF 5.236). Never advise keeping a card or a thing for a later act or a
-  boss's page. Where a pair wins by itself, say how rare its pieces are and what they ask.
-- **Two such tricks are known that our players have never had together:** Leave a Gap with a Sledgehammer in Delve!,
-  and three common trophies in Everybody Back In. Both stand on their pages. A count of whole runs does not find a
-  trick its player does not lay for: somebody has to look for it by hand.
-- **Players by hand** (`yard/tools/hands/`) play Hold Fast, Santa Claude and PONDEROUS, three to a game: a desk on
-  Regular, a desk on Hard with the wiki, a phone. Santa Claude's two on Regular each won their first run, never under
-  49 of 70 health. In both, one card that takes 12 tokens did most in the last fights, once something paid for it.
-- **Hold Fast's hands were made anew on 28 December** (what a hand is let go on is what it takes). Seven pulls that had
-  gone wrong were done again from the players' own runs: six do now what was meant. One is left: a pull at the bare tip
-  of a ship's claw brings a single hand along and not the ship.
-- **The stories are read cold:** somebody who knows nothing of the game sees its story pages, first with the words
-  taken off and then with them, and writes down what does not fit. Every game but Only Skating and Hold Fast had one
-  such reading on 27 December, and Harrow a second one of its mended pages on 28 December.
+- **Every number stands in `hard.md`, with its build.** It is written by `yard/tools/readings/hard.py` out of `hard.json`:
+  `rows FILE` says what a count brought, `add` takes it in, `page` writes the page, `stale` says which game's rules have
+  moved most since its count. Never write into the page by hand: five games' numbers went back a day that way.
+- **Counted on the rules that are live,** a first run on Hard: Last Train 4 of 40, Mothlight 5 of 40, Moult 0 of 40 (all 28
+  December), Hold Fast 13 of 200 and Santa Claude 4 of 40 (27 December). About 4 of 100 is the aim. Pelagic stood at 9 of 40
+  before every run chose one of three finds out of the whale on its third stop.
+- **A strong find that may be met from Act 1 on makes Hard no easier for a first run:** counted before and after in
+  Pelagic (9 and 9 of 40), Mothlight (7 and 5) and Last Train (3 and 4). So never advise keeping a card or a thing for a
+  later act or a boss's page (BRIEF 5.236). Where a pair wins by itself, say how rare its pieces are and what they ask.
+- **No number of the balance moves** until the measure for "you have to earn it" is there: a great turn is to be had, but
+  it has to have cost something, and no single trick may win by itself. The measure is made elsewhere and comes as a tool.
+  What it can be tried on, great turns with their cost and tricks that win by themselves:
+  [`great-turns.md`](../../../yard/playtests/readings/great-turns.md). A count of whole runs does not find a trick its
+  player does not lay for (Delve!'s Leave a Gap was offered in 5 of 16 of the strongest's runs and taken in none): somebody
+  has to look for it by hand.
+- **Players by hand** (`yard/tools/hands/`) have played Santa Claude and Hold Fast to the end, three to a game: a desk on
+  Regular, a desk on Hard with the wiki, a phone; PONDEROUS as far as Act 1. Their lists went to whoever builds the game.
+- **The stories are read cold** (`yard/tools/story/`): every game two to four times on 27 and 28 December, each time by
+  somebody new, after its lead had mended what the last one found. Hold Fast's once: it is becoming a comic.
 
 ## What is open, in this order
 
-1. The players by hand to their end; every ten new points the list goes to whoever builds the game.
-2. Somebody new for each of the late parts: Act 3 and the last fight on Hard have been seen by few hands.
-   A seat can begin from a run that stands there already (`KEPT=... seat.sh`).
+1. **The owner has not said what Hard shall be.** Until then nothing is advised but what is plainly wrong.
+2. PONDEROUS from Act 2 on: no hand has been there. A seat can begin from a run that stands there already (`KEPT=... seat.sh`).
 3. The measure, once it is there: every game by it, beside the counts of whole runs.
-4. The games that moved since their last count, the farthest from the aim first (`hard.md`, second line).
+4. The games that moved since their last count, the farthest from the aim first (`hard.py stale`). Only Skating, Delve!,
+   Harrow, PONDEROUS and Everybody Back In were last counted between 24 and 26 December.
 5. A second round of new players, on the mended builds. Two rounds with nothing wrong and nothing unclear: done.
-
 6. `hold-session` (Hold Fast by program at the interface) does not know the Swarmers of the last battle: three of the
    nine tests in `packages/players/test/hold-session.test.ts` are red for it. Nobody plays by it today.
 
