@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, CaseId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, enemyDef, enemyMaxHp, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
 import { encounterState, evaluate } from "../../../packages/sim/src/index.ts";
 import { AFTER_FIVE, FIGHT_TURNS, SCRIPT } from "../content/act3/script.ts";
 import { SCP_3125_FIGHTS, foeId } from "../content/act3/index.ts";
@@ -231,6 +231,12 @@ describe("SCP-3125's second fight", () => {
     expect([cage(s).gate!.stage, fieldAhead(sim(s)), endTurnPlan(game, caged(s, [], 0, 0), "press")!.lost]).toEqual(["script", null, 0]);
     const last = end(s);
     expect([last.state.screen, last.state.run.flags.includes(WHOLE.won as never), last.state.run.flags.includes(WHOLE.kept as never)]).toEqual([{ screen: "over", result: "won" }, true, false]);
+  });
+
+  // Regression (a player on Hard, 2026-12-28): the limb's page in the wiki had 95 to break with HARD marked on it, which is Regular's, and 165 stood in the fight.
+  it.each([["regular", false], ["hard", true]] as const)("begins with a limb that takes as much Fright to break as its wiki page says, on %s", (difficulty, hard) => {
+    const s = end(begin(AGAIN, [], [], hard)).state, limb = sim(s).enc.enemies.find((e) => (e.enemy as string) === WHOLE.limb)!;
+    expect(enemyMaxHp(game, { difficulty }, enemyDef(game.content, limb.enemy))).toBe(limb.maxHp);
   });
 
   it("remembers a limb that was shut in, to the run's end", () => {
