@@ -130,7 +130,7 @@
   },
   "ships": {
     "hers": {"name": "Ponderous", "line": "Guns, torpedoes and small ships. She turns to either side."},
-    "rake": {"name": "The Rake", "line": "She begins with one of his two arms. For an order it sweeps all around her side, and strikes harder the more it comes over.", "text": "Three bays on each side, and a tube at her bow for torpedoes. When she goes or swings, her arm does 3 to every foe it passes over, and takes 1 hull of a great ship. For an order it sweeps once all around its side when she has gone, six spaces far. Every foe takes 2, and 1 more for each other thing the arm comes over: foes, torpedoes, mines and rubble. Torpedoes, mines and rubble are gone. 8 on the side of the arm in one turn breaks it off for the fight."}
+    "rake": {"name": "The Rake", "line": "She begins with one of his two arms. For an order it sweeps all around her side, and strikes harder the more it comes over.", "text": "Three bays on each side, and a tube at her bow for torpedoes. When she goes or swings, her arm does 3 to every foe it passes over, and takes 1 hull of a great ship. For an order it sweeps once all around its side when she has gone, four spaces far. Every foe takes 2, and 1 more for each other thing the arm comes over: foes, torpedoes, mines and rubble. Torpedoes, mines and rubble are gone. 8 on the side of the arm in one turn breaks it off for the fight."}
   },
   "foes": {
     "flight": {"name": "Flight", "size": 1, "hits": 1, "text": "Goes for your nearest small ship and hits it for 1 every turn. With none out, it hits a bay."},

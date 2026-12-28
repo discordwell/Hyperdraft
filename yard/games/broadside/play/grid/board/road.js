@@ -14,7 +14,7 @@ import { foot } from './foot.js'
 import { corner } from './corner.js'
 import { icon, told as signed } from './icons.js'
 import { bodyOf, hung, plate, plates, said, stand } from './hangs.js'
-import { cards, page, tile } from './list.js'
+import { cards, page, tile, trims } from './list.js'
 import { WELD } from './weld.js'
 import { SWINGS } from './alongside.js'
 import { TAKES } from './there.js'
@@ -459,7 +459,7 @@ export function makeRoad(table, toy, words) {
   /** No name of a place on her lies on a plate: where the page is low and the sentences are long it stands just under them. */
   const under = () => {
     const w = sheet.querySelector('.wares'), rack = sheet.querySelector('.hangs .rack'), all = sheet.querySelector('.hangs .cards'), go = sheet.querySelector('.sail'), own = sheet.currentCSSZoom ?? 1; if (w && !phone && rack) w.style.top = `${rack.offsetTop + rack.offsetHeight + 14}px`
-    const e = w ?? rack, low = e ? e.offsetTop + e.offsetHeight : 0; if (all) { const { style } = all.parentNode; if (rack) { style.setProperty('--low', `${low}px`); style.setProperty('--from', `${low + (phone ? 4 : 12)}px`) } style.setProperty('--go', `${Math.round((sheet.getBoundingClientRect().bottom - go.getBoundingClientRect().top) / own) + 10}px`) } // the list begins under the plates, and what it shows large ends over Go
+    const e = w ?? rack, low = e ? e.offsetTop + e.offsetHeight : 0; if (all) { const { style } = all.parentNode; if (rack) { style.setProperty('--low', `${low}px`); style.setProperty('--from', `${low + (phone ? 4 : 12)}px`) } style.setProperty('--go', `${Math.round((sheet.getBoundingClientRect().bottom - go.getBoundingClientRect().top) / own) + 10}px`); if (!phone) trims(all.querySelector('.large')) } // the list begins under the plates, and what it shows large ends over Go
     if (e) for (const b of sheet.querySelectorAll('.bays button')) b.style.top = `${Math.max(b.offsetTop, low + b.offsetHeight / 2 + 6)}px`
   }
   /** Something as it hangs on the beam, for where only its picture is: a plate as in every list (list.js). */
@@ -601,7 +601,7 @@ export function makeRoad(table, toy, words) {
   /** What Undo takes back now, by its name, or null. */
   const undoes = () => { if (!on || !s) return null; if (host) return host.takes(); const all = since(); if (!all.length) return null; const q = all[undone(all.map((q) => q.key)).named]; return undoName(q.s, q.key) }
   /** It stands at one place on every page of a stop and on the map, with what it takes back, as in a match. */
-  const undoB = () => { const what = undoes(); return `<button class="undo" data-road="undo"${what === null ? ' disabled' : ''}><span>${what === null ? 'Undo' : takesBack(what, phone)}</span>${HIT}</button>` }
+  const undoB = () => { const what = undoes(); return `<button class="undo" data-road="undo"${what === null ? ' disabled' : ''}><span>${what === null ? 'Undo' : takesBack(what === 'the turn' ? 'the last turn of the fight' /* it is over, and here stand the finds (a player by hand, 28 December 2026) */ : what, phone)}</span>${HIT}</button>` }
   function undo() {
     const was = s; do { if (host) { if (!host.undo()) break; s = host.run() } else { const all = since(); if (!all.length) break; const n = all.length - undone(all.map((q) => q.key)).steps; s = all[n].s; past = all.slice(0, n) } } while (alike(s, was) && undoes() !== null) /* a run of the slider that came back to where it began is no choice */
     if (s === was) return; keep(); table.scene.sound('taken'); shown(was)
