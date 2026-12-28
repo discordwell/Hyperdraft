@@ -20,6 +20,7 @@ import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { Falls } from "../book/Falls.tsx";
 import { Brings } from "../book/Painting.tsx";
 import { GROUNDS } from "../book/pictures.ts";
+import { wornNow } from "../pack.tsx";
 import { OPENS, urlsOf } from "../stage/ahead.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import { Paraph } from "./choice.tsx";
@@ -76,27 +77,34 @@ const Start = ({ way: w }: { readonly way: Way }) => (
   </button>
 );
 
-/** The run that waits, or one that is over, whose ending can be seen again. */
-const Goes = ({ way: w, main }: { readonly way: Way; readonly main?: true }) => (
-  <button {...w.button} className={main ? "m-way m-main" : "m-way"}>{w.word}{w.line !== null && <StartLine way={w} />}</button>
+/** The run that waits. */
+const Goes = ({ way: w }: { readonly way: Way }) => (
+  <button {...w.button} className="m-way m-main">{w.word}{w.line !== null && <StartLine way={w} />}</button>
 );
+/** The last page of a run that is over, seen again. "SEE THE ENDING" was taken for the end of the story where the run was lost, and pushed its row over the picture on a phone (2026-12-28). */
+function LastRun({ way: w }: { readonly way: Way }) {
+  const tip = useTip({ title: "Your last run", line: "Shows how it ended." });
+  return <button {...w.button} {...tip} className="m-way">Your last run</button>;
+}
 
 export function Title({ box, model, send }: Props) {
-  const store = useStore(), { words } = store.game, { save } = model.shell, { onward, regular, hard, tutorial, ending } = useStarts();
+  wornNow(null);
+  const store = useStore(), { words } = store.game, { save } = model.shell;
+  // Whoever has a shell hung beside her own picks one first (shells.tsx): on Hard the kit goes there itself.
+  const { onward, regular, hard, tutorial, ending } = useStarts((store.dealsNow()?.offered.length ?? 0) === 0 ? {} : { goes: () => send({ kind: "newRunPage", difficulty: "regular" }) });
   // Beneath all else in the column its last line was under the window's edge on every phone (2026-12-24). Only for who is new: whoever has played has no such line, and the title before the script cannot tell.
   const noted = onPhone(box) && store.recordNotice && onward === null && store.past.last.length === 0;
   return (
     <Front box={box} noted={noted}>
       {words.hook !== null && <p className="m-hook">{words.hook}</p>}
       <nav data-saved={onward === null ? undefined : ""} data-played={store.past.last.length > 0 ? "" : undefined}>
-        {onward !== null && <Goes way={onward} main />}
+        {onward !== null && <Goes way={onward} />}
         <div className="m-starts">
           <Start way={regular} />
           <Start way={hard} />
           {tutorial !== null && <Start way={tutorial} />}
         </div>
         <div className="m-smalls">
-          {ending !== null && <Goes way={ending} />}
           <Trumpet className="m-way" />
           <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
@@ -110,11 +118,12 @@ export function Title({ box, model, send }: Props) {
               The story
             </TipButton>
           )}
+          {ending !== null && <LastRun way={ending} />}
         </div>
       </nav>
       <div className="m-before">
         <StreakLine />
-        <LastRuns />
+        <LastRuns named />
         {store.recordNotice && !noted && <RecordNotice />}
       </div>
       {save.kind === "stale" && <SaveRefused save={save} />}
