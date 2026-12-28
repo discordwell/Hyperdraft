@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { LOSES, NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
+import { doesOf, endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
 import { useSeen, wayOf } from './foreseen';
 import { Skull, Question, Back, Tick } from './icons';
@@ -312,7 +312,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       </button>}
       {children}
       {yes && yesWord && <MoveButton move={yes} className="t-yes">{yesWord}</MoveButton>}
-      {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
+      {fires ? <MoveButton move={fires} className="t-end">{(game.fires?.(fires, board) ? undefined : doesOf(fires)) ?? (game.pickWord ?? labelOf)(fires, board)}</MoveButton>
         : laying ? <button type="button" className="t-button t-end" data-lays="" aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>
         : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
         : wants ? <span className="t-button t-end" data-wants="" role="status">{wants}</span>

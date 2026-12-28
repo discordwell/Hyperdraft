@@ -8,6 +8,8 @@ type Who = 'you' | 'foe';
 const BEDS = 9; // stones a hearth holds, as the rules have it
 
 /** Pixels of the screen in a unit. */
+/** A phone on its side: the board of the desk, a third as large. */
+export const aside = (l: Layout): boolean => !l.phone && l.u < 0.5;
 export const scaleOf = (l: Layout): number => Math.round(l.u * (typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1) * 100) / 100;
 
 export const room = (l: Layout): Job =>

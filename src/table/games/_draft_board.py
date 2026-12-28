@@ -116,6 +116,8 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
             now = now.less(len(g.grave[me]))
         if now.value != c.cost.value:
             out.update(cost=words_of(now), printed=c.printed_cost)
+    elif (how := "flashback" if o.zone == "grave" and c.flashback is not None else "free" if (o.id, me, g.turn) in g.free and not c.land else None):
+        out.update(cost=words_of(D.cost_of(g, me, o.id, how)), printed=c.printed_cost)
     if o.zone in ("hand", "grave", "exile"):
         found = ways(g, o.id, here)
         if len(found) > 1:
@@ -467,6 +469,9 @@ def died(g: D.Game, h: D.Game, oid: str) -> bool:
     """Whether a permanent of ``g`` has gone to a graveyard in ``h``, though it may stand there again (undying). One that
     was sent out and came back has not, nor has a token that is sent away."""
     was, now = g.obj[oid], h.obj[oid]
+    if h.over is not None and now.zone == "bf" and (v := D.view(h).get(oid)) is not None:       # it ended with the blow that kills this one too
+        how = D.falls(now, v)
+        return how == "gone" or how == "killed" and not now.regen
     return now.zone in ("grave", "gone") or now.zone == "bf" and now.stamp != was.stamp and now.plus > 0 and D.has(g, oid, "undying")
 
 

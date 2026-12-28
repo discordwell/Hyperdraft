@@ -149,8 +149,10 @@
 .cats-mouths { position: absolute; top: calc(var(--h) * .62); display: flex; gap: calc(var(--h) * .09); padding: calc(var(--h) * .09) calc(var(--h) * .14); border-radius: 99px; background: rgb(28 18 52 / .72); }
 .cats-mouths i { width: calc(var(--h) * .25); height: calc(var(--h) * .25); border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--h) * .035) #dcd3e4; }
 .cats-mouths i[data-on] { background: #ffd978; box-shadow: none; }
-.cats-mouths i[data-soon] { background: #e04b72; box-shadow: none; }
-.cats-mouths i[data-over] { background: #9cc044; box-shadow: none; }
+.cats-mouths i[data-soon] { background: rgb(255 217 120 / .5); box-shadow: inset 0 0 0 calc(var(--h) * .035) #ffd978; } /* red said that it would be too much (a player, 2026-12-28) */
+.cats-each { position: absolute; right: calc(var(--h) * .68); display: flex; pointer-events: auto; }
+.cats-mouths i[data-over] { background: #e04b72; box-shadow: none; } /* too many */
+.cats-tickets > .cats-mouths { position: static; align-self: center; scale: .8; } /* clear of the cat that is carried over the bowl */
 
 /* ---- the places */
 .cats-place { position: absolute; border-radius: 38%; }

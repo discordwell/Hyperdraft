@@ -349,3 +349,24 @@ def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
     assert not any(h.beats for h in t.do("Cast Phyrexian Rager")), "it was read as a spell"
     told = t.do("Cast Reanimate → Vorstclaw in your graveyard")
     assert [b["shows"] for h in told for b in h.beats if b["kind"] == "comes"] == [t.named("Vorstclaw")]
+
+
+# Reported 2026-12-28: while an attack would kill me, no block of mine showed that who I block would die; the next one, which saved me, showed both.
+def test_a_block_shows_who_dies_of_it_though_the_attack_kills_all_the_same():
+    s = Scene(mine=["Kor Skyfisher"], theirs=["Attended Knight", "Vorstclaw"], life=5)
+    t = Table(s.their_turn("Attended Knight", "Vorstclaw"))
+    knight, mine = t.named("Attended Knight"), t.named("Kor Skyfisher")
+    t.do(next(m.id for m in t.moves().values() if m.source == mine and knight in m.targets))
+    assert t.fight["result"]["you"] <= 0 and t.fight["result"]["dies"] == [knight]
+
+
+# Reported 2026-12-28: Travel Preparations showed {1}{G} over the graveyard, and took {1}{W}.
+def test_a_card_that_is_played_from_elsewhere_shows_what_it_costs_from_there():
+    def shown(t: Table, name: str) -> tuple:
+        card = t.board["cards"][t.named(name)]
+        assert any(m.source == t.named(name) and m.disabled_reason is None for m in t.moves().values())
+        return card["cost"], card["printed"]
+    assert shown(Table(Scene(grave=["Travel Preparations"], mine=["Soul Warden"], colours="W", lands=2)), "Travel Preparations") == ("{1}{W}", "{1}{G}")
+    s = Scene(mine=["Fallen Shinobi"], lands=0)
+    s.g.obj[s.g.lib[1][0]].card = D.card_named("Attended Knight")
+    assert shown(Table(s.attack("Fallen Shinobi")), "Attended Knight") == ("{0}", "{2}{W}")

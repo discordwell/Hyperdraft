@@ -89,7 +89,7 @@
 .kin-wants { position: absolute; transform: translateX(-50%); z-index: 4; pointer-events: none; animation: kin-comes .5s both; display: grid; justify-items: center; gap: calc(3 * var(--u)); }
 .kin-row { display: flex; gap: calc(var(--c) * .1); }
 .kin-wants > b { font: 400 calc(var(--c) * .46)/1.1 var(--t-display); color: #fff6e0; text-shadow: 0 1px 3px #1b1430cc, 0 0 12px #1b143099; white-space: nowrap; }
-.kin-step-in > .t-again { display: none; }
+.kin-step-in > .t-again-word { display: none; }
 .kin-wants[data-aside] > b { font-size: calc(var(--c) * .58); text-shadow: 0 1px 2px #1b1430, 0 0 5px #1b1430b0, 0 0 14px #1b143099; }
 .kin-wants > small { font: 500 calc(var(--c) * .38)/1 var(--t-font); color: #fff0c8; text-shadow: 0 1px 3px #1b1430cc; }
 .kin-brings { display: flex; align-items: flex-start; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); height: 0; opacity: 0; transition: opacity .15s; }
@@ -197,6 +197,12 @@
 .kin-spot:not([data-front]) .kin-being[data-can=spot] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(5 * var(--u)) #ffe48a) drop-shadow(0 0 calc(12 * var(--u)) #ffd257); } /* so small and pale a one stood hardly out from those that are not meant */
 .kin-being[data-aimed] .kin-cut, .kin-spot[data-glows=on] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(18 * var(--u)) #ffe98a); }
 .kin-being[data-asleep] .kin-paper { animation-duration: 6.5s; }
+/* Who would go back a size stands there pale, and before it the one it would be. */
+.kin-being[data-less] .kin-body { opacity: .34; }
+.kin-less { position: absolute; left: 50%; bottom: 0; translate: -50% 0; pointer-events: none; animation: kin-lessens .2s cubic-bezier(.3, 1.5, .5, 1); }
+.kin-less img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(12 * var(--u)) #ffe98a); }
+.kin-less img[data-turned] { scale: -1 1; }
+@keyframes kin-lessens { from { scale: 1.5; opacity: 0; } }
 .kin-being[data-asleep] .kin-cut { filter: brightness(.72) saturate(.7); }
 /* Who would fall is torn already, and shivers; black it is when the blow has come, and not before. */
 .kin-being[data-falls] .kin-cut { animation: kin-shivers .36s steps(1) infinite; }
@@ -224,7 +230,7 @@ button.kin-verb::before { content: ''; position: absolute; inset: -12px -14px; }
 button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-cast { position: absolute; z-index: 4; padding: 0; border: 0; background: none; transform: translate(-50%, -100%); pointer-events: auto; }
 /* Letting go does it, or, on a shadow that was clicked once, clicking again. */
-.kin-verb[data-on], button.kin-verb:hover, .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
+.kin-verb[data-on], button.kin-verb:hover, .kin-form:has(.t-again-word) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 /* what it will be, beside what it is, until that has come */
 .kin-will { position: absolute; left: 74%; bottom: 62%; min-width: 1.15em; padding: .06em .22em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; text-align: center; font: 400 calc(var(--s) * .4)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
