@@ -31,7 +31,8 @@ export const nowKey = (uid: number, step: string | null, man: number | null = nu
 /** Whether a card let go there stops somebody. */
 export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahead" => zone === "answer" || zone === "ahead";
 
-export type Goes = { readonly zone: Zone; readonly target: number | null; readonly step?: StepKey };
+/** `step`: the step it is put on by hand. `deed`: a step that takes no card, and whose deed is done by this one spent. */
+export type Goes = { readonly zone: Zone; readonly target: number | null; readonly step?: StepKey; readonly deed?: StepKey };
 export const NOWHERE = { zone: null, target: null } as const;
 /** Over a step, or the slots, that have no use for it: let go there it goes home, and they say no. */
 export type Refused = typeof NOWHERE & { readonly no: string };
@@ -137,7 +138,14 @@ function* answers(store: Store, m: EncounterModel, uid: CardUid): Generator<read
   }
 }
 
-/** The next slot, and each step that gets a symbol of this card's own when it is put there, one that waits and the optional one too. */
+/** How far what this step asks to be done has come as the turn ends. */
+const done = (p: EndTurnPlan, step: StepKey): number => p.landing.deeds?.find((x) => x.step === step)?.times ?? 0;
+
+/**
+ * The next slot, each step that gets a symbol of this card's own when it is put there, one that waits and the optional
+ * one too, and each step whose deed it does by being spent. Regression (a player by thumb, 2026-12-28): three times a
+ * loaf let go on "Over the wall" went back to the hand, and only a spend slot took it.
+ */
 function* spends(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
   const s = store.currentSession();
   const { staging } = store.getSnapshot();
@@ -149,12 +157,13 @@ function* spends(store: Store, m: EncounterModel, uid: CardUid): Generator<reado
   if (before === null || spent === null) return;
   const closes = (p: EndTurnPlan): boolean => p.closes && !before.closes;
   yield [SLOT, { goes: { zone: "spend", target: null }, strong: !inSlot && (closes(spent) || spent.landing.filled.some((x) => !fills(before, x.step))) }];
-  // A card with no symbol of its own gives a wild, which goes on any step.
-  const face = m.faceOf(uid);
-  const blank = face !== null && face.symbols.length === 0 && (face.struck ?? []).length === 0;
   const steps = [...stepsOf(m.enc.beats), ...(m.enc.optional === null ? [] : [m.enc.optional])];
   for (const step of steps) {
-    if (!(blank ? !step.filled && step.goals.some((g) => g.goal === "symbols") : stepTakes(m, step, uid))) continue;
+    if (!step.filled && done(spent, step.key) > done(before, step.key)) {
+      yield [stepAt(step.key), { goes: { zone: "spend", target: null, deed: step.key }, strong: closes(spent) || (fills(spent, step.key) && !fills(before, step.key)) }];
+      continue;
+    }
+    if (!stepTakes(m, step, uid)) continue;
     const p = planOf(s, having(rest, uid, step.key));
     if (p === null || p.landing.own <= before.landing.own) continue;
     yield [stepAt(step.key), { goes: { zone: "spend", target: null, step: step.key }, strong: closes(p) || (fills(p, step.key) && !fills(before, step.key)) }];
@@ -162,7 +171,7 @@ function* spends(store: Store, m: EncounterModel, uid: CardUid): Generator<reado
 }
 
 /** The thing he has in hand and where it would go now: a card in the air, a raised one under the mouse, one being aimed. */
-export type Held = { readonly uid: CardUid; readonly zone: Zone | null; readonly target: number | null; readonly step?: StepKey | null };
+export type Held = { readonly uid: CardUid; readonly zone: Zone | null; readonly target: number | null; readonly step?: StepKey | null; readonly deed?: StepKey | null };
 
 /**
  * What would be true if it were let go now: the spend as it would lie in the slots, and how the turn would end then.
