@@ -35,10 +35,11 @@ export const STYLE = "vigil";
 /**
  * Every final of the kept style, by its name in the art run (`char.trooper.idle`), each the URL of its file as the build
  * serves it. The table reads the folder through vite's glob (the build, vitest and the shell's node loader all run the
- * client through vite), so a final the art run adds is served with no line here.
+ * client through vite), so a final the art run adds is served with no line here. A picture of the story that was changed has
+ * a new file with a number behind its name (`scene.a2-close.2.webp`), and keeps its name here.
  */
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/(?<=^(?:scene|panel|felled)\..+)\.\d(?=\.webp$)/, "").replace(/\.webp$/, ""), url]),
 );
 
 /** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
