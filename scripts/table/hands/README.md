@@ -17,3 +17,5 @@ Between two orders the page sleeps; two pages of a machine draw at once (`HANDS_
    each order, the match and how many moves had been made; `errors.log` what broke on the page.
 7. **A new build:** the server is started anew, every match goes on, and `page again` loads the new page. A second round takes new players.
 8. **Close the seat** when its player is done: `~/hands/cats-desk/page close`.
+9. **What it costs:** two matches take a player two and a quarter hours, a short match less. Six seats with a browser each fill a machine of 16 GB; what fills first is memory.
+10. **A second round** is told to choose other decks than the two that stand there at first, or it plays the match the first round played. Its letters are E, X and Q.
