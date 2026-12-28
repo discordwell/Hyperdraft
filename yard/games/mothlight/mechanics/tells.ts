@@ -71,8 +71,12 @@ function winsSaid({ wins }: WickView): readonly string[] {
   return [`Win with ${lights} left once your card is done: ${one}. Win with ${not}: ${none}.`];
 }
 
+/** The cards of a spent light the hand had no room for: on the page the plate over the full hand says it (client/lantern.tsx). */
+export const dueSaid = (due: number): string => `${due === 1 ? "One more card comes" : `${due} more cards come`} as you play.`;
+
 /** The fight in lines, for whoever reads it as text. */
 export const fightLines = (w: WickView): string[] => [
+  ...(w.due > 0 ? [`Now: ${dueSaid(w.due)}`] : []),
   ...standing(w).map(({ line, whom }) => `Now: ${line}.${whom === undefined ? "" : ` As it stands, ${whom}.`}`),
   ...(w.top.length === 0 ? [] : [drawsNext(w.top, w.takes)]),
   ...winsSaid(w),

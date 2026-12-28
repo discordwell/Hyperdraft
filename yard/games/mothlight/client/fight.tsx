@@ -53,6 +53,8 @@ import { ARROW, lightOn } from "./skin/aim.ts";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, aloneOn, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
 import { END_W, HAND_WORDS, HERO, LOOK, encounterOf, enemyId, enemyPlate, faceOf, foesOn, handLay, heroPlate, intentOf, layoutOf, marksOf, onSwell, presentedHand, tellerOf } from "./table.tsx";
+import { SpendLights, dimmed } from "./spend.tsx";
+import { lineOf } from "./line.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -175,7 +177,7 @@ export function energyAfter(m: Pick<Props["model"], "obs" | "view">, uid: number
 /** Nothing but ending this turn is left to do. */
 export function nothingLeft(m: Pick<Props["model"], "obs" | "legal">, enc: EncounterView): boolean {
   const is = encounterOf(m.obs);
-  return is?.turn === enc.turn && is.pending === null && !m.legal.some((l) => l.action.t === "play");
+  return is?.turn === enc.turn && is.pending === null && !m.legal.some((l) => l.action.t === "play" || l.action.t === "mech");
 }
 
 /** How the button that ends the turn shows it. A lamp that is lit is no card's word: it burns where ending now lights the wick, and where nothing else is left to do. */
@@ -270,7 +272,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   return (
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} data-still-water={paceOf(m) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, "--sinks": `${SINKS.desk}px` } as CSSProperties}>
       <Faint hp={hp} most={o.run.maxHp} />
-      <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
+      <LightString box={box} o={dimmed(o, m.spends)} gust={m.gust} flares={m.flares} />
+      <SpendLights spends={m.spends} x={lineOf(box).low.x} wick={choice === null ? wickOf(enc) : null} legal={m.legal} line={lineOf(box)} to={{ x: 120, y: l.hand.y + 60 }} pace={paceOf(m)} />
       <div ref={setUnder} data-arrow-in="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       <Boat box={box} send={send} gold={o.run.gold} piles={held} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
@@ -329,7 +332,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={will} owed={then?.next ?? null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
-      <HandFull hand={cards.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 8} pace={paceOf(m)} />
+      <HandFull hand={cards.length} due={wickOf(enc)?.due ?? 0} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 8} pace={paceOf(m)} />
       {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
       <Swell pace={paceOf(m)} />
       <Hand
