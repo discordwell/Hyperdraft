@@ -14,15 +14,15 @@ const HIGH = 10.8, WIDE = (HIGH * 2075) / 758, FAR = -5.8, PAST = 1.6;
 
 export type FilmRoom = { readonly root: THREE.Group; animate(time: number, scenery?: Readonly<Record<string, string | number>>): void };
 
-/** A place's photograph, by its backdrop's key, or null. In a hall the round door in its middle is one a boss comes out of (great-door.ts). */
-export function filmRoom(backdrop: string): FilmRoom | null {
+/** A place's photograph, by its backdrop's key, or null. `holed`: a part of it is a hole, and something is seen behind it (containment.ts). In a hall the round door in its middle is one a boss comes out of (great-door.ts). */
+export function filmRoom(backdrop: string, holed = false): FilmRoom | null {
   const its = roomPhoto(placeIn(backdrop));
   if (its === null || typeof document === "undefined") return null;
   const { texture } = pictureOf(its), plane = new THREE.PlaneGeometry(), root = new THREE.Group();
   texture.wrapS = THREE.MirroredRepeatWrapping;
   texture.repeat.x = PAST;
   texture.offset.x = (1 - PAST) / 2;
-  const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }), wall = new THREE.Mesh(plane, material);
+  const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, transparent: holed, depthWrite: !holed }), wall = new THREE.Mesh(plane, material);
   isFilm(material);
   wall.position.z = FAR;
   wall.scale.set(WIDE * PAST, HIGH, 1);
