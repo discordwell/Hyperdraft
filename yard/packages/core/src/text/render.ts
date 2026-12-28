@@ -484,6 +484,9 @@ function opText(tc: TextCtx, op: Op): string {
 /** Why an operation does less now than is printed, from its own module (`OpModule.less`). */
 export const opLess = (tc: TextCtx, op: Op): string | null => (tc.game.rules.ops[op.op] as { readonly less?: (op: Op, tc: TextCtx) => string | null }).less?.(op, tc) ?? null;
 
+/** The reasons of all its parts, each once, or null with none. */
+export const allLess = (each: readonly (string | null)[]): string | null => [...new Set(each.filter((s) => s !== null))].join(" ") || null;
+
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives, run?: RunState): string {
   // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
