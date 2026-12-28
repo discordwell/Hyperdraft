@@ -21,7 +21,7 @@ import { sizeOf } from "./size.ts";
 export type Solid = { readonly animals: Cast & { readonly canvas: HTMLCanvasElement }; readonly place: Sea };
 /** One that was beaten: the figure it is on its hunt's canvas, as it fell, and what its drawing wears of what its rule counted. */
 export type Beaten = { readonly id: string; readonly art: string; readonly h: number; readonly end: End; readonly n: number | null };
-type Left = { readonly hunt: string; readonly W: number; readonly H: number; /** The hunt's own, and what its sea was drawn at. */ readonly clock: number; readonly sea: number; /** Null for one that went away alive. */ readonly beaten: Beaten | null; /** She and her own. */ readonly hers: readonly Figure[]; /** Its kin that are not out of sight yet, and itself where it is on its way out. */ readonly kin: readonly Figure[]; /** Those it had in it, who come out of its mouth. */ readonly held: readonly Figure[]; readonly solid: Solid | null; /** What was painted last of its water, under its animals and over them. */ readonly paints: readonly HTMLCanvasElement[] };
+type Left = { readonly hunt: string; readonly W: number; readonly H: number; /** The hunt's own, and what its sea was drawn at. */ readonly clock: number; readonly sea: number; /** Null for one that went away alive. */ readonly beaten: Beaten | null; /** She and her own. */ readonly hers: readonly Figure[]; /** Its kin that are not out of sight yet, and itself where it is on its way out. */ readonly kin: readonly Figure[]; /** Those it had in it, who come out of its mouth. */ readonly held: readonly Figure[]; /** Maren had Whisk out of it as it fell, and he rides on her head. */ readonly whisk: boolean; readonly solid: Solid | null; /** What was painted last of its water, under its animals and over them. */ readonly paints: readonly HTMLCanvasElement[] };
 
 let left: Left | null = null;
 
@@ -38,6 +38,7 @@ export function leaves(s: Scene | null, sea: number, solid: Solid | null, paints
     hers: stay.filter((x) => x.side === "hers").map((x) => figureOfActor(x, s)),
     kin: stay.filter((x) => x.side !== "hers" && x.x - x.w / 2 < s.m.W).map((x) => figureOfActor(x, s)),
     held: figuresNow(s).flatMap(({ within, ...f }) => (within === undefined || f.id.startsWith("soon") ? [] : [{ ...f, x: maw.x + within.x, y: maw.y + within.y }])),
+    whisk: s.boss.parting?.whisk ?? s.boss.hold.freed !== null,
     solid, paints,
   };
   left = mine;
@@ -74,7 +75,7 @@ export function lying({ id, art, h, end, n }: Beaten, clock: number): { readonly
     lids: l.lids,
     figure: {
       id, art, x: l.x, y: l.y, h, rot: l.rot, f: -1, roll: l.roll, light: l.light, pale: l.pale, eye: true,
-      motion: { t: 0, breath: 0, strike: l.strike, coil: 0, recoil: l.recoil, sink: l.sink, leave: l.leave, held: 0, ...(n === null ? {} : { n, then: n }) },
+      motion: { t: 0, breath: 0, ...(art === "holdfast" ? { turn: 1 } : {}), strike: l.strike, coil: 0, recoil: l.recoil, sink: l.sink, leave: l.leave, held: 0, ...(n === null ? {} : { n, then: n }) },
       ...(l.apart > 0 ? { apart: { k: l.apart, long: end.long, up: end.goes === "up", ...(end.each === undefined ? {} : { flat: end.each }) } } : {}),
     },
   };

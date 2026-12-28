@@ -10,7 +10,7 @@ import { late } from "./skin-paint.ts";
 
 export type Stand = Pt & { readonly rot: number };
 /** `at`: the blow, on the stage's clock; `hold`: how long all stands still for it; `secs`: from the blow till it is on the bed; `rest`: how long it takes to lie still there. `long`: its length in the stage's units; `each`: how far every one of many has to turn to lie flat. */
-export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; /** From its middle to its nose. */ readonly nose: number; readonly each?: number; /** How dark its water was already. */ readonly dark?: number; /** Where the middle of what is seen of it is, once it is on the bed, from where it is drawn from. */ middle?: number; readonly seed: number; /** It is Maren's own. */ readonly hers?: true; /** Its own body was down before the last blow, which fell there, on another of its bodies: it goes down as it lay (by hand, 2026-12-27: it sat up for the blow and sank again). */ readonly limp?: Pt };
+export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; /** From its middle to its nose. */ readonly nose: number; readonly each?: number; /** How dark its water was already. */ readonly dark?: number; /** Where the middle of what is seen of it is, once it is on the bed, from where it is drawn from. */ middle?: number; readonly seed: number; /** So long after the blow its jaws shut on what is in them (parting.ts). */ readonly shuts?: number; /** It is Maren's own. */ readonly hers?: true; /** Its own body was down before the last blow, which fell there, on another of its bodies: it goes down as it lay (by hand, 2026-12-27: it sat up for the blow and sank again). */ readonly limp?: Pt };
 /** How it holds itself: what is the body's own (skin/poses.ts), how far its parts are from one another, its lids, and how much of its light and its colour is left. */
 export type Laid = Stand & { readonly roll: number; readonly recoil: number; readonly sink: number; readonly leave: number; readonly strike: number; readonly apart: number; readonly lids: number; readonly pale: number; readonly light: number; /** How fast it still beats, 1 to 0. */ readonly beat: number };
 
@@ -91,7 +91,7 @@ function goesDown(e: End, clock: number): Laid {
     case "dims": {
       // It hangs there while its lamp goes, its jaw open; then nothing holds it up.
       const s = at(smooth(0.3, 1, p), 0.06 * smooth(0, 0.4, p) + 0.94 * drops(p, 0.4, 2.2), lerp(lerp(from.rot + 0.2 * thrown, -0.3, smooth(0.36, 0.86, p)), to.rot, late(r * 2.2)) + 0.05 * rocks(r, 1.5));
-      return { ...STILL, ...s, y: s.y - 14 * bounces(r), strike: 0.9 * smooth(0.02, 0.24, p) * (e.dark === undefined ? 1 : 1 - 0.8 * smooth(0.1, 0.8, r)), recoil: hurt * 0.6, pale: e.dark === undefined ? 0.3 * smooth(OUT - 0.1, 0.8, p) : 0, light: 0.5 + 0.4 * Math.min(1, lampAt(p)) + 0.2 * r, beat: 1 - smooth(0.1, OUT, p) };
+      return { ...STILL, ...s, y: s.y - 14 * bounces(r), strike: 0.9 * smooth(0.02, 0.24, p) * (e.shuts === undefined ? 1 : 1 - 0.75 * smooth(e.shuts - 0.12, e.shuts, t)) * (e.dark === undefined ? 1 : 1 - 0.8 * smooth(0.1, 0.8, r)), recoil: hurt * 0.6, pale: e.dark === undefined ? 0.3 * smooth(OUT - 0.1, 0.8, p) : 0, light: 0.5 + 0.4 * Math.min(1, lampAt(p)) + 0.2 * r, beat: 1 - smooth(0.1, OUT, p) };
     }
     case "up": {
       // It rides on the water it lies in.
@@ -139,9 +139,9 @@ export function partAt(i: number, n: number, k: number, long: number, up: boolea
 }
 
 /** Where one that goes this way comes to lie, from where it is: `own`, what its own body does in its end (ends.ts `OWN_END`). One felled close to her stays there: it does not plough on into her. */
-export function bedded(goes: Goes, own: { readonly lean?: number; readonly each?: number } | undefined, a: { readonly x: number; readonly h: number }, m: Measure): Stand {
+export function bedded(goes: Goes, own: { readonly high?: number; readonly lean?: number; readonly each?: number } | undefined, a: { readonly x: number; readonly h: number }, m: Measure): Stand {
   const lies = LIES[goes];
-  return { x: Math.max(a.x + lies.on, Math.min(a.x - 40, 0.64 * m.W)), y: goes === "up" ? 26 : m.food.y - a.h * (own?.each === undefined ? lies.high : 0.1), rot: lies.rot + (own?.lean ?? 0) };
+  return { x: Math.max(a.x + lies.on, Math.min(a.x - 40, 0.64 * m.W)), y: goes === "up" ? 26 : m.food.y - a.h * (own?.high ?? (own?.each === undefined ? lies.high : 0.1)), rot: lies.rot + (own?.lean ?? 0) };
 }
 
 /** How many times its own height over the bed the middle of one lies, by how it goes. */

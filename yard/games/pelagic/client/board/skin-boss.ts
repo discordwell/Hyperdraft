@@ -9,6 +9,7 @@
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { SWORD } from "../../skin/hunters.ts";
+import { FIG } from "../shape.tsx";
 import type { BladeAt } from "./boss.ts";
 import { INSIDE, WHISK, heldIn, inFlight, jawsOf, mawOf, onHolder, seatOf } from "./boss.ts";
 import type { Figure } from "./cast.ts";
@@ -16,7 +17,9 @@ import { drawFlat } from "./cast.ts";
 import { lampOf } from "./end.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
+import { gripOn, whiskAt } from "./parting.ts";
 import type { Actor, Scene } from "./scene.ts";
+import { paintParting } from "./skin-parting.ts";
 import { herself, paintHoldOver, paintHoldUnder, paintHoldWater } from "./skin-holdfast.ts";
 import { tipOf } from "./skin-own.ts";
 import { paintPackOver, paintPackUnder, paintPackWater } from "./skin-gloves.ts";
@@ -203,6 +206,12 @@ function lines(g: G, s: Scene, H: Actor): void {
   g.restore();
 }
 
+/** Whisk, once Maren has him out of the one that is beaten. */
+function freed(s: Scene): Figure | null {
+  const { parting } = s.boss, H = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig), M = s.actor(FIG.hero);
+  return parting === null || H === undefined || M === undefined ? null : whiskAt(s, parting, gripOn(H.art, H), M);
+}
+
 /** Those behind her teeth, and then her teeth, over them: whom she has as they are, and whom the plan gives her as clear as glass. */
 function mouthful(s: Scene, H: Figure, a: Actor): readonly Figure[] {
   const { boss, board: b, clock } = s;
@@ -220,7 +229,7 @@ function mouthful(s: Scene, H: Figure, a: Actor): readonly Figure[] {
   return [
     { ...H, light: lit(H.light, 0.1) },
     // Whisk is half in, and only its tail is out.
-    ...boss.inside.filter((x) => x.stays).map((x) => sit(`in${x.id}`, x.art, WHISK, WHISK.h, 1, 7)),
+    ...boss.inside.filter((x) => x.stays && freed(s) === null).map((x) => sit(`in${x.id}`, x.art, WHISK, WHISK.h, 1, 7)),
     ...held.map((x, i) => sit(`in${x.id}`, x.art, seatOf(i), INSIDE, -1, i)),
     ...soon.map((f, i) => sit(`soon${f.id}`, f.art, seatOf(held.length + i), INSIDE, -1, held.length + i, 0.7)),
     { ...H, part: "front", light: lit(H.light, 0.1) },
@@ -233,14 +242,14 @@ function mouthful(s: Scene, H: Figure, a: Actor): readonly Figure[] {
 
 /** Every animal as cast.ts draws it, and what a boss's rule adds to him. */
 export function withBoss(s: Scene, list: readonly { readonly a: Actor; readonly figure: Figure }[]): readonly Figure[] {
-  const fate = s.board.hunter?.fate ?? null;
-  return list.flatMap(({ a, figure }): readonly Figure[] => {
+  const fate = s.board.hunter?.fate ?? null, whisk = freed(s);
+  return [...list.flatMap(({ a, figure }): readonly Figure[] => {
     if (fate === null || a.id !== s.board.hunter?.fig) return [figure];
     if (fate.word === "mouth") return mouthful(s, figure, a);
     if (fate.word === "clasp") return herself(s, figure, a);
     if ((fate.word === "smallest" || fate.word === "whale" || fate.word === "inks") && !a.gone) return [{ ...figure, aims: s.boss.arms.map((q) => ({ x: q.x, y: q.y, way: q.way })) }];
     return [figure];
-  });
+  }), ...(whisk === null ? [] : [whisk])];
 }
 
 /** From the end of each arm on to whom it is after, thin and red: the way it will go. */
@@ -429,6 +438,7 @@ export function paintBossUnder(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   const word = s.board.hunter?.fate?.word;
   if (word === "clasp") return paintHoldUnder(g, s, act);
+  paintParting(g, s, act, false);
   if (word === "blood") paintPackUnder(g, s, act);
   if (H === undefined || H.gone) return;
   if (word === "mouth") lines(g, s, H);
@@ -439,6 +449,7 @@ export function paintBossUnder(g: G, s: Scene, act: Act): void {
 export function paintBossOver(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   const fate = s.board.hunter?.fate ?? null;
+  if (fate?.word !== "clasp") paintParting(g, s, act, true);
   if (H === undefined || fate === null) return;
   const { boss, clock, m } = s;
   if (fate.word === "clasp") paintHoldOver(g, s, act);

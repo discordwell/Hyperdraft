@@ -9,6 +9,7 @@ import { FIG } from "../shape.tsx";
 import type { Inside } from "./fate.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
+import { gripOn } from "./parting.ts";
 import type { Actor, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import { byHunter, hunterTag } from "./stand.ts";
@@ -165,6 +166,16 @@ export function stepHold(s: Scene, dt: number): void {
       follow(q, "out", 1, 9, dt);
       follow(q, "lash", struck ? 1 : 0.3, 12, dt);
       follow(q, "limp", 0, 8, dt);
+      continue;
+    }
+    // The one with Maren's arm in it curls up with that before her, and keeps it.
+    if (q.root === now.left) {
+      const grip = gripOn("holdfast", H);
+      follow(q, "x", grip.x, 6, dt);
+      follow(q, "y", grip.y, 6, dt);
+      follow(q, "lash", 0, 6, dt);
+      follow(q, "limp", 0, 8, dt);
+      follow(q, "out", 1, 12, dt);
       continue;
     }
     // Stopped whole, or done with: it goes slack and slides back into her.
