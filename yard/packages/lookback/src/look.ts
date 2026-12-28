@@ -50,7 +50,7 @@ export type Played = Came & { readonly ms: number };
 const FROM_START = 4;
 /**
  * How many steps the player thinks ahead for an action (the owner's letter: 1500), and fewer where the whole would take this
- * device `over` times the time there is: the same player for every play of one answer. Counted on 20 lost fights of five
+ * device `over` times the time there is: the same player for every play of one answer. Counted on 19 lost fights of five
  * games (2026-12-28): with 600 every turn is judged as with 1500, with 300 all but one of 137, and with 150 too where a play
  * takes long, in a third of the time. Where a play is short 150 judge six in a hundred otherwise, and no device needs them.
  */

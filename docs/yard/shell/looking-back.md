@@ -60,7 +60,7 @@ find what would have won it."
 
 Up to four workers share the plays, one fewer than the machine has cores. Each finding is told as soon as it is there. The script of the
 workers is about 390 KB, and is fetched on the press, not before. The first play is timed, and where the whole answer would take
-this device too long the strong player looks less far ahead: 600 steps for an action in place of 1500, or 300, or 150. Counted on 20 lost
+this device too long the strong player looks less far ahead: 600 steps for an action in place of 1500, or 300, or 150. Counted on 19 lost
 fights of five games, and on the clock of a device 30 times slower than the machine they were made on, every answer was whole within
 80 seconds, and all but one were the same. A game that such a player plays too badly says `full` in its `Rules`; on a slow device its answer may
 be cut short instead.
