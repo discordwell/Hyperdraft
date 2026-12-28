@@ -229,6 +229,11 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   clinkers_cap: () => {
     expect(beside("clinkers_cap", { hand: ["salvage_crew"], draw: ["cinder", "headbutt"] }, (f) => handOf(f, plays(f, 0)).length)).toEqual([2, 1]);
     expect(beside("clinkers_cap", { hand: ["ram", "ram", "ram"], energy: 9 }, (f) => train(f, ends(f, `${f.hand[0]}@1,${f.hand[1]}@2,${f.hand[2]}@3`)).fight.tuned.length), "the first two cards coupled alone").toEqual([2, 0]);
+    // 27 December 2026, a player: the Cap upgraded the two nearest the front, and not the first two they had coupled.
+    const [f] = beside("clinkers_cap", { hand: ["ram", "ram", "ram"], energy: 9 }, (x) => x) as [Side, Side];
+    const laid = [3, 2, 1].reduce((s, on, i) => act(s, `mech:train:lay:${f.hand[i]}@${on}`, f.game).state, f.s);
+    expect(trainSeen(f, laid).flatcars.slice(0, 3).map((x) => x.laid?.better)).toEqual([undefined, true, true]);
+    expect(train(f, ends(f, "", laid)).fight.tuned).toEqual([f.hand[0], f.hand[1]]);
     // 27 December 2026, a player: a card laid under the Cap was named and read as printed until the next turn, and as it coupled it did what is printed.
     const [printed, better] = ([0, 1] as const).map((tier) => actOf("cowhand", "coupled", "hit", tier).n) as [number, number];
     const o: Bench = { hand: ["cowhand"] };

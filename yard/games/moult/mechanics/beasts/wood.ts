@@ -3,9 +3,9 @@
 import type { EncSim, HabitFace } from "../../../../packages/core/src/index.ts";
 import { actionId, addBlock, cloneState, createLog, dealHit, encSim, enemyByUid, enemyDef, faceOf, forecastTurn, loseBlock, mechState, modulesOf, opsIn, planOf, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
-import { LUNGE, TUNING, holdsRule } from "../moult.ts";
+import { LUNGE, TUNING } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { BALL, NEXT, PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
+import { BALL, NEXT, PLAYER, SELF, comeIn, mends, might, onSoft, plates, say, shows, soft, spare, strikesNow, unit, yourTurn } from "./own.ts";
 
 export type WoodRule =
   /** Its charge, stopped whole by Shell, puts it on its back. */
@@ -113,7 +113,7 @@ export const WOOD: Table<WoodRule> = {
       mine.made[r.on] = (mine.made[r.on] ?? 0) + 1;
       showMove(es, e.uid, actionId("spent"));
       say(a, "springs", bite, "The jaws go off.");
-      dealHit(es, { src: "enemy", enemy: e.uid }, unit(e), PLAYER, bite, true);
+      strikesNow(a, bite, true);
     },
   },
   nips: {
@@ -265,14 +265,13 @@ export const WOOD: Table<WoodRule> = {
       if (twin !== undefined) a.mine.made[twin] = (a.mine.made[twin] ?? 0) + 1;
     },
     marks(a, r) {
-      // What it does to her, as the sign over its head has it: the hurdle takes half of the first blow she ends a turn Soft for. A stranger read 4 up there and 9 here (2026-12-24).
-      const hurdle = a.s.wedge === 0 && holdsRule(a.es, "wedge");
-      const said = (move: string, half = false): string => {
-        const def = enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!, blow = a.hits(move), { times } = blow, n = half ? Math.floor(blow.n / 2) : blow.n;
+      // What it does to her, as the sign over its head has it: a stranger read 4 up there and 9 here (2026-12-24).
+      const said = (move: string, lands = (n: number): number => n): string => {
+        const def = enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!, blow = a.hits(move), { times } = blow, n = lands(blow.n);
         return n === 0 ? def.name : `${def.name} ${n}${times > 1 ? `, ${times} times` : ""}`;
       };
       const picked = a.order();
-      return [{ id: "ways", name: "This turn", says: `In Shell: ${said(picked)}. Soft: ${said(r.soft[picked] ?? picked, hurdle)}.` }];
+      return [{ id: "ways", name: "This turn", says: `In Shell: ${said(picked)}. Soft: ${said(r.soft[picked] ?? picked, (n) => onSoft(a, n))}.` }];
     },
   },
   // n: the Shell in the old shell it has on its horns.

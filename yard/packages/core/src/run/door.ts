@@ -102,6 +102,8 @@ export function atDoor(game: Game, run: RunState): { readonly who: DoorDef; read
 }
 
 export const doorAct = (d: DoorDef): string => `door:${d.id}`;
+/** What his gift is drawn by, where it is drawn (callers.ts `whoOwes`). */
+export const doorId = (run: Pick<RunState, "act">, d: DoorDef): string => `door/a${run.act}/${d.id}`;
 
 /** The common card a case pays anyway (run/callers.ts giftWorth). */
 const A_CASE_PAYS = 48;
@@ -118,7 +120,7 @@ export const officeHub: HubActs = {
     const called = callersHub.menu(game, run, r, at);
     const o = called.length > 0 || (at !== undefined && at.screen !== "board") ? null : atDoor(game, run);
     if (o === null || run.gold < o.price) return called;
-    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift) } }];
+    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift, doorId(run, o.who)), leave: { worth: worthBuying(game, run, o.gift) } }];
   },
   apply: (sim, r, payload) => {
     const run = sim.state.run;
@@ -127,7 +129,7 @@ export const officeHub: HubActs = {
     if (run.gold < o.price) throw new Error(`${payload} costs ${o.price}, and there is ${run.gold}`);
     gainGold(sim, -o.price);
     run.door = { ...run.door!, now: { ...run.door!.now!, sold: true } };
-    const later = give(sim, `door/a${run.act}/${o.who.id}`, o.gift);
+    const later = give(sim, doorId(run, o.who), o.gift);
     if (later.length > 0) openGifts(sim, later);
     return r;
   },

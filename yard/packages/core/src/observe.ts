@@ -66,8 +66,8 @@ import { pieceUseSaid } from "./text/things.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
 import { fightsLeft } from "./run/worn.ts";
 import type { PromiseView } from "./run/callers.ts";
-import { callerAct, callerNow, giftWords, promisesOf, wayWords } from "./run/callers.ts";
-import { atDoor, doorAct } from "./run/door.ts";
+import { callerAct, callerNow, giftWords, promisesOf, wayWords, whoOwes } from "./run/callers.ts";
+import { atDoor, doorAct, doorId } from "./run/door.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadInfo, LeadPay } from "./run/leads.ts";
 import { casesOfLead } from "./run/deal.ts";
@@ -2258,9 +2258,9 @@ function hubView(game: Game, state: GameState): { readonly hub?: readonly HubVie
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }
 
-/** Who will owe you one for such gifts, as a field to spread, where it is certain who. */
-function owingView(game: Game, run: RunState, gifts: readonly CallerGift[]): { readonly owes?: FavorView } {
-  const who = gifts.flatMap((g) => ("favors" in g && g.favors.length === 1 ? g.favors : []))[0];
+/** Who will owe you one for such gifts of `from`, a caller or whoever is at the door, as a field to spread. */
+function owingView(game: Game, run: RunState, from: string, gifts: readonly CallerGift[]): { readonly owes?: FavorView } {
+  const who = gifts.map((g) => whoOwes(game, run, from, g)).find((f) => f !== undefined);
   return who === undefined ? {} : { owes: favorView(game, run, who) };
 }
 
@@ -2271,7 +2271,7 @@ function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
   const offers = hubOffers(game, run);
   const ways = c.ways.map((w) => {
     const act = offers.find((h) => h.offer.payload === callerAct(c, w))?.action;
-    return { label: w.label, ...wayWords(game, run, w), ...owingView(game, run, w.gets), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
+    return { label: w.label, ...wayWords(game, run, c.id, w), ...owingView(game, run, c.id, w.gets), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
   });
   return { caller: { name: c.name, by: c.by, ...(c.at === undefined ? {} : { at: c.at }), ...(c.says === undefined ? {} : { says: c.says }), ways } };
 }
@@ -2286,11 +2286,11 @@ function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
   const wilds = relicWilds(game, run);
   return {
     door: {
-      name: who.name, by: who.by, ...(who.says === undefined ? {} : { says: who.says }), price, gets: giftWords(game, run, gift), key: act === undefined ? null : actionKey(act),
+      name: who.name, by: who.by, ...(who.says === undefined ? {} : { says: who.says }), price, gets: giftWords(game, run, gift, doorId(run, who)), key: act === undefined ? null : actionKey(act),
       ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
       ...("relic" in gift ? { relic: relicView(game, gift.relic, run) } : {}),
       ...(who.shows === undefined ? {} : { shows: who.shows }),
-      ...owingView(game, run, [gift]),
+      ...owingView(game, run, doorId(run, who), [gift]),
     },
   };
 }

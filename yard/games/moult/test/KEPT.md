@@ -60,6 +60,7 @@ none of these is not kept.
 | 23 | The Belt Hook kept a card that cannot be played, and the Crusher went | cards |
 | 23 | Nothing said that the Bit of Fence halved a blow | cards |
 | 27 | The Bit of Fence did not halve a blow she brought down in her own turn | cards |
+| 28 | The Bit of Fence did not halve the shot a Master Gunner fires as it falls | foes |
 | 23 | The Dealer's Contract forced two relics on her of the three it named | road |
 | 23 | The Dowager struck for 396 and hit nothing for 90 turns, by Oiled Silk, the Pot of Axle Grease or Number Nine's Lid | cards |
 | 23 | Number Nine's Lid paid for turns in which she did nothing | cards |
@@ -180,3 +181,4 @@ that went red; where more than one did, the one that names the fault.
 | 25 | With the Shoehorn the moult by the button costs 2 health after a card's moult while she is Soft, and none with Shell on | `mechanics/things.ts` | cards: with the Shoehorn the first moult she makes by herself |
 | 25 | With the Oilcloth Cover the Shell that events have her walk in with counts once | `mechanics/road.ts` | road: with the Oilcloth Cover the Shell an event has her walk in with |
 | 25 | Drop Your Guard says that nothing is about to hit her while three lords are | `mechanics/moult.ts` | cards: Drop Your Guard does not say that nobody is about to hit her |
+| 28 | With Gin Trap on, no attack says "twice" beside the Taster, who eats the first card of a turn | `mechanics/words.ts` | cards: a hand reads the same whoever stands there |
