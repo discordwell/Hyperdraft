@@ -1785,6 +1785,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   };
   const onFillParts = (key: StepKey, effect: Effect): PartView[] =>
     partsOf({ es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, how: null, now: null }, [...effect, ...swapsOn(key)]);
+  const strangers = strangersTo(game.content, es.run, enc.caseId);
   const ends = endsWith(game.content, enc.caseId, enc.progress.beats, enc.progress.beats.length - 1);
   const closing = ends === null ? null : closingSays(es, ends);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
@@ -1800,7 +1801,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       return {
         key: s.key,
         name: s.def.name,
-        ...(began === undefined || began.name === s.def.name ? {} : { was: `“${began.name}”: ${game.rules.goals.describeStep(game, asked(game, began, es.run.difficulty), 0)}` }),
+        ...(began === undefined || called(strangers, began.name) === s.def.name ? {} : { was: `“${called(strangers, began.name)}”: ${game.rules.goals.describeStep(game, asked(game, began, es.run.difficulty), 0)}` }),
         text: game.rules.goals.describeStep(game, s.def, s.placed),
         goals: goalsOf(es, s.def, s.deeds?.times),
         at: spot.at,
