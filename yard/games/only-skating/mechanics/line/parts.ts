@@ -307,7 +307,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- ways to play the turn ----------------------------------------------------------------------------------------------
   locals_only: {
     works: isPlainNow,
-    says: (p) => `Your plain cards are tricks of the kind the spot's sign shows first. Every trick of that kind has ${p.localsPoints} more points.`,
+    says: (p) => `Your plain cards are tricks of the first kind a spot favours. Every trick of that kind has ${p.localsPoints} more points.`,
     did: (n) => some(n, "point"),
     // Two plain cards a landing: each one more on the multiplier's count, and its points under it; and a trick of the kind a turn.
     worth: (w, p) => w.landings * 2 * w.symbol("spin") + w.landings * 8 * (w.times - 1) * w.foe + w.turns * p.localsPoints * w.times * w.foe,
