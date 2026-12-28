@@ -57,8 +57,8 @@ function Large(props: { readonly box: Props["box"]; readonly act: number; readon
       <div className="m-large-says">
         {w.face === undefined && <><h2>{w.name}</h2><p data-words="rules"><Marked text={w.says} /></p></>}
         {means?.node}
-        {w.face !== undefined && <Becomes face={w.face} relics={w.relics ?? []} />}
         <WorksSaid {...(w.face === undefined ? { thing: { name: w.name, text: w.says } } : { face: w.face })} />
+        {w.face !== undefined && <Becomes face={w.face} relics={w.relics ?? []} />}
       </div>
       {/* Bought, it goes from its own place among the others. */}
       <div className="m-large-buys" onClick={onShut}>
