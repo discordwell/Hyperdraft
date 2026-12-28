@@ -236,6 +236,8 @@ it('a hit that a card stops, or makes smaller, is told by what arrives', () => {
   const says = (told: Record<string, unknown>) => beat(told, board, { board, kind: 'act', beats: [told] } as unknown as Step<Clankers>)?.says;
   expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 0, stops: 'Logic Buffer', left: 0 })).toBe('Maintenance Frame takes nothing: its Logic Buffer stops the hit');
   expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 1, left: 0 })).toBe('Maintenance Frame takes 1');
+  const both = (beats: Record<string, unknown>[]) => beat(beats[0], { ...board, you: { ...board.you, robots: ['b', 'a'] } } as Clankers, { board, kind: 'end', beats } as unknown as Step<Clankers>)?.says;
+  expect(both([{ what: 'repair', robot: 'a', amount: 1 }, { what: 'repair', robot: 'b', amount: 2 }])).toBe('Mortar Lieutenant is mended by 1, Maintenance Frame is mended by 2');
   const clash = { what: 'clash', attacker: 'a', blocker: 'b', hit: 5, back: 2, off: [], through: 0, side: 'you' };
   expect(says({ ...clash, arrives: 0, stops: 'Logic Buffer', arrives_back: 2 })).toMatch(/^Mortar Lieutenant hits Maintenance Frame, whose Logic Buffer stops it, and takes 2/);
   expect(says({ ...clash, arrives: 5, arrives_back: 0, stops_back: 'Logic Buffer' })).toMatch(/for 5, and its own Logic Buffer stops what comes back/);

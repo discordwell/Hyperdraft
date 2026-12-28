@@ -11,20 +11,20 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### E12 WRONG: a robot shown for a line of the list stands in the middle of a wreck
+where: match 2, after the end, pictures 140 to 142
+did: rolled "What happened", the pointer resting on lines that name Mortar Lieutenant and Bulwark Frame
+expected: to see the robot by itself
+saw: it appears small on top of the wreck of my Sentinel Crane, its signs over the wreck's parts, so that it looks like one robot; Bulwark Frame, theirs, shows on my side
+
 
 ## CANNOT TELL
 
-### E9 CANNOT TELL: the page told me "down to 15 or less", and I was at 0 one turn later
-where: match 2, turns 8 and 9, pictures 129, 130 and 132
-did: before my attack rested on the sign at my workshop, read it, and sent both robots
-expected: to be left with roughly 15: "If all of them attack next turn and your ready robots block, this workshop is down to 15 or less."
-saw: they welded Containment Lattice on my only ready robot, so nothing could block, raised two robots to 13 and 9, and took all 21. "or less" covers it, but I had read the 15 as what to reckon with; that it leaves out whatever they play first is not said there
-
-### E10 CANNOT TELL: the line at the top says "Sentinel Crane 2", nothing on the floor is numbered
-where: match 2, turn 9 of the other side, pictures 132-3 and 133
-did: watched their turn, then opened "Look back"
-expected: to see on the robots which one is 1 and which is 2
-saw: "Ethos welds Containment Lattice on Sentinel Crane 2", "Sentinel Crane 1 takes 2"; both Cranes stand there without a number, I had to find out by where the Lattice hung
+### E11 CANNOT TELL: "What happened" says two robots are mended "by 1 or 2"
+where: match 2, after the end, looking back at turn 3, picture 137
+did: read the list
+expected: how much each was mended
+saw: "Embankment and Vault Chassis are mended by 1 or 2": which got 1 and which got 2 it does not say
 
 
 ## UNFINISHED
@@ -532,6 +532,20 @@ saw: the broken blue sign of their Frame covers the circle with my Crane's new p
 
 Cleared up for 7 (match 2, turn 8 of the other side, picture 119): Logic Lance says "In a fight its robot hits the chassis, past every part on it." So the 11 went past my parts onto Embankment's chassis, and what was left over went on to the workshop. The little arrow sign on the attacker is the only thing that says so while I choose; I read it one turn too late. That what is left over goes on I have not found written, I only saw it.
 **looked up:** mended in 7a5f669ffa, with a test: the two rings between a pair that fights stand beside each other
+
+### ~~E9 CANNOT TELL: the page told me "down to 15 or less", and I was at 0 one turn later~~
+where: match 2, turns 8 and 9, pictures 129, 130 and 132
+did: before my attack rested on the sign at my workshop, read it, and sent both robots
+expected: to be left with roughly 15: "If all of them attack next turn and your ready robots block, this workshop is down to 15 or less."
+saw: they welded Containment Lattice on my only ready robot, so nothing could block, raised two robots to 13 and 9, and took all 21. "or less" covers it, but I had read the 15 as what to reckon with; that it leaves out whatever they play first is not said there
+**looked up:** mended in 9c9f1d7645: the sentence goes on "What they play first is not counted."
+
+### ~~E10 CANNOT TELL: the line at the top says "Sentinel Crane 2", nothing on the floor is numbered~~
+where: match 2, turn 9 of the other side, pictures 132-3 and 133
+did: watched their turn, then opened "Look back"
+expected: to see on the robots which one is 1 and which is 2
+saw: "Ethos welds Containment Lattice on Sentinel Crane 2", "Sentinel Crane 1 takes 2"; both Cranes stand there without a number, I had to find out by where the Lattice hung
+**looked up:** mended in 9c9f1d7645, with a test: pointing at a robot of which there are two says "Sentinel Crane 2", as the lines do; pointing at a line has shown its robot since d15
 
 ### ~~X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards~~
 where: before match 1, wiki, page Hints, picture 010
