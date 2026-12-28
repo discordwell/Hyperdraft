@@ -40,7 +40,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 
 | No. | Name | Its own thing, as it is drawn now | Act | Kind | What waits at the top |
 |---|---|---|---|---|---|
-| 13, done | `recoveryroom` The Recovery Room | a massage table, a tub of ice | 1, a fight | office | Biohacker |
+| 13, done | `recoveryroom` The Recovery Room | an old butcher's shop; bath robes on the hooks, in the open cold store a massage table on a hill of ice | 1, a fight | office | Biohacker |
 | 14, done | `smoothie` The House with the Blender | a blender as large as a child on a kitchen island | 1, a fight | apartment | Morning Person |
 | 15, done | `slides` Consulting, Second Floor | a slide on a screen, 1 OF 94 | 1, a fight | office | Motivational Speaker |
 | 16, done | `kitchen` The Office Kitchen | fridge, coffee machine, WASH YOUR CUP | 1, a fight | office | Motivational Speaker |
@@ -80,7 +80,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 50, done | `helpline` The Help Line | booths with headsets, WAITING: 9 | 4, a fight | office | Chief of Staff |
 | 51, done | `plunge` The Cold Plunge | a tub full of ice, 2:00 | 4, a fight | office | Brand Coach |
 | 52, done | `winewall` The Apartment with the Wine Wall | a wall of bottles | 4, a luxury apartment | apartment | Senior Partner |
-| 53, done | `pool` The Apartment with the Pool | a pool on the terrace | 4, a luxury apartment | terrace | Passive Income Man |
+| 53, done | `pool` The Apartment with the Pool | a terrace at night; the pool is empty but for one puddle, and in it a rubber duck; his row sits on the bottom | 4, a luxury apartment | terrace | Passive Income Man |
 | 54, done | `garden` The Garden on the Roof | raised beds with price tags | 4, a luxury apartment | roof lawn | Philanthropist |
 | 55, done | `rooflawn` The Lawn on the Roof | a lawn on a tower, a sprinkler, KEEP OFF | 4, the last building | roof lawn | Bryce's Father |
 | 56, done | `plsfix` Pls Fix | a printer, a drift of paper, V19 FINAL FINAL 2 | 4, the last building | office | Vivian |
@@ -141,11 +141,11 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 | No. | Name | What |
 |---|---|---|
 | 92, done | `<town>/bed`, one for all twelve towns of act 1 | a hammock between two trees in a neighbour's yard; the town's thing stands beside it |
-| 93 | `saltlake/bed` Salt Lake City | a motel room, narrow, the town's thing has come in with him |
+| 93, done | `saltlake/bed` Salt Lake City | the attic of a ski lodge under a pointed roof; a trout in goggles, skis that drip |
 | 94, done | `raleigh/bed` Raleigh | a motel room, narrow, the town's thing has come in with him |
-| 95 | `pittsburgh/bed` Pittsburgh | a motel room, narrow, the town's thing has come in with him |
-| 96 | `austin/bed` Austin | a good hotel |
-| 97 | `boston/bed` Boston | a good hotel |
+| 95, done | `pittsburgh/bed` Pittsburgh | a cellar; in its one slit of a window other people's shoes; a chair kept free in here too |
+| 96, done | `austin/bed` Austin | a low glass room at a dark pool; six guitars with blankets, tuned and put to bed |
+| 97, done | `boston/bed` Boston | a cabin with ribs and a porthole; a sailor suit hangs on an oar |
 | 98, done | `washington/bed` Washington | a state room far too large, a bed like a ministry for one person, a door behind a rope |
 | 99, done | `newyork/bed` New York | deep night, a hundred floors up, glass from edge to edge; a bed so wide that those at its two ends ring each other up |
 | 100, done | `sanfrancisco/bed` San Francisco | the house leans and books put it right; the steep street in seven panes; oranges have rolled into the corner |

@@ -411,11 +411,11 @@ const PANE = { plain: [150, 20, 140, 76], good: [20, 4, 335, 112] } as const;
 type Window = { readonly pane: readonly [x: number, y: number, w: number, h: number]; readonly feet: readonly [x: number, y: number]; readonly hangs?: true; readonly round?: true };
 const WINDOWS: Readonly<Record<string, Window>> = {
   newyork: { pane: [186, -78, 176, 180], feet: [302, 86], hangs: true },
-  saltlake: { pane: [139, 16, 98, 64], feet: [206, 96] },
-  pittsburgh: { pane: [-97, -12, 570, 38], feet: [318, 68] },
-  austin: { pane: [-170, -5, 720, 138], feet: [318, 112] },
-  boston: { pane: [143, 5, 89, 89], feet: [188, 112], round: true },
-  washington: { pane: [330, -49, 68, 174], feet: [364, 96], hangs: true },
+  saltlake: { pane: [139, 16, 98, 40], feet: [208, 97] },
+  pittsburgh: { pane: [-97, -13, 569, 39], feet: [336, 66] },
+  austin: { pane: [9, -4, 175, 108], feet: [131, 101] },
+  boston: { pane: [141, 4, 93, 93], feet: [188, 113], round: true },
+  washington: { pane: [330, -49, 68, 174], feet: [347, 96], hangs: true },
   sanfrancisco: { pane: [293, -29, 61, 143], feet: [323, 86], hangs: true },
 };
 type GivesIn = { readonly beaten: string };
@@ -485,7 +485,7 @@ function isUp(p: Pen, t: number, at: Scenery, him: Today, painted = false): void
   p.line(x + 16, 159, x + 19, 152, G.line);
 }
 /** The clock beside the bed: in a painting it stands where the painter has put the table, its middle and its foot. */
-const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [385, 148], sanfrancisco: [363, 133], washington: [325, 138] };
+const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [385, 148], sanfrancisco: [363, 133], washington: [325, 138], austin: [326, 138], saltlake: [307, 141], pittsburgh: [312, 128], boston: [324, 132] };
 function bedside(p: Pen, at: Scenery, says: string, painted: boolean): void {
   const [bx, w] = bedOf(at.act), [x, foot] = (painted ? CLOCKS[at.city] : undefined) ?? [bx + w + 21, HIGH + 3];
   if (painted) p.box(x - 10, foot - 11, 20, 11, G.dark, G.line);
@@ -542,7 +542,8 @@ export function paintInGivesIn(canvas: HTMLCanvasElement, t: number, w: number, 
   p.to.clearRect(0, 0, w, h);
   p.to.save();
   p.to.beginPath();
-  if (own?.round === true) p.to.ellipse(x + p.x + wide / 2, y + p.y + high / 2, wide / 2, high / 2, 0, 0, 7);
+  // A round one row by row, so that no dot of its rim is half one thing and half another.
+  if (own?.round === true) for (let i = 0; i < high; i++) ((half) => p.to.rect(x + p.x + Math.round(wide / 2) - half, y + p.y + i, half * 2, 1))(Math.round((wide / 2) * Math.sqrt(1 - ((2 * i + 1) / high - 1) ** 2)));
   else p.to.rect(x + p.x, y + p.y, wide, high);
   p.to.clip();
   if (own === undefined) outside(p, t, at.act === 4, beaten);
