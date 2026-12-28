@@ -26,7 +26,7 @@ const health = (x: Left): string => `${x.health}${x.orLess === true ? " or less"
  */
 export function leavesTold({ you, foes, won, also, opens }: Leaves, now: readonly Foe[], calls: Calls, more: boolean): string[] {
   const told = foes.flatMap((f) => {
-    if (f.falls !== undefined) return [`${f.name} ${{ before: "falls before it acts", after: "falls after it acts", leaves: "is gone" }[f.falls]}`];
+    if (f.falls !== undefined) return [`${f.name} ${{ before: "falls before it acts", after: "falls after it acts", leaves: "is gone", spared: "is spared and goes with you" }[f.falls]}`];
     return f.comes !== true && f.orLess !== true && now.find((x) => x.id === f.id)?.health?.now === f.health ? [] : [`${f.name} has ${health(f)}`];
   });
   const yours = you.falls === true ? "you fall" : you.unknown === true ? `you can't tell your ${calls.health}, for what one of them does is hidden` : `you have ${you.health} ${calls.health}${you.orLess === true ? " or less" : ""}`;

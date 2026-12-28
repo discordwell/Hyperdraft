@@ -36,3 +36,11 @@ it.each([["a page as wide as a desk's", 700, { h: 186, w: 156, whole: 140 }], ["
   expect(flies).not.toContain("data-card-spine");
   expect(flies.replace(/<[^>]*>/g, "")).toMatch(/Card 1.*Deal 6 damage\./);
 });
+
+// Regression (a new player's hand on a phone, 2026-12-28): of thirteen cards twelve had no name, and no two could be told apart. The
+// owner, 2026-12-23: each shows its cost, its name and its picture.
+it("says every card's name, however little of it is in sight", () => {
+  const row = { x: 125, y: 276, w: 588, h: 114 }, uids = Array.from({ length: 13 }, (_, i) => i + 1), spots = layHand(uids.length, row.w, { h: 114, w: 118, whole: 104, raised: 0 });
+  const drawn = renderToStaticMarkup(onPage(createElement(Hand, { cards: uids.map((uid) => ({ uid, face: face(uid), ways: [{ key: `play:${uid}` as ActionKey, at: TABLE }] })), up: null, onUp: () => {}, row, spots, table: { rect: { x: 0, y: 0, w: 844, h: 270 }, says: "the room" }, least: 10.5 })));
+  for (const uid of uids) expect(drawn).toContain(`>Card ${uid}<`);
+});

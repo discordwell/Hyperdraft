@@ -152,9 +152,10 @@ it("a thing its module makes likelier comes that much more often, and where all 
 // has a boss's relic on the road too, one an act, and its rarities say how often a relic comes and not only what it costs.
 describe("a find of the road", () => {
   const FINDS = BOSSES.slice(0, 5);
-  // Four Dollars' shop sells any boss's relic under its counter as well: this one has none.
-  const { counter: _, ...fence } = game.content.economy.fence;
-  const g = withEconomy(FINDS.reduce((x, r) => withRelic(r, { found: true }, x), game), { fence, finds: { odds: 6, price: 300 } });
+  // Four Dollars has finds and rarities of its own, and its shop sells any boss's relic under its counter as well: this game has none of the three.
+  const { finds: _finds, relicOdds: _odds, fence: { counter: _, ...fence }, ...economy } = game.content.economy;
+  const bare: Game = { ...game, content: { ...game.content, economy: { ...economy, fence }, relics: Object.fromEntries(Object.entries(game.content.relics).map(([id, { found: _found, ...r }]) => [id, r])) as Game["content"]["relics"] } };
+  const g = withEconomy(FINDS.reduce((x, r) => withRelic(r, { found: true }, x), bare), { finds: { odds: 6, price: 300 } });
   const laid = (at: Game, n: number, act: 1 | 2, of: string | undefined, holds: readonly RelicId[] = []): readonly RelicId[] => {
     const s = rewards(at, n, [{ choice: "bossRelic", options: [] }], (run) => { run.act = act; run.relics = [...holds]; }, [{ choice: "eliteRelic", key: rngKeys.relic(`x${of}` as never), ...(of === undefined ? {} : { of: of as never }) }]);
     const after = press(at, s, "leaveRelic").s.screen;
@@ -170,7 +171,7 @@ describe("a find of the road", () => {
       expect(seen.size, `seed ${n}`).toBeLessThan(2);
       for (const r of seen) met.add(r), expect(roadRelics(g, { ...run, relics: [r] }).filter((x) => BOSSES.includes(x)), `seed ${n}, held`).toEqual([]);
       expect(shop.every((r) => r.price === 300)).toBe(true);
-      for (const none of [laid(g, n, 1, undefined), laid(game, n, 1, "t0")]) expect(none.filter((r) => BOSSES.includes(r)), `seed ${n}`).toEqual([]);
+      for (const none of [laid(g, n, 1, undefined), laid(bare, n, 1, "t0")]) expect(none.filter((r) => BOSSES.includes(r)), `seed ${n}`).toEqual([]);
     }
     expect([...met].sort()).toEqual([...FINDS].sort());
   });

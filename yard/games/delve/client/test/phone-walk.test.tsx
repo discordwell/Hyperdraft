@@ -20,14 +20,16 @@ import { PAST, phoneRoom } from "../frame/room.ts";
 import type { Layer } from "../peek.tsx";
 import { KEPT_LIVE, inertBeside } from "../peek.tsx";
 import { PhoneLaid } from "../phone/course.tsx";
+import { beyond } from "../phone/hand.tsx";
 import { phoneFightLayout } from "../phone/fight.tsx";
 import { phoneFightPage, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
 import { closeShutsWords } from "../phone/sheet.tsx";
+import type { DelveState } from "../shape.tsx";
 import { tallOf } from "../table.tsx";
 import type { El } from "./drawn.tsx";
-import { around, frame, pageOf, readOf, storeAt } from "./drawn.tsx";
+import { around, boxOf, draw, frame, pageOf, readOf, storeAt } from "./drawn.tsx";
 import { script } from "./scripted.ts";
 
 /** The markup of frame `id` on a phone, its tags placed as the frames pass places them. */
@@ -127,6 +129,38 @@ describe("a card's sheet's close, after a hold", () => {
     // The close stands outside the card; the hold's own release, inside it, goes nowhere.
     expect([close.stopped, itself.stopped]).toEqual([false, true]);
   });
+});
+
+// Regression (a player on a phone, 2026-12-28): of twelve cards the last was cut off at the right edge, and nothing said that there was more of the hand past it.
+it("a hand too long for its row says at each end how many cards lie past it, and one that fits says nothing", () => {
+  const base = frame("fell-row"), screen = base.inner.screen as Extract<DelveState["inner"]["screen"], { screen: "encounter" }>, own = Object.values(base.inner.run.deck), uids = Array.from({ length: 16 }, (_, i) => i + 1), deck = Object.fromEntries(uids.map((uid) => [uid, { ...own[uid % own.length]!, uid }]));
+  const holding = (n: number): DelveState => ({ ...base, row: [], inner: { ...base.inner, run: { ...base.inner.run, deck }, screen: { ...screen, enc: { ...screen.enc, piles: { ...screen.enc.piles, unseen: [], discard: [], hand: uids.slice(0, n).map((uid) => ({ uid, paired: false })) } } } } }) as unknown as DelveState;
+  const at = (n: number) => {
+    const { els, texts } = readOf(pageOf(storeAt(holding(n)), "phone", boxOf("phone", { w: 667, h: 331 }))), px = (e: El | undefined, k: string): number => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(e!.attrs["style"]!)?.[1]);
+    const room = px(els.find((e) => e.attrs["data-zone"] === "hand"), "width"), cards = els.filter((e) => e.attrs["data-hand-card"] !== undefined);
+    return { past: cards.filter((e) => px(e, "left") + px(e, "width") > room + 2).length, says: ["left", "right"].map((side) => texts.find((t) => around(t.el).some((e) => e.attrs["data-hand-beyond"] === side))?.text) };
+  };
+  expect(at(3)).toEqual({ past: 0, says: [undefined, undefined] });
+  const all = at(uids.length);
+  expect(all.past, "the hand is too long for the row").toBeGreaterThan(0);
+  expect(all.says).toEqual([undefined, `${all.past}`]);
+  const slots = [0, 100, 200, 300].map((x) => ({ x, w: 95 }));
+  expect([0, 50, 100, 145].map((x) => beyond(slots, x, 250))).toEqual([{ left: 0, right: 2 }, { left: 1, right: 1 }, { left: 1, right: 1 }, { left: 2, right: 0 }]);
+});
+
+// Regression (a player on a phone, 2026-12-28): WORK stood as yellow as ever beside Wren's sheet, and the press on it did nothing but shut that.
+it("WORK rests while a press on it only shuts what is open, and not under its own words, which a tap presses through", () => {
+  const rests = (): boolean => draw(frame("fell-row"), "phone").includes("data-work-rests"), on = (control: string | null) => ({ isConnected: true, closest: (sel: string) => (control !== null && sel.includes(`"${control}"`) ? {} : null) }) as unknown as HTMLElement;
+  expect(rests()).toBe(false);
+  try {
+    tips.show(tips.id(), { title: "Wren", line: "You have 70 of 70 health." }, on(null), true);
+    expect(rests()).toBe(true);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, on("work"), true);
+    expect(rests()).toBe(false);
+  } finally {
+    tips.clear();
+  }
+  expect(rests()).toBe(false);
 });
 
 describe("a phone", () => {

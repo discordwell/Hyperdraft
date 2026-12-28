@@ -3,7 +3,7 @@
 // shows where it will hang when the turn ends, pale people where they will be, and under each of the two stands what weighs on that end
 // over what is there to hold it.
 
-import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -20,7 +20,7 @@ import { IDLE, TALL, WIDE, afterOf, boxAt, chipAt, gladAt, grandAt, gripOf, hast
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
-import { type Body, CLINGS, ENDS, type End, type Ev, type Fight, type Shown, PLACES, people, START, TIRE, TOP, breaksOf, heavierBy, gentlest, heldBy, helpers, helpOf, hops, inLift, isLevel, isThing, kindOf, lowest, onFloor, over as endOf, playsIn, bitsOf, isRound, rest, slope, steep, timesFrom, turnOver } from "./beam.ts";
+import { type Body, CLINGS, ENDS, type End, type Ev, type Fight, type Shown, PLACES, people, START, TIRE, TOP, breaksOf, heavierBy, gentlest, heldBy, heldNext, helpers, helpOf, hops, inLift, isLevel, isThing, kindOf, lowest, onFloor, over as endOf, playsIn, bitsOf, isRound, rest, slope, steep, timesFrom, turnOver } from "./beam.ts";
 import { type Counted, countedIn, heldIn } from "./counts.ts";
 import { door, readKey, seatsHeld } from "./door.ts";
 import { InPiano, Seats, Shuts, WouldOpen } from "./inside.tsx";
@@ -29,7 +29,7 @@ import { type Outcome, type Outcomes, type Stuck, outcomesOf, stuckIn } from "./
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
 import { CORNER } from "./foes.ts";
-import { PITCH, type RowOf, rowsIn } from "./scales.ts";
+import { PITCH, type RowOf, dotsIn, rowsIn } from "./scales.ts";
 import { Blows } from "./blows.tsx";
 import { Iron, Marks, blows } from "./marks.tsx";
 import { Behind } from "./doors.tsx";
@@ -137,8 +137,8 @@ export function tried(f: Fight, key: string | null): Then {
     const plays = fight.who.some((x) => x.uid === w.uid && x.inside !== undefined) ? 0 : log.filter(({ ev }) => ev?.t === "act" && ev.does === "play" && ev.uid !== w.uid).length, tune = log.reduce((n, { ev }) => n + (ev?.t === "tell" ? (ev.lost[w.uid] ?? 0) : 0), 0);
     if (plays > 0 || tune > 0) later[w.uid] = { more: playsIn(fight) * plays, tune, left: wants(end), ...(helpers(fight).some((x) => x.uid === w.uid) ? { helps: true as const } : {}) };
   }
-  // The throw that wins sets the piano down at once: held, it hangs as the hand pulls it, as with every other throw (a stranger, 12-24).
-  const pull = /^lift:([01])=(\d+)$/.exec(key ?? ""), h: [number, number] | null = pull === null ? null : pull[1] === "0" ? [Number(pull[2]), f.h[1]] : [f.h[0], Number(pull[2])];
+  // The throw that wins sets the piano down at once: held, it hangs as the hand pulls it, as with every other throw (a stranger, 12-24), and the other end where the pull lets it hang: it was drawn level after a pull at that one (another, 12-28).
+  const pull = /^lift:([01])=(\d+)$/.exec(key ?? ""), h: [number, number] | null = pull === null ? null : pull[1] === "0" ? [Number(pull[2]), rest(f)[1]] : [rest(f)[0], Number(pull[2])];
   return { fight: h !== null && endOf(fight) === "won" ? { ...fight, h, down: null } : fight, end, still, weigh, left, how, later, hands: handsOn(f, key, (done?.events ?? []) as readonly Shown[]), stuck: pull === null ? [] : stuckIn(f, fight), crashes: ((done?.events ?? []) as readonly Shown[]).flatMap(({ ev }) => (ev?.t === "tell" && ev.crash !== undefined ? [ev.crash] : [])) };
 }
 
@@ -254,6 +254,8 @@ const larger = (fit: Fit, origin: string): { readonly transform?: string; readon
 /** What the landing says: a sign and its number, on a small plate. What it means is said where one points at it. */
 const Plate = (props: { readonly hot?: boolean; readonly mark: object; readonly children: ReactNode }) => <span className="display" {...props.mark} style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "1px 11px", boxSizing: "border-box", borderRadius: 8, background: props.hot === true ? "var(--hot)" : INK.ivory, color: props.hot === true ? INK.ivory : INK.lacquer, fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.children}</span>;
 
+/** And so many more. */
+const More = ({ n, wide }: { readonly n: number; readonly wide: number }) => <span className="display" data-more={n} style={{ width: wide, textAlign: "center", fontSize: 17, lineHeight: "20px", color: INK.lacquer }}>{`+${n}`}</span>;
 /** What weighs on an end, over the strength there to hold it. A weight nobody holds is red. */
 function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** The run ends here: it comes to the floor. */ readonly down: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; /** From one square to the next. */ readonly pitch: number; readonly fit: Fit; /** The fight is won: it goes with the table. Of a lost one it stays, for it says what they could not carry. */ readonly goes: boolean }) {
   const { l, e, weigh, f, down, owes, pitch, fit } = props;
@@ -261,9 +263,9 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
   const held = weigh?.held[e] ?? (e === 0 && f.just.back > 0 ? 0 : f.arms[e]);
   const full = f.rules[e === 0 ? "his" : "hers"]!;
   const who = e === 0 ? "he" : "she", breaks = heavy - held;
-  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: `${weigh?.rests === e ? "It stands on the floor, which carries it, with everybody there. " : ""}When the turn ends ${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${who === "he" ? "He" : "She"} can carry ${held}.${breaks > 0 ? (down ? ` That is ${breaks} too much, and no rung is left: it is put down, and the run is lost.` : ` That is ${breaks} too much, and ${((n) => (n === 0 ? "this turn no rung breaks" : n === 1 ? "a rung breaks" : `${n} rungs break`))(breaksOf(f, breaks))}.`) : ""}${owes === 0 ? "" : ` Next turn ${who} can carry ${Math.max(0, full - owes)}.`}` });
+  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: `${weigh?.rests === e ? "It stands on the floor, which carries it, with everybody there. " : ""}When the turn ends ${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${who === "he" ? "He" : "She"} can carry ${held}.${breaks > 0 ? (down ? ` That is ${breaks} too much, and no rung is left: it is put down, and the run is lost.` : ` That is ${breaks} too much, and ${((n) => (n === 0 ? "this turn no rung breaks" : n === 1 ? "a rung breaks" : `${n} rungs break`))(breaksOf(f, breaks))}.`) : ""}${owes === 0 ? "" : ` Next turn ${who} can carry ${heldNext(f, e, owes)}.`}` });
   const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: pitch * 20 / PITCH, height: pitch * 20 / PITCH, boxSizing: "border-box", ...style }} />;
-  const w = pitch * Math.max(heavy, held, full) + 8;
+  const row = dotsIn({ heavy, held, full }), w = pitch * row.n + 8;
   // What of hers is his: he holds her end too.
   const lent = e === 1 && f.just.one > 0 ? heldBy(f, 0) : 0;
   /** What whoever stands below carries of it, by his weight: gold, and square as a weight is. */
@@ -276,10 +278,10 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
       <span style={{ position: "absolute", top: 4, [e === 0 ? "left" : "right"]: w + 20, display: "flex", flexDirection: "column", alignItems: e === 0 ? "flex-start" : "flex-end", gap: 4 }}>
       {(breaksOf(f, heavy - held) > 0 || down) && <Plate hot mark={{ "data-sinks": e }}>{down ? <Glyph name="putdown" size={34} /> : <><Glyph name="health" size={22} />{`\u2212${breaksOf(f, heavy - held)}`}</>}</Plate>}
       {/* The number, for there is no room for so many dots: they lay over the other end's and over the count in the middle (12-24). */}
-      {owes !== 0 && <Plate mark={{ "data-owes": e }}><Glyph name="next" size={22} />{Math.max(0, full - owes)}<span style={{ width: 16, height: 16, borderRadius: "50%", background: HUE[e] }} /></Plate>}
+      {owes !== 0 && <Plate mark={{ "data-owes": e }}><Glyph name="next" size={22} />{heldNext(f, e, owes)}<span style={{ width: 16, height: 16, borderRadius: "50%", background: HUE[e] }} /></Plate>}
       </span>
       <span data-weights="" style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, { ...(i < held ? {} : { "data-red": `${e}-${i - held}` }), ...(i < heavy - up ? {} : { "data-up": "" }) }, { ...(i < heavy - up ? {} : { clipPath: "polygon(50% 0, 100% 46%, 74% 46%, 74% 100%, 26% 100%, 26% 46%, 0 46%)" }), background: i < held ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
-      <span style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: Math.max(held, full) }, (_, i) => ((d) => one(`h${i}`, { "data-dot": i, ...(d?.below === true ? { "data-below": "" } : {}) }, { borderRadius: d?.below === true ? 4 : d?.strength === false ? "2px 2px 50% 50%" : "50%", background: d === undefined ? "transparent" : d.below === true ? "var(--focus)" : HUE[d.of], border: `3px solid ${d?.below === true ? INK.lacquer : HUE[d?.of ?? e]}`, opacity: d === undefined ? 0.4 : 1 }))(dots[i]))}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{e === 1 && row.more > 0 && <More n={row.more} wide={2 * pitch} />}{Array.from({ length: row.more > 0 ? row.dots : Math.max(held, full) }, (_, i) => ((d) => one(`h${i}`, { "data-dot": i, ...(d?.below === true ? { "data-below": "" } : {}) }, { borderRadius: d?.below === true ? 4 : d?.strength === false ? "2px 2px 50% 50%" : "50%", background: d === undefined ? "transparent" : d.below === true ? "var(--focus)" : HUE[d.of], border: `3px solid ${d?.below === true ? INK.lacquer : HUE[d?.of ?? e]}`, opacity: d === undefined ? 0.4 : 1 }))(dots[i]))}{e === 0 && row.more > 0 && <More n={row.more} wide={2 * pitch} />}</span>
     </div>
   );
 }
@@ -484,10 +486,20 @@ function Free(props: { readonly l: Lay; readonly e: End; readonly h: Two; readon
   return <span {...tip} data-free={e} role="img" aria-label={`${e === 0 ? "his" : "her"} end is taken up for nothing`} className="display" style={{ position: "absolute", left: x, top: y + THICK / 2, transform: `translate(-50%, -50%) rotate(${turn}deg)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 11px 2px 7px", borderRadius: 9, background: "var(--focus)", color: INK.lacquer, border: `3px solid ${INK.lacquer}`, fontSize: 25, lineHeight: 1.15, whiteSpace: "nowrap", pointerEvents: "auto", zIndex: 3 }}><Glyph name="up" size={24} />0<Room fit={fit} w={62} h={35} /></span>;
 }
 
+/** Who is in the way of one who would slide. Pressed, it says so: a press on it opened his ladder (a new player on a phone, 12-28). */
+function Stuck({ who, by, style }: { readonly who: Body; readonly by: Body; readonly style: CSSProperties }) {
+  const tip = useTip({ title: kindOf(by).name, line: `Is in the way. ${kindOf(who).name} can't slide until that place is free.` });
+  return (
+    <span {...tip} data-stuck={who.uid} data-by={by.uid} role="img" aria-label={`${kindOf(by).name} is in the way`} style={style}>
+      <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="still" size={24} /></span>
+      <span style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={by.id} size={34} /></span>
+    </span>
+  );
+}
 /** The crates that stand under an end and carry it. */
 function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly glide: string }) {
   const { l, e } = props, top = yOf(l, props.h);
-  return <div data-prop={e} role="img" aria-label="a crate under it" style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 104, y: top, w: 70, h: l.floor - top }, { transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1, boxSizing: "border-box", border: `4px solid ${INK.brass}`, borderRadius: 4, background: `repeating-linear-gradient(0deg, ${INK.ochre} 0 22px, ${INK.brass} 22px 26px)` })} />;
+  return <div data-prop={e} role="img" aria-label="a crate under it" style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 116, y: top, w: 82, h: l.floor - top }, { transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1, background: `url("${whole("foe.crate.sits")!}") 50% 100% / 100% auto repeat-y` })} />;
 }
 /** How steeply it slopes, which is what each place takes off whoever slides; or that it is level. */
 function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for level. */ readonly asked: boolean; readonly fit: Fit }) {
@@ -510,7 +522,7 @@ function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for l
 const rowsOf = (l: Lay, weigh: Then["weigh"], f: Fight, owe: Two, q: number): { readonly pitch: number; readonly between: readonly [number, number] } => {
   const row = (e: End): RowOf => {
     const heavy = weigh?.heavy[e] ?? 0, held = weigh?.held[e] ?? f.arms[e];
-    return { n: Math.max(heavy, held, f.rules[e === 0 ? "his" : "hers"]!), sign: Math.max(breaksOf(f, heavy - held) > 0 ? 84 : 0, owe[e] === 0 ? 0 : 92) };
+    return { n: dotsIn({ heavy, held, full: f.rules[e === 0 ? "his" : "hers"]! }).n, sign: Math.max(breaksOf(f, heavy - held) > 0 ? 84 : 0, owe[e] === 0 ? 0 : 92) };
   };
   const [from, to] = [l.x[0] - 132, l.x[1] + 132], { pitch, wide } = rowsIn((to - from) / q, [row(0), row(1)]);
   return { pitch, between: [from + q * wide[0], to - q * wide[1]] };
@@ -770,10 +782,7 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
       ))(saidAt(poseOf(l, drawnNow, by(to))), by(from)))(then.hands, (uid: string) => f.who.find((w) => w.uid === uid)!)}
       {/* And who is in the way of one who would slide: his head, and that it goes no further, between the two of them, for as long as they stand so. It was there only while an end was held (12-24). */}
       {stuck.map(({ uid, by }) => ((a, b) => (
-        <span key={`${uid} ${by.uid}`} data-stuck={uid} data-by={by.uid} aria-hidden="true" style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2 + /* Clear of the grip on that end. */ (ENDS.some((e) => Math.abs((a.x + b.x) / 2 - l.x[e]) < 120 * q) && f.tips > 0 ? 88 : 36), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", flexDirection: b.x < a.x ? "row-reverse" : "row", alignItems: "center", height: 40, borderRadius: 20, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>
-          <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="still" size={24} /></span>
-          <span style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={by.id} size={34} /></span>
-        </span>
+        <Stuck key={`${uid} ${by.uid}`} who={f.who.find((w) => w.uid === uid)!} by={by} style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2 + /* Clear of the grip on that end. */ (ENDS.some((e) => Math.abs((a.x + b.x) / 2 - l.x[e]) < 120 * q) && f.tips > 0 ? 88 : 36), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", flexDirection: b.x < a.x ? "row-reverse" : "row", alignItems: "center", height: 40, borderRadius: 20, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "auto" }} />
       ))(saidAt(poseOf(l, drawnNow, f.who.find((w) => w.uid === uid)!)), saidAt(poseOf(l, drawnNow, by))))}
       {f.wet !== undefined && whole("bg.fight.wash") === null && <Puddles l={l} />}
       {f.wet !== undefined && props.glides && !won && <Drops l={l} h={lain(now)} />}

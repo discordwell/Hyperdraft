@@ -561,9 +561,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
   const foe = foeOf(kind), shots = hero !== null ? null : shotsOf(foe ?? kind, whoOf(key), small);
   if (shots !== null) {
-    // A thing that is no man is unseen whole, and its photographs go where it goes (`carried`).
-    const him = trained as Trained | null;
-    if (him === null) rig.visible = false;
+    // A thing that is no man is taken off the stage whole, measured as it is by now, and its photographs go where it goes (`carried`).
+    const him = foe === null ? null : (trained as Trained | null);
+    if (him === null) rig.removeFromParent();
     else {
       unseen(him.stage);
       him.rests?.();
@@ -572,7 +572,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
     const ruth = foe === 'ruth';
     const pictures = [photograph(shots.stands.file, true), photograph(shots.strikes.file, false), photograph(shots.frightened.file, false)] as const;
-    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? fights(mood, leans) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : fights(mood, leans)) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
     waits = { comes: pictures[0].came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);

@@ -221,6 +221,7 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
 | --- | --- | --- |
 | Their blows | over each foe | a red splash: all his blows of the turn together as a landing lets them through, before her Block |
 | What riding makes of his blow | beside that splash | the ride sign and ×2, ×0, +3 or −1; where a landing leaves nothing of it, a struck splash and the ride's number |
+| What a landing takes off it by felling one of them (the Levy) | the same | one who falls and −1; the splash keeps what comes while all of them stand, whichever end is pointed at |
 | A move nobody has seen | over him, and on both controls | a splash with "?", a price of "−?" |
 | They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash |
 | What falls leave of her next turn's energy | on the tail, and after the word on every LAND it is true of | the clock of that turn, the bolt and how much she begins with; where a strip has no room for it the price goes without its plaster, and then the bolt without the clock |

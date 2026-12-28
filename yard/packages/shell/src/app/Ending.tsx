@@ -29,7 +29,7 @@ export function EndingParts(props: { readonly title?: string; readonly again?: s
       <BeatBy />
       <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
       <OpenedLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
-      <LastRuns />
+      <LastRuns named />
       <KeepRun />
       <WhyLost />
       <AgainButton label={props.again ?? "New run"} difficulty={difficulty} send={send} />

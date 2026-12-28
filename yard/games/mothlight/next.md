@@ -1,34 +1,52 @@
 # Where Mothlight stands
 
-For whoever leads it next: read this, then `own.md`, then `hands.md`. Kept as the work goes on; last touched 28 December 2026, 00:25 UTC.
+For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touched as the round of 28 December 2026 closed.
 
 ## Where it stands
 
 - Whole: three acts, a tutorial, two difficulties, a desk and a phone held sideways, a wiki. It plays from the title to the last page.
-- What new players run into is in `hands.md`, numbered for good. Two players are in their first runs now (a desk and a phone, both on
-  Regular). Nobody new has yet read the wiki first and played to win on Hard.
-- The large thing of this round is in: **the dark water remembers.** Whoever Pip meets between fights comes back later in the run because of what he
-  did (the cat he played with has slept in his boat, the jellyfish he cut loose has grown), six places so far, and a new run asks first what a
-  player has never met. Why it: 5.4 choices are asked in a run, and from the third run on half of them or more had been met before. Counted over
-  400 runs: one run in four meets such a place.
-- Being built: `moth/company`, whoever Pip helped sits with him at the coves and answers a press, and photographs for the coves and shops until
-  their 3D stands; `moth/plain`, four relics that are simply good for anybody and change what a deck wants (Candle Snuffer, Old Cork, Oilskin Bag,
-  Breakwater).
-- Nothing is held back until late any more: rare cards and things from the first act on, both halves of a pair, and seven of the beacons' thirteen
-  things may be found on the way, seldom. Six stay the beacons' own (star, chart, clock, crown, ballast, wreck).
+- What new players run into is in `hands.md`, numbered for good. Two of them, a desk and a phone, both on Regular, came as far as Act 3 in their first
+  runs, and the one at the desk won: the last boss fell in three turns, at 56 of 69 health. **Nobody new has read the wiki first and played on Hard.**
+- What the last round put in:
+  - **The dark water remembers.** Whoever Pip meets between fights comes back later in the run because of what he did: the cat he played with has slept in his
+    boat, the jellyfish he cut loose has grown. Six places (`after` in `content/road.ts`), and a new run asks first what a player has never met. Why it: 5.4 choices
+    are asked in a run, and from the third run on half of them or more had been met before. One run in four meets such a place (400 runs).
+  - **Whoever Pip helped sits with him** at every cove after it, and answers a press.
+  - **Four finds that are simply good for anybody** and change what a deck wants without saying so: Candle Snuffer, Old Cork, Oilskin Bag, Harbour Wall.
+    In 40 counted runs the Snuffer and the Cork were taken 6 times of 8 each, the Bag 2 of 10, the Wall 1 of 5. Whether new players find something in them by
+    themselves is not known.
+  - Nothing is held back until late: rare cards and things from the first act on, both halves of a pair, and seven of the beacons' thirteen
+    things may be found on the way, seldom. Six stay the beacons' own (star, chart, clock, crown, ballast, wreck). Where something is opened, its rarity is its price.
+
+## Whole runs counted by program
+
+- A first run by somebody who knows such games, Hard, 40 runs: 5 won on cd6ac15413, 7 before the finds were opened, which is within chance. Nobody ended in Act 1, 12 in
+  Act 2, 23 in Act 3. Of those that met them, The Two Choirs ended 5 of 13, The Light That Walks all 5, The Whale 3 of 6, The Last Beacon 2 of 4. Nine of the forty
+  found one of the seven strong things on the way, five of them in Act 1; two of the nine won. 39 of 112 plain fights of Act 1 cost nothing.
+- The same forty starts with the four new finds (8853192147): 5 won, and the same five. 16 ended in Act 2, 19 in Act 3, again within chance. The Harbour Wall came into 2 of the
+  forty runs, the Snuffer into 6, the Cork into 7, the Bag into 5; one win each with the last three says nothing about how strong one of them is. **The Light That Walks
+  ended all six that came to it.**
+- The same on Regular: 18 of 40 (6d988b6c3).
+- The strongest program, Hard, 120 seeds: 22 won before the finds were opened (83ae6f013e), 12 with all of them open (68e2b1a1b4), 21 with the cards alone and
+  21 with the things alone. Opening them made nobody's run easier.
+
+**No number of the balance is changed** until the owner's page about it has come and says what Hard shall be. Act 1 is made harder by nobody.
 
 ## What is open, in this order
 
-1. Merge and land `moth/company` and `moth/plain`; see whether new players find anything in the four relics by themselves.
-2. A new player on Hard who reads the wiki, and new players who get as far as Act 3 and the last fight.
-3. Whole runs counted by program on Hard and Regular (how, see below). The first ones to compare with: a first run wins 7 of 40 on Hard
-   and 18 of 40 on Regular (build 6d988b6c3), the strongest program 23 of 60 on Hard and the same by habit 13 of 60 (d034fc48b).
-4. The second six meetings: the camp one robbed has found Pip (`falselight`, Act 2); the candle in a window again, `candle`, in Act 3;
-   one's own flame, sold, burns in somebody else's lamp (`oil`); a crab in the shell one gave away (`hermit`); the choir one let down (`loft`).
-5. The opening shows three slim lighthouses, and the second and third beacons are a church tower and an iron one (`client/skin/aloft.ts`).
-6. The shop stands on plain blue until its 3D is built, a few seconds on a slow machine (`hands.md` 9).
+1. **New players** for the last fight, and one on Hard who reads the wiki first.
+2. **The second six meetings,** by the same rule as the first (`after` in `content/road.ts`): the camp one robbed has found Pip (`falselight`, Act 2); the candle in a
+   window again (`candle`, Act 3); one's own flame, sold, burns in somebody else's lamp (`oil`); a crab in the shell one gave away (`hermit`); the choir one let down
+   (`loft`).
+3. What is open in `hands.md`: 41 and 43 first (what counts, and when, if a foe falls only after End turn), then 15 and 45 to 47.
+4. `later.md`, none of it begun.
 
-**No number of the balance is changed** until the owner's page about it has come. What was seen meanwhile is under "What surprised".
+## What is weak
+
+- With the cat, a crab and the moths at one cove a frame draws 172,000 to 186,000 triangles, over the 155,000 the look sets itself. No weak machine has tried it.
+- The jellyfish friend is half hidden in a window of 1440 by 900.
+- The friends' sounds have been made, and nobody has listened to them.
+- The stills of the opening (`export-panels.mjs`) may have to be exported anew: its lighthouses are a church tower and an iron one now.
 
 ## What was tried and did not work
 
@@ -36,7 +54,10 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Kept as th
 - Fights with a third move, foes with two rules, longer names for what is meant: each made a stranger read twice. A sign with its number on the page,
   and the words where one points.
 - Counting how hard it is from a run played by mouse. It says nothing; programs count, players say what is wrong and what they cannot tell.
-- Act 1 made harder: nobody does that again. Hard rests as it is, and so does Regular.
+- A sentence for what a still picture cannot show. The second guard is Mother of Bells on the chart and Mother's Great Bell in the last part of her fight, and the last
+  one is the Eclipse and its Whale: a reader of the pictures alone took each for two. The fight shows it, so the names stay. The same reader missed how Pip gets into the whale
+  and out, and the third beacon as it is lit. Filmed on 28 December, the page has all three: the whale's baleen comes down over the sea, only the lantern is left in the
+  dark, and the ribs light up; then the dark again, and Pip stands on the sea before a beacon that takes fire while the moon leaves the sun.
 
 ## Counting and playing it by program
 
@@ -47,15 +68,15 @@ From `yard/`, with `pnpm install` done:
 - `node packages/sim/bin/acts.ts --game mothlight --commit SHA --dir DIR --workers 6`: what each act's fights cost, for many runs.
 - `pnpm sim:loops`: turns without end. Two are known, both from pieces that lie far apart, and both earned.
 - `players/worth.ts` holds what the program thinks a card and a relic are worth to it. When a card is new it has to be told of it there.
-- A person's run: `yard/tools/hands` (its README).
+- A person's run: `yard/tools/hands` (its README). `KEPT=save.json` begins it from a save.
 
 ## What surprised
 
-- **Cocoon**, the plain Block of the starting deck, is what nobody wants in Act 1: in six of the first seven fights it lay in the hand and was no use.
-  The lantern already blocks 8 for ending on 1 energy.
+- **Cocoon**, the plain Block of the starting deck, is what nobody wants, in Act 1 and after. The lantern already blocks 8 for ending on 1 energy.
 - **White Flame with every light burned** ends a beacon in two turns: 37 Flame on turn 1 against The Buoy King (Regular, Act 1).
   It costs all the lights the run had gathered. Whether it wins by itself wants counting.
-- A first run pays nothing in health in 37 of 113 plain fights of Act 1.
+- A first run pays nothing in health in a third of the plain fights of Act 1.
 - The last fight on Hard lasts six turns in the middle and never more than twelve.
+- A page that comes again after Undo has been there before, and the fight's clock begins anew. What reckons with a clock has to ask whether it went back (`hands.md` 36).
 - With three browsers drawing on a machine without a graphics card a press takes half a minute. `yard/tools/hands` lets a page sleep while its player thinks.
-- A run saved before January 2027 may hold one of four cards that are out of the game (`GONE` in `content/cards.ts`). They stay playable until then.
+- A run saved before January 2027 may hold one of four cards that are out of the game (`GONE` in `content/cards.ts`). They stay playable until then; after it they can go.

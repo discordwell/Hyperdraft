@@ -19,7 +19,8 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { thingId, trophyId } from "../../content/keys.ts";
-import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_FROM } from "../../content/relics.ts";
+import { NAME_DARK, ROOM_LINES } from "../../content/room-lines.ts";
 import { DEALS } from "../../deals/index.ts";
 import { KIND_KEYS, kindId, STARTER } from "../../mechanics/cage/cards.ts";
 import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
@@ -30,10 +31,11 @@ import { Ends } from "../cage.tsx";
 import { corners, countsEnd, HEAD, headOf, ROW, wordsWide } from "../corners.ts";
 import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { captionBoxes, deadLine, Fight, fightKeys, figureBox } from "../fight.tsx";
+import { captionBoxes, deadLine, Fight, fightKeys, figureBox, scriptRoom } from "../fight.tsx";
 import { inLocker, type Tagged } from "../in-locker.ts";
 import client from "../index.tsx";
 import { widthOf } from "../letters.ts";
+import { nameBox } from "../name-sign.tsx";
 import { shutInOf } from "../offer.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import { LINE, MARK_W, type PhoneFightLayout, phoneFightLayout, phoneHandSlots, TAB_NAME_LEAST } from "../phone/fight.tsx";
@@ -44,13 +46,14 @@ import { nameW, setW, wordsSize } from "../reads.ts";
 import { type BeastState, CONTROL, DRAWER, type EndOffer, HERO, type Model, thingFigure, type ThingStand, VALUE, ZONE } from "../shape.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { READ } from "../skin.tsx";
-import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_H, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
+import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_H, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, signNow, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
 import { miniName } from "../trays.tsx";
 import { turnOf } from "../turn.tsx";
 import { rewardParts } from "../views.tsx";
 import { cardFace } from "../wiki.tsx";
+import { TalkAt } from "../room-says.tsx";
 import { boxAt, type Form, inPage, local, pageOf, plain, plainly, storeAt, tagged, words } from "./page.tsx";
-import { inRoom, onPlan, wonIn } from "./rooms.ts";
+import { inRoom, onPlan, room, wonIn } from "./rooms.ts";
 
 const at = (s: Size): string => `${s.w}x${s.h}`;
 const desk = (w: number, h: number) => boxAt("desk", { w, h });
@@ -62,6 +65,31 @@ const boxOf = (tag: string): Rect => {
   const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
   return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
 };
+
+// As asked (2026-12-28): the letters are the measure of a boss's fight. UNDO stood on the last of them on a phone.
+it.each(["desk", "phone"] as const)("nothing that is said in a boss's room lies on his name over the door, nor does UNDO, on a %s", (form) => {
+  const wrong: string[] = [];
+  let seen = 0;
+  for (const [key, says] of Object.entries(ROOM_LINES)) {
+    const store = storeAt(inRoom(key)), m = modelOf(store), kase = room(key) as string, name = signNow(m, kase);
+    if (name === null) continue;
+    const l = fightLayout(DRESS, m, boxAt(form))!, things = encounterOf(pageObs(m))!.enemies, sign = nameBox(name, { l, kase });
+    if (over(sign, l.undo)) wrong.push(`${key}: UNDO`);
+    const at = { ...scriptRoom({ m, l, things, enemyOf: (uid) => things.find((e) => Number(e.uid) === uid)?.enemy as string, g: game, dares: null }), m };
+    for (const lines of [says.in ?? [], says.changed ?? [], NAME_DARK]) {
+      const page = inPage(store, boxAt(form), createElement(TalkAt, { lines: lines.map((line) => ({ line, since: 9000 })), room: at, onPress: () => {} }));
+      for (const [tag] of page.matchAll(/<div[^>]* style="position:absolute;left:[^>]*>/g)) {
+        // Each is one line of letters high at the least.
+        const spot = { ...boxOf(tag), h: 20 };
+        if (!Number.isFinite(spot.x + spot.y + spot.w)) continue;
+        seen++;
+        if (over(spot, sign)) wrong.push(`${key}: ${words(page)}`);
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(seen).toBeGreaterThan(9);
+});
 
 describe("a fight on a desk", () => {
   /** Between the open cage's bars: its gate stands open in the rest of its box (skin/cage.ts `openCage`). */
@@ -462,7 +490,7 @@ describe("a phone", () => {
     // Regressions (2026-12-23, 12-24): a bonus read "this room's 1 prize m", with no name; with TAKE beside it, "Confetti Cannon" broke in two.
     it("lays the reward: its cards at a read face's width, a bonus with its name and its price, and each trophy's name and words whole on its locker's tag", () => {
       // A fight's fullest cell gives two to five cards; one of the Lockers, a Hard fight's two, a boss's three, the opening's three.
-      const OFFERS = [[1, tagsOf(relics)], [2, tagsOf(relics)], [3, tagsOf(relics.filter((r) => r.rarity === "boss"))], [LOCKER_DRAWS, tagsOf(LOCKER_TEN.map((k) => game.content.relics[trophyId(k)]!))]] as const;
+      const OFFERS = [[1, tagsOf(relics)], [2, tagsOf(relics)], [3, tagsOf(relics.filter((r) => r.rarity === "boss"))], [LOCKER_DRAWS, tagsOf(LOCKER_FROM.map((k) => game.content.relics[trophyId(k)]!))]] as const;
       for (const s of SIZES) {
         for (const cards of [1, 2, 3, 4, 5]) for (const bonus of [0, 1]) {
           const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, ...(bonus === 0 ? {} : { bonus }) });

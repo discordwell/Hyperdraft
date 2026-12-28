@@ -100,11 +100,13 @@ export function signOf(wick: WickView | null, would: Won | null, energy: number)
 /** The sign itself: the energy it is about, and what the turn's end and a win give with it; of a win held in the hand, only what that does. */
 export function OnOne({ wick, would, energy, act, small = false }: { readonly act: number; readonly wick: WickView | null; readonly would: Won | null; readonly energy: number; readonly small?: boolean }) {
   const { kept, turns, lines } = signOf(wick, would, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
+  // Double Wick counts 2 as 1 as a turn ends, and not on a win: "1–2" stood before both (a new player, 2026-12-28).
+  const ones = wick?.ones ?? [1], apart = would === null && ones.length > 1 && lines.length > 1;
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} data-region="lantern" data-lit={kept ? "" : undefined} data-turns={turns ? "" : undefined} className={small ? "on-one ph-on-one" : "on-one"} style={turns ? AIMED_LOOK : undefined}>
-      <b className="display" data-more={would === null && (wick?.ones.length ?? 1) > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbersShort(wick?.ones ?? [1])}</>}</b>
+      <b className="display" data-more={would === null && !apart && ones.length > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{!apart && numbersShort(ones)}</>}</b>
       <span className="on-one-gives">
-        {lines.map(({ on, sums, now }) => <span key={on} data-on={on} data-now={now ? "" : undefined}><Sums of={sums} size={size} /></span>)}
+        {lines.map(({ on, sums, now }) => <span key={on} data-on={on} data-now={now ? "" : undefined}>{apart && <i className="display">{numbersShort(on === "end" ? ones : [1])}</i>}<Sums of={sums} size={size} /></span>)}
       </span>
     </span>
   );

@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 02:06 UTC.
+Last changed: 28 December 2026, 02:54 UTC.
 
 ## Where it stands
 
@@ -21,8 +21,8 @@ Last changed: 28 December 2026, 02:06 UTC.
    the game, under an address of its own; nothing of it is in the game until he says yes.
 3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"): rarity, price and what a thing asks do that work, and one of five
    boss relics can lie on a hard fight's table before the first boss ([pairs.md](../../../docs/yard/four-dollars/pairs.md), "Where the halves are met"). Next, somebody new tries to break the first act.
-4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): three to six that are simply good and change what a deck wants, being chosen; built on
-   `harrow/cream`. The small row of cards on an offer's foot, which shows how many cards of your deck it speaks of, is there since 28 December: it is read off the piece's own rule (`packages/content-noir/src/speaks.ts`) and says
+4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): four are chosen, each one plain sentence, being built on
+   `harrow/cream` in this order: Late City Final, Work the Body, Torn Photograph, Novocain. No page says what goes with one of them; somebody new plays with them and is asked nothing about them. The small row of cards on an offer's foot, which shows how many cards of your deck it speaks of, is there since 28 December: it is read off the piece's own rule (`packages/content-noir/src/speaks.ts`) and says
    only what the piece says itself.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 17, one with a person's habits 16, a first run 5; on Regular a first run 14. On Hard 20 to 30 of 100 are meant for the strongest. If a first
    run is ever to be helped on Hard, Down Number Nine is made kinder first: it ends six of the seventeen that meet it.
@@ -64,4 +64,6 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **"The first step first" is worth almost nothing** (a quarter of a health a fight), though every new player asks how to choose it.
 - **What a room does has to come before the first card, or strong decks never meet it.** What is seen as one walks in is played; what comes on turn 3 is read about in the wiki.
 - **A number typed beside its rule** was the commonest fault of all, in the wiki as on the cards; now both come out of one function, and `packages/protocol/test/truth` holds them together.
+- **The wiki's plan of a run is reckoned exactly and slowly** (`packages/wiki/src/plan/odds.ts`, `Ways.add`; measured 28 December). That is why it leaves out the five boss relics that can lie on the road: with them a
+  reader's browser works for a minute. Made quicker, it can tell the whole.
 - The same face twice is taken for the same person. Every new foe needs a body of its own.

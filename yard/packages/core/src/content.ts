@@ -298,7 +298,7 @@ export type PatternSwap = {
     | { readonly swap: "piece"; readonly kind: PieceKind };
   readonly from: ActionId;
   readonly to: ActionId;
-  /** What the change comes to, for the step that makes it: "the Ragman swings his hook instead of calling more". */
+  /** What the change comes to, for the step or the piece that makes it: "the Ragman swings his hook instead of calling more", "Ashworth never Blocks". */
   readonly says?: string;
 };
 
@@ -798,9 +798,9 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
 /**
  * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, three loaves over
  * the loaf and just 3. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
- * named in words.
+ * named in words. `words`: they say it in its room alone, beside whom it is about; on the lead it is named in words.
  */
-export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
+export type WayMark = { readonly pic: string; readonly words?: true } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
 
 /** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
 export type Grudges = { readonly atLeast: number; readonly atMost: number };

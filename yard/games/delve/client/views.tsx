@@ -72,7 +72,7 @@ import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { RunCorner, SoundStone } from "./frame/corner.tsx";
-import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, OreTag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, useHillCell } from "./hillmap.tsx";
@@ -353,26 +353,35 @@ export function forgeTiles(o: DelveObs | null, legal: readonly Legal<Shape>[]): 
   return [...tiles, ...offers.filter((f) => !listed.has(f)).map((f) => ({ open: f }))];
 }
 
-/** What stands in a place of the forge's row: a raise, or the card raised out of it on this page (`from` its tier then), as the deck holds it now. */
-export type ForgeStand = ForgeTile | { readonly made: CardView; readonly from: number };
+/**
+ * What stands in a place of the forge's row: a raise, or the card raised out of it on this page (`from` its tier then), as the deck holds it
+ * now. A card raised here that can go up again is that next raise, with the same `from`.
+ */
+export type ForgeStand = (ForgeTile & { readonly from?: number }) | { readonly made: CardView; readonly from: number };
 
 /**
  * What stands in the forge's row: each tile keeps its place while the page is open (`first`, the places before the last
- * raise on it), a raised card stands in its own, and what a raise adds (the next copy of the card, its next tier) comes
+ * raise on it), a raised card stands in its own with its next raise, and what a raise adds (the next copy of the card) comes
  * after them. Regression (a fresh player, 2026-12-22): one of three Picks raised made a new tile, every tile after it moved
- * one place, and the next press raised the card beside the one meant.
+ * one place, and the next press raised the card beside the one meant. Regression (a player, 2026-12-28): one Brace raised stood
+ * in the row twice, as raised and as its next raise, and looked like two.
  */
 export function forgeStands(o: DelveObs | null, tiles: readonly ForgeTile[], first: readonly ForgePlace[] = []): readonly ForgeStand[] {
   const left = [...tiles];
-  const kept = first.flatMap((p): ForgeStand[] => {
-    const card = o?.inner.run.deck.find((c) => (c.uid as unknown as number) === p.uid);
-    if (card === undefined) return [];
-    if (card.tier !== p.tier) return [{ made: card, from: p.tier }];
-    // One tile stands for every copy of a card at a tier, and which copy the course names may change.
+  // One tile stands for every copy of a card at a tier, and which copy the course names may change.
+  const taken = (card: CardView): ForgeTile | undefined => {
     const i = left.findIndex((t) => tileCard(t)?.card === card.card && tileCard(t)?.tier === card.tier);
-    return i < 0 ? [] : left.splice(i, 1);
+    return i < 0 ? undefined : left.splice(i, 1)[0];
+  };
+  const kept = first.map((p) => ({ p, card: o?.inner.run.deck.find((c) => (c.uid as unknown as number) === p.uid) }));
+  // A tile that stood there already keeps its place before a raised card asks for it.
+  const stood = kept.map(({ p, card }) => (card?.tier === p.tier ? taken(card) : undefined));
+  const stands = kept.flatMap(({ p, card }, i): ForgeStand[] => {
+    if (card === undefined || card.tier === p.tier) return stood[i] === undefined ? [] : [stood[i]];
+    const next = taken(card);
+    return [next === undefined ? { made: card, from: p.tier } : { ...next, from: p.tier }];
   });
-  return [...kept, ...left];
+  return [...stands, ...left];
 }
 const tileCard = (t: ForgeTile): CardView | null => ("open" in t ? t.open.card : t.short.card);
 
@@ -380,7 +389,7 @@ const tileCard = (t: ForgeTile): CardView | null => ("open" in t ? t.open.card :
 export const forgePlaces = (stands: readonly ForgeStand[]): readonly ForgePlace[] =>
   stands.flatMap((s): ForgePlace[] => {
     const card = "made" in s ? s.made : tileCard(s);
-    return card === null ? [] : [{ uid: card.uid as unknown as number, tier: "made" in s ? s.from : card.tier }];
+    return card === null ? [] : [{ uid: card.uid as unknown as number, tier: s.from ?? card.tier }];
   });
 
 /** How high the forge raises a card in the run's act: its place's metal, as a tier (course tuning `seamMetal`). */
@@ -486,21 +495,24 @@ const oreWonWords = ({ n, metal, paid }: OreWon): string => {
  * alone on a line as "Harder" and "+3" in the rose-ringed tags, over "Next: Bear in the Hill", the pair that marks the
  * next fight harder, so it read as Bear in the Hill's mark; and the heals were sentences, two in a row at an act's end.
  */
-export function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly metal?: number; readonly attrs: Readonly<Record<string, string>>; readonly size: number; readonly font: string; readonly quiet?: boolean }) {
-  const tip = useTip(props.says);
+export function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly metal?: number; readonly attrs: Readonly<Record<string, string>>; readonly size: number; readonly font: string; readonly quiet?: boolean; /** What came of `n` from elsewhere, as a tag beside the rest of it. */ readonly of?: { readonly n: number; readonly tag: ReactNode } | undefined; /** A phone's box, a finger wide: what is longer than its line stands under the glyph. */ readonly narrow?: boolean }) {
+  const tip = useTip(props.says), says = `+${props.n - (props.of?.n ?? 0)}`;
   const ink = props.metal === undefined ? undefined : metalInk(props.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={props.says.line} aria-hidden={props.quiet === true || undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.font, ...fill, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }}>
-      <Glyph name={props.glyph} size={props.size} />
-      <span>{`+${props.n}`}</span>
+    <span {...tip} {...props.attrs} role="img" aria-label={props.says.line} aria-hidden={props.quiet === true || undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.font, ...fill, ...(props.narrow === true && (props.of !== undefined || says.length > 3) ? { flexDirection: "column", justifyContent: "center", gap: 1, lineHeight: 1 } : {}), ...(props.quiet === true ? { pointerEvents: "none" } : {}) }}>
+      {props.of === undefined ? <Glyph name={props.glyph} size={props.size} /> : <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name={props.glyph} size={props.size} />{says}</span>}
+      {props.of === undefined ? <span>{says}</span> : props.of.tag}
     </span>
   );
 }
 
-/** The ore a won fight put in the run, a mark a metal. */
-export const oreGains = (won: readonly OreWon[], font: string) =>
-  won.map((x) => <Gain key={`ore-${x.metal}`} glyph="ore" n={x.n} size={20} font={font} metal={x.metal} says={{ title: "Ore", line: oreWonWords(x) }} attrs={{ "data-won-ore": String(x.n), "data-won-metal": String(x.metal), ...(x.paid > 0 ? { "data-paid": String(x.paid) } : {}) }} />);
+/**
+ * The ore a won fight put in the run, a mark a metal. What the fight paid on top of what was dug has the tag its stop wore on the map. Regression (a player
+ * on a phone, 2026-12-28): the belt said "+9", 1 more was dug, and the page said "+16"; the 6 were in the words of the mark alone.
+ */
+export const oreGains = (won: readonly OreWon[], font: string, narrow = false) =>
+  won.map((x) => <Gain key={`ore-${x.metal}`} glyph="ore" n={x.n} size={20} font={font} metal={x.metal} narrow={narrow} of={x.paid > 0 && x.paid < x.n ? { n: x.paid, tag: <OreTag pay={{ n: x.paid, metal: x.metal, says: "" }} /> } : undefined} says={{ title: "Ore", line: oreWonWords(x) }} attrs={{ "data-won-ore": String(x.n), "data-won-metal": String(x.metal), ...(x.paid > 0 ? { "data-paid": String(x.paid) } : {}) }} />);
 
 /** The reward's line for the fight its choice opens at once, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {

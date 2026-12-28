@@ -1790,6 +1790,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Why do my cards cost 0?", "Why are my cards free?", "Why is my card free?", "Why do my cards cost nothing?", "Why did my cards get dearer again?"],
     },
   ],
+  "r:hand_me_downs": [
+    {
+      id: "hand-only-lands",
+      q: `Does the hand ${PARTS.hand_me_downs.name} counts give me Grip or Block too?`,
+      a: `No. The tricks in your hand count as you land, and for nothing else. They give no Grip and no Block, and none of them stays on the bar when you ride on.`,
+      also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go on the bar?", "Are the pale symbols beside my line on the bar?", "What are the pale symbols beside my line?"],
+    },
+  ],
   "r:unbending_plate": [
     {
       id: "plate-and-takers",

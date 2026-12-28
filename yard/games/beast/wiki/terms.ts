@@ -45,6 +45,7 @@ export const T = {
   hold: "hold-the-door",
   burst: "burst",
   field: "antimemetic-field",
+  offAir: "off-the-air",
   calm: "calm",
   loud: "loud",
   quiet: "quiet",
@@ -440,6 +441,12 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   clearance: scare(T.used),
   feedback_loop: { makes: [T.loud], reads: [T.loud] },
   must_go: { reads: [T.used] },
+  // 2026-12-28: what these five go with is his to find, so their pages name nothing.
+  sticky_fingers: NONE,
+  top_hat: NONE,
+  newton: NONE,
+  baby_monitor: NONE,
+  oven_mitts: NONE,
 };
 
 /** A trophy's key from its id (content/keys.ts `trophyId`: the pack's prefix and the key). */
@@ -809,6 +816,21 @@ export const terms: GameTerms = {
         "The palm over that thing holds a card while the next card you play costs you one, and only a card's empty place while it costs none.",
       ],
       rules: ["cage.field"],
+    }),
+    row({
+      id: T.offAir,
+      name: "off the air",
+      kind: "term",
+      forms: ["off the air"],
+      short: "A boss whose whole name goes dark in one turn is off the air: it loses its next move.",
+      page: [
+        "A boss's name hangs in lit letters over the door. Each card that frightens the boss puts letters out, the first one first. While you hold a card over the boss, you see which letters it would put out.",
+        "Only the Fright of this turn counts, but all of it does: your cards', their noise, Chills, and what goes past the number the boss breaks at. The page of each boss says how much it takes.",
+        "With the last letter, the hit over the boss's head goes. What it has done before that this turn is done.",
+        "The next turn starts with every letter lit, however many were out. You can put the name out again.",
+        "A boss that was winding up winds up again, so that hit comes a turn later.",
+      ],
+      rules: ["cage.off-air"],
     }),
     row({
       id: T.calm,
