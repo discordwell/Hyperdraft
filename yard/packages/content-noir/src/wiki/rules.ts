@@ -213,7 +213,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after a hard case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
-  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics, by rarity as rule 100 draws them; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new each act, and after a visit where you bought something.",
+  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics, drawn by rarity as for a hard case; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new each act, and after a visit where you bought something.",
   127: "Cards cost $50, $75 or $150 by rarity, relics $150, $250 or $300 (a shop-only relic $150), the boss relic $350, and a removal $75 plus $25 for each removal already bought this run.",
   128: "You start each run with $99.",
 
