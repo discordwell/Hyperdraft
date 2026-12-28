@@ -578,28 +578,18 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const poolOf = (from: readonly RelicDef[], weight?: (d: RelicDef) => number): Pool => ({
     leaves,
     holds: from.map((d) => {
-<<<<<<< 68e2b1a1b47a18de39f13f41a6a6376c3b716865
-      const atLast = waits(d.id);
-      const weight = d.rarity === "fence" ? 1 : game.content.economy.relicWeight?.[d.rarity] ?? 1;
-      return { id: relicId(d.id), ...(weight === 1 ? {} : { weight }), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...(d.apart === undefined ? {} : { apart: d.apart }), ...unique(d.id) };
-=======
       const atLast = waits(d.id), weighed = weight?.(d) ?? 1;
       return { id: relicId(d.id), ...(weighed === 1 ? {} : { weight: weighed }), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...(d.apart === undefined ? {} : { apart: d.apart }), ...unique(d.id) };
->>>>>>> origin/yard-trunk
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
   // A game that offers them `fresh` rests those it has shown for the act, while an offer has enough others (core `unseen`).
   // Read by its name, for the core on this branch may not have it yet.
   const rests = (game.content as { readonly offersRelics?: "fresh" }).offersRelics === "fresh" ? { rests: game.content.economy.offerSize } : {};
-<<<<<<< 68e2b1a1b47a18de39f13f41a6a6376c3b716865
-  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => (rarities.includes(d.rarity) || (d.early === true && rarities.includes("rare"))) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
-=======
   const anywhere = (rarities: readonly RelicDef["rarity"][]): readonly RelicDef[] => relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)));
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(anywhere(rarities)), ...rests });
   // What lies on the road, by how likely each rarity is, and the act's find where one can lie there.
   const onRoad = (rarities: readonly RelicDef["rarity"][], find: boolean): Pool => ({ ...poolOf([...anywhere(rarities), ...(find ? found : [])], weighs), ...rests });
->>>>>>> origin/yard-trunk
   // Where every relic of a boss is one boss's own, an act's pool of them is its bosses' together: the page says how many a boss
   // leaves, and a boss is not named for what it leaves while the act holds him back.
   const ofBosses = relics.filter((d) => d.rarity === "boss");
