@@ -50,6 +50,7 @@ export default defineGame<MagicBoard>({
   endWord: (move, board) => (move.kind === 'attack' && move.attackers.length ? 'Attack' : magic.endWord!(move, board)),
   about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}` }),
   modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
+  aimName: (move) => (move.kind === 'act' ? / on .+?: (.+)$/.exec(move.label)?.[1] : undefined), // "Vivien Reid on their Food (1 of 2): -3: Destroy target artifact"
   // What a spell takes is seen and heard as its card gets there (`Blow.tsx`).
   lands: (of, has) => (of.kind === 'resolve' ? SPELL.lands : magic.lands!(of, has)),
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall,

@@ -12,6 +12,9 @@ export const Skull = (p: SVGProps<SVGSVGElement>) => (
 export const Question = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} strokeWidth={2.6} d="M8.5 8.8a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.8 1.3-1.8 2.7" /><circle cx="12" cy="18.5" r="1.7" fill="currentColor" /></svg>
 );
+export const AimSign = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><circle {...line} strokeWidth={2.2} cx="12" cy="12" r="6.500" /><path {...line} strokeWidth={2.2} d="M12 2.500v6M12 15.500v6M2.500 12h6M15.500 12h6" /></svg>
+);
 export const Back = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} strokeWidth={2.4} d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-2" /></svg>
 );

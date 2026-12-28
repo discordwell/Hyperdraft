@@ -41,6 +41,8 @@ const PATHS = {
   blocks: <path fill="currentColor" d="M2 1.6H22C23 13 18.6 20 12 24 5.4 20 1 13 2 1.6Z" />,
   /** Neither attacks nor blocks. */
   lock: <><path {...line} d="M6.6 11V7.4A5.4 5.4 0 0 1 17.4 7.4V11" /><path fill="currentColor" fillRule="evenodd" d="M2.6 10.4H21.4V23.4H2.6ZM10.4 14V19.6H13.6V14Z" /></>,
+  /** What held it lies under another part: it holds no more. Grey alone was read as "exhausted" (a new player, 2026-12-28). */
+  unlock: <><path {...line} d="M6.6 11V6.4A5.2 5.2 0 0 0-3.8 6.4V9.4" /><path fill="currentColor" fillRule="evenodd" d="M2.6 10.4H21.4V23.4H2.6ZM10.4 14V19.6H13.6V14Z" /></>,
   /** A hit, and how large it is or by how much it is less. */
   hit: <path fill="currentColor" d="M12 0 14.6 6 20.5 3.5 18 9.4 24 12 18 14.6 20.5 20.5 14.6 18 12 24 9.4 18 3.5 20.5 6 14.6 0 12 6 9.4 3.5 3.5 9.4 6Z" />,
   /** Their programs do nothing to it. */
@@ -125,7 +127,7 @@ type When = keyof typeof WHEN;
 /** Numbers of power are red here, as the blade is. */
 const RED: ReadonlySet<Doing> = new Set(['grows', 'surge', 'crowd', 'others', 'blocks']);
 
-const table: Readonly<Record<string, string>> = { ...DOES.parts, ...DOES.chassis, ...DOES.built, ...DOES.machines, ...DOES.programs };
+const table: Readonly<Record<string, string>> = { ...DOES.cores, ...DOES.parts, ...DOES.chassis, ...DOES.built, ...DOES.machines, ...DOES.programs };
 interface Told { sign: Doing; n?: string; when?: string }
 /** "part:others +1": when a part is welded on it, the others have one more. */
 const read = (told: string): Told | null => {
@@ -199,7 +201,8 @@ const idles = (card: Card, ready: boolean | undefined): boolean =>
 /** What a card does; nothing for whatever does nothing of its own, and for a robot that did it as it was built. `ready`: its robot is. */
 export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean }): ReactNode {
   const does = card.side && card.name in DOES.built ? null : doingOf(card);
-  return does && <Plate {...does} rotor={!!card.drone} idle={idles(card, ready)} />;
+  const idle = idles(card, ready);
+  return does && <Plate {...does} sign={idle && does.sign === 'lock' ? 'unlock' : does.sign} rotor={!!card.drone} idle={idle} />;
 }
 
 /** What a machine does, and what is left in one that runs dry; `next`: what the move at hand leaves in it. */

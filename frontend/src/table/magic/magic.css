@@ -15,6 +15,7 @@
 .mx-loose { display: inline-flex; align-items: center; gap: .18em; pointer-events: auto; white-space: nowrap; }
 .mx-loose > span { display: inline-flex; align-items: center; animation: mx-loose .42s calc(var(--i) * 60ms) backwards; } .mx-loose .mx-pip { box-shadow: 0 0 0 .1em var(--mx-ink, #16181b), 0 0 .5em .22em #ffe9a9; }
 .mx-loose b { margin-left: .14em; font-weight: 800; } .mx-loose > [data-how] { opacity: .45; } .mx-loose > [data-how=spends] { transform: scale(.8); }
+.mx-loose[data-lost] > span { animation: mx-lets-go 1.3s ease-in forwards; } @keyframes mx-lets-go { 25% { transform: none; opacity: 1; filter: grayscale(1); } 100% { transform: translateY(2.2em) scale(.7); opacity: 0; filter: grayscale(1); } }
 @keyframes mx-loose { 0% { transform: translateY(-2.6em) scale(.5); opacity: 0; } 55% { transform: none; opacity: 1; } 75% { transform: translateY(-.4em); } }
 .mx-pip[data-two] { grid-template-columns: 1fr 1fr; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
 .mx-pip[data-two] svg { width: 90%; height: auto; } .mx-pip[data-two] svg:first-child { translate: 8% -25%; } .mx-pip[data-two] svg:last-child { translate: -8% 25%; }
@@ -25,6 +26,7 @@
 .mx-face > .t-painting { position: relative; border-radius: 5.5cqw; /* as round as the oldest cards are: no white corners */ box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
 /* What they play is held up as one card: its name and its painting, and under them its words once, large enough to read. */
 .mx-face-pt { display: none; }
+.mx-face[data-lies] { aspect-ratio: 680 / 488; } .mx-face.mx-face[data-lies] > .t-painting.t-painting { position: absolute; left: 50%; top: 50%; width: calc(100% * 488 / 680); height: auto; aspect-ratio: 488 / 680; translate: -50% -50%; rotate: 90deg; } .mx-face[data-lies] > .mx-blank { display: none; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px 12px 0 0; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 .t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }

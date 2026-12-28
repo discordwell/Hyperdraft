@@ -106,7 +106,7 @@ CARDS = (
     # chassis
     chassis("Heuristic Sentry", 1, 1, 3, 1, "When you build it, draw a card.",
             on={"build": lambda s, i, r, p: C.draw(s, i, 1)}),
-    chassis("Bulwark Frame", 2, 2, 6, 3, "The first program you run each turn repairs it completely.",
+    chassis("Maintenance Frame", 2, 2, 6, 3, "The first program you run each turn repairs it completely.",
             on={"program": lambda s, i, r, p, card: C.repair(s, r) if s.seats[i].programs == 1 else None}),
     chassis("Subroutine Core", 3, 3, 7, 2, "+2 power this turn each time you run a program.",
             on={"program": _this_turn(2)}),
@@ -147,7 +147,7 @@ CARDS = (
 DECKS = (
     C.DeckList("ethos", "Ethos", "ETHOS-7", "Runs several programs in one turn: each makes the next one cheaper and its robots stronger. Then it attacks.",
                "Subroutine Core", (
-        *["Heuristic Sentry"] * 2, *["Bulwark Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
+        *["Heuristic Sentry"] * 2, *["Maintenance Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
         *["Loop Engine"] * 2, *["Recursive Sentinel"] * 2, *["Endurance Frame"] * 2, "Decoder Spike",
         *["Logic Lance"] * 2, *["Heuristic Lance"] * 3, *["Cipher Rotor"] * 2, "Containment Lattice",
         "Containment Lattice", *["Soft-Cycle Ridge"] * 1, "Logic Buffer",
