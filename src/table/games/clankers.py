@@ -22,7 +22,7 @@ from src.table.sides import across
 UNSAID = frozenset({
     "cost_on", "cost_alone", "cost_by", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
-    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most", "workshop_below",
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "asks_next", "number_now", "did_most", "workshop_below",
     "for_all", "new_robots_attack_at_once_by"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
@@ -32,7 +32,8 @@ AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
          "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
-         "stands": "As the attack stands, {what}."}
+         "stands": "As the attack stands, {what}.",
+         "through": "What is left of the hit goes on into the workshop."}
 #: What a program says that changes a whole side: by that, and by what it costs, the page knows for whom the whole hall stirs (2026-12-24).
 FOR_ALL = re.compile(r"\b(every robot|your (other )?robots|every part)\b", re.I)
 #: The five cards that make a deck, its face in the middle: they come forward on the door.
@@ -40,7 +41,7 @@ FIVES = {"forge": ("Modular Railgun", "Forge-Cannon", "Heavy Assembly", "Apex Co
          "ethos": ("Heuristic Lance", "Loop Engine", "Subroutine Core", "Reroute Power", "Subroutine Cascade"),
          "mirth": ("Joybuzzer", "Crowd Marcher", "Hum-Swarm Alpha", "Skitterswarm", "Swarm Surge"),
          "bulwark": ("Riot Mortar", "Embankment", "Vault Chassis", "Workshop Sprinkler", "Repair Subroutine")}
-PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
+PAINTED = {"Affection Module": "affectionexe_add_on", "Maintenance Frame": "bulwark_frame"}  # the paintings that are not called what their card is
 
 
 def picture(name: str) -> str:
@@ -53,7 +54,7 @@ class Clankers(TableGame):
     passing = {"State.log": []}
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, picture(d.face), makes=tuple(picture(n) for n in FIVES[d.id])) for d in C.decks().values()]
+        return [Deck(d.id, d.name, d.line, art=picture(d.face), makes=tuple(picture(n) for n in FIVES[d.id])) for d in C.decks().values()]
 
     def first_match(self) -> tuple[str, str]:
         return "forge", "mirth"  # the even one, on Regular (49 of 100) and on Hard (54)
@@ -151,6 +152,7 @@ class Clankers(TableGame):
                 "power_this_turn_only": r.turn, "parts": layers,
                 "mounts": C.mounts(r) if c.kind == C.CHASSIS else 0, "free_mounts": C.free_mounts(r) if c.kind == C.CHASSIS else 0,
                 "ready": r.ready, "built_this_turn": r.fresh and s.active == i, "stays_exhausted_next_turn": r.stuck,
+                "stays_exhausted_this_turn": not r.ready and r.id in s.kept,
                 "may_attack": i == s.active and why is None and not s.fought, "why_it_may_not_attack": why,
                 "may_attack_next_turn": not (r.stuck or C.flag(r, "rooted") or C.shut(r)),
                 "may_block": C.why_no_block(r) is None, "held_by": C.shut(r), "sent": r.id in s.sent,
@@ -171,7 +173,7 @@ class Clankers(TableGame):
             for p in x.spent:
                 cards[p] = printed(c := s.names[p], i)
                 if again:  # somebody can run it once more: what that costs, and how large what it does is by now
-                    cards[p] |= {"cost_again": again.price(s, i, p)} | number(c, i)
+                    cards[p] |= {"cost_again": again.price(s, i, p), "asks_next": c.needs is not None} | number(c, i)
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
             coming = i + 1 if s.phase == "mulligan" else s.turn + 1 if s.active != i else s.turn + 2
             return {
@@ -244,7 +246,9 @@ class Clankers(TableGame):
             elif lane and told["what"] == "off" and told["robot"] in (lane["attacker"], lane["blocker"]):
                 lane["off"].append(told["part"])
             elif lane and told["what"] == "hit" and told["robot"] in (lane["attacker"], lane["blocker"]):
-                continue
+                lane["arrives" if told["robot"] == lane["blocker"] else "arrives_back"] = told["arrives"]
+                if "stops" in told:
+                    lane["stops" if told["robot"] == lane["blocker"] else "stops_back"] = told["stops"]
             elif lane and told["what"] == "workshop" and told.get("by") == lane["attacker"]:
                 lane["through"], lane["side"] = told["amount"], told["side"]
             else:
@@ -326,11 +330,12 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
 
     def loses(x: Optional[str]) -> dict[str, Any]:
         if x is None:
-            return {"breaks": False, "loses": [], "left": None}
+            return {"breaks": False, "loses": [], "left": None, "parts": {}}
         r, still = C.find(s, x)[1], after.get(x)
-        left = {p.id for p in still.parts} if still else set()
+        left, had = {p.id for p in still.parts} if still else set(), {p.id: p.body for p in r.parts}
         return {"breaks": still is None, "loses": [p.id for p in reversed(r.parts) if p.id not in left],
-                "left": C.body(still) if still else 0}
+                "left": C.body(still) if still else 0,
+                "parts": {p.id: p.body for p in still.parts if p.body != had.get(p.id)} if still else {}}
 
     lanes = []
     for x in s.sent:
@@ -339,12 +344,13 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
         lanes.append({"attacker": x, "blocker": b, "through": through.get(x, 0),
                       "attacker_hits_for": hits.get(x), "blocker_hits_for": hits.get(b),
                       "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"], "attacker_body_after": mine["left"],
-                      "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"]})
+                      "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"],
+                      "parts_after": mine["parts"] | theirs["parts"]})
     left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
             "workshop_after": then.seats[1 - s.active].life,
-            "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
+            "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True, surely=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
 
 
 # ── the board in words ──────────────────────────────────────────────────────
@@ -387,7 +393,8 @@ def _told(board: dict[str, Any]) -> str:
         marks = ["ready" if c["ready"] is True else "exhausted" if c["ready"] is False else "?"]
         if c["built_this_turn"] is True and c["may_attack"] is False:
             marks.append("built this turn, so it cannot attack yet")
-        marks += [words for key, words in (("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
+        marks += [words for key, words in (("stays_exhausted_this_turn", "stays exhausted this turn"),
+                                           ("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
                                            ("hits_the_chassis_first", "hits the chassis first")) if c[key] is True]
         if c["held_by"]:
             marks.append(f"{val(c['held_by'])} keeps it from attacking and blocking")

@@ -279,7 +279,7 @@ WORDS = (
     ("Monster", "Comes into dark lanes, and at night onto dark, empty squares of the enemy's base.", "light"),
     ("Mob", "Folk or a monster.", "mobs"),
     ("Guard", "While it is not tired, enemies must strike it before anything else in its lane.", "strikes"),
-    ("Tired", "It does nothing more, and guards nothing, until its owner's next turn.", "mobs"),
+    ("Tired", "It does nothing more, and guards nothing, until its owner's next turn. Whoever strikes it is still hit back.", "mobs"),
     ("Frozen", "Tired, and still tired through its owner's next turn.", "words"),
     ("Dark", "The cave, and everything at night, where no torch shines.", "light"),
     ("Block", "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.", "words"),

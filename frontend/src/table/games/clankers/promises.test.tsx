@@ -217,11 +217,22 @@ it('a bonus that has run out and a part that goes elsewhere are no loss; what wa
 it('the last line says whose workshop came down and who did most, and its page waits until the workshop lies', () => {
   const page = { decks: { you: { name: 'Forge' }, foe: { name: 'Forge' } } } as unknown as Page, over = (won: boolean) => ({ won, cause: 'Foundryman' }) as NonNullable<Page['over']>, most = (did_most: object) => ({ board: { did_most } }) as unknown as Step;
   expect([true, false].map((won) => causeOf(clankers, over(won), {} as Step, page))).toEqual(['Foundryman brought their workshop down', 'Foundryman brought your workshop down']);
-  expect(causeOf(clankers, over(true), most({ name: 'Subroutine Core', shown: 'r', amount: 38 }), page)).toBe('Subroutine Core did 38 damage to their workshop');
-  expect(causeOf(clankers, over(false), most({ name: 'Tinkerling', of: 3, shown: 'r', amount: 14 }), page)).toBe('3 Tinkerlings did 14 damage to your workshop');
+  expect(causeOf(clankers, over(true), most({ name: 'Subroutine Core', shown: 'r', amount: 38 }), page)).toBe('Subroutine Core did the most damage to their workshop, 38 in all');
+  expect(causeOf(clankers, over(false), most({ name: 'Tinkerling', of: 3, shown: 'r', amount: 14 }), page)).toBe('3 Tinkerlings did the most damage to your workshop, 14 in all');
   expect(clankers.ends!([{ n: 0, board: boardOf({}, [], ['x'], { you: side([], { workshop: 0 }) }) }] as unknown as Step<Clankers>[])).toBeGreaterThan(500);
   const says = (cause: string) => beat({ what: 'workshop', side: 'foe', amount: 2, cause }, boardOf({}, [], []), { board: boardOf({}, [], []) } as Step<Clankers>)?.says;
   expect([says('Riot Mortar'), says('overtime')]).toEqual([expect.stringMatching(/Riot Mortar.*their workshop/), expect.stringMatching(/Overtime/)]);
+});
+
+// 28: What happened said "takes 3" of a robot whose Logic Buffer had stopped the shot.
+it('a hit that a card stops, or makes smaller, is told by what arrives', () => {
+  const board = boardOf({ a: robot({ called: 'Mortar Lieutenant', side: 'foe' }), b: robot({ called: 'Maintenance Frame' }) }, ['b'], ['a']);
+  const says = (told: Record<string, unknown>) => beat(told, board, { board, kind: 'act', beats: [told] } as unknown as Step<Clankers>)?.says;
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 0, stops: 'Logic Buffer', left: 0 })).toBe('Maintenance Frame takes nothing: its Logic Buffer stops the hit');
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 1, left: 0 })).toBe('Maintenance Frame takes 1');
+  const clash = { what: 'clash', attacker: 'a', blocker: 'b', hit: 5, back: 2, off: [], through: 0, side: 'you' };
+  expect(says({ ...clash, arrives: 0, stops: 'Logic Buffer', arrives_back: 2 })).toMatch(/^Mortar Lieutenant hits Maintenance Frame, whose Logic Buffer stops it, and takes 2/);
+  expect(says({ ...clash, arrives: 5, arrives_back: 0, stops_back: 'Logic Buffer' })).toMatch(/for 5, and its own Logic Buffer stops what comes back/);
 });
 
 // --- The number at a workshop, and the signs ---------------------------------------------------------------------------------------------

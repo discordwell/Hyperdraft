@@ -102,7 +102,7 @@ it.each([60, 330])('a boat let go at a depth it can go to goes there, wherever a
 
 // A player whose Sonar was spent saw only the way up, and thought that there was no way down (24).
 it('shows the way down with its price where the Sonar for it is missing, and says so to who goes there', async () => {
-  const why = 'Diving costs 1 Sonar. You have 0', sent = open(withCards({ f0: { dive: 1 } }), [rise, { ...dive, why_not: why }]);
+  const why = 'Diving costs 1 Sonar. You have 0', dry = withCards({ f0: { dive: 1 } }), sent = open({ ...dry, you: { ...dry.you, sonar: 0 } }, [rise, { ...dive, why_not: why }]);
   await tap(await ready(), 100, height(2));
   expect([1, 3].map((depth) => $(`[data-place=depth_${depth}] .dp-step [data-is=sonar]`)?.textContent)).toEqual([undefined, '1']);
   await tap($('.dp')!, 200, height(3));
@@ -541,6 +541,18 @@ it('a boat let go in free water lies there, also past the middle, and never on o
   expect(Math.abs(lies(960).get('new')!.x - 960)).toBeLessThan(20);
   const beside = lies(1200, { t0: dark(1, { depth: 2 }) }), [mine, theirs] = [beside.get('new')!, beside.get('t0')!];
   expect(mine.x + mine.long / 2).toBeLessThan(theirs.x - theirs.long / 2);
+});
+
+// Three Drones came at once, and the third lay across the bow of a Frigate, with free water at the other end of their row (28).
+it('of boats that nobody put anywhere, one lies in the water that is still free, at the far end of the row as well', () => {
+  const m = measure(1500, 811), berths = new Berths(), art = (name: string) => `card/depths/submarine_fleet/${name}.png`, cruiser = { art: art('heavy_cruiser_escort') };
+  const row: Record<string, Card> = { f1: { ...dealt.cards.f1, seen: true, known: true, art: art('wolf_at_the_door'), depth: 1 }, b4: boat('Hunter-Killer', cruiser), b6: boat('Hunter-Killer', cruiser), b3: boat('Escort Frigate', { art: art('escort_frigate') }) };
+  const three = Object.fromEntries(['t1', 't2', 't3'].map((id) => [id, boat('Drone', { art: art('saber_strike_drone') })]));
+  const sea = (theirs: Record<string, Card>) => ({ round: 5, active: 'foe', light: 1, you: { boats: ['f0'] }, foe: { boats: Object.keys(theirs) }, cards: { f0: { ...dealt.cards.f0, depth: 2 }, ...theirs } }) as unknown as DepthsBoard;
+  for (const [id, x] of [['f1', 1230], ['b4', 822], ['b6', 1035], ['b3', 1384]] as const) berths.put(id, x, m);
+  berths.lay(sea(row), m);
+  const all = berths.lay(sea({ ...row, ...three }), m), last = all.get('b4')!;
+  expect(Math.min(...Object.keys(three).map((id) => all.get(id)!.x))).toBeLessThan(last.x - last.long / 2);
 });
 
 // A new player's boats lay 40 px beside their places from the moment the first lesson's strip was gone: only the window's own size was watched (24).

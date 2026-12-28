@@ -38,6 +38,13 @@ function said(m: Moment, board: DuelBoard): string {
   }
 }
 
+/** The card of theirs that an answer would be to, and what it does, where something is still to come of it: one that is played, or has just been summoned. */
+function askedAbout(m: Moment, board: DuelBoard): { id?: string; does?: string } {
+  const id = (m.played && board.chain.length ? board.chain[board.chain.length - 1].card : m.cards?.[0]) ?? undefined, card = id ? board.cards[id] : undefined;
+  if (!card || card.hidden) return {};
+  return { id, does: m.by === 'foe' && (m.played || m.kind === 'summon') ? card.told ?? card.text : undefined };
+}
+
 /** The question: what happens, the cards that can answer it, risen out of the floor, and letting it be, as large as they are. */
 export function Question({ answers }: { answers: string[] }) {
   const court = useCourt(), { board, table, card, rest, hold, aimed, looking } = usePlay<DuelBoard>();
@@ -52,10 +59,10 @@ export function Question({ answers }: { answers: string[] }) {
   }, [pass, aimed, hold, rest]);
   useEffect(() => () => rest(null), [rest]);
   // Its own words stand here under a pointer. A finger holds it to read it, as it does any card, and one tap leaves what happens here.
-  const touched = court.phone || court.short ? undefined : [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
+  const touched = court.phone || court.short ? undefined : [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined, about = askedAbout(board.moment!, board), tells = !!about.does && !court.phone && !court.short;
   return (
     <div className="yg-question" style={{ '--n': answers.length + 1 } as CSSProperties} data-many={answers.length > 3 ? '' : undefined}>
-      <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.text}</> : said(board.moment!, board)}</p>
+      <p className="yg-says" data-look={reads || tells ? undefined : about.id} data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.told ?? reads.text}</> : <>{said(board.moment!, board)}{tells && <small>{about.does}</small>}</>}</p>
       <div className="yg-answers" data-hand="">
         {answers.map((id) => {
           const one = only(id);
@@ -141,7 +148,7 @@ export function Tray() {
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {wanted.length > 0 && (
         <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined} data-few={few ? '' : undefined} data-small={small ? '' : undefined} data-beside={few && free && !clear ? '' : undefined}
-          style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
+          style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.short || (court.phone && !hold?.source) ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
         >
           <div className="yg-tray-head">
             <strong>{by?.name}</strong>{asks && <span>{question}</span>}

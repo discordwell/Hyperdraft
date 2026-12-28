@@ -14,7 +14,7 @@ import { Four } from './Four';
 import { Theirs } from './Theirs';
 import { useStands } from './feel';
 import type { Does } from './reading';
-import { DeckSign, InHand, LandSign, OutOf, Sign, SpellSign, SwapSign, WandSign, some } from './signs';
+import { DeckSign, InHand, inHand, LandSign, OutOf, Sign, SpellSign, SwapSign, WandSign, some } from './signs';
 import { Cards, asCard, asMeant, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { atDeck } from './tutorial';
 import { WORDS } from './words';
@@ -50,9 +50,9 @@ const same = (a: Lists, b: Lists): boolean => [...a.spells].sort().join() === [.
 export function Build({ run, does, onSkip }: PartProps<Settled>) {
   const go = useTurning();
   const watch = run.guest !== null;
-  /** How it lies, and before it how it lay before each thing the person did to it. `byHand`: the lands are theirs, and no longer shared out. */
-  const [laid, setLaid] = useState<{ deck: Lists; byHand: boolean }[]>(() => [{ deck: run.deck, byHand: false }]);
-  const { deck, byHand } = watch ? { deck: run.deck, byHand: false } : laid[0];
+  /** How it lies, and before it how it lay before each thing the person did to it. */
+  const [laid, setLaid] = useState<Lists[]>(() => [run.deck]);
+  const deck = watch ? run.deck : laid[0];
   const [shown, setShown] = useState<string | null>(null);
   const { busy, open } = useOpening();
   const root = useRef<HTMLDivElement>(null);
@@ -78,23 +78,26 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
     return () => clearTimeout(timer);
   }, [deck, still, does, run.id]);
 
-  const lay = (next: Lists, hand = byHand) => setLaid((was) => [{ deck: next, byHand: hand }, ...was]);
+  const lay = (next: Lists) => setLaid((was) => [next, ...was]);
   const undo = () => {
     say('back');
     setLaid((was) => was.slice(1));
   };
   /** With these spells, and the lands that go with them. */
-  const having = (spells: string[]): Lists => ({ spells, lands: byHand ? deck.lands : landsFor(spells, run.cards, run.least) });
+  const having = (spells: string[]): Lists => ({ ...deck, spells, lands: deck.by_hand ? deck.lands : landsFor(spells, run.cards, run.least) });
   const turned = (name: string) => having(deck.spells.includes(name) ? deck.spells.filter((n) => n !== name) : [...deck.spells, name]);
   const turns = (name: string): Does => (still || name === run.prize ? null : deck.spells.includes(name) ? '−' : '+'); // what was won lies apart: it is in the hand already
   const move = (name: string) => {
     setShown(null);
     if (turns(name)) lay(turned(name));
   };
-  const coming = shown && turns(shown) ? turned(shown).lands : null;
+  const swap = !still && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
+  const swapped = swap && having([...deck.spells.filter((n) => n !== swap.out), swap.in]);
+  const [trades, setTrades] = useState(false); // the mouse lies on the button that swaps the two
+  const coming = shown && turns(shown) ? turned(shown).lands : trades && swapped ? swapped.lands : null;
   const land = (c: Colour, by: number) => {
     say('pane', { after: 0.04, gain: by > 0 ? 2 : 0 });
-    lay({ ...deck, lands: { ...deck.lands, [c]: Math.max(0, (deck.lands[c] ?? 0) + by) } }, true);
+    lay({ ...deck, lands: { ...deck.lands, [c]: Math.max(0, (deck.lands[c] ?? 0) + by) }, by_hand: true });
   };
   const stands = useStands(run.id);
   const play = () => {
@@ -110,14 +113,14 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
   };
   useGlide(root, `${deck.spells.join()}|${phone}`, () => ({ how: 'down' }), run.cards);
   const foe = playing ? run.matches[run.matches.length - 1].name : run.next!.name;
-  const swap = !still && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
   const word = playing ? `Back to ${foe}` : short > 0 ? <><DeckSign /> {size}/{run.least}</> : `Play ${foe}`;
   const many = deck.spells.length > SPELLS, laidOut = same(deck, run.suggested);
 
   const told = onSkip && !watch ? atDeck(run, { deck, short }) : null, lit = told?.lit ?? [];
-  const trade = swap && (
-    <button type="button" className="t-button t-main dr-trade" aria-label="Swap them" data-say={`${swap.in}, which you won, goes into the deck and ${swap.out} comes out. It would do more there.`}
-      onClick={() => lay(having([...deck.spells.filter((n) => n !== swap.out), swap.in]))}><SwapSign /></button>
+  const trade = swap && swapped && (
+    <button type="button" className="t-button t-main dr-trade" aria-label="Swap them" data-say={`${swap.in}, which you won, goes into the deck and ${swap.out} comes out. It would do more there.${more(deck.lands, swapped.lands).some(Boolean) ? ' The lands go with them.' : ''}`}
+      onPointerEnter={(e) => setTrades(e.pointerType === 'mouse')} onPointerLeave={() => setTrades(false)}
+      onClick={() => { setTrades(false); lay(swapped); }}><SwapSign /></button>
   );
   const count = (
     <header className="dr-count" data-drop="deck">
@@ -128,14 +131,20 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
         <Sign sign={<LandSign />} name={some(lands, 'land')} says="The lands of your deck, all those in the window. Each turn a land pays 1 of what a card costs.">{lands}</Sign>
         {!still && laidOut && <Sign sign={<WandSign />} name="Laid out for you" says={`This deck was laid out for you: the best ${SPELLS} of your cards in two colours, and the lands for them. Change what you like.`} />}
       </h2>
-      {phone && trade}
+      {phone ? trade : swap && (
+        <div className="dr-swap">
+          <div {...asCard(swap.out)} data-does="−"><MagicFace id={swap.out} card={run.cards[swap.out]} size="tiny" /></div>
+          {trade}
+          <div {...asCard(swap.in)} data-does="+"><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
+        </div>
+      )}
       {!still && laid.length > 1 && <button type="button" className="t-button dr-undo" aria-label="Undo" data-say="Takes back what you changed last." onClick={undo}>↶</button>}
-      {!still && !laidOut && <button type="button" className="t-button dr-lays" aria-label="Lay it out for me" data-say={`The best ${SPELLS} of your cards in two colours, and the lands for them. Undo brings yours back.`} onClick={() => lay(run.suggested, false)}><WandSign /></button>}
+      {!still && !laidOut && <button type="button" className="t-button dr-lays" aria-label="Lay it out for me" data-say={`The best ${SPELLS} of your cards in two colours, and the lands for them. Undo brings yours back.`} onClick={() => lay(run.suggested)}><WandSign /></button>}
     </header>
   );
   return (<>
     {told && <Slip done={null} of={0} say={told.say} ticked={busy !== null} onOver={onSkip!} />}
-    <Cards className="dr-build" cards={run.cards} does={turns} onTap={move} onShow={setShown} onDrop={(name, place) => {
+    <Cards className="dr-build" cards={run.cards} does={turns} note={(name) => (name === run.prize ? inHand(name) : undefined)} onTap={move} onShow={setShown} onDrop={(name, place) => {
       if (!still && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>
       <div ref={root} className="dr-car dr-build-in">
@@ -147,13 +156,6 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
           : <><Deck deck={deck} cards={run.cards} count={count} /><Rest names={rest} cards={run.cards} lit={lit} /></>}
         {run.prize && (
           <div className="dr-prize"><div {...asCard(run.prize)} data-glide={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="hand" /></div><InHand card={run.prize} /></div>
-        )}
-        {swap && !phone && (
-          <div className="dr-swap">
-            <div {...asCard(swap.out)} data-does="−"><MagicFace id={swap.out} card={run.cards[swap.out]} size="tiny" /></div>
-            {trade}
-            <div {...asCard(swap.in)} data-does="+"><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
-          </div>
         )}
         <div className="dr-foe">
           {watch ? <Theirs>Building</Theirs>

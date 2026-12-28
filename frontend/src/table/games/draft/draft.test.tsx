@@ -239,3 +239,18 @@ it('the tutorial leaves the draft that stands on the door, and takes only the pl
   keep(settled({ id: 'mine', phase: 'over', record: [2, 1] }));
   expect(kept()).toEqual(['t3', 't2']);
 });
+
+// A player, 2026-12-27: 10 Plains and 7 Islands, set by hand before the first match, were 11 and 6 once the card won in it had been swapped in.
+it('lands that were set by hand stay as they are, also when the page is opened again after a match', async () => {
+  const swap = { in: 'Hawk', out: 'Shock' }, lands = () => [...document.querySelectorAll('.dr-land[data-say]')].map((e) => /^(?:No|\d+)/.exec((e as HTMLElement).dataset.say!)![0]).join();
+  const pool = { pool: ['Shock', 'Hawk'], swap };
+  render(<MemoryRouter><Build run={settled(pool)} does={(ask) => ask as never} show={vi.fn()} /></MemoryRouter>);
+  act(() => button('One more Island').click());
+  const set = lands();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  cleanup();
+  render(<MemoryRouter><Build run={settled({ ...pool, deck: sent[0][1] as object })} does={(ask) => ask as never} show={vi.fn()} /></MemoryRouter>);
+  act(() => button('Swap them').click());
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  expect(lands()).toBe(set);
+});

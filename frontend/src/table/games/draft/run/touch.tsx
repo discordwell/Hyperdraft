@@ -64,12 +64,16 @@ const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
 
-export function Cards({ cards, came = '', does = () => null, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
+export function Cards({ cards, came = '', does = () => null, why = () => undefined, note = () => undefined, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
   cards: Record<string, PackCard>;
   /** Another word whenever all of it is laid out anew (the next pack): for a moment nothing of that is taken. */
   came?: string;
   /** What pressing a card does: it comes to what is yours, or goes from it. Null: it is only wanted closer. */
   does?: (name: string) => Does;
+  /** Said of a card that is held up: why it lies there pale. */
+  why?: (name: string) => string | undefined;
+  /** And what else is to be known of it here, that does not stand on it. */
+  note?: (name: string) => string | undefined;
   onTap?: (name: string) => void;
   onDrop?: (name: string, place: string) => void;
   /** The card a finger holds up, before it does anything with it. */
@@ -348,7 +352,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
     <Carry.Provider value={carried}>
       <div ref={root} className={`dr ${className ?? ''}`} data-carrying={carried ? '' : undefined}>{children}<Air /></div>
       <div ref={copy} className="dr-carried" aria-hidden />
-      {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
+      {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} why={why(read.name)} note={note(read.name)} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
       {sign?.at && !read && !carried && <Meaning at={sign.at} finger={sign.pinned ? pointer.current : null} onClose={() => setSign(null)} />}
     </Carry.Provider>
   );

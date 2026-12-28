@@ -52,3 +52,5 @@ Zones are lists of ids; `cards` holds each visible card once, with its numbers a
 ## Putting a game on the table
 
 `src/table/games/hearthstone.py` is the pattern (80 lines). `deal_from(registry, setup)` deals through the game's ladder registry. Then `pytest tests/table -k <game>` checks preview, undo, replay and steps against it with nothing more to write.
+
+The road (one deck through six others) is a small thing more: `ROAD.md`.

@@ -664,12 +664,13 @@ def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
             left[have[k][1]] -= 1
     rest = [k for k in range(len(have)) if k not in used]
     wishes: Optional[list] = None
+    asked: set[str] = set()
 
     def spoils(k: int) -> tuple:
-        """What can no longer be paid for once this one is spent as well."""
+        """What can no longer be paid for once this one is spent as well; and then whether anything asks for its colour."""
         kept = [have[j] for j in rest if j != k]
         can = [[next((c.value for c in uses if _match(c.pips, kept) is not None), 0) for uses in of] for of in wishes]
-        return tuple(-n for each in can for n in (max(each, default=0), sum(each)))
+        return *(-n for each in can for n in (max(each, default=0), sum(each))), any(want[c] or c in asked for c in have[k][1])
 
     for _ in range(cost.generic):
         rest.sort(key=lambda k: dear(have[k]))
@@ -679,6 +680,7 @@ def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
                 alike.setdefault(have[k][1], k)
         if len(alike) > 1 and wishes is None:
             wishes = [of(g, seat, oid, len(have) - cost.value) for of in (_wishes, _uses)]
+            asked = {c for uses in wishes[1] for use in uses for pip in use.pips for c in pip}
         k = min(alike.values(), key=spoils) if len(alike) > 1 and any(wishes) else rest[0]
         rest.remove(k)
         used.append(k)
@@ -1779,6 +1781,13 @@ def _still(g: Game, it: Item, spec: Spec, t: tuple) -> Optional[str]:
 
 
 # ---------------------------------------------------------------- playing on
+def falls(o: Obj, v: Seen) -> str:
+    """Whether a creature that is ``v`` now goes to the graveyard by itself: it is "gone", or "killed" by what it has taken."""
+    if v.t <= 0:
+        return "gone"
+    return "killed" if (o.dmg >= v.t or (o.burnt and o.dmg)) and "indestructible" not in v.kw else ""
+
+
 def state_based(g: Game) -> bool:
     """What the rules do by themselves. True when something happened."""
     dead = [s for s in (0, 1) if g.life[s] <= 0 or g.drawn[s] < 0]
@@ -1791,11 +1800,8 @@ def state_based(g: Game) -> bool:
     for i in g.bf:
         o = g.obj[i]
         v = vw.get(i)
-        if v is not None:
-            if v.t <= 0:
-                gone.append(i)
-            elif (o.dmg >= v.t or (o.burnt and o.dmg)) and "indestructible" not in v.kw:
-                killed.append(i)
+        if v is not None and (how := falls(o, v)):
+            (gone if how == "gone" else killed).append(i)
         if o.att is not None:
             host = on_bf(g, o.att)
             if host is None or not is_creature(host):

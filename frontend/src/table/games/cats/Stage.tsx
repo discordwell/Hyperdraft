@@ -41,6 +41,8 @@ export interface Spot extends Seat {
   mark?: Mark;
   /** What its tag says; none on a cat that lies in a house. */
   tag?: number | string | null;
+  /** What it is worth to a cat that comes to the hand when none of them is played any more: she had no number to keep, and showed the one printed on her (a player, 2026-12-28). */
+  fresh?: number | string | null;
   covered?: boolean;
   won?: boolean;
   /** One of your cats asks for another, and it may be this one: it sits up. So far its head is over where it lay, px. */
@@ -82,7 +84,7 @@ export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over
 }
 
 /** How large the patch of a cat that lies in a house is; `u` in pixels. */
-const sewnOn = (u: number) => Math.max(13, 23 * u), crowded = (cell: { w: number }) => Math.min(13, cell.w * 0.42) /* its face stays free */;
+const sewnOn = (u: number) => Math.max(13, 23 * u), /* on a small cat it is larger than she wears it, and hangs so much lower: her face is free */ hangs = (u: number) => (sewnOn(u) - 23 * u) * 0.55, crowded = (cell: { w: number }) => Math.min(13, cell.w * 0.42) /* its face stays free */;
 /** From so many cats on a couch on, the next one lies over the patch at the chest of the one before it: there they stand in a row, each under its own cat, over all of them and above the sign of the couch. */
 const MANY = 4;
 
@@ -103,7 +105,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
       const tip = place === 'couch' ? 0 : fringeOf(card?.key ?? 'tabitha', s.pose, s.u * at.s); // a tail as well
       if (!s.cell) s = { ...s, x: s.x + Math.max(0, left - s.x - bx + tip) - Math.max(0, s.x + bx + w + tip - right) };
       const patch: [number, number] | null = c.guest ? null : s.cell ? [s.cell.x + s.cell.w - s.x - crowded(s.cell) * 0.4, s.cell.y + s.cell.h - s.y - crowded(s.cell) * 0.3]
-        : place === 'couch' && cats.length >= MANY ? [seat[i].x - s.x, -sewnOn(s.u * at.s) * (seat[i].y < seat[0].y ? 0.9 : 0.35)] : null;
+        : place === 'couch' && cats.length >= MANY ? [seat[i].x - s.x, hangs(s.u * at.s) - sewnOn(s.u * at.s) * (seat[i].y < seat[0].y ? 0.9 : 0.35)] : null;
       out.push({
         ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + (s.cell ? (who === 'you' ? [6, 8, 9] : [0, 2, 3])[s.cell.row] /* the first row sits behind the bowl (Board.tsx) */ : Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows)))),
@@ -138,8 +140,10 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   const [first] = zone('trick.lead');
   if (!trick && first?.ghost) put(first.id, board.leader, true, over && board.marks[first.id]?.[over], true);
 
+  /** Cats that come out of the baskets come whatever is chosen, and nobody knows them: they are no part of what a choice would do (a player took their "?" for one, 2026-12-28). */
+  const told = (c: Shown) => !c.ghost || !!find(c.id);
   // Your hand on the blanket: a cat that would win sits up, one that would lose lies low.
-  const hand = zone('you.hand'), n = hand.length, step = Math.min(at.hand.step, at.hand.w / Math.max(n, 1));
+  const hand = zone('you.hand').filter(told), n = hand.length, step = Math.min(at.hand.step, at.hand.w / Math.max(n, 1));
   // Many cats are smaller, and sit that much higher: their labels are narrow and tall, and would cover the numbers.
   const handU = at.hand.u * Math.min(1, (step / at.hand.step) * 1.12), base = at.hand.base - (at.hand.u - handU) * 110 * at.s;
   const answers = board.phase === 'answer' && trick?.by === 'foe' && !trick.answer, rivalHushes = hushes(answers && trick.lead ? find(trick.lead) : undefined);
@@ -154,17 +158,17 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
       pose: lost && !raised ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes),
-      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: last ? undefined : numberOf(mark, card, there), won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - x }, turns: there ? 0 : hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
+      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: last ? undefined : numberOf(mark, card, there), fresh: last && !c.ghost && board.marks[c.id] ? numberOf(board.marks[c.id], card, null) : undefined, won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - x }, turns: there ? 0 : hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });
   });
 
   // What you know of their hand looks over the hedge.
-  const known = zone('foe.hand'), all = Math.max(board.foe.hand_size, known.length), gap = at.ears.w / Math.max(rules.hand, all);
+  const known = zone('foe.hand').filter(told), all = Math.max(board.foe.hand_size, known.length), gap = at.ears.w / Math.max(rules.hand, all);
   known.forEach((c, i) => {
     const card = find(c.id), x = at.ears.x + (i - (all - 1) / 2) * gap, y = at.ears.y, u = at.ears.u;
     const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', 'sit', u * at.s);
-    out.push({ id: c.id, ghost: c.ghost, card, where: 'ears', who: 'foe', x, y, u, flip: false, pose: 'sit', mood: 'up', z: Z.ears, box: { x: x + bx, y: y + by, w, h } });
+    out.push({ id: c.id, ghost: c.ghost, card, where: 'ears', who: 'foe', x, y, u, flip: false, pose: 'sit', mood: 'up', z: Z.ears, box: { x: x + bx, y: y + by, w, h }, tag: last ? undefined : numberOf(board.known?.[c.id], card, over), patch: [0, at.hedge.y + at.hedge.h * (at.phone ? 0.62 : 0.36) - y] }); // only their eyes look over it, and what they are worth is pinned to the leaves: it lay on the cats in their sunbeam (a player, 2026-12-28)
   });
 
   // Who ran off is out in the garden.
@@ -182,10 +186,17 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Number(a.ghost) - Number(b.ghost) || Number(!!a.guest) - Number(!!b.guest)));
 }
 
+/** She will be in your hand again. In a look at a move the hand may be unknown. */
+const zoneIn = ({ you }: CatsBoard, id: string) => Array.isArray(you.hand) && you.hand.includes(id);
+
 /** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. After the last trick none is asked for any more, and it keeps the one it has. */
-function useTurned({ id, where, tag: is, turns = 0, couch, ghost, card }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
-  const { table, el } = usePlay<CatsBoard>(), hand = where === 'hand' && !ghost, kept = useRef<Spot['tag']>(null), tag = is !== undefined || !hand ? is ?? null : kept.current ?? card?.number ?? null, now = hand ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now }), wasBack = useRef(table.lookingBack);
-  useEffect(() => void (kept.current = now));
+function useTurned({ id, where, tag: is, fresh, turns = 0, couch, ghost, card }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
+  const { table, el } = usePlay<CatsBoard>(), hand = where === 'hand' && !ghost, kept = useRef<Spot['tag']>(null), wasBack = useRef(table.lookingBack);
+  // After the last trick a cat keeps the number it had; after a look back, when each would have one of another round, all have their own (a player, 2026-12-28).
+  const tag = is !== undefined || !hand ? is ?? null : (table.lookingBack || wasBack.current ? null : kept.current ?? fresh) ?? card?.number ?? null, now = hand ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
+  useEffect(() => {
+    if (is !== undefined || fresh != null || table.lookingBack || wasBack.current) kept.current = now; // what is printed on her is no number she had
+  });
   useEffect(() => {
     if (shown.tag === now) return;
     if (now === null || shown.tag == null || table.lookingBack || wasBack.current || still()) {
@@ -307,7 +318,7 @@ function useNear({ stage, act, to, grow, run }: Near, spot: Spot, at: Layout, bo
 export function Stander({ spot, at, bout, order, waits, stands, veiled, patches }: { spot: Spot; at: Layout; bout: Bout | null; order: number; waits: boolean; stands: boolean; veiled: boolean; patches?: HTMLElement | null }) {
   const { card, box, where, id, ghost } = spot, s = at.s, key = card?.key, act = useRef<HTMLSpanElement>(null), run = useRef<Animation | null>(null), { mid, half, grow } = ringOf(at);
   const play = usePlay<CatsBoard>(), stage = where === 'sill' && !ghost ? stageOf(play.board, play.table) : null, near: Near = { stage, act, to: mid + (spot.who === 'you' ? half : -half) - spot.x, grow, run };
-  const { air, leaps, ownWay } = useLeap(spot, at, waits, stands, veiled, near), held = play.hold?.source === id && !ghost, up = where === 'hand' && !ghost && (held || (play.raised === id && !play.hold));
+  const { air, leaps, ownWay } = useLeap(spot, at, waits, stands, veiled, near), held = play.hold?.source === id && !ghost, back = held && !!play.preview?.board && zoneIn(play.preview.board as CatsBoard, id), up = where === 'hand' && !ghost && (held || (play.raised === id && !play.hold));
   const [px, py] = [spot.x - box.x, spot.y - box.y], u = spot.u * s;
   const first = where === 'hand' || where === 'sill';
   const wins = play.board.trick?.winner === spot.who, fights = bout && where === 'sill' && !ghost ? (wins ? 'won' : 'lost') : undefined;
@@ -328,10 +339,11 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, patches 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.covered]);
   const places = spot.mark && new Set(PLACES.map((p) => spot.mark![p])).size > 1 ? spot.mark : null; // what is carried is a copy of this, so all it may have to say is in it, and the place it is over picks (`data-at`, cats.css)
-  const tagged = where === 'sill' || where === 'hand', [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), sewn = tagged ? r * 1.5 : spot.cell ? crowded(spot.cell) : sewnOn(u), { tag, way } = useTurned(spot, at);
+  const tagged = where === 'sill' || where === 'hand', [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), sewn = tagged ? r * 1.5 : spot.cell ? crowded(spot.cell) : sewnOn(u), pinned = Math.max(sewn, at.hedge.h * 0.6), { tag, way } = useTurned(spot, at);
+  const sewnTop = Math.min(ty + (tagged ? 0 : hangs(u)), at.hand.y - sewn / 2 - box.y - py); // clear of the hand, whose cats are touched there
   return (
     <Thing
-      id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined}
+      id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined} data-comes-back={back ? '' : undefined}
       data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined} data-own-way={ownWay ? '' : undefined}
       data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-asked={spot.asked === undefined ? undefined : ''} data-crowd={spot.cell ? '' : undefined} data-bout={fights} data-near={stage ?? undefined}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.asked === undefined ? {} : { '--rise': `${spot.asked}px` }), ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
@@ -345,9 +357,10 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, patches 
           {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
           {!key && <span className="cats-nobody">?</span>}
           {whisked && <span className="cats-whisk" data-who={spot.who} onAnimationEnd={() => whisk(false)}><Drawing name={spot.who === 'you' ? 'drape' : 'blanket'} u={u} /></span>}
-          {!air && tag != null && <Tag key={way ? `${tag}` : ''} r={r} won={spot.won} way={way} style={{ left: tx, top: ty }}>{tag}</Tag>}
-          {!air && card?.breed && spot.patch && patches && createPortal(<span className="cats-patch-of" data-crowd={spot.cell ? '' : undefined} data-look={id} data-small="no" data-ghost={ghost ? '' : undefined} style={{ left: spot.x + spot.patch[0], top: spot.y + spot.patch[1] }}><Patch of={card.breed} size={sewn} plain /></span>, patches)}
-          {!air && card?.breed && !(spot.patch && patches) && <Patch of={card.breed} size={sewn} idle={spot.idle} plain={!tagged} counted={!spot.idle} style={{ position: 'absolute', left: tx, top: tagged ? ty : Math.min(ty, at.hand.y - sewn / 2 - box.y - py) /* clear of the hand, whose cats are touched there */, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
+          {!air && tag != null && where !== 'ears' && <Tag key={way ? `${tag}` : ''} r={r} won={spot.won} way={way} style={{ left: tx, top: ty }}>{tag}</Tag>}
+          {spot.covered && spot.who === 'foe' && key && <Sign of="peek" size={Math.max(LEAST, r * 1.7)} style={{ position: 'absolute', left: tx, top: ty - r * 2.3, translate: '-50% -50%' }} />}
+          {!air && card?.breed && spot.patch && patches && createPortal(<span className="cats-patch-of" data-crowd={spot.cell ? '' : undefined} data-look={id} data-small="no" data-ghost={ghost ? '' : undefined} style={{ left: spot.x + spot.patch[0], top: spot.y + spot.patch[1] }}>{where === 'ears' && tag != null && <Tag r={pinned * 0.6} style={{ left: -pinned * 0.6, top: 0 }}>{tag}</Tag>}<Patch of={card.breed} size={where === 'ears' ? pinned : sewn} plain style={where === 'ears' && tag != null ? { position: 'absolute', left: pinned * 0.6, top: 0, translate: '-50% -50%' } : undefined} /></span>, patches)}
+          {!air && card?.breed && !(spot.patch && patches) && <Patch of={card.breed} size={sewn} idle={spot.idle} plain={!tagged} counted={!spot.idle} style={{ position: 'absolute', left: tx, top: tagged ? ty : sewnTop, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
         </span>
       </span>
       {where === 'hand' && !ghost && (

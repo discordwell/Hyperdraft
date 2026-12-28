@@ -28,6 +28,16 @@ describe('one target', () => {
     await waitFor(() => expect(thing('imp')).toBeNull());
   });
 
+  // 28, Finance: a Trader pulled by its places for Debt, which are buttons, borrowed on the way and did not attack.
+  it.each(BY)('pulled by a button that lies on it, it comes along, and the button does nothing: %s', async (by) => {
+    const lends = move('lend', { source: 'orc' });
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><MoveButton move={lends} /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), lends);
+    await sit('orc');
+    drag(button('lend'), el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['strike']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
@@ -38,6 +48,62 @@ describe('one target', () => {
     expect(made()).toEqual([]);
     press(el('orc'), 'touch', 203, 84);
     await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Clankers: an old program was touched, and nobody was asked yet what it runs on; the red line to it looked as if one were aiming already.
+  it('on a phone the first touch does it where the game asks on only after it', async () => {
+    plays({ Board: () => <><Thing id="imp" data-asks="next" /><Thing id="orc" /><Hand /></> });
+    two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    press(el('orc'), 'touch', 300, 80);
+    await waitFor(() => expect(looked()).toContain('other'));
+    expect(made()).toEqual([]);
+    press(el('imp'), 'touch', 200, 80);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Clankers on a phone: an old program was pulled onto a robot like the same card out of the hand, and nothing happened.
+  describe('an answer that hangs there like a card is pulled like one', () => {
+    const asks = [move('on-orc', { targets: ['orc'] }), move('on-rock', { targets: ['bolt'] })];
+    const hung = async (how: string) => {
+      plays({ Board: () => <><Thing id="imp" data-asks={how} /><Thing id="orc" /><Hand /></> });
+      two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+      await sit();
+      press(el('bolt'), 'mouse', 30, 300);
+    };
+    it.each(BY)('and what the game asks after it is answered where it is let go: %s', async (by) => {
+      await hung('next');
+      server.moved = page([step(1, board({}, { units: ['imp', 'orc'] }))], asks);
+      pull(el('imp'), el('orc'), by);
+      await waitFor(() => expect(made()).toEqual(['hit']));
+      await waitFor(() => expect(can('orc')).toBeDefined());
+      letGo(by);
+      await waitFor(() => expect(made()).toEqual(['hit', 'on-orc']));
+    });
+    it('and one that asks nothing more is given where it is let go', async () => {
+      await hung('whole');
+      pull(el('imp'), table());
+      expect(made()).toEqual([]);
+      letGo();
+      await waitFor(() => expect(made()).toEqual(['hit']));
+    });
+  });
+
+  // 28, Clankers: the sixth card of the first hand had been read, and stood raised, as if chosen, while the fourth and fifth were marked.
+  it('a card that was read goes down when another one is pressed', async () => {
+    plays({ gathers: { kind: 'back', word: (n: number) => `Give back ${n}` } });
+    server.match = page([step(0)], [...['bolt', 'rock'].map((source) => move(`back-${source}`, { kind: 'back', source })), END]);
+    await sit();
+    under(el('rock'));
+    point('pointerover', el('rock'), 60, 300);
+    point('pointermove', el('rock'), 60, 300);
+    await waitFor(() => expect(el('rock').dataset.raised).toBe(''));
+    under(el('bolt'));
+    point('pointerover', el('bolt'), 30, 300);
+    press(el('bolt'), 'mouse', 30, 300);
+    await waitFor(() => expect(button('Give back 1')).toBeTruthy());
+    expect(el('rock').dataset.raised).toBeUndefined();
   });
 
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
@@ -355,6 +421,22 @@ describe('a finger', () => {
     expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
     letGo('touch', [60, 299]);
     await waitFor(() => expect(made()).toEqual(['burn']));
+  });
+
+  // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
+  it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
+    server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
+    await sit('imp');
+    lies(el('imp'), 0, 100, 300, 230);
+    lies(place('fire'), 0, 0, 400, 260);
+    document.elementFromPoint = () => el('imp');
+    for (const [to, done] of [[160, []], [110, ['fight']]] as const) {
+      point('pointerdown', el('imp'), 150, 220, 'mouse');
+      for (const y of [200, 180, to]) point('pointermove', window, 150, y, 'mouse');
+      letGo('mouse', [150, to]);
+      await later(30);
+      expect(made()).toEqual(done);
+    }
   });
 
   // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.

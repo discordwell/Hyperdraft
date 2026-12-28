@@ -47,6 +47,8 @@ export interface Ground {
   gives: Mats;
   gives_deeper: Mats | null;
   mined: boolean;
+  /** It is this side's turn, and nobody is left who can mine it: the player has acted, and no worker can. */
+  idle?: boolean;
   mobs: string[];
 }
 

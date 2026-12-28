@@ -14,7 +14,7 @@ import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
 import { endsMs } from './last-count';
 import { Story } from './Story';
-import type { CatCard, CatsBoard, Part } from './types';
+import { PLACES, type CatCard, type CatsBoard, type Part } from './types';
 import { isLast } from './wait';
 import './cats.css';
 import './read.css';
@@ -28,6 +28,11 @@ function madeOf(id: string, board: CatsBoard): string | null {
   if (id.startsWith('~')) { // a face beside the blanket
     const number = covered(board)?.find(([key]) => key === id.slice(1))?.[1];
     return number == null ? null : `Now ${number}.`;
+  }
+  const known = board.known?.[id];
+  if (known && !isLast(board)) { // a cat of their hand that you see
+    const by = PLACES.map((p) => known[p]!);
+    return new Set(by).size === 1 ? `Now ${by[0]}.` : `Now ${PLACES.map((p, i) => `${by[i]} for the ${p}`).join(', ')}.`;
   }
   if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
@@ -52,9 +57,12 @@ function tell({ kind, label }: Step<CatsBoard>) {
   return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
 }
 
+/** A cat of the hand is played. */
+const PLAYS = /^(lead|answer)$/;
 /** On the big button, short: which place or which cat is meant is ringed. "Take Biscuit from their bowl": "Take this one". */
 function pickWord({ kind, label, source }: Move, { cards }: CatsBoard): string {
   if (kind === 'place') return 'Lie down here';
+  if (PLAYS.test(kind)) return 'Play';
   return source ? label.replace(cards[source]?.name ?? '', 'this one').replace(/(,| from ).*$/, '') : label;
 }
 
@@ -95,6 +103,7 @@ export default defineGame<CatsBoard>({
   reads: () => false, // what a cat does stands under it in signs
   endWord: (move) => move.label, // "Take nobody"
   pickWord,
+  fires: ({ kind }) => PLAYS.test(kind),
   yesWord: (move, board) => (move.kind === 'choose' ? pickWord(move, board) : undefined),
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,

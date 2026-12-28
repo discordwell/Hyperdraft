@@ -147,8 +147,8 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
         } as CSSProperties} />
       </span>
       <i className="kin-hit" style={{ clipPath: dark }} />
-      {/* As with every creature here, what comes of it is shown first and then done: a finger's first touch shows it, a mouse has seen it when it presses. */}
-      {move && !move.why_not && <MoveButton move={move} twice={lit && !play.pointer.current.touch ? false : 'card'} className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} /></MoveButton>}
+      {/* As with every creature here, what comes of it is shown first and then done: a finger's first touch shows it, a mouse has seen it when it presses, be it ever so quick: it was one press or two, and nobody could tell which (a new player, 2026-12-28). */}
+      {move && !move.why_not && <MoveButton move={move} twice className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} /></MoveButton>}
     </Place>
     <span className="kin-wants" data-aside={aside ? '' : undefined} style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>

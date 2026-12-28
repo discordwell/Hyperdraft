@@ -6153,10 +6153,10 @@ def make_station_creature_setup(obj, thresholds):
     return [
         Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
                     priority=InterceptorPriority.QUERY, filter=power_filter,
-                    handler=power_handler, duration='while_on_battlefield'),
+                    handler=power_handler, duration='while_on_battlefield', sets_base=True),
         Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
                     priority=InterceptorPriority.QUERY, filter=tough_filter,
-                    handler=tough_handler, duration='while_on_battlefield'),
+                    handler=tough_handler, duration='while_on_battlefield', sets_base=True),
         Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
                     priority=InterceptorPriority.QUERY, filter=types_filter,
                     handler=types_handler, duration='while_on_battlefield'),
@@ -6896,6 +6896,7 @@ def _face_down_query_interceptors(
             filter=filt,
             handler=hand,
             duration='while_on_battlefield',
+            sets_base=filt in (power_filter, tough_filter),
         )
         # Tag so turn_face_up() can identify and strip these specifically
         # (rather than wiping every QUERY interceptor on the object, which
@@ -9630,6 +9631,7 @@ def make_type_overwrite_aura(
                 filter=filt,
                 handler=hand,
                 duration='while_on_battlefield',
+                sets_base=filt in (power_filter, tough_filter),
             ))
         # Attach/unattach listener (REACT, dual-write). We use
         # ``duration='forever'`` plus ``_cleanup_on_zone_change=True`` so
@@ -9876,6 +9878,7 @@ def becomes_creature(
             handler=hand,
             duration=duration,
             laid_on=target_id,
+            sets_base=filt in (power_filter, tough_filter),
         )
         setattr(ic, '_becomes_creature_tag', tag_id)
         setattr(ic, '_becomes_creature_by', by)

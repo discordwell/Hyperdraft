@@ -218,6 +218,8 @@
 .t-seat-words small { display: block; font-size: 15px; color: var(--t-ink-2); }
 .t-seat-words strong { display: block; font: 700 clamp(25px, 3.3vw, 42px)/1.02 var(--t-display); }
 .t-seat-words p { margin-top: 8px; max-width: 30ch; }
+/* The words of every deck lie unseen in one place, name and sentence: the tallest hold it, so with another deck chosen the row of them and the buttons below stay where they are (2026-12-28). */
+.t-seat-words { display: grid; } .t-seat-words > div { grid-area: 1 / 1; min-width: 0; } .t-seat-room { visibility: hidden; } .t-seat-room > ::after { content: attr(data-says); }
 .t-seat-decks { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
 .t-seat-deck { position: relative; padding: 0; aspect-ratio: 1 / 1; overflow: hidden; border: 0; border-radius: 10px; background: var(--t-line); color: inherit; font: inherit; cursor: pointer; transition: transform .12s; }
 .t-seat-deck:hover { transform: translateY(-2px); }
@@ -281,6 +283,8 @@
   .t-credit { margin: 0; padding: 0 0 14px; text-align: left; }
   .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
   .t-continue { flex: 1 0 100%; }
+  /* With a match to go on with the bar is no higher than without one, and the decks stay in sight: what one's own AI does hangs under the edge until one scrolls to the end (2026-12-28). Cats, Minecraft and SCP have a place of their own for it. */
+  .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot:has(> .t-continue):not(:has(.t-door-ai > .t-main)) { bottom: -56px; }
 }
 @media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-door-ai .t-watch { gap: 6px; font-size: 14px; } .t-door-head p { text-wrap: balance; } } /* three wide words on the narrowest phone */
 @media (min-width: 701px) and (max-width: 1000px) { /* a phone on its side: what the other side does is told whole, and who plays with what stands in the menu, as on an upright one (four games' new players, 2026-12-27) */
@@ -304,6 +308,11 @@
   .t-door-foot { flex-wrap: nowrap; padding-block: 8px; }
   .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-door-ai .t-watch { font-size: 14px; }
   .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
+  /* With a match to go on with: the same as on an upright phone, and its names have the room beside the ways to begin (2026-12-28). */
+  .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot:has(> .t-continue) { flex-wrap: wrap; }
+  .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot:has(> .t-continue):not(:has(.t-door-ai > .t-main)) { bottom: -56px; }
+  .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot > .t-continue { flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; padding: 4px 10px; font-size: 17px; line-height: 1; text-align: left; } .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot > .t-continue span { font-size: 13px; line-height: 1.1; }
+  .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-continue ~ .t-door-ai { order: 1; flex: 1 0 100%; }
 }
 @media (max-height: 380px) and (min-width: 701px) { /* a smaller phone on its side: what the game is about stands beside its name, or the decks lie under the ways to begin */
   .t-door { gap: 4px; padding-top: 4px; } .t-table .t-door-head > .t-door-record { top: 4px; } .t-door-foot { padding-block: 4px; }

@@ -81,6 +81,8 @@ export interface CatsBoard extends Board {
   foe: House;
   trick: Trick | null;
   marks: Record<string, Mark>;
+  /** The number of each cat of their hand that you can see, by place. */
+  known?: Record<string, Mark>;
   /** What each cat in your hand may meet and bring, while that is not certain; empty in a look ahead. */
   bets: Bets;
   gone: string[];

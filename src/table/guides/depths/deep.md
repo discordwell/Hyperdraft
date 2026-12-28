@@ -30,7 +30,7 @@ Your boats are small shooters up high. Do not race Wolfpack in the first five ro
 
 ## Against Wolfpack
 
-It wins three in four of the matches that end by round 5, you win three in five of the others. Charge Pattern on the pack is the best card you have here, and you hold three: they gather at one depth to strike, and it sinks a Pack Leader too. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
+It wins three in four of the matches that end by round 5, you win three in five of the others. Charge Pattern on the pack is the best card you have here, and you hold three: they gather at one depth to strike, and it sinks a Pack Leader too. While a Wolf Admiral lies in the water count its loaded boats twice: fired, it loads them all again. It lies there for a turn of yours first, with 4 hull, and a shape for 4 Torpedoes is it, The Ace or Hammerhead: look at it and sink it then.
 
 ## Against Carrier
 

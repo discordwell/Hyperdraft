@@ -51,7 +51,7 @@ class Finance(TableGame):
     passing = {"Floor.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
+        return [Deck(name, name, DECK_LINE[name], art=DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "Bull Run", "Vulture Fund"              # you borrow, as the introduction says; Regular wins 42 of 100 with theirs, 51 with Old Money

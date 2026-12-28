@@ -260,12 +260,18 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
             why = card.idle(sea, me)
         else:
             why = {"dark enemy": "The enemy has no dark boat", "seen enemy": "You see no enemy boat",
-                   "enemy depth below": "The enemy has no boat below the Surface", "own empty boat": "All your boats are loaded",
+                   "enemy depth below": "The enemy has no boat below the Surface", "own empty boat": "It is not for the Flagship, and all your other boats are loaded",
                    "own boat below or empty": "It is not for the Flagship, and no other boat of yours could rise or load",
                    "own boat at Crush": "You have no boat at Crush" + (" but the Flagship" if sea.flagship(me).depth == C.CRUSH else "")}.get(card.aim, "It needs a boat of yours and an enemy you can see")
         out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
     dear = f"Diving costs {sea.dive_price(me)} Sonar. You have {side.sonar}" if side.sonar < sea.dive_price(me) else ""
     for boat in sea.boats.values():
+        if boat.side == me and boat.moved:  # pulled up after its dive, it was answered with why it could not fire (2026-12-28)
+            for kind, depth in (("rise", boat.depth - 1), ("dive", boat.depth + 1)):
+                if boat.card.top <= depth <= boat.card.floor:
+                    again = Move(kind, boat.id, depth=depth)
+                    out.append(Action(move_id(again), words(sea, again, me), kind, source=boat.id, placement=f"depth_{depth}",
+                                      disabled_reason="It has moved this turn. A boat goes one depth each turn"))
         dives = (dear and boat.side == me and boat.card.kind == C.BOAT and not boat.fresh and not boat.moved
                  and boat.depth < boat.card.floor and sea.has_room(me, boat.depth + 1))
         if boat.id in able:

@@ -1,1 +1,1 @@
-export { Gear as default } from '../../MatchSigns';
+export { Head as default } from '../../MatchSigns';

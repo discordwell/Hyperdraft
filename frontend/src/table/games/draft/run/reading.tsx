@@ -1,6 +1,6 @@
 /** A card of the draft's own pages held up to be read: under the mouse, or by a finger, whose next tap on it does the usual thing. */
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Strip } from '../../../kit/Inspect';
+import { Strip, hasWords } from '../../../kit/Inspect';
 import { amongOf, besideOf } from '../../../kit/read';
 import { termsIn } from '../../../kit/Words';
 import { MagicFace, TERMS, magic } from '../../../magic';
@@ -12,14 +12,18 @@ export type Does = '+' | '−' | null;
 
 /** Wide enough that the words printed on it can be read. */
 export const READABLE = 200;
+/** So wide are its words beside it, in such a window. */
+const ABREAST = 270;
 /** So wide a finger holds it up, where there is room: as wide as it lies in a pack. */
 const PACKS = 280;
 const LEAST = 176;
 const TALL = 1.3934;
 const LOW = 500; // px: a window as low as that is a phone on its side
 
-export function Reading({ card, at, way, told: tells, does, onClose, onBeside, onPress }: {
+export function Reading({ card, why, note, at, way, told: tells, does, onClose, onBeside, onPress }: {
   card: PackCard;
+  why?: string;
+  note?: string;
   at: HTMLElement;
   way: 'rests' | 'pinned' | 'finger';
   told?: boolean;
@@ -30,10 +34,10 @@ export function Reading({ card, at, way, told: tells, does, onClose, onBeside, o
 }) {
   const words = useMemo(() => {
     const about = magic.about!(card, card.name, null as never);
-    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS)])];
+    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS, card.name)])];
   }, [card]);
-  const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ means }), [means]);
-  if (way === 'finger') return <Raised card={card} at={at} told={tells && told.means.length ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
+  const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ why, text: note, means }), [why, note, means]);
+  if (way === 'finger') return <Raised card={card} at={at} told={(tells && told.means.length) || why || note ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
   return <Beside card={card} at={at} told={told} pinned={way === 'pinned'} onClose={onClose} />;
 }
 type Told = Parameters<typeof Strip>[0]['told'];
@@ -56,13 +60,13 @@ function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLE
     Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
     if (to.side) box.dataset.side = to.side;
   }, [at, up, told]);
-  if (!up && !told.means.length) return null;
+  if (!up && !hasWords(told)) return null;
   return (
     <>
       {pinned && <div className="t-shade" onPointerDown={(e) => { e.stopPropagation(); onClose(); }} />}
       <div ref={own} className="t-read" data-way="row" data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role="tooltip" aria-label={card.name}>
         {up && <div className="t-read-face"><MagicFace id={card.name} card={card} size="large" /></div>}
-        {told.means.length > 0 && <Strip told={told} draw={(text) => text} />}
+        {hasWords(told) && <Strip told={told} draw={(text) => text} />}
       </div>
     </>
   );
@@ -81,11 +85,12 @@ function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; a
     const lands = window > 0 && !low && !told && innerHeight - window > PACKS * TALL + 40;
     (box.previousElementSibling as HTMLElement).style.setProperty('--clear', `${lands ? window : 0}px`);
     const top = low ? 6 : 6 + (lands ? window : under('.t-strip')), high = innerHeight - top - (does ? 22 : 8);
-    box.dataset.low = low ? '' : 'no';
     box.style.width = `${Math.min(PACKS, innerWidth - 24)}px`;
     const wide = Math.max(LEAST, Math.min(PACKS, innerWidth - 24, (high - (low || !words ? 0 : words.offsetHeight)) / TALL));
     face.current!.style.width = `${wide}px`;
-    box.style.width = low && words ? 'auto' : `${Math.max(wide, words ? Math.min(PACKS, innerWidth - 24) : 0)}px`;
+    // In a low window its words stand beside it, on the side where there is more room: under it they lay below the page, and what was left of their line took every press (2026-12-28).
+    if (low && words) box.dataset.abreast = r.left + r.width / 2 > innerWidth / 2 ? 'left' : 'right';
+    box.style.width = low && words ? `${wide + Math.min(ABREAST, innerWidth - 24 - wide)}px` : `${Math.max(wide, words ? Math.min(PACKS, innerWidth - 24) : 0)}px`;
     box.style.maxHeight = `${high}px`;
     const w = box.offsetWidth, h = box.offsetHeight, small = r.height < 150;
     const y = !told || !small ? r.top + r.height / 2 - h / 2 : r.top + r.height / 2 > innerHeight / 2 ? r.top - 34 - h : r.bottom + 34; // held, it stands clear of the finger; for the next tap it lies under it

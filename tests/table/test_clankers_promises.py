@@ -79,6 +79,30 @@ def test_while_you_block_the_number_is_what_the_turn_leaves():
     assert told(lost, "p2")["you"]["workshop"] == max(0, lost.seats[1].life)
 
 
+def test_a_part_that_is_hit_and_stays_on_shows_what_is_left_of_it():
+    """The ring said 8 to 7, and nobody could tell that it was the Baton, welded on last, and not the Lance above it (28)."""
+    s = floor()
+    tank, guard = stand(s, 0, "Vault Chassis", "Logic Lance", "Riot Baton"), stand(s, 1, "Heuristic Sentry")
+    was = {p.id: p.body for p in tank.parts}
+    C.do(s, ("send", tank.id))
+    C.do(s, ("fight",))
+    C.do(s, ("block", guard.id, tank.id))
+    left = told(s, "p2")["attack"]["lanes"][0]["parts_after"]
+    C.do(s, ("hold",))
+    assert left == {p.id: p.body for p in C.find(s, tank.id)[1].parts if p.body != was[p.id]} and list(left) == [tank.parts[-1].id]
+
+
+def test_an_attack_that_somebody_can_stop_still_shows_what_comes_back():
+    """All four were sent, for it would have won with nobody in the way; nothing stood over the own workshop, and the next attack ended the match (28)."""
+    s = floor()
+    mine, _ = stand(s, 0, "Tungsten Walker"), stand(s, 1, "Carbon-Steel Drudge")
+    s.seats[1].life = 1
+    C.do(s, ("send", mine.id))
+    assert told(s)["foe"]["workshop"] == 1 and told(s)["attack"]["ends_the_match"] and told(s)["you"][STRIKE_BACK] < s.seats[0].life
+    s.seats[1].floor[0].ready = False
+    assert told(s)["attack"]["ends_the_match"] and told(s)["you"][STRIKE_BACK] == s.seats[0].life  # nobody can stop it: it is won
+
+
 def nothing(s: C.State) -> None:
     while s.asks and s.phase != "over":
         picks = C.moves(s)
@@ -97,7 +121,8 @@ def their_turn(s: C.State) -> int:
     s, i = C.clone(s), s.active
     if s.sent:
         C.do(s, ("fight",))
-        if s.phase == "block":
+        if s.phase == "block":  # and as long as somebody can stand in the way it is not won
+            s.seats[1 - i].life += 1000
             C.do(s, ("hold",))
         nothing(s)
     if s.phase == "main":
@@ -146,6 +171,45 @@ def test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it()
     before = told(s)["you"][STRIKE_BACK]
     s.yard = [piece(s, x) for x in ("Containment Lining", "Forge-Cannon")]
     assert told(s)["you"][STRIKE_BACK] == their_turn(s) <= before - C.card("Forge-Cannon").power
+
+
+def test_no_more_is_left_at_the_end_of_their_turn_than_was_told_when_one_of_them_shoots_first():
+    """"14 or less" stood at the workshop and 15 were left: a Mortar Lieutenant had shot at a robot, and did not fire at the end (a new player, 2026-12-28)."""
+    s = floor()
+    s.seats[0].core = C.card("BULWARK-9")
+    walker, shooter, _ = (stand(s, 0, name) for name in ("Counterweight Walker", "Mortar Lieutenant", "Embankment"))
+    guard = stand(s, 1, "Maintenance Frame")
+    C.do(s, ("send", walker.id))
+    foretold = told(s, "p2")["attack"]["workshop_at_the_end_of_the_turn"]
+    C.do(s, ("fight",)), C.do(s, ("hold",))
+    after = s.seats[1].life
+    C.do(s, next(m for m in C.moves(s) if m[:2] == ("act", shooter.id) and m[3] == guard.id)), C.do(s, ("end",))
+    assert s.seats[1].life <= foretold < after
+
+
+def test_a_hit_is_told_by_what_arrives():
+    """What happened said "takes 3" of a robot whose Logic Buffer had stopped the shot (a new player, 2026-12-28)."""
+    s = floor()
+    guard, lined = stand(s, 1, "Maintenance Frame", "Logic Buffer"), stand(s, 1, "Bastion Frame", "Containment Lining")
+    s.log = []
+    for robot in (guard, guard, lined):
+        C.strike(s, 1, robot, 3)
+    assert [(e["arrives"], e["stops"]) for e in s.log if e["what"] == "hit"] == [(0, "Logic Buffer"), (3, None), (1, None)]
+
+
+def test_a_robot_that_was_not_readied_says_so_in_its_own_turn():
+    """Its turn had begun and it was grey without a word why (a new player, 2026-12-28)."""
+    s = floor()
+    kept, readied = stand(s, 1, "Bastion Frame"), stand(s, 1, "Maintenance Frame")
+    kept.ready, kept.stuck, readied.ready = False, True, False
+
+    def says() -> list[bool]:
+        return [told(s, "p2")["cards"][r.id]["stays_exhausted_this_turn"] for r in (kept, readied)]
+    assert says() == [False, False]
+    C.do(s, ("end",))
+    assert s.active == 1 and says() == [True, False]
+    C.do(s, ("end",)), C.do(s, ("end",))
+    assert s.active == 1 and says() == [False, False]
 
 
 def test_no_number_is_told_where_a_robot_they_build_attacks_at_once():
@@ -332,6 +396,18 @@ def test_who_did_most_of_the_damage_is_told_with_how_much():
     assert did["name"] == "Smelter Frame", "it named a robot of the loser's own, which had hit the winner (22)"
 
 
+def test_one_robot_that_fires_and_attacks_is_counted_once():
+    """"2 Containment Scribes did the most damage, 18 in all", and only one had ever been built (a new player, 2026-12-28)."""
+    s = floor()
+    s.log = []
+    scribe = stand(s, 0, "Containment Scribe")
+    C.fire(s, 0, "program", card=C.card("Diagnostic Sweep"))
+    C.hurt(s, 1, 38, "Containment Scribe", scribe.id)
+    C.settle(s)
+    did = told(s, "p1")["did_most"]
+    assert (did["name"], did["of"], did["shown"], did["amount"]) == ("Containment Scribe", 1, scribe.id, 40)
+
+
 def test_what_a_workshop_loses_for_one_that_is_gone_says_for_which():
     """The page shows it as that one breaks or comes off: nine broke, and nine blows of 1 came after them all (24)."""
     s = floor()
@@ -358,6 +434,7 @@ def test_a_program_that_can_be_run_again_says_what_it_costs_and_does():
             s.seats[0].hand.clear(), s.seats[0].spent.append(old)
             card, s.log = told(s)["cards"][old], []
             C.do(s, next(m for m in C.moves(s) if m[0] == "act" and m[1] == engine.id))
+            assert bool(s.asks) == card["asks_next"], name
             if s.asks:
                 C.do(s, ("pick", engine.id if name == "Reroute Power" else other.id))
             assert s.seats[0].compute == 7 - card["cost_again"], name
@@ -370,7 +447,7 @@ def test_every_card_that_does_something_has_a_sign_that_the_page_draws():
     """The programs had none, three dark photographs in Ethos's first hand; Affection-Bot and Hum-Swarm Alpha both said "two robots +1", and
     only one of them gives it always (24)."""
     signs = {name: told for group in json.loads(client_source("games/clankers/does.json")).values() for name, told in group.items()}
-    assert set(signs) == {name for name, c in C.catalog().items() if c.kind != C.CORE and C.says(c)}
+    assert set(signs) == {name for name, c in C.catalog().items() if C.says(c)}
     paths = re.search(r"^const PATHS\b.*?^}", client_source("games/clankers/does.tsx"), re.M | re.S)[0]
     assert {told.rpartition(":")[2].split()[0] for told in signs.values()} <= set(re.findall(r"^  (\w+): ", paths, re.M))
     words = {"0": "nothing|no mount", "1": "1|one|a card|a Tinkerling", "2": "2|two|doubled|twice"}

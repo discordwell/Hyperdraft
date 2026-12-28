@@ -224,7 +224,7 @@ export const goesOn = (step: Step<McBoard>, last: Step<McBoard>): boolean | unde
 /** What needs no telling when it is your own. */
 const QUIET = /^(come|step|torch|gain|wear)$/;
 
-const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `+${n} ${what}`).join('  ');
+const words = (mats: Mats, sign = '+') => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `${sign}${n} ${what}`).join('  ');
 
 /** What was played is no longer held up over the board from the moment it does something there; an event is spent with it. */
 export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
@@ -240,6 +240,9 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
   const spent = step.board[by].graveyard.includes(source) && !graveyard.includes(source);
   return { ...told, down: true, set: { ...told.set, ...(spent && { [`cards.${source}`]: step.board.cards[source], [`${by}.graveyard`]: [...graveyard, source], [`${by}.hand`]: hand.filter((id) => id !== source) }) } };
 }
+
+/** At 0 a player falls and wakes in the Bed; or a mob's doing in the same moment heals them, and they have never fallen: one lay on the ground and played on with 1 (28 December 2026). */
+const wakes = ({ beats }: Step<McBoard>, side: Who) => beats.some((b) => b.is === 'wake' && b.side === side);
 
 function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
   const log = raw as unknown as Log;
@@ -291,7 +294,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       return card?.kind === 'event' && met.length ? { kind: 'cast', source: id, spell: card.name, lasts: CAST[own ? 0 : 1], targets: met } : null;
     }
     case 'reaches': return there ? { kind: 'reaches', source: id, targets: [figure(side)], lasts: SHOT, ...(log.good ? { good: true } : onYou(other(side))) } : null;
-    case 'player': return { kind: 'hurt', ...cause(`loses ${log.n} health to`), lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
+    case 'player': return { kind: 'hurt', ...cause(`loses ${log.n} health to`), lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : wakes(step, side) && { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;
       const set = fallen([id, ...fall]);
@@ -321,7 +324,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       return there && n >= 0 ? { kind: 'turncoat', targets: [id], words: 'Changes sides', set: { ...without(board, id), [`lanes.${n}.${side}.mobs`]: [...board.lanes[n][side].mobs, id], [`${id}.side`]: side } } : null;
     }
     case 'discard': return { kind: 'discard', source: log.by, card: id, lasts: TEARS, targets: [figure(side)], words: `Loses ${log.name}`, set: { [`cards.${id}`]: step.board.cards[id] ?? board.cards[id], ...(side === 'foe' && { 'foe.hand_size': board.foe.hand_size - 1 }) } }; // yours leaves a gap in the hand until it is torn
-    case 'rob': return { kind: 'rob', source: log.by, mats: log.mats, targets: [figure(side)], set: { [`${side}.materials`]: Object.fromEntries(Object.entries(board[side].materials).map(([what, n]) => [what, n - (log.mats?.[what as keyof Mats] ?? 0)])) } };
+    case 'rob': return { kind: 'rob', source: log.by, mats: log.mats, ...cause(`loses ${words(log.mats ?? {}, '')} to`), targets: [figure(side)], words: words(log.mats ?? {}, '\u2212'), set: { [`${side}.materials`]: Object.fromEntries(Object.entries(board[side].materials).map(([what, n]) => [what, n - (log.mats?.[what as keyof Mats] ?? 0)])) } };
     case 'gust': return { kind: 'gust', source: id, blows, lasts: OWN[own ? 0 : 1], ...onYou(board.cards[id]?.side ?? step.by ?? 'you') };
     case 'shoots': return there ? { kind: 'strike', source: id, n: log.n, targets: [log.target === 'you' ? figure(other(board.cards[id].side!)) : log.target!], lasts: SHOT, ...onYou(board.cards[id].side!) } : null;
     case 'carry': {

@@ -93,7 +93,7 @@
 .t-stuff .t-button:is(.t-main, .t-choice-one, .t-menu-ways > *, [aria-pressed=true], [aria-checked=true]) { background: var(--key, color-mix(in srgb, currentColor 13%, transparent)); color: var(--key-ink, inherit); box-shadow: var(--key-edge, none); }
 .t-stuff .t-button.t-danger.t-danger { background: var(--t-bad); color: #fff; }
 .t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; }
-.t-choice-one[aria-pressed] { position: relative; } .t-choice-all { margin: 10px auto 0; }
+.t-choice-one.t-choice-aim { flex-direction: row; gap: .5em; } .t-choice-aim > svg { flex: none; font-size: 1.15em; color: var(--t-aim); } .t-choice-one[aria-pressed] { position: relative; } .t-choice-all { margin: 10px auto 0; }
 .t-choice-one small { font-size: 14.5px; font-weight: 500; }
 .t-choice-one .t-face { width: var(--t-card-w); }
 .t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; color: inherit; box-shadow: none; }
@@ -108,6 +108,7 @@
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 /* It stands on the button's edge: nothing moves under the finger that presses again. */
 .t-again-word[data-loses] { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 11px); margin: 0; translate: -50% 0; font-size: 13px; line-height: 1.5; white-space: nowrap; pointer-events: none; } :where(.t-button:has(> .t-again-word[data-loses])) { position: relative; }
+.t-controls .t-end > .t-again-word[data-loses] { left: auto; right: max(0px, calc(50% - 56px)); translate: none; } /* a small button in the corner is narrower than the word, which would hang over the edge of the screen, on a phone held sideways too */
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
 /* How much of one and the same: a flat strip of numbers. The word for the second touch stands on the rim of its number, and no number moves for it. */
@@ -191,6 +192,7 @@
 .t-read-close { position: absolute; z-index: 2; inset: 0 0 auto; height: 0; }
 .t-read[data-rolls] .t-read-words > * { padding-inline-end: 26px; }
 .t-read .t-close { position: absolute !important; z-index: 1; top: 4px; right: 4px; color: inherit; } /* whatever a game says of all that lies on its strip */
+.t-read[data-cut] .t-close { visibility: hidden; }
 .t-read[data-pinned] :is(.t-read-name, .t-read-words > :first-child) { padding-inline-end: 26px; }
 /* The place it came up from: seen no more, but what stands there is still the card, across its whole width. Upwards it ends where the card lay:
  * on the way to the table the open card is let go, and does not lie over what one is going to (hearthstone-11, 2026-12-24: 7 of 24 stones). */
@@ -208,7 +210,6 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), -34%) scale(1.5); }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
   .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
-  .t-controls .t-end > .t-again-word[data-loses] { left: auto; right: max(0px, calc(50% - 56px)); translate: none; } /* a small button in the corner is narrower than the word, which would hang over the edge of the screen */
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
   .t-choice { bottom: 12px; }
   .t-choice .t-choice-numbers .t-choice-one { width: 40px; } .t-choice-numbers > div { gap: 4px; }

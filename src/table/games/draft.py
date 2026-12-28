@@ -105,7 +105,7 @@ class DraftTable(TableGame):
     passing = {"Game.vw": None, "Game.log": [], "DraftGame.told": {}}
 
     def decks(self) -> list[Deck]:
-        return [Deck(pair, PLANS[pair].name, PLANS[pair].line, view.picture(D.CARDS[PLANS[pair].sign])) for pair in DECKS]
+        return [Deck(pair, PLANS[pair].name, PLANS[pair].line, art=view.picture(D.CARDS[PLANS[pair].sign])) for pair in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return registry.FIRST

@@ -1,14 +1,14 @@
 {
- "commit": "36fd1b868b6d0e35e9fd2e834eb95ecdf61d5998",
+ "commit": "a6889f29bcbc8e4617cddf1295721dca5c3b0e74",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T19:18:31Z",
+ "moved": "2026-12-28T02:21:14Z",
  "news": {
-  "said": "A hand can be laid on a ship that another hand holds, the chain's parts come only to whoever wants them, and the comic counts its pictures right.",
-  "at": "2026-12-27T19:18:31Z"
+  "said": "Wrecks are a surprise now: one part always comes off that very ship, the rest is luck, and the map no longer tells you who is waiting.",
+  "at": "2026-12-28T02:21:14Z"
  }
 }

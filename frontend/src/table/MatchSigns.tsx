@@ -146,16 +146,21 @@ export const Mask: MatchSign = ({ won }) => {
   );
 };
 
-const teeth = (skip: readonly number[] = []) => Array.from({ length: 8 }, (_, i) => i).filter((i) => !skip.includes(i)).map((i) => `M9.700 5.200 10.300 1.600H13.700L14.300 5.200Z|${i * 45}`);
-/** Clankers: a gear, whole or with its teeth out. */
-export const Gear: MatchSign = ({ won }) => {
-  const all = teeth(won ? [] : [0, 1, 4]).map((t) => t.split('|')).map(([d, turn]) => <path key={turn} d={d} transform={`rotate(${turn} 12 12)`} />);
-  const wheel = won ? <circle cx="12" cy="12" r="7.400" /> : <path d="M12 12 13 6.600 10.600 4.700A7.400 7.400 0 1 0 19.200 10.200L16.600 9.400Z" />;
+/** Clankers: the head of a robot, its eyes alight; lost, it is dented, one eye is out and its aerial broken off. It was a cogwheel: five of six new players could not tell what
+ * it said, and two of them took it for the settings (2026-12-28). */
+export const Head: MatchSign = ({ won }) => {
+  const skull = won ? <path d="M5.600 8H18.400A2 2 0 0 1 20.400 10V18.400A3.200 3.200 0 0 1 17.200 21.600H6.800A3.200 3.200 0 0 1 3.600 18.400V10A2 2 0 0 1 5.600 8Z" />
+    : <path d="M5.600 8H10.400L12.600 11 15 8H18.400A2 2 0 0 1 20.400 10V18.400A3.200 3.200 0 0 1 17.200 21.600H6.800A3.200 3.200 0 0 1 3.600 18.400V10A2 2 0 0 1 5.600 8Z" />;
+  const ears = <><rect x="1.200" y="12" width="2.400" height="5" rx="1" /><rect x="20.400" y="12" width="2.400" height="5" rx="1" /></>;
+  const aerial = won ? <><path d="M12 8V4.500" /><circle cx="12" cy="3.300" r="1.900" /></> : <path d="M7.600 8 6.400 5.200 8.400 3.600" fill="none" />;
   return (
-    <Drawn edge={<>{all}{wheel}</>}>
-      <g fill={won ? '#ffc732' : '#8a6a58'}>{all}{wheel}</g>
-      {won && <path d="M6.600 11A5.600 5.600 0 0 1 11 6.500" stroke="#fff0b4" strokeWidth="1.700" strokeLinecap="round" fill="none" />}
-      <circle cx="12" cy="12" r="2.800" fill={won ? '#fffaf0' : INK} stroke={INK} strokeWidth="1.500" />
+    <Drawn edge={<>{skull}{ears}{aerial}</>}>
+      <g fill={won ? '#ffc732' : '#8a7a70'}>{skull}{ears}{won && <circle cx="12" cy="3.300" r="1.900" />}</g>
+      {!won && <path d="M7.600 8 6.400 5.200 8.400 3.600" stroke="#8a7a70" strokeWidth="1.300" fill="none" />}
+      <rect x="5.800" y="11.200" width="12.400" height="5.200" rx="2.400" fill={INK} />
+      {won ? <g fill="#7ff3e4"><circle cx="9" cy="13.800" r="1.700" /><circle cx="15" cy="13.800" r="1.700" /></g>
+        : <><path d="M7.600 12.500 10.200 15.100M10.200 12.500 7.600 15.100" stroke="#e9dccb" strokeWidth="1.300" strokeLinecap="round" /><path d="M13.400 13.800H16.600" stroke="#e9dccb" strokeWidth="1.300" strokeLinecap="round" /></>}
+      <path d={won ? 'M8.600 18.700H15.400' : 'M8.600 19.500 10.300 18.400 12 19.500 13.700 18.400 15.400 19.500'} stroke={INK} strokeWidth="1.500" strokeLinecap="round" fill="none" />
     </Drawn>
   );
 };

@@ -22,7 +22,8 @@ import { Rest } from './Rest';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
-import { Place3, useCourt } from './Slab';
+import { Chip, Place3, ends, useCourt } from './Slab';
+import { Sign } from './signs';
 import { Stirs } from './Stirs';
 import { thrown } from './thrown';
 import { isHeld } from './held';
@@ -109,10 +110,14 @@ function Thrown() {
 }
 
 export function HandCard({ id }: { id: string }) {
-  const { card, table } = usePlay<DuelBoard>();
-  const able = !table.yours || table.moves.some((m) => m.source === id && m.why_not === null && (m.kind !== 'set' || card(id)?.kind === 'trap'));
+  const { board, card, table } = usePlay<DuelBoard>(), may = table.moves.filter((m) => m.source === id && m.why_not === null);
+  const able = !table.yours || may.some((m) => m.kind !== 'set' || card(id)?.kind === 'trap');
   const own = useRef<HTMLSpanElement>(null), there = useTurned(own, card(id)?.art);
-  return <span ref={own} className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={there ? card(id) : undefined} size="hand" /></span>;
+  return <span ref={own} className="yg-held" data-able={able ? '' : undefined}>
+    <Face id={id} card={there ? card(id) : undefined} size="hand" />
+    {/* It was said only once the card was over the table, and nobody who pulls a card in one go read it (27 December 2026). `about` says it in words. */}
+    {table.yours && ends(board, may) && <Chip className="yg-ends"><Sign name="ended" /></Chip>}
+  </span>;
 }
 
 const TURNS = [{ duration: 110, easing: 'cubic-bezier(.5, 0, 1, .6)' }, { duration: 170, easing: 'cubic-bezier(.2, .8, .3, 1.2)' }] as const, side = (deg: number) => ({ transform: `perspective(700px) rotateY(${deg}deg)` });

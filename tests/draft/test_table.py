@@ -178,6 +178,17 @@ def test_an_attack_that_wins_as_it_stands_goes_on_by_itself(life, asks):
     assert (asked(t), t.game.g.over) == (asks, None if asks else 0)
 
 
+# A new player, 2026-12-28: Lotleth Troll and another blocked together, two Swamps stood open to regenerate him, and he was dead without a word:
+# the table had thought they would hit the other one first.
+def test_who_blocks_with_two_is_asked_before_either_of_them_is_hit():
+    t = Table(Scene(mine=["Lotleth Troll", "Merfolk Branchwalker+1"], theirs=["Attended Knight"], colours="B", lands=2).their_turn())
+    they(t, "pass"), they(t, "attack", "Attended Knight")
+    for name in ("Lotleth Troll", "Merfolk Branchwalker"):
+        t.do(f'guard:{t.named(name)}>{t.named("Attended Knight")}')
+    t.do("go:block")
+    assert asked(t) == "blocks"
+
+
 # Two Islands and three Swamps: Looter il-Kor took a Swamp, and Gatekeeper of Malakir came in without its kicker.
 def test_a_spell_is_paid_for_with_the_land_that_a_kicker_can_do_without():
     s = Scene(hand=["Looter il-Kor", "Gatekeeper of Malakir"], theirs=["Vorstclaw"], colours="UBUBB", lands=5)
@@ -223,6 +234,14 @@ def test_what_is_still_open_in_a_fight_is_shown_as_open():
     t = Table(Scene(hand=["Island"], mine=["Smuggler's Copter", "Attended Knight", "Vorstclaw"], their_life=10, colours="WU"))
     t.do("Smuggler's Copter: Crew"), t.do(write(("pick", t.named("Attended Knight")))), t.do("send_all")
     assert all("most" not in lane for lane in t.fight["lanes"]) and t.fight["result"]["foe"] == 0 and "between" not in t.fight["result"]
+
+
+# A player, 2026-12-28: "22-31" stood beside the life of an attacker that gains 9 however they block: the 22 was that of a match already won.
+def test_the_life_of_a_match_that_is_won_is_no_part_of_what_may_be_left_to_you():
+    s = Scene(hand=["Armadillo Cloak"], mine=["Vorstclaw"], theirs=["Restoration Angel"], their_life=9, colours="GW")
+    t = Table(s.cast("Armadillo Cloak", "Vorstclaw"))
+    t.do(f'send:{t.named("Vorstclaw")}')
+    assert t.fight["result"]["you"] == 29 and t.fight["result"]["between"] == {"foe": [0, 4]}
 
 
 # A player, 2026-12-27: Ragavan, who only goes away when the fight is over, came torn in two as one that dies of it.
@@ -349,3 +368,34 @@ def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
     assert not any(h.beats for h in t.do("Cast Phyrexian Rager")), "it was read as a spell"
     told = t.do("Cast Reanimate → Vorstclaw in your graveyard")
     assert [b["shows"] for h in told for b in h.beats if b["kind"] == "comes"] == [t.named("Vorstclaw")]
+
+
+# Reported 2026-12-28: while an attack would kill me, no block of mine showed that who I block would die; the next one, which saved me, showed both.
+def test_a_block_shows_who_dies_of_it_though_the_attack_kills_all_the_same():
+    s = Scene(mine=["Kor Skyfisher"], theirs=["Attended Knight", "Vorstclaw"], life=5)
+    t = Table(s.their_turn("Attended Knight", "Vorstclaw"))
+    knight, mine = t.named("Attended Knight"), t.named("Kor Skyfisher")
+    t.do(next(m.id for m in t.moves().values() if m.source == mine and knight in m.targets))
+    assert t.fight["result"]["you"] <= 0 and t.fight["result"]["dies"] == [knight]
+
+
+# Reported 2026-12-28: Travel Preparations showed {1}{G} over the graveyard, and took {1}{W}.
+def test_a_card_that_is_played_from_elsewhere_shows_what_it_costs_from_there():
+    def shown(t: Table, name: str) -> tuple:
+        card = t.board["cards"][t.named(name)]
+        assert any(m.source == t.named(name) and m.disabled_reason is None for m in t.moves().values())
+        return card["cost"], card["printed"]
+    assert shown(Table(Scene(grave=["Travel Preparations"], mine=["Soul Warden"], colours="W", lands=2)), "Travel Preparations") == ("{1}{W}", "{1}{G}")
+    s = Scene(mine=["Fallen Shinobi"], lands=0)
+    s.g.obj[s.g.lib[1][0]].card = D.card_named("Attended Knight")
+    assert shown(Table(s.attack("Fallen Shinobi")), "Attended Knight") == ("{0}", "{2}{W}")
+
+
+# Reported by three players, 2026-12-28: the card won for a match was thrown away at the end of turn 1, and nothing had said so.
+def test_the_board_says_how_many_cards_the_end_of_the_turn_takes():
+    t = Table(Scene(hand=["Vorstclaw"] * 8 + ["Forest"], lands=0))
+    assert t.board["you"]["throws"] == 2
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named("Forest")))
+    assert t.board["you"]["throws"] == 1 and "throws" not in t.board["foe"]
+    t.do("go:end")
+    assert len(t.game.g.hand[0]) == 8 and t.game.g.ask.of == 1
