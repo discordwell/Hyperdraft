@@ -1769,6 +1769,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go on the bar?", "Are the pale symbols beside my line on the bar?", "What are the pale symbols beside my line?"],
     },
   ],
+  "r:tow_rope": [
+    {
+      id: "tow-which-hit",
+      q: `Which hit does the foe on my ${PARTS.tow_rope.name} take?`,
+      a: `The very next one, all of it, before your Block. Of a blow that hits three times it's only the first, and a closing-in hit counts too. Then he's gone, and the next foe you fell takes his place. There is never more than one.`,
+      also: [`Why did ${PARTS.tow_rope.name} only stop one hit?`, `I felled two foes, why does ${PARTS.tow_rope.name} stop one hit?`, "Whose head is that on my part?", `Does ${PARTS.tow_rope.name} work on the next fight?`],
+    },
+  ],
   "r:unbending_plate": [
     {
       id: "plate-and-takers",

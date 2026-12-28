@@ -12,13 +12,13 @@
 // The line's own hits (the closing-in hit and what Dead Hang held) are hits on her through core's `dealHit` with the
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
-import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FallenFoe, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { godOf, standsBy } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks, lineOf } from "../state.ts";
-import type { Decayed, LineState } from "../types.ts";
+import type { Decayed, LineState, Towed } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
@@ -466,8 +466,26 @@ function dropsOut(es: EncSim, s: LineState): void {
   emitMech(es, LINE, LINE_EV.dropsOut, c.uid, () => `${cardName(es, c.uid)} drops out of the line.`, { card: c.uid as CardUid });
 }
 
+/** Who took the hit just met in her place (Tow Rope), by fight, kept as long as `hpBefore`. */
+const inHerPlace = new WeakMap<object, Towed>();
+
+/** Tow Rope: a foe she has felled, however he fell, hangs on it in the place of the one before him. None who walked away, and none who is up again. */
+export function tows(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (!holds(es, "tow_rope") || fallen.left || fallen.was.hp > 0 || (enemyByUid(es, uid)?.hp ?? 0) > 0) return;
+  s.towed = { enemy: fallen.was.enemy, name: fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name };
+}
+
+/** Whoever hangs on the rope takes this hit, whole and before her Block, and is gone. On the copy that asks what is coming at her (Duck!) it is coming all the same. */
+function towedTakes(es: EncSim, s: LineState, hit: IncomingHit): boolean {
+  if (s.towed === undefined || hit.amount <= 0 || s.bailed || onlyAsked()) return false;
+  inHerPlace.set(es.enc, s.towed);
+  delete s.towed;
+  return true;
+}
+
 /** Before Block: a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
+  if (towedTakes(es, s, hit)) return { pass: 0, block: true };
   hpBefore.set(es.enc, es.run.hp);
   const amount = s.bailed ? 0 : hit.amount, answer: HitAnswer = { pass: amount - crumple(es, s, hit, amount), block: true };
   // The foes' hit words the line meets here (a `loot` hit's coin).
@@ -483,6 +501,13 @@ function owes(s: LineState, foe: EnemyUid, n: number): void {
 
 /** After a hit: health taken while a line rides (`tookOnRide`); the Kick's Bailiff's flag stops this turn's saves, the Catch's takes 1 Grip, each when the hit got through (promise 26). */
 export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
+  // One that somebody else took was no hit on her: nothing of hers answers it, and it costs her nothing.
+  const him = inHerPlace.get(es.enc);
+  if (him !== undefined) {
+    inHerPlace.delete(es.enc);
+    emitMech(es, LINE, LINE_EV.fired, hit.amount, () => `A hit for ${hit.amount} goes to ${him.name}, on your rope.`, { relic: part("tow_rope"), own: him });
+    return;
+  }
   const before = hpBefore.get(es.enc);
   hpBefore.delete(es.enc);
   const line = crumpled.get(es.enc);

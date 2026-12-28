@@ -22,7 +22,7 @@ import { spotActed, spotArrivals, spotCame, spotGone, spotIntentText, spotKeepsB
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { aimsAt, lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
+import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart, tows } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { copyLine, doubledLine, initLine, keepLine } from "./state.ts";
 import { lineAtStop } from "./stops.ts";
@@ -93,6 +93,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
     gone: (es, s, uid, fallen) => {
       getUp(es, s, uid, fallen);
       spotGone(es, s, uid, fallen);
+      tows(es, s, uid, fallen);
     },
   },
   endTurn: lineEndTurn,

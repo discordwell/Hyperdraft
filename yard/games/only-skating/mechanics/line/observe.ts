@@ -249,6 +249,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (next !== null && !s.bailed && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   const beside = goesOn || cleared || s.bailed || !run().heard.some((h) => h.ev === LINE_EV.beside) ? null : besideWords(es, s, landing);
   if (beside !== null) words.push(beside);
+  if (holds(es, "tow_rope")) words.push(...towedWords(es, run().heard));
   // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
   const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
@@ -448,6 +449,9 @@ const collectedWords = ({ collected, wears, nextBlow: then }: Pick<EndCopy, "col
 
 // ---- the Ride on button (2.4, promise 4) ----------------------------------------------------------------------------------
 
+/** The hits that whoever hangs on the Tow Rope takes in her place. With a move of theirs hidden, who takes what in their turn is not known. */
+const towedWords = (es: EncSim, heard: readonly SpotHeard[]): readonly string[] => heard.filter((h) => h.part === "tow_rope" && (h.at === "end" || !comesHidden(es))).map((h) => h.told);
+
 /** What the copy has over her own health: enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
 const LENT = 1_000_000_000;
 
@@ -618,6 +622,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   // They pay for the hit as it comes: what her tricks spend as they ride may make it a bigger one.
   const pit = c.heard.find((h) => h.ev === LINE_EV.fired && h.part === "pit_pass" && h.at === "end");
   if (pit !== undefined) words.push(`Every foe takes ${pit.n}.`);
+  words.push(...towedWords(es, c.heard));
   const offLine = c.heard.filter((h) => h.ev === LINE_EV.crumpled).reduce((n, h) => n + h.n, 0);
   const drops = c.heard.filter((h) => h.ev === LINE_EV.dropsOut).map((h) => cardName(es, h.n)), leaves = drops.length === 0 ? "" : `${andList(drops)} ${drops.length === 1 ? "leaves" : "leave"}`;
   const onLine = offLine > 0 ? `Hits take ${offLine} ${offLine === 1 ? "point" : "points"} off your line${leaves === "" ? "" : `, and ${leaves} it`}.` : leaves === "" ? null : `${leaves} the line.`;
@@ -707,6 +712,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     readied: readied(es, s),
     stamps: es.enc.turn !== 1 || !holds(es, "stamp_of_approval") ? null : { most: lineTuning(es.game).parts.stampCards, last: made === null ? null : cardName(es, made.last), firsts: (made?.firsts ?? []).map((uid) => ({ uid: uid as number, name: cardName(es, uid) })) },
     owes: holds(es, "crossed_ledger") ? (s.owes ?? []) : [],
+    towed: s.towed ?? null,
     once: onceOff(es, s),
     onceDone: s.learned ?? [],
   };
@@ -736,6 +742,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (meals.length > 0) out.push(`  The worms' meals, the oldest first: ${meals.map((m) => `${m.name === null ? "" : `${m.name}, `}${barWords(m.bar) || "nothing"}`).join("; ")}.${goes ? " The first of them goes with the first card you play." : feeds ? " They eat the first card you play." : ""}`);
   out.push(`  Closing in: the next hit is ${figure(v.closing.next)}${v.closing.turns > 0 ? `, ${v.closing.turns === 1 ? "1 turn" : `${v.closing.turns} turns`} since you landed` : ""}.${v.closing.anyway ? " They've had enough: a landing no longer keeps them off." : ""}`);
   if (v.held > 0) out.push(`  Hanging: ${v.held}.`);
+  if (v.towed !== null) out.push(`  On the Tow Rope: ${v.towed.name}, who takes the next hit.`);
   const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
   const trick = v.spot.trick;
   if (trick !== null) {

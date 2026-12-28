@@ -590,6 +590,8 @@ export type LineState = {
    * or the lap is over. Absent, none does.
    */
   crumples?: { readonly card: number; readonly part: 1 | 2 };
+  /** Whoever hangs on the Tow Rope, the last foe she felled, until he has taken a hit for her; absent, nobody. */
+  towed?: Towed;
   /** The foe each card picked that holds one to his weakest hit (You're Doing Great), kept for the fight by the card, and whether that hit goes stale; it holds while the card lies in the line. Absent, none has. */
   picked?: readonly { readonly card: number; readonly foe: number; readonly tires: boolean }[];
   /** How often each foe has made a hit that goes stale since she last landed, by uid; absent, nobody has. */
@@ -609,6 +611,9 @@ export type LineState = {
   /** The most tricks she has landed in one line, in this fight and all the run before it (`hand.ts`). */
   longest: number;
 };
+
+/** A foe on the Tow Rope, and the name he fell by. */
+export type Towed = { readonly enemy: string; readonly name: string };
 
 /** What the line keeps in the run between fights: what the run counts of its tricks, on any board (`tally`); the kind the next fight counts for nothing (`boards.ts`, No.); the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, and what whoever came up out of the undercity with her has done. */
 export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly tally?: RunTally; readonly refused?: Kind; readonly marks?: ActMarks; readonly record?: Remembered };
@@ -1095,6 +1100,8 @@ export type LineView = {
   readonly readied: readonly { readonly uid: number; readonly move: string; readonly n: number; readonly times: number }[];
   /** What each foe owes her under the Hit List: what it has hit her for since she last landed on it. */
   readonly owes: readonly Owes[];
+  /** Who takes the next hit for her (Tow Rope), or null. */
+  readonly towed: Towed | null;
   /** What is off the first card she plays this turn and off no other: `first` energy off whichever it is (Up the Sleeve), and the whole of the first grind trick (`grind`, Wax). `full`: what each card in her hand costs once that is spent, where it is more than now. */
   readonly once: { readonly first: number; readonly grind: boolean; readonly full: Readonly<Record<string, number>> };
 };

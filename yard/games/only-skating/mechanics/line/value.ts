@@ -50,6 +50,8 @@ export const FOE_HP = 0.6;
 export const BLOCK_HP = 0.5;
 /** Block past this meets no hit: about two turns of the hardest rooms' hits. Unbounded, a player whose Block stays rides on behind a foe with two health to pile up more. */
 const BLOCK_ENOUGH = 80;
+/** A foe on the Tow Rope as her turn comes round: a hit still to come that is not hers, in health. */
+const TOWED_HP = 6;
 /** The share of turn ends the searching player rides on (synthesis 2.4): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
 /** The rides on one line that cost its worth nothing, and the share of it each ride after them takes; on a line that takes all it can reach already, every ride does. */
@@ -250,6 +252,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   if (due.grip) v -= grip;
   v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s), BLOCK_ENOUGH);
   v -= netCosts(es, s, handOpen);
+  if (s.towed !== undefined) v += TOWED_HP;
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);

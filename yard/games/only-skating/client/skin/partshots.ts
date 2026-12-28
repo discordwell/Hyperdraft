@@ -339,6 +339,19 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     }
     const bolt = k.sub({ at: [.04, .64, .02], turn: [0, 0, 5] }); bolt.rod(C.orange, [-1.36, 0, 0], [1.34, 0, 0], .095); for (let i = 0; i < 9; i++) bolt.ring(C.mud, .095, .022, { at: [.72+i*.075, 0, 0], turn: [0, 90, 0] }); bolt.rod(C.orange, [-1.56, 0, 0], [-1.34, 0, 0], .24, .24, 6); bolt.rod(C.orange, [1.0, 0, 0], [1.18, 0, 0], .22, .22, 6);
   } },
+  // The back of a board, and what it drags along by the feet.
+  tow_rope: { from: [-24, 7], build(k) {
+    const rope = 0xf09a2e, hide = 0x4b3f45, gum = 0xd8b98a;
+    k.box(C.red, 1.3, .13, .9, { at: [-.7, .98, 0] }); k.box(C.red, .62, .13, .9, { at: [.16, 1.1, 0], turn: [0, 0, 26] }); k.box(C.steel, .4, .2, .46, { at: [-.6, .82, 0] }); k.rod(C.steel, [-.6, .6, -.58], [-.6, .6, .58], .07); for (const z of [-.46, .46]) k.wheel(C.cream, .36, { at: [-.6, .6, z] }, C.orange);
+    for (const [z, up, lean] of [[-.44, .05, -14], [.42, 0, 8]] as const) {
+      const b = k.sub({ at: [-.18, -.72+up, z], turn: [0, 0, lean] });
+      b.rod(hide, [0, 0, 0], [.7, .02, 0], .34, .37); b.ball(hide, .35, { at: [0, 0, 0] }); b.rod(hide, [-.02, 0, 0], [-.04, .84, 0], .34, .3); b.ball(hide, .33, { at: [-.04, .9, 0] });
+      b.box(gum, .12, 1.62, .62, { at: [-.36, .4, 0] }); b.box(gum, .2, .4, .62, { at: [-.46, -.16, 0] }); for (const y of [.34, .54, .74]) b.box(C.cream, .07, .07, .44, { at: [.28, y, 0] });
+      b.rod(C.cloth, [.66, .02, 0], [1.42, .06, 0], .43, .5); b.ring(C.cream, .42, .05, { at: [.68, .02, 0], turn: [0, 90, 0] });
+    }
+    for (const x of [.1, .28, .46]) k.wire(rope, [[x, -.24, 0], [x+.02, -.32, .66], [x, -.7, .9], [x-.02, -1.12, .6], [x, -1.16, 0], [x, -1.12, -.6], [x, -.7, -.9], [x, -.3, -.66]], .1, true);
+    k.wire(rope, [[.28, -.3, .8], [.34, .1, .92], [-.02, .42, .84], [-.4, .5, .6], [-.6, .6, .2]], .11); k.ball(rope, .2, { at: [.28, -.34, .84] }); k.ring(rope, .15, .1, { at: [-.6, .6, .2], turn: [0, 20, 0] });
+  } },
   // Far too big, and nobody in it: three have had it before her, by the label in its collar.
   hand_me_downs: { from: [-8, 6], build(k) {
     const denim = 0x4a6aa8, inside = 0x2c3d63;
