@@ -38,7 +38,7 @@ export const knockThreeTimes: Fight = {
   leads: [
     {
       def: { id: leadId("a2_42_knock_three_times"), act: 2, kind: "pool", title: "Knock Three Times", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: KNOCK }, reads: [] },
-      says: "My husband's behind that door in the alley, and they changed the knock.",
+      says: "My brother's behind that door in the alley, and they changed the knock.",
       by: "bust/neighbor",
       story: { channel: "door", circles: ["docks", "river"] },
     },
