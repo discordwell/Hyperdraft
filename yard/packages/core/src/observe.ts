@@ -1962,7 +1962,7 @@ function listChoice(es: EncSim, pending: Pending, open: ListChoice, cview: (uid:
 }
 
 /** An open choice among the cards of the hand, the case's symbols (`tears`) or the cards of a `list`. */
-export type HandChoiceView = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string }; readonly cards?: readonly ChosenCard[]; readonly tears?: Tears; readonly list?: ListView };
+export type HandChoiceView = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; /** The cards marked so far, where they are taken together as the choice is done; `remaining` is then how many it takes in all. */ readonly marked?: readonly CardUid[]; readonly own?: HandChoiceWords & { readonly ev: string }; readonly cards?: readonly ChosenCard[]; readonly tears?: Tears; readonly list?: ListView };
 
 /** A card the open choice may take, where it may not take them all, the steps it can be put on by hand and the enemies it can be given to. */
 export type ChosenCard = { readonly card: CardUid; readonly on: readonly StepKey[]; readonly to?: readonly EnemyUid[] };
@@ -1976,6 +1976,7 @@ function ownChoice(es: EncSim, pending: Pending, choice: Exclude<Choice, { reado
   if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
   return {
     ...(choice.must === undefined ? {} : { must: choice.must }),
+    ...(choice.marked === undefined ? {} : { marked: choice.marked }),
     own: { ev: choice.by.ev, ...mechChoiceWords(es.game, choice.by) },
     ...(choice.steps !== undefined
       ? {

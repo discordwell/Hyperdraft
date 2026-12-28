@@ -148,7 +148,7 @@ export type TurnSign = {
   /** The sign's name in the game's table of signs. */
   readonly sign: string;
   readonly n?: string;
-  /** How often: 3 for "5×3". */
+  /** How often: 3 for "3×5". */
   readonly times?: number;
   /** Whom it is for, where it is not the player: "each carriage". */
   readonly at?: string;
