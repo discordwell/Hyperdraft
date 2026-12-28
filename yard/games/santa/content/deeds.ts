@@ -431,9 +431,6 @@ const again = (es: EncSim, card: CardUid): void => { const kind = kindOf(es, car
 /** The number one power has under this name. */
 const numberOf = (es: EncSim, uid: CardUid, of: string): number => { const def = defOf(es.game, es.run, uid), face = es.run.deck[uid]!.tier > 0 ? "upgraded" : "base"; return def.type !== "habit" ? 0 : sum(def[face].passives.statics.flatMap((m) => (m.mod === "mech" && m.of === of ? [m.n] : []))); };
 
-/** All Hands is offered from the second act on: with Sync Up in the first it ends every fight there. */
-const LATER: readonly string[] = ["allhands"];
-export const offered = (run: Pick<RunState, "act">, card: string): boolean => run.act > 1 || !LATER.includes(card);
 /** Half a present, as a card for this fight. */
 export const HALF = "half";
 function lends(es: EncSim, id: string, tier: number): void {
