@@ -414,7 +414,7 @@ export function PhoneFight(props: Props) {
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const held = presentedHand(m)!;
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
-  const { asked, costs, moves, lefts, lost, stops, thing } = stillStopped(knewStops, endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: over } }), enc.pending !== null);
+  const { asked, costs, moves, lefts, lost, stops, thing } = stillStopped(knewStops, endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: over } }), o.turn !== null && would === null, enc.pending !== null);
   const back = litTricks(o, would, asked);
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   const hits = lineHeld ? [] : willHit(l, box.size.w, PHONE_UNIT, pointed);
