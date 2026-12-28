@@ -607,8 +607,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     }
     const now = (of: Seen['as']): Pose | null => (Object.entries(of ?? {}) as readonly (readonly [Stance, Pose])[]).find(([so]) => ways.get(so)?.on === true)?.[1] ?? null;
     const DESK_TALL = DESK_ROOM.high[1] - DESK_ROOM.low[1];
-    // Ruth in SCP-3125's room, where she comes in and sits down (room-acts.ts `ruthFilmed`); in any other she stands behind him.
-    const there = kind !== 'a3_ruth' || him === null ? null : (): ReturnType<typeof ruthFilmed> => ruthFilmed((him.stage.userData['is'] as RuthPose | undefined) ?? ruthBehind(0));
+    // Ruth in SCP-3125's room, where she comes in and sits down (room-acts.ts `ruthFilmed`); in any other she stands behind him, and in a small picture by herself.
+    const there = kind !== 'a3_ruth' || him === null || small ? null : (): ReturnType<typeof ruthFilmed> => ruthFilmed((him.stage.userData['is'] as RuthPose | undefined) ?? ruthBehind(0));
     const herPose = (): Pose => {
       const says = speaker() === 'her' ? 1 : afraid() ? 2 : 0;
       if (there === null || ways.get('behind')?.on === true) return says;
@@ -624,8 +624,10 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       if (does !== 1) blow = null;
       return does === 1 ? (blow ??= now(filmed.hits) ?? 1) : does || (now(filmed.as) ?? 0);
     };
+    // One without a photograph of it asleep lies there as it does frightened, on the floor and curled up.
+    const asleep: Pose = shots.more?.[(filmed.as?.sleeps ?? 2) - 3] === undefined ? 2 : filmed.as!.sleeps!;
     const pictures = shotsIn(shots).map((shot, k) => photograph(shot.file, k === 0));
-    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : poses(leans)) : herPose()), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, filmed, shots.stands.behind === undefined ? null : [photograph(shots.stands.behind[0], true), photograph(shots.stands.behind[1], false)], there === null ? null : () => { const at = there(); return { here: at.here, x: at.x / DESK_TALL, y: (at.y - DESK_ROOM.low[1]) / DESK_TALL, size: at.size }; });
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? asleep : poses(leans)) : herPose()), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, filmed, shots.stands.behind === undefined ? null : [photograph(shots.stands.behind[0], true), photograph(shots.stands.behind[1], false)], there === null ? null : () => { const at = there(); return { here: at.here, x: at.x / DESK_TALL, y: (at.y - DESK_ROOM.low[1]) / DESK_TALL, size: at.size }; });
     waits = { comes: pictures[0]!.came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);

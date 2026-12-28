@@ -44,6 +44,9 @@ if __name__=='__main__':
     # A name with ~ behind it is the same picture, turned over.
     for f in [f for _,*poses in WHO.values() for f in poses if f.endswith('~') and f[:-1] in M]: M[f]={**M[f[:-1]],'flip':True}
     there_=there; there=lambda f: there_(f.rstrip('~'))
+    # Where the front guard's line to the cage's door is in his hand, from his soles' middle to the left and up, in his heights.
+    for f,at in T.get('holds',{}).items():
+        if f in M: M[f]={**M[f],'holds':at}
     J={who:{'high':high,**{pose:M[f if there(f) else poses[0]] for pose,f in zip(('stands','strikes','frightened'),poses)},**({'more':[M[f if there(f) else poses[0]] for f in poses[3:]]} if poses[3:] else {})} for who,(high,*poses) in WHO.items()}; write('shots.json',J)
     # The fights where somebody stands otherwise, for a reason that is seen on him (photo-files.ts `REASONS`).
     write('reasons.json',{room:row for room,all in reasons.items() if (row:={who:{**J[whose],'stands':M[f]} for who,(whose,f) in all.items() if there(f)})})
