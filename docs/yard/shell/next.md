@@ -80,6 +80,8 @@ From `yard/`, after `pnpm install`:
 **Any page of a game without playing there:** open a build with `?hooks=1` and call `__yard.frames()` in the page: for each kind of page a saved run, which `__yard.loadSave(frame.save)` opens. `__yard.legal()` and `__yard.act(key)` play on from
 there, `&seed=N`, `&motion=off` and `&nowebgl=1` hold it still. Put It Down, HOLD FAST and Make Them Work! have no such frames.
 
+**Red by the owner's wish:** two tests of `gfx/input/explain.touch.spec.ts` want the word WIKI in an explanation 40 px high. In Only Skating only a tap on the word itself opens the wiki (asked, 24 December), so it is 34 there and both stay red.
+
 ## What surprised
 
 - **A picture that fails to load tells nobody.** Its `error` event does not bubble; it is heard only at the document in the capture phase (`src/art/again.ts`).

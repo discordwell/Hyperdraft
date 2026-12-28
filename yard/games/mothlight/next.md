@@ -47,10 +47,14 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touch
      `client/light-trial.ts`. KEEP 81 holds it. To take it into the game, set `WICK_TUNING.spend` to 1 and drop the tuning; to give it up, take out what these names lead to.
    - Counted, the strongest program, Hard, the same 32 starts: 2 won with it, 2 without. Act 1's beacons fall in 3.3 turns, 4.2 without, for 5.9 health instead of 10.3; Act 2's in 4.5
      instead of 5.3. **Four beacons of 50 fell in the very turn of a spent light**, to 3, 5, 6 and 13 lights. Of 56 beacons 37 were come to with one light or none.
-   - The same fights begun with a set number of lights: in Act 1 three lights fell 3 of 8 beacons in that turn and five lights 7 of 8; in Act 2 none of 8 and 2 of 8; in Act 3 none of 5.
+   - The same fights begun with a set number of lights: in Act 1 three lights fell 3 of 8 beacons in that turn and five lights 7 of 8; in Act 2 none of 8 and 2 of 8; in Act 3 none of 7 and 2 of 7.
      One light fells nothing.
-   - Weak: the program spends on the fight's first turn nearly always, so for it the moment is no choice. Whether a person waits for the right hand is what to watch. Five lights end
-     Act 1's beacon at once: great the first time, perhaps dull the fifth. The dark road after it cost little, 12.6 health in the next fight and 11.6 where the lights were kept.
+   - Weak: **the moment is a choice only in Act 3.** The same 46 fights with the press from turn 1, only from turn 2 and only from turn 3, by the health they cost: in Act 1 turn 1 was
+     best in all 16; in Act 2 in 11 of 16, 3 cost the same, later was better in 2; in Act 3 turn 1 in 5 of 14, 4 the same, later in 5. Pressed at once the lights save about 5 health
+     in Acts 1 and 2, but the turn itself is less: 14 beacons of 46 fell in it, 21 when the press came with turn 2. So if the owner finds that one always presses at once, let the press come
+     with turn 2, one condition in `spendNow`: then there is a turn to get ready for it. Not in the trial, for nobody has played it.
+   - Weak too: five lights end Act 1's beacon at once, great the first time, perhaps dull the fifth. The dark road after it cost little, 12.6 health in the next fight and 11.6 where the
+     lights were kept.
    - Tried and too much: as many cards as energy (five lights felled 12 of 12 beacons in Act 1 and 10 of 12 in Act 2, and a turn took the program minutes).
 2. **New players:** one on Hard who reads the wiki first; and more who come to the last fight, which two have met so far.
 3. **The second six meetings,** by the same rule as the first (`after` in `content/road.ts`): the camp one robbed has found Pip (`falselight`, Act 2); the candle in a
