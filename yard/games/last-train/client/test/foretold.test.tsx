@@ -228,7 +228,7 @@ function facesHold(where: string, says: Said, s: GameState, f: FightObs): void {
     const face = says.notch[n], at = `${where}, on ${n}`, would = n === "end" ? f.end : f.pulls[n].would;
     if (n !== "end") same(`${at}: can't be made`, face.poor, f.pulls[n].why !== null);
     // Players, 25 December: 0 damage on a pull no energy would make, for a fitting that forbids it or a train alight already.
-    const { cars, alight } = trainOf(s)!, on = Object.values(cars), lit = n === "wide" && on.length > 0 && on.every((c) => c in alight);
+    const { cars, laid, alight } = trainOf(s)!, on = [...Object.values(cars), ...laid.map((x) => x.card)], lit = n === "wide" && on.length > 0 && on.every((c) => c in alight);
     if (n !== "end" && (lit || !allowedFor(s, n, 99))) {
       if (on.length > 0) same(`${at}: gives, though it can't be made at any price`, [...face.gives], []);
       // A stranger, 25 December: "Wide open costs 3 energy: you have 2", for a pull that no energy makes.
