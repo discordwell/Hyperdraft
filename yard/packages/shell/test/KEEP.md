@@ -83,7 +83,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The text at Largest reaches every page and every card (2026-12-24): text, card-larger, largest
 
 ## Cards and plates
-- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit
+- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit, card-fit-ends
 - A card with no words keeps its picture where the words come first (Only Skating's wiki, 2026-12-25): card-fit
 - A card's name stands whole; no word broken where it fits (shell-mend 2026-12-20, Mothlight 2026-12-25): name-phone
 - A card and a plate say what the engine says, by the page's contract: parts, controls, gfx/contract
