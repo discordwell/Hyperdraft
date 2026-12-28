@@ -29,10 +29,23 @@ def points(m: Match, seat: int) -> float:
     return 0.5 if m["winner"] is None else float(m["winner"] == seat)
 
 
-def page(game: str, matches: list[Match], names: Mapping[str, str] = {}) -> str:
-    matches = [{**m, "decks": [names.get(d, d) for d in m["decks"]]} for m in matches]
+def sound(matches: Iterable[Match]) -> list[Match]:
+    """Those of our two bots that came to an end."""
+    return [m for m in matches if not m.get("error") and m["kind"] != "dd"]
+
+
+def weighable(good: Iterable[Match]) -> list[Match]:
+    return [m for m in good if m["judged"] and m["winner"] is not None and m["rows"]]
+
+
+def uneven(pair: Mapping[Any, Sequence[float]]) -> list[Any]:
+    """The pairings surely beyond 60 to 40. Among so many, two wins of two are luck."""
+    return [k for k, got in pair.items() if len(got) >= 8 and mean(got) - margin(got) > 0.6]
+
+
+def page(game: str, matches: list[Match]) -> str:
     broke = [m for m in matches if m.get("error")]
-    good = [m for m in matches if not m.get("error") and m["kind"] != "dd"]
+    good = sound(matches)
     if not good:
         return f"# {game}: no matches\n" + "".join(m["error"] for m in broke[:1])
     judged = [m for m in good if m["judged"]]
@@ -72,7 +85,8 @@ def decks(game: str, good: list[Match]) -> Iterator[str]:
     if far:
         yield "- Further from that than luck explains, in the first-timer's hands against Hard: " + "; ".join(f"{d} {of100(got)}" for d, got in far) + "."
     listed = sorted(((mean(got), a, b, got) for (a, b), got in pair.items() if mean(got) > 0.5), reverse=True, key=lambda x: x[0])
-    sure = [x for x in listed if x[0] - margin(x[3]) > 0.6]
+    far_off = set(uneven(pair))
+    sure = [x for x in listed if x[1:3] in far_off]
     yield (f"- Pairings surely beyond 60 to 40 (all four seats together): {len(sure)} of {len(pair) // 2}. " if pair else "") + "; ".join(
         f"{a} over {b} {of100(got)}" for _, a, b, got in sure[:8])
     if len(sure) < 3:
@@ -160,7 +174,7 @@ def sealed(path: Sequence[float]) -> int:
 def over(game: str, good: list[Match]) -> Iterator[str]:
     yield "## 3. Where a match is over before it asks anything"
     yield ""
-    judged = [m for m in good if m["judged"] and m["winner"] is not None and m["rows"]]
+    judged = weighable(good)
     if not judged:
         yield "Nothing was judged."
         return
@@ -260,13 +274,36 @@ class Trick:
         return mean(g >= GREAT for g in self.gains) if self.gains else 0.0
 
 
-def great(game: str, good: list[Match]) -> Iterator[str]:
-    turns = turns_of(game, good)
-    tricks: dict[tuple[str, tuple[str, ...]], Trick] = defaultdict(Trick)
-    have = Counter(d for m in good for d in m["decks"])
+Tricks = dict[tuple[str, tuple[str, ...]], Trick]
+
+
+def tricks_of(turns: Iterable[Turn]) -> Tricks:
+    tricks: Tricks = defaultdict(Trick)
     for t in turns:
         for names in t.tricks():
             tricks[t.deck, names].add(t)
+    return tricks
+
+
+def ranked(tricks: Tricks, have: Mapping[str, int]) -> list[tuple[float, str, tuple[str, ...], Trick, float]]:
+    """Great turns with a trick in one match of its deck, the deck, the trick, and in how many of the deck's matches it comes; the most first."""
+    found = []
+    for (deck, names), trick in tricks.items():
+        often = len(trick.matches) / have[deck]
+        if len(trick.gains) >= 12 and trick.lifts >= 0.08:
+            found.append((often * trick.greats, deck, names, trick, often))
+    return sorted(found, key=lambda r: -r[0])
+
+
+def stolen(turns: Iterable[Turn]) -> set[int]:
+    """The matches somebody won in one turn from under 50."""
+    return {t.m["n"] for t in turns if t.gain is not None and t.at + 1 == len(t.m["rows"]) and t.after == 1 and t.before < 0.5}
+
+
+def great(game: str, good: list[Match]) -> Iterator[str]:
+    turns = turns_of(game, good)
+    tricks = tricks_of(turns)
+    have = Counter(d for m in good for d in m["decks"])
     weighed = [t for t in turns if t.gain is not None]
     yield "## 4. The great turns"
     yield ""
@@ -275,9 +312,9 @@ def great(game: str, good: list[Match]) -> Iterator[str]:
         return
     judged = len({t.m["n"] for t in weighed})
     big = [t for t in weighed if t.gain >= GREAT]
-    stolen = {t.m["n"] for t in weighed if t.at + 1 == len(t.m["rows"]) and t.after == 1 and t.before < 0.5}
+    sudden = len(stolen(weighed))
     yield (f"A great turn gains {100 * GREAT:.0f} points or more of the chance to win, as the other side sees it, who does not know the hand. "
-           f"There are {len(big) / judged:.2f} in a match ({len(big)} in {judged}); in {of100([1.0] * len(stolen) + [0.0] * (judged - len(stolen)))} of them somebody won in one turn from under 50.")
+           f"There are {len(big) / judged:.2f} in a match ({len(big)} in {judged}); in {of100([1.0] * sudden + [0.0] * (judged - sudden))} of them somebody won in one turn from under 50.")
     of_deck = Counter(t.deck for t in big)
     weighed_of = Counter(d for m in good if m["judged"] for d in m["decks"])
     yield "- Great turns in a match, by deck: " + ", ".join(f"{d} {of_deck[d] / n:.2f}" for d, n in sorted(weighed_of.items(), key=lambda x: -of_deck[x[0]] / x[1])) + "."
@@ -286,14 +323,8 @@ def great(game: str, good: list[Match]) -> Iterator[str]:
     yield ""
     yield "| Trick (deck) | comes in, of 100 matches | gains on average | is great | great turns with it, of 100 matches | wins at once from under 50 | matches with it won |"
     yield "|---|---|---|---|---|---|---|"
-    ranked = []
-    for (deck, names), trick in tricks.items():
-        often = len(trick.matches) / have[deck]
-        if len(trick.gains) >= 12 and trick.lifts >= 0.08:
-            ranked.append((often * trick.greats, deck, names, trick, often))
-    ranked.sort(key=lambda r: -r[0])
     told: list[tuple[str, tuple[str, ...]]] = []
-    for score, deck, names, trick, often in ranked:
+    for score, deck, names, trick, often in ranked(tricks, have):
         if any(d == deck and set(names) & set(other) for d, other in told) or len(told) == 10:
             continue  # the same trick in other company
         told.append((deck, names))
@@ -379,3 +410,42 @@ def lengths(game: str, matches: list[Match]) -> Iterator[str]:
         if same:
             k, row, m = max(same, key=lambda x: x[0])
             yield f"- The same position twice in one turn, in {len(same)} of {len(rows)} of their turns: something can be done and undone for nothing (at most {k} times, match {m['n']}, {m['decks'][row['seat']]})."
+
+
+# ---------------------------------------------------------------- all games
+def side_by_side(games: Iterable[tuple[str, str, list[Match]]]) -> Iterator[str]:
+    """One line for each game: its id, its name, its matches."""
+    heads = ("Game", "matches", "first-timer beats strongest", "best deck", "weakest deck", "pairings surely beyond 60 to 40", "who begins wins", "of 100 cards in hand played",
+             "over after turn", "won in one turn from under 50", "great turns a match", "the trick with most great turns, of 100 matches of its deck", "longest turn: bots / those who never stop", "broke")
+    yield "| " + " | ".join(heads) + " |"
+    yield "|---" * len(heads) + "|"
+    for game, name, matches in games:
+        if good := sound(matches):
+            yield f"| {name} | " + " | ".join(_line(game, good, matches)) + " |"
+
+
+def _line(game: str, good: list[Match], matches: list[Match]) -> list[str]:
+    of: dict[str, list[float]] = defaultdict(list)
+    pair: dict[tuple[str, str], list[float]] = defaultdict(list)
+    weak: list[float] = []
+    for m in good:
+        for seat in (0, 1):
+            of[m["decks"][seat]].append(points(m, seat))
+            pair[m["decks"][seat], m["decks"][1 - seat]].append(points(m, seat))
+            if m["kind"][seat] + m["kind"][1 - seat] == "rh":
+                weak.append(points(m, seat))
+    names = sorted(of, key=lambda d: -mean(of[d]))
+    stays = [how for m in good for side in m["held"] for *_, how in side]
+    judged, turns = weighable(good), [t for t in turns_of(game, good) if t.gain is not None]
+    top = ranked(tricks_of(turns_of(game, good)), Counter(d for m in good for d in m["decks"]))[:1]
+    quick = stolen(turns)
+    busy, idle = (max((sum(e[0] for e in row["moves"]) for m in some for row in m.get("rows") or ()), default=None) for some in (good, [m for m in matches if m["kind"] == "dd"]))
+    return [str(len(good)), _short(weak), *(f"{d} {_short(of[d])}" for d in (names[0], names[-1])), f"{len(uneven(pair))} of {len(pair) // 2}",
+            _short([points(m, m["first"]) for m in good if m["first"] is not None]), f"{100 * mean(how == 'played' for how in stays):.0f}" if stays else "-",
+            f"{median(sealed(stands(m)) for m in judged):.0f} of {median(len(m['rows']) for m in judged):.0f}" if judged else "-", _short([float(m["n"] in quick) for m in judged]),
+            f"{sum(t.gain >= GREAT for t in turns) / len(judged):.1f}" if judged else "-", "".join(f"{' + '.join(trick)} ({deck}) {100 * score:.0f}" for score, deck, trick, *_ in top) or "-",
+            f"{busy} / {'-' if idle is None else idle}", str(sum(bool(m.get("error")) for m in matches))]
+
+
+def _short(scores: Sequence[float]) -> str:
+    return of100(scores).split(" (")[0]

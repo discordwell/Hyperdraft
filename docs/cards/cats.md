@@ -71,6 +71,7 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Naptime Tyrants win 58 ±7 of 100 and Shadow Cats 40 ±7, no pairing is surely beyond 60 to 40. One round moves the scores by 15 points or more in 19 ±3 of 100 matches, but a lead of 20 before round 9 or 10 was never lost.
 - **Hard still gets stronger with more looks, and Cats is not compiled** (`CORES` in `scripts/compile_cores.py`). With 10,000 looks it won 57 of 100 against 2,600, and a move takes .67 s. A quicker core would make it stronger, which more thinking did in none of the games where it was counted.
 - **The judge was fitted on other lists than the ones served.** `python scripts/table/learn.py` makes `src/ai/cat_house/judge.json` anew in a few minutes (`play cats`, then `fit cats`); let the new one play the old one before it goes in.
 - **The even table of the decks was counted before Hard had that judge:** 48 to 52 a deck, no pairing beyond 59 (6,404 matches). With it only 384 matches over all pairings are counted.

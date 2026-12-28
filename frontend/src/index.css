@@ -389,6 +389,6 @@ h1, h2, h3, h4, .title-font {
 [data-going] { cursor: progress; }
 .shelf-box:has([data-going]) .shelf-picture, .shelf-play[aria-busy=true] { filter: brightness(1.08); }
 .coming { display: grid; place-items: center; min-height: 100vh; }
-.coming > span { width: 34px; height: 34px; border: 4px solid rgb(128 128 128 / .35); border-top-color: rgb(200 200 200 / .9); border-radius: 50%; animation: page-waits 1s linear infinite, page-says .3s .7s backwards; }
+.coming > span { width: 34px; height: 34px; border: 4px solid rgb(128 128 128 / .3); border-top-color: rgb(128 128 128); border-radius: 50%; animation: page-waits 1s linear infinite, page-says .3s .7s backwards; }
 @keyframes page-waits { to { rotate: 360deg; } }
 @keyframes page-says { from { opacity: 0; } }

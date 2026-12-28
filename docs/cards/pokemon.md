@@ -72,6 +72,7 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** decided early, after turn 8 of 12, in 21 ±6 of 100 by turn 4, and played on. Dragapult wins 58 ±7 and Gardevoir 40 ±7; Regular beats Hard in 35 ±6, with Festival in 51 ±15.
 - **What the bot never thinks of is cut away by card names.** `options()` in `src/ai/pokemon/think.py` drops moves before the policy sees them, on both levels and in every play-on; `MAIN` in `facts.py` names the attack a Pokémon is built up to where that is not its strongest. A new card needs a look at both, or the bot plays it badly and the deck looks weak: Chien-Pao once counted 20 points too low for it.
 - **Hard's Energy goes to whoever needs none when it is stalled and losing, and the cause is not in `weigh`.** All its play-ons are lost there, so every move is worth 0 and the policy's first thought decides. That policy does not know how to stall; it would have to be taught.
 - **Dragapult plays two Dragapult ex and three Night Stretcher, not three and two.** With the third it won 64 of 100 against Festival, so 57 (500 matches).
