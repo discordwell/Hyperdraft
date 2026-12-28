@@ -178,6 +178,19 @@ describe('more than one thing to choose', () => {
     await waitFor(() => expect(made()).toEqual(['imp']));
   });
 
+  // 28, Finance: a finger that wandered a little on the second Trader of a Merger was told to choose what it goes for, and nothing was chosen.
+  it.each(BY)('the second is chosen by a press that wanders on it: %s', async (by) => {
+    two(move('join', { source: 'bolt', targets: ['imp', 'orc'] }), move('strike', { source: 'orc' }));
+    await sit();
+    drag(el('bolt'), el('imp'), by);
+    await later(20);
+    const wanders = () => { under(el('orc')); point('pointerdown', el('orc'), 300, 100, by); for (const type of ['pointermove', 'pointerup']) point(type, window, 312, 100, by); };
+    if (by === 'touch') wanders(); // a finger is shown it first
+    expect([note(), made()]).toEqual([undefined, []]);
+    wanders();
+    await waitFor(() => expect(made()).toEqual(['join']));
+  });
+
   // 22: Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for.
   it('what lies nowhere on the board is asked in a row of cards, and so is which of several ways', async () => {
     server.match = page([step(0)], [...['owl', 'cub'].map((id) => move(`hit-${id}`, { source: 'bolt', targets: ['imp', id] })), ...[1, 2].map((x) => move(`throw-${x}`, { source: 'rock', targets: ['imp'], x }))]);

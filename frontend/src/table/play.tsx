@@ -52,6 +52,7 @@ const atUpperEdge = (target: Element | null, y: number): boolean => {
   return !!box && y < box.top + box.height * 0.22;
 };
 const SLACK = 7; // px a finger or mouse may wander in a tap
+const WANDERS = 18; // px it may on what is asked for, which nobody pulls anywhere: one that had wandered 8 px was told to choose what it had just chosen (Finance's Merger, 2026-12-28)
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
 /** The same for a card pressed high up while it was being read: large, it stood over the table, and what lies under it was not meant. */
@@ -97,6 +98,9 @@ function straight(points: Way['points']): boolean {
 const waits = (held: Hold | null, asked: Question): boolean => !!held?.source && hasThings(asked) && held.picked.some((p) => !isUse(p));
 const mustWait = ({ hold, asked, moves }: { hold: Hold | null; asked: Question; moves: readonly Move[] }, id: string | null): boolean => (
   id !== null && id !== hold?.source && waits(hold, asked) && moves.some((m) => m.source === id && can(m)));
+
+/** What is held asks for this one. */
+const wanted = ({ hold, asked }: { hold: Hold | null; asked: Question }, id: string | null): boolean => hold !== null && id !== null && id !== hold.source && asked.spots.has(thing(id));
 
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
@@ -988,7 +992,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (!press) return;
       const dx = x - press.x;
       const dy = y - press.y;
-      if (Math.hypot(dx, dy) <= SLACK) return;
+      if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
       press.pulled = true;
       clearTimeout(timer);
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
