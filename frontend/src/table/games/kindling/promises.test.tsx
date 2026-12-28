@@ -246,6 +246,20 @@ it('a blow is pulled onto whoever it strikes, in front or on the bench', () => {
   expect(pulls([blow('rain', ['f'])], ['b1', 'b2'])).toEqual({ [f]: 'rain', [b1]: 'rain', [b2]: 'rain' });
 });
 
+// A paw of 5 held a star of 4 over a heart of 4, and one of 6 a star of 8 over somebody who would be healed and go back a size (a new player, 2026-12-28).
+it('the star over whom one is about to strike says what the paw says', async () => {
+  const attacks = [{ name: 'Forget', cost: 0, damage: 6, says: '' }], x0 = creature('Nobody', 'small', { attacks });
+  await open(position({ x0, x1: creature('Leaffall', 'grown', { health: 12, full_health: 12 }) }), [moveOf('attack', 'attack', { source: 'x0', targets: ['x1'], modes: [0] })]);
+  const after = position({ x0, x1: creature('Twiglet', 'small', { health: 4, full_health: 9 }) }), fetched = fetch;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board: after })) : fetched(url, init)));
+  point('pointerdown', $('[data-thing=x0]')!, [300, 400], 'mouse');
+  point('pointermove', $('.kin')!, [500, 400], 'mouse');
+  await waitFor(() => expect(holding()).toBe(true));
+  point('pointermove', $('[data-thing=x1]')!, THERE, 'mouse');
+  await waitFor(() => expect($('[data-thing=x1] .kin-blow')?.textContent).toBe('6'));
+  expect($('[data-thing=x1] .kin-less')).toBeTruthy(); // and the smaller one it would be stands before it
+});
+
 // Nothing said that a strike ends the turn (2026-12-23), and a tap on the lit bell put the attack back (2026-12-24).
 it.each(['mouse', 'touch'])('a strike held over the enemy says that it ends the turn, and the lit bell makes it (%s)', async (by) => {
   await open(position({ x0: creature('Sizzle', 'small', { attacks: [{ name: 'Spit', cost: 0, damage: 3, n: 3 }] }) }), [moveOf('attack', 'attack', { source: 'x0', targets: ['x1'], modes: [0] })]);
