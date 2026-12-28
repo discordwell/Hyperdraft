@@ -1,14 +1,14 @@
 {
- "commit": "eb097506757664c0227c51eac685adc86f03e0ea",
+ "commit": "20adecaebda9ba9067c553acb6b2e19d501831e5",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T11:14:23Z",
+ "moved": "2026-12-28T11:25:16Z",
  "news": {
-  "said": "A run you keep now shows every stop, every fight and every turn, even if the game was updated while you were playing it.",
-  "at": "2026-12-28T11:14:23Z"
+  "said": "A run you won now stays on the title until you begin a new one, so you can still look at it and keep it.",
+  "at": "2026-12-28T11:25:16Z"
  }
 }
