@@ -50,6 +50,16 @@ export function spotsOf(m: Move, nowhere = NONE): Spot[] {
   return [...(m.placement !== null && !nowhere.has(m.placement) ? [place(m.placement)] : []), ...m.targets.map(thing)];
 }
 
+/** Your moves, with those for two targets once more the other way round: whoever holds the card may show either of the two first, and it is the same
+ * move. Not where the list has the same two both ways: there the first gets something else than the second. */
+export function eitherFirst(moves: Move[]): Move[] {
+  const two = (m: Move, targets = m.targets) => JSON.stringify([m.source, m.kind, m.placement, m.modes, m.x, targets]);
+  const way = (m: Move) => JSON.stringify([m.source, m.kind, m.placement, m.modes, m.x]);
+  const there = new Set(moves.map((m) => two(m))), turned = (m: Move) => [...m.targets].reverse();
+  const strict = new Set(moves.filter((m) => m.targets.length === 2 && there.has(two(m, turned(m)))).map(way));
+  return moves.flatMap((m) => (m.source !== null && m.targets.length === 2 && !strict.has(way(m)) ? [m, { ...m, targets: turned(m) }] : [m]));
+}
+
 export interface Question {
   /** Where the next answer can be given, and the moves each leaves. */
   spots: Map<Spot, Move[]>;
@@ -83,7 +93,7 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
   // Where nothing has to be hit, letting go on the open board does what needs no place; or goes to the only place there is.
   // A thing that would take the card for a use of its own (`game.moves` gives it once more) does not close the board to it (2026-12-28: with The Broken Auction
   // on the table every card of the hand had to be played by a button).
-  const lent = (m: Move) => moves.some((o) => o !== m && o.id === m.id), things = hasThings({ spots: new Map([...spots].filter(([, by]) => !whole.length || !by.every(lent))) });
+  const lent = (m: Move) => moves.some((o) => o.id === m.id && o.source !== m.source), things = hasThings({ spots: new Map([...spots].filter(([, by]) => !whole.length || !by.every(lent))) });
   if (whole.length && !things && hold.source !== null) spots.set(TABLE, whole);
   else if (!whole.length && spots.size === 1 && !things) spots.set(TABLE, [...spots.values()][0]);
   return { spots, whole, itself };

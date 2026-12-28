@@ -358,8 +358,8 @@ def _pattern(sea, me, depth, n):
             sea.hurt(boat, n, "Charge Pattern")
 
 
-CHARGE_PATTERN = _order("Charge Pattern", 1, 1, "{n} damage to every enemy boat at one depth below the Surface, seen or not.", _pattern,
-                        across="{n} damage to every boat of yours at one depth below the Surface, seen or not.", n=4, art="pressure_wave", aim="enemy depth below")
+CHARGE_PATTERN = _order("Charge Pattern", 1, 1, "Choose a depth below the Surface. {n} damage to every enemy boat there, seen or not.", _pattern,
+                        across="They choose a depth below the Surface. {n} damage to every boat of yours there, seen or not.", n=4, art="pressure_wave", aim="enemy depth below")
 
 
 def _implode(sea, me, target):

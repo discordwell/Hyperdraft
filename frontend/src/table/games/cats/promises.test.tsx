@@ -96,6 +96,15 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
 });
 
+// 28, E1: The Penumbra Twin was held over the bowl. She counts on the couch wherever she lies, and nothing stood there until she had won.
+it('a cat led for another place says what it makes of the couch', () => {
+  const ends = (better: Span, foe: Span) => ({ you: { points: [3, 3, 6], better }, foe: { points: [0, 0, 3], better: foe } }) as NonNullable<Bet['won']>;
+  const bets = { bun: { couch: { rivals: [], won: ends([2, 2, 3], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: 0, better: 2 }, foe: { points: 0, better: 0 } } }, bowl: { rivals: [], won: ends([1, 1, 2], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: 3, better: 1 }, foe: { points: 3, better: 0 } } } } };
+  [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'lead', leader: 'you', bets } as never)];
+  const couch = (who: 'you' | 'foe') => { const { container, unmount } = render(<PlaceSign who={who} house={{ couch_better: 4, points: { couch: 0 }, counts: { bowl: 0 } } as House} place="couch" size={40} over="bowl" />), sign = container.querySelector<HTMLElement>('.cats-sign')!, all = sign.dataset.dim === undefined ? [...sign.querySelectorAll('.cats-ticket')].map((t) => t.getAttribute('aria-label')) : []; unmount(); return all; };
+  expect([couch('you'), couch('foe')]).toEqual([['+1 to 2'], []]);
+});
+
 // 23: where it hangs on who wins, your ticket said only what your win brings, and nothing of what comes if they win.
 it('where it hangs on who wins, a ticket says what comes of either end', () => {
   const end = (you: Span, foe: Span) => ({ you: { points: you, better: [0, 0, 0] }, foe: { points: foe, better: [0, 0, 0] } });
