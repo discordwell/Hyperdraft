@@ -332,6 +332,7 @@ The owner, 2026-12-28 (BRIEF 5.237): more pieces whose sentence is plain and who
 
 | Part | | Says | The rule, where the sentence leaves it open |
 |---|---|---|---|
+| **Jammed Scoreboard** | rare | No card in your line has fewer points than the first. | The first is the leftmost card that counts. Whenever a card joins, grows or leaves, every card with fewer points is raised to it, before the multiplier; a plain card stays plain. A card done so often that it counts for nothing is not raised and is never the first. Nothing sinks when the first leaves. |
 | **Hand-Me-Downs** | rare | When you land, the symbols in your hand count too. | A landing reads them as if they lay on the bar: the multiplier, a 720, an Ultimate, what the gods ask for a debt. They never lie there, so they give no Grip, a ride keeps none, and a card that reads the bar as it is played doesn't see them. |
 
 ### Who comes up from the Undercity

@@ -4,15 +4,17 @@
 
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import { legalActions, observe } from "../../../packages/core/src/index.ts";
+import { rand } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
-import { STARTER } from "../content/keys.ts";
+import { CARD_KEYS, STARTER } from "../content/keys.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
+import { counts } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Bar, Kind } from "../mechanics/types.ts";
 import { KINDS, LINE_EV, barOf } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { edit, endTurn, inHand, lineIn, mechEvents, plantHand, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, inHand, lineIn, mechEvents, plantHand, play, read } from "./helpers/fight.ts";
 import { lineFor, spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
 const PLAIN = "a1-new-boots", LEDGES = "a1-example", RAIL = "a1-walker", STAIRS = "a1-orders";
@@ -141,6 +143,26 @@ it("It's All a Ledge says where its circle ends, in its words and as it stops", 
 it("Crumple Zone keeps the hits of one ride off her, and none of the next", () => {
   const once = ride(after(PLAIN, ["kickflip", "crumple_zone"])), twice = ride(edit(game, once, (es) => void (es.enc.player.block = 0)));
   expect([once.run.hp, twice.run.hp < once.run.hp]).toEqual([999, true]);
+});
+
+// Cards join, grow, crumple and leave in many files, and what the hand says a play is worth is worked out in another.
+it("under a Jammed Scoreboard no card that counts ever has fewer points than the first, whatever she plays and however she rides", () => {
+  const r = rand(20261228);
+  let raised = 0;
+  for (let fight = 0; fight < 60; fight++) {
+    const hand = Array.from({ length: 9 }, () => CARD_KEYS[r.below(CARD_KEYS.length)]!);
+    let s = plantHand(game, on(r.below(2) === 0 ? PLAIN : LEDGES, { parts: ["jammed_scoreboard"], gold: 200 }, [...hand, ...STARTER]), hand);
+    for (let i = 0; i < 40 && s.screen.screen === "encounter"; i++) {
+      const legal = legalActions(game, s).filter((l) => !(l.key as string).startsWith("endTurn:land") || r.below(4) === 0);
+      if (legal.length === 0) break;
+      s = act(game, s, legal[r.below(legal.length)]!.key as string).state;
+      if (s.screen.screen !== "encounter") break;
+      const [first, ...rest] = lineIn(game, s).cards.filter((c) => c.stale !== true && counts(c)), least = first?.points ?? 0;
+      expect(rest.filter((c) => c.points < least).map((c) => [c.key, c.points, least]), `fight ${fight}, step ${i}`).toEqual([]);
+      raised += rest.length;
+    }
+  }
+  expect(raised).toBeGreaterThan(200);
 });
 
 it("with Hand-Me-Downs a landing counts what is in her hand, and says so before; nothing of it lies on the bar", () => {

@@ -97,6 +97,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   can_of_worms: { name: "Can of Worms", rarity: "boss", from: "road" },
   finders_keepers: { name: "Finders Keepers", rarity: "boss", from: "road" },
   stamp_of_approval: { name: "Stamp of Approval", rarity: "boss", from: "road" },
+  jammed_scoreboard: { name: "Jammed Scoreboard", rarity: "rare" },
   hand_me_downs: { name: "Hand-Me-Downs", rarity: "rare" },
 };
 

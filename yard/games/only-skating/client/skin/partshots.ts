@@ -330,6 +330,15 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }).rod(C.wood, [0, 0, 0], [0, .8, 0], .16, .22); const s = k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }); s.ball(C.wood, .36, { at: [0, .92, 0] }); s.box(C.wood, 1.3, .3, .8, { at: [0, -.06, 0] }); s.box(C.red, 1.24, .16, .76, { at: [0, -.28, 0] });
     k.box(C.cream, 2.4, .08, 1.5, { at: [.1, -1, .1] }); k.words('FREE', C.red, 1.5, .8, { at: [.5, -.95, .36], turn: [-90, 0, 8] }); k.ring(C.red, .1, .001, { at: [.5, -.94, .3] });
   } },
+  // Off a judges' table: number cards on rings, and a bolt through the rings, so that none of them turns back.
+  jammed_scoreboard: { from: [-20, 10], lean: -4, build(k) {
+    k.box(C.dark, 2.5, .16, 1.0, { at: [0, -1.12, 0] }); for (const s of [-1, 1]) k.rod(C.steel, [s*1.16, -1.1, -.3], [s*1.16, .74, -.16], .07); k.box(C.steel, 2.4, 1.66, .07, { at: [0, -.24, -.2] });
+    for (const [x, n, t] of [[-.57, '1', 0], [.57, '4', 3]] as const) {
+      k.box(C.cream, 1.0, 1.44, .05, { at: [x+.03, -.3, -.08] }); const c = k.sub({ at: [x, -.26, .02], turn: [-3, 0, t] }); c.box(C.black, 1.02, 1.46, .07); c.words(n, C.white, .92, 1.24, { at: [0, -.04, .045] }); c.box(C.dark, 1.02, .03, .02, { at: [0, 0, .05] });
+      for (const s of [-.3, .3]) k.ring(C.bright, .2, .04, { at: [x+s, .54, -.04], turn: [0, 90, 0] });
+    }
+    const bolt = k.sub({ at: [.04, .64, .02], turn: [0, 0, 5] }); bolt.rod(C.orange, [-1.36, 0, 0], [1.34, 0, 0], .095); for (let i = 0; i < 9; i++) bolt.ring(C.mud, .095, .022, { at: [.72+i*.075, 0, 0], turn: [0, 90, 0] }); bolt.rod(C.orange, [-1.56, 0, 0], [-1.34, 0, 0], .24, .24, 6); bolt.rod(C.orange, [1.0, 0, 0], [1.18, 0, 0], .22, .22, 6);
+  } },
   // Far too big, and nobody in it: three have had it before her, by the label in its collar.
   hand_me_downs: { from: [-8, 6], build(k) {
     const denim = 0x4a6aa8, inside = 0x2c3d63;

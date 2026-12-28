@@ -600,6 +600,13 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
 
   // ---- good for anybody, and what it goes with is for her to find: no `names`, no `suits` (the owner, 2026-12-28, BRIEF 5.237) ----
+  jammed_scoreboard: {
+    says: () => "No card in your line has fewer points than the first.",
+    did: plus,
+    // Two cards behind the first in a landing, each lifted by about five.
+    worth: (w) => w.landings * 10 * w.times * w.foe,
+    reads: ["line"],
+  },
   hand_me_downs: {
     says: () => "When you land, the symbols in your hand count too.",
     did: (n) => some(n, "symbol"),
