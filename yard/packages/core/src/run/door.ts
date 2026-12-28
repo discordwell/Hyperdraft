@@ -6,7 +6,6 @@
 import type { CallerGift, DoorDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { HubActs } from "../mechanic.ts";
-import { mechLikelier } from "../mechanic.ts";
 import type { RelicId } from "../ids.ts";
 import type { RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -18,7 +17,7 @@ import { GOLD_A_HEALTH, callerNow, callersHub, give, giftWords, giftWorth } from
 import { removable, removalPrice } from "./fence.ts";
 import { lastOpenDay } from "./leads.ts";
 import { upgradable } from "./off-duty.ts";
-import { gainGold, nearestRarity, openGifts, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import { gainGold, nearestRarity, openGifts, relicPool, relicWeight, rewardCards, rollRarity } from "./rewards.ts";
 import { sumSaid, wordsOf } from "../text/words.ts";
 
 /** About what a relic does for a run, beside a common card's 48 (run/callers.ts giftWorth): a test player's reckoning. */
@@ -52,7 +51,7 @@ function cardFor(game: Game, run: RunState): Offer | null {
 }
 
 function relicFor(game: Game, run: RunState): Offer | null {
-  const relic = drawWeighted(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => mechLikelier(game, run, r));
+  const relic = drawWeighted(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => relicWeight(game, run, r));
   if (relic === undefined) return null;
   const rarity = relicDef(game.content, relic).rarity as "common" | "uncommon" | "rare";
   return { gift: { relic, worth: relicGold(game, relic) }, price: game.content.economy.relicPrice[rarity] };
