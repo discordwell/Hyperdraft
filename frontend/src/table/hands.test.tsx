@@ -63,6 +63,33 @@ describe('one target', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 28, Clankers on a phone: an old program was pulled onto a robot like the same card out of the hand, and nothing happened.
+  describe('an answer that hangs there like a card is pulled like one', () => {
+    const asks = [move('on-orc', { targets: ['orc'] }), move('on-rock', { targets: ['bolt'] })];
+    const hung = async (how: string) => {
+      plays({ Board: () => <><Thing id="imp" data-asks={how} /><Thing id="orc" /><Hand /></> });
+      two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+      await sit();
+      press(el('bolt'), 'mouse', 30, 300);
+    };
+    it.each(BY)('and what the game asks after it is answered where it is let go: %s', async (by) => {
+      await hung('next');
+      server.moved = page([step(1, board({}, { units: ['imp', 'orc'] }))], asks);
+      pull(el('imp'), el('orc'), by);
+      await waitFor(() => expect(made()).toEqual(['hit']));
+      await waitFor(() => expect(can('orc')).toBeDefined());
+      letGo(by);
+      await waitFor(() => expect(made()).toEqual(['hit', 'on-orc']));
+    });
+    it('and one that asks nothing more is given where it is let go', async () => {
+      await hung('whole');
+      pull(el('imp'), table());
+      expect(made()).toEqual([]);
+      letGo();
+      await waitFor(() => expect(made()).toEqual(['hit']));
+    });
+  });
+
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it('keeps the place it had before what is foreseen moved it', async () => {
     await sit();
@@ -378,6 +405,22 @@ describe('a finger', () => {
     expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
     letGo('touch', [60, 299]);
     await waitFor(() => expect(made()).toEqual(['burn']));
+  });
+
+  // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
+  it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
+    server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
+    await sit('imp');
+    lies(el('imp'), 0, 100, 300, 230);
+    lies(place('fire'), 0, 0, 400, 260);
+    document.elementFromPoint = () => el('imp');
+    for (const [to, done] of [[160, []], [110, ['fight']]] as const) {
+      point('pointerdown', el('imp'), 150, 220, 'mouse');
+      for (const y of [200, 180, to]) point('pointermove', window, 150, y, 'mouse');
+      letGo('mouse', [150, to]);
+      await later(30);
+      expect(made()).toEqual(done);
+    }
   });
 
   // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.

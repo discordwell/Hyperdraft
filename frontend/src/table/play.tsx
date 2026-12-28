@@ -59,6 +59,9 @@ const AWAY = { hand: 40, table: 20 };
 const AWAY_HIGH = 100;
 /** And with a finger on the table, as far as the thing's own ground goes: whoever stands half on it is not meant by one who sets it down again. */
 const AWAY_FINGER = 30;
+/** Pulled so far, as a part of its own height or width, a thing of the table has left its place, however much of that is still under the pointer: a wide wall
+ * was pulled 130 px up into the fight, let go over its own head, and went back without a word (Magic, twice, 2026-12-28). */
+const LEFT = 0.4;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
@@ -88,6 +91,9 @@ interface Press {
   reads?: boolean;
   /** What is held lies there already and asks for its target (a card in the fire): pulled from there, it is drawn onto it in one go. */
   onward?: boolean;
+  /** It began on an answer that is pulled like a card of the hand (`data-asks`, an old program of Clankers). "next" is given as soon as it is pulled, and what the
+   * game asks after it is answered where it is let go; "whole" is given there. `n`: the step that was up when it was pulled. */
+  lent?: { asks: 'next' | 'whole'; n: number };
   way: Way;
 }
 /** Whether a finger went from the first point to the last without a turn: no point lies off the line between them. */
@@ -176,7 +182,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
-  const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
+  const letGoOn = useRef<{ source: string | null; on: string; n: number } | null>(null); // the card played last (null: an answer that was pulled), and the thing it was let go on
   /** The one pointer that acts, from press to release: another finger does not let go of what this one holds. */
   const acting = useRef<number | null>(null);
   /** What the pointer went down on. It outlives a new board: a card is often pulled before the last move has come back. */
@@ -612,12 +618,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, []);
   /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
   const onself = useCallback((x: number, y: number): boolean => {
-    const { hold: held, inHand: ofHand } = live.current;
-    const { current: from } = taken;
+    const { hold: held, inHand: ofHand, by: grip } = live.current;
+    const { current: from } = taken, far = from === null ? Infinity : Math.hypot(x - from.x, y - from.y);
     if (!held) return false;
     if (setDown(x, y)) return true;
+    if (far < (from?.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) return true;
+    if (grip === 'drag' && !ofHand && from?.ground?.width && far > Math.min(from.ground.width, from.ground.height) * LEFT) return false;
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
-    return (from !== null && Math.hypot(x - from.x, y - from.y) < (from.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) || under?.dataset.thing === held.source;
+    return under?.dataset.thing === held.source;
   }, [setDown]);
   /** On a card that stands lifted or under it, down to the hand it came from: a second quick tap falls there while it still
    * rises. Over the place it was taken from too: what is shown of the move can push the hand along, and the card slides
@@ -1005,7 +1013,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const pull = (x: number, y: number) => {
       const press = pressed.current;
       const s = live.current;
-      if (!press) return;
+      if (!press || press.lent) return;
       const dx = x - press.x;
       const dy = y - press.y;
       if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
@@ -1035,6 +1043,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       else if (press.onward || (usable(press.id) && s.hold?.picked.every(isUse))) setBy('drag');
       else if (press.id !== null) {
         press.slid = true;
+        const asks = s.hold && s.table.yours && !s.sent && s.asked.spots.has(thing(press.id)) ? el(thing(press.id))?.dataset.asks : undefined;
+        if (asks === 'next' || asks === 'whole') {
+          press.lent = { asks, n: s.table.step?.n ?? 0 };
+          if (asks === 'next') give(thing(press.id));
+          return;
+        }
         if (press.told || !s.table.yours) return; // known only once the last move is back
         const why = !s.hold ? refusalOf(s.moves, press.id, game.refusal) : !s.sent && mustWait(s, press.id) ? BESIDE : null;
         if (!why) return;
@@ -1060,7 +1074,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         const no = spot === null ? refusedUnder(e.clientX, e.clientY) : null;
         if ((no?.spot ?? null) !== refused.current) note(no?.why ?? null, no?.spot);
         refused.current = no?.spot ?? null;
-      } else if (!s.hold && !touch && !s.ways && s.table.yours) {
+      } else if (!s.hold && (!touch || pressed.current?.lent) && !s.ways && s.table.yours) {
         const spot = s.asked.spots.size ? spotAt(e.clientX, e.clientY, false) : null;
         setAim(spot ?? s.mark);
       }
@@ -1103,6 +1117,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
           const where = was?.hand && overBoard(e) ? game.elsewhere?.(s.asked.spots, s.board) : null;
           if (where) note(where, POINTER);
         }
+        return;
+      }
+      if (was?.lent) {
+        const { asks, n } = was.lent, spot = s.table.yours && !s.sent && !s.hold ? spotAt(e.clientX, e.clientY, true) : null;
+        const under = dataset(document.elementFromPoint(e.clientX, e.clientY), 'thing');
+        if (Math.hypot(e.clientX - was.x, e.clientY - was.y) < AWAY.table) return; // hardly pulled: what it asks is asked on
+        if (asks === 'whole') give(thing(was.id!));
+        else if (spot !== null) give(spot);
+        else if (under !== null && (s.table.step?.n ?? 0) <= n) letGoOn.current = { source: null, on: under, n }; // the game has not asked yet
         return;
       }
       strayed.current = !!was?.button && !!was.pulled;
@@ -1210,7 +1233,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const at = letGoOn.current;
     if (!at || !table.yours || !table.step || table.step.n <= at.n) return;
     letGoOn.current = null;
-    if (game.asking?.(board, at.on) !== at.source) return;
+    if (at.source !== null && game.asking?.(board, at.on) !== at.source) return;
     const meant = moves.filter((m) => can(m) && m.source === null && m.targets.length === 1 && m.targets[0] === at.on);
     if (meant.length === 1) make(meant[0]);
   }, [table.yours, table.step, moves, board, game, make]);

@@ -11,20 +11,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### Q7 WRONG: their hand, once I can see it, lies on the cats in their sunbeam, and signs lie on one another so that I cannot tell whose is whose
-where: match 1, round 8, picture 052
-did: looked at the window, with Gary Junior in my house so that I see their hand
-expected: to see both the cats in their sunbeam and the cats in their hand
-saw: the numbers 11, 9, 13, 12 of the hand cover the lower row of cats in the sunbeam; at 13 two house signs lie half over one another; at their couch the third cat is hidden behind the second one's sign
-
 
 ## CANNOT TELL
-
-### X4 CANNOT TELL: "Back to now" does not bring back the end page with its buttons
-where: after match 1, pictures 048 to 050
-did: pressed round 5 in the strip under "You won", then "Back to now", then the spot where "Other decks" had stood
-expected: "now" to be the end page I had come from, with "Again on Hard", "Other decks" and "Look back"
-saw: the table without them, and "The match is over" at the ball of wool. A small button "You won" with a bent arrow stands in the top bar instead; the page did not say that the buttons are behind it.
 
 
 ## UNFINISHED
@@ -419,6 +407,20 @@ expected: a "+1" at my couch, because her note says "Counts on your couch as wel
 saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
 **looked up:** mended in 94603642ee with a test: held over the bowl, the couch now shows the +1 … 2 as well; the same for every cat that makes a couch better from another place
 
+### ~~E2 WRONG: the cat I woke stands in my hand without the couch counted, the others beside her have it counted~~
+where: match 1, turn 10, picture 062
+did: woke The Shadow Loaf with Midnight Pancake, "Wake this one"
+expected: 6 on her, because the couch says "+5", her own number is 1, and the three beside her (8, 13, 7) carry the +5
+saw: 1 on her, while the two houses were counted up for the end
+**looked up:** mended in 05404bb62e with a test: the woken cat shows what she is worth with the couch
+
+### ~~E3 CANNOT TELL: nothing shows that The Alley Phantom will come back when I hold her over a round she loses~~
+where: match 1, turn 6, picture 046, and turn 8, picture 050
+did: held The Alley Phantom over the meadow against a cat that beats her
+expected: a pale picture of her in my hand, because every other cat shows pale where it will lie (and a woken cat did, picture 060)
+saw: only the other cat going to their couch, "+1"; her two signs below lay grey, as if her power were off. After letting go she did come back to my hand
+**looked up:** mended in 05404bb62e: held over a round she loses, The Alley Phantom stands pale in your hand, and her signs stay lit
+
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
 did: read "How to play" from top to bottom
@@ -439,6 +441,13 @@ did: nothing, it stood there with "You won"
 expected: that the reason is Doctor Naptime: he lay down and my five sick cats went from the bowl to the sunbeam (from -5 to +5 points; picture 037)
 saw: "Round 7: Whispertoes beat Doctor Naptime for the couch, but Toby the Tubster counts as two cats in your sunbeam. 7 points your way." Toby had counted as two cats at the bowl before, and moved only because of Doctor Naptime. The bowl is not named.
 **looked up:** mended in f1ce15cb04 with a test: "Round 7: Doctor Naptime sent 4 cats from your bowl to your sunbeam. 7 points your way."
+
+### ~~X4 CANNOT TELL: "Back to now" does not bring back the end page with its buttons~~
+where: after match 1, pictures 048 to 050
+did: pressed round 5 in the strip under "You won", then "Back to now", then the spot where "Other decks" had stood
+expected: "now" to be the end page I had come from, with "Again on Hard", "Other decks" and "Look back"
+saw: the table without them, and "The match is over" at the ball of wool. A small button "You won" with a bent arrow stands in the top bar instead; the page did not say that the buttons are behind it.
+**looked up:** mended in 6ea0f9fe79 for all games: after a match the button that ends a look back says "You won" or "The end" and leads to the last page
 
 ### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
 where: before match 1, first page, picture 005
@@ -491,6 +500,38 @@ added under 6: "7/11" for another cat, with four faces under it ringed red (pict
 
 added under 5: probably because their boss lets their cats stay in their sunbeam even when they lose, so I would win one cat there and not two (forecast 0...+2 for other cats too, picture 032). Why it can be 0 for a cat that always stays with me I still cannot tell.
 **looked up:** mended in bada4ef90c: after the first touch a red button says Play and does it. What 13/13 counts is told when one holds it
+
+### ~~Q7 WRONG: their hand, once I can see it, lies on the cats in their sunbeam, and signs lie on one another so that I cannot tell whose is whose~~
+where: match 1, round 8, picture 052
+did: looked at the window, with Gary Junior in my house so that I see their hand
+expected: to see both the cats in their sunbeam and the cats in their hand
+saw: the numbers 11, 9, 13, 12 of the hand cover the lower row of cats in the sunbeam; at 13 two house signs lie half over one another; at their couch the third cat is hidden behind the second one's sign
+**looked up:** mended in 77d7bd8ea6: only the eyes of their hand look over the hedge, their numbers and breeds are pinned to the leaves; on small cats the sign hangs lower and leaves the face free
+
+### ~~Q8 WRONG: the button "Send this one away" covers the clock, and its opposite "Keep them all" is left as a line of words right under it, touching it~~
+where: match 1, round 10, picture 060
+did: Madam Inkblot won, "Your choice", pressed Loud Kevin on my couch
+expected: two places to press, apart from each other
+saw: red box "Send this one away" lying where the clock was, and "Keep them all" against its lower edge; a finger that wants one can meet the other, and I cannot tell whether the words alone can be pressed
+**looked up:** mended in 05404bb62e: the two stand side by side, each a patch of its own; the clock and the ball of wool are back when nobody is pointed out
+
+### ~~Q9 CANNOT TELL: on the last page three of the ten rounds have no cat above or below them~~
+where: match 1, end page, picture 062
+did: looked at the row of ten places
+expected: a cat for each round, since somebody won each
+saw: heads at 1, 3, 4, 7, 8, 9, 10; none at the three couch rounds 2, 5 and 6. In round 2 my Pillow Princess won, in 5 their Sergeant Snuggles, in 6 my Alley Phantom. Perhaps only rounds that moved points have a head; nothing says so
+
+added under 9: pressing the couch at round 2 shows her head and the words "Pillow Princess beat Marshmallow for the couch. Nobody gained on the other." (picture 063). So heads stand only at rounds that moved points.
+**looked up:** mended in 05404bb62e: a round that brought nobody points has a 0 where the others have a head
+
+### ~~Q10 CANNOT TELL: a pink paw has come up in the top right corner and a small one over the basket of Greg's Diary, without a word~~
+where: first page after match 1, picture 066
+did: pressed "Other decks" on the last page
+expected: the first page as it was
+saw: two pink paws that were not there before. My guess: one for the match I won with that deck
+
+added under 10: pressing the paw says "Won on Regular." (picture 067). Cleared up. That note lies over the title "Cats".
+**looked up:** meant so: a paw for a match won with that deck; it says "Won on Regular." when it is touched (the player found it)
 
 
 ## After each fight
@@ -570,7 +611,17 @@ added under 5: probably because their boss lets their cats stay in their sunbeam
 
 ### E
 
-
+# Match 1: Regular, won 14 to 6, 10 rounds
+- Mine: Shadow Cats. Theirs: Greg's Diary.
+- What it asked: read their open hand, know which cat wins against all of it, decide when to lose a round on purpose so that I lead the next and choose the place, and keep the bowl at four.
+- How I stood: 0 to 0 as it began, but the first round could not be won (11 against at most 6). Lowest 2 to 3 after rounds 4 to 6. End 14 to 6.
+- From which turn I knew: round 9 (9 to 6, and I saw that their last two cats could be answered). In round 10 it could still be lost: two of my three winning cats made the bowl sick, 9 to -3 or -4.
+- Card I did not want by then: Two Dinners. The place counts for both sides, so she brings nothing over them; she stayed in my hand to the end.
+- Turns with nothing to decide: none quite; round 1 was close to it (everything loses, only Doctor Naptime stays mine).
+- My best turn: round 5, Princess Mayhem the Fourth led for the couch. Smaller number wins, all of their hand was bigger, and she traded couches: from +2 against +3 to +4 against +2. It needed their fuller couch and nothing small in their hand.
+- Also: round 10, Midnight Pancake beat Loud Kevin, he drove three cats to the bowl, five there, sick; she woke one, 9 to 14.
+- Their best turn: round 1, The Brigadier led for the couch with 11, my powers off, nothing of mine could win.
+- In round 10 I let go of The Cat Burglar where I only meant to look; Undo took it back.
 
 ### X
 
@@ -586,5 +637,12 @@ added under 5: probably because their boss lets their cats stay in their sunbeam
 
 ### Q
 
-
+# Match 1: Regular, my Greg's Diary against Naptime Tyrants. Won 41 to 4, 10 rounds
+- Asked of me: which cat to lose with when they lead, so that I lead the next round 2 better; when to bring the cat that trades; to clear away the one small cat (Toby, 1) that could beat her first.
+- Standing: 0 to 0 at the start. Lowest 3 to 25 after round 7. End 41 to 4.
+- Knew how it would end: from round 8 on (28 to 2, two rounds left). I saw it coming from round 6, when Toby was laid on their couch and I could see their whole hand through Gary Junior.
+- Card I did not want by then: The Cat Burglar (3): too small to win any round, 4 of 11 when she led, and she does something only when she wins. She was still in my hand at the end.
+- Nothing to decide: rounds 1, 3 and 5. All my cats lost, and The Alley Phantom, who comes back to my hand, was the plain choice each time.
+- My best turn: round 8, Princess Mayhem the Fourth led for the sunbeam as a 6, the smaller number wins. She traded my empty sunbeam for their five cats, two of them Tabithas at 5 points each: 3 to 25 became 28 to 2 ("48 points your way"). It needed Toby gone, my lost round 7 (I gave them my own Tabitha to get her back), nothing in my sunbeam, and the lead.
+- Their best turn: round 7, The Magnificent Bartholomew led for the sunbeam as a 15 and won, brought a further cat out of the deck, and with my Tabitha made 9 into 25. It needed a couch of 5.
 

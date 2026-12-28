@@ -208,7 +208,7 @@ def fabled_passage_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         obj,
         cost="{T}, Sacrifice this land",
         effect_fn=_fetch_basic,
-        description="Search your library for a basic land card, put it onto the battlefield tapped, then shuffle",
+        description="Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land",
     )
     return []
 

@@ -3,12 +3,12 @@ import type { Beat, Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS, throwsSign } from './signs';
-import { eitherFirst } from '../kit/acting';
+import { can, eitherFirst } from '../kit/acting';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
 import { between, lays } from './lay';
 import { heldSays, keepsSays } from './says';
-import { has, type MagicBoard } from './shape';
+import { has, isRoom, type MagicBoard } from './shape';
 import { clockOf } from './clock';
 import { blowOf } from './strikes';
 import { dies, fallen, fightSaid, goneOf } from './tells';
@@ -97,8 +97,12 @@ const HURTS = new RegExp([
   /\bexile target (?!card)(?!.*\breturns?\b)/, /\bdoesn.t untap\b/, /\b(put|return) target (?!card|creature card)[^.]*\bowner's (library|hand)/, /\bgain control of target/,
 ].map((r) => r.source).join('|'), 'i');
 
+/** A room of which both halves can be paid for now, let go on the table, asks which: one lies as large as the other on the card (a player of 28 December had the
+ * cheap one and had not been asked). With one that can be paid for it is cast at once. */
+const eitherDoor = (all: Move[]): Move[] => all.map((m) => (m.kind === 'cast' && m.placement === 'use:door' && can(m) && all.some((o) => o.kind === 'cast' && o.source === m.source && !o.placement && can(o)) ? { ...m, placement: null } : m));
+
 export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
-  moves: eitherFirst,
+  moves: (all) => eitherFirst(eitherDoor(all)),
   lays,
   between,
   heads: (zone, { stack }) => {
@@ -108,9 +112,9 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
   },
   terms: TERMS,
   signs: withSigns,
-  says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
+  says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card, _id, board) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, ''), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
+    const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
     return { text, now: [leaves, tapped, heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };

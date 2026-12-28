@@ -87,6 +87,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
             style={{
               '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `${Math.max(-reach, Math.min(reach, off * step))}px`, '--turn': `${turn}deg`,
               '--sink': `${Math.abs(turn) ** 1.6 * 0.42}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }),
+              ...(i === out && play.sent && { visibility: 'hidden' }), // played: what is pressed here is the card beside it
             } as CSSProperties}
           >
             {children ? children(c) : <Face id={c.id} card={play.card(c.id)} size="hand" />}

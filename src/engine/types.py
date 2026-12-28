@@ -799,6 +799,9 @@ class Interceptor:
     # The permanent something else did this to ("it becomes a 0/0 creature"), whatever the duration: in Magic it ends when that
     # leaves the battlefield (``abilities.leave_behind``).
     laid_on: Optional[str] = None
+    # CR 613.4b: a query that says what the power or toughness is ("becomes a 0/0 creature"). It is read before every one
+    # that adds to it ("creatures you control get +2/+2"), whichever is older.
+    sets_base: bool = False
 
     # CR 603.2: Marks this interceptor as a triggered ability. When True, the
     # pipeline's REACT phase will not invoke effect_fn inline; it will instead
@@ -836,11 +839,11 @@ class Interceptors(dict):
         self._by_priority = None
 
     def of(self, priority: InterceptorPriority) -> list['Interceptor']:
-        """Those of ``priority`` by timestamp. The list is the table's own: do not change it."""
+        """Those of ``priority`` by timestamp, what sets a base first. The list is the table's own: do not change it."""
         lists = self._by_priority
         if lists is None:
             lists = [[] for _ in range(len(InterceptorPriority) + 1)]
-            for interceptor in sorted(self.values(), key=lambda i: i.timestamp):
+            for interceptor in sorted(self.values(), key=lambda i: (not i.sets_base, i.timestamp)):
                 lists[interceptor.priority.value].append(interceptor)
             self._by_priority = lists
         return lists[priority._value_]  # a dict by priority would hash an Enum, which runs Python code

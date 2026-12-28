@@ -55,6 +55,9 @@
 .wk-root .wk-begin { gap: 11px; width: max-content !important; height: auto !important; } .wk-root .wk-begin > * + * { margin-left: 0; }
 .wk-root .wk-begin :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { width: 120px !important; height: 190px !important; }
 .wk-root:not([data-form=desk]) .wk-begin { gap: 8px; } .wk-root:not([data-form=desk]) .wk-begin :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { width: 108px !important; height: 162px !important; }
+.wk-root .wk-hints .wk-from { display: none; } /* "Begins with", and the cards that lie beside it: whether the match begins with them in hand, nobody could tell (Clankers, 2026-12-28) */
 .wk-root .wk-begin .gw-plate :is(p, .gw-uses) { display: none; } .wk-root .wk-begin .gw-plate h5 { font-size: 13.5px; }
 /* Words: one that has no sign begins where the signs begin. */
 .wk-first:has(> .wk-gl:empty) { grid-template-columns: minmax(0, 1fr); } .wk-first > .wk-gl:empty { display: none; }
+/* A list of further pages stands in rows: in columns each began at its own height (Clankers on a phone, 2026-12-28). */
+.wk-root .wk-allw:has(> a) { display: grid; columns: auto; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); align-items: baseline; }

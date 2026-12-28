@@ -168,7 +168,12 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   }, [happening, laid]);
   const cores = useMemo(() => ({ you: coreAt(hall, 'you'), foe: coreAt(hall, 'foe') }), [hall]);
   const fight = !!board.attack;
-  const lying = useMemo(() => yardOf(hall, board.yard.length, fight), [hall, board.yard.length, fight]);
+  const lying = useMemo(() => yardOf(hall, board.yard.length, fight, !fight ? [] : [...places].flatMap(([id, spot]) => {
+    const card = board.cards[id], size = card && sizeOf(card, spot);
+    return size ? [{ x: spot.x, w: size.w, top: spot.y - size.h }] : [];
+    // Who stands there is in `places`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  })), [hall, board.yard.length, fight, places]);
   const { s } = hall;
   useEffect(() => {
     void fetchForMatch(now, hall.phone);
@@ -229,6 +234,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const stays = mine && by === 'drag' && !(hold?.source && board.attack?.lanes.some((l) => l.attacker === hold.source));
   const sent = mine && by === 'drag' && !stays; // and one that is sent already comes back only on your own half
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
+  const recalled = mine && by !== 'drag' && table.moves.some((m) => m.kind === 'back' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
   const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
@@ -257,7 +263,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
         {half('you')}
         <div className="clk-light" aria-hidden />
-        <Chalk hall={hall} goes={goes} places={places} seen={seen} cores={cores} />
+        <Chalk hall={hall} goes={goes} comes={recalled} places={places} seen={seen} cores={cores} />
         {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current, met) : null} />)}
       </Place>
       <div className="clk-bench-top" style={{ top: (hall.bench - 8) * s, backgroundImage: `url(${benchOf(hall.phone)})` }} />
