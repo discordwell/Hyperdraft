@@ -165,8 +165,13 @@ def _asker(s: "State", q: Ask, *_: Any) -> str:
     return q.by
 
 
+#: Cards that were called otherwise: a match that was kept goes on. A card of Ethos called Bulwark Frame was taken for one of the deck
+#: Bulwark by three of six new players (2026-12-28).
+RENAMED = {"Bulwark Frame": "Maintenance Frame"}
+
+
 def card(name: str) -> Card:
-    return catalog()[name]
+    return catalog()[RENAMED.get(name, name)]
 
 
 def decks() -> dict[str, DeckList]:

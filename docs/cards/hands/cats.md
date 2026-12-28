@@ -11,11 +11,11 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### X3 WRONG: the strip at the end names Toby as the reason for round 7, when it was Doctor Naptime
-where: after match 1, picture 046
-did: nothing, it stood there with "You won"
-expected: that the reason is Doctor Naptime: he lay down and my five sick cats went from the bowl to the sunbeam (from -5 to +5 points; picture 037)
-saw: "Round 7: Whispertoes beat Doctor Naptime for the couch, but Toby the Tubster counts as two cats in your sunbeam. 7 points your way." Toby had counted as two cats at the bowl before, and moved only because of Doctor Naptime. The bowl is not named.
+### Q7 WRONG: their hand, once I can see it, lies on the cats in their sunbeam, and signs lie on one another so that I cannot tell whose is whose
+where: match 1, round 8, picture 052
+did: looked at the window, with Gary Junior in my house so that I see their hand
+expected: to see both the cats in their sunbeam and the cats in their hand
+saw: the numbers 11, 9, 13, 12 of the hand cover the lower row of cats in the sunbeam; at 13 two house signs lie half over one another; at their couch the third cat is hidden behind the second one's sign
 
 
 ## CANNOT TELL
@@ -427,6 +427,20 @@ expected: that the faces standing out beside a rosette and "4/7" are the four I 
 saw: three faces with a red ring (11, 8 and 1) and four grey ones. I had to work it out from the numbers: the ringed ones are those that beat me, the grey ones are the four I beat.
 **looked up:** mended in d1f38675e6: each face the count counts carries its rosette, and those cats are no longer so pale; the red ring stays for whoever beats you
 
+### ~~X3 WRONG: the strip at the end names Toby as the reason for round 7, when it was Doctor Naptime~~
+where: after match 1, picture 046
+did: nothing, it stood there with "You won"
+expected: that the reason is Doctor Naptime: he lay down and my five sick cats went from the bowl to the sunbeam (from -5 to +5 points; picture 037)
+saw: "Round 7: Whispertoes beat Doctor Naptime for the couch, but Toby the Tubster counts as two cats in your sunbeam. 7 points your way." Toby had counted as two cats at the bowl before, and moved only because of Doctor Naptime. The bowl is not named.
+**looked up:** mended in f1ce15cb04 with a test: "Round 7: Doctor Naptime sent 4 cats from your bowl to your sunbeam. 7 points your way."
+
+### ~~X4 CANNOT TELL: "Back to now" does not bring back the end page with its buttons~~
+where: after match 1, pictures 048 to 050
+did: pressed round 5 in the strip under "You won", then "Back to now", then the spot where "Other decks" had stood
+expected: "now" to be the end page I had come from, with "Again on Hard", "Other decks" and "Look back"
+saw: the table without them, and "The match is over" at the ball of wool. A small button "You won" with a bent arrow stands in the top bar instead; the page did not say that the buttons are behind it.
+**looked up:** mended in 6ea0f9fe79 for all games: after a match the button that ends a look back says "You won" or "The end" and leads to the last page
+
 ### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
 where: before match 1, first page, picture 005
 did: pressed Greg's Diary in the row of baskets, Naptime Tyrants in the window
@@ -561,7 +575,15 @@ added under 5: probably because their boss lets their cats stay in their sunbeam
 
 ### X
 
+# Match 1: Hard, Naptime Tyrants (mine) against Shadow Cats, WON 19 to 15, 10 rounds
 
+- What it asked of me: to count the cats at my bowl, to know which of my cats come home when they lose, and to guess who is under the blanket.
+- How I stood: 0 to 0 at the start; 15 to 0 after round 2; at my lowest 4 to 8 after round 5; 19 to 15 at the end.
+- I knew how it would end in round 10, before my last lead: the picture over the sunbeam said +1 to 2 for me and nothing for them, at 18 to 15. Before that a Cat Burglar could still have turned it.
+- Card I did not want by then: Sir Reginald Loafington II (3). Leading him last for the sunbeam said "0 to +12" for me and "+1 to 11" for them, because their couch gave +3 and The Cat Burglar could have beaten him and taken him. He stayed in my hand to the end. In round 5 also Doctor Naptime and Empress Pomf: with three at my bowl either was likely to cost me points.
+- Rounds with nothing to decide: none quite; round 3 was close to it, since none of my four cats could win and I only chose which to give.
+- My best round: round 7. Doctor Naptime answered for the couch and lost, but lay down, and my five sick cats (-5) went to the sunbeam: 6 to 13. It needed a sick bowl, and it was a round after Biscuit, whose +3 did not matter in the end.
+- Their best round: round 3. Princess Mayhem the Fourth (4, the smaller wins) for the sunbeam: my three cats there went to them; 15 to 0 became 11 to 8. It needed my filled sunbeam, their empty one, and no cat below 4 in my hand (Marshmallow, a 3, had become a 9 through the very cats lying there). Round 5 was as strong: Midnight Pancake (5) under the blanket for my bowl, which I beat, and 15 became 4.
 
 ### Q
 
