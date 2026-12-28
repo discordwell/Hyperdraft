@@ -458,8 +458,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-dims i { position: absolute; left: -6%; top: 22%; width: 48%; height: 46%; background: radial-gradient(closest-side, rgb(7 7 5 / .92), rgb(7 7 5 / .75) 45%, transparent); animation: scp-flickers .82s both; }
 .scp[data-phone] .scp-dims i { top: -14%; width: 36%; height: 96%; }
 @keyframes scp-flickers { 0%, 100% { opacity: 0; } 7%, 13% { opacity: .85; } 20%, 41% { opacity: .1; } 47% { opacity: 1; } 55% { opacity: .35; } 62%, 70% { opacity: .95; } 84% { opacity: .2; } }
-.scp-black { background: linear-gradient(#050306, #0d070b); box-shadow: inset 0 calc(-3 * var(--u)) calc(9 * var(--u)) rgb(255 40 66 / .3); animation: scp-goes-out .2s backwards; }
-.scp-black[data-shown] { background: rgb(9 4 8 / .7); }
+.scp-black { background: rgb(9 4 8 / .7); /* what stood there can still be made out: flat black looked unfinished (2026-12-28) */ box-shadow: inset 0 calc(-3 * var(--u)) calc(9 * var(--u)) rgb(255 40 66 / .3); animation: scp-goes-out .2s backwards; }
 .scp-turns { overflow: clip; animation: scp-in .05s var(--shuts) backwards; }
 .scp-turns::before { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 90% at 50% 0, rgb(255 34 60 / .6), rgb(150 0 26 / .3)); mix-blend-mode: multiply; }
 .scp-turns i { position: absolute; left: 50%; top: 4%; width: 300%; aspect-ratio: 1; margin: -150% 0 0 -150%; background: conic-gradient(transparent 0 8%, rgb(255 60 80 / .75) 13%, transparent 18% 58%, rgb(255 60 80 / .75) 63%, transparent 68%); mix-blend-mode: screen; animation: scp-beams 1.3s var(--runs) linear infinite; }
@@ -603,6 +602,9 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-figure[data-main] { --px: 0px; --py: 0px; --ps: 1; z-index: 3; }
 .scp-figure:not([data-main]) { filter: brightness(.6); }
 .scp-figure img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 16px 18px rgb(0 0 0 / .45)); pointer-events: none; }
+.scp-figure { pointer-events: none; } /* only where they can be seen (`shapeOf`) */
+.scp-figure::before { content: ''; position: absolute; inset: 0; clip-path: var(--shape, none); }
+.scp-figure:not([data-held], [data-taken]) .scp-tag, .scp-figure:not([data-held], [data-taken])::before { pointer-events: auto; }
 .scp-figure[data-can] { cursor: grab; }
 .scp-figure[data-can]:hover { --dx: calc(10 * var(--u)); filter: none; }
 .scp-figure .scp-tag { bottom: calc(24 * var(--u)); font-size: calc(46 * var(--u)); }

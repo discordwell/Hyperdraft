@@ -13,10 +13,16 @@
 .rd-lost svg { width: 20px; height: 20px; fill: none; stroke: color-mix(in srgb, var(--t-ink) 34%, transparent); stroke-width: 3; stroke-linecap: round; }
 .rd-lost svg[data-is=lost] { stroke: #ff6d5e; }
 
-/* ---- on the door: the best there has been */
-.rd-far { display: inline-flex; align-items: center; gap: 8px; }
-.rd-far > i { width: 12px; height: 12px; margin-left: -4px; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; opacity: .6; }
-.rd-far > i[data-is=beaten] { background: currentColor; opacity: 1; }
+/* ---- on the door */
+.t-ways:has(.t-road) { flex-wrap: wrap; justify-content: flex-end; }
+.t-road.t-road { flex-direction: column; justify-content: center; gap: 4px; padding-block: 4px; } .t-road.t-road > b { font: 700 19px/1 var(--t-display); }
+.rd-far { --face: 28px; display: inline-flex; padding-left: calc(var(--face) * .24); }
+.rd-far > i { position: relative; width: var(--face); height: var(--face); margin-left: calc(var(--face) * -.24); overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .55), 0 1px 5px rgb(0 0 0 / .5); font: 700 14px/var(--face) var(--t-font); text-align: center; }
+.rd-far > i[data-is=beaten] { z-index: 1; box-shadow: 0 0 0 2.5px var(--t-can); }
+.rd-far .t-painting { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transform: scale(1.3); transform-origin: 50% 35%; }
+
+/* ---- the first time */
+.rd-meet > .rd-first { position: absolute; left: 50%; top: 16px; z-index: 3; max-width: calc(100% - 24px); translate: -50% 0; padding: 9px 18px 10px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 4px 18px rgb(0 0 0 / .45); font-size: 19px; line-height: 1.3; text-align: center; text-wrap: balance; width: max-content; }
 
 /* ---- a card */
 .rd-rows { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--gap); min-width: 0; min-height: 0; padding: var(--gap); }
@@ -52,11 +58,11 @@
 
 /* ---- whom to meet */
 .rd-meet { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; overflow: clip; }
-.rd-offer { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; min-width: 0; min-height: 0; padding: 20px 32px 26px; overflow: clip; isolation: isolate; }
+.rd-offer { --under: color-mix(in srgb, var(--t-ground) 22%, #0d0b0f); position: relative; color: #fbf6ea; /* a painting stands on dark, in a light game too */ display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; min-width: 0; min-height: 0; padding: 20px 32px 26px; overflow: clip; isolation: isolate; }
 .rd-offer-art { position: absolute; inset: 0; z-index: -1; }
 .rd-offer-art .t-painting { width: 100%; height: 100%; object-fit: cover; }
-.rd-offer-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 12%, color-mix(in srgb, var(--t-ground) 78%, transparent) 48%, var(--t-ground) 92%); }
-.rd-offer > .t-ways { flex: none; }
+.rd-offer-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 12%, color-mix(in srgb, var(--under) 74%, transparent) 50%, var(--under) 92%); }
+.rd-offer > .t-ways { flex: none; } .rd-offer .t-ways > .t-start.t-start { flex: none; min-width: 168px; min-height: 60px; padding: 6px 20px; font-size: 24px; } /* a game's door has its own sizes for them */
 .rd-offer header { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; } .rd-offer header p { flex-basis: 100%; }
 .rd-offer header h2 { font-size: clamp(34px, 4.4vw, 68px); line-height: 1; }
 .rd-offer header p { margin-top: 6px; font-size: 18px; }
@@ -68,6 +74,10 @@
 .rd-took[data-many] { --w: min(60px, 3.7vw, 7vh); }
 .rd-best > div, .rd-took > div { display: flex; flex-wrap: wrap; gap: calc(var(--w) * .16); }
 
+.rd-yours-way { gap: 8px; min-height: 32px; padding: 2px 12px 2px 4px; } .rd-yours-way .rd-portrait { width: 26px; height: 26px; box-shadow: none; }
+.t-sheet.rd-yours { width: min(1120px, 94vw); }
+.rd-yours-cards { display: grid; grid-template-columns: repeat(auto-fill, var(--w)); justify-content: space-between; gap: 14px; padding: 8px 6px; --w: min(104px, 11vh); }
+
 /* ---- the end */
 .rd-over { position: absolute; inset: 0; display: grid; grid-template: auto auto minmax(0, 1fr) / 100%; gap: 10px; padding: 18px 28px 12px; overflow: clip; }
 .rd-over > header { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; }
@@ -78,11 +88,17 @@
 .rd-beaten li { display: flex; align-items: center; gap: 10px; font-size: 17px; --w: 62px; }
 .rd-portrait { width: 58px; height: 58px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 2px var(--t-ink); }
 
+@media (max-width: 700px), (max-height: 500px) {
+  .t-ways:has(.t-road) > .t-button.t-button { padding-inline: 9px; }
+  .t-road.t-road > b { font-size: 17px; } .rd-far { --face: 14px; } .rd-far > i { box-shadow: 0 0 0 1px rgb(255 255 255 / .5); font-size: 0; } .rd-far > i[data-is=beaten] { box-shadow: 0 0 0 1.5px var(--t-can); }
+}
+@media (max-height: 500px) and (min-width: 701px) { .t-ways:has(.t-road) { flex-wrap: nowrap; } }
 @media (max-width: 700px), (max-height: 500px) { /* small cards: whose it was lies where nothing is printed, and only on your own */
   .rd-whose { left: auto; right: -5px; top: 36%; width: 18px; margin: 0; } :is(.rd-took, .rd-theirs) .rd-whose { display: none; }
   .rd-n { right: -5px; min-width: 20px; padding: 0 3px; font-size: 14px; }
 }
 @media (max-width: 700px) {
+  .rd-meet > .rd-first { top: 8px; padding: 6px 12px 7px; font-size: 16px; }
   .rd-head .t-strip-name { display: none; }
   .rd-track { gap: 8px; } .rd-stops { gap: 3px; } .rd-stops > i { width: 23px; height: 23px; } .rd-lost svg { width: 16px; height: 16px; }
   .rd-take { grid-template: "theirs" minmax(0, 1fr) "pairs" auto "mine" minmax(0, 1fr) "controls" 64px / 100%; }
@@ -91,7 +107,8 @@
   .rd-pair { gap: 4px; } .rd-slot { width: calc(var(--w) + 6px); }
   .rd-take .t-controls { position: static; grid-area: controls; flex-direction: row; align-items: center; justify-content: flex-end; gap: 10px; width: auto; padding: 0 10px; }
   .rd-take .t-controls .t-end { min-height: 48px; min-width: 150px; font-size: 18px; }
-  .rd-meet { grid-template: 1fr 1fr / 100%; }
+  .rd-meet { grid-template: 1fr 1fr / 100%; } .rd-offer .t-ways > .t-start.t-start { flex: 1; min-width: 0; min-height: 52px; font-size: 22px; }
+  .rd-yours-way { padding: 2px; border-radius: 50%; } .rd-yours-way > :last-child { display: none; } .rd-yours-cards { --w: 58px; }
   .rd-offer { gap: 8px; padding: 10px 14px 12px; }
   .rd-offer header p { font-size: 16px; line-height: 1.25; } .rd-offer-cards { gap: 12px; } .rd-offer h3 { margin-bottom: 8px; font-size: 16px; }
   .rd-best { --w: 56px; } .rd-took { --w: 42px; } .rd-best:has(+ [data-many]) { --w: 48px; } .rd-took[data-many] { --w: 40px; } /* twelve kinds of card beside three have room */
@@ -104,8 +121,9 @@
   .rd-pairs { --w: 60px; gap: 8px; padding: 4px 4px 60px; }
   .rd-take .t-controls { flex-direction: row; align-items: stretch; right: 6px; bottom: 6px; width: 200px; gap: 6px; } .rd-take .t-controls > * { min-width: 0; padding-inline: 8px; }
   .rd-take .t-controls .t-end { flex: 1; min-height: 48px; font-size: 17px; }
+  .rd-yours-cards { --w: 58px; }
   .rd-offer { gap: 6px; padding: 8px 16px 10px; } .rd-offer header h2 { font-size: 30px; } .rd-offer header p { margin-top: 2px; font-size: 16px; line-height: 1.2; } .rd-offer h3 { margin-bottom: 6px; font-size: 16px; }
-  .rd-offer-cards { gap: 12px; } .rd-best { --w: 56px; } .rd-took { --w: 42px; } .rd-best:has(+ [data-many]) { --w: 48px; } .rd-took[data-many] { --w: 37px; } .rd-offer .t-start { min-height: 46px; }
+  .rd-offer-cards { gap: 12px; } .rd-best { --w: 56px; } .rd-took { --w: 42px; } .rd-best:has(+ [data-many]) { --w: 48px; } .rd-took[data-many] { --w: 37px; } .rd-offer .t-ways > .t-start.t-start { min-width: 74px; min-height: 46px; padding: 4px 16px; font-size: 21px; }
   .rd-over { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; padding: 8px 12px 6px; gap: 6px; } .rd-over > header { grid-column: 1 / -1; } .rd-over h1 { font-size: 28px; }
-  .rd-beaten.rd-beaten { flex-direction: column; grid-area: 2 / 2; gap: 4px; } .rd-beaten li { --w: 30px; } .rd-portrait { width: 34px; height: 34px; } .rd-made { grid-area: 2 / 1; }
+  .rd-beaten.rd-beaten { flex-flow: column nowrap; grid-area: 2 / 2; gap: 3px; } .rd-beaten li { --w: 26px; font-size: 16px; white-space: nowrap; } .rd-beaten .rd-portrait { width: 34px; height: 34px; } .rd-made { grid-area: 2 / 1; }
 }

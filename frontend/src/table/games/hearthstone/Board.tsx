@@ -17,7 +17,7 @@ import { Lit, Pane, Scale, useScale } from './Pane';
 import { UsePower } from './Power';
 import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
-import { disc, field, scaleOf, standing } from './stage';
+import { aside, disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
 import { doesOf, known, type Answer, type Hearthstone, type Side } from './types';
 
@@ -91,13 +91,14 @@ function Ask({ board }: { board: Hearthstone }) {
 }
 
 /** Which traps could spring at the move being weighed, and what each would do to the card that makes it. */
-function Springs({ answers, phone }: { answers: Answer[]; phone: boolean }) {
+function Springs({ answers, l }: { answers: Answer[]; l: Layout }) {
+  const size = l.phone ? 40 : aside(l) ? Math.round(38 / l.u) : 58;
   return (
     <div className="hs-springs" aria-label="What is shown is how it goes if no trap springs">
       <b>If a trap<br />springs</b>
       {answers.map(({ name, art, text, does, hero }) => (
         <span key={name} aria-label={`${name}: ${does === 'dies' ? 'it dies' : does === 'back' ? 'it goes back to the hand' : does ? `\u2212${does}` : ''}`}>
-          <Pane art={art} shape="round" edge="cool" size={phone ? [40, 40] : [58, 58]} />
+          <Pane art={art} shape="round" edge="cool" size={[size, size]} />
           {does === null && !hero && <em data-else=""><Effects text={text} most={1} /></em>}
           {(does !== null || hero > 0) && <em>{does === 'dies' ? <Mark sign="skull" /> : does === 'back' ? <Mark sign="back" /> : does !== null && `\u2212${does}`}{hero > 0 && <i><Mark sign="heart" />{`\u2212${hero}`}</i>}</em>}
           <small>{name}</small>
@@ -122,12 +123,6 @@ export function manaSays(side: Side, who: 'you' | 'foe', now: boolean): string {
   if (now) return `It pays for cards and the hero power. What is left when the turn ends is lost.\n${from}${side.dim_now > 0 ? ' Dimmed stones give none.' : ''}`;
   const but = side.dim_next > 0 ? ' Dimmed stones give none.' : side.next_turn_draw_takes > 0 ? ` The draw takes ${side.next_turn_draw_takes === 1 ? 'one stone' : `${side.next_turn_draw_takes} stones`} back first.` : '';
   return `${from}${but}`;
-}
-
-const isOpen = (v: unknown): boolean => v !== null && typeof v === 'object' && ('unsure' in v || Object.values(v).some(isOpen));
-/** Whether something hidden decides more of what a move does than which cards you draw. */
-function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now: Hearthstone): boolean {
-  return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
 /** Your mana with the stone you hold taken back: told from the moment it is taken up, for once it is over the hand its price is what one looks at. */
@@ -206,8 +201,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls><UsePower /></Controls></div>
       <Ask board={board} />
       <Blows l={l} />
-      {then?.answers && !sent && !coming && <Springs answers={then.answers} phone={l.phone} />}
-      {preview && !preview.sure && !then?.answers && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
+      {then?.answers && !sent && !coming && <Springs answers={then.answers} l={l} />}
     </Scale.Provider></Now.Provider>
   );
 }

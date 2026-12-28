@@ -179,7 +179,8 @@ function house(L, v, side) {
   const C = side
     ? { floor0: [0x7a4a50, 0x6d4148, 0x84535a], floor1: [0x57505f, 0x4d4756, 0x625a6b], floor2: [0x4a4358, 0x40394d, 0x544c63], wall: [0x6b6272, 0x5e5666, 0x776d7e], beam: 0x3a2d38, trim: 0xb42b43, light: 0xffb45a, joint: 0x2d2632 }
     : { floor0: [0xc79660, 0xba8953, 0xd2a36c], floor1: [0xe0d3ba, 0xd4c6ab, 0xeadfc9], floor2: [0xb98f7c, 0xab8170, 0xc49c89], wall: [0xf1e6cf, 0xe8dcc3, 0xf7eedb], beam: 0x7d5238, trim: 0x2f7fc6, light: 0xffd98a, joint: 0x8a6a52 };
-  const x0 = mx;
+  // Beside a base lies the land and no floor: in a window a fourth square in every row looked like one to build on, and "Your base is full" was not believed (28 December 2026).
+  const x0 = mx, from = L.phone ? L.out : mx;
   // floors, with a joint round every square
   for (const c of [0, 1, 2]) {
     const F = [C.floor0, C.floor1, C.floor2][c], y = H[c] - 1;
@@ -188,18 +189,18 @@ function house(L, v, side) {
       if (a === 0 || a === tile - 1 || b === 0 || b === W[c] - 1) return C.joint;
       return c === 0 ? pal(F, 0, 0, z >> 2, q) : pal(F, a >> 2, 0, b >> 2, q + c * 7);
     });
-    box(L.out, y, Z[c], x0 - L.out, 1, W[c], (x, _, z) => pal(F, x >> 2, 1, z >> 2));
+    if (from < x0) box(from, y, Z[c], x0 - from, 1, W[c], (x, _, z) => pal(F, x >> 2, 1, z >> 2));
   }
   posts();
   if (L.phone) return;
   // the front edge of the two upper floors: a beam
-  for (const c of [0, 1]) { box(L.out, H[c] - 4, Z[c + 1], x0 + T - L.out, 3, 1, C.beam); box(L.out, H[c] - 1, Z[c + 1], x0 + T - L.out, 1, 1, mixHex(C.beam, 0xffffff, .15)); }
+  for (const c of [0, 1]) { box(from, H[c] - 4, Z[c + 1], x0 + T - from, 3, 1, C.beam); box(from, H[c] - 1, Z[c + 1], x0 + T - from, 1, 1, mixHex(C.beam, 0xffffff, .15)); }
   // the back walls below them
   for (const c of [0, 1]) {
     const y = H[c + 1], h = H[c] - y, z = Z[c + 1];
-    box(L.out, y, z - 1, x0 + T - L.out, h, 1, (x, b) => (side || c === 1 ? ((b - y) % 4 === 0 || (x + ((b - y) >> 2) % 2 * 3) % 7 === 0 ? mixHex(C.wall[0], 0x000000, .28) : pal(C.wall, x >> 2, b >> 2, 1)) : pal(C.wall, x >> 1, b >> 1, 1)));
+    box(from, y, z - 1, x0 + T - from, h, 1, (x, b) => (side || c === 1 ? ((b - y) % 4 === 0 || (x + ((b - y) >> 2) % 2 * 3) % 7 === 0 ? mixHex(C.wall[0], 0x000000, .28) : pal(C.wall, x >> 2, b >> 2, 1)) : pal(C.wall, x >> 1, b >> 1, 1)));
     for (let q = 0; q <= 3; q++) box(x0 + q * tile - 1, y, z - 1, 2, h, 2, C.beam);
-    box(L.out, y, z - 1, x0 + T - L.out, 1, 2, C.beam);
+    box(from, y, z - 1, x0 + T - from, 1, 2, C.beam);
     for (let q = 0; q < 3; q++) { // a window or a niche between the posts
       const wx = x0 + q * tile + 6, wy = y + (c ? 6 : 5), lit = (q + c) % 2 === 0;
       box(wx - 1, wy - 1, z - 1, tile - 10, 8, 1, C.beam); box(wx, wy, z - 1, tile - 12, 6, 1, lit ? C.light : side ? 0x241d2c : 0x7fb9d6, lit ? GLOW : METAL, .03);
@@ -208,8 +209,8 @@ function house(L, v, side) {
   }
   function posts() {
   // the parapet on the wood side and the gate posts towards the lanes
-  if (!side) { for (let k = L.out; k < x0 + T; k += 6) box(k, H[0], Z[0], 2, 6, 2, C.beam); box(L.out, H[0] + 4, Z[0], x0 + T - L.out, 1, 2, 0x93643f); box(L.out, H[0] + 2, Z[0], x0 + T - L.out, 1, 1, 0x93643f); }
-  else for (let k = L.out; k < x0 + T; k += 4) { const s = 5 + (hash(k, 3) * 5 | 0); box(k, H[0], Z[0], 3, s, 2, (x, y, z) => pal([0x4b3c46, 0x5a4852, 0x423440], x, y >> 1, z)); box(k + 1, H[0] + s, Z[0], 1, 2, 1, 0xe6dcc8); }
+  if (!side) { for (let k = from; k < x0 + T; k += 6) box(k, H[0], Z[0], 2, 6, 2, C.beam); box(from, H[0] + 4, Z[0], x0 + T - from, 1, 2, 0x93643f); box(from, H[0] + 2, Z[0], x0 + T - from, 1, 1, 0x93643f); }
+  else for (let k = from; k < x0 + T; k += 4) { const s = 5 + (hash(k, 3) * 5 | 0); box(k, H[0], Z[0], 3, s, 2, (x, y, z) => pal([0x4b3c46, 0x5a4852, 0x423440], x, y >> 1, z)); box(k + 1, H[0] + s, Z[0], 1, 2, 1, 0xe6dcc8); }
   for (const c of [0, 1, 2]) for (const z of [Z[c] + 1, Z[c] + W[c] - 3]) {
     const h = L.phone ? 5 : c === 0 ? 10 : 9; if (z > Z[c] + 2) { box(x0 + T, H[c], z, 2, 4, 2, C.beam); box(x0 + T, H[c] + 4, z, 2, 1, 2, C.trim, CLOTH); continue; }
     box(x0 + T, H[c], z, 2, h, 2, C.beam); box(x0 + T, H[c] + h, z, 2, 1, 2, C.trim, CLOTH);
