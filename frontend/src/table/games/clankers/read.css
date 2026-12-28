@@ -15,6 +15,8 @@
 .t-table[data-game=clankers] .t-stuff.t-large::before { border-radius: 6px 6px 0 0; }
 .t-table[data-game=clankers] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 800 24px/1.05 var(--t-display); color: #ffd35c; }
 .t-table[data-game=clankers] .t-read[data-up] .t-read-words { padding-top: 24px; border-radius: 0 0 4px 4px; }
+/* Beside a line of What happened it stands on a sheet of its own: it stood in the middle of a wreck, and looked like one robot with it (a new player, 2026-12-28). */
+.t-table[data-game=clankers] .t-read[data-way=row] .t-read-face { border-radius: 4px 4px 0 0; background: linear-gradient(#efe8d6, #cfc5ae); box-shadow: 0 6px 18px rgb(30 24 20 / .45); }
 .t-table[data-game=clankers] :is(.t-read[data-up] .t-read-words, .t-stuff.t-large)::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--stripes, 13px); background: linear-gradient(rgb(255 255 255 / .35), transparent 30%, rgb(0 0 0 / .25)), repeating-linear-gradient(118deg, #1d1a1c 0 14px, #f3bb2f 14px 28px); box-shadow: 0 2px 0 #161c1f; }
 .t-table[data-game=clankers] .t-read-name { font: 800 23px/1.05 var(--t-display); color: #ffd35c; }
 .t-table[data-game=clankers] .t-read-line { margin-top: -3px; font-size: 16px; opacity: .85; }
