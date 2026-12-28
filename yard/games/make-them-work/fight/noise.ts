@@ -9,4 +9,12 @@ const LOUD: Readonly<Partial<Record<NoiseName, string>>> = {
   peptalk: "LET'S GOOOO", icemachine: "CLUNK CLUNK", treadmill: "THUP THUP", carwash: "FWSHHHH", pickleball: "POCK. POCK.", megaphone: "STROKE! STROKE!", violin: "SKREEEE", espresso: "PSSSSHT", sleepapp: "BREATHE IN", phones: "BZZT BZZT",
   calmvoice: "DAY 2,190", holdmusic: "PLEASE HOLD", lighthouse: "TAKATAKATAK", alarms: "BEEP BEEP BEEP", skiboots: "CLOMP CLOMP",
 };
+/** That it has stopped, as one hears it: every won fight said "It is quiet." and nothing else (three players by hand, 2026-12-28). */
+const STOPPED: Readonly<Partial<Record<NoiseName, string>>> = {
+  mower: "The mower is off.", rideon: "The mower is off.", blower: "The leaf blower has stopped.", massage: "The massage gun has stopped.", typing: "Nobody is typing.", blender: "The blender has stopped.",
+  speakercall: "Everybody has hung up.", runclub: "Nobody is running.", golf: "The last ball is in the pond.", icebath: "The ice has melted.", robotvac: "The robot is back in its corner.", peptalk: "Nobody has anything to add.",
+  icemachine: "The ice machine has given up.", treadmill: "The treadmill stands still.", carwash: "The brushes stand still.", pickleball: "The ball has rolled away.", megaphone: "Somebody has sat down on the megaphone.", violin: "The violin is back in its case.",
+  espresso: "The coffee is cold.", sleepapp: "One may breathe as one likes.", phones: "All the phones are off.", calmvoice: "The voice has said good night.", holdmusic: "Nobody is on hold.", lighthouse: "The light is off.",
+};
+export const stoppedOf = (group: string): string => STOPPED[FIGHTS[group]!] ?? "It is quiet.";
 export const noiseOf = (group: string): string | null => ((name) => (name === undefined ? null : (LOUD[name] ?? null)))(FIGHTS[group]);

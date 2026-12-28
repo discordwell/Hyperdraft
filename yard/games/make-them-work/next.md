@@ -36,7 +36,8 @@ bear in `content/words.ts`).
    the Accountability Partner, with The Seating Plan. Main's count says that there is no one engine, so none of them is curbed by itself. What the players ask
    for is a boss who turns against a row before he is full, as the Philanthropist (takes the highest back) and the Investor (a clock) do; the Team Lead,
    the Brand Coach and the Chief of Staff as bosses "never got to show their rule, because their room is empty when they come down" (F209, F210, F217).
-2. F163, F184: the same boss up to four times in a run, while he sits in one's own row: a calendar knows nothing of the one before it.
+2. F163, F184: the same boss up to four times in a run, while he sits in one's own row. Five people higher up and three owners lead some thirteen fights
+   of acts 2 to 4, so only more bosses would help.
 3. A phone's hand (F106, F186, F203, F208, P95) is the kit's: from seven cards on it shows names and no words.
 4. P110: on some calendars of act 4 long roads run side by side for a while.
 5. The figures (`client/figure/drawn/`) come whole from main and are never edited here: D2, D4 to D9 are for main. The owner has still to choose
@@ -52,6 +53,8 @@ bear in `content/words.ts`).
   harder rules make a run without her the better one.
 - An order of first, second and third made of the presses before: only the first was shown, and players tapped about until the number was good. Now it is
   the one who is pressed, and then from left to right (`aim` in `fight/rules.ts`).
+- A calendar that looks back at who has signed and puts whoever was met least at the top: somebody was the boss three times or more in 21 of 39 runs in
+  place of 23. There are too few of them for it.
 - To reckon how wide a name is from its letters: the page broke it elsewhere, and it lay on the next sign. It is measured in the page's own letters now.
 - A drawn list that hangs in a window with a sleeping head beside it was read as the beaten boss, asleep. Whoever gives something has to be awake and hold it.
 - Words that explain a picture. Where a reader who knew nothing did not follow, another picture helped (the last night bus, the chair kept for

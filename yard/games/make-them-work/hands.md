@@ -358,7 +358,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P95. Five cards in a phone's hand, and four or five of them without their picture: a name of two lines, or one on its own row, takes its room. (phone6 0015, 0183) The kit's.
 - P96. ~~Pushing the list with a finger lights the line the finger began on, as if it were chosen. (phone3 0478)~~ mended
 - P97. An elevator asks something and there is no answer: "I asked the man who retired at forty what comes after this, and got +9 and the map." (phone3 0471)
-- P98. The boss of an act ends on the same green strip as any fight, and "It is quiet" every time. (phone6 0150-film, 0358-film)
+- P98. ~~The boss of an act ends on the same green strip as any fight, and "It is quiet" every time. (phone6 0150-film, 0358-film; desk6)~~ mended: each noise has its own words for having stopped ("The violin is back in its case."), and after the boss of an act "All of Madison is quiet."
 - P99. ~~A finger that begins low on the list of cards, beside the round arrow, moves nothing. (phone6 0448, five of five)~~ mended in the kit's ScrollMore: the strip and the room over it take the list along
 - P103. ~~"In one evening they did 1,338 hours of your work" on the last page, and the last evening had done 3,753. (phone3 0777, 0784)~~ mended, with a test in packages/run: the Book hears of the last fight won too (`last`)
 - P104. The title with SEE THE ENDING on a phone: RULES falls into a row of its own. (phone3 0781) The kit's.

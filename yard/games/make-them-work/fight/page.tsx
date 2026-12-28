@@ -17,7 +17,7 @@ import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { DEPTHS } from "../content/cities.ts";
+import { CITIES, cityOf, DEPTHS } from "../content/cities.ts";
 import { beginsWith, saidAt } from "../content/says.ts";
 import { ENDINGS, GROUP_NAMES } from "../content/words.ts";
 import { wornOf } from "../content/gear.ts";
@@ -44,6 +44,7 @@ import { find, usePlay } from "./play.tsx";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
 import { DESKS, DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, idle, isLate, offerNow } from "./rules.ts";
+import { stoppedOf } from "./noise.ts";
 import type { Sign } from "./says.ts";
 
 /** What this page keeps of the hand: the card that is up, and for one that takes two of his, the first of them. */
@@ -203,7 +204,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
       <Cards {...props} f={f} can={can} ends={now.playing && shown.ev.some((e) => e.t === "night" || e.t === "theirs")} over={shown.fight.over !== null} />
       {seated && <AllTwelve l={l} f={f} />}
-      {f.over !== null && !now.playing && (says || !won) && <Over l={l} f={f} w={w} hours={now.total} />}
+      {f.over !== null && !now.playing && (says || !won) && <Over l={l} f={f} w={w} hours={now.total} city={(m.obs === null ? undefined : CITIES[cityOf(m.obs.chart)]?.name) ?? "the town"} />}
     </div>
   );
 }
@@ -513,12 +514,12 @@ function AllTwelve({ l, f }: { readonly l: Lay; readonly f: Fight }) {
 }
 
 /** The end of a fight, in the room where it happened: the noise has stopped. `hours`: what the last turn handed over. */
-function Over({ l, f, w, hours }: { readonly l: Lay; readonly f: Fight; readonly w: number; readonly hours: number }) {
+function Over({ l, f, w, hours, city }: { readonly city: string; readonly l: Lay; readonly f: Fight; readonly w: number; readonly hours: number }) {
   const [boss] = readWho(buildingOf(f).top[0]), won = f.over === "won", { phone } = l;
   return (
     <div data-region="fight-over" style={{ position: "absolute", left: 0, width: w, top: l.hand.y, height: l.hand.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 6, background: won ? "var(--game-moss)" : "var(--ink)", color: "var(--paper)", zIndex: 30, textAlign: "center" }}>
       <b className="display" style={{ fontSize: (phone ? 28 : 54) * (inSentence(boss).length > 18 ? 0.8 : 1), lineHeight: 1, whiteSpace: "nowrap" }}>{won ? `${inSentence(boss)} ${worksOf(boss)} for you now.` : ENDINGS.lost.title}</b>
-      <span style={{ fontSize: phone ? 14 : 22 }}>{won ? `${hours >= 10 ? `${hours.toLocaleString("en-US")} hours of work in the last turn. ` : ""}It is quiet.` : `${f.crew.length - 1} of them were working for you.`}</span>
+      <span style={{ fontSize: phone ? 14 : 22 }}>{won ? `${hours >= 10 ? `${hours.toLocaleString("en-US")} hours of work in the last turn. ` : ""}${buildingOf(f).rank === "boss" ? `All of ${city} is quiet.` : stoppedOf(f.group)}` : `${f.crew.length - 1} of them were working for you.`}</span>
     </div>
   );
 }
