@@ -37,6 +37,8 @@ import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
 import { logOf, tellKept, useFar, useTold } from "./telling.ts";
+import { gave } from "./story.ts";
+import { added } from "./tale.ts";
 import { sameBuild } from "./tell.ts";
 import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
@@ -462,29 +464,27 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
   const priced = (price: number | undefined, thing: ReactNode): ReactNode => (price === undefined ? thing : <span data-kept-price="" className="col" style={{ alignItems: "center", gap: 2 }}>{thing}<Change of="gold" n={price} line={price < 0 ? `You paid ${-price} for it.` : undefined} /></span>);
   const cards = offer.cards.map((c, i) => ((t) => <Fragment key={`card ${i}`}>{priced(t === null ? undefined : priceOf((d) => d.cards?.includes(t) === true), <Face face={story.faces[t ?? c]} phone={phone} taken={t !== null} />)}</Fragment>)(taken[i]!));
   const relics = offer.relics.map((r) => ((has) => <Fragment key={`relic ${r}`}>{priced(has ? priceOf((d) => d.relics?.includes(r) === true) : undefined, <Relic id={r} story={story} size={phone ? 36 : 40} left={!has} />)}</Fragment>)(offer.got.relics?.includes(r) === true));
+  // What went for nothing but itself is told together, after the deals that cost something.
+  const others = offer.each === undefined ? [paid ? things : offer.got] : [...deals.filter((d) => d.gold !== undefined), deals.filter((d) => d.gold === undefined).reduce(added, {})].filter(gave);
+  const all = (
+    <div style={ROW}>
+      {offer.each !== undefined && <small style={{ opacity: 0.8 }}>In all</small>}
+      <Change of="gold" n={gold ?? 0} line={(gold ?? 0) < 0 ? `You paid ${-(gold ?? 0)} here.` : undefined} />
+    </div>
+  );
   return (
     <div data-kept-offer={offer.shop ? "shop" : ""} className="col" style={{ gap: 6 }}>
       <div style={{ ...ROW, ...(offer.each === undefined ? {} : { alignItems: "flex-start" }) }}>
         {cards}
         {relics}
       </div>
-      {paid && (offer.each?.length ?? 2) > 1 && (
-        <div style={ROW}>
-          {offer.each !== undefined && <small style={{ opacity: 0.8 }}>In all</small>}
-          <Change of="gold" n={gold} line={gold < 0 ? `You paid ${-gold} here.` : undefined} />
+      {paid && offer.each === undefined && all}
+      {others.map((d, i) => (
+        <div key={i} data-kept-deal="" style={ROW}>
+          <Gains got={d} story={story} phone={phone} shown={shown} />
         </div>
-      )}
-      {offer.each === undefined ? (
-        <div style={ROW}>
-          <Gains got={paid ? things : offer.got} story={story} phone={phone} shown={shown} />
-        </div>
-      ) : (
-        deals.filter((d) => Object.entries(d).some(([is, of]) => !((is === "cards" || is === "relics") && (of as readonly string[]).every((x) => shown[is].includes(x))))).map((d, i) => (
-          <div key={i} data-kept-deal="" style={ROW}>
-            <Gains got={d} story={story} phone={phone} shown={shown} />
-          </div>
-        ))
-      )}
+      ))}
+      {paid && (offer.each?.filter((d) => d.gold !== undefined).length ?? 0) > 1 && all}
     </div>
   );
 }

@@ -315,7 +315,7 @@ class Teller<G extends GameShape> {
 }
 
 /** Two steps' gains as one's. */
-function added(a: Got, b: Got): Got {
+export function added(a: Got, b: Got): Got {
   const n = (k: "hp" | "most" | "gold") => ((a[k] ?? 0) + (b[k] ?? 0) === 0 ? {} : { [k]: (a[k] ?? 0) + (b[k] ?? 0) });
   const l = (k: "cards" | "gone" | "better" | "relics" | "lost") => (a[k] === undefined && b[k] === undefined ? {} : { [k]: [...(a[k] ?? []), ...(b[k] ?? [])] });
   return { ...n("hp"), ...n("most"), ...n("gold"), ...l("cards"), ...l("gone"), ...l("better"), ...l("relics"), ...l("lost") };
