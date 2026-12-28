@@ -101,7 +101,7 @@ const HURTS = new RegExp([
  * cheap one and had not been asked). With one that can be paid for it is cast at once. */
 const eitherDoor = (all: Move[]): Move[] => all.map((m) => (m.kind === 'cast' && m.placement === 'use:door' && can(m) && all.some((o) => o.kind === 'cast' && o.source === m.source && !o.placement && can(o)) ? { ...m, placement: null } : m));
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'firstAtOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
   moves: (all) => eitherFirst(eitherDoor(all)),
   lays,
   between,
@@ -150,6 +150,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
     const card = cards[source ?? ''];
     return kind === 'cast' && [you.id, ...you.creatures, ...you.others, ...you.lands].includes(at) && HURTS.test(modes.map((m) => card?.modes?.[m]).filter(Boolean).join('. ') || (card?.text ?? ''));
   },
+  firstAtOnce: true, // 2026-12-28: an arrow to the first target of Electrolyze, and nothing said that it wanted a second touch
   question: ({ ask, cards }) => (ask?.prompt ? withSigns(asking(ask.prompt, cards[ask.source ?? '']?.text)) : undefined),
   asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
