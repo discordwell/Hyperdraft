@@ -35,6 +35,9 @@ const PAINTED_FOR_IT: ReadonlySet<string> = new Set(CALLER_ART);
 /** Where a hand comes down at the left, his name and his words stand at the right. */
 const HAND_AT_LEFT: ReadonlySet<string> = new Set(["dayoff/precinct"]);
 
+/** Where he sits low in the picture: on a phone, where the answers are tall, it shows its foot and not its top. */
+const SITS_LOW: ReadonlySet<string> = new Set(["dayoff/study.a2"]);
+
 /** Whether an action is an answer given to whoever called (core run/callers.ts `callerAct`). */
 export const isAnswer = (a: Action): boolean => a.t === "mech" && a.payload.startsWith("caller:");
 
@@ -73,7 +76,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
   return (
     <div className="hub" data-region="caller">
       <Calls by="knock" />
-      <div className="caller-room" data-there={there} aria-hidden="true">
+      <div className="caller-room" data-there={there} data-sits={at !== undefined && SITS_LOW.has(at) ? "low" : undefined} aria-hidden="true">
         {at === undefined ? <OfficeStill frame={props.frame} act={act} day={day} /> : <Art assetKey={at} act={act} fit="cover" />}
       </div>
       <HisThings />
