@@ -42,17 +42,18 @@ held sideways (844 by 390) and one finger, Regular. Both began on build 5960c044
 
 - ~~40. (A, Act 2, three Choristers) "You win with 0 energy: your lantern goes out and heals you 3." That the next fight then begins with a card fewer, and
   foes with Flame, stood on the page after it.~~ `2cdbefa3f1`: it is said before End turn is pressed, and of a card that would win.
-- 41. (A, Act 2, a Night Heron and then a Black Urchin) The Urchin comes "with 89 Block, or with none if you hold 3 or more cards then". Do the cards in
-  the hand count if the Heron bleeds out after End turn? Neither sign says it.
+- ~~41. (A, Act 2, a Night Heron and then a Black Urchin) The Urchin comes "with 89 Block, or with none if you hold 3 or more cards then". Do the cards in
+  the hand count if the Heron bleeds out after End turn? Neither sign says it.~~ `c5aea45fc1`: they do, and the sheet says so.
 - 42. (A, Acts 2 and 3) A dark water chosen as the next stop had become an Ambush when A came to it, three times; once A had given up another way for
   it. (6 shows it as it turns, and a "?" says that it can. That it costs a plan stays so.)
-- 43. (B, Act 2, the second beacon) The Pipe Eel's paper says with which move the Organist will come, by the cards played until then. B counted, ended the turn in
-  between, and it came with another. Whether the end of a turn turns it on is not said.
+- ~~43. (B, Act 2, the second beacon) The Pipe Eel's paper says with which move the Organist will come, by the cards played until then. B counted, ended the turn in
+  between, and it came with another. Whether the end of a turn turns it on is not said.~~ `9613f63c6c`: only the cards of the
+  turn it comes in turn it, and the sheet says so.
 - 44. (A, the chart) Mother of Bells told her health and first blow from two stops away; on the first map Grey Whiskers had not. (13 gives them from an
   act's first day on.)
 - 45. (A) First Light+ said 9 at 1 energy, and 9 again at 2 after a drink that took the Flame: two sums, one number, and A had planned with 14.
 - 46. (B, Act 2, "Take one with you") A tap on the underlined word under a relic chooses the relic and opens no paper.
-- 47. (B, Act 3, a cove, on a phone) A finger on the empty strip beside the cards does not roll the page of "Upgrade a card".
+- ~~47. (B, Act 3, a cove, on a phone) A finger on the empty strip beside the cards does not roll the page of "Upgrade a card".~~ `c5aea45fc1`
 - ~~48. (B, Act 3) With the Drowned Bell the paper on a foe still said that it sheds 1 stack of Bleeding a turn.~~ `d8b691c873`: it says that they stay.
 - ~~49. (A, Act 2) Two and three wins in a row on 1 energy, and the lantern gave 2 Flame each time. (The same as 28.)~~ `6658a917b2`
 - ~~13. (A, Act 1, day 9, a cove) Rest or upgrade hangs on who guards the beacon, and the chart told only what it pays.~~ `afc20895ce`:
