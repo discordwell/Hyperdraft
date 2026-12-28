@@ -100,6 +100,12 @@ export function chartDrawn(run: Pick<RunState, "map" | "mech">): { readonly seed
 
 /** Whom at most a run meets again in one act. */
 const RETURNS = 2;
+type Done = Road["done"][number];
+/** The answers of this run a choice waited for, the last first. */
+const earning = (c: Choice, done: readonly Done[]): readonly Done[] => done.filter(d => c.after?.[d.choice]?.includes(d.answer) === true).reverse();
+/** Whether the page said in words that it would come (`later`). */
+const promised = (c: Choice, done: readonly Done[]): boolean =>
+  earning(c, done).some(d => choices.find(of => of.id === d.choice)!.answers.find(a => a.id === d.answer)!.does.some(change => change.do === "later"));
 
 /**
  * The choice at a stop of the chart; null at a stop that asks nothing. What this run has earned by an answer in an act before (`Choice.after`) comes first: it
@@ -113,13 +119,15 @@ export function choiceAt(run: Pick<RunState, "map" | "deal">, r: Json | null, st
   if (stop.kind === "wreck") return wreck;
   if (stop.kind !== "dark") return null;
   const { done } = roadIn(r), here = done.filter(d => d.act === map.act);
-  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act));
+  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act))
+    .map(c => { const by = earning(c, done).find(d => c.told?.[d.choice] !== undefined); return by === undefined ? c : { ...c, line: c.told![by.choice]! }; });
   const asked = here.find(d => d.stop === stop.id), was = asked === undefined ? undefined : all.find(c => c.id === asked.choice);
   if (was !== undefined) return was;
   const met = run.deal?.places[map.act]?.asks ?? [];
   const dark = map.stops.filter(s => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col), rows = [...new Set(dark.map(s => s.row))], row = rows.indexOf(stop.row);
-  const back = all.filter(c => Object.entries(c.after ?? {}).some(([of, answers]) => done.some(d => d.choice === of && answers.includes(d.answer))))
-    .sort((a, b) => met.indexOf(a.id) - met.indexOf(b.id)).slice(0, RETURNS);
+  // Who was promised in words comes before the others. Regression (a player's look, 2026-12-28): "Her answer waits in Act 3", and with two others to come back it was on no way at all of 145 charts in 400.
+  const back = all.filter(c => earning(c, done).length > 0)
+    .sort((a, b) => Number(promised(b, done)) - Number(promised(a, done)) || met.indexOf(a.id) - met.indexOf(b.id)).slice(0, RETURNS);
   const waits = back.find(c => !here.some(d => d.choice === c.id));
   if (waits !== undefined && row <= back.length) return waits;
   const dealt = all.filter(c => c.after === undefined), fresh = dealt.filter(c => !met.includes(c.id)), old = met.flatMap(id => dealt.filter(c => c.id === id));
