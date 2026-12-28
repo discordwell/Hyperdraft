@@ -654,9 +654,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const till = (e) => { const q = e.previousElementSibling; return q.offsetLeft + q.offsetWidth }
   /** On the phone her piles stand beside what stands in the bar, however long that is; where he leaves them no room there, over her orders at the hand. */
   const beside = () => {
-    const pile = phone && below.querySelector('button.piles'); if (!pile) return
+    const pile = phone && below.querySelector('button.piles'); if (!pile) return; pile.classList.remove('tall')
     const him = top.querySelector('.tb-him'), x = till(him ?? top.querySelector('.corner')) + 8, pays = him && x + pile.offsetWidth + 4 > him.offsetLeft && below.querySelector('.crew')?.getBoundingClientRect()
-    pile.style.cssText = pays ? `left:${Math.round(Math.max(8, pays.right - pile.offsetWidth))}px;top:${Math.round(pays.top) - 32}px` : `left:${top.offsetLeft + x}px`
+    if (pays) pile.classList.toggle('tall', pile.offsetWidth > pays.right - 6) // wider than her orders it lay on the first card, with the largest letters: then one stands over the other
+    pile.style.cssText = pays ? `left:${Math.round(Math.max(6, pays.right - pile.offsetWidth))}px;top:${Math.round(pays.top) - pile.offsetHeight - 2}px` : `left:${top.offsetLeft + x}px`
   }
   /** How large the hulls in the upper edge are (frame.js, SIZES), before anything has to give way. */
   const sizeNow = () => (phone ? (innerWidth < 760 ? 'small' : 'phone') : innerWidth < 1200 ? 'phone' : innerWidth < 1500 ? 'narrow' : ''), LESS = { '': 'narrow', narrow: 'phone', phone: 'small' }

@@ -34,16 +34,16 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~P61 On the page after a lost run the first sentence ran under her deck.~~ ~~P62 In "Look back" the row of turns slid back with every tap.~~ ~~D20 A small red 18 between the head of the page and a card at Cover.~~ ~~D15, P48 "needs 4" twice over one ship.~~ ~~D24 "misses him now" over a torpedo that hits.~~ 28 Dec.
 - ~~P58 The bow bay could be hit only in a narrow strip between two side bays.~~ 28 Dec: 24 to 30 dots of the phone there, and 60 at her nose.
 - ~~D11 Go lay over the foot of a refitted card.~~ 28 Dec: where the rule is long the picture is lower. ~~H14, P47 A name lay on "Freighters, frozen in".~~ 28 Dec: it keeps clear of the next two stops and of the end. ~~P36 Names and figures on the map lay on one another.~~ 28 Dec, with P18. ~~P63 The list of his orders was cut through its fifth line.~~ 28 Dec.
-- D21 One picture on the map has a grey ground.
 - ~~By held.check, a finger: a press on him close under the bar opened the list of her cards, and one of her own ships that lay under his name could not be taken up.~~ 28 Dec: what is seen under the finger comes first.
 - P10, P67, P68 The cards, or the bar at the top, lie over a foe, or over the place where the next one comes in. 28 Dec: whoever can strike within three turns lies in the free middle now, on every one of 281 boards of a phone (18 had one hidden). Whoever is farther off is out of the picture on 82 of them (98 before) and has a plate at the rim, with his picture and an arrow. All of them could be in it only if she were a third smaller, or if the picture turned a quarter in one turn of four.
-- P12 Near the upper edge the name of a foe covers it.
+- ~~P12 Near the upper edge the name of a foe covers it.~~ 28 Dec, tried again with a finger on three boards: no name stands there.
 
 ## Nobody can tell
 
 - ~~C3 The freighters fly behind her on the first page and ahead of her on the map.~~ 27 Dec: those three come after her.
 - ~~C4 "She is through."~~ ~~C5 the ship beyond the wall has no name~~ ~~C7 "Fight" is "match" on the cards~~ ~~C9 "None at her ends"~~ ~~C11 the counts on the last page~~ ~~C14 sentences read twice~~ 27 Dec.
-- C8 What comes after turn 8, and why a boss has no last turn.
+- ~~C8 What comes after turn 8, and why a boss has no last turn.~~ 28 Dec: the count of the turns says it when it is pointed at.
+- ~~D21 One small picture on the map with a grey oblong behind it.~~ 28 Dec: the wall in the picture of the Repair Ship fades at its rim.
 - ~~C10 "Launcher" stood over the card "Boarding Pod" and read as its name.~~ 28 Dec: whoever is out of the picture has a plate at the rim, with his picture, his name and the way to him.
 - ~~D1 Who is "he" on the first page?~~ 27 Dec: "Captains think one turn ahead." and "Captains think as far ahead as you do."
 - ~~D3 Go stayed grey, and no word said that a second stop is wanted.~~ 27 Dec: "And the one after it".
@@ -71,4 +71,4 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 ## Unfinished
 
 - ~~H2 The wiki names one and the same last foe three times.~~ 27 Dec.
-- By pages.check, 28 Dec: with the largest letters on a phone the last of ten cards lies under the draw pile, and at the foundry a number under Undo.
+- ~~By pages.check: with the largest letters on a phone the first card lies under the draw pile, and at the foundry a number under Undo.~~ 28 Dec.
