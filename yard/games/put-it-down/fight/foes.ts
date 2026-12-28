@@ -154,7 +154,7 @@ export const HEAVIER = { hard: 2, regular: 1 } as const;
 /** After so many turns each time one more gets out of the cage: on Hard, and on Regular. By the other way of the lift it is every turn. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
 export const RISES = { hard: 1, regular: 2 } as const;
 /**
- * The corner of floor 26: the stairs are too narrow to turn, and one end lies on the next flight, so many rungs higher than the other (`awry`). When a throw has brought both ends down to
+ * The corner of floor 26: the stairs are too narrow to turn, and one end lies on the next flight, so many rungs higher than the other (`awry`). When both ends have been down at
  * the rung `mark`, in one turn or in several, it comes round a bit, and from the turn's end on it is the other end that lies higher. After `takes` bits, on Hard and on Regular, it is round. They want it `want` times what they would elsewhere on that floor.
  */
 export const CORNER = { awry: 2, mark: 3, takes: { hard: 5, regular: 4 }, want: 1.1 } as const;

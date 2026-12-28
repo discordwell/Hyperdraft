@@ -532,10 +532,10 @@ function Ridden({ f, rides }: { readonly f: Fight; readonly rides: number }) {
 
 /** What stands over the piano when the last of them has gone home, and how far down. */
 const WON = "ALL GONE HOME", ROUND = "ROUND THE CORNER";
-/** The corner of floor 26, on each ladder: the rung that end has to be thrown down to. Gold once it has been there; with both it comes round a bit. */
+/** The corner of floor 26, on each ladder: the rung that end has to come down to. Gold once it has been there; with both it comes round a bit. */
 function ToMark({ x, y, e, f, soon, fit }: { readonly x: number; readonly y: number; readonly e: End; readonly f: Fight; /** With what the hand tries, or as this turn ends. */ readonly soon: boolean; readonly fit: Fit }) {
   const been = f.corner!.been[e];
-  const tip = useTip({ title: "The mark", line: `${been ? `${e === 0 ? "His" : "Her"} end has been down here.` : `Throw ${e === 0 ? "his" : "her"} end down to here.`} When both ends have been at their marks, it comes round a bit.` });
+  const tip = useTip({ title: "The mark", line: `${been ? `${e === 0 ? "His" : "Her"} end has been down here.` : `Bring ${e === 0 ? "his" : "her"} end down to here, or lower.`} When both ends have been at their marks, it comes round a bit.` });
   return (
     <span {...tip} data-mark={e} data-been={been ? "yes" : soon ? "soon" : "no"} role="img" aria-label={`mark, ${been ? "been there" : "not yet"}`} style={at({ x: x - 15, y: y - 15, w: 30, h: 30 }, { zIndex: 3, pointerEvents: "auto", boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", background: been || soon ? INK.lamp : INK.ivory, color: INK.lacquer, border: `3px ${soon && !been ? "dashed" : "solid"} ${INK.lacquer}`, transform: fit.q === 1 ? "none" : `scale(${fit.q})` })}><Glyph name="corner" size={19} /></span>
   );
@@ -543,7 +543,7 @@ function ToMark({ x, y, e, f, soon, fit }: { readonly x: number; readonly y: num
 /** How far round it is: the two flights from above and the piano between them, pale as it will lie; and a square for each bit. */
 function Bits({ f, now, end }: { readonly f: Fight; readonly now: Fight; readonly end: Fight }) {
   const of = bitsOf(f), is = f.corner!.n, will = Math.max(now.corner!.n, end.corner!.n), left = of - is;
-  const tip = useTip({ title: "The corner", line: `The stairs are too narrow to turn, and one end lies on the next flight. Each time both ends have been thrown down to their marks, in one turn or in several, it comes round a bit, and then the other end lies higher. After ${left} more it is round, and the fight is won. It is won too when all of them have gone home.` });
+  const tip = useTip({ title: "The corner", line: `The stairs are too narrow to turn, and one end lies on the next flight. Each time both ends have been down at their marks, in one turn or in several, it comes round a bit, and then the other end lies higher. After ${left} more it is round, and the fight is won. It is won too when all of them have gone home.` });
   /** From above: in the lower flight, across the corner, in the upper one. */
   const lies = (n: number, pale: boolean) => ((p) => <rect key={pale ? "will" : "is"} x={-15} y={-5} width={30} height={10} rx={2.5} fill={pale ? "none" : INK.lacquer} stroke={INK.lacquer} strokeWidth={pale ? 1.6 : 0} strokeDasharray={pale ? "3 2" : undefined} style={{ transform: `translate(${17 + 16 * Math.sin((p * Math.PI) / 2)}px, ${33 - 16 * (1 - Math.cos((p * Math.PI) / 2))}px) rotate(${-90 * p}deg)`, transition: "transform 600ms ease-in-out" }} />)(n / of);
   return (
@@ -727,7 +727,7 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
       <Marks l={l} f={f} now={taken} lies={now.h} fit={fit} acts={then !== null && f.lesson !== true} crashes={then?.crashes ?? []} />
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} floor={lowest(taken, e) === 0} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} takes={marks === e ? rungs : null} does={does} />)}
-      {f.corner !== undefined && now.corner !== undefined && end.corner !== undefined && !won && <div data-table="" style={{ position: "absolute", left: l.x[0] + (l.x[1] - l.x[0]) / 4, top: l.floor - 6, transform: `translate(-50%, -100%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", zIndex: 2 }}><Bits f={f} now={now} end={end} /></div>}
+      {f.corner !== undefined && now.corner !== undefined && end.corner !== undefined && !won && <div data-table="" style={{ position: "absolute", left: l.x[0] + (l.x[1] - l.x[0]) * 0.32, top: l.floor - 6, transform: `translate(-50%, -100%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", zIndex: 2 }}><Bits f={f} now={now} end={end} /></div>}
       <Behind f={taken} was={f} goes={goers.filter((w) => w.side === 0 && !isThing(w)).length} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
       {f.lesson !== true && <Middle l={l} fit={fit} h={(now.h[0] + now.h[1]) / 2} many={[...countedIn(now), ...heldIn(taken)].reduce((n, c) => n + (c.what !== "slide" ? 1 : c.first === undefined ? 1.35 : 1.7), (then !== null && tires(now) !== null ? 1.5 : 0) + (now.cage === undefined ? 0 : 2))} between={[reaches(l, 0, then?.weigh ?? null, now, (then === null ? f : end).owe[0], fit.q), reaches(l, 1, then?.weigh ?? null, now, (then === null ? f : end).owe[1], fit.q)]}>{[...countedIn(now), ...heldIn(taken)].map((c) => <CountPlate key={c.what} c={c} />)}{now.cage !== undefined && <Ridden f={now} rides={(then === null ? now : end).cage?.n ?? now.cage.n} />}{then !== null && <Tires f={now} />}</Middle>}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} goes={won} />)}

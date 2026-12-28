@@ -75,8 +75,8 @@ export type Lift = { gone: number; here: boolean; since: number };
  * elsewhere (`stopAt`). `lit`: how many squares are. `n`: how often it has taken her end up. `out`: how many have got out of it.
  */
 export type Cage = { lit: number; n: number; out: number };
-/** The corner of floor 26 (foes.ts `CORNER`). `n`: how many bits it has come round. `high`: the end that lies on the next flight this turn. `been`: which end has been thrown down to its mark since it last came round. */
-export type Corner = { n: number; high: End; been: [boolean, boolean] };
+/** The corner of floor 26 (foes.ts `CORNER`). `n`: how many bits it has come round. `high`: the end that lies on the next flight this turn. `been`: which end has been down at its mark since it last came round. `at`: the end that hangs there now and has been counted. */
+export type Corner = { n: number; high: End; been: [boolean, boolean]; at?: End };
 /**
  * What the keys of one way to win make in a fight, and the payoffs of that way count. `swing`: it was tipped the other way than the last time somebody was
  * thrown. `crate`: one fell off. `music`: somebody played. `rung`: a key broke it.
@@ -768,7 +768,7 @@ export const heldBy = (f: Fight, e: End): number => heldAt(f, e) + (e === 1 && f
 /** They hold it level again; her end the lift takes up, where the cage is under it, and with the last square nobody has a reason to stay. */
 export function levels(f: Fight, log: Log): void {
   // It has come round a bit: now the other end lies on the next flight.
-  if (f.corner !== undefined) f.corner.high = highNext(f.corner);
+  if (f.corner !== undefined) f.corner.high = highNext(f.corner), delete f.corner.at;
   const from: [number, number] = [...f.h], to = rest(f);
   if (from[0] === to[0] && from[1] === to[1]) return;
   const n = lights(f);
@@ -786,11 +786,11 @@ function allGo(f: Fight, log: Log): void {
 }
 /** The end that lies higher once this turn is over. */
 const highNext = (c: Corner): End => (c.n % 2 === 0 ? 1 : 0);
-/** The corner: an end hangs at its mark, by a throw or as the turn ends; and with the other's it comes round a bit. */
+/** The corner: an end hangs at its mark, after a throw or as the turn ends; and with the other's it comes round a bit. Tried and taken up again it counts for nothing. */
 function marks(f: Fight, log: Log): void {
   const c = f.corner;
   if (c === undefined || over(f) !== null) return;
-  for (const e of ENDS) if (f.h[e] <= CORNER.mark) c.been[e] = true;
+  for (const e of ENDS) if (f.h[e] <= CORNER.mark && c.at !== e) c.been[e] = true, c.at = e;
   if (!c.been[0] || !c.been[1]) return;
   c.n++;
   c.been = [false, false];
@@ -824,6 +824,7 @@ const lies = (f: Fight): string => JSON.stringify([f.lid, f.who.map((w) => [w.ui
  */
 export function pull(f: Fight, low: End, to: number, log: Log): boolean {
   const from: [number, number] = [...f.h], up = other(low), was = lies(f);
+  if (f.corner?.at === up) delete f.corner.at;
   f.h = low === 0 ? [to, rest(f)[1]] : [rest(f)[0], to];
   const hop = steep(f) === 0 ? [] : f.who.filter((w) => hops(f, w)).map((w) => w.uid);
   say(f, log, { t: "tip", from, to: [...f.h], ...(hop.length > 0 ? { hops: hop } : {}) });
@@ -883,8 +884,7 @@ export function turnOver(f: Fight, log: Log): void {
 /** They hold it level, everybody does what he showed, and each weight that nobody carries breaks a rung. */
 function ending(f: Fight, log: Log): void {
   // An end that stands on the floor is carried by it, with everybody there and all the way up again.
-  // An end that nobody was thrown by hangs at its mark all the same, if it is left there.
-  if (f.thrown !== true) marks(f, log);
+  marks(f, log);
   if (over(f) !== null) return;
   const up: [number, number] = [lowBy(f, 0), lowBy(f, 1)], rests = ENDS.find((e) => f.h[e] === 0);
   levels(f, log);
