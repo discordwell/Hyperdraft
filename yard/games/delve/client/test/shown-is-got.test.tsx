@@ -259,7 +259,7 @@ describe("a card says one level and one number wherever it stands", () => {
   // to "64 → 64" while his sign still said 14, and nothing on the page said what stops it.
   it("Guard a keepsake gives in the Work is named beside what the foes' hits take", () => {
     const relic = keepsakeId("loudhammer"), cards = [kindId("featherplug"), kindId("featherplug")];
-    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 1 })), relics: [relic], flags: [], hp: 70 }, 7));
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 1 })), relics: [relic as RelicId], flags: [], hp: 70 }, 7));
     if (s.screen.screen !== "encounter") throw new Error("no fight");
     // Strong enough that the Cracks of the two cards do not fell him before he hits.
     for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 900, maxHp: 900 });
