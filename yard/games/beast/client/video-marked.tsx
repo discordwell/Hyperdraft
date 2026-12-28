@@ -14,17 +14,21 @@ const comes = (from: string): CSSProperties => ({ animation: "beast-viewers-mark
 const says = (name: string, goes: boolean): { readonly title: string; readonly line: string } =>
   goes ? { title: "It's used up", line: `Your viewers picked ${name}. Play another card first and it's used up for this fight.` } : { title: "It works twice", line: `Your viewers picked ${name}. Play it first this turn and it does all it says twice. Play another card first and it's used up.` };
 
-/** On a card of the hand, over its upper edge; `aside`: at its corner, as low as the slip that stands there already and without its point, clear of the plates above. */
+/** On a card of the hand, over its upper edge, in the row its slips lie in (signs.tsx `slipsOnCard`); `aside`: one lies there already, so it is a tag before it, clear of the plates above. */
 export function Marked(props: { readonly name: string; readonly goes: boolean; readonly aside: boolean }) {
-  const { name, goes, aside } = props, words = says(name, goes), tip = useTip(words, { focusable: false }), fill = goes ? LOST : PICKED;
-  const h = aside ? 28 : 35;
+  const { name, goes, aside } = props, words = says(name, goes), tip = useTip(words, { focusable: false }), fill = goes ? LOST : PICKED, color = goes ? INK : "#fff";
+  const box: CSSProperties = aside
+    ? { flex: "none", order: -1, height: 24, boxSizing: "border-box", padding: "0 7px", borderRadius: 7, border: `2px solid ${INK}`, background: fill, fontSize: 18 }
+    : { position: "absolute", left: "50%", top: -12, width: 46, height: 35, marginLeft: -23, paddingBottom: 9, boxSizing: "border-box", zIndex: 1, fontSize: 20 };
   return (
-    <span {...tip} data-marked={goes ? "goes" : "twice"} role="img" aria-label={`${name}: ${words.title}`} style={{ position: "absolute", left: aside ? 10 : "50%", top: aside ? -21 : -29, width: 46, height: h, marginLeft: -23, zIndex: 1, ...comes("50% 100%") }}>
+    <span {...tip} data-marked={goes ? "goes" : "twice"} role="img" aria-label={`${name}: ${words.title}`} className="display" style={{ ...box, display: "inline-flex", alignItems: "center", justifyContent: "center", lineHeight: 1, color, ...comes("50% 100%") }}>
       <style>{COMES}</style>
-      <svg viewBox={`0 0 52 ${aside ? 31.5 : 40}`} width="46" height={h} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-        <path d={`M9 2H43A7 7 0 0 1 50 9V22A7 7 0 0 1 43 29${aside ? "" : "H33L26 38L19 29"}H9A7 7 0 0 1 2 22V9A7 7 0 0 1 9 2Z`} fill={fill} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-      </svg>
-      <span className="display" style={{ position: "absolute", left: 0, right: 0, top: 2, height: 24, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, lineHeight: 1, color: goes ? INK : "#fff" }}>{goes ? <Glyph name="exhausted" size={19} /> : "×2"}</span>
+      {!aside && (
+        <svg viewBox="0 0 52 40" width="46" height="35" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+          <path d="M9 2H43A7 7 0 0 1 50 9V22A7 7 0 0 1 43 29H33L26 38L19 29H9A7 7 0 0 1 2 22V9A7 7 0 0 1 9 2Z" fill={fill} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+        </svg>
+      )}
+      <span style={{ position: "relative", display: "inline-flex" }}>{goes ? <Glyph name="exhausted" size={aside ? 16 : 19} /> : "×2"}</span>
     </span>
   );
 }

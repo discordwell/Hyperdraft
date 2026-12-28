@@ -50,6 +50,8 @@ export const DECK_WORDS = {
   take: (name: string) => `Take ${name} down`,
   cannot: (name: string, act: number, least: number) => `${name} cannot stay: Act ${act} needs ${least} cards.`,
   always: (name: string) => `${name} always goes down.`,
+  /** The same on the card itself, which has the name over it: one line, as the shortest of them has room for no more (a phone, 2026-12-28: the second was cut off). */
+  stuck: { cannot: (act: number, least: number) => `Act ${act} needs ${least} cards.`, always: "Always goes down." },
   later: "Not here.",
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `You need ${least} cards in Act ${act}, so ${listed(names)} ${names.length === 1 ? "is" : "are"} back in your deck.`,

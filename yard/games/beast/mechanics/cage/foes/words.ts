@@ -89,8 +89,12 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   butts: ({ who, on, n }) => `${who} butts ${on} as it runs in, and it pushes ${n} harder.`,
 };
 
-/** A sign in words: `thing` and `card` name one by its uid. */
-export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid: number) => string): string {
+/** The uid of a card that a sign told ahead does not know: one he has yet to draw (forecast.ts `signsUnseen`). A deck's own start at 1. */
+export const UNSEEN_CARD = 0;
+
+/** A sign in words: `thing` and `cardAt` name one by its uid. */
+export function signText(s: FoeSign, thing: (uid: number) => string, cardAt: (uid: number) => string): string {
+  const card = (uid: number): string => (uid === UNSEEN_CARD ? "the card you draw" : cardAt(uid));
   const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "cards" in s.on ? (s.on.cards.length === 1 ? `${card(s.on.cards[0]!)} is` : `${s.on.cards.length} cards are`) : "";
   return WORDS[s.kind]({ who: thing(s.foe), on, n: (s.n ?? 0) * ("cards" in s.on ? s.on.cards.length : 1) });
 }

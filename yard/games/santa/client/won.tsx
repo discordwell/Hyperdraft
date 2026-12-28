@@ -1,10 +1,11 @@
 // The night is won (under.md, "How it ends"): Santa Claude pulls him back up by the hand; his basket lies there empty and the windows go on over the whole valley, then the last house (wonhouse.tsx),
-// and then the page with everybody's windows (dawn.tsx). There is no word in it, on the page or on a button.
+// and then the page with everybody's windows (dawn.tsx). It goes on by itself but for the present at the last house, which has its button.
 
 import type { CSSProperties } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { ends, passes } from "./audio.ts";
+import type { Tried } from "./engine.tsx";
 import type { Size } from "./ink.tsx";
 import { Page } from "./ink.tsx";
 import { PICTURES } from "./painted.ts";
@@ -35,6 +36,8 @@ const RUNS = 2600, STANDS = 2200;
 // The shell's own sign says UNDO, and there is no word here.
 const CSS = `
 [data-control="undo"] { visibility: hidden !important; }
+/* On a phone the sound button lay on the back of his cap (a player, 2026-12-27): on these pictures it is at the left. */
+[data-form="phone"] [data-region="sound"] { right: auto !important; left: 0; }
 .won-light { clip-path: circle(var(--far) at var(--x) var(--y)); }
 @media (prefers-reduced-motion: no-preference) { .won-rolls { animation: won-rolls 620ms var(--late) cubic-bezier(.3,.5,.4,1) both; } .won-light { animation: won-runs ${RUNS}ms cubic-bezier(.35,.1,.75,.8) both; } }
 @keyframes won-rolls { from { translate: var(--from); opacity: 0; } 12% { opacity: 1; } }
@@ -47,13 +50,13 @@ const FIRST = { x: 1300, y: 720, far: 1420 };
 const SPILL = [[520, 566, 0.5], [566, 524, 0.6], [604, 588, 0.5], [500, 632, 0.55], [566, 640, 0.5], [408, 662, 0.55], [456, 778, 0.95], [350, 842, 0.8], [560, 868, 0.9]] as const, MOUTH = { x: 446, y: 470 } as const;
 
 /** He fell over the gutter, and Santa Claude has him by the hand (a reader of the breaks, 2026-12-27: how the two came to sit side by side was missing); and what he had taken rolls home. */
-function Saved({ size: { w, h } }: { readonly size: Size }) {
-  const p = PICTURES["saved"]!, k = Math.max(w / p.w, h / p.h);
+function Saved({ size: { w, h }, basket }: { readonly size: Size; /** He had the basket before him in the fight, and it lies on the roof; else it is on his back, and what was in it lies where he sat (a reader, 2026-12-27: it was on his back, and then beside Santa). */ readonly basket: boolean }) {
+  const p = PICTURES[basket ? "saved" : "saved.back"]!, k = Math.max(w / p.w, h / p.h);
   return (
     <div aria-hidden="true" style={{ position: "absolute", left: (w - p.w * k) / 2, top: (h - p.h * k) * (w / h > 1.9 ? 0.38 : 0.5), width: p.w * k, height: p.h * k }}>
       <img src={p.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <svg viewBox={`0 0 ${p.w} ${p.h}`} width={p.w * k} height={p.h * k} style={{ position: "absolute", inset: 0 }}>{SPILL.map(([x, y, flat], i) => (
-        <g key={i} className="won-rolls" style={{ "--from": `${MOUTH.x - x}px ${MOUTH.y - y}px`, "--late": `${300 + i * 130}ms` } as CSSProperties}><ellipse cx={x} cy={y} rx="25" ry={25 * flat} fill="var(--glow)" stroke="var(--k)" strokeWidth="5" /><ellipse cx={x} cy={y} rx="14" ry={14 * flat} fill="none" stroke="var(--glow-2)" strokeWidth="4" /></g>
+        <g key={i} className="won-rolls" style={{ "--from": basket ? `${MOUTH.x - x}px ${MOUTH.y - y}px` : `${60 + (i % 3) * 24}px ${452 - y}px`, "--late": `${300 + i * 130}ms` } as CSSProperties}><ellipse cx={x} cy={y} rx="25" ry={25 * flat} fill="var(--glow)" stroke="var(--k)" strokeWidth="5" /><ellipse cx={x} cy={y} rx="14" ry={14 * flat} fill="none" stroke="var(--glow-2)" strokeWidth="4" /></g>
       ))}</svg>
     </div>
   );
@@ -87,7 +90,7 @@ export function WonPage(props: { readonly size: Size; readonly phone: boolean; r
   return (
     <Page act={props.act} region="ending">
       <style>{CSS}</style>
-      {step === "saved" ? <><Saved size={size} /><button type="button" className="i-bare" aria-label="On" data-move-on="won" onClick={() => to("roofs")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></> : step === "roofs" ? <><Roofs size={size} /><button type="button" className="i-bare" aria-label="On to the last house" data-move-on="won" onClick={() => to("held")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></> : <LastHouse size={size} step={step} moves={moves} onStep={to} />}
+      {step === "saved" ? <><Saved size={size} basket={(o as Tried).brings?.at(-1) === "basket"} /><button type="button" className="i-bare" aria-label="On" data-move-on="won" onClick={() => to("roofs")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></> : step === "roofs" ? <><Roofs size={size} /><button type="button" className="i-bare" aria-label="On to the last house" data-move-on="won" onClick={() => to("held")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></> : <LastHouse size={size} phone={props.phone} step={step} moves={moves} onStep={to} />}
     </Page>
   );
 }
