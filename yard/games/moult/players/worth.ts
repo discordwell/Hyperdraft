@@ -340,7 +340,7 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const from = (might: number, shell: number, late: number, pace: number, { thrown = 0, piled = 0 }: { readonly thrown?: number; readonly piled?: number } = {}): Ahead => {
     let deals = Math.max(3, r.d + might * r.h);
     // What she puts on she throws sooner or later; and with other limbs than three, so many cards more or fewer are played.
-    if (kind.throws) deals += 0.5 * r.b;
+    if (kind.throws > 0) deals += 0.5 * kind.throws * r.b;
     if (kind.runs) deals *= Math.min(2, limbsOf(s) / 3) ** 0.8;
     if (grown > 0) deals += 0.5 * grown * r.h * Math.min(8, foes.reduce((n, f) => n + f.hp, 0) / deals);
     const left = (f: (typeof foes)[number]): number => (thrown > 0 && f.near === true ? Math.max(0, f.hp - thrown) : f.hp);

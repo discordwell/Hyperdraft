@@ -4,7 +4,7 @@ import type { DealFile } from "../../../packages/core/src/index.ts";
 
 export const DOR: DealFile = {
   name: "The Dor's Shell",
-  face: "The shells you shed pile up in front of you and take the hits. The one you wear holds 15.",
+  face: "The shells you shed pile up in front of you and take the hits. The one you wear holds 20.",
   sets: {},
   leaves: [
     // They do what every moult does here, or wait for a shell that lies behind her.

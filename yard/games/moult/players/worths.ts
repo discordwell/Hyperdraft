@@ -3,6 +3,7 @@
 // decks are the ones of a player with no plan, and those of the way or ways the card serves.
 //
 //   node games/moult/players/worths.ts play --seeds 1-40 --minutes 8 [--cards rope,eat] > worths.jsonl
+//       [--shell stag]                                              in a boss's shell (deals/)
 //   node games/moult/players/worths.ts read worths.jsonl [...]      a table, best first
 //   node games/moult/players/worths.ts keep worths.jsonl [...]      the CARDS of measured.ts, to be put there
 
@@ -11,9 +12,9 @@ import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
-import { actionKey, caseDef, cloneState, createCard, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { actionKey, caseDef, cloneState, createCard, gameForRun, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { leans } from "../content/cards/index.ts";
-import { game } from "../content/index.ts";
+import { game as pack } from "../content/index.ts";
 import { dial } from "./dial.ts";
 import { WAYS } from "./measured.ts";
 import type { Pilot } from "./run.ts";
@@ -24,7 +25,7 @@ type Before = { readonly state: GameState; readonly go: Action; readonly id: str
 
 const [mode, ...argv] = process.argv.slice(2);
 const flag = (name: string, or: string): string => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1]!; };
-const NONE = "knows";
+const NONE = "knows", worn = flag("shell", ""), game = worn === "" ? pack : gameForRun(pack, { tuning: `deal-${worn}` });
 /** A fight lost, against one won with nothing left. */
 const LOST = 25;
 /** The bare fight is played on more deals than the others: every card is set against it. */

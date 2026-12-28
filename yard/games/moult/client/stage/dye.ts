@@ -11,7 +11,7 @@ const hex = (s: string): Rgb => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2),
 /** After each boss as he is painted (pictures/book/foe). */
 const DYES: Readonly<Record<ShellId, Dye>> = {
   stag: { dark: hex("#2a1710"), light: hex("#a5683a"), thin: hex("#e0a56a") },
-  wallfish: { dark: hex("#6b3a1c"), light: hex("#f2dcae"), thin: hex("#f7e6c4") },
+  wallfish: { dark: hex("#6b3a1c"), light: hex("#f2dcae"), thin: hex("#d9b08c") },
   hornet: { dark: hex("#3a2208"), light: hex("#f0bb2c"), thin: hex("#f6d778") },
   dor: { dark: hex("#101416"), light: hex("#56695f"), thin: hex("#a9b9a8") },
   "forty-legs": { dark: hex("#3c1712"), light: hex("#d98a6a"), thin: hex("#f0a894") },

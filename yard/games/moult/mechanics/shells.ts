@@ -14,8 +14,8 @@ export const BOSSES: Readonly<Record<ShellId, string>> = { stag: "stag", wallfis
 
 export type Kind = {
   readonly holds: number; readonly wears: number; readonly grows: number; readonly limbs: number;
-  /** The old shell hits the nearest foe for all that would have made Might, and there is no Might for it. */
-  readonly throws: boolean;
+  /** The old shell hits the nearest foe for so many times all that would have made Might, and there is no Might for it; 0 where it is not thrown. */
+  readonly throws: number;
   /** She walks into each fight with it full, and a won fight makes it hold so much more for good, a hard one or a boss so much. */
   readonly swells: { readonly won: number; readonly hard: number } | null;
   /** Her energy each turn is the limbs she has. */
@@ -31,14 +31,14 @@ export type Kind = {
 };
 
 /** Her own. */
-export const OWN: Kind = { holds: TUNING.holds, wears: TUNING.wears, grows: TUNING.grows, limbs: TUNING.limbs, throws: false, swells: null, runs: false, piles: false, most: null, part: 1, leastMost: 20 };
+export const OWN: Kind = { holds: TUNING.holds, wears: TUNING.wears, grows: TUNING.grows, limbs: TUNING.limbs, throws: 0, swells: null, runs: false, piles: false, most: null, part: 1, leastMost: 20 };
 
 /** By the deal's id, and so by its file's name. */
 const KINDS: Readonly<Record<ShellId, Kind>> = {
-  stag: { ...OWN, throws: true },
-  wallfish: { ...OWN, holds: 10, grows: 0, swells: { won: 3, hard: 8 } },
+  stag: { ...OWN, throws: 3 },
+  wallfish: { ...OWN, holds: 10, grows: 0, swells: { won: 2, hard: 6 } },
   hornet: { ...OWN, limbs: 3, runs: true },
-  dor: { ...OWN, holds: 15, grows: 0, piles: true },
+  dor: { ...OWN, holds: 20, grows: 0, piles: true },
   "forty-legs": { ...OWN, most: 1, part: 4, leastMost: 5 },
 };
 

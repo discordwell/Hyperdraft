@@ -26,7 +26,7 @@ const plain: EnemyDef[] = Object.entries(PLAIN).map(([id, moves]) => beast(id, i
 const content: typeof pack.content = { ...pack.content, enemies: { ...pack.content.enemies, ...indexById(plain) }, cases: { ...pack.content.cases, ...indexById([...Object.keys(PLAIN).map((id) => [id]), ["still", "still"], ["still", "hits"]].map((ids) => room(4 as never, `t_${ids.join("_")}`, "A fight", "normal", ...ids))) } };
 export const game: typeof pack = { ...pack, content, tunings: { ...pack.tunings!, base: content } };
 /** The game under the shell she wears in this run. */
-const on = (s: GameState): typeof pack => gameForRun(game, s.run);
+export const on = (s: GameState): typeof pack => gameForRun(game, s.run);
 
 export type Setup = {
   readonly hard?: boolean; readonly hp?: number; readonly shell?: number; readonly might?: number; readonly energy?: number;
@@ -36,7 +36,7 @@ export type Setup = {
   /** What each foe has left, by its place; the moves they open on, for a room that opens in two ways. */
   readonly foes?: readonly number[]; readonly shows?: string; readonly seed?: number;
   /** The boss's shell she has on in place of her own. */
-  readonly in?: ShellId;
+  readonly in?: ShellId | undefined;
 };
 const words = (script: string): string[] => script.split(" ").filter(Boolean);
 
