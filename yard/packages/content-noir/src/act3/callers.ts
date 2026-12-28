@@ -35,7 +35,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 3, ...c });
 
 export const act3Callers: readonly CallerDef[] = [
   caller({
-    id: "the_morning_after", name: "The Hall of Mirrors", by: "bust/tuesday", at: "dayoff/mirrors", says: "There's somebody in every mirror on Crown Hill, Sloane.", on: { act: 3, day: 1 },
+    id: "the_morning_after", name: "Old Tuesday on Crown Hill", by: "bust/tuesday", at: "dayoff/mirrors", says: "There's somebody in every mirror up here, Sloane.", on: { act: 3, day: 1 },
     ways: [
       way("cover", "Cover the mirrors", [], [lends(blackCloth, 90)]),
       way("coat", "Pawn the good coat", [{ maxHp: 6 }], [gold(90)]),

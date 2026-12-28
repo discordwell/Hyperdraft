@@ -1761,8 +1761,8 @@ June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you o
 
 **Built** 2026-12-22 (content-noir/src/act3/callers.ts). What an answer leaves you with is a relic on your shelf, so you can point at it and read it: *in your next case*, *in your next 2 cases*, or for good. One that is for a case or two goes from the shelf when it has been through them (core `RelicDef.fights`). A dead card is a Chalked Palm.
 
-#### The Hall of Mirrors (day 1)
-*"There's somebody in every mirror on Crown Hill, Sloane."* Old Tuesday.
+#### Old Tuesday on Crown Hill (day 1)
+*"There's somebody in every mirror up here, Sloane."* Old Tuesday.
 - **Cover the mirrors:** in every case, the first people to join the fight come a turn late.
 - **Pawn the good coat:** 90 gold. 6 max health gone.
 - **"Show me the marks":** Tuesday's chalk for the kit, and a dead card in your deck.
