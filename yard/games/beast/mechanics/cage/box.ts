@@ -12,6 +12,7 @@ import { ruleCtx } from "./data.ts";
 import { holdsWholeDeck } from "./deals.ts";
 import { cardSaid } from "./named.ts";
 import { moreDealt } from "./ops/marks.ts";
+import { fewerNext } from "./ops/turn.ts";
 import { cameToHand } from "./ops/volume.ts";
 
 /** The cards in the box now. */
@@ -28,6 +29,9 @@ export function usedUp(es: EncSim): readonly CardUid[] {
   const back = heldBack(es);
   return back.length === 0 ? es.enc.piles.exhausted : es.enc.piles.exhausted.filter((uid) => !back.includes(uid));
 }
+
+/** The cards he played this turn that lie in his discard pile, in the order he played them (Just a Rehearsal). */
+export const playedOut = (es: EncSim): readonly CardUid[] => [...new Set(es.enc.turnState.out ?? [])].filter((uid) => es.enc.piles.discard.includes(uid));
 
 /** The cage's words that count the cards used up this fight. */
 export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "scareLooseByUsed", "blockByUsed"]);
@@ -59,7 +63,8 @@ export function nextHand(es: EncSim, s: CageState): number | null {
   const { hand, window, unseen, discard } = es.enc.piles;
   const left = leftOver(es).length;
   const toDraw = window.length + unseen.length + discard.length + (back ? 0 : left);
-  return Math.min(es.game.content.economy.handCap, hand.length - left + box + (back ? left : 0) + Math.min(es.game.content.tuning.draw + moreDealt(s), toDraw));
+  const deals = Math.max(0, es.game.content.tuning.draw + moreDealt(s) - fewerNext(s));
+  return Math.min(es.game.content.economy.handCap, hand.length - left + box + (back ? left : 0) + Math.min(deals, toDraw));
 }
 
 /** A card has come to his hand, drawn or given back: what it does only while he holds it starts anew (Hold It In). */
