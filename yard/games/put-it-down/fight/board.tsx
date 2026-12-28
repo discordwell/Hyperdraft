@@ -322,6 +322,13 @@ const Puddles = ({ l }: { readonly l: Lay }) => (
     {([[0.14, 96, 34], [0.42, 150, 20], [0.7, 118, 42], [1.13, 104, 26]] as const).map(([at, rx, y]) => <g key={at} transform={`translate(${l.x[0] + (l.x[1] - l.x[0]) * at} ${y})`}><ellipse rx={rx} ry={rx * 0.1} fill={INK.tile} opacity={0.45} /><ellipse cx={-rx * 0.2} cy={-rx * 0.02} rx={rx * 0.6} ry={rx * 0.05} fill={INK.ivory} opacity={0.7} /></g>)}
   </svg>
 );
+/** Washing day: soapy water runs off the piano, one drop after another. */
+const Drops = ({ l, h }: { readonly l: Lay; readonly h: Two }) => ((url) => (url === null ? null : (
+  <div data-drops="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>
+    <style>{"@keyframes pid-drop { 0% { transform: scale(.2); opacity: 0 } 12% { opacity: 1 } 55% { transform: scale(1) } 100% { transform: translateY(var(--pid-falls)) scale(1); opacity: 1 } }"}</style>
+    {[0.07, 0.24, 0.41, 0.58, 0.79, 0.93].map((at, i) => ((x, y) => <img key={at} src={url} alt="" draggable={false} style={{ position: "absolute", left: x - 7, top: y, width: 14, height: 21, transformOrigin: "50% 0", ["--pid-falls" as string]: `${l.floor - y - 16}px`, animation: `pid-drop ${3.1 + 0.7 * (i % 3)}s cubic-bezier(.7,0,1,.6) ${-1.3 * i}s infinite` }} />)(l.x[0] + (l.x[1] - l.x[0]) * at, yOf(l, h[0] + (h[1] - h[0]) * at) + THICK / 2 - 4))}
+  </div>
+)))(whole("lid.drop"));
 /** Whoever was left with it, and the crates, where each of them was, now that it stands on the floor: for the page after a lost run (../client/pages.tsx `Ends`). Who hung from its end stands beside it. */
 export const Stay = ({ l, f }: { readonly l: Lay; readonly f: Pick<Fight, "who" | "lift"> }) => ((who) => who.map((w) => (
   <div key={w.uid} data-stays={w.id} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(poseOf(l, { who, lift: f.lift, h: [0, 0] }, w)) }}><Figure w={w} ev={null} /></div>
@@ -759,6 +766,7 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
         </span>
       ))(saidAt(poseOf(l, drawnNow, f.who.find((w) => w.uid === uid)!)), saidAt(poseOf(l, drawnNow, by))))}
       {f.wet !== undefined && whole("bg.fight.wash") === null && <Puddles l={l} />}
+      {f.wet !== undefined && props.glides && !won && <Drops l={l} h={lain(now)} />}
       {/* In the lift whoever is taller stands behind. */}
       {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} lights={now.lift !== null && !isThing(w) && w.hung !== true && w.inside === undefined && !inside.has(w.uid)} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} pose={leans(airs(poseOf(l, drawnNow, w), jumps(w)), w)} left={leaves(w)} means={meansIn(w)} worn={before?.get(w.uid) ?? null} told={told(w)} bid={props.bids?.has(w.uid) === true} ropes={kindOf(w).way === "rope" && w.place >= 0 && Math.abs(slope(now)) > CLINGS && now.who.some((x) => x.uid === w.uid && x.place === w.place) ? (slope(now) > 0 ? 1 : -1) : 0} grip={gentlest(now, w)} slides={((s) => (then === null || s === null ? null : { ...s, now: steep(now) }))(slidesAt(f, w))} two={two.has(w.uid)} blow={blows(taken, w)} shy={phone !== undefined && ((x) => x - BODY / 2 < phone.free[0] || x + BODY / 2 > phone.free[1])(poseOf(l, drawnNow, w).x)} later={laterOf(w) ?? null} how={fit.k === 1 ? (sumOf(w) ?? null) : null} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} />)}
       {ENDS.map((e) => (e === 0 ? now.just.full0 : now.just.full1) > 0 && <Free key={e} l={l} e={e} h={now.h} fit={fit} />)}
