@@ -77,7 +77,7 @@ import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, thingFigure } from
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { opensShot } from "./last-opens.ts";
-import { CAGE_BODY, HAND_ON, HUDDLE, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind } from "./shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, LOCKS_OVER, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
@@ -761,6 +761,8 @@ export type LayoutInput = {
   readonly furnace?: boolean;
   /** The room where SCP-2317 comes to stand in the cage (`HAND_ON`). */
   readonly chains?: boolean;
+  /** The Doorman where he comes with SCP-2317, by uid: in the cage he stands in front of all he let in (shares.ts `led`). */
+  readonly leads?: number | undefined;
   /** The Site Security whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
   readonly atDoor?: number | null;
   /** The D-Class that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
@@ -959,7 +961,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   let high = heroH * cageLeast(i.roster, size);
   inCage.forEach(({ uid, fit, x, up, line }) => {
     const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + x, tall(uid) * fit, size(uid).air, ground - up * tall(uid) * fit);
-    high = Math.max(high, s.height * barsRound(size(uid), up, i.shut === true) + 2 * CAGE_PAD);
+    high = Math.max(high, s.height * barsRound(size(uid), up, i.shut === true) * (uid === i.leads ? LOCKS_OVER : 1) + 2 * CAGE_PAD);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage", line });
   });
@@ -1199,7 +1201,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownWayOut(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true, leads: placesOf(m).find((x) => x.enemy === RISEN.chains)?.uid } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };
@@ -2242,7 +2244,10 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
         return [{ glyph: "hit", n: p.perHit, times: 1, ...(p.hits === 0 ? { later: true } : {}), tip: `${said(p.hits === 0 ? `once it is right behind you, it hits you for ${p.perHit}` : `it is right behind you, and your next card or the end of your turn brings ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
       // A hit that is not coming at all: Cardboard Box's turn (mechanics/cage/this-turn.ts).
       if (p.hits === 0) return [{ glyph: "hit", n: 0, times: 1, tip: said("it doesn't hit you this turn") }];
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
+      // What it gains by getting out is in the number before it is out, so the sign it then wears stands beside it. Regression (a player, 2026-12-27): a fist went
+      // from 4 to 6 as its thing was driven into the cage, and nothing in sight said why.
+      const outBy = p.byThen.some((b) => b.on === "it" && String(b.status) === CORNERED && b.stacks > 0);
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, ...(outBy ? { ends: statusGlyph(CORNERED) } : {}), tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {
       // What the status does, said with it: its note (round 1's looker-rules, 2026-12-12).

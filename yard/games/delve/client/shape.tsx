@@ -313,12 +313,13 @@ export type Outcome = {
  * `alone`: its word for the blocks to its right found no card it changes, and `right` counts the cards that are there
  * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
  * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
- * nothing at all. `wants`: what it is for is nowhere. `still`: the Work is the same without what it does (2026-12-25). `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
+ * nothing at all. `wants`: what it is for is nowhere. `still`: the Work is the same without what it does (2026-12-25), `over` where that Work ends the fight. `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
  * `falls`: laid on a thing that stands and gains nothing by going again (One Last Job on a Temper, 2026-12-24); `rings`, that
  * thing makes its noise again each time.
  */
 export type Idle =
-  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" | "still" }
+  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" }
+  | { readonly at: number; readonly uid: number; readonly why: "still"; readonly over: boolean }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
   | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
   | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
@@ -464,8 +465,8 @@ export type CourseTurn = {
   readonly leftIf: Readonly<Record<number, LeftInHand>>;
   /** The cards of hers, in the hand or laid elsewhere, that would hold The King's blow off her on the block it comes up through (2026-12-23), by uid: what each would leave of it for her, 0 for none. */
   readonly holders: Readonly<Record<number, number>>;
-  /** Each empty block a laid card counts (Leave a Gap), with that card's uid. */
-  readonly gaps: Readonly<Record<number, number>>;
+  /** Each empty block a laid card counts (Leave a Gap): that card's uid, and whether the fight is over before the activation this block gives. */
+  readonly gaps: Readonly<Record<number, { readonly by: number; readonly late: boolean }>>;
   readonly after: Outcome;
   /** The Work's key (always legal on a turn) and its name as the actions say it ("Work: Pick on 2, Chisel on 3"). */
   readonly work: { readonly key: ActionKey; readonly name: string };

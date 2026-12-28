@@ -7,7 +7,7 @@ const WIDE = 340;
 const TOP = 34;
 
 /**
- * Why a press was refused, over the point it was made at (ui/refused.ts): in the skin's ink and paper, for a game to dress
+ * Why a press was refused, over the point it was made at (ui/refused.ts), and where UNDO's next press leads: in the skin's ink and paper, for a game to dress
  * by `[data-region="refused"] > span`. `w`: how wide the page's box is.
  */
 export function RefusedLayer({ w }: { readonly w: number }) {

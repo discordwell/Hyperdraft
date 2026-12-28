@@ -109,10 +109,12 @@ function read(page: { readonly pressable: () => Knot[] }) {
     /** What the turn leaves each foe and Daisy, the Heat and the Drag, where it changes them. */
     after: new Map(having("data-after-of").map((k) => [k.attrs.get("data-after-of")!, k.attrs.get("data-after-glyph") === "falls" ? num("0") : num(k.textContent.split(", ").at(-1)!)])),
     /** One the held card hits wears it beside that hit's number. */
-    skulls: having("data-falls").length + having("data-now-hit").filter((k) => k.all().some((x) => x.attrs.get("data-glyph") === "falls")).length,
+    skulls: having("data-falls").length + having("data-chip-glyph").filter((k) => k.attrs.get("data-chip-glyph") === "falls").length + having("data-now-hit").filter((k) => k.all().some((x) => x.attrs.get("data-glyph") === "falls")).length,
     over: chipsBy("data-intent-of"),
     at: chipsBy("data-struck"),
     torn: [...new Set(having("data-torn").map((k) => Number(k.attrs.get("data-torn"))))].sort((a, b) => a - b),
+    /** What the card held leaves of the energy, where it takes or gives any. */
+    energy: having("data-energy-left").map((k) => Number(k.attrs.get("data-energy-left")))[0] ?? null,
     claimed: having("data-claimed").map((k) => Number(k.attrs.get("data-claimed"))),
     notch: { end: face("end"), highball: face("highball"), wide: face("wide") },
   };
@@ -294,6 +296,8 @@ describe("what the page says of the turn's end", () => {
         const then = held === undefined ? null : press(s, held);
         if (held !== undefined && encOf(then!) !== null && encOf(then!)!.pending === null) {
           await page.holds(held);
+          // Played on a phone, 27 December: with a card that costs 1 and gave 2 held over the field, the gauge said 3 to 2.
+          same(`${where}, holding ${held}, the energy`, read(page).energy ?? encOf(s)!.player.energy, encOf(then!)!.player.energy);
           holdsTo(`${where}, holding ${held}`, read(page), s.inner, then!.inner, "", client.engine.observe(then!).fight!.end!, Number(/\d+/.exec(held)![0]));
           await page.putsBack();
           same(`${where}, nothing held again`, read(page), still);

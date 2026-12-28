@@ -84,8 +84,11 @@ const { deep: DARK, light: LAMP } = DEEP_CELLS_SEEN;
 export const NAME = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` } as const satisfies CSSProperties;
 /** The most words of the name take across, of its size. */
 const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
-/** The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow. */
-const WAYS_FOOT = 118;
+/**
+ * The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow.
+ * Beside CONTINUE (`saved`) HARD is narrower, and what it does takes a fourth row. Regression (2026-12-27): its last lay on the line about recording.
+ */
+const WAYS_FOOT = { alone: 118, saved: 134 } as const;
 /** How much more of it larger words take, a third row of what Hard does among them, as a share of `--text-more`. */
 const WAYS_MORE = 130;
 const OVER_WAYS = 58;
@@ -162,7 +165,7 @@ function largerFoot(w: number, need: { readonly edge: number; readonly saved: bo
   const says = textPx(DESK.says), small = textPx(14), inner = w - 2 * need.edge;
   const rows = (text: string, px: number, room: number, leading: number): number => wrap(text, px, room).lines * px * leading;
   const ways = Math.min(inner, Math.max(inner / 2, need.saved ? DESK.saved : DESK.least)), one = (ways - (need.saved ? 3 : 2) * DESK.gap) / (need.saved ? DESK.wider + 3 : 3);
-  return Math.max(WAYS_FOOT + WAYS_MORE * (textPx(1) - 1), Math.ceil(9 + rows(ON_HARD, says, one, 1.3) + (need.notice === null ? 0 : 4 + rows(need.notice, small, inner, 1.25)) + 14));
+  return Math.max(WAYS_FOOT[need.saved ? "saved" : "alone"] + WAYS_MORE * (textPx(1) - 1), Math.ceil(9 + rows(ON_HARD, says, one, 1.3) + (need.notice === null ? 0 : 4 + rows(need.notice, small, inner, 1.25)) + 14));
 }
 
 /** A key at the page's head, quieter than the ways to begin; `px`: its word's size on a phone. */
@@ -213,7 +216,7 @@ export function Cover(props: ViewProps<Shape>) {
   // least alone, whose bend lies between two widths, and at 1920 by 970 the name moved 2 px as the script came.
   const sizes = desk ? nameSizes([Math.floor(H * 0.24 - 76), Math.floor(aroundHim / longest)], wrap(words.title, 1, longest, "display").lines, Math.min(aroundHim, W * COLUMN.share, COLUMN.most) / across(words.title)) : { name: phone!.titlePx, chalk: phone!.linePx };
   const hooked = phone?.hooked ?? !(save.kind === "stale" && finished && H < LOW);
-  const waysFoot = desk && larger ? largerFoot(W, { edge, saved: starts.onward !== null, notice: fresh ? RECORD_NOTICE : null }, textPx) : `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))`;
+  const waysFoot = desk && larger ? largerFoot(W, { edge, saved: starts.onward !== null, notice: fresh ? RECORD_NOTICE : null }, textPx) : `calc(${WAYS_FOOT[starts.onward === null ? "alone" : "saved"]}px + ${WAYS_MORE}px * var(--text-more, 0))`;
   // The gate's heading on its one line keeps left of that hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
