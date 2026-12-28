@@ -82,7 +82,9 @@ function HpThen(props: { readonly hp: number; readonly after: NonNullable<PlateM
 }
 
 /** The shell's plate with nothing of a plate: white on the picture's own dark, no paper and no line. */
-const ON_GLASS = { "--on-plate": PALETTE.paper, "--hp-back": "transparent", "--hp-hero": PALETTE.greenLight, background: "transparent", borderColor: "transparent", textShadow: `0 0 3px ${PALETTE.glass}, 0 0 3px ${PALETTE.glass}` } as CSSProperties;
+const ON_GLASS = { "--on-plate": PALETTE.paper, "--hp-back": "transparent", "--hp-hero": PALETTE.greenLight, background: "transparent", borderColor: "transparent" } as CSSProperties;
+/** The dark round his white numbers alone. Regression (2026-12-27): it was the whole plate's, and lay round the dark number on Block's white shield too, which nobody could read. */
+const IN_THE_DARK: CSSProperties = { display: "contents", textShadow: `0 0 3px ${PALETTE.glass}, 0 0 3px ${PALETTE.glass}` };
 
 /**
  * His health at `rect`: its sign and its number, and the battery drawn round the cells alone. It is read and never pressed,
@@ -104,7 +106,9 @@ export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect
             said: health,
             drawn: (
               <>
-                {after === undefined ? <HpNumbers figure={plate.figure} hp={plate.hp} max={plate.maxHp} u={u} /> : <HpThen hp={plate.hp} after={after} u={u} />}
+                <span style={IN_THE_DARK}>
+                  {after === undefined ? <HpNumbers figure={plate.figure} hp={plate.hp} max={plate.maxHp} u={u} /> : <HpThen hp={plate.hp} after={after} u={u} />}
+                </span>
                 <Cells hp={plate.hp} max={plate.maxHp} after={after?.hp ?? undefined} u={u} label={`You: ${health}`} />
               </>
             ),
