@@ -111,7 +111,7 @@ import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { lifeOf, trophyKeyOf, worksOf } from "./trophy-lives.ts";
 import { TrophySign } from "./trophy-sign.tsx";
 import { SmallFry } from "./fry-signs.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, movesSays, overAgain, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, movesSays, overAgain, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
 import type { HandRead } from "./reads.ts";
 import { readTogether, sizesAt, throughTurn } from "./reads.ts";
 import { Deeds, rowBeside } from "./deeds.tsx";
@@ -2711,7 +2711,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const wish = wishOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
             const rot = rots.get(h.uid);
             const would = plays.map((k) => nowTurn?.previews[k.key] ?? null);
-            const again = overAgain(would);
+            const again = overAgain(would), spare = spareOf(plays.map((k, at) => ({ target: k.target, does: would[at]! })).filter((k) => card !== h.uid || preview === null || k.does === preview));
             const whole = faceOf(h, h.uid, onIt);
             const down = plays.length > 0 || (own.ordered && choice === null) ? startCardDrag(h.uid) : undefined;
             const drawn = covered ? (
@@ -2814,6 +2814,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   <span style={{ position: "absolute", left: 0, top: 0, width: seen, height: 0 }}>
                     {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
+                    {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>

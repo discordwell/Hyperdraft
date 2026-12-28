@@ -253,7 +253,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "hypeBlock":
       return `this fight, when you gain Hype, gain as much ${said.block}${k > 0 ? `, +${num} for each card` : ""}`;
     case "hypeLoud":
-      return `this fight, each Hype a card gives makes it ${num} louder`;
+      return `this fight, cards that give Hype are ${num} louder for each Hype they give`;
     case "hypeMore":
       return `this fight, cards that give Hype give ${num} more`;
     case "trend":

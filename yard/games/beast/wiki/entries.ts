@@ -22,7 +22,7 @@ import { HOW } from "./hints.ts";
 import { FROM_THE_WIKI } from "./notice.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
-import { GONE, T } from "./terms.ts";
+import { GONE, LOUD_SAYS, T } from "./terms.ts";
 import { WHY } from "./why.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
@@ -41,7 +41,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.burst]: "You are short of bars and don't pay for them. Everything in the cage gets out, and hits you harder than before.",
   [T.field]: "While this thing is in the fight, the cards you play cost you other cards from your hand, picked at random.",
   [T.calm]: "Things you scared too much press harder on your bars. Calm takes that off again.",
-  [T.loud]: "The noise a card makes once it has done its work. It scares everything by this number, in your cage too.",
+  [T.loud]: LOUD_SAYS,
   [T.quiet]: "This card makes no noise. It scares only what its words say.",
   [T.loose]: "Still running about the room, and not in your cage.",
   [T.hiding]: "You can't see what it will do next. Aim a card at it, and you can.",

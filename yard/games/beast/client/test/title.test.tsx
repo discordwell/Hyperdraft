@@ -32,8 +32,10 @@ import client from "../index.tsx";
 import { lostAtGate } from "../facts.tsx";
 import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import { phoneTitleLayout } from "../phone/pages.tsx";
-import { TAP } from "../phone/rect.tsx";
+import { TAP, wrap } from "../phone/rect.tsx";
 import { goesOn, LOST_DARE, runSaid } from "../ran.tsx";
+import { ON_HARD } from "../hard.ts";
+import { DESK as WAYS } from "../title-ways-css.ts";
 import { type BeastObs, type BeastState, type BlockCell, CONTROL, type Model, type Shape } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
 import { slice } from "../slice.tsx";
@@ -142,6 +144,14 @@ describe("the ways to begin on the title", () => {
     const page = pageOf(titled());
     expect(words(page)).toContain("Like & shut the door");
     expect([words(page).includes(client.words.title), page.includes(`color:${CHALK}`)]).toEqual([true, true]);
+  });
+
+  // Regression (2026-12-27): beside CONTINUE what Hard does takes four rows, and the last lay on the line about recording.
+  it("leave what Hard does its rows over the line about recording, with CONTINUE beside it too", () => {
+    for (const [store, ways, shares, gaps] of [[titled(), WAYS.least, 3, 2], [withSave(), WAYS.saved, WAYS.wider + 3, 3]] as const) {
+      const foot = Number(/bottom:calc\((\d+)px \+ \d+px \* var\(--text-more/.exec(pageOf(store))![1]), rows = wrap(ON_HARD, WAYS.says, (ways - gaps * WAYS.gap) / shares).lines;
+      expect(foot - 9 - rows * WAYS.says * 1.3).toBeGreaterThanOrEqual(14 + 14 * 1.25);
+    }
   });
 
   // Regressions (2026-12-24): what Hard does ran on under TUTORIAL and read as said of that, and his mouth was covered; with the words at their largest it ran off the page's foot at 712 by 300.
