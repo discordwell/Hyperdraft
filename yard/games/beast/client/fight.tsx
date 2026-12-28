@@ -111,7 +111,7 @@ import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { lifeOf, trophyKeyOf, worksOf } from "./trophy-lives.ts";
 import { TrophySign } from "./trophy-sign.tsx";
 import { SmallFry } from "./fry-signs.tsx";
-import { CellFlame, ComesBack, CutStamp, HatMark, OVER_IT, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, doorGivesNow, endingOf, endsHeld, fatesOf, hatOf, landsOn, missedBy, movesSays, overAgain, slipsOnCard, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, HatMark, OVER_IT, SLIPS_CSS, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, doorGivesNow, endingOf, endsHeld, fatesOf, hatOf, landsOn, missedBy, movesSays, overAgain, slipsOnCard, slipsReach, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
 import type { HandRead } from "./reads.ts";
 import { readTogether, sizesAt, throughTurn } from "./reads.ts";
 import { Deeds, rowBeside } from "./deeds.tsx";
@@ -2686,7 +2686,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         {/* Bare: a strip in its groove told the room's things as a video's chapters, and was one more thing to read (as asked, 2026-12-23). */}
         {dress !== null && <Rail w={band.width} h={20} />}
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
-        <style>{HUNG_CSS}</style>
+        <style>{HUNG_CSS + SLIPS_CSS}</style>
         <div ref={handRef} data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}
           onPointerMove={(e) => {
             // A browser says a move, and a leave, of a mouse at rest too, where a card has moved from under it: only its own
@@ -2835,7 +2835,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {isUp && !stands && <Peg plays={!dead} w={size.w} drop={6} bite={6} />}
                   {rot !== undefined && <Fingers uid={h.uid} so={rot} w={size.w} u={covered ? 0.5 : 1} name={cardLabel(h)} />}
                   {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
-                  <span style={slipsOnCard(seen)}>
+                  {/* While he picks, a press there is for the card under it. */}
+                  <span {...(isUp && choice === null ? { "data-slips-reach": "" } : {})} style={{ ...slipsOnCard(seen), ...(isUp ? slipsReach(aside.w / upCard.w, r.y - up.y, (aside.w - Math.min(r.inSight, r.w)) / 2) : {}) }}>
                     {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
                     {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
