@@ -217,8 +217,8 @@ it('a bonus that has run out and a part that goes elsewhere are no loss; what wa
 it('the last line says whose workshop came down and who did most, and its page waits until the workshop lies', () => {
   const page = { decks: { you: { name: 'Forge' }, foe: { name: 'Forge' } } } as unknown as Page, over = (won: boolean) => ({ won, cause: 'Foundryman' }) as NonNullable<Page['over']>, most = (did_most: object) => ({ board: { did_most } }) as unknown as Step;
   expect([true, false].map((won) => causeOf(clankers, over(won), {} as Step, page))).toEqual(['Foundryman brought their workshop down', 'Foundryman brought your workshop down']);
-  expect(causeOf(clankers, over(true), most({ name: 'Subroutine Core', shown: 'r', amount: 38 }), page)).toBe('Subroutine Core did 38 damage to their workshop');
-  expect(causeOf(clankers, over(false), most({ name: 'Tinkerling', of: 3, shown: 'r', amount: 14 }), page)).toBe('3 Tinkerlings did 14 damage to your workshop');
+  expect(causeOf(clankers, over(true), most({ name: 'Subroutine Core', shown: 'r', amount: 38 }), page)).toBe('Subroutine Core did the most damage to their workshop, 38 in all');
+  expect(causeOf(clankers, over(false), most({ name: 'Tinkerling', of: 3, shown: 'r', amount: 14 }), page)).toBe('3 Tinkerlings did the most damage to your workshop, 14 in all');
   expect(clankers.ends!([{ n: 0, board: boardOf({}, [], ['x'], { you: side([], { workshop: 0 }) }) }] as unknown as Step<Clankers>[])).toBeGreaterThan(500);
   const says = (cause: string) => beat({ what: 'workshop', side: 'foe', amount: 2, cause }, boardOf({}, [], []), { board: boardOf({}, [], []) } as Step<Clankers>)?.says;
   expect([says('Riot Mortar'), says('overtime')]).toEqual([expect.stringMatching(/Riot Mortar.*their workshop/), expect.stringMatching(/Overtime/)]);

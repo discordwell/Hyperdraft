@@ -338,10 +338,8 @@ class Pokemon(TableGame):
         if a is None:
             return None
         answers = C.moves(g)
-        if a.kind == "opening":
-            return None  # your first Pokémon is laid down by you: who had one Basic found it in front already (2026-12-28)
-        if g.phase == "setup" and g.seats[a.seat].bench:
-            return None  # whoever was laid on the Bench can still be taken back, and "Ready" begins the match
+        if g.phase == "setup":
+            return None  # who had one Basic found it in front and the match begun (2026-12-28): you lay it down, can take it back, and "Ready" begins the match
         if len(answers) == 1 or a.then is C._pick_more and must_all_go(a):
             return answers[0]
         if a.idle and len(a.options) == 1:
@@ -379,6 +377,9 @@ class Pokemon(TableGame):
             beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
                 beat["seat"] = "you" if b["seat"] == me else "foe"
+            if what == "counters" and out and all(out[-1].get(k) == beat.get(k) for k in ("kind", "on", "by")):
+                out[-1] |= {"n": out[-1]["n"] + beat["n"], "left": beat["left"]}  # laid one by one, and all on the only one there is
+                continue
             if what == "damage":
                 beat["type"] = TYPES[self._face(before, after, b["by"]).type]
             elif what == "look":

@@ -365,9 +365,10 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const broken = [e.attacker!, e.blocker!].filter((id) => after(id, off.filter((p) => (board.cards[id] as Robot | undefined)?.parts?.includes(p))));
       if (e.through && e.side) set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.through);
       const lost = off.length ? `; ${comeOff(board, off)}` : '';
+      const past = (who: string, whom: string) => ((board.cards[who] as Robot | undefined)?.hits_the_chassis_first && (board.cards[whom] as Robot | undefined)?.parts?.length ? ' past its parts' : '');
       return withAnswers({
         kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
-        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${breaks(broken)}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
+        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)}${past(e.attacker!, e.blocker!)} for ${e.hit}, and takes ${e.back}${past(e.blocker!, e.attacker!)}${lost}${broken.length ? `; ${breaks(broken)}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
       });
     }
     case 'workshop': {

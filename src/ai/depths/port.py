@@ -266,6 +266,12 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
         out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
     dear = f"Diving costs {sea.dive_price(me)} Sonar. You have {side.sonar}" if side.sonar < sea.dive_price(me) else ""
     for boat in sea.boats.values():
+        if boat.side == me and boat.moved:  # pulled up after its dive, it was answered with why it could not fire (2026-12-28)
+            for kind, depth in (("rise", boat.depth - 1), ("dive", boat.depth + 1)):
+                if boat.card.top <= depth <= boat.card.floor:
+                    again = Move(kind, boat.id, depth=depth)
+                    out.append(Action(move_id(again), words(sea, again, me), kind, source=boat.id, placement=f"depth_{depth}",
+                                      disabled_reason="It has moved this turn. A boat goes one depth each turn"))
         dives = (dear and boat.side == me and boat.card.kind == C.BOAT and not boat.fresh and not boat.moved
                  and boat.depth < boat.card.floor and sea.has_room(me, boat.depth + 1))
         if boat.id in able:

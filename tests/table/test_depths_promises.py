@@ -334,6 +334,9 @@ def test_what_cannot_be_done_says_why():
     assert "costs 1 Sonar" in why(s, "Wolf Cub", "dive") and next(a for a in listed(s) if a.kind == "dive").placement == "depth_3"
     assert not why(s, "Hammerhead", "dive"), "it can go no deeper, whatever is paid"
     assert why(sea({"Wolf Cub": MID}, sonar=1), "Wolf Cub", "dive") == "it can"
+    s = sea({"Wolf Cub": MID}, sonar=3)
+    C.do(s, Move("dive", "Wolf Cub", depth=DEEP))
+    assert "has moved" in why(s, "Wolf Cub", "rise"), "pulled up again, it was told about its torpedo (28)"
     s = sea({"Coastal Raider": SURFACE}, sonar=0)
     s.boats["Coastal Raider"].loaded = False
     assert "next turn" in why(s, "Coastal Raider") and "costs 1 Sonar" in why(s, "Coastal Raider"), "one reason, with both"

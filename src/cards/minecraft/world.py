@@ -17,7 +17,7 @@ from src.engine.minecraft_core import (
 )
 
 KEYWORDS = {
-    "worker": ("Worker", "Mines the ground of its lane instead of striking."),
+    "worker": ("Worker", "Mines the ground of its lane, instead of striking or stepping to another lane."),
     "quick": ("Quick", "May act the turn it comes."),
     "ranged": ("Ranged", "Takes no hit back when it strikes."),
     "reach": ("Reach", "Can guard against flying mobs."),
@@ -32,7 +32,7 @@ KEYWORDS = {
 # What a text means by the words above that it uses of something else than the card itself. The others are everyday words in
 # a text: what "burns the first thing" does not have Burns.
 SPOKEN = {
-    "Worker": "A mob that can mine the ground of its lane instead of striking.",
+    "Worker": "A mob that can mine the ground of its lane, instead of striking or stepping to another lane.",
     "Oil": f"At {C.OIL} oil a player is compleated and loses, Bed or no Bed.",
     "Bed": KEYWORDS["bed"][1],
 }
@@ -243,7 +243,7 @@ def _vein(w: World, seat: int, lane: str) -> None:
 _add("Find Diamonds", EVENT, "1w1i", text="Dig one lane to the bottom. You find 1 diamond.",
      aim=lambda w, seat: [f"lane{n}" for n in range(3)], does=_vein)
 # To fight and dig with one trip: where you strike is then a question of what lies there.
-_add("Iron Pickaxe", GEAR, "1i", keys="tunnels", slot=TOOL, text="When you strike in a lane, you mine it as well.")
+_add("Iron Pickaxe", GEAR, "1i", keys="tunnels", slot=TOOL, text="When you strike in a lane, you mine it as well. Not when you strike a monster inside your base.")
 _add("Diamond Sword", GEAR, "1w2d", atk=6, keys="sweeps", slot=WEAPON, text="Your strike deals {atk}. Every other enemy mob in the lane takes {n}.",
      n=C.SWEEP)
 _add("Diamond Armor", GEAR, "1i2d", hp=3, slot=ARMOR, text="Every hit on you deals {hp} less.")
@@ -481,7 +481,7 @@ def _soul_come(w: World, m: Piece) -> None:
 
 
 # Opens a lane they keep lit, guard or no guard.
-_add("Lost Soul", MONSTER, "1w", 1, 1, "both", "Comes in the light too. Puts out the torch in its lane as it comes. When it is destroyed, you draw a card.",
+_add("Lost Soul", MONSTER, "1w", 1, 1, "both", "Comes in the light too. As it comes, it puts out the torch that stands out in its lane, not one inside a base. When it is destroyed, you draw a card.",
      come=_soul_come, gone=lambda w, m: C.draw(w, m.owner))
 
 

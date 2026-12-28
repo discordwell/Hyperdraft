@@ -117,6 +117,8 @@ export interface MachineProps {
   tag?: number;
   /** Parts a hit is about to take off. */
   lost?: ReadonlySet<string>;
+  /** What a hit is about to leave of a part that stays on. */
+  hit?: ReadonlyMap<string, number>;
   /** What each part is wrapped in; default a plain box. */
   part?: (id: string, box: { className: string; style: CSSProperties; 'data-lost'?: string }, inside: ReactNode) => ReactNode;
 }
@@ -154,7 +156,7 @@ function Cart({ w, h, unit, stands }: { w: number; h: number; unit: string; stan
 }
 
 /** What each part does and its two numbers, on the part. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit, own, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
   const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card), disc: !!doingOf(card)?.when || !!card.drone /* its rotor lay over the number above it (2026-12-27) */ }));
@@ -168,7 +170,7 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own
     <>
       {all.map(({ id, card }, i) => (
         <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
-          <Duo card={card} gone={lost?.has(id)} ready={(robot as Robot).ready} />
+          <Duo card={card} gone={lost?.has(id)} first={i === all.length - 1} then={hit?.get(id)} ready={(robot as Robot).ready} />
         </span>
       ))}
     </>
@@ -176,13 +178,13 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own
 }
 
 /** What a part does (`does.tsx`), and power and body of one card, side by side. A part that brings no power shows only its body. */
-export function Duo({ card, gone, ready }: { card: Card; gone?: boolean; /** The robot it is on. */ ready?: boolean }) {
+export function Duo({ card, gone, first, then, ready }: { card: Card; gone?: boolean; /** The outermost part of a robot: hit first. */ first?: boolean; /** What is about to be left of its body. */ then?: number; /** The robot it is on. */ ready?: boolean }) {
   if (card.body === undefined) return <Does card={card} />; // a program, a machine: what it does is its whole sign (a critic, 2026-12-24)
   return (
     <>
       <Does card={card} ready={ready} />
       {(!!card.power || !isPart(card)) && <Sign kind="blade" n={card.power} />}
-      <Sign kind="nut" n={gone ? 0 : card.body} gone={gone} />
+      <Sign kind="nut" n={gone ? 0 : card.body} gone={gone} first={first} then={gone ? undefined : then} />
     </>
   );
 }

@@ -52,8 +52,8 @@ class Unimpressed(Power):
 
 class Rent(Power):
     rent = 1
-    says = f"{{sofa:theirs}}For each cat on their couch {{plate:+{rent} each}}you get {rent} point."
-    theirs = f"{{sofa}}For each cat on your couch {{plate:+{rent} each}}they get {rent} point."
+    says = f"{{sofa:theirs}}While he is in your house, {{plate:+{rent} each}}you get {rent} point for each cat on their couch."
+    theirs = f"{{sofa}}While he is in their house, {{plate:+{rent} each}}they get {rent} point for each cat on your couch."
     short = f"{rent} point per cat on their couch"
     adds = Adds(rent=rent)
 
@@ -227,8 +227,7 @@ class RuinsTheCouch(Power):
 
 class Yowls(Power):
     worse = 3
-    says = f"{{quilt}}The cats of your hand are {{brass:-{worse}}}{worse} worse while he is in your house."
-    theirs = f"{{quilt:theirs}}The cats of their hand are {{brass:-{worse}}}{worse} worse while he is in their house."
+    says = f"Whichever house he lives in, {{quilt}}the cats of its hand are {{brass:-{worse}}}{worse} worse."
     short = f"Where he lives, cats are {worse} worse"
     adds = Adds(better=-worse)
 

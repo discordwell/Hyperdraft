@@ -19,6 +19,9 @@ export type Pace = 'slow' | 'normal' | 'fast';
 export const PACES: Record<Pace, number> = { slow: 2300, normal: 1300, fast: 650 };
 
 const LEFT = 'hyperdraft:table:left';
+/** Those that were left before the one that stands in `LEFT`, the latest first: a new match does not throw away what one was told to come back to (2026-12-28). */
+const BEFORE = 'hyperdraft:table:before';
+const BEFORE_MOST = 5;
 const PACE = 'hyperdraft:table:pace';
 const PICKED = 'hyperdraft:table:picked';
 const INTRO = 'hyperdraft:table:intro';
@@ -41,22 +44,29 @@ export function write(key: string, value: unknown): void {
 /** The matches left standing, by game. */
 export const leftMatches = (): Record<string, Left> => read<Record<string, Left>>(LEFT, {});
 
+const before = (): Left[] => read<Left[]>(BEFORE, []);
+
 export function remember(page: Omit<Page, 'steps'>, turn: string): void {
   const all = leftMatches();
   if (page.over) {
-    if (all[page.game]?.id !== page.id) return;
-    delete all[page.game];
+    return forget(page.id);
   } else {
+    const last = all[page.game];
+    if (last && last.id !== page.id && !last.run) write(BEFORE, [last, ...before().filter((m) => m.id !== last.id && m.id !== page.id)].slice(0, BEFORE_MOST));
     all[page.game] = { id: page.id, game: page.game, you: page.decks.you.name, foe: page.decks.foe.name, level: page.level, turn, at: Date.now(), ...(page.run && { run: page.run }) };
   }
   write(LEFT, all);
 }
 
 /** This match was begun here and is not known to be over. */
-export const isLeft = ({ id, game }: Pick<Page, 'id' | 'game'>): boolean => leftMatches()[game]?.id === id;
+export const isLeft = ({ id, game }: Pick<Page, 'id' | 'game'>): boolean => leftMatches()[game]?.id === id || before().some((m) => m.id === id);
 
+/** It is over, or the server has it no longer: the one left before it is there to go on with. */
 export function forget(id: string): void {
-  write(LEFT, Object.fromEntries(Object.entries(leftMatches()).filter(([, m]) => m.id !== id)));
+  const rest = before().filter((m) => m.id !== id);
+  write(LEFT, Object.fromEntries(Object.entries(leftMatches()).flatMap(([game, m]) => (m.id !== id ? [[game, m]] : rest.filter((b) => b.game === game).slice(0, 1).map((b) => [game, b])))));
+  const now = leftMatches();
+  write(BEFORE, rest.filter((m) => now[m.game]?.id !== m.id));
 }
 
 /** What opens the seat of the person's own AI, kept in the browser that opened the match or the draft: the server tells it

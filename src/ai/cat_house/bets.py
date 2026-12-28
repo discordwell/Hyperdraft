@@ -67,9 +67,11 @@ def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str,
         so_far.append(met[cat])
         if 1 - none >= LIKELY:
             break
-    end = met[cat]
+    # As good for them is as likely: of answers that weigh the same, the points are those of the worst for ``me``.
+    equal = [end for end in met.values() if swing(end) == swing(met[cat])]
     # How good the cats get is told beside the points and not weighed against them: the worst of these answers for ``me``.
-    return {"you": {"points": end[0], "better": min(e[1] for e in so_far)}, "foe": {"points": end[2], "better": max(e[3] for e in so_far)}}
+    return {"you": {"points": min(e[0] for e in equal), "better": min(e[1] for e in so_far + equal)},
+            "foe": {"points": max(e[2] for e in equal), "better": max(e[3] for e in so_far + equal)}}
 
 
 def ends(w: E.House, me: int) -> tuple[Worth, list[Worth]]:

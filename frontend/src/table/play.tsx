@@ -161,6 +161,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
+  /** What a finger touched last, if it was a thing. The browser gives the click to what lies there by then: a card that had gone back into the hand
+   * left a pile under the finger, and that opened (kindling, 2026-12-24). It outlasts the listeners, which are set up anew when a hold ends (2026-12-28). */
+  const touchedOn = useRef<Element | null>(null);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
@@ -723,11 +726,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     }
     if (id !== null && id === usedAt.current.id && at - usedAt.current.at <= TWICE_MS) return; // the second of two quick ones
     if (gather(id)) return;
-    if (laysOn(id)) {
+    const places = !s.laying || laysOn(id) ? [id] : [...new Set(s.moves.filter((m) => can(m) && m.source === id && m.targets.length === 1).map((m) => m.targets[0]))];
+    const onto = places.length === 1 ? places[0] : null; // a card of the question that can lie in one place only goes there (Pokémon's Energy, 2026-12-28)
+    if (laysOn(onto)) {
       const twice = !!s.laying?.once && id === laidAt.current.id && at - laidAt.current.at <= TWICE_MS; // a double click chooses it, and does not take it back
       if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
         laidAt.current = { id, at };
-        lay(id);
+        lay(onto);
         if (s.hold) drop();
       }
       return;
@@ -931,14 +936,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
-      touchedOn = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
+      touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
-    /** What a finger touched last, if it was a thing. The browser gives the click to what lies there by then: a card that had gone back into the hand
-     * left a pile under the finger, and that opened (kindling, 2026-12-24). */
-    let touchedOn: Element | null = null;
     const clicking = (e: MouseEvent) => {
-      const button = touchedOn && e.detail > 0 ? (e.target as Element).closest?.('button, a') : null;
-      if (!button || button.contains(touchedOn)) return;
+      const button = touchedOn.current && e.detail > 0 ? (e.target as Element).closest?.('button, a') : null;
+      if (!button || button.contains(touchedOn.current)) return;
       e.preventDefault();
       e.stopPropagation();
     };

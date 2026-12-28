@@ -149,8 +149,10 @@
 .cats-mouths { position: absolute; top: calc(var(--h) * .62); display: flex; gap: calc(var(--h) * .09); padding: calc(var(--h) * .09) calc(var(--h) * .14); border-radius: 99px; background: rgb(28 18 52 / .72); }
 .cats-mouths i { width: calc(var(--h) * .25); height: calc(var(--h) * .25); border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--h) * .035) #dcd3e4; }
 .cats-mouths i[data-on] { background: #ffd978; box-shadow: none; }
-.cats-mouths i[data-soon] { background: #e04b72; box-shadow: none; }
-.cats-mouths i[data-over] { background: #9cc044; box-shadow: none; }
+.cats-mouths i[data-soon] { background: rgb(255 217 120 / .5); box-shadow: inset 0 0 0 calc(var(--h) * .035) #ffd978; } /* red said that it would be too much (a player, 2026-12-28) */
+.cats-each { position: absolute; right: calc(var(--h) * .68); display: flex; pointer-events: auto; }
+.cats-mouths i[data-over] { background: #e04b72; box-shadow: none; } /* too many */
+.cats-tickets > .cats-mouths { position: static; align-self: center; scale: .8; } /* clear of the cat that is carried over the bowl */
 
 /* ---- the places */
 .cats-place { position: absolute; border-radius: 38%; }
@@ -252,6 +254,7 @@
 .cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 max(12px, calc(19px * var(--k)))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
+.cats:not([data-phone]) .cats-tools:not([data-picks]) .t-end { margin-inline: -12px; white-space: nowrap; } /* "Take nobody" on a phone held sideways: its first word lay on the clock */
 /* A place or a cat is pointed out, and the button does it: a patch like that of the next match (`.t-end-again`), where the clock was, which goes as long: half under it, it looked like a mistake (a player, 2026-12-27). */
 .cats-tools:is([data-picks], :has(.t-yes)) .cats-clock-at { opacity: 0; }
 .cats-clock-at { transition: opacity .16s; }
