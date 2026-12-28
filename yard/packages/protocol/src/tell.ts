@@ -115,6 +115,7 @@ function fight(f: Fight, page: Page): string[] {
     ...(spends === undefined ? [] : [`Spend limit ${noted(spends)}`]),
     ...(wild === undefined ? [] : [`${wild.now} of ${wild.of} for a wild`]),
     ...of(statuses).map(status),
+    ...(f.you.late === undefined ? [] : [f.you.late]),
   ];
   const pointed = of(f.pointed), { comes, room, piles } = f;
   // Who comes in is told once: where the page's own sentence has them, with the blow they come with, the plain line goes.

@@ -300,6 +300,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   hunch: "silent",
   floor: "silent",
   matched: "silent",
+  late: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",
