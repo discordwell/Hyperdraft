@@ -745,7 +745,9 @@ export type StaticMod =
   /** An enemy at half its health or less hits half as hard (engine/damage.ts `factorsOf`). */
   | { readonly mod: "hurtHitHalf" }
   /** Every two symbols you spend that the case would lose make a wild, laid on it at once (mechanics case/spend.ts `matchMisfits`). */
-  | { readonly mod: "misfitsMatch" };
+  | { readonly mod: "misfitsMatch" }
+  /** What gets through your Block of a blow comes off your health as your next turn ends, before the enemies move (engine/late.ts). */
+  | { readonly mod: "blowsLate" };
 
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).

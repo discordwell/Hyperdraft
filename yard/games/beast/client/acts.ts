@@ -14,6 +14,7 @@ import { HARD, LOOSE } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import type { GateWay } from "../mechanics/types.ts";
 import { GATE_WAYS } from "../mechanics/types.ts";
+import { videoFlags } from "./video-wish.ts";
 
 export { RUTH_HELD };
 
@@ -75,6 +76,7 @@ export const runOf = (setup: Setup, profile: Profile): RunSetup => ({
   difficulty: setup.difficulty,
   profile: { ...profile, met: { ...profile.met, ...NOT_YET } },
   ...(setup.variant === null ? {} : { tuning: setup.variant }),
+  ...videoFlags(profile),
 });
 
 /** A new run of the pack (the engine's, with a fresh profile); the same setup gives the same state. */

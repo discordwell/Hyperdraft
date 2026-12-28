@@ -17,6 +17,7 @@ held sideways (844 by 390) and one finger, Regular. Both began on build 5960c044
   lantern went out: 2 counts as 1 at the end of a turn, not as one wins.~~ `d8b691c873`: each of its two lines has its own number.
 - ~~39. (B, Act 3, a Deadweight and a Gloam) End turn said "You win, −4 health" with 39 over the foe and 15 Block; two cards later only "You win". Where the 4
   came from was not to be found out.~~ `6ed4450e79`: a Storm Lantern and a Tide Table gave 20 Block as the turn ended; the paper says "You gain 20 Block first."
+  (B met it again in the last fight, on an older build: 23 health lost where 4 × 9 against 9 Block made 27. The paper there says "You gain 4 Block first.")
 - ~~27. (A, Act 2, The Vestry) First Light said "Deal 4 damage (halved)" at the Gargoyle, whose Hide takes 4 off each hit. Looked for what
   halves, and nothing does.~~ `6658a917b2`: 4 off a hit of 8 is half of it by chance; "(halved)" stands only where a foe halves.
 - ~~29. (B, Act 2) The paper of Open the Jar+ said "You start each turn with 3"; it had been 4 since The Buoy King.~~ `6658a917b2`: "with 3, and
@@ -155,6 +156,9 @@ Health before and after says how low it went. "Not wanted" is a card or thing th
 - A, Act 3, the hard fight, The Fallen Moon: take one blow, triple the Bleeding, Blood in the Water+ for 220 and 61; 43 of 76. Not wanted: four Cocoons.
 - A, Act 3, the last beacon, The Walking Eclipse, three shapes: break the shell, bleed The Keeper out (212 Bleeding on 194 health), fell the Ring of Fire
   with two First Light+ at 103 Flame; three turns, 56 of 69. **The run was won.** Not wanted: the Cocoons.
+- B, Act 3, the last beacon, The Eclipse's Whale and what is inside it: enough damage in one turn to get the swallowed cards back, the Whale left on 3
+  health for Bleeding to take after the turn, then the three Ribs before The Eclipse, who takes half while one of them stands; 43 of 66 at the lowest.
+  **The run was won.** Not wanted: Anchor Light, which costs 2 and lay there.
 
 **White Flame in B's hands**, after the first beacon: it lay there unwanted in three fights, for it puts the lantern out, and was burned with Feed the Wick.
 It came into its own at both beacons.

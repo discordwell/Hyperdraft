@@ -94,4 +94,8 @@ export const neutralRelics: readonly RelicDef[] = [
     id: relicId("torn_photograph"), name: "Torn Photograph", rarity: "rare",
     passives: { triggers: [], statics: [{ mod: "misfitsMatch" }] },
   },
+  {
+    id: relicId("novocain"), name: "Novocain", rarity: "rare",
+    passives: { triggers: [], statics: [{ mod: "blowsLate" }] },
+  },
 ];
