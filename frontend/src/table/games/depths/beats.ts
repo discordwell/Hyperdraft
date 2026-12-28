@@ -230,12 +230,19 @@ const TOGETHER = 0.22;
 const UNDER = 1.6;
 
 const VERBS: Record<string, string> = { Launch: 'launches', Play: 'plays', Look: 'looks', End: 'ends', Let: 'lets' };
+/** The label's marks for two of the same card are for who plays by the list of moves. On the water no boat bears them: "Echo Repeater 4" was read as its
+ * hull (2026-12-28). A contact keeps its number, which stands on it. */
+const unmarked = (label: string) => label.replace(/ \(copy \d+\)/, '').replace(/(\b(?:[Yy]our|[Tt]heir) [A-Z][^:;,(→\d]*?(?<!contact)) \d+\b(?! →)/g, '$1');
 /** A step from its verb on, made of the table's own label. */
-export function tell(step: Step<DepthsBoard>): string {
-  const said = step.kind === 'fire' ? step.label.replace(/: \d+ damage .*?\)( unless it is guarded)?/, '') : step.label; // what came of it follows, line by line
+export function tell(step: Step<DepthsBoard>, before: DepthsBoard): string {
+  const label = unmarked(step.label), said = step.kind === 'fire' ? label.replace(/: \d+ damage .*?\)( unless it is guarded)?/, '') : label; // what came of it follows, line by line
   const boat = /^(?:Your |Their )?(.+?) (fires|dives|rises|guards)\b(.*)$/s.exec(said);
-  if (boat && ['fire', 'dive', 'rise', 'guard'].includes(step.kind)) {
+  if (boat && ['fire', 'dive', 'rise', 'guard', 'alone'].includes(step.kind)) {
     const [, name, verb, rest] = boat;
+    if (step.kind === 'alone' && step.by === 'you' && verb === 'guards') { // you were not asked, and here is why. Of theirs it would tell what their shapes cannot do
+      const [, n, sinks] = /back for (\d+) damage(?: \(.*?(, sinks)?\))?/.exec(rest) ?? [];
+      return `· Nothing saves your ${name}${Number(n) ? `: it fires back for ${n}${sinks ? `, which sinks ${before.cards[before.shot?.from ?? '']?.name ?? 'the other'}` : ''}` : ''}`;
+    }
     const who = name.replace(/^Contact/, 'contact');
     if (verb === 'guards') { // what each has left is seen on the boats
       return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`)}`;

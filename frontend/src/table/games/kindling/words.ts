@@ -71,7 +71,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     candles: () => (move !== 'attack' || !!on) && `${n === 1 ? 'One' : n} of ${whose} candles ${n === 1 ? 'goes' : 'go'} out`,
     relight: () => `One of ${whose} candles burns again`,
     grow: () => move !== 'grow' && `${it} grows into ${name(b.form)}`,
-    shrink: () => `${it} goes back to ${name(b.form)}`,
+    shrink: () => `${it} goes back to ${step.board.cards[b.id ?? '']?.name.replace(/^Ghost of /, '') ?? name(b.form)}`, // no board has the smaller form as a card: it is what stands there afterwards, or has fallen there
     front: () => !/^(open|lay|step|promote|alone)$/.test(move) && `${it} comes to the front`,
     light: () => `${it} gains ${lit(b.lights ?? [])}`,
     unlight: () => `${it} loses ${lit(b.lights ?? [])}`,
