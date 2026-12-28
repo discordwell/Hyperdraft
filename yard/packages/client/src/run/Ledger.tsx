@@ -43,10 +43,10 @@ const line = (text: string, size: number): Run[] => [{ text, ink: "print", size 
 
 /** A front page's words on the painting, with each block's name (`data-ledger`). */
 function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly names: readonly string[] } {
-  const head = [line(page.headline, 46)];
+  const head = [line(page.headline, 52)];
   const masthead = block(MASTHEAD_BAND, 10, [line("THE HARROW LEDGER", 76)], 76);
-  // The headline takes the band's upper two thirds and the smaller line its foot.
-  const blocks = [masthead, block(slice(HEADLINE_BAND, 0, 0.68), 6, head, 46), block(slice(HEADLINE_BAND, 0.68, 1), 5, [line(page.below, 29)], 29)];
+  // The headline takes the band's upper part and the smaller line its foot, as large as a phone needs it to be read.
+  const blocks = [masthead, block(slice(HEADLINE_BAND, 0, 0.58), 5, head, 52), block(slice(HEADLINE_BAND, 0.58, 1), 4, [line(page.below, 37)], 37)];
   return { set: { size: [1672, 941], blocks }, names: ["masthead", "headline", "below"] };
 }
 
