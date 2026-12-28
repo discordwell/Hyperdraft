@@ -427,13 +427,17 @@ describe("the way on", () => {
   it("a raise made on the map ends on the map, its one way on waiting for the press", () => {
     const from = frame(FRAME.runElite), { run } = from.inner, map = run.map!;
     const at = map.stops.find((x) => x.to.length === 1 && x.row > 0 && game.content.map!.kinds[x.kind]?.does.does === "fight" && map.stops.find((y) => y.id === x.to[0])!.kind !== LAST_STOP)!;
-    const s: DelveState = { ...from, inner: { ...from.inner, run: { ...run, map: { ...map, at: at.id }, day: at.row + 2, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } };
+    const on = (m: object, day: number): DelveState => ({ ...from, inner: { ...from.inner, run: { ...run, map: { ...map, ...m }, day, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } });
     const acts = (q: DelveState) => engine.observe(q).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, t: l.action.action.t }] : []));
-    expect(acts(s).filter((l) => l.t === "travel")).toHaveLength(1);
-    const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
-    if (!r.ok) throw new Error(r.reason);
-    expect(acts(r.state).map((l) => l.t)).toEqual(["travel"]);
-    expect(draw(r.state)).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
+    // And before the act's first stop, which opens by itself only where there is nothing to do first (a player by hand, 2026-12-28).
+    const first = map.stops.find((x) => x.row === 0 && game.content.map!.kinds[x.kind]?.does.does === "fight")!;
+    for (const [where, s] of [["between two stops", on({ at: at.id }, at.row + 2)], ["as the act opens", on({ at: null, stops: map.stops.filter((x) => x.row > 0 || x === first) }, 1)]] as const) {
+      expect(acts(s).filter((l) => l.t === "travel"), where).toHaveLength(1);
+      const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
+      if (!r.ok) throw new Error(r.reason);
+      expect(acts(r.state).map((l) => l.t), where).toEqual(["travel"]);
+      expect(draw(r.state), where).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
+    }
   });
 });
 
