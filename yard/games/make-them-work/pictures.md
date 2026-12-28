@@ -100,12 +100,12 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 | 63, done | `akron/street` Akron, Ohio | 1 | Bryce mows the devil strip too. |
 | 64, done | `duluth/street` Duluth, Minnesota | 1 | The bridge is up. Bryce runs on the spot in front of it. |
 | 65, done | `syracuse/street` Syracuse, New York | 1 | A traffic light with the green on top. |
-| 66 | `binghamton/street` Binghamton, New York | 1 | A carousel, and a line of people each holding one piece of litter. |
+| 66, done | `binghamton/street` Binghamton, New York | 1 | A carousel, and a line of people each holding one piece of litter. |
 | 67, done | `yakima/street` Yakima, Washington | 1 | A sign: THE PALM SPRINGS OF WASHINGTON. |
-| 68 | `lincoln/street` Lincoln, Nebraska | 1 | The lunch board of the diner: chili with a cinnamon roll. |
-| 69 | `mobile/street` Mobile, Alabama | 1 | Beads in the tree. Bryce is up there getting them out. |
-| 70 | `pueblo/street` Pueblo, Colorado | 1 | A burger in a bowl, somewhere under the chile. |
-| 71 | `altoona/street` Altoona, Pennsylvania | 1 | Square pizza with a slab of yellow cheese on it. They know. |
+| 68, done | `lincoln/street` Lincoln, Nebraska | 1 | A storm comes; on the roof of a diner, tied down with ropes, a bowl of chili with a cinnamon roll in it. |
+| 69, done | `mobile/street` Mobile, Alabama | 1 | Beads in the tree. Bryce is up there getting them out. |
+| 70, done | `pueblo/street` Pueblo, Colorado | 1 | A burger in a bowl, somewhere under the chile. |
+| 71, done | `altoona/street` Altoona, Pennsylvania | 1 | Square pizza with a slab of yellow cheese on it. They know. |
 | 72, done | `saltlake/street` Salt Lake City | 2 | Somebody walks down the corridor in ski boots. |
 | 73, done | `raleigh/street` Raleigh | 2 | Somebody is defending his doctorate to the ice machine. |
 | 74, done | `pittsburgh/street` Pittsburgh | 2 | Six alarms next door, four minutes apart. |
