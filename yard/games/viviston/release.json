@@ -1,14 +1,14 @@
 {
- "commit": "5a532dfeeec3aa280e6ba86724958e8ccef2c23f",
+ "commit": "86e081abbf514ef7660b0a9fedcb692b75525b92",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T07:48:03Z",
+ "moved": "2026-12-28T08:16:31Z",
  "news": {
-  "said": "On a phone, a tap on another stop of the map opens that one at once, and between the acts it is your own ship that you see.",
-  "at": "2026-12-28T07:48:03Z"
+  "said": "The Raider is seen whole under the bar, and on a phone the blows at your bays can no longer be mixed up with a ship's own.",
+  "at": "2026-12-28T08:16:31Z"
  }
 }
