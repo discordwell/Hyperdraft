@@ -108,6 +108,9 @@ const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceNam
   hairball: (_, { side }) => `leaves room for two fewer at ${HOUSE[side]} bowl`,
 };
 
+/** Who does it for their own house by lying there, and who to the house they lie in. The others may do either. */
+const HELPS = ['landlord', 'tabitha', 'mittens', 'loafington', 'cinnamon', 'snuggles'], HARMS = ['eclipse', 'hairball'];
+
 /** What a cat had to do with a round, said after its name: what happened through it, or what it does where it lies. Null where one does not see it. */
 function doing(cat: string, round: Round, card: (id: string) => CatCard | undefined, name: (id: string | null | undefined) => string): string | null {
   const { best, other, place, before, after, beats } = round, key = card(cat)?.key ?? '';
@@ -125,6 +128,9 @@ function doing(cat: string, round: Round, card: (id: string) => CatCard | undefi
   if (key === 'whiskers' && cat === best) return `${round.winner === 'you' ? 'you' : 'they'} picked the ${place}`;
   if (key === 'brigadier' && [best, other].includes(cat)) return `let ${name(cat === best ? other : best)} do nothing`;
   const here = lies(after, cat), was = lies(before, cat);
+  // It counts by what it changed since the round began: where its good deed came to an end, that is not what it is told by (a player, 2026-12-28).
+  const gave = Math.sign(round.swing - (round.without.cats[cat] ?? round.swing)) * (here?.side === 'foe' ? -1 : 1);
+  if (here && ((HELPS.includes(key) && gave < 0) || (HARMS.includes(key) && gave > 0))) return null;
   if (here) return BY_LYING[key]?.(round, here, ![best, other].includes(cat) && was?.side !== here.side) ?? null;
   return was && BY_LYING[key] ? `is not ${at(was.side, was.place)} any more` : null;
 }

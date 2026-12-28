@@ -20,6 +20,8 @@ interface Doer {
   form: string;
   name: string;
   candles: number;
+  /** So many of that name put them out. */
+  of: number;
 }
 
 export function candlesOf(steps: readonly Step<KinBoard>[]): { out: Record<Who, (Out | undefined)[]>; most: Doer | null } {
@@ -44,13 +46,15 @@ export function candlesOf(steps: readonly Step<KinBoard>[]): { out: Record<Who, 
     });
   }
   const last = steps[steps.length - 1]?.board;
-  // Two of one name are one to whoever reads it: "Highsun put out four candles", and it was a Highsun for all six (a new player, 2026-12-27).
-  const named = new Map<string, Doer>();
-  for (const o of last ? out[last.you.candles > 0 ? 'foe' : 'you'] : []) {
-    const d = doers.get(o?.by ?? '');
-    if (d) named.set(d.form, { ...d, candles: (named.get(d.form)?.candles ?? 0) + 1 });
+  // Two of one name are counted together: "Highsun put out four candles", and it was a Highsun for all six (a new player, 2026-12-27). But three Cackles
+  // with a candle each are not one Cackle: as many stand there (another, 2026-12-28). Of two that put out as many it is whoever put out the last one.
+  const named = new Map<string, { d: Omit<Doer, 'candles' | 'of'>; by: string[] }>();
+  for (const { by } of last ? out[last.you.candles > 0 ? 'foe' : 'you'].flatMap((o) => (o?.by ? [{ by: o.by }] : [])) : []) {
+    const d = doers.get(by)!;
+    named.set(d.form, { d, by: [...(named.get(d.form)?.by ?? []), by] });
   }
-  return { out, most: [...named.values()].sort((a, b) => b.candles - a.candles)[0] ?? null };
+  const [most] = [...named.values()].sort((a, b) => b.by.length - a.by.length);
+  return { out, most: most ? { ...most.d, candles: most.by.length, of: new Set(most.by).size } : null };
 }
 
 const TALL = [92, 112, 98, 122, 104, 86];
@@ -62,6 +66,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<KinBoard>[]; on
   const board = steps[steps.length - 1]?.board;
   if (!board) return null;
   const { out, most } = candlesOf(steps);
+  const each = 246 / (most?.of ?? 1), wide = most ? measure(most.form).r : 1, tall = most && most.of > 1 ? Math.min(170, (each * 1.12) / wide) : 200; // side by side between the candles
   const x = (who: Who, k: number) => (who === 'you' ? 24 + (MOST_CANDLES - 1 - k) * 29 : 576 - (MOST_CANDLES - 1 - k) * 29); // the one nearest the middle goes last
   return (
     <div className="kin-story">
@@ -73,8 +78,10 @@ export function Story({ steps, onRound }: { steps: readonly Step<KinBoard>[]; on
             <Candle h={h} w={10} i={k} cold={who === 'foe'} /><i className="kin-halo" /><Flame />{k >= board[who].candles && !out[who][k]?.form && <Wisp />}
           </span>
         )))}
-        {most && <img className="kin-story-most" src={paper(most.form)} alt="" data-turned={turned(most.form, SIDES.indexOf(board.you.candles > 0 ? 'you' : 'foe') ? -1 : 1) ? '' : undefined}
-          style={{ height: q(200), width: q(200 * measure(most.form).r), left: q(300), top: q(FOOT + 14) }} />}
+        {most && Array.from({ length: most.of }, (_, i) => (
+          <img key={i} className="kin-story-most" src={paper(most.form)} alt="" data-turned={turned(most.form, SIDES.indexOf(board.you.candles > 0 ? 'you' : 'foe') ? -1 : 1) ? '' : undefined}
+            style={{ height: q(tall), width: q(tall * wide), left: q(300 + (i - (most.of - 1) / 2) * each), top: q(FOOT + 14) }} />
+        ))}
         {SIDES.map((who) => {
           const falls = [...new Set(out[who].flatMap((o) => (o ? [o] : [])).map((o) => o.n))].sort((a, b) => a - b);
           return falls.map((n, i) => {
@@ -90,7 +97,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<KinBoard>[]; on
           });
         })}
       </div>
-      {most && <p><b>{most.name}</b> put out {most.candles === 1 ? 'one candle' : `${['', '', 'two', 'three', 'four', 'five', 'six'][most.candles] ?? most.candles} candles`}</p>}
+      {most && <p><b>{most.name}{most.of > 1 && ` × ${most.of}`}</b> put out {most.candles === 1 ? 'one candle' : `${['', '', 'two', 'three', 'four', 'five', 'six'][most.candles] ?? most.candles} candles`}</p>}
     </div>
   );
 }

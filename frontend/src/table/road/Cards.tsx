@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { usePlay } from '../here';
 import { Painting } from '../kit/face';
 import { Thing } from '../kit/things';
-import type { FaceSize } from '../module';
+import type { FaceSize, GameModule } from '../module';
 import type { Deck } from '../types';
 import type { Road } from './api';
 
@@ -50,9 +50,16 @@ export function Rows({ n, most = 170, className = '', children }: { n: number; m
   return <div ref={own} className={`rd-rows ${className}`} style={{ '--w': `${wide}px`, '--gap': `${wide * GAP}px` } as CSSProperties}>{children}</div>;
 }
 
+/** What stands for a deck: small in a circle, or `large` behind the words of whom one may meet. */
+export function DeckArt({ deck, game: { RoadDeck }, large }: { deck: Deck; game: GameModule; large?: boolean }) {
+  if (RoadDeck) return <RoadDeck deck={deck} large={large} />;
+  return <Painting art={deck.art} width={large ? 1280 : 60} focus="50% 20%">{!large && <b>{deck.name.charAt(0)}</b>}</Painting>;
+}
+
 /** Whose card it was: the face of that deck, small. */
 export function Whose({ deck }: { deck: Deck }) {
-  return <span className="rd-whose" role="img" aria-label={`Taken from ${deck.name}`} title={`Taken from ${deck.name}`}><Painting art={deck.art} width={60}><b>{deck.name.charAt(0)}</b></Painting></span>;
+  const { game } = usePlay();
+  return <span className="rd-whose" role="img" aria-label={`Taken from ${deck.name}`} title={`Taken from ${deck.name}`}><DeckArt deck={deck} game={game} /></span>;
 }
 
 export function RoadCard({ id, n = 1, whose, size = 'hand', gone = false }: { id: string; n?: number; whose?: Deck; size?: FaceSize; gone?: boolean }) {
