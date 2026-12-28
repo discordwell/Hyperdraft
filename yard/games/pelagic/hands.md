@@ -10,16 +10,10 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 
 ## Wrong
 
-- **F92** Act 2, first fight, turn 1. A Wreckfish for 3 of any colour took both Glow and left a Drift, so Whisk, who costs 1 Glow, could not be played. Look again: `f16806e5`
-  mended the same thing for D7.
-- **F17, F25** Act 1, first fight, turns 2 and 4. One short tap on END TURN opened its box, over UNDO too, and the turn did not end. On other turns the same tap had ended it.
-- **F22, F23** Act 1, first fight, turn 4. Three taps on the Glow blot opened its box and never chose it. In the tutorial one tap had chosen Heat.
-- **F105, F106** Act 2, fight at 465 m. Turn 2: a press on the 7, to halve that strike instead of the 5, did nothing. Turn 3: while a ghost was held to the 11, the halving
-  jumped there by itself.
-- **F19, F20** Act 1, first fight, turn 3, Whisk's TAKE ONE. A tap on a card, to take it, landed on the underlined word "Young" and opened a large box over the choice.
+- ~~**F92** Act 2, first fight, turn 1. A Wreckfish for 3 of any colour took both Glow and left a Drift, so Whisk, who costs 1 Glow, could not be played.~~ `f16806e5` The same as D7: what is left pays for the next card.
+- ~~**F105, F106** Act 2, fight at 465 m. Turn 2: a press on the 7, to halve that strike instead of the 5, did nothing. Turn 3: while a ghost was held to the 11, the halving
+  jumped there by itself.~~ `a7cbad62` A press on the other strike's number moves it, and its box says so; the star can be dragged.
 - **F93** Act 2, first fight, turn 2. A source left the hand, the other cards grew wider and moved, and the press meant for Greenland Shark played Lantern Shark.
-- **F28, F29, F30** Act 1, first reward. Marine Snow was tapped, the connection broke for a moment, and after CONTINUE it was Brittle Star. UNDO and a second tap gave Marine
-  Snow. The game or the line?
 - ~~**F16, F61** Act 1, first fight and Tiger Shark. A fish let go with its body on a strike's shield, lit green under it, went to strike. It should guard.~~ `16e957e7` A
   phone's fish is held over the finger.
 - ~~**F82** Act 1, Man o' War, turn 3. The shield of the lowest strike lies half under the Mouth, and three of four tries to guard there struck the Mouth or went to another
@@ -35,8 +29,8 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 
 ## Nobody could tell
 
-- **D38, F91, F94** Act 2, first fight, Hooded Seal. It sleeps, and no strike was shown. The first follower sent to strike woke it, and three strikes came that very turn
-  (health 77 to 52). One had read the rule as: it strikes from the next turn on.
+- ~~**D38, F91, F94** Act 2, first fight, Hooded Seal. It sleeps, and no strike was shown. The first follower sent to strike woke it, and three strikes came that very turn
+  (health 77 to 52). One had read the rule as: it strikes from the next turn on.~~ `d5a8589d`
 - **D26, F45, F80** What a card can become as ink. Some offer three, some decide by themselves, and small signs over the hand say which only once a first card is in. One
   player had counted on three Heats.
 - **D37, F90** The way into Act 2. "Act 2 needs 12 cards", and a card they had sent home was back. The page chose which, and it was the first they heard of the 12. `631a1654`
@@ -58,8 +52,8 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 - **F21** Act 1, fight 1, turn 4. Two cards in her arms: that each card is an ink of its own was seen only with both there. Before that it looked as if two cards bought one
   ink.
 - **F44** Act 1, second fight, turn 4. Rockfish and Whisk, sent to eat on turn 3, stood at the food again as turn 4 began. Nobody had sent them and nothing said so.
-- **D31** Act 1, last fight, turn 2. Two young ones dragged to the food went back without a word. "New this turn: it can guard or wait" came only on a second try, at another
-  spot, and for a moment.
+- ~~**D31** Act 1, last fight, turn 2. Two young ones dragged to the food went back without a word. "New this turn: it can guard or wait" came only on a second try, at another
+  spot, and for a moment.~~ `d95e3620` A new one let go just over the food's edge was not told.
 - **D39** Act 2, first fight, turn 3. One Body wants two followers. The drop had already picked the first, "Click where it goes." still stood there, and a click on it let it
   go again. Nothing counts how many are picked.
 - **F55** Act 1, Thresher, turn 5. Four strikers were reckoned at 15 and the page said YOU WIN at 17. "+4", then "+5", stands at Lantern Shark, and its card speaks only of a
@@ -72,7 +66,6 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 - **D50** Act 2, Cold Squid, reward page. What Gulp gives could not be told from Tongue Louse, so it was left.
 - **F73, F103** "A fry on your floor", "until it leaves your floor". Which place on the page the floor is, and how a follower leaves it, is not said.
 - **F100** Act 2, Agnes's Trick. Which keepsake KEEP WATCH gives stands only behind a small "<". Who Agnes is and what the trick is, the page does not say.
-- **F11** The title. A tap on REGULAR opened "Easier fights. Good for a first run." and no run began. Nothing said to tap again, and TUTORIAL had started at one tap.
 - **F12** The deck's page. "10 ≥10" and two rings with a 3 at its head: no words until a finger rests on them.
 - **F13** Act 1, first fight, turn 1. A grey dashed trail and a violet 5 under the hunter: does it strike this turn or the next?
 - **F60** Act 1, Tiger Shark, turn 2. With Marine Snow played, the last three dots before the angry face turned small and hollow. The box at the dots does not say why.
@@ -109,7 +102,7 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   one's numbers lie under the edge of the sand.
 - **D10, D14** Act 1, Gannets and Jelly. At the right edge birds and threads with numbers (4, 3, 2) are cut off, lie over the health bar or run behind the box of words.
   Pointed at, they say nothing.
-- **F103** Act 2, fight at 465 m, turn 1. "YOUR MANA STONE" lies over the right half of the health bar, and the Glow stone over the eating place.
+- ~~**F103** Act 2, fight at 465 m, turn 1. "YOUR MANA STONE" lies over the right half of the health bar, and the Glow stone over the eating place.~~ `d95e3620`
 - **F73** Act 1, treasure at 165 m. The shell with Bit of Amber's four lines cuts through Maren's eyes.
 - **D49** Act 2, Cold Squid, the end. It sank with half its body beyond the right edge, and the last blows (-9, -8) stood under the round buttons.
 - **F72, F89** One page fading into the next. Two UNDO buttons one above the other after PASS. After the boss a card still hung over the picture, and UNDO lay on CONTINUE.
@@ -135,7 +128,7 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 
 - **D36, F89** Between Act 1 and Act 2, a full picture and not one word. Both asked what the yellow light deep below is, and why the boss they had just sunk drifts there
   beside them.
-- **S8** Her health goes up between the acts, and no page says why. F90 met it in play: 67 at the end of Act 1, 78 on the map of Act 2.
+- ~~**S8** Her health goes up between the acts, and no page says why. F90 met it in play: 67 at the end of Act 1, 78 on the map of Act 2.~~ `d5a8589d`
 - **S5** Mother Holdfast holds Whisk in the fight. Before it he swims free beside Maren.
 - **S2** Two Carmines, drawn differently: on the pages that tell of him, and on those after the last fight.
 - **S1** Carmine lies white with a shut eye at the end of the last fight, and on the next page by the whale in full colour, his eye open. What becomes of him and of his pack?
@@ -151,6 +144,8 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   a reason for each, and it is left unsaid on purpose.
 - **S7, S9, S11** Which fish is Whisk and which is Bosun. The shadow of a shark without a name on the act's map. "YOU DIE", and then her friends pull her up. The same: there
   is a reason, and it is left unsaid.
+- **F11, F17, F19, F20, F22, F23, F25, F28, F29, F30** Ten short taps that opened a box in place of pressing, or pressed after the line had broken. Our own tool lifted the finger
+  too late on a busy machine. It was mended on 27 December, and thirty presses of END TURN since have all ended the turn.
 - **F15** A press outside an open box closes the box and does nothing else, on END TURN too: a box closed over a button must not press it.
 - **F83** Act 1, Man o' War, turn 4. All six places taken, Lantern Shark let go in one quick pull, and it took the place of the 7/9. The held card shows who sinks.
 - **F97** Act 2, first fight, turn 4. The page foretold 4 health left, then Bit of Amber brought Moray back and that won. The amber comes after the turn that the preview
