@@ -78,6 +78,7 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what 
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** 31 ±7 of 100 matches with the Wolfpack end in one turn that takes 15 hull or more, on Regular as on Hard; it is two thirds of all its wins, and yet the fleet wins least (45 ±8). Regular beats Hard in 36 ±8: here the balance needs a hand most.
 - **Do not write over `src/ai/depths/judge.json` with what `scripts/table/learn.py` gives alone.** A second step came after it, which the repository does not hold: the weights shaken at random in 4,248 quick matches, and who won fitted on the shake. That took the hoarding out, and the result won 55 of 100 on Hard against the weights before it (292 matches). The scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/depths/` (`es2.py`, `esfit.py`).
 - **Charge Pattern cannot be aimed at the Surface,** where all boats of the Carrier fleet live: the Carrier won 32 of 100 when it could, 43 since. It costs 1 Torpedo and 1 Sonar on purpose, to be payable beside a boat: it is Deep Strike's answer to the one big turn of the Wolfpack (33 of 100 at a dearer price, 43 at this one).
 - **The Flagship hides, and starts at Mid.** From the Surface 72 of 100 shots went at it and hiding had no point; from Mid it is 53.

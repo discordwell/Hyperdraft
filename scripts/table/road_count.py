@@ -25,12 +25,11 @@ sys.path.insert(0, str(ROOT))
 from src.ai.core import bench  # noqa: E402
 from src.ai.core.seeds import seed_for  # noqa: E402
 from src.table.game import table_game  # noqa: E402
-from src.table.road import Road, Walk  # noqa: E402
+from src.table.road import Road, Walk, lying  # noqa: E402
 
 
-def won(registry: Any, seed: int, level: str, decks: Any, lists: Any) -> bool:
-    """Whether the first of the two wins; who begins is the seed's, as at the table. A match without an end counts as lost."""
-    me = seed % 2
+def won(registry: Any, seed: int, level: str, decks: Any, lists: Any, me: int) -> bool:
+    """Whether the first of the two wins, who sits in seat ``me``. A match without an end counts as lost."""
     order = (lambda pair: tuple(pair)) if me == 0 else (lambda pair: tuple(pair)[::-1])
     names, cards = order(decks), order([tuple(c) for c in lists])
     bots = [registry.BOTS[level](seed_for(seed, "road count", seat), names[seat]) for seat in (0, 1)]
@@ -46,13 +45,13 @@ def road(ask: tuple[str, str, int, str, str, float]) -> str:
     walk, rows = Walk(Road(id="0" * 16, seed=seed_for(n, "road count", deck), game=game, deck=deck), rules), []
     while walk.phase != "over":
         if walk.phase == "take":
-            beaten = walk._beaten(walk.run.stops[-1])["cards"]
+            beaten = lying(walk._beaten(walk.run.stops[-1]))["cards"]
             walk.take(walk.best([card for card, _ in walk.deck()], beaten) if takes == "best" else [])
             continue
         due = walk.next_match(random.Random(f"{n} {deck} {walk.record}").randrange(2), level)
         foe = next(i for i, offer in enumerate(walk.run.stops[-1]["offers"]) if offer["cards"] is due["lists"][1])
         walk.began(foe, "0" * 16)
-        walk.ended(won(registry, due["seed"], level, due["decks"], due["lists"]))
+        walk.ended(won(registry, due["seed"], level, due["decks"], due["lists"], due["you"]))
         rows.append([len(walk.run.stops), due["decks"][1], walk.run.stops[-1]["matches"][-1]["won"], due["lists"][0]])
     return json.dumps({"deck": deck, "n": n, "level": level, "takes": takes, "won": walk.record[0], "matches": rows, "cards": walk.deck()})
 
@@ -74,10 +73,11 @@ def share(ask: tuple[str, str, str, list[str], int, float]) -> tuple[str, int, i
     game, name, deck, cards, n, until = ask
     rules, registry = table_game(game), importlib.import_module(f"src.ai.{game}.registry")
     wins = played = 0
+    side = rules.seat_for(deck)
     for k in range(n):
-        for foe in (d.id for d in rules.decks() if d.id != deck):
+        for foe in (d.id for d in rules.decks() if d.id != deck and (side is None or rules.seat_for(d.id) != side)):
             if time.time() < until:
-                wins += won(registry, seed_for(k, "strong", foe), "regular", (deck, foe), (cards, rules.way.list_of(foe)))
+                wins += won(registry, seed_for(k, "strong", foe), "regular", (deck, foe), (cards, rules.way.list_of(foe)), k % 2 if side is None else side)
                 played += 1
     return name, wins, played
 

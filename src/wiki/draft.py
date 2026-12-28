@@ -28,7 +28,7 @@ def constants() -> dict[str, object]:
     return {
         "CARDS": len(CUBE), "DEALT": R.SEATS * R.PACKS * R.SIZE, "SEATS": _WORDS[R.SEATS].capitalize(), "PACKS": _WORDS[R.PACKS], "PACK": R.SIZE,
         "TAKE": _WORDS[R.TAKE], "OTHERS": _WORDS[len(NAMES)], "SEEN": R.SEATS * R.TAKE, "POOL": R.PACKS * R.SIZE, "FIRST": NAMES[0], "SECOND": NAMES[1], "THIRD": NAMES[2],
-        "LEAST": LEAST, "SPELLS": SPELLS, "LANDS": DECK - SPELLS, "LIFE": C.START_LIFE, "HAND": _WORDS[C.HAND_SIZE],
+        "LEAST": LEAST, "SPELLS": SPELLS, "LANDS": DECK - SPELLS, "LIFE": C.START_LIFE, "HAND": _WORDS[C.HAND_SIZE], "ENOUGH": C.ENOUGH,
         "BACK": _WORDS[len(range(R.SEATS * R.TAKE, R.SIZE, R.TAKE))], "LEFT": R.SIZE - R.SEATS * R.TAKE,
         "ZERO": 0, "ONE": 1, "TWO": 2,
     }
@@ -165,6 +165,9 @@ MANUAL = (
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
+        ("Why did I draw a card without being asked, when its text says “you may”?",
+         "Drawing is never worse than not drawing while your deck lasts, so it is simply done. With {ENOUGH} cards or fewer left in your deck you are asked.",
+         "drew a card without asking", "smuggler's copter drew by itself", "you may draw a card but i was not asked"),
         ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
         ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came."),
         *magic_asks.CASTING,
