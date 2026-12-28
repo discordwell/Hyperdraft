@@ -228,7 +228,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F205. A row that is full: whoever signs next has no desk and goes home, and nobody asks who should have the place. (desk6 0464)
 - F206. ~~"Outdoes": by the word taken for "goes one step above", and its explanation read three times. (desk7 0256; phone6 0231; phone3; six players in all)~~ mended: "If the Intern outdoes the Lawyer, the Intern works each time the Lawyer does."
 - F207. ~~On a phone the boss who works sitting has his words over his face. (phone6 0737)~~ mended
-- F208. With seven cards in the hand a phone shows a piece of picture and the name, and no word of what a card does. (phone6 0737)
+- F208. With seven cards in the hand a phone shows a picture and the name, and no word of what a card does: the words come when it is pressed. (phone6 0737) The picture was a few dots of a corner; mended: it is as much smaller as its window is.
 - F209. Won on day 1: 1,623 h for a boss of 1,600 who was still behind the glass. Two Biohackers and two Morning Persons feed each other, Promotion+ and Overqualified+ on one of them, Everybody Now+, no patience lost: "for ten seconds I felt like a genius, then" it was too much. (desk6, act 4 on Regular)
 - F210. The boss who makes the two before him work again stood alone with a speaker for four days, and his arrow turned nothing. (desk6, act 4's Summit)
 - F211. ~~Whoever upstairs is the first already, pressed once more, opened the whole RULES drawer: "I only wanted to be sure he was first". (desk7 0295)~~ mended: nothing opens; what he does is said as he is pointed at
@@ -368,6 +368,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P108. ~~On a phone the third who comes along was cut through the face by the page's edge on every night bus. (phone6 0825)~~ mended: they sit at the front end of their window
 - P109. ~~The Driving Gloves and the Fingerless Gloves had the same small picture. (phone6 0731)~~ mended: out of the one look his fingers
 - P110. On act 4's map four white roads run side by side for a while, and the wrong one was followed; pointing at a stop lights its roads, "but I did not know I had to". (desk6 0474)
+- P111. ~~Which line to underline, on a phone: 35 lines, five to a screen, and those that are underlined already among them; "six swipes and two looks". (phone6 1082)~~ mended: those that can be picked stand first. An arrow for more above is the kit's (P92)
+- P112. ~~"I have to count heads and multiply every time": Job Offer, met by three players. (phone6 1033; F171)~~ mended: the card in the hand says what it comes to with the row as it is, "at most 36 free hours, 6 for each in your row"
 - P100. The "-5" from the elevator hangs over the first letter of YOU WEAR for two seconds. (desk7 0102)
 - P101. Go over your list: the page closes at once, and nothing says which card got better. (phone6 0374)
 - P102. The page of a person opens over OVERTIME and END TURN on a phone. (phone6 0496)

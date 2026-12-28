@@ -82,10 +82,11 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
   const { deed, zone } = props, adds = useAdds(), phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"], px = useTextPx();
   // A phone's drawer has no room for two columns of words: what a card does stands under its name.
   const narrow = phone && deed === undefined;
-  // Where a line is to be picked, only those are there that can be.
-  const lines = linesOf(props.deck, deed === undefined ? props.crossed : []), scroll = useRef<HTMLDivElement>(null);
+  const all = linesOf(props.deck, deed === undefined ? props.crossed : []), scroll = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null), [pointed, setPointed] = useState<string | null>(null);
   const keyed = (l: Line): string | null => (l.crossed ? null : (deed?.keyOf(l.uid) ?? null));
+  // Where a line is to be picked, those that can be stand first: five lines are all a phone shows, and half of them were done with already (a player by hand, 2026-12-28).
+  const lines = deed === undefined ? all : [...all.filter((l) => keyed(l) !== null), ...all.filter((l) => keyed(l) === null)];
   const at = (uid: string | null) => lines.find((l) => !l.crossed && l.uid === uid);
   const up = at(picked), large = up ?? at(pointed) ?? (deed === undefined ? lines.find((l) => !l.crossed) : undefined) ?? null;
   usePutBack(up !== undefined, () => setPicked(null));

@@ -161,13 +161,17 @@ const crisp = `xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"`;
 /**
  * The picture of a card. It has no size and no shape of its own, so that the shell, which crops what it shows to the box a
  * card leaves for it, crops nothing: the ground fills any box, and in it stands the thing, each dot of it the same whole
- * number of points. `w`: how wide the box is. A box higher than a hand's shows more above it than under it.
+ * number of points. `w`: how wide the box is to be. A box higher than a hand's shows more above it than under it.
+ * Where the box is narrower than was asked for, the thing is as much smaller. Regression (two players on a phone,
+ * 2026-12-28): a hand of seven asks for 220 px and shows 66 of them, a few dots of a corner of the thing.
  */
 export function cardPicture(id: string, w: number, ground: string): string | null {
   const ink = onCard(id);
   if (ink === null) return null;
   const sharp = Math.max(1, Math.round(globalThis.devicePixelRatio ?? 1)), k = Math.max(1, Math.floor((w / 44) * sharp) / sharp);
-  return `<svg ${crisp}><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g transform="translate(0 -7) scale(${k}) translate(${-CARD.x} ${8 - lowest(id) - CARD.y})">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
+  const at = (by: number): string => `.k{transform:translate(0px,-7px) scale(${by}) translate(${-CARD.x}px,${8 - lowest(id) - CARD.y}px)}`;
+  const less = Array.from({ length: Math.ceil((k - 1) * 2) }, (_, i) => k - i / 2).map((by) => `@media (max-width:${44 * by - 1}px){${at(Math.max(1, by - 0.5))}}`).join("");
+  return `<svg ${crisp}><style>${at(k)}${less}</style><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g class="k">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
 }
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
