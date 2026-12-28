@@ -41,7 +41,29 @@ own styles reach them:
 - `python -m pytest tests/table/test_road.py` walks a whole road in every game that has a `way`.
 - Walk one in a browser at 1728x934, 1500x811, 390x844 and 844x390: the door, whom to meet, taking by presses and by pulling, the end.
 - `python scripts/table/road_count.py walk GAME out.jsonl`, then `tell out.jsonl`: how far a simple taker gets, and whether a card wins by
-  itself. Nine Fires on Regular: 1.9 decks beaten on average, 30 of 360 roads to the end. The count advises; it blocks nothing.
+  itself. The count advises; it blocks nothing.
+
+## How hard Nine Fires' road is
+
+The owner, 28 December 2026: Regular should be won about one time in three by a person who knows such games. If a new player loses twice
+before the third deck, the first two one meets become weaker, and not the player's cards stronger.
+
+Counted on 28 December 2026. Of 100 roads, with the margin of 95 %. "Two beaten once" means: each of the first two decks has lost three of its
+best cards to another deck and holds that one's worst instead.
+
+| Who walks, and against whom | The first two decks | Roads | Decks beaten | To the end | Lost twice before the third deck | |
+|---|---|---|---|---|---|---|
+| Regular against Regular | plain, then one that has taken once | 540 | 2.1 | 10 ±2.5 | 52 ±4 | **live** |
+| | both plain | 540 | 2.3 | 12 ±3 | 44 ±4 | not landed |
+| | both beaten once | 540 | 3.2 | 16 ±3 | 10 ±2.5 | ready on `cards/road-weaker`, waits for a person's road |
+| | beaten twice, then once | 540 | 3.3 | 13 ±3 | 5 ±2 | not landed |
+| | beaten three times, then twice | 540 | 3.2 | 13 ±3 | 2 ±1 | not landed |
+| Hard against Hard | plain, then one that has taken once | 237 | 2.0 | 8 ±3.5 | 50 ±6 | **live** |
+| Hard against Regular | plain, then one that has taken once | 180 | 5.0 | 66 ±7 | 8 ±4 | **live** |
+| | both beaten once | 180 | 5.2 | 67 ±7 | 0 of 180 roads | ready on `cards/road-weaker` |
+
+The one who walks is the computer. So these rows compare roads with each other. They do not say how often a person wins. One road in three
+needs about 70 of 100 matches won (reckoned). Regular wins 50 of 100 against Regular, and Hard wins 84 of 100 against Regular.
 
 ## The other games
 

@@ -222,13 +222,13 @@ it('the line of a round says who did it, in whose house, and whose way it went',
   expect(told('bowl', 'foe', ['carnage', 'doctor'], [{}, { bowl: three }], { is: [{}, { score: 9, sunbeam: three }], without: { cats: { doctor: 0 } }, beats: goes('doctor', 'foe', 'bowl', 'foe', 'sunbeam') })).toMatch(/Doctor Naptime .*their bowl .*their sunbeam.* 9 points their way/);
   // who does it by lying there, the loser too, and for whom
   expect(told('couch', 'you', ['carnage', 'mittens'], [{}, { sunbeam: ['landlord'] }], { is: [{ couch: three }, { sunbeam: ['landlord'], score: 3 }], without: { cats: { landlord: 0 } } })).toMatch(/Maximum Carnage beat Mittens.*The Landlord .*them .*your couch.* their way/);
-  expect(told('bowl', 'you', ['carnage', 'cinnamon'], [{}, {}], { is: [{ bowl: ['carnage'], score: 3 }, { bowl: ['cinnamon'], score: 5 }], without: { cats: { cinnamon: 2 } } })).toMatch(/Maximum Carnage beat Cinnamon Bun, who .*their bowl.* their way/);
+  expect(told('bowl', 'you', ['carnage', 'cinnamon'], [{}, {}], { is: [{ bowl: ['carnage'], score: 3 }, { bowl: ['cinnamon'], score: 5 }], without: { cats: { cinnamon: 2 } } })).toMatch(/Cinnamon Bun lost to Maximum Carnage, and .*their bowl.* their way/);
   expect(told('couch', 'foe', ['mayhem', 'mittens'], [{}, {}], { is: [{}, { score: 3 }], without: { cats: { mayhem: 0 } }, beats: [{ kind: 'points', cat: 'mayhem', side: 'foe', points: 3 }] })).toMatch(/Princess Mayhem .*them 3 points/);
   // whom he brought, and the place that was picked
   expect(told('couch', 'foe', ['bartholomew', 'mittens'], [{}, {}], { is: [{}, { score: 4 }], without: { cats: { bartholomew: 0 } }, beats: [{ kind: 'visits', cat: 'kevin', side: 'foe' }] })).toMatch(/Bartholomew .*Loud Kevin/);
   expect(told('couch', 'foe', ['whiskers', 'mittens'], [{}, {}], { is: [{}, { score: 4 }], without: { cats: { whiskers: 0 } }, beats: [{ kind: 'picks', place: 'sunbeam' }] })).toMatch(/they .*sunbeam/);
   // half of it or more: beside who won, for the winner and against him
-  expect(told('bowl', 'foe', ['carnage', 'landlord'], [{}, {}], { is: [{}, { bowl: ['carnage', 'landlord'], score: 13 }], without: { cats: { landlord: -6 } } })).toMatch(/Maximum Carnage beat The Landlord, who .*them/);
+  expect(told('bowl', 'foe', ['carnage', 'landlord'], [{}, {}], { is: [{}, { bowl: ['carnage', 'landlord'], score: 13 }], without: { cats: { landlord: -6 } } })).toMatch(/The Landlord lost to Maximum Carnage, and .*them/);
   expect(told('couch', 'you', ['carnage', 'mittens'], [{}, { sunbeam: ['landlord'] }], { is: [{ couch: three }, { sunbeam: ['landlord'], score: 3 }], without: { cats: { landlord: -1 } } })).toMatch(/The Landlord/);
   // nobody but who won: where they lie; and who went home though he lost
   expect(told('bowl', 'foe', ['carnage', 'mittens'], [{}, {}], { is: [{}, { bowl: ['carnage', 'mittens'], score: 6 }] })).toMatch(/Maximum Carnage beat Mittens.*their bowl.* their way/);
@@ -243,7 +243,7 @@ it('the line of a round says who did it, in whose house, and whose way it went',
   // 28, X3: "Toby the Tubster counts as two cats in your sunbeam. 7 points your way": he had made the bowl sick until then, and the Doctor sent them all out of it
   expect(told('couch', 'foe', ['carnage', 'doctor'], [{ bowl: [...three, 'toby'], score: -5, sick: true }, {}], { is: [{ sunbeam: [...three, 'toby'], score: 5 }, { score: 3 }], without: { cats: { toby: -11, doctor: 1 }, sick: { you: -13 } }, beats: goes('doctor', 'you', 'bowl', 'you', 'sunbeam') })).toMatch(/Doctor Naptime .*your bowl .*your sunbeam.* 7 points your way/);
   // the winner had something more to choose: both together
-  expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, {}], { is: [{ score: 2, bowl: ['landlord'] }, {}], without: { cats: { landlord: -9 } } }, { is: [{ score: 6, bowl: ['landlord'] }, {}] })).toMatch(/The Landlord, who .* 6 points your way/);
+  expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, {}], { is: [{ score: 2, bowl: ['landlord'] }, {}], without: { cats: { landlord: -9 } } }, { is: [{ score: 6, bowl: ['landlord'] }, {}] })).toMatch(/The Landlord lost to .*, and .* 6 points your way/);
 });
 
 // 24: the Doctor sent ten cats away, and another cat looked down on it; and Princess Mayhem traded a couch of three away in round 2 and Mittens ran off in round

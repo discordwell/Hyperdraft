@@ -31,23 +31,29 @@ const zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots;
 // --- The hall ----------------------------------------------------------------------------------------------------------------------------
 
 const WINDOWS = [[1728, 894], [390, 800], [360, 596]] as const, BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
-/** So many robots of either side, of whom `by` has sent so many and so many of those are blocked. */
-function hall(foe: number, you: number, by: 'you' | 'foe', sent: number, blocked = 0): Clankers {
+/** So many robots of either side, of whom `by` has sent so many and so many of those are blocked. `hits`: with what each hits, which is not its power of 1. */
+function hall(foe: number, you: number, by: 'you' | 'foe', sent: number, blocked = 0, hits?: number): Clankers {
   const ids = { foe: Array.from({ length: foe }, (_, i) => `foe${i}`), you: Array.from({ length: you }, (_, i) => `you${i}`) }, other = by === 'you' ? 'foe' : 'you';
   const cards = Object.fromEntries(Object.values(ids).flatMap((all) => all.map((id, i) => [id, robot({ art: `/x/${BODIES[(i * 3 + all.length) % 8]}.png`, mounts: i % 4 })])));
-  const lanes = ids[by].slice(0, sent).map((attacker, i) => ({ attacker, blocker: i < blocked ? ids[other][i] : null }) as Lane);
+  const lanes = ids[by].slice(0, sent).map((attacker, i) => ({ attacker, blocker: i < blocked ? ids[other][i] : null, ...(i < blocked && { attacker_hits_for: hits, blocker_hits_for: hits }) }) as Lane);
   return boardOf(cards, ids.you, ids.foe, { yard: ['p'], attack: lanes.length ? { by, lanes } : null });
 }
 
 // The power of a robot that attacked stood under another one's body just when a block was asked for (22); a robot farthest out had its elbow off the screen
 // (23), and two their numbers cut by a phone's edge (24); the uppermost of three stood before the number of its own workshop (23).
+// What the left one of a pair would have lost lay over the ring with what the right one hits with (28).
 it.each(WINDOWS)('the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: %i by %i', (w, h) => {
   const at = hallFor(w, h), wrong: string[] = [];
-  for (const [foe, you] of [[1, 2], [3, 3], [2, 5], [8, 3], [12, 12]]) for (const by of ['you', 'foe'] as const) for (const sent of [0, 1, 3, 12]) for (const blocked of [0, 1, 3]) {
+  for (const [foe, you] of [[1, 2], [3, 3], [2, 5], [8, 3], [12, 12]]) for (const by of ['you', 'foe'] as const) for (const sent of [0, 1, 3, 12]) for (const blocked of [0, 1, 3]) for (const hits of blocked ? [undefined, 4] : [undefined]) {
     if (sent > (by === 'you' ? you : foe) || blocked > Math.min(sent, by === 'you' ? foe : you)) continue;
-    const board = hall(foe, you, by, sent, blocked), places = placesOf(at, board, zone(board)), what = `${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked:`;
+    const board = hall(foe, you, by, sent, blocked, hits), places = placesOf(at, board, zone(board)), what = `${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked${hits ? ', with rings' : ''}:`;
     const signs = [...places].flatMap(([id, s]) => [-1, 1].map((d) => ({ id, x: s.x + d * s.spread * s.r, y: s.y, r: s.r })));
     expect(places.size).toBe(foe + you);
+    for (const { attacker, blocker } of hits ? board.attack!.lanes : []) { // a ring stands 1.44 beside its number, and is 1.17 wide from its middle
+      if (!blocker) continue;
+      const [left, right] = [attacker, blocker].map((id) => places.get(id)!).sort((a, b) => a.x - b.x), ring = (s: typeof left, d: number) => s.x + d * (s.spread + 1.44) * s.r;
+      if (ring(right, -1) - ring(left, 1) < 1.1 * (left.r + right.r)) wrong.push(`${what} the rings of ${attacker} and ${blocker}`);
+    }
     for (const [id, s] of places) {
       const { w: wide, h: tall } = sizeOf(board.cards[id], s), number = coreAt(at, id.slice(0, 3) as 'you' | 'foe');
       if (s.x - wide / 2 < -0.01 || s.x + wide / 2 > at.w + 0.01) wrong.push(`${what} the figure of ${id} outside`);
@@ -222,6 +228,17 @@ it('the last line says whose workshop came down and who did most, and its page w
   expect(clankers.ends!([{ n: 0, board: boardOf({}, [], ['x'], { you: side([], { workshop: 0 }) }) }] as unknown as Step<Clankers>[])).toBeGreaterThan(500);
   const says = (cause: string) => beat({ what: 'workshop', side: 'foe', amount: 2, cause }, boardOf({}, [], []), { board: boardOf({}, [], []) } as Step<Clankers>)?.says;
   expect([says('Riot Mortar'), says('overtime')]).toEqual([expect.stringMatching(/Riot Mortar.*their workshop/), expect.stringMatching(/Overtime/)]);
+});
+
+// 28: What happened said "takes 3" of a robot whose Logic Buffer had stopped the shot.
+it('a hit that a card stops, or makes smaller, is told by what arrives', () => {
+  const board = boardOf({ a: robot({ called: 'Mortar Lieutenant', side: 'foe' }), b: robot({ called: 'Maintenance Frame' }) }, ['b'], ['a']);
+  const says = (told: Record<string, unknown>) => beat(told, board, { board, kind: 'act', beats: [told] } as unknown as Step<Clankers>)?.says;
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 0, stops: 'Logic Buffer', left: 0 })).toBe('Maintenance Frame takes nothing: its Logic Buffer stops the hit');
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 1, left: 0 })).toBe('Maintenance Frame takes 1');
+  const clash = { what: 'clash', attacker: 'a', blocker: 'b', hit: 5, back: 2, off: [], through: 0, side: 'you' };
+  expect(says({ ...clash, arrives: 0, stops: 'Logic Buffer', arrives_back: 2 })).toMatch(/^Mortar Lieutenant hits Maintenance Frame, whose Logic Buffer stops it, and takes 2/);
+  expect(says({ ...clash, arrives: 5, arrives_back: 0, stops_back: 'Logic Buffer' })).toMatch(/for 5, and its own Logic Buffer stops what comes back/);
 });
 
 // --- The number at a workshop, and the signs ---------------------------------------------------------------------------------------------

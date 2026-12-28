@@ -314,6 +314,8 @@ export interface GameModule<B extends Board = Board> {
   brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
   /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
   between?: (board: B) => boolean;
+  /** The question that is open, over what the page holds out for it because it lies nowhere on the board. Default: "Choose one". */
+  question?: (board: B) => ReactNode;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. Null: it is left out where there is another way. */

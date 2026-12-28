@@ -343,6 +343,9 @@ def test_what_cannot_be_done_says_why():
     s = sea({"Pack Runner": MID, "Wolf Cub": MID}, {"Triton": DEEP})
     s.boats["Pack Runner"].fresh = s.boats["Wolf Cub"].fresh = True
     assert "see" in why(s, "Pack Runner", "fire") and "next turn" not in why(s, "Pack Runner", "fire") and "next turn" in why(s, "Wolf Cub", "fire")
+    s = sea({"The Ace": MID}, hand=("Quick Reload",))
+    s.boats["The Ace"].fresh = True
+    assert "launched this turn" in why(s, s.sides[0].hand[0].id), "its shell is grey, and it was told that all are loaded (28)"
     s = sea({"Wolf Cub": SURFACE}, {"Triton": DEEP, "Deep Lurker": MID})
     s.find(s.boats["Triton"])
     at = {a.targets[0]: a.disabled_reason for a in listed(s) if a.source == "Wolf Cub" and a.targets}

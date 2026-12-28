@@ -231,8 +231,8 @@ const UNDER = 1.6;
 
 const VERBS: Record<string, string> = { Launch: 'launches', Play: 'plays', Look: 'looks', End: 'ends', Let: 'lets' };
 /** The label's marks for two of the same card are for who plays by the list of moves. On the water no boat bears them: "Echo Repeater 4" was read as its
- * hull (2026-12-28). A contact keeps its number, which stands on it. */
-const unmarked = (label: string) => label.replace(/ \(copy \d+\)/, '').replace(/(\b(?:[Yy]our|[Tt]heir) [A-Z][^:;,(→\d]*?(?<!contact)) \d+\b(?! →)/g, '$1');
+ * hull (2026-12-28). A shape in the dark is a dark boat: its number stands nowhere on the water (X6, 2026-12-28). */
+const unmarked = (label: string) => label.replace(/ \(copy \d+\)/, '').replace(/^Contact \d+/, 'A dark boat').replace(/\bcontact \d+/g, 'a dark boat').replace(/(\b(?:[Yy]our|[Tt]heir) [A-Z][^:;,(→\d]*?) \d+\b(?! →)/g, '$1');
 /** A step from its verb on, made of the table's own label. */
 export function tell(step: Step<DepthsBoard>, before: DepthsBoard): string {
   const label = unmarked(step.label), said = step.kind === 'fire' ? label.replace(/: \d+ damage .*?\)( unless it is guarded)?/, '') : label; // what came of it follows, line by line
@@ -243,7 +243,7 @@ export function tell(step: Step<DepthsBoard>, before: DepthsBoard): string {
       const [, n, sinks] = /back for (\d+) damage(?: \(.*?(, sinks)?\))?/.exec(rest) ?? [];
       return `· Nothing saves your ${name}${Number(n) ? `: it fires back for ${n}${sinks ? `, which sinks ${before.cards[before.shot?.from ?? '']?.name ?? 'the other'}` : ''}` : ''}`;
     }
-    const who = name.replace(/^Contact/, 'contact');
+    const who = name.replace(/^A dark/, 'a dark');
     if (verb === 'guards') { // what each has left is seen on the boats
       return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`)}`;
     }

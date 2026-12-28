@@ -165,7 +165,7 @@ class WikiPayload(_Model):
             faults.append(f"deck card {key.name} ({key.module}) has no card entry")
         for key in sorted({c.key for c in self.cards if not c.apart} - deck_keys, key=str):
             faults.append(f"card {key.name} ({key.module}) is in no served deck")
-        for name in sorted({a.card for a in self.about} - {k.name for k in card_keys} - {f"#{s.id}" for s in self.manual}):
+        for name in sorted({a.card for a in self.about} - {k.name for k in card_keys} - {f"#{s.id}" for s in self.manual} - {f"d:{d.id}" for d in self.decks}):
             faults.append(f"what is asked about {name} has no card")
         slugs = [glossary_slug(g.term) for g in self.glossary]
         for entry, slug in zip(self.glossary, slugs):
