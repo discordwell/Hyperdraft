@@ -189,11 +189,6 @@ export type RelicDef = {
   readonly acts?: readonly ActNo[];
   /** Where it comes from, for one that is not dealt at every stash, shop and fight its rarity is. Absent: dealt anywhere. */
   readonly place?: RelicPlace;
-  /**
-   * For a boss's: it is dealt among the ordinary ones as well, from the first act on, and costs what a rare one costs. "If you find a combo
-   * enabler early you can build your run around it" (the owner, 2026-12-27). Absent: only a boss leaves it.
-   */
-  readonly early?: true;
   /** It is good for so many fights won, and gone after the last of them (run/worn.ts). Absent: it is kept. */
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
@@ -1210,10 +1205,9 @@ export type Economy = {
   /**
    * How many times as likely a relic of each rarity is as one that counts 1, wherever ordinary relics are rolled: a hard fight's table,
    * a stash, a shop, a door, a gift. Whole numbers, on top of what the defining module makes likelier (`likelier`); one only the shop
-   * sells counts as a common one unless `fence` says otherwise, and a boss's that lies there too (`RelicDef.early`) as 1 unless `boss` does.
-   * Absent: all are as likely, and a rarity is only a price.
+   * sells counts as a common one unless `fence` says otherwise. Absent: all are as likely, and a rarity is only a price.
    */
-  readonly relicOdds?: ByRarity<number> & { readonly fence?: number; readonly boss?: number };
+  readonly relicOdds?: ByRarity<number> & { readonly fence?: number };
   /**
    * An act's find: one of the bosses' relics marked `found`, drawn by the run's seed, may lie at a hard fight's table, in a stash,
    * in what a fight or a stop gives, and in a shop that has a `price` for it. An act has one and no other, so none is ever met beside

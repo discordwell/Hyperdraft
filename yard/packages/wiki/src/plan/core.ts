@@ -586,7 +586,7 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   // A game that offers them `fresh` rests those it has shown for the act, while an offer has enough others (core `unseen`).
   // Read by its name, for the core on this branch may not have it yet.
   const rests = (game.content as { readonly offersRelics?: "fresh" }).offersRelics === "fresh" ? { rests: game.content.economy.offerSize } : {};
-  const anywhere = (rarities: readonly RelicDef["rarity"][]): readonly RelicDef[] => relics.filter((d) => (rarities.includes(d.rarity) || (d.early === true && rarities.includes("rare"))) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)));
+  const anywhere = (rarities: readonly RelicDef["rarity"][]): readonly RelicDef[] => relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)));
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(anywhere(rarities)), ...rests });
   // What lies on the road, by how likely each rarity is, and the act's find where one can lie there.
   const onRoad = (rarities: readonly RelicDef["rarity"][], find: boolean): Pool => ({ ...poolOf([...anywhere(rarities), ...(find ? found : [])], weighs), ...rests });

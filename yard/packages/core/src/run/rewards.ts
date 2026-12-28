@@ -262,7 +262,7 @@ const offerable = (game: Game, run: RunState, r: RelicDef): boolean => !run.reli
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
   if (dealRule(game, "favorsForRelics") !== undefined) return [];
   const pool = Object.values(game.content.relics)
-    .filter((r) => (rarities.includes(r.rarity) || (r.early === true && rarities.includes("rare"))) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
+    .filter((r) => rarities.includes(r.rarity) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
     .map((r) => r.id);
   return run.shown?.act === run.act ? unseen(game, pool, run.shown.relics) : pool;
 }
@@ -272,7 +272,7 @@ export function relicPool(game: Game, run: RunState, rarities: readonly RelicRar
  * nothing. A boss's all count alike, so among themselves they are drawn evenly.
  */
 export function relicOdds({ economy: { relicOdds: by, finds } }: Content, rarity: RelicRarity): number {
-  if (rarity === "boss") return finds?.odds ?? by?.boss ?? 1;
+  if (rarity === "boss") return finds?.odds ?? 1;
   return by === undefined ? 1 : rarity === "fence" ? (by.fence ?? by.common) : by[rarity];
 }
 

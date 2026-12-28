@@ -29,10 +29,11 @@ const COUNTER_ROLL = 290;
 /** The fence's card tiers' rolls (A4 r2: `Economy.offerTierByAct`), apart from the rarities', prices' and relics'. */
 const TIER_ROLLS = 300;
 
-/** Rule 127. Fence-only relics are priced as common ones; a boss's that lies here at the act's find's own price (content `Economy.finds`), or as a rare one (`RelicDef.early`). */
+/** Rule 127. Fence-only relics are priced as common ones; the act's find has a price of its own (content `Economy.finds`). */
 export function relicPrice({ economy }: Content, rarity: RelicRarity): number {
-  if (rarity === "boss") return economy.finds?.price ?? economy.relicPrice.rare;
-  return economy.relicPrice[rarity === "fence" ? "common" : rarity];
+  if (rarity !== "boss") return economy.relicPrice[rarity === "fence" ? "common" : rarity];
+  if (economy.finds?.price === undefined) throw new Error("a boss's relic on the shelf of a shop that has no price for one");
+  return economy.finds.price;
 }
 
 /** Rule 127: 75 plus 25 for each removal already bought this run. */
