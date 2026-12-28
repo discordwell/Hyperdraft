@@ -3,13 +3,13 @@
 // card; what they keep in a fight is `deeds` of the fight (night.ts). limit.ts asks here at the places its rule has anyway.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, FoeHit, FoeTrait, Game, GameState, Mechanic, Op, PlayWay, RunState } from "../../../packages/core/src/index.ts";
-import { SCREEN_SEED, UNHURT, aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, endTurn, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, redrawPiles, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, textAtEach, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, endTurn, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, leastToMost, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, redrawPiles, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
 import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullIn, grows, halved, has, keptLess, learned, less as lessByThings, oneMore, ownLess, paidThisTurn, plays, printed, refill, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
-import { type Said, junkSays, spread } from "./said.ts";
+import { type Said, junkSays } from "./said.ts";
 import { inParts, limit, limitAt, type LimitWord } from "./words.ts";
 
 /**
@@ -727,12 +727,11 @@ function saidOf(card: CardDef, tier: number, at: CardNow | undefined): string | 
   if (wordOn(face, "paste") !== undefined && last !== null) return `Do again what ${defOf(es.game, es.run, last.card).name} did.`;
   if (wordOn(face, "put") !== undefined) return `${parts[uid] ?? 0} of ${WHOLE} tokens are paid. Once all ${WHOLE} are, it deals ${landsNow(es, uid, numberNow(es, uid, face.effect) ?? 0)} damage.`;
   if (wordOn(face, "build") !== undefined) return `At the next reset, this foe takes ${landsLater(es, uid, "reset", (then) => (numberNow(es, uid, face.effect) ?? 0) + its(then).grown)} damage.`;
-  // The chassis says it for one foe, and for several where it is the same for all of them.
-  if (said === undefined) { const all = there(es).length < 2 ? [] : textAtEach(es, uid).map((a) => a.text); return new Set(all).size < 2 ? null : spread(all); }
+  if (said === undefined) return null;
   const later = LATER_HITS[card.id];
   if (later !== undefined) return later(es, uid, said.says[side]);
   if (said.hand === undefined) return said.says[side];
-  const all = numbersNow(es, uid, face.effect), n = spread(all.map(String)), goes = wordOn(face, "thrown");
+  const all = numbersNow(es, uid, face.effect), n = leastToMost(all.map(String)), goes = wordOn(face, "thrown");
   const text = all.length === 0 || n === null || said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n).replace(/\b1 tokens\b/, "1 token");
   return typeof goes !== "number" ? text : text.replace(`it deals ${goes} to`, `it deals ${thrownNow(es, uid, goes)} to`);
 }

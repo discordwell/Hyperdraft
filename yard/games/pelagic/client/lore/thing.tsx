@@ -109,14 +109,13 @@ const STOPS = SIGNS.filter((s): s is Sign<{ readonly stop: (typeof GIVE)[number]
 
 /** Where one gets it: the stops that may have it, as the map draws them, or the one boss that does. */
 function Found(props: { readonly relic: RelicDef }) {
-  const { acts } = props.relic;
   const phone = useForm() === "phone";
   const boss = bossWith(props.relic);
   if (boss !== undefined) {
     const id = idOf(hunterOf(boss.key));
     return <Group name="Only this boss has it"><FoeCell id={id} act={boss.act} kind="foe" met={stoodNow().has(THING.foe(id))} /></Group>;
   }
-  return <Group name={acts === undefined || acts.includes(1) ? "Where you find it" : `Where you find it, from Act ${Math.min(...acts)} on`}>{STOPS.map((s) => <SignCell key={s.page} sign={s} size={phone ? 30 : 40} />)}</Group>;
+  return <Group name="Where you find it">{STOPS.map((s) => <SignCell key={s.page} sign={s} size={phone ? 30 : 40} />)}</Group>;
 }
 
 export function KeepsakePage(props: { readonly page: AskPage }) {

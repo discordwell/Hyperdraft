@@ -48,7 +48,7 @@ export const whySays = ({ by, is, until, once }: Why): string => {
   return by === null ? `C${line.slice(1)}` : `${by}: ${line}`;
 };
 /** The pin on a card that stays in the hand. */
-export const PIN = "This card stays in your hand, on top of the 5 you draw.";
+export const PIN = "It stays in your hand, on top of the 5 you draw.";
 /** The card in Fable's place. */
 export const FABLES: Sign = { title: "Fable's place", line: "It stays when your turn ends." };
 /** Whose mark it is, and what it still pays for. */

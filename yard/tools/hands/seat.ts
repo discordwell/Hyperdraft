@@ -87,7 +87,9 @@ let held: Spot | null = null, resting = false;
 const lift = async (): Promise<void> => { if (resting) { resting = false; await finger("touchEnd"); await page.waitForTimeout(400); } };
 /** From where it is to there, in steps, as a hand does it. */
 const glide = async (to: Spot, steps: number): Promise<void> => { const from = held!; for (let i = 1; i <= steps; i++) { const at: Spot = [from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps]; if (phone !== null) await finger("touchMove", at); else await page.mouse.move(...at); await page.waitForTimeout(16); } held = to; };
-const grab = async (at: Spot): Promise<void> => { held = at; if (phone !== null) { await finger("touchStart", at); await page.waitForTimeout(60); } else { await page.mouse.move(...at, { steps: 3 }); await page.mouse.down(); } };
+/** The mouse comes to a place and rests there a moment before it presses, as a hand does: what it presses is then what the page shows. */
+const arrive = async (at: Spot): Promise<void> => { await page.mouse.move(...at, { steps: 3 }); await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))).catch(() => undefined); await page.waitForTimeout(120); };
+const grab = async (at: Spot): Promise<void> => { held = at; if (phone !== null) { await finger("touchStart", at); await page.waitForTimeout(60); } else { await arrive(at); await page.mouse.down(); } };
 const drop = async (): Promise<void> => { held = null; if (phone !== null) await finger("touchEnd"); else await page.mouse.up(); await still(900, 15000); };
 
 async function order(line: string): Promise<void> {
@@ -100,7 +102,7 @@ async function order(line: string): Promise<void> {
   await lift();
   if (verb === "take") { const at = spot(a); await grab(at); await glide([at[0], at[1] - 8], 4); return page.waitForTimeout(700); }
   if (verb === "drag") { const [from, to] = [spot(a), spot(b)]; await grab(from); await glide(to, 14); await page.waitForTimeout(350); await passing(); return drop(); }
-  if (verb === "press") { if (phone !== null) await page.touchscreen.tap(...spot(a)); else { await page.mouse.move(...spot(a), { steps: 3 }); await page.mouse.click(...spot(a)); } return still(900, 15000); }
+  if (verb === "press") { if (phone !== null) await page.touchscreen.tap(...spot(a)); else { await arrive(spot(a)); await page.mouse.click(...spot(a)); } return still(900, 15000); }
   if (verb === "point" && phone === null) { await page.mouse.move(...spot(a), { steps: 5 }); return page.waitForTimeout(900); }
   if (verb === "key" && phone === null) { await page.keyboard.press(a ?? ""); return still(900, 15000); }
   if (verb === "wheel" && phone === null) { await page.mouse.move(...spot(a)); await page.mouse.wheel(0, Number(b)); return page.waitForTimeout(800); }

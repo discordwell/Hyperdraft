@@ -8,5 +8,5 @@ export const WALLFISH: DealFile = {
   face: "It holds 10, and you walk into each fight with it full. Win a fight and it holds 2 more for good, 6 for a hard one.",
   sets: {},
   // She walks in with it full as it is.
-  leaves: ["cuirass"],
+  leaves: ["cuirass", "laces"],
 };

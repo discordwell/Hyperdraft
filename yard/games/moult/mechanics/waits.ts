@@ -78,10 +78,10 @@ export function onFoe(v: Seen, foe: number): readonly Waits[] {
 
 /** Why she cannot moult now, or how what she would get comes about and what it costs beside the energy: all of it that her own shell says, and not the foes. */
 export function moultSays(v: MoultView): readonly string[] {
-  const { why, once, health, lent = 0, hurt = 0, gets, hurls, might, each, per, cord = 0, taken = 0 } = v.moult;
+  const { why, once, health, lent = 0, hurt = 0, gets, hurls, might, each, per, cord = 0, back = 0, taken = 0 } = v.moult;
   if (why !== null) return [why];
-  const back = gets === undefined ? null : `${gets} energy and ${gets} ${gets === 1 ? "card" : "cards"}, one of each for every ${per}`;
-  const comes = hurls !== undefined ? `${hurls.n} damage to the nearest foe${back === null ? "" : `, and ${back}`}` : back ?? `${might} Might, ${each} for every ${per}`;
+  const wind = gets === undefined ? null : `${gets} energy and ${gets} ${gets === 1 ? "card" : "cards"}, one of each for every ${per}`;
+  const comes = hurls !== undefined ? `${hurls.n} damage to the nearest foe${wind === null ? "" : `, and ${wind}`}` : wind ?? `${might} Might, ${each} for every ${per}`;
   return [
     // The grey button was the first to say so (player 10, 2026-12-24).
     once === true && "Once a turn.",
@@ -89,6 +89,7 @@ export function moultSays(v: MoultView): readonly string[] {
     `${v.shell + lent} Shell off${hurt > 0 ? `, ${hurt} more for lost health` : ""}${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${comes}.`,
     v.idle > 0 && `${v.idle} of it ${hurls === undefined ? "gives none" : "counts for nothing"} this turn.`,
     cord > 0 && (hurls === undefined ? `${cord} of it is the Trophy Cord's.` : `The Trophy Cord gives ${cord} Might.`),
+    back > 0 && `${back} ${gets === undefined && hurls === undefined ? "of it" : "Might"} as your limbs grow back.`,
     taken > 0 && `The other ${taken} Might goes to them.`,
   ].filter((x) => x !== false);
 }

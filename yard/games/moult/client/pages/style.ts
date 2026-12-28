@@ -271,6 +271,9 @@ const REST = `
 /* Dusk falls over the whole page, and in the picture the gold goes blue (pages/sleeper.tsx). */
 .m-dusk { position: absolute; inset: 0; pointer-events: none; background: ${MANNER.book.dusk}; mix-blend-mode: multiply; animation: m-dusk ${SLEEPS.dusk}ms ease-out both; }
 .m-night { animation: m-dusk ${SLEEPS.dusk}ms ease-out both; } .m-night > * { position: absolute; inset: 0; }
+/* At an event a night goes by: it stayed, and the page looked switched off (a player on a phone, 2026-12-27). */
+.m-event ~ .m-dusk { opacity: 0; animation: m-goes-by 2600ms ease-in-out both; }
+@keyframes m-goes-by { from, to { opacity: 0; } 20%, 55% { opacity: 1; } }
 @keyframes m-dusk { from { opacity: 0; } }
 .m-acted.m-sleeper { overflow: visible; } .m-sleeper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity .12s; } .m-sleeper svg[data-asleep] { opacity: 0; }
 .m-healed { margin-left: -6px; padding: 1px 7px 3px; background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.1; white-space: nowrap; }

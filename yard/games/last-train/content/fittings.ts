@@ -96,7 +96,7 @@ export const FITTINGS = {
   },
   clinkers_cap: {
     name: "Clinker's Cap", rarity: "uncommon",
-    rules: [{ do: "on", hears: "cinderDrawn", first: 1, then: [{ do: "draw", n: 1 }] }, { do: "on", hears: "coupled", first: 2, inFight: true, then: [{ do: "tune", who: "heard" }] }],
+    rules: [{ do: "on", hears: "cinderDrawn", first: 1, then: [{ do: "draw", n: 1 }] }, { do: "on", hears: "stands", first: 2, inFight: true, then: [{ do: "tune", who: "heard" }] }],
     says: "The first {on#2.first|word} cards you couple each fight work as if upgraded. The first Cinder you draw each turn draws you {draw|cards}.",
   },
   shock_absorber: { name: "Shock Absorber", rarity: "uncommon", rules: [{ do: "while", what: "keepBlock", n: 8 }] },

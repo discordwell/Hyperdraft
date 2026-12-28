@@ -284,7 +284,7 @@ export type TurnView = {
  * What is in her hand over the water: a fish and the order it would take where it is, or a card, an Act, an ink or a
  * source by the key that would be sent where it is. One question is asked of both, turn.tsx `ahead`.
  */
-export type Held = { readonly t: "fish"; readonly follower: number; readonly order: OrderChoice } | { readonly t: "key"; readonly key: ActionKey; /** An ink that is still being told: `key` is what it has so far (play.ts `inkSoFar`). */ readonly soFar?: true };
+export type Held = { readonly t: "fish"; readonly follower: number; readonly order: OrderChoice } | { readonly t: "key"; readonly key: ActionKey; /** The strike that the follower it brings then guards. */ readonly guards?: StrikeRef; /** An ink that is still being told: `key` is what it has so far (play.ts `inkSoFar`). */ readonly soFar?: true };
 
 /**
  * What a key does before the turn ends: everything told, and the fight right after it (`fall`: her floor, the food, the
@@ -438,7 +438,7 @@ export type Took = { readonly piece: string; readonly way: number; readonly lost
  * for the last fight as a hunt was won, by name (an Unknown says so itself, on its own page). `act` and
  * `least`: the act that asked them back and its least, for the page may still show the act before it.
  */
-export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly come?: readonly string[]; readonly act: number; readonly least: number };
+export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly come?: readonly string[]; /** The health she was given as the act began. */ readonly healed?: number; readonly act: number; readonly least: number };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move

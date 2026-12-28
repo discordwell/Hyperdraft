@@ -93,6 +93,19 @@ function worksAt(ctx: TrainCtx, card: number, printed: 0 | 1): 0 | 1 {
   return all.some(({ acts, flatcar, card }) => acts.some((a) => a.do === "while" && a.what === "tuned" && carriages(ctx, a.who, { flatcar, card, sharedHerd }).includes(mine))) ? 1 : 0;
 }
 
+/**
+ * The cards laid this turn that what the run carries upgrades as they come to stand (Clinker's Cap: the first two of a fight),
+ * so that the page says it of them before they couple. Regression (a player, 27 December 2026): the hammer laid under the Cap was
+ * named and read as it was printed until the next turn.
+ */
+export function tunedAsTheyStand(ctx: TrainCtx): readonly number[] {
+  const { s } = ctx;
+  if (s.laid.length === 0 || !ctx.port.uses("stands")) return [];
+  const stood = s.fight.count["stands"] ?? 0;
+  const first = Math.max(0, ...ctx.port.bolted().flatMap((b) => b.rules.map((a) => (a.do === "on" && hearsOf(a).includes("stands") && a.inFight === true && a.then.some((x) => x.do === "tune" && x.who === "heard") ? (a.first ?? 0) : 0))));
+  return [...s.laid].sort((a, b) => a.flatcar - b.flatcar).slice(0, Math.max(0, first - stood)).map((l) => l.card).filter((card) => dataOfCard(ctx, card)?.tier === 0);
+}
+
 /** The tier a coupled card's carriage works at now; a dead one's own is no tier's, and nothing reads it. */
 export const worksAtNow = (ctx: TrainCtx, card: number): 0 | 1 => worksAt(ctx, card, dataOfCard(ctx, card)?.tier ?? 0);
 

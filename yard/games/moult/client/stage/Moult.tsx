@@ -77,8 +77,8 @@ function useMoultKey(ref: { readonly current: HTMLElement | null }): void {
   }, [ref]);
 }
 
-export function MoultControl(props: { readonly view: MoultView; /** The fists on the bar, or what the old shell hits for. */ readonly pays: number; /** What it hits for, where it gives energy and cards besides. */ readonly hurls: number | undefined; /** What of the Trophy Cord comes to it. */ readonly cord: number; readonly climb: Climb; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** The page is too low for it as it is (stage/phone.tsx). */ readonly low?: boolean; /** What she put on has hardened as this turn began: what it pays went up. */ readonly hardened: boolean }) {
-  const { view: v, onPeek, phone, low = false } = props, sign = low ? 22 : 26;
+export function MoultControl(props: { readonly view: MoultView; /** The fists on the bar, or what the old shell hits for. */ readonly pays: number; /** What it hits for, where it gives energy and cards besides. */ readonly hurls: number | undefined; /** The Might that comes to it beside them: the Trophy Cord's, and that of limbs growing back. */ readonly cord: number; readonly climb: Climb; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** The page is too low for it as it is (stage/phone.tsx). */ readonly low?: boolean; /** What she put on has hardened as this turn began: what it pays went up. */ readonly hardened: boolean }) {
+  const { view: v, onPeek, phone, low = false } = props;
   const host = useRef<HTMLSpanElement>(null);
   useMoultKey(host);
   const can = props.legal.some((l) => l.key === MOULT_KEY);
@@ -89,9 +89,12 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
   /** What it gives, each by its sign: Might, or what the old shell hits for, or energy and cards. */
   const gives: readonly (readonly [glyph: string, n: number, says: string])[] = [
     ...(throws ? [["hit", back ? props.hurls ?? 0 : pays, "damage"] as const] : []),
-    ...(back ? [["energy", pays, "energy"] as const, ["draw", pays, pays === 1 ? "card" : "cards"] as const] : throws ? (cord > 0 ? [["grit", cord, "Might"] as const] : []) : [["grit", pays, "Might"] as const]),
+    ...(back ? [["energy", pays, "energy"] as const, ["draw", pays, pays === 1 ? "card" : "cards"] as const] : throws ? [] : [["grit", pays, "Might"] as const]),
   ];
-  const plus = !throws && !back ? cord : 0;
+  // Might stands in one with that of the moult, and by itself where that gives none.
+  const plus = !throws && !back ? cord : 0, alone = cord - plus;
+  // On a phone what the cord adds and what stays on her go into one line with it only smaller.
+  const full = phone && ((cord > 0 && (stays > 0 || back || throws)) || (throws && back)), sign = full ? 18 : low ? 22 : 26;
   // Where it cannot be pressed it is grey, and its note says why.
   return (
     <span ref={host} onPointerEnter={() => onPeek(can)} onPointerDown={() => onPeek(can)} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "block" }}>
@@ -99,18 +102,19 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" attrs={{ ...(tip["aria-describedby"] === undefined ? {} : { "data-tip-through": "" }), ...(why === undefined ? {} : { "data-why": "" }) }} onPressed={off} style={{ position: "relative", width: "100%", height: low ? 48 : phone ? 58 : 62, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: WORD }}>Moult</span>
-          <span aria-label={`${gives.map(([, n, says]) => `${n + plus} ${says}`).join(", ")}${stays > 0 ? `, ${stays} Shell on you` : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
+          <span aria-label={`${gives.map(([, n, says]) => `${n + plus} ${says}`).join(", ")}${alone > 0 ? `, ${alone} Might` : ""}${stays > 0 ? `, ${stays} Shell on you` : ""}`} data-full={full ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
             {gives.map(([glyph, n]) => (
               <Fragment key={glyph}>
                 <Glyph name={glyph} size={sign} />
                 <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{n}{plus > 0 && `+${plus}`}</span>
               </Fragment>
             ))}
+            {alone > 0 && <><Glyph name="grit" size={sign} /><span className="display">{alone}</span></>}
             {/* What it leaves on her stood nowhere before the press (player 10, 2026-12-24). */}
             {stays > 0 && <span data-stays={stays} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6 }}><Glyph name={SHELL} size={sign} /><span className="display">{stays}</span></span>}
           </span>
         </span>
-        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...(phone && stays > 0 ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
+        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...((phone && (stays > 0 || cord > 0)) || alone > 0 || (throws && back) ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
           {/* What costs health and no energy says the health alone: a phone has no room for a 0 beside it. */}
           {(v.moult.cost > 0 || v.moult.health === 0) && <>{v.moult.cost}<Glyph name="energy" size={20} /></>}
           {v.moult.health > 0 && <><span style={{ marginLeft: v.moult.cost > 0 ? 5 : 0 }}>{v.moult.health}</span><Glyph name="health" size={18} /></>}
@@ -175,13 +179,13 @@ const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays {
 /** Set where what she wakes with is one of several numbers: the longest there is to write, and a phone makes room for it. */
 const ranged = (r: Range | null): "" | undefined => (r !== null && r.least !== r.most ? "" : undefined);
 /** Her Shell against what it holds: the number, and the bar as long as the shell is large, cut into what a moult makes of it. */
-export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly shown: number; readonly cut: Cut; readonly then: Cut | null; readonly was: Cut | null; readonly field: string; readonly peek: MoultView | null; /** `peek` is her as she wakes. */ readonly woken: boolean; /** What she wakes with, if the turn ends as the page shows her; null where that is not asked. */ readonly wakes: Range | null; /** The Shell a foe has named for the end of this turn, and what it costs her as things stand. */ readonly named: { readonly n: number; readonly off: number } | null; readonly phone: boolean; readonly low?: boolean; readonly wide: number }) {
+export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly shown: number; readonly cut: Cut; readonly then: Cut | null; readonly was: Cut | null; readonly field: string; readonly peek: MoultView | null; /** `peek` is her as she wakes. */ readonly woken: boolean; /** What she wakes with, if the turn ends as the page shows her; null where that is not asked. */ readonly wakes: Range | null; /** The fight is won by then. */ readonly wins: boolean; /** The Shell a foe has named for the end of this turn, and what it costs her as things stand. */ readonly named: { readonly n: number; readonly off: number } | null; readonly phone: boolean; readonly low?: boolean; readonly wide: number }) {
   const { view: v, shell, shown } = props, { holds, boundless } = props.peek ?? v, after = props.peek === null ? null : cutOf(props.peek), high = props.low === true ? 28 : props.phone ? 34 : 42, named = props.named?.n ?? null;
   // A stranger had 27, thought to keep 20 and woke with 9: what is left of it stands beside it, and what goes is struck on the bar (2026-12-23).
   const has = props.peek?.shell ?? shell, wakes = props.wakes !== null && !props.woken && (props.wakes.least !== has || props.wakes.most !== has) ? props.wakes : null, left = wakes?.least ?? null;
-  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `${namedSays(props.named.n, props.named.off)} `}${wakes === null ? "" : `If you end the turn now you wake with ${healthLost(wakes)}. `}${v.boundless ? "It stops damage, and holds any amount." : `It stops damage. What goes over ${v.holds} is lost.`} When you moult, Shell still on from last turn counts double.` }, { page: "t:holds" });
+  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `${namedSays(props.named.n, props.named.off)} `}${wakes === null ? "" : `If you end the turn now you ${props.wins ? "win, with" : "wake with"} ${healthLost(wakes)}${props.wins ? " left" : ""}. `}${v.boundless ? "It stops damage, and holds any amount." : `It stops damage. What goes over ${v.holds} is lost.`} When you moult, Shell still on from last turn counts double.` }, { page: "t:holds" });
   return (
-    <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell}${v.boundless ? "" : ` of ${v.holds}`}${wakes === null ? "" : `, ${healthLost(wakes)} as you wake`}`} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+    <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell}${v.boundless ? "" : ` of ${v.holds}`}${wakes === null ? "" : `, ${healthLost(wakes)} ${props.wins ? "left" : "as you wake"}`}`} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
         <span style={{ fontSize: "var(--fs-lg)" }}>{v.soft && shell === 0 ? "Soft" : "Shell"}</span>
         <span className="display" style={{ fontSize: BIG, lineHeight: 0.9, whiteSpace: "nowrap" }}>
@@ -202,7 +206,7 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
 }
 
 /** All of it, in one block that stands behind her. */
-export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" | "hurls" | "cord" | "hardened"> & { /** Her turn begins, and it hardens now. */ readonly hardens: boolean; /** A step is told. */ readonly told: boolean; readonly shell: number; readonly field: string; /** Her as she would be: after the moult, while that is pointed at; as she wakes, while End turn is (`woken`). */ readonly peek: MoultView | null; readonly woken: boolean; readonly wakes: Range | null; /** The limbs that go if the turn ends as things stand. */ readonly limbsGo: number; readonly named: { readonly n: number; readonly off: number } | null; readonly adds: number | null; readonly wide: number; readonly style: CSSProperties }) {
+export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" | "hurls" | "cord" | "hardened"> & { /** Her turn begins, and it hardens now. */ readonly hardens: boolean; /** A step is told. */ readonly told: boolean; readonly shell: number; readonly field: string; /** Her as she would be: after the moult, while that is pointed at; as she wakes, while End turn is (`woken`). */ readonly peek: MoultView | null; readonly woken: boolean; readonly wakes: Range | null; readonly wins: boolean; /** The limbs that go if the turn ends as things stand. */ readonly limbsGo: number; readonly named: { readonly n: number; readonly off: number } | null; readonly adds: number | null; readonly wide: number; readonly style: CSSProperties }) {
   const { view: v, shell, peek } = props, wakes = props.woken && peek !== null;
   // As she climbs out it runs down with her, and is not gone before her.
   const left = useSyncExternalStore(climbs.subscribe, climbs.get, climbs.get), pace = usePace(), on = useRolled(shell, left === null ? null : Math.max(shell, left), props.told, pace), now = cutOf({ ...v, shell: on });
@@ -212,10 +216,10 @@ export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" |
   return (
     <div ref={bar} data-table="" data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
       <style>{`${PAYS_CSS} ${BAR_CSS}`}</style>
-      <ShellGauge view={v} shell={shell} shown={peek?.shell ?? on} cut={now} then={props.adds === null ? null : cutOf({ ...v, shell: props.adds })} was={was} field={props.field} peek={peek} woken={props.woken} wakes={props.wakes} named={props.named} phone={props.phone} low={props.low === true} wide={props.wide - 2 * pad - 2} />
+      <ShellGauge view={v} shell={shell} shown={peek?.shell ?? on} cut={now} then={props.adds === null ? null : cutOf({ ...v, shell: props.adds })} was={was} field={props.field} peek={peek} woken={props.woken} wakes={props.wakes} wins={props.wins} named={props.named} phone={props.phone} low={props.low === true} wide={props.wide - 2 * pad - 2} />
       <Limbs v={wakes ? peek : v} go={props.woken || peek !== null ? 0 : props.limbsGo} />
       {/* As she wakes the bar has other fists, and the button's number is as many. */}
-      <MoultControl view={v} pays={fistsOn(pays)} hurls={pays.hurls} cord={(wakes ? peek : v).moult.cord ?? 0} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} low={props.low === true} hardened={was !== null} />
+      <MoultControl view={v} pays={fistsOn(pays)} hurls={pays.hurls} cord={(({ cord = 0, back = 0 }) => cord + back)((wakes ? peek : v).moult)} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} low={props.low === true} hardened={was !== null} />
     </div>
   );
 }

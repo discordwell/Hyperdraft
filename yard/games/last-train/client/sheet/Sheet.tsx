@@ -16,7 +16,7 @@
 
 import type { MouseEvent, ReactNode } from "react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../../packages/shell/src/app/keys.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -84,8 +84,8 @@ export type SheetProps = {
   readonly board: { readonly node: ReactNode; readonly w: number; readonly h: number } | null;
   /** It lies over another page to be looked at (chart.tsx `MapOver`): no press goes to a stop or marks one, and each still says what it is. */
   readonly look?: true;
-  /** What she owes, at the sheet's foot under whoever waits, where no stop can be. */
-  readonly foot: ReactNode;
+  /** What she owes, at the sheet's foot under whoever waits, where no stop can be; told how much room there is under his name. */
+  readonly foot: (room: Size) => ReactNode;
 };
 
 /** How wide whoever waits is drawn in his room, and how tall for his width, by act: each is painted to his own measure. */
@@ -195,6 +195,7 @@ export function Sheet(props: SheetProps) {
   const her = runTo === null ? restsAt(laid, stood.here) : null;
   const tx = useTextPx();
   const plate = plateOf(laid, props.boss.name, tx);
+  const foot: Size = { w: laid.bossW + (phone ? 20 : 34), h: h - rim - 12 - plate.y - plate.h };
   const title = titleOf(laid, tx);
   const markOrNot = (id: string, finger: boolean): void => {
     if (!marked.includes(id)) lessons.tell("mark");
@@ -279,7 +280,7 @@ export function Sheet(props: SheetProps) {
       {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
       {named.map((n) => names[n.id] !== undefined && <NameOf key={n.id} id={n.id} named={n} laid={names[n.id]!} over={rest} />)}
       {asked !== null && runTo === null && marked.includes(asked) && <Asked laid={laid} title={saidOf(asked).tip.title} kept={sign === null ? [] : [sign.plate]} />}
-      <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
+      <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: foot.w, maxHeight: foot.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot(foot)}</div>
       {props.board !== null && her !== null && <Board laid={laid} her={her} next={stood.here === null ? (map.next ?? []) : map.paths.filter(([a]) => a === stood.here).map(([, b]) => b)} ahead={drawn.filter((id) => stood.of[id] === "ahead")} size={props.board}>{props.board.node}</Board>}
     </div>
   );

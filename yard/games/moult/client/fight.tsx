@@ -53,9 +53,9 @@ import { groundOf, hurdleIn } from "./stage/scene.ts";
 import { ShellAway } from "./stage/NextShell.tsx";
 import { awayAt, roomOf } from "./stage/reach.ts";
 import { Dragged, OVER_A_FOE, takenUp } from "./hand/Dragged.tsx";
-import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
+import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure, wordedOf } from "./hand/Entry.tsx";
 import type { EntrySpot, Measure } from "./hand/lay.ts";
-import { AGAIN, AT_A_FOE, TIGHT, layDrawn, namedTo, slipIn, tooDear } from "./hand/lay.ts";
+import { AGAIN, AT_A_FOE, FRESH, TIGHT, layDrawn, namedTo, slipIn, tooDear } from "./hand/lay.ts";
 import { MEANS, meansBeside, raisedTo, withComing } from "./hand/raised.ts";
 import { INK } from "./inks.ts";
 import type { Without } from "./without.ts";
@@ -278,12 +278,12 @@ function PlaySays(props: { readonly answer: number | undefined; /** What it does
   );
 }
 
-/** What the held card brings down on her there and then: her health after it, or what it leaves of her Shell. On a phone it stands under her bar, beside her pearls, for the card itself lies over her. */
-function HerSays(props: { readonly took: Took; /** What it puts on her. */ readonly gains: readonly Rise[]; readonly hp: number; readonly shell: number; readonly at: Placed; readonly phone: boolean }) {
+/** What the held card brings down on her there and then: her health after it, or what it leaves of her Shell. On a phone it stands right over her Shell, for the card itself lies over her: under her bar it lay on her relics (a player, 2026-12-27). */
+function HerSays(props: { /** Where her Shell begins. */ readonly over: number; readonly took: Took; /** What it puts on her. */ readonly gains: readonly Rise[]; readonly hp: number; readonly shell: number; readonly at: Placed; readonly phone: boolean }) {
   const { took, gains, hp, shell, at: { feet, plate }, phone } = props, hurt = took.health > 0 || took.shell > 0;
   if (!hurt && gains.length === 0) return null;
   return (
-    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
+    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: Math.max(plate.y + 50, props.over - 29), transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "0 7px" : "2px 10px", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
       {took.health > 0 ? <span>{hp} &rarr; {Math.max(0, hp - took.health)}</span> : took.shell > 0 && <Lost from={shell} to={Math.max(0, shell - took.shell)} />}
       <Rises of={gains} after={hurt} />
     </span>
@@ -499,7 +499,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A hand that is being dealt stands from its first card on as it will with its last.
   const laidOut = withComing(held.hand, (encounterOf(m.obs)?.hand ?? []) as unknown as typeof held.hand), faces = laidOut.map((h) => faceOf(h));
   const needs: Needs = (h) => faces.map((f) => phoneNeeds(f, h, letters));
-  const saysAt = (f: ReturnType<typeof faceOf>, i: number) => ({ title: nameOf(f), text: f.text, sum: sumOf(f), why: (laidOut[i] as { readonly why?: string | null }).why ?? undefined });
+  const saysAt = (f: ReturnType<typeof faceOf>, i: number) => ({ ...wordedOf(f), sum: sumOf(f), why: (laidOut[i] as { readonly why?: string | null }).why ?? undefined });
   const written = phone ? { whole: false, tight: TIGHT, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layDrawn(faces.map(saysAt), laidOut.map((h, i) => saysAt(grown.get(h.uid)?.face ?? faces[i]!, i)), { ...l.hand, high: raisedTo(l) }, letters);
   // Whole entries can be read as they stand, and while cards are marked to be given a slip over them would hide which are.
   const inPlace = choice !== null && written.whole;
@@ -561,7 +561,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const { as } = spots[cards.findIndex((c) => c.uid === card.uid)]!, foot = state.up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : card.why;
     return (
       <span data-slip={state.up ? "held" : "read"} data-then={grown.get(card.uid)?.is}>
-        <EntrySlip face={{ ...card.face, uid: -1 }} laid={slipIn({ title: nameOf(card.face), text: card.face.text }, r, as.form !== "long", foot, letters)} paint={state.playable} foot={foot} tips />
+        <EntrySlip face={{ ...card.face, uid: -1 }} laid={slipIn(wordedOf(card.face), r, as.form !== "long", foot, letters)} paint={state.playable} foot={foot} tips />
         {isGlued(card.uid) && <Glue w={r.w} h={r.h} />}
         {!state.up && <Meanings text={card.face.text} without={without.get(card.uid) ?? null} by={r} hand={l.hand} under={namedTo(as)} over={{ ...meansAt(l, r.x + r.w / 2, overs.map((o) => boxOf(o, heads.get(o.id)!))), foot: l.feet.y - 6 }} measure={letters} />}
       </span>
@@ -605,7 +605,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     // Her hand is scraped off the page where the fight is won (hand/Entry.tsx), and the shell leaves it to the knife.
     <div data-region="fight" data-stays={beaten ? "hand" : undefined} data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-over={beaten ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace }}>
       <Inked />
-      <style>{`${HAND_CSS} ${PLUS_CSS} ${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${NAMED_CSS} ${CORNER_CSS} ${FEET_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > :not([data-region="worn"]) { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"], [data-region="moult"], [data-region="band"], [data-region="rack"]) { opacity: 0 !important; }`}</style>
+      <style>{`${HAND_CSS} ${PLUS_CSS} ${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${NAMED_CSS} ${CORNER_CSS} ${FEET_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: ${FRESH}em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > :not([data-region="worn"]) { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"], [data-region="moult"], [data-region="band"], [data-region="rack"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
@@ -614,8 +614,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Tags faces={habits} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <FigureTip foe={false} name="Dame Gunnora Tull" line={mine.tip ?? ""} own={toldOf(mine)} rect={bodyRect(hero)} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
-      {(hers !== undefined || left !== null) && <HerSays took={hers ?? { health: 0, shell: 0 }} gains={left === null ? [] : more(onHer(enc), onHer(left))} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
-      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} limbsGo={theirs ? 0 : ends?.limbs ?? 0} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} low={box.form === "phone" && lowOn(l.shell)} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
+      {(hers !== undefined || left !== null) && <HerSays took={hers ?? { health: 0, shell: 0 }} gains={left === null ? [] : more(onHer(enc), onHer(left))} hp={hp} shell={v?.block ?? enc.block} at={hero} over={l.shell.y} phone={phone} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} wins={ends?.won === true} limbsGo={theirs ? 0 : ends?.limbs ?? 0} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} low={box.form === "phone" && lowOn(l.shell)} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger" && r.off !== true)} her={hero} under={tagged + tagsTo(habits, phone)} />}
       {enemies.map((e) => {
@@ -691,7 +691,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <Counter glyph="discard" n={held.discard} {...COUNTERS.discard} valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
         {turns && <Corner end={end} cost={theirs ? null : ends} onPeek={peeks("end")} spent={spent} flat={theirs || beaten} right={box.size.w - l.window.x - l.window.w} h={cornerHigh(box)} />}
-        <div className="row" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + (turns ? CORNER.w + CORNER.gap : 20), bottom: 24, alignItems: "center", gap: 10, pointerEvents: "auto" }}>
+        <div className="row" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + (turns ? CORNER.undo.right : 20), bottom: turns ? CORNER.undo.bottom : 24, alignItems: "center", gap: 10, pointerEvents: "auto" }}>
           <UndoButton />
           {choice !== null ? (
             <GiveButton q={choice} keys={marked.map((u) => keyFor(u)!)} inHand={cards.length} shell={(o as Tried).given ?? null} send={(key) => send({ kind: "act", key })} onGive={() => setGoing(goingOf())} />
@@ -738,10 +738,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         ghost={(card, press, seen) => takenUp(card, spots[cards.findIndex((c) => c.uid === card.uid)] ?? null, press, seen, phone, letters)}
         heldOver={(place) => (/^e\d+$/.test(place) ? OVER_A_FOE : null)}
       />
+      {/* What a finger has picked up to read is put away by a press beside it: on the shell's table that played it, and "Press again to use it" had not said so (a jar lost, a player, 2026-12-27). */}
+      {phone && choice === null && dragged === null && picked?.answer !== undefined && <div data-puts-away="" aria-hidden="true" onClick={() => send({ kind: "local", msg: { t: "drop" } })} style={{ ...at(l.ground), pointerEvents: "auto", zIndex: "calc(var(--z-live) + 1)" }} />}
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", background: INK.vellum, boxShadow: `0 0 8px 4px ${INK.vellum}`, fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
       {going.length > 0 && <Given cards={going} to={shell?.inIt !== undefined ? { x: l.cast.stands.x + l.cast.stands.w / 2, y: l.cast.stands.y + l.cast.stands.h + hero.height * 0.3 } : { x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
-      <Dragged cards={cards} jars={jarCards} pictures={jarred} spots={spots} phone={phone} measure={letters} />
+      <Dragged cards={cards} jars={jarCards} pictures={jarred} spots={spots} clear={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} top={l.window.y} phone={phone} measure={letters} />
     </div>
   );
 }

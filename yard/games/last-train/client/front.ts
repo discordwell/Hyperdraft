@@ -127,7 +127,8 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
     pictures: {
       engine: { x, y: rail - 377.7 * k, w: 1164 * k, h: 380 * k },
       daisy: { x: x + 597 * k, y: rail - 265 * k, w: 251 * k, h: 127 * k },
-      caboose: { x: next + 4 * k, y: rail - 263 * k, w: 494 * k, h: 264.2 * k },
+      // Whole or as good as, or not at all: on a phone its coupling alone stood at the edge, as if a car were cut off (a player, 2026-12-27).
+      caboose: { x: next + 4 * k + (next + 0.5 * 494 * k > W ? W : 0), y: rail - 263 * k, w: 494 * k, h: 264.2 * k },
     } satisfies Readonly<Record<string, Rect>>,
     boards,
     night: { moon, rider: desk ? devil(moon.x - at(364), moon.y - at(346), at(745)) : devil(moon.x - at(132), moon.y - at(136), at(274)) } satisfies Night,

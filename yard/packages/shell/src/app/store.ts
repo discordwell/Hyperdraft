@@ -22,7 +22,7 @@ import type { Accepted } from "../session/session.ts";
 import type { WayList } from "../session/lines.ts";
 import { endsWith, linesOf, stepLines } from "../session/lines.ts";
 import { seenIn } from "../session/seen.ts";
-import type { Leads } from "../session/stood.ts";
+import type { Leads, Stood } from "../session/stood.ts";
 import { stoodAt, stopOf } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
@@ -44,7 +44,7 @@ import { FightOver, OVER } from "./fight-over.ts";
 import type { Later } from "./later.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
-import { standsAt } from "./stands.ts";
+import { inPlace, standsAt } from "./stands.ts";
 import type { Said } from "../lesson/lead.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -432,7 +432,8 @@ export class Store<G extends GameShape> {
   }
 
   private said(obs: ObsOf<G>, end: Committed<G> | null): RunSaid {
-    return this.game.runSaid?.(obs, end) ?? NOT_SAID;
+    const said = this.game.runSaid?.(obs, end) ?? NOT_SAID;
+    return said.where === null ? { ...said, where: inPlace(this.game, obs) } : said;
   }
 
   /** The run on the page as its ending says it, or null while it goes on. */
@@ -481,7 +482,7 @@ export class Store<G extends GameShape> {
   /** The run a new one gives up, for the new-run page to say so before he presses; null when it gives up none. */
   givesUp(): GivenUp | null {
     const run = this.leaving();
-    return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ...this.levelIn(run.variant), ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
+    return run === null ? null : { where: this.game.runSaid?.(run.obs, null).where ?? inPlace(this.game, run.obs, false), difficulty: run.difficulty, ...this.levelIn(run.variant), ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
   }
 
   /** Where a run stands, for its save and the title to say (stands.ts); null with none to say. */
@@ -1171,7 +1172,19 @@ export class Store<G extends GameShape> {
   /** Where one press of UNDO leads, and what the player did from there, for the button's words; null with nothing to take back. */
   undoLeads(): Leads | null {
     const obs = this.session?.undoTo() ?? null, before = this.session?.undoDone() ?? null;
-    return obs === null || before === null ? null : { to: stoodAt(this.game, obs), before };
+    return obs === null || before === null ? null : { to: this.stoodIn(obs), before };
+  }
+
+  /** The turn one more press of UNDO goes back into, where it is not the one the run stands in; null else. */
+  turnBefore(): number | null {
+    const to = this.undoLeads()?.to ?? null, obs = this.session?.obs() ?? null, here = obs === null ? null : this.stoodIn(obs);
+    return to !== null && here !== null && "turn" in to && "turn" in here && to.turn !== here.turn ? to.turn : null;
+  }
+
+  /** Where a moment stood, its stops by the names the game's map has for them now. */
+  private stoodIn(obs: ObsOf<G>): Stood | null {
+    const { model } = this.getSnapshot();
+    return stoodAt(this.game, obs, () => (model === null ? undefined : this.game.views.layer(model).map));
   }
 
   undo(): boolean {
@@ -1244,7 +1257,7 @@ export class Store<G extends GameShape> {
     const { moments, keys, at } = s.whole();
     const regular = s.difficulty === "regular";
     // On Hard what goes back is a few steps of one place: each has its line.
-    const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepsDone(), at);
+    const lines = regular ? linesOf(moments.map((o) => this.stoodIn(o)), at, this.game.words.turn) : stepLines(s.stepsDone(), at);
     return { list: { lines, at, ends: endsWith(s.begins(), s.difficulty) }, on: (i) => ({ obs: moments[i]!, step: keys[i] ?? null }) };
   }
 
@@ -1523,10 +1536,11 @@ export class Store<G extends GameShape> {
     return level === 0 ? null : { name: levelName("hard", level), rules: this.game.harder!.slice(0, level) };
   }
 
-  /** Where a run stands with what it is called where it is harder than Hard: "Act 2, 41 health, Hard +2". */
-  private withLevel(at: string | null, variant: string | null): string | null {
-    const level = this.levelOf(variant);
-    return level === 0 ? at : at === null ? levelName("hard", level) : `${at}, ${levelName("hard", level)}`;
+  /** Where a run stands, and that it is on Hard, by its level's name: "Act 2, 41 health, Hard +2". */
+  private withLevel(at: string | null, difficulty: Difficulty, variant: string | null): string | null {
+    if (difficulty !== "hard") return at;
+    const level = levelName("hard", this.levelOf(variant));
+    return at === null ? level : at.endsWith(".") ? `${at} ${level}.` : `${at}, ${level}`;
   }
 
   private oldChoice(): string | null {
@@ -1591,7 +1605,7 @@ export class Store<G extends GameShape> {
     // one that was recorded, whose ending is where he keeps it (the owner, 2026-12-24). The title before the script has the same rule (early.ts `keptNow`).
     const lost = over(env) && ((this.game.lookback !== undefined && env.fights?.now?.lost === true) || env.undo !== null || env.rec !== null);
     if (over(env) && !lost) return { view: { kind: "none" }, profile: env.profile, env: null };
-    const at = env.won === true || lost ? null : this.withLevel(this.standsAt(env.state), env.variant);
+    const at = env.won === true || lost ? null : this.withLevel(this.standsAt(env.state), env.run?.difficulty ?? "regular", env.variant);
     return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}), ...(lost ? { lost: true } : {}) }, profile: env.profile, env };
   }
 
@@ -1711,7 +1725,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       setup,
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), variant), place: this.stop, by: this.deps.by },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), difficulty, variant), place: this.stop, by: this.deps.by },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -2045,7 +2059,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), env.variant), place: this.stop, by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => this.withLevel(standsAt(this.game, obs), env.run?.difficulty ?? "regular", env.variant), place: this.stop, by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
     this.recallSoon(this.session!);
     return true;
   }

@@ -4,7 +4,7 @@
 
 import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, Nested, Op, Passives, Subject, Trigger, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  aboutToAttack, actionDef, addBlock, applyStatus, attackNow, beginModuleChoice, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fact, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
+  aboutToAttack, actionDef, addBlock, applyStatus, attackNow, beginModuleChoice, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fact, fireHook, foeDeals, handAtEndOfTurn, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toDiscard, toHandOrDiscard, touchable, triggersOn,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
@@ -1113,7 +1113,7 @@ export type MoultView = {
   /** Shell she has hung up until her turn ends. */
   readonly hung: number;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
-  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** In the Stag's shell: what it hits the nearest foe for, and who that is. */ readonly hurls?: Hurl; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; /** It is the one moult of this turn, and she is in the first act: later she knows. */ readonly once?: true; readonly smells: readonly EnemyUid[]; readonly after: number };
+  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** In the Stag's shell: what it hits the nearest foe for, and who that is. */ readonly hurls?: Hurl; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; /** The Might that comes as limbs grow back. */ readonly back?: number; readonly left: number; /** It is the one moult of this turn, and she is in the first act: later she knows. */ readonly once?: true; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; /** Cards fewer she draws for those she lacks; below nothing where they bring her more. */ readonly fewer: number;
   readonly cast: number; readonly stand: Fight["stand"];
   /** The attacks that lie in the shell in front of her, by name. */
@@ -1518,6 +1518,8 @@ const mechanic: Mechanic<Fight & Json> = {
       if (es.enc.outcome !== null) return;
       if (s.hung > 0) addBlock(es, PLAYER, s.hung);
       s.hung = 0;
+      const rags = sum(es, "rags");
+      if (rags > 0) for (const _ of handAtEndOfTurn(es).thrown) addBlock(es, PLAYER, rags);
       for (const { foe, n, might } of [...s.grips]) {
         if (es.enc.outcome !== null) return;
         if (!foes(es).includes(foe)) continue;

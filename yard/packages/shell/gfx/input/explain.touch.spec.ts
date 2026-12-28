@@ -125,6 +125,8 @@ test("a hold on an offered card holds its explanation with what it becomes, whol
     return;
   }
   expect(await page.locator("[data-explain] [data-upgrades]").count()).toBe(1);
+  // Regression (newcomers to two games, 2026-12-27): "which one do I get?" Over the better card stands that it is what this one becomes.
+  expect(await page.locator("[data-explain] [data-upgrades]").innerText()).toMatch(/^(once|upgrades)\b/i);
   expect(await reach(page)).toEqual([]);
   // Regression (the kit, 2026-12-22): the way to the card's page lay under the fold, below its upgrades.
   expect(await inReach(page)).toEqual({ opened: { wiki: true, out: true }, scrolled: { wiki: true, out: true }, under: 0 });
@@ -192,4 +194,34 @@ test("a hold on a hand card gives the way to its page", async ({ page, browserNa
   await tapOn(page, f, SHUTS_WIKI);
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
   expect(await revision(page)).toBe(was);
+});
+
+// Regression (players by hand, 2026-12-27): held on a phone, a card said its words three times, grown, in the note that lay over
+// half of it, and on the better card in the note.
+test("a card held is read large, and its note stands beside it and says none of its words again", async ({ page, browserName }) => {
+  await opened(page);
+  test.skip((await anyFight(page).catch(() => null)) === null, "no fight is drawn at this size: the game is drawn for the desk alone");
+  const f = await finger(page, browserName), n = await page.locator("[data-hand-card]").count();
+  for (const i of new Set([0, Math.floor(n / 2), n - 1])) {
+    // Where it is in sight: a card of a full row lies half under the next one.
+    const at = await page.locator("[data-hand-card]").nth(i).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      for (const x of [0.5, 0.3, 0.15, 0.7, 0.85]) for (const y of [0.5, 0.3, 0.8]) {
+        const p = { x: r.left + x * r.width, y: Math.min(r.top + y * r.height, innerHeight - 4) };
+        if (document.elementFromPoint(p.x, p.y)?.closest("[data-hand-card]") === el) return p;
+      }
+      return null;
+    });
+    if (at === null) continue;
+    await hold(page, f, at);
+    const reads = await page.waitForSelector("[data-explain]", { timeout: 1000 }).catch(() => null);
+    test.skip(reads === null || (await page.locator("[data-peek]").count()) === 0, "the game reads a held card in a look of its own");
+    await expect.poll(() => page.evaluate(() => {
+      const [note, card] = ["[data-explain]", "[data-peek]"].map((s) => document.querySelector(s)!.getBoundingClientRect()) as [DOMRect, DOMRect];
+      const over = Math.max(0, Math.min(note.right, card.right) - Math.max(note.left, card.left)) * Math.max(0, Math.min(note.bottom, card.bottom) - Math.max(note.top, card.top));
+      return { over: Math.round(over), again: document.querySelectorAll("[data-explain] [data-explain-words]").length };
+    }), `card ${i + 1} of ${n}`).toEqual({ over: 0, again: 0 });
+    await page.keyboard.press("Escape");
+    await expect.poll(() => chain(page).then((c) => c.length)).toBe(0);
+  }
 });

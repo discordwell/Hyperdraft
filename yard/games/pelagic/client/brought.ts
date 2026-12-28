@@ -92,5 +92,7 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   const grew = (c.after.deck?.cards ?? []).filter((x) => x.grown > (had.get(x.uid) ?? 0)).map((x) => x.uid);
   // Regression (a stranger, 2026-12-24): three little fish hung on her line after a hunt, "nothing told me what or why".
   const come = c.before.screen.view !== "encounter" ? [] : (c.after.deck?.kit ?? []).filter((name) => c.before.deck?.kit.includes(name) !== true);
-  return back.length + grew.length + come.length > 0 ? { back, grew, come, act: c.after.run.act, least: c.after.deck?.least ?? 0 } : act === "travel" ? null : was;
+  // Regression (a stranger, 2026-12-27): 67 at the end of an act was 78 on the next one's map, "nothing on the page said that I was healed or by how much".
+  const healed = c.after.run.act > c.before.run.act ? Math.max(0, c.after.run.hp - c.before.run.hp) : 0;
+  return back.length + grew.length + come.length + healed > 0 ? { back, grew, come, healed, act: c.after.run.act, least: c.after.deck?.least ?? 0 } : act === "travel" ? null : was;
 }

@@ -93,8 +93,9 @@ export type GameTerms = {
  * A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its
  * answer. `act`: the act it tells of, where the wiki holds that act back (`LaterPage`); absent, it is open from the start.
  * `event`: it tells of what can stand at a stop of the road, and is `v:<id>` where every other is `u:<id>`.
+ * `pic`, `under`: its picture and the head it is listed under at the end of how to play (entries.ts `PageEntry`).
  */
-export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number; readonly event?: true };
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number; readonly event?: true; readonly pic?: string; readonly under?: string };
 /** The page of a game's own words, by the name the wiki opens it by. */
 export const ownPage = (p: Pick<OwnPage, "id" | "event">): string => `${p.event === true ? "v" : "u"}:${p.id}`;
 

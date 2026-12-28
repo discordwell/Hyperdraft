@@ -52,6 +52,8 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
   }, [now?.at, told, snap.shell.busy]);
   const fresh = now?.at === told;
   const said = useRef("");
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (row.current === null ? undefined : besideCorner(row.current, props.box.w)));
   if (step === undefined) said.current = "";
   else if (fresh && !snap.shell.busy && !done) said.current = safeWords(() => step.says(seen));
   const end = now !== null && step === undefined ? store.game.coached?.end : undefined;
@@ -71,7 +73,7 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
           <end.View w={room.w} h={room.h} />
         </div>
       )}
-      <div data-region="guide" data-lesson-step={step?.id ?? "end"} style={{ position: "absolute", left: room.x, width: room.w, top: room.y + (phone ? 4 : 14), display: "flex", justifyContent: "center", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }}>
+      <div ref={row} data-region="guide" data-lesson-step={step?.id ?? "end"} style={{ position: "absolute", boxSizing: "border-box", left: room.x, width: room.w, top: room.y + (phone ? 4 : 14), display: "flex", justifyContent: "center", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }}>
         <div style={{ display: "flex", alignItems: "center", gap: phone ? 10 : 18, padding: phone ? "0 0 0 12px" : "6px 6px 6px 20px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))" }}>
           <span role="status" data-words="line" style={{ fontSize: asText(phone ? 17 : 27), lineHeight: 1.2 }}>
             {step !== undefined && now.wrong > 0 && <b>{BOARDS_SAY.again} </b>}
@@ -86,6 +88,28 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
   );
 }
 
+/** Between SKIP and the corner's first sign, design px: a finger on one is not on the other. */
+const APART = 8;
+/**
+ * The sentence stands in the middle of the picture, and where it would reach under the corner's signs (ui/Corner.tsx) it has the room they leave and goes
+ * on in a second line. Read off the page `w` wide, for a game's own sheet may lay the row elsewhere. Gives back what ends its watch over the corner's size.
+ * Regression (a newcomer on a phone, 2026-12-27): with more than some thirty letters SKIP lay under the deck's sign. A finger there opened the deck, and
+ * nobody could leave.
+ */
+function besideCorner(row: HTMLElement, w: number): (() => void) | undefined {
+  const corner = row.closest('[data-region="app"]')?.querySelector<HTMLElement>('[data-region="corner"]'), box = row.firstElementChild as HTMLElement | null;
+  if (corner == null || box === null) return undefined;
+  const lays = (): void => {
+    row.style.paddingRight = "";
+    const signs = w - corner.offsetWidth, under = row.offsetLeft + box.offsetLeft + box.offsetWidth > signs - APART && row.offsetTop + box.offsetTop < corner.offsetHeight;
+    if (under) row.style.paddingRight = `${row.offsetLeft + row.offsetWidth - signs + APART}px`;
+  };
+  lays();
+  const watch = new ResizeObserver(lays);
+  watch.observe(corner);
+  return () => watch.disconnect();
+}
+
 const safeWords = (f: () => string): string => {
   try {
     return f();
@@ -94,14 +118,30 @@ const safeWords = (f: () => string): string => {
   }
 };
 
-/** The ring round what `at` names, where it stands now; none while it is not drawn. */
+/** What is laid over a page and hides what lies there: a card taken up large, a sheet (a game marks one of its own with `data-over-page`). */
+const OVER = "[data-peek], [data-raised], [role=dialog], [data-over-page]";
+/**
+ * Whether one of those lies over it now.
+ * Regression (a newcomer on a phone, 2026-12-27): the ring of the card he had pressed stood across the words of its large picture, and that of the foe's
+ * hits across the coins of a sheet that lay over them.
+ */
+export function isUnder(box: HTMLElement, el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  return [...box.querySelectorAll<HTMLElement>(OVER)].some((o) => {
+    if (o.contains(el) || el.contains(o)) return false;
+    const c = o.getBoundingClientRect();
+    return Math.min(r.right, c.right) - Math.max(r.left, c.left) > 2 && Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top) > 2;
+  });
+}
+
+/** The ring round what `at` names, where it stands now; none while it is not drawn, or lies under something. */
 function Pointer(props: { readonly at: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState<Box | null>(null);
   const measure = () => {
     const box = ref.current?.offsetParent as HTMLElement | null | undefined;
     const el = props.at === "" ? null : (box?.querySelector<HTMLElement>(props.at) ?? null);
-    const to = box == null || el === null ? null : placeIn(box, el);
+    const to = box == null || el === null || isUnder(box, el) ? null : placeIn(box, el);
     setPlace((p) => (p === to || (p !== null && to !== null && p.x === to.x && p.y === to.y && p.w === to.w && p.h === to.h) ? p : to));
   };
   useLayoutEffect(measure);
