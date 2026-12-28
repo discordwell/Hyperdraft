@@ -8,7 +8,7 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardCost, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
 import { lineActs } from "./acts.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { lineSuits } from "./fit.ts";
@@ -111,6 +111,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   // (T4 r4 integrator, from unit line-view; core `mechWonValue`).
   wonValue: lineWonValue,
   cardText: lineCardText,
+  cardCost: lineCardCost,
   relicText: lineRelicText,
   scales: lineScales,
   get counts() {

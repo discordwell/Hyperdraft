@@ -990,7 +990,7 @@ function ZineStop(props: {
   /** The room beside it for its words (`besideStop`). */
   readonly beside: number;
 }) {
-  const s = props.stop;
+  const s = props.stop, store = useStore();
   const open = props.actionKey !== undefined;
   const ahead = !open && !props.lit && s.been === undefined && !props.here && props.leads, off = s.been === undefined && !open && !props.lit && !props.here && !props.leads;
   // The page of whoever the map says stands there, else its kind's: a click on a stop behind her opens it, and a held
@@ -1001,7 +1001,7 @@ function ZineStop(props: {
   const line = [props.here ? "Scuff is here." : "", words.line, ahead && !end ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : marks.line].filter((x) => x !== "").join(" ");
   const lifts = props.finger === "down" && (open || ahead);
   const sign = s.been === undefined && !end ? stopSign(s, props.reads, props.finger === null ? null : props.beside) : undefined;
-  const tip = marks.on(useTip({ title: words.title, line, ...marks.words, ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) }));
+  const tip = marks.on(useTip({ title: words.title, line, ...marks.words, ...(props.finger !== null && open ? { goes: { label: "Go there", go: () => store.send({ kind: "act", key: props.actionKey! }) } } : {}), ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) }));
   const size = props.size;
   const hole = isHole(s) && s.been === undefined;
   const far = ahead && !props.near && !props.planned && !hole;
