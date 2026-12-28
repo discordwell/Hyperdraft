@@ -194,7 +194,7 @@ export const WRECKS = {
 export const ROOM = {
   takes: (n: number): string => `A part takes a cubicle for good. ${n === 1 ? "One is" : `${n} are`} free.`,
   overboard: "No cubicle is free. You say what is cut loose for it.",
-  title: "What goes?", waits: (name: string): string => `${name} needs a cubicle, and none is free: what you press is cut loose.`, lost: "You hold more than you have cubicles for: what you press is cut loose.", goes: "Cut loose", container: "A container",
+  title: "What goes?", waits: (name: string): string => `${name} needs a cubicle, and none is free: what you press is cut loose.`, lost: "You hold more than you have cubicles for: what you press is cut loose.", goes: "Cut loose", container: "A container", old: (name: string): string => `Let the old ${name} go`, orOld: "Or let the old one go.", /** On a phone. */ it: "Let it go",
 } as const;
 
 /**

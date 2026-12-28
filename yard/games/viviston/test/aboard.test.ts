@@ -86,3 +86,13 @@ test("whoever is bought in a port comes aboard with that press", () => {
   expect(paid.containers).toBe(port.containers - price);
   expect(quick.legal(paid).map((a) => a.key)).not.toContain(`deal:${passage}`);
 });
+
+// Esperanza's gift, the old part beside the better one, cost a container or another part where no cubicle was free, and could not be declined (a player, 2026-12-28).
+test("the old one of a part that got better can be let go where no cubicle is free, and nothing else is lost", () => {
+  const s0 = begin(3), old = { ...s0.deck[0]!, uid: "x1", id: "coldHands", from: "wreck" } as RunState["deck"][number], full: RunState = { ...s0, people: [{ id: "esperanza", counts: {} }] as unknown as RunState["people"], racks: s0.containers + 1, deck: [...s0.deck, old], place: { at: "quiet", did: 0 } as unknown as RunState["place"], asks: [] };
+  const asked = press(full, "further", "pick:x1", "way:own"), keys = quick.legal(asked).map((a) => a.key);
+  expect([asked.asks[0]?.ask, keys.includes("none"), keys.includes("over:container")]).toEqual(["room", true, true]);
+  const after = press(asked, "none"); expect([after.asks, after.containers, after.deck.length, after.deck.find((c) => c.uid === "x1")?.level]).toEqual([[], full.containers, full.deck.length, 1]);
+  // Any other part that wants a cubicle was chosen, and is not declined here.
+  expect(quick.legal({ ...asked, asks: [{ ...asked.asks[0]!, from: "wreck" }] as RunState["asks"] }).some((a) => a.key === "none")).toBe(false);
+});

@@ -68,7 +68,7 @@ export function runOf(book: Book): Run {
       case "parts":
         return [...ask.cards.map((c): Act => ({ key: `take:${c.id}`, do: "take", card: c.id })), { key: "none", do: "none" }];
       case "room":
-        return [...(s.containers > 0 ? [{ key: "over:container", do: "over", uid: null } as Act] : []), ...joinedParts(s).map((c): Act => ({ key: `over:${c.uid}`, do: "over", uid: c.uid }))];
+        return [...(s.containers > 0 ? [{ key: "over:container", do: "over", uid: null } as Act] : []), ...joinedParts(s).map((c): Act => ({ key: `over:${c.uid}`, do: "over", uid: c.uid })), /* The one that was kept beside its better self is a gift: with no cubicle free it cost something else, and could not be declined (a player, 2026-12-28). */ ...(ask.from === "twin" ? [{ key: "none", do: "none" } as Act] : [])];
       case "further":
         return [
           ...(ask.only === undefined ? pickable(book, s, ask) : []).map((c): Act => ({ key: `pick:${c.uid}`, do: "pick", uid: c.uid })),
