@@ -1498,13 +1498,14 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
             <EmptyPlace {...pic} />
           ) : (
             <>
-              <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px" }}>
+              <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", position: "relative", ...ON_TAG, padding: "2px 6px" }}>
                 {r.name}
+                {/* At its name: its place on the shelf is taller than it, and the number stood alone in the dark over it. */}
+                <WorksWith thing={r} style={{ top: -18, right: -14 }} />
               </span>
               <span aria-hidden="true" style={{ width: pic.w, height: pic.h, flex: "none", ...ink.picture, ...(up ? THING_LIT : {}) }}>
                 <Art artKey={keepsakeArt(r.relic)} {...pic} fit="contain" />
               </span>
-              <WorksWith thing={r} />
             </>
           )}
         </span>
