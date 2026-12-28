@@ -194,10 +194,11 @@ function comer(k: Known, s: State, x: Coming, kind: Kind): { readonly it: Foe; r
   const f = new Fight(k, structuredClone(s)), turn = s.turn + x.in, it: Foe = { ...newFoe("", x.kind, kind, x.slot, hullHere(kind, s, x)), since: turn };
   return { it, acts: (n) => { const plan = kind.plan(it, turn, (below) => n % below, kind.n, f); return f.planned(it, x.ready === true ? due(plan) : plan, turn); } };
 }
-/** The blow of a ship still to come that lands in the turn it comes; null: its blow takes its turns first. */
-export function comesWith(k: Known, s: State, x: Coming): Act | null {
-  const kind = x.ready === true ? kindIn(k, s, x.kind, x.blood) : undefined;
-  return kind === undefined ? null : comer(k, s, x, kind).acts(0).find((a) => a.rib !== undefined && a.n !== undefined) ?? null;
+/** The blow of a ship still to come that lands in the turn it comes, and at how many bays; null: its blow takes its turns first, or the dice still choose it. A Champion comes with two of 26, and "next" was all that stood there (2026-12-28). */
+export function comesWith(k: Known, s: State, x: Coming): (Act & { readonly times: number }) | null {
+  const kind = kindIn(k, s, x.kind, x.blood); if (kind === undefined) return null;
+  const { acts } = comer(k, s, x, kind), blows = (n: number): readonly Act[] => acts(n).filter((a) => a.t === "shot" && a.n !== undefined && !((a.in ?? 0) > 0)), said = new Set([0, 1, 2, 3, 4, 5].map((n) => blows(n).map((a) => a.n).join())), [first] = blows(0);
+  return said.size > 1 || first === undefined || blows(0).some((a) => a.n !== first.n) ? null : { ...first, times: blows(0).length };
 }
 /** Who is still to come: what is always said of its kind, what it will do in its first turn if the dice do not choose that, and when that is (asked for so, 2026-12-23). */
 function late(k: Known, s: State, x: Coming): Told {

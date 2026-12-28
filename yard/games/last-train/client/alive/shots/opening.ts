@@ -17,7 +17,7 @@ export const OPENING: Readonly<Record<string, Shot>> = {
     { kind: "sway", in: { at: [[570, 860], [690, 840], [700, 960], [560, 960]], soft: 20 }, root: [628, 950], tip: [636, 860], by: [9, 1], beat: { every: 2500, calm: 0.25 }, lag: 0.15 },
   ],
 
-  // The Devil's desk, under his sign. MOVES: the lamps round the sign, the W that will not come on, her tail, the stars. STANDS: she, he and the key, the three who wait, every word on every board.
+  // The Devil's desk, under his sign. MOVES: the lamps round the sign, the W that will not come on, her tail, the stars. STANDS: she, he and the hand over the six keys, the three who wait, every word on every board.
   "panel/losertown": [
     { kind: "light", in: { at: [[-10, 10], [820, 10], [820, 90], [500, 90], [200, 240], [-10, 300]], soft: 20 }, more: 0.5, less: 0.7, like: { twinkle: 34 } },
     { kind: "light", in: { at: [[826, 100], [1630, 100], [1630, 120], [848, 120], [848, 192], [1606, 192], [1606, 120], [1630, 120], [1630, 212], [826, 212]], soft: 3 }, more: 0, less: 0.5, like: { wave: 260, every: 1500 } },
