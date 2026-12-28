@@ -32,7 +32,7 @@ export const whaleArt = (act: Act, w: number, h: number) => lit(flat(whalePieces
 /** The same cut into what moves by itself: she sinks for as long as they look, and what hangs in the water hardly moves. */
 export function whalePieces(act: Act, w: number, h: number): readonly Piece[] {
   const phone = h < 1000, m = w/2, k = phone ? .86 : 1, line0 = h*crest(h)
-  const cx = round(phone ? m+400 : m+505), cy = round(phone ? h-54 : h-116), angle = -14
+  const cx = round(phone ? m+440 : m+555), cy = round(phone ? h-40 : h-72), angle = -14
   /** A point of her as it stands in the picture. */
   const onHer = (u: number, v: number): At => { const a = angle*Math.PI/180; return [cx+k*(u*Math.cos(a)+v*Math.sin(a)),cy+k*(u*Math.sin(a)-v*Math.cos(a))] }
   return inked(act,() => {
@@ -63,7 +63,7 @@ export function whalePieces(act: Act, w: number, h: number): readonly Piece[] {
         slope(`M-20 ${round(h*.4)}C140 ${round(h*.46)} 210 ${round(h*.62)} 330 ${round(h*.7)}S560 ${round(h*.92)} 760 ${h+20}H-20Z`,'far',['#4c8a68','#23584c','#0f3338'],.55)),
       ...shafts(m-60,w*.8,{ seen: .34, down: h*.8 }),
       moves(whale(cx,cy,k,angle,gradient('deep',['#06202fe0','#06202f90','#06202f00']) + dimmed('#0b2b38',.5) + dimmed('url(#deep)',.9) + `<g opacity=".9">${tear()}</g>`),[round(cx-650*k),round(cy-400*k),round(w+80-cx+650*k),round(h+30-cy+400*k)],
-        { ms: 75000, once: true, ease: 'cubic-bezier(.16,.42,.6,1)', about: [cx,cy], steps: [{ x: 6, y: -20, turn: .4 },{ x: -34, y: 84, turn: -2.4, size: .95 }] },hangs(0,4,5200,0,.3,[cx,cy])),
+        { ms: 75000, once: true, ease: 'cubic-bezier(.16,.42,.6,1)', about: [cx,cy], steps: [{ x: 6, y: -20, turn: .4 },{ x: -34, y: 46, turn: -2.4, size: .95 }] },hangs(0,4,5200,0,.3,[cx,cy])),
       ...rising((x,y,b) => bubbles([x,y,b]),[[round(tx+16),round(ty-30),9],[round(tx-14),round(ty-60),6],[round(tx+34),round(ty-90),12]],{ up: 300, ms: 9100 }),
       ...[0,1,2,3].map(lot),
       ...flecks(12,51,{ box: [20,round(h*.3),w-40,round(h*.46)], n: 2, y: 70, ms: 14700 }),
