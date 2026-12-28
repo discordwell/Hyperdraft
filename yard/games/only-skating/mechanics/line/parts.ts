@@ -577,8 +577,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     wants: 0.4,
     says: () => "The kind of trick you start a turn with doesn't go stale that turn. The second of that kind counts twice, the third three times, and so on.",
     did: (n) => `Counts ×${n}`,
-    // Half her tricks are of the kind she starts with; each after the first is worth as many more of itself as came before it.
-    worth: (w) => w.turns * ((0.5 * w.tricks + 1) * 0.5 * w.tricks * 0.5) * ((w.line / w.tricks) * w.times * w.foe + w.symbol("flip")),
+    // An ordinary deck saves a little more health by it than by the Heavy Wheels (docs/yard/only-skating/round.md): most of a trick more each turn.
+    worth: (w) => w.turns * 0.87 * ((w.line / w.tricks) * w.times * w.foe + w.symbol("flip")),
     reads: ["trick", "stale"],
   },
 
