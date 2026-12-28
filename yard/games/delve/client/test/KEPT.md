@@ -13,8 +13,8 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before", `pages` "shows who waits with the act's boss"; `foe-words` "what the last to fall lets in has one sign". Before: 10 tests in 4 files.
 - **B3** A card says one level and one number wherever it stands: hand, block, offer, forge tile, raised face, under every keepsake. (2026-12-19 (LN449, LN450, LN456), 12-22, 12-23, 12-28)
   Shown by `shown-is-got` "in the hand as laid on an empty course", "behind a card that raises the next one" (12-28) and "on an offer, on the forge's tile and on its raised face"; `shown-is-got` "a Double Shift a Chisel raised gives what its own level gives", `preview-is-the-fight` "the note on a Ring Wall and on a Rocking Stone that stand". Before: 22 tests in 5 files.
-- **B4** The card, the metal and the sum a page shows are what she gets, at a stall, an event, a dig, a reward. (2026-12-23, 12-24 (LN446))
-  Shown by `shown-is-got` "at every event: what a choice sells", "at every event: how much", "at every place one digs", "after a fight and as a run begins" and "at the stall". Before: 5 tests in 2 files.
+- **B4** The card, the metal and the sum a page shows are what she gets, at a stall, an event, a dig, a reward. (2026-12-23, 12-24 (LN446), 12-28)
+  Shown by `shown-is-got` "at every event: what a choice sells", "at every event: how much", "at every place one digs", "after a fight and as a run begins" and "at the stall"; `preview-is-the-fight` "ore a keepsake shakes loose beside a dig". Before: 5 tests in 2 files.
 - **B5** The price on a forge tile, on a tag and on the button that pays is what is then taken, whatever ore and keepsakes she holds. (2026-12-12 (G2), 12-22, 12-23)
   Shown by `shown-is-got` "a raise costs what its tile says", `never-pays` "a thing taken up says on its button what it then takes". Before: 9 tests in 2 files.
 - **B6** A card that will hit nobody or change nothing says so, in the hand and laid, read off the Work without it. One the fight is over before is out, whatever it does. (2026-12-22, 12-23, 12-24, 12-25, 12-27)
@@ -41,8 +41,8 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `foe-words` "the sign over his head and his words give one number", `pages` "a foe's move is hidden over his head exactly where the dark hides it". Before: 57 tests in 7 files.
 - **B17** A foe's own rule stands on him from the first turn, with what the row as laid makes of it and what he snaps back for, and never a mark that reads as something else. The dark that draws in stands on who must fall, with its turns. (2026-12-22, 12-23, 12-24 (three), 12-28)
   Shown by `foe-words` "stands on his plate from the first turn", "says on him, before the press, what the row as laid makes of it", "the dark that draws in stands on each foe" and "what he snaps back for stands beside his blow"; `foe-words` "says at what health it is" and "is met by no card laid there". Before: 130 tests in 7 files.
-- **B18** A card named by a keepsake, an event or a wager shows itself when its name is pointed at or held. (2026-12-22, 12-23)
-  Shown by `things` "shows itself when its name is pointed at or held". Before: 4 tests in 1 file.
+- **B18** A card named by a keepsake, an event or a wager shows itself when its name is pointed at or held. (2026-12-22, 12-23, 12-28)
+  Shown by `things` "shows itself when its name is pointed at or held"; `pages` "says of a card offered with the corner of a rare one how rare it is". Before: 4 tests in 1 file.
 - **B19** All she gets or pays is shown and counted once, with what it is: an event, a trade, a night, a fight's pay. (2026-12-12 (G2, four), 12-23 (four), 12-24, 12-28)
   Shown by `gave` "every choice of every event", "comes in once, each sum what the run then has more" and "a night's page says what it went on"; `gave` "apart from what was dug". Before: 28 tests in 8 files.
 - **B20** The forge's tiles stay where they stood as a card is raised or dug for, and two of one card are told apart. (2026-12-12 (G2), 12-22, 12-23 (four), 12-24)
