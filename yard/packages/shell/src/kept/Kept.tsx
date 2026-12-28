@@ -376,7 +376,7 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
 }
 
 function Fight({ fight, story, phone }: { readonly fight: FightTold; readonly story: KeptStory; readonly phone: boolean }) {
-  const { glyphs } = useStore().game, line = fightLine(fight, glyphs);
+  const { glyphs, words } = useStore().game, line = fightLine(fight, glyphs);
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
@@ -390,7 +390,7 @@ function Fight({ fight, story, phone }: { readonly fight: FightTold; readonly st
       </div>
       {fight.turns.length > 0 && (
         <div style={{ ...ROW, gap: 4 }}>
-          <small style={{ opacity: 0.8 }}>{wordOf(glyphs, "health")} by turn</small>
+          <small style={{ opacity: 0.8 }}>{wordOf(glyphs, "health")} by {words.turn ?? "turn"}</small>
           {fight.turns.map((t) => (
             <Turn key={t.n} turn={t} phone={phone} />
           ))}
