@@ -265,9 +265,22 @@ def test_the_last_basic_on_the_bench_does_not_begin_the_match():
             if match.legal():
                 match.act(match.legal()[0].id)
         if match.board()["phase"] == "setup":
-            assert match.undo() is None and len(match.legal()) > 1
+            assert match.undo() is None and match.legal()[0].id != "stop"
             waited += 1
     assert waited
+
+
+def test_nothing_of_the_setting_up_is_done_for_who_plays():
+    """28 December, a new player with one Basic in the hand: "Go first" was pressed, and the Pokemon lay in front and it was turn 1."""
+    alone = Counter()
+    for seed in range(40):
+        for g, me in played(("Dragapult", "Miraidon"), seed):
+            if g.phase != "setup":
+                break
+            if g.asked is not None:
+                assert GAME.only(g) is None
+                alone[g.asked.kind] += len(C.moves(g)) == 1
+    assert alone["opening"] and alone["opening_bench"]
 
 
 def test_an_ability_that_is_over_stays_so_while_a_question_is_open():

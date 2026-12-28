@@ -25,35 +25,32 @@ later (picture 040): after the page was loaded anew both cards have their pictur
 **looked up:** the lead: the players' server was started anew at 23:04:07, that second; a deploy does the same on the site. The refusal and its words are right. What stands: a picture that could not be fetched once stays a grey tile until the page is loaded anew. Ask for it again after a moment (shared: every game's pictures), with a test. P5 is probably the same (look at the time).
 **looked up:** the server was started anew that second (23:04:07); its words were right, and pressing again worked. The grey tiles in its picture: P5.
 
-### W10 WRONG: The numbers of two Servos that lie on one another run into one row, "1 1 1 1"
-where: match 1, turn 9, picture 098
-did: Shambling Ghast died and its -1/-1 went for my Angel of Invention
-expected: for each Servo what it will be, as over the Selfless Spirit ("4 3")
-saw: four red numbers in one row over the front Servo, the second and third half on one another; the back Servo's 2/2 is hidden under the front one
+### W11 WRONG: The extra card for winning costs me a card again at the end of my first turn
+where: second match of the first draft, against Cleo, turn 1, pictures 119, 122 and 123
+did: kept a hand of seven and the won Walking Ballista, drew, played my land and pressed "End turn"
+expected: to be a card ahead, because the page said "You start the next one with an extra card" and the deck page showed "+1"
+saw: "Discard down to seven"; with the card drawn for going second I had nine, a land leaves eight, and I had nothing to cast with one land; nothing before "End turn" had said that a card would go
 
-### P18 WRONG: the white "End turn" button lies over my creature's numbers
-where: match 1 (Ada), turn 7, picture 146
-did: pressed "All attack"
-expected: the button beside the creatures
-saw: the button covers the right half of Banisher Priest, "2/2" shines through it
+### P25 WRONG: the extra card I won cost me a card again at the end of my first turn
+where: match 1 (Bruno), turn 1, picture 167
+did: played a land, the only thing one land allowed, and pressed "End turn"
+expected: to keep what "+1" gave me
+saw: "Discard down to seven": eight cards at the start, one drawn, one land played, one to throw away; nothing before said so
+**looked up:** not mended, written into draft.balance.md: an eighth card makes you discard on turn 1 if you draw; the card says so beforehand now (P22)
 
-### P19 WRONG: the line saying what Ada does is cut off with dots
-where: match 1 (Ada), turn 7, picture 147-2
-did: attacked with two creatures
-expected: to read what she did and to whom
-saw: "Sacrifice: their Young Pyromancer, Young Pyr..."
+### P27 WRONG: the "Crew" button lies over Bruno's creature and its numbers
+where: match 1 (Bruno), turn 4, picture 180
+did: tapped Smuggler's Copter
+expected: the button in the free middle or below, where the Ooze's button had been
+saw: "Crew" in a red ring over Cemetery Reaper, its 2/2 hidden; the red ring looked at first as if it meant the Reaper
 
-### P20 WRONG: the number of the damage lies cut off in the corner of the screen, over the word "Draft"
-where: match 1 (Ada), turn 7, last blow, picture 147-4
-did: attacked with two creatures
-expected: the number at Ada's life, as the "-1" stood at mine a moment before
-saw: a big piece of a red and white figure in the top left corner, over the D of "Draft"
+(to 17: this time the box with the question lies at the bottom left over my hand, not over the creatures I choose from, picture 181)
 
-### P23 WRONG: the plate "+1" lies over the edge of the list, on the cost of Ingenious Infiltrator
-where: match 1, building the deck after the first game, picture 156
-did: nothing, looked
-expected: the plate on the new card alone
-saw: its left end over the last sign of the line "Ingenious Infiltrator"
+### P28 WRONG: the Copter drew for me without asking, though its card says "you may draw a card"
+where: match 1 (Bruno), turn 4, picture 183
+did: attacked with Smuggler's Copter
+expected: a question whether I want to draw and then discard
+saw: the card was already drawn, "Discard a card." and "Undo" grey
 
 
 ## CANNOT TELL
@@ -94,12 +91,6 @@ expected: the button "Damage", because on turn 5 it came at this point after the
 saw: the damage fell at once and the button already said "End turn"; my press ended the turn with six lands unused and Archangel of Thune in hand. The second press was my own haste: I had sent both without looking in between. What I cannot tell is when the stop comes; on turn 5 I held Restoration Angel, which can be played at any time, on turn 6 only the Clue could be used
 **looked up:** meant so: the stop comes when you hold something that could be played just then (Restoration Angel on turn 5, nothing on turn 6). The wiki says it ("You are asked when you hold something that can answer"), and "More buttons" in the menu asks you every time
 
-### D23 CANNOT TELL: while the skull stands at my life, a block does not show that the attacker would die
-where: match 3 of the draft (Bruno), turn 7 (Bruno's attack), pictures 182 and 183
-did: put Hero of Bladehold (4/5) in front of an Elephant (3/3), then Filigree Familiar in front of the other
-expected: the crack across the Elephant at once, as Experiment One got it when Hero blocked it (picture 144)
-saw: after the first block no crack, my life still at the skull; after the second block the foretold life was 3 and both Elephants were cracked, the first one too. I guess nothing is foretold for the creatures as long as I would die; no word says so
-
 ### P12 CANNOT TELL: my new creature wears a snail
 where: match 1 (Ada), turn 2, picture 108
 did: played Thornweald Archer
@@ -117,24 +108,6 @@ saw: a red arrow from the card to her and a crack over her picture; the only big
 
 (to 15: a second tap on the target sent it off, picture 121)
 **looked up:** h-yugioh mends it for all: the big button says and does what the second touch does
-
-### P21 CANNOT TELL: after "Look back" nothing on the page says how to go on
-where: match 1 (Ada), after the win, picture 150
-did: pressed "Look back", closed the list "What happened" with the X
-expected: to come back to the page with "YOU WON" and the green button "Back to the table"
-saw: the finished table; the green button is gone, "Undo" is grey, only the small words "You won" at the top
-
-(to 21: pressing the words "You won" at the top brings the page with the green button back, picture 151; they do not look like something to press)
-
-(to 7: the three rings are the three other players, one game against each; after the first game two of them have faces, picture 152)
-
-(to 6: on the same page after the first game the names stand whole, smaller or in two lines, picture 156)
-
-### P22 CANNOT TELL: how the card I won gets into my deck
-where: match 1, building the deck after the first game, pictures 156 and 157
-did: took Smuggler's Copter from Ada's cards, pressed its small picture above "Play Bruno"
-expected: the card large with a round plus, as with every card in the list
-saw: the card large without a plus; the deck still counts 23, the rest 19, and in the lines I can see there is no Copter
 
 
 ## UNFINISHED
@@ -276,6 +249,43 @@ saw: the lands went from 10 plains and 7 islands, which I had set myself before 
    added to 6: in match 3 of the draft the lamp stands further to the right and my "13 -> 7" is free to read (turn 6, picture 173).
 **looked up:** mended in 3125709b28, with a test: lands you set yourself stay as they are; else the swap shows beforehand what the lands do
 
+### ~~D23 CANNOT TELL: while the skull stands at my life, a block does not show that the attacker would die~~
+where: match 3 of the draft (Bruno), turn 7 (Bruno's attack), pictures 182 and 183
+did: put Hero of Bladehold (4/5) in front of an Elephant (3/3), then Filigree Familiar in front of the other
+expected: the crack across the Elephant at once, as Experiment One got it when Hero blocked it (picture 144)
+saw: after the first block no crack, my life still at the skull; after the second block the foretold life was 3 and both Elephants were cracked, the first one too. I guess nothing is foretold for the creatures as long as I would die; no word says so
+
+   added to 18: the stop "Damage" came again in match 3 of the draft, turn 7 (picture 190); I had no mana and only a plains in hand, but Cloudgoat Ranger stood outlined in green, so its ability could be used. In match 2, turn 6, the Clue could be used and the stop did not come. I still cannot tell when it comes.
+**looked up:** mended in 19428d88d4, with a test: a block shows who dies of it, though the attack kills you all the same
+
+### ~~D24 CANNOT TELL: a picture as small as a letter stands under "Beat Ada", "Beat Cleo", "Beat Bruno" and does not show what it is~~
+where: after the draft on Regular, last page, pictures 195 and 196
+did: rested the pointer on it
+expected: to read it without help, as the three signs above it
+saw: three tiny orange cards in one line; only the pointer brings the words "3–0 on Regular. Your best draft there: 3–0.", in a black box unlike the green ones elsewhere, which covers the numbers over the first two rows of my deck
+**looked up:** mended in d68d325a10: the marks of your drafts are twice as large, and what they say stands on the green plate
+
+### ~~D25 UNFINISHED: in the list of the four players my own row has an empty place where the others have a face~~
+where: after the draft on Regular, last page, picture 195
+did: came to the last page
+expected: a picture beside "You", since Cleo, Bruno and Ada each have one
+saw: a white box with nothing in its left third, then "You" and "3–0"
+**looked up:** mended in d68d325a10: your lamp stands there, as in a match
+
+### ~~D26 WRONG: the last page is cut off at the bottom and cannot be rolled down~~
+where: after the draft on Regular, last page, pictures 195, 197 and 198
+did: turned the wheel downwards, once over my deck and once over the list of players
+expected: the page to roll until Ada's row and the foot of Loxodon Warhammer can be seen
+saw: nothing moved; Ada's face, colours and "0–3" are cut through the middle by the lower edge, and so is the text of the Warhammer
+**looked up:** mended in d68d325a10: the whole of the last page fits the window
+
+### ~~D27 CANNOT TELL: the draft page does not say which strength I chose~~
+where: second draft, before pack 1, picture 200
+did: pressed "Hard" on the first page
+expected: the word "Hard" somewhere, as "Regular" stood at the top right during the matches
+saw: the same page as on Regular, with "Draft", "1/3" and "0" at the top and no word about the strength
+**looked up:** mended in d68d325a10: "Regular" or "Hard" stands at the top right, as in a match
+
 ### ~~W1 WRONG: On the wiki's Hints page the cards lie on one another, so the cost, name and text of all but the last are cut off~~
 where: before match 1, wiki, Hints, picture 007
 did: pressed "Hints" in the wiki's left column
@@ -317,6 +327,19 @@ did: chose Selfless Spirit, which has one +1/+1 counter, for Travel Preparations
 expected: to read how many counters it will have, since 4 and 3 stand clear above its 3/2
 saw: at the top right the green tick covers the round with the counters, and of the green number above it only the lower half looks out from under the card's edge
 **looked up:** mended in 3125709b28: the counters stand beside the tick, and the coming number after the old one; on a phone held sideways "without a target" lay over the creature as well (059ae9ac28, in the frame)
+
+### ~~W10 WRONG: The numbers of two Servos that lie on one another run into one row, "1 1 1 1"~~
+where: match 1, turn 9, picture 098
+did: Shambling Ghast died and its -1/-1 went for my Angel of Invention
+expected: for each Servo what it will be, as over the Selfless Spirit ("4 3")
+saw: four red numbers in one row over the front Servo, the second and third half on one another; the back Servo's 2/2 is hidden under the front one
+
+to 7, later (match 1, Ada's attack in turn 11, picture 105): now the lamp steps aside to the right and the red "8" stands clear between my life and the lamp
+
+to 4, later (after match 1 against Ada, picture 117): the first round now reads "0–1", so the Walker's place there makes sense
+
+to 6, later (deck page after match 1, picture 119): button and head no longer lie on the two cards; now both are cut off below their picture and their text is not there at all
+**looked up:** mended in 19428d88d4: each of them has its own numbers, where it is seen
 
 ### ~~P1 WRONG: the white Wiki button lies over the top edges of two of the small landscape pictures~~
 where: before match 1, first page, picture 002
@@ -434,6 +457,79 @@ saw: both Forests spent, "1" with a sun left
 (to 16: undone and tried to pay with the Plains myself: a tap on the land only opens its text, picture 124, and once the Ooze is lifted it covers the lands, picture 125. While it is lifted my line reads "1" with a sun and a tree, as if a green one would stay; after it is played only the sun does.)
 **looked up:** mended in 07ac48528c, with a test: lands are paid so that what stands on your table (and in your graveyard) can still be used. While a card is lifted, the line of mana shows only the colours that will be left (in Magic too). The page pays by itself; Undo takes it back
 
+### ~~P18 WRONG: the white "End turn" button lies over my creature's numbers~~
+where: match 1 (Ada), turn 7, picture 146
+did: pressed "All attack"
+expected: the button beside the creatures
+saw: the button covers the right half of Banisher Priest, "2/2" shines through it
+**looked up:** mended in 19428d88d4: "All attack" and "End turn" lie between your lands and your piles, over no creature
+
+### ~~P19 WRONG: the line saying what Ada does is cut off with dots~~
+where: match 1 (Ada), turn 7, picture 147-2
+did: attacked with two creatures
+expected: to read what she did and to whom
+saw: "Sacrifice: their Young Pyromancer, Young Pyr..."
+**looked up:** mended in 6f489e35b8 before you met it (all games): your page was the older one
+
+### ~~P20 WRONG: the number of the damage lies cut off in the corner of the screen, over the word "Draft"~~
+where: match 1 (Ada), turn 7, last blow, picture 147-4
+did: attacked with two creatures
+expected: the number at Ada's life, as the "-1" stood at mine a moment before
+saw: a big piece of a red and white figure in the top left corner, over the D of "Draft"
+**looked up:** mended in 19428d88d4: what they lose stands at the right of their die on a phone
+
+### ~~P21 CANNOT TELL: after "Look back" nothing on the page says how to go on~~
+where: match 1 (Ada), after the win, picture 150
+did: pressed "Look back", closed the list "What happened" with the X
+expected: to come back to the page with "YOU WON" and the green button "Back to the table"
+saw: the finished table; the green button is gone, "Undo" is grey, only the small words "You won" at the top
+
+(to 21: pressing the words "You won" at the top brings the page with the green button back, picture 151; they do not look like something to press)
+
+(to 7: the three rings are the three other players, one game against each; after the first game two of them have faces, picture 152)
+
+(to 6: on the same page after the first game the names stand whole, smaller or in two lines, picture 156)
+**looked up:** mended in 07db20d93a (all games): "You won" is a green button with an arrow
+
+### ~~P22 CANNOT TELL: how the card I won gets into my deck~~
+where: match 1, building the deck after the first game, pictures 156 and 157
+did: took Smuggler's Copter from Ada's cards, pressed its small picture above "Play Bruno"
+expected: the card large with a round plus, as with every card in the list
+saw: the card large without a plus; the deck still counts 23, the rest 19, and in the lines I can see there is no Copter
+**looked up:** mended in 19428d88d4: held up, the card says that it is in your first hand from the next match on
+
+### ~~P23 WRONG: the plate "+1" lies over the edge of the list, on the cost of Ingenious Infiltrator~~
+where: match 1, building the deck after the first game, picture 156
+did: nothing, looked
+expected: the plate on the new card alone
+saw: its left end over the last sign of the line "Ingenious Infiltrator"
+**looked up:** mended in 19428d88d4: the "+1" stands on the card
+
+### ~~P24 WRONG: the large picture of the card I won does not close~~
+where: match 1, building the deck after the first game, pictures 157 to 159
+did: pressed beside it on the counts line, pulled over the list, pressed beside it on the right
+expected: it to close at a press beside it, as the cards from the list do (pictures 095, 096)
+saw: it stays and covers the third and part of the fourth column; along the bottom of the screen runs the upper edge of a gold frame, the rest of which lies below the screen
+
+(to 24: pressing the large card itself closes it, picture 160)
+
+(to 8: still so after the first game, picture 161, though the page of Ada's cards just before did roll under the finger, picture 153)
+
+(to 22: the wand put back the page's own first deck, without the Copter too, picture 162; deck and rest still count 23 and 19 as before I won it. I go on without knowing what the "+1" beside a fan of cards does.)
+
+(to 22: cleared up in the next game: the Copter lay in my first hand as an eighth card with a tag "Won", picture 164; so "+1" means one card more in the first hand. The page where I built the deck did not say it.)
+(to 9: in this game the sentence stands beside the button and whole, picture 164)
+**looked up:** mended in 19428d88d4: its words stood below the page, and their empty line took every press; they stand beside the card now
+
+### ~~P26 WRONG: the count of Bruno's lands lies against his name~~
+where: match 1 (Bruno), turn 1, picture 168
+did: chose the card to throw away
+expected: a gap as between "You" and its count
+saw: "Bruno" and a white box "1" touching the o
+
+(to 11: in this game "Luminarch Aspirant" stands whole at the top of its picture, picture 169; "Bonesplitt" is still cut at the edge)
+**looked up:** mended in d68d325a10
+
 
 ## After each fight
 
@@ -461,9 +557,30 @@ saw: both Forests spent, "1" with a sun left
 - My best turn: 8. The Copter, Banisher Priest and Hero of Bladehold attacked, Hero brought two Soldiers and gave each other attacker 1 more; 12 damage went through. It needed Hero from the turn before and an attack of hers that left one Elephant untapped.
 - Her best turn: 7. Banefire killed Restoration Angel, then the Brontodon with Rancor and the Elephant attacked; I went from 10 to 5. It needed five lands and my empty table side after my lost turn.
 
+(Correction to the match against Cleo, her best turn: my side was not empty; Wall of Omens and Reflector Mage could block. What was missing was Archangel of Thune, which I had not played because of my hasty press.)
+
+## Match against Bruno: won, 8 turns
+- Strength Regular. My deck: white-blue "Blink", Smuggler's Copter now in the deck for Cloudreader Sphinx, 11 plains and 6 islands; Filigree Familiar (won from Cleo) as the eighth card in the first hand. His: blue-green with Tetsuko Umezawa, Prosperous Thief, Phantasmal Dragon, Serendib Efreet, Call of the Herd; Hangarback Walker was his card won.
+- What it asked of me: which card to discard on turn 1; on which creature to spend Journey to Nowhere and Valorous Stance; whether to block the Dragon with Archangel of Thune on turn 6; who blocks whom on turn 7; to play Cloudgoat Ranger before the attack and not after it.
+- Life: 20 against 20 at the start; my lowest 7, on turn 6; at the end 17 against -31.
+- I knew it on turn 7, after his attack: he had lost three creatures, had one untapped, and Hero of Bladehold and Archangel of Thune were 5/6 each.
+- Card I did not want by then: the plains; I held one or two too many from turn 3 to the end.
+- Turns with nothing to decide: 8 (all his creatures were tapped, he had 3 life).
+- My best turn: 7. Island, Wall of Omens, the card it drew was Cloudgoat Ranger, played with the last five lands; then Hero and the Archangel attacked for 13, I gained 6 and every creature of mine grew by one. It needed the Archangel alive from turn 5 and his attack with five creatures, which left him one blocker.
+- His best turn: 4. With a Treasure he played Phantasmal Dragon and Hangarback Walker in one turn; the Dragon then took 10 life from me in two attacks. It needed the Treasure that Prosperous Thief had brought the turn before.
+
 ### W
 
-
+## Match 1: Hard, against Ada (first of the three people of the draft)
+- my deck: drafted, white and green, "Counters" (23 cards, 9 Plains, 8 Forest); hers: blue and black, ninjas and a filled graveyard
+- won on turn 11, 11 life to -2
+- what it asked of me: whom to spend removal on, which of my creatures to make big, which of hers may be let through (Ingenious Infiltrator draws a card when it hits), what to keep home as blockers
+- how I stood: 20 at the start with a hand of three lands and both colours; lowest 11 life, from turn 9 on; 11 at the end. I had only one Forest all match
+- knew the end from turn 10: Vulture, her only flyer, died, and Hangarback Walker left three Thopters; 7 damage in the air against 5 life
+- card I did not want by then: Verdurous Gearhulk, in my hand from turn 4 to the end; it wants two green and I had one Forest
+- turns with nothing to decide: turn 1 (land and Figure of Destiny)
+- my best turn: turn 8. Travel Preparations from the hand and once more from the graveyard on Selfless Spirit and Hangarback Walker: 2/1 and 1/1 became 4/3 and 3/3, and 7 damage went through (17 to 10). It took two creatures already lying there, one green and three other mana, and her Ghast being tapped
+- her best turn: turn 9. She attacked with Shambling Ghast and Gorging Vulture, exchanged the unblocked Ghast for Ingenious Infiltrator, hit me for 4, drew a card, played a land and cast the Ghast again. On my turn the Ghast blocked, died, and killed my Angel of Invention, which was 2/1 because I had taken two Servos in place of its counters
 
 ### P
 

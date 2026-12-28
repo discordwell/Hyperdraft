@@ -57,7 +57,7 @@
   [data-dress=car] .mx-player { --lamp-goes: 36px; } .dc-foe { width: 34px; } .dc-foe .dr-person { top: 1px; } [data-dress=car] .mx-player { gap: 6px; }
   [data-dress=car] .dr-die { width: 50px; } [data-dress=car] .dr-die > b { font-size: 22px; -webkit-text-stroke-width: 3px; }
   [data-dress=car] .mx-player[data-who] .mx-who, [data-dress=car] .mx-player[data-who=foe]:has(.dr-lamp) .mx-who { left: 146px; font-size: 17px; }
-  [data-dress=car] .mx-mana { left: 200px; font-size: 16px; }
+  [data-dress=car] .mx-mana { left: 210px; font-size: 16px; }
   [data-dress=car] .mx-far .mx-player[data-who] .mx-who, [data-dress=car] .mx-far .mx-mana { top: calc(50% - var(--sill) / 2); bottom: auto; translate: 0 -50%; }
   [data-dress=car] .mx-near .mx-player[data-who] .mx-who, [data-dress=car] .mx-near .mx-mana { top: calc(50% + var(--sill) / 2); bottom: auto; translate: 0 -50%; }
   [data-dress=car] .mx-player .dr-lamp, [data-dress=car] .mx-player[data-who=foe] .dr-lamp { width: 36px; height: 54px; }
@@ -66,6 +66,8 @@
   [data-dress=car]:not(:has(.mx-again)) .mx-hand { left: 10px; right: 246px; } /* so much of each card is free that its name is read */
   .t-table[data-game=draft] .mx :is(.mx-unit, .mx-other) > .mx-unit-in > .mx-name { top: 0; bottom: auto; padding: .15em .35em .8em; background: linear-gradient(rgb(16 14 40 / .84) 50%, transparent); line-height: 1.02; } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-name { font-size: clamp(9px, calc((100cqw - 6px) / var(--word, 8) / .56), max(10.5px, min(12.5cqw, 170cqw / var(--chars, 16)))); }
   .t-table[data-game=draft] .mx-unit .mx-signs { top: auto; bottom: 2px; left: 2px; gap: 1px; max-width: calc(100cqw - 42px); } .t-table[data-game=draft] .mx-unit .mx-signs > i { width: 15px; height: 15px; } .t-table[data-game=draft] .mx-unit .mx-signs > .mx-snail { width: 22px; height: 15px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(3)) > * { width: 13px; height: 13px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(3)) > .mx-snail { width: 20px; }
+  /* "All attack" and "End turn" lie on the strip between your lands and your piles: over the big button they covered creatures of yours. */
+  [data-dress=car] .mx-beside:not(:has(.mx-new-hand)) { position: absolute; right: 246px; bottom: 90px; flex-wrap: nowrap; gap: 4px; } [data-dress=car] .mx-beside:not(:has(.mx-new-hand)) > * { flex: none; min-height: 34px; padding: 0 10px; } [data-dress=car]:has([data-held]) .mx-beside { display: none; }
   .mx-stack { width: 150px; top: 38cqh; } .mx-ability { font-size: 11.5px; line-height: 1.15; } .mx-ability .t-painting { height: 40px; } /* whole, and clear of Undo */
   /* What is asked about the table lies over your hand, which has nothing to do just then: over the cloth it covered creatures of yours, and what waits to happen. */
   [data-dress=car]:not(:has(.t-hand-card[data-can=spot])) .mx-asked:not(.mx-ends, [data-kind=mulligan]) { left: 14px; right: auto; bottom: 10px; max-width: calc(100cqw - 264px); --mx-from: 0 18px; }
@@ -89,6 +91,7 @@
 
 /* A life that changes says by how much beside the die and never on it: over their head, and over your lamp. */
 .t-table[data-game=draft] .t-float[data-of$='foe.life'] { translate: -100% -50%; margin-left: -56px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { translate: 0 -50%; margin-left: 56px; }
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .t-float[data-of$='.life'] { translate: 0 -50%; margin-left: 30px; } .t-table[data-game=draft] .t-float[data-of$='foe.life'] { margin-left: 42px; } } /* to its left ends the page */
 
 /* Beside six cards or more a question is no wider than what the hand leaves free: it lay on the cost of the last one. */
 @media (min-width: 701px) and (min-height: 501px) { [data-dress=car]:has(.mx-hand > :nth-child(6 of .t-hand-card)) .mx-asked:not(.mx-ends) { max-width: 228px; } }
@@ -114,10 +117,10 @@
 [data-dress=car] .t-controls .t-button { flex: none; border-radius: 50%; padding: 0 12px; box-shadow: 0 8px 10px rgb(4 16 30 / .5); color: var(--mx-ink); background: radial-gradient(circle at 34% 28%, #fff, #fffaf0 60%, #e6dccb); font: 600 16px/1.05 var(--t-font); text-align: center; white-space: normal; }
 [data-dress=car] .t-controls .t-undo { width: 84px; min-height: 84px; } [data-dress=car] .t-controls:not(:has(.t-end)) { padding-right: 138px; } /* it keeps its place while the big one is away */
 [data-dress=car] .t-controls .t-end { width: 128px; min-height: 128px; font-size: 22px; line-height: 1; word-spacing: 100vw; overflow: hidden; } [data-dress=car]:not([data-refuses]) .t-controls .t-end:not(:disabled, [data-quiet]) { color: #fffaf0; background: radial-gradient(circle at 36% 26%, #4fc78a, #0f8a55 45%, #06553e) content-box, #fffaf0; background-clip: content-box, border-box; padding: 11px; }
-[data-dress=car] .mx-small.t-button { background: rgb(255 249 236 / .92); }
+[data-dress=car] .t-end:has(.mx-throws) { flex-direction: column; } [data-dress=car] .t-end .mx-throws { margin: .3em 0 0; } @media (max-width: 700px) { [data-dress=car] .t-end .mx-throws { margin: 1px 0 0; font-size: 11px; } } [data-dress=car] .mx-small.t-button { background: rgb(255 249 236 / .92); }
 @media (max-width: 700px) {
   .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { inset: -2px; box-shadow: 0 0 0 1.5px #fffaf0, 0 0 0 4px var(--t-aim); } .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 1.5px #fffaf0, 0 0 0 6px var(--t-aim), 0 0 16px 5px var(--t-aim); } .t-table[data-game=draft] .mx-land[data-can=spot]::after { inset: 1px; border-radius: 9px 9px 5px 5px; }
-  .t-table[data-game=draft] .t-float[data-of$='.life'] { font-size: 25px; } .t-table[data-game=draft] .t-float[data-of$='foe.life'] { margin-left: -28px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { margin-left: 28px; }
+  .t-table[data-game=draft] .t-float[data-of$='.life'] { font-size: 25px; }
   [data-dress=car] .dc-tells { font-size: 16px; line-height: 1.2; padding: 0 14px; }
   .mx[data-dress=car] { --rail: 88px; --right: 66px; --sill: 6px; --far: 10.4cqh; --near: 10.4cqh; --row: 18cqh; --mid: 4.4cqh; }
   [data-dress=car] .mx-horizon { --lw: 42px; gap: 3px; } [data-dress=car] .mx-far .mx-horizon { padding: 5px 0 calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-horizon { padding: calc(var(--sill) + 4px) 0 5px; }

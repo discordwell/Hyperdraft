@@ -234,6 +234,27 @@ it('whoever can grow is seen without a pointer, in front and on the bench, yours
 
 // --- Attacking ---------------------------------------------------------------------------------------------------------------------------
 
+// The Wake, let go on who should eat the ghost, said only "Choose what it goes for, or put it back" (a new player, 2026-12-28).
+it('a charm that brings something to one of yours is let go on either of the two first', () => {
+  const on = { you: { front: 'a', bench: ['b'] }, foe: { front: 'f', bench: ['g'] }, cards: {} } as unknown as KinBoard;
+  const ends = (pairs: [string, string][], ...spots: string[]) => {
+    const all = game.moves!(pairs.map((targets) => moveOf(targets.join(' to '), 'play', { source: 'card', targets })), on);
+    let hold = { source: 'card', picked: [] as readonly string[] };
+    for (const spot of spots) {
+      const got = answer(all, hold, thing(spot), undefined, (m) => game.sole!(m, on));
+      if (got?.kind !== 'more') return got?.kind === 'move' ? got.move.id : got;
+      hold = got.hold as typeof hold;
+    }
+    return [...question(all, hold).spots.keys()];
+  };
+  const wake: [string, string][] = [['g0', 'a'], ['g0', 'b'], ['g1', 'a'], ['g1', 'b']], pour: [string, string][] = [['a', 'b'], ['b', 'a']];
+  expect(ends(wake, 'b')).toEqual([thing('g0'), thing('g1')]);
+  expect(ends(wake, 'b', 'g1')).toBe('g1 to b');
+  expect(ends(wake, 'g1', 'b')).toBe('g1 to b');
+  expect(ends(wake.slice(0, 2), 'b')).toBe('g0 to b');
+  expect(ends(pour, 'a')).toBe('a to b'); // from the one it is let go on, as it says
+});
+
 // Only the one in front took the pull: Alley Reaper, who strikes others, was sent at him for 0, and Forked Lightning asked for its second one (2026-12-24).
 it('a blow is pulled onto whoever it strikes, in front or on the bench', () => {
   const [f, b1, b2] = ['f', 'b1', 'b2'].map(thing), blow = (id: string, targets: string[]) => moveOf(id, 'attack', { source: 'a', targets, modes: [0] });

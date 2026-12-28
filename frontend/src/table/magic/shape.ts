@@ -71,6 +71,8 @@ export interface Side {
   /** Made and not spent yet. */
   pool?: Partial<Record<Colour | 'C', number>>;
   land_drop: boolean;
+  /** So many cards the end of this turn takes out of the hand. */
+  throws?: number;
   /** 0 for none, 4 at most. */
   speed?: number;
   [key: string]: unknown;
@@ -125,7 +127,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null; about?: string; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number; lay?: Lay } | null;
+  ask: { kind: string; prompt: string; source: string | null; about?: string; /** Looked at with the options, and not to be had. */ seen?: string[]; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number; lay?: Lay } | null;
   stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }

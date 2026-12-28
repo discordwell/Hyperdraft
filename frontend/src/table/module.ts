@@ -162,6 +162,9 @@ export interface GameModule<B extends Board = Board> {
   readies?: (page: Page<B>) => void;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
+  /** A deck on the road, for a game whose decks have no painting (`art`): it fills its box, a circle of 28 px and more (cut round), or, `large`,
+   * half the page, whose lower half lies in the dark behind the words. Default: the painting. */
+  RoadDeck?: ComponentType<{ deck: Deck; large?: boolean }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
    * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
   DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
@@ -268,6 +271,8 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** A sign on it, under its word: what else it does. Default: none. */
+  endSign?: (move: Move, board: B) => ReactNode;
   /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
    * would do anyhow. Default: none does, and the button puts back what is held. */
   endsToo?: (move: Move) => boolean;
@@ -313,6 +318,9 @@ export interface GameModule<B extends Board = Board> {
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. Null: it is left out where there is another way. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** What this move of a held card, which wants a target, does whatever it is aimed at: the strip that lists its other uses names this one too, and
+   * makes way for the aiming when it is pressed. Default: nothing, only what is lit tells of it. */
+  aimName?: (move: Move, board: B) => string | undefined;
   /** A thing on the board whose one use is drawn on it, as a hero's power is: pressed, it shows what it does, and pressed again it does it.
    * No menu with one line comes up; pressed anywhere else, it is put back. `touch`: it is a finger. `play.again` is that use while it is held. */
   again?: (id: string, board: B, touch: boolean) => boolean;

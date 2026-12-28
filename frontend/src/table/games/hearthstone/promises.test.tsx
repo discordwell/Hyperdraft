@@ -130,6 +130,14 @@ it('a blow is told whole, also the one that takes more than was left', () => {
   expect(dealt(at(7, 9, 3, 6), at(8, 8, 3, 1), 'foe')).toBe(1); // it counts anew each turn
 });
 
+// "Shaman plays Temple Guardian on Temple Guardian" was Mirror Maiden, out of a hand nobody saw; Frog Song was played "on Frog" (2026-12-28).
+it('what turns into something else is told of as what it was', () => {
+  const [guardian, maiden, song] = ['Temple Guardian', 'Mirror Maiden', 'Frog Song'].map((name) => ({ name, kind: 'minion' })), hearths = { you: { hearth: [] }, foe: { hearth: [] } };
+  const told = (source: string, before: object, after: object, beats: object[] = []) => game.tell!({ kind: 'play', label: '', source, targets: ['g'], beats, board: { ...hearths, cards: after } } as never, { ...hearths, cards: before } as never);
+  expect(told('m', { g: guardian }, { g: guardian, m: guardian }, [{ kind: 'lands', set: { 'cards.m': maiden } }])).toBe('plays Mirror Maiden on Temple Guardian');
+  expect(told('s', { g: guardian }, { g: { name: 'Frog', kind: 'minion' }, s: song })).toBe('plays Frog Song on Temple Guardian');
+});
+
 // On a phone Awaken, held to be aimed at a stone, lay over the first stones and went back into the hand; at a desk Quick Hands lay over the stone above it (2026-12-23).
 it.each([
   ['a phone', /@media \(max-width: 700px\) \{([\s\S]*?)\n\}/, [[390, 620], [390, 880]]],

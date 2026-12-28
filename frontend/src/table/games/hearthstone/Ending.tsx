@@ -11,7 +11,7 @@ import { Held } from './Face';
 import { layout, type Layout } from './layout';
 import { Lit, Picture } from './Pane';
 import type { Mood } from './paint/words';
-import { scaleOf } from './stage';
+import { aside, scaleOf } from './stage';
 import { known, type Hearthstone } from './types';
 import { THEY, YOU, byName, whyOf } from './why';
 import './ending.css';
@@ -20,7 +20,7 @@ import './ending.css';
 const SIZES = { desk: { words: [880, 268], pane: [880, 168], bar: [330, 76] }, phone: { words: [374, 132], pane: [374, 262], bar: [342, 58] } } as const;
 const sizesOf = (l: Layout) => SIZES[l.phone ? 'phone' : 'desk'];
 /** On a phone held sideways a unit is a third of a pixel: there it hangs larger than the board behind it, so that it is read and pressed. */
-const grownOf = (l: Layout) => (!l.phone && l.u < 0.5 ? 1.42 : 1);
+const grownOf = (l: Layout) => (aside(l) ? 1.42 : 1);
 const moodOf = (won: boolean | null): Mood => (won === null ? 'none' : won ? 'won' : 'lost');
 const wordsJob = (l: Layout, text: string, mood: Mood): Job => ({ what: 'words', text, mood, w: sizesOf(l).words[0], h: sizesOf(l).words[1], k: scaleOf(l) * grownOf(l) });
 const plainJob = (l: Layout, of: 'pane' | 'bar', mood: Mood, did = true): Job =>

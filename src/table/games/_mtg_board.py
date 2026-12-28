@@ -106,6 +106,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
         "exile_face_down": sum(state.objects[i].state.face_down for i in exile),
         "pool": {unit: n for unit in "WUBRGC" if (n := P._pool(game, pid).count(unit))},
         "mana": mana(game, pid),
+        **({"throws": n} if state.active_player == pid and (n := len(hand) - state.max_hand_size) > 0 else {}),
         "land_drop": state.active_player == pid and state.lands_played_this_turn < state.lands_allowed_this_turn,
     }
 
@@ -341,8 +342,11 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     about = (choice.callback_data or {}).get("about") if choice is not None else None     # a card it has just turned up
     if about in game.state.objects:
         show(about)
+    seen = [i for i in ((choice.callback_data or {}).get("seen") or () if choice is not None else ()) if i not in {o["card"] for o in listed}]    # looked at with them, and not to be had
+    for ident in seen:
+        show(ident)
     prompt = _asks(choice.prompt) if choice is not None else f"Put {most} card{'s' * (most > 1)} on the bottom of your library"
-    return {**ask, "prompt": prompt, "source": source, **({"about": about} if about else {}), "options": listed, "picked": list(me["picked"]) if me else [],
+    return {**ask, "prompt": prompt, "source": source, **({"about": about} if about else {}), **({"seen": seen} if seen else {}), "options": listed, "picked": list(me["picked"]) if me else [],
             "least": least, "most": most}
 
 

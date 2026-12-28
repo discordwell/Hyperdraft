@@ -143,7 +143,7 @@
 .mx { --a: 1.34; }
 .mx-row { --one: calc((var(--tall) - var(--pad)) * var(--a)); --two: calc((var(--tall) / 2 - var(--pad) * .75) * var(--a)); --three: calc((var(--tall) / 3 - var(--pad) * .67) * var(--a)); --w: max(min(var(--one), var(--long) / var(--n1) - var(--gap)), min(var(--two), var(--long) / var(--n2) - var(--gap)), min(var(--three), var(--long) / var(--n3) - var(--gap))); display: flex; flex-wrap: wrap; justify-content: center; }
 .mx-row { --tall: var(--row); --pad: 14px; --long: calc(100cqw - 60px); left: 0; right: 0; height: var(--row); align-items: center; align-content: center; gap: 7px var(--gap); border-radius: 0; }
-.mx-bunch { display: flex; }
+.mx-bunch { display: flex; } .mx-bunch > .mx-unit:not(:last-child) .mx-pt:has(.t-then) { left: 0; right: auto; font-size: max(13px, 10cqw); } /* what each of them will be, where it is seen */
 /* What they hold up to be read has nobody under it: whoever stood there steps aside (`held.ts`). */
 .mx-row > *, .mx-lanes > * { transition: translate .34s cubic-bezier(.3, .7, .25, 1), scale .34s cubic-bezier(.3, .7, .25, 1); } .mx[data-closes] :is(.mx-row, .mx-lanes) > * { transition: none; }
 .mx-row[data-who=foe] { top: var(--far); }
@@ -298,6 +298,7 @@
 .mx-beside { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; } .mx-small.mx-no { flex: none; min-width: 72px; } .t-table .t-button.mx-unsaid { display: none; }
 .mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
+.mx-throws { display: inline-flex; align-items: center; justify-content: center; gap: .22em; margin-left: .4em; padding: .08em .5em; border-radius: 1em; background: #fffdf6; color: #14243c; font: 800 .8em/1.2 var(--t-font); word-spacing: normal; white-space: nowrap; } .mx-throws svg { width: .8em; height: 1em; fill: var(--t-aim); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
 /* At the hand's side, over the buttons, where the first hand is kept too: nobody stands there, and nobody walks home over it. */
 .mx-asked { right: 14px; bottom: 154px; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: 344px; padding: 9px 16px 10px 10px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); animation: mx-asks .26s cubic-bezier(.2, .9, .3, 1.2) backwards; }

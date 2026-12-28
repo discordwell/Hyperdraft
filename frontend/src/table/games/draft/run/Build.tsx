@@ -14,7 +14,7 @@ import { Four } from './Four';
 import { Theirs } from './Theirs';
 import { useStands } from './feel';
 import type { Does } from './reading';
-import { DeckSign, InHand, LandSign, OutOf, Sign, SpellSign, SwapSign, WandSign, some } from './signs';
+import { DeckSign, InHand, inHand, LandSign, OutOf, Sign, SpellSign, SwapSign, WandSign, some } from './signs';
 import { Cards, asCard, asMeant, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { atDeck } from './tutorial';
 import { WORDS } from './words';
@@ -144,7 +144,7 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
   );
   return (<>
     {told && <Slip done={null} of={0} say={told.say} ticked={busy !== null} onOver={onSkip!} />}
-    <Cards className="dr-build" cards={run.cards} does={turns} onTap={move} onShow={setShown} onDrop={(name, place) => {
+    <Cards className="dr-build" cards={run.cards} does={turns} note={(name) => (name === run.prize ? inHand(name) : undefined)} onTap={move} onShow={setShown} onDrop={(name, place) => {
       if (!still && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>
       <div ref={root} className="dr-car dr-build-in">

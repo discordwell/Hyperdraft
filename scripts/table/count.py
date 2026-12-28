@@ -41,6 +41,7 @@ with contextlib.redirect_stdout(io.StringIO()):  # the card sets say how many th
     from src.ai.core.fork import fork_for_seat
     from src.ai.core.port import Action, Decision
     from src.ai.core.seeds import bot_rng, seed_for
+    from src.ai.core.uncollected import uncollected
     from src.engine.faults import raising
     from src.table.game import TableGame, table_game
     from src.table.ids import Counter, counted
@@ -309,7 +310,6 @@ def play(registry: Any, rules: TableGame, job: dict[str, Any], seed: int, bots: 
 
 
 def _worker(args: argparse.Namespace, registry: Any, rules: TableGame, missing: Sequence[int], turn: Any, until: float, out: Any) -> None:
-    gc.disable()  # the copies a bot throws away are cleared between matches, not during one
     while True:
         while os.getloadavg()[0] > args.load and time.time() < until:
             time.sleep(5)
@@ -318,7 +318,8 @@ def _worker(args: argparse.Namespace, registry: Any, rules: TableGame, missing: 
             turn.value += 1
         if at >= len(missing) or time.time() >= until:
             break
-        out.put(play(registry, rules, job(registry, rules, missing[at], args.seed, args.every), args.seed))
+        with uncollected():  # switched off for a whole match, one of Magic kept 7 GB of thrown-away games (2026-12-28)
+            out.put(play(registry, rules, job(registry, rules, missing[at], args.seed, args.every), args.seed))
         gc.collect()
     out.put(None)
 

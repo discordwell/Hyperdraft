@@ -1779,6 +1779,13 @@ def _still(g: Game, it: Item, spec: Spec, t: tuple) -> Optional[str]:
 
 
 # ---------------------------------------------------------------- playing on
+def falls(o: Obj, v: Seen) -> str:
+    """Whether a creature that is ``v`` now goes to the graveyard by itself: it is "gone", or "killed" by what it has taken."""
+    if v.t <= 0:
+        return "gone"
+    return "killed" if (o.dmg >= v.t or (o.burnt and o.dmg)) and "indestructible" not in v.kw else ""
+
+
 def state_based(g: Game) -> bool:
     """What the rules do by themselves. True when something happened."""
     dead = [s for s in (0, 1) if g.life[s] <= 0 or g.drawn[s] < 0]
@@ -1791,11 +1798,8 @@ def state_based(g: Game) -> bool:
     for i in g.bf:
         o = g.obj[i]
         v = vw.get(i)
-        if v is not None:
-            if v.t <= 0:
-                gone.append(i)
-            elif (o.dmg >= v.t or (o.burnt and o.dmg)) and "indestructible" not in v.kw:
-                killed.append(i)
+        if v is not None and (how := falls(o, v)):
+            (gone if how == "gone" else killed).append(i)
         if o.att is not None:
             host = on_bf(g, o.att)
             if host is None or not is_creature(host):
