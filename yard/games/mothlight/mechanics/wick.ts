@@ -77,7 +77,7 @@ export type WickView = {
   /** The most health this fight's beacon gives for each light it takes, or 0 where the lights stay yours. */
   readonly beacon: number;
   /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
-  readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number; /** The energy the win is read by: what is left once the card that wins is done. Unknown of one that is over. */ readonly on?: number } | null;
+  readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number; /** The energy the win is read by: what is left once the card that wins is done. Unknown of one that is over. */ readonly on?: number; /** The next fight begins in a dark that costs something. */ readonly costs?: true } | null;
   /** The same of a win on no energy, on exactly 1, and on more. */
   readonly wins: { readonly none: Won; readonly one: Won; readonly more: Won } | null;
   /** Whom the foes' blows land on if the turn ends now, one after another: a foe, or "you". Null where nothing turns them. */
@@ -540,8 +540,9 @@ const beaconGives = (es: EncSim): number => (atBeacon(es) && es.run.act < es.gam
  */
 export function lightsAfter(es: EncSim, s: Fight, energy = energyAtWin(es, s)): Won {
   const kept = lightsKept(es, s, energy), each = beaconGives(es);
-  if (kept.last === "out") return { ...kept, gave: 0, heals: endsRun(es) ? 0 : Math.min(tuned(es.game).warm * s.lit, es.run.maxHp - es.run.hp), on: energy };
-  return each === 0 || kept.lit === 0 ? { ...kept, gave: 0, heals: 0, on: energy } : { ...kept, lit: 1, last: "given", gave: each * kept.lit, heals: 0, on: energy };
+  const costs = kept.lit === 0 && !endsRun(es) && darkCosts(es.game, es.run) ? { costs: true as const } : {};
+  if (kept.last === "out") return { ...kept, ...costs, gave: 0, heals: endsRun(es) ? 0 : Math.min(tuned(es.game).warm * s.lit, es.run.maxHp - es.run.hp), on: energy };
+  return each === 0 || kept.lit === 0 ? { ...kept, ...costs, gave: 0, heals: 0, on: energy } : { ...kept, lit: 1, last: "given", gave: each * kept.lit, heals: 0, on: energy };
 }
 
 function lightsKept(es: EncSim, s: Fight, energy: number): Omit<Won, "gave" | "heals" | "on"> {
