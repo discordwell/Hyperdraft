@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, mechOfferCards, observe, relicId, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, mechOfferCards, observe, relicId, relicPool, rewardCards, roadRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { begin, enc, fight, FILL, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
@@ -117,10 +117,12 @@ it("the dark takes no card from a hand that a relic has made short, and nothing 
 
 // KEEP 65 (the owner, 2026-12-27).
 it("Act 1 offers what a deck can be built on, whatever the run has already", () => {
-  const run = { ...fight([...FILL, "sunrise"], { relics: ["fireflyjar"] }).run, act: 1 as const }, found = relicPool(game, run, ["common", "uncommon", "rare"]);
+  const run = { ...fight([...FILL, "sunrise"], { relics: ["fireflyjar"] }).run, act: 1 as const };
   expect(mechOfferCards(game, run, rewardCards(game)).some((c) => c.rarity === "rare")).toBe(true);
-  expect(found).toEqual(expect.arrayContaining([relicId("moth_doublewick"), relicId("moth_coat"), relicId("moth_chain")]));
-  expect(found).not.toContain(relicId("moth_crown"));
+  // A beacon's relic lies on the road of an act too, one and no second, and none that only pays.
+  const lies = Array.from({ length: 80 }, (_, n) => roadRelics(game, { ...run, seed: seed(n + 1) }));
+  for (const road of lies) { expect(road).toContain(relicId("moth_doublewick")); expect(road.filter((r) => game.content.relics[r]!.rarity === "boss")).toHaveLength(1); }
+  expect(new Set(lies.flat())).toEqual(new Set([...relicPool(game, run, ["common", "uncommon", "rare"]), ...["dark", "candle", "bell", "coat", "grate", "glass", "chain"].map((r) => relicId(`moth_${r}`))]));
 });
 
 // KEEP 41 (2026-12-24).
