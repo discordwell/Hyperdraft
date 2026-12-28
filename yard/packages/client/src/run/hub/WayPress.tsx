@@ -14,9 +14,14 @@ import { CasePicture, FOLLOW_SAYS } from "../LeadCard.tsx";
 import { aheadSentence } from "../rule-ahead.ts";
 import type { WayOn } from "./way-on.ts";
 
-/** What the day's one way on says: GO OUT to walk the beat, else its case's name, wherever it is pressed. */
+/**
+ * What the day's one way on says, wherever it is pressed: GO OUT to walk the beat, FOLLOW and the case's name for a lead, as on
+ * its own card, and the name alone for the case today has of its own, which stands under a face.
+ * Regression (a stranger on a phone, 2026-12-28): THE READING ROOM alone read as the name of something to look at, and one
+ * press to learn what it was began the case, with the rest of the day unseen.
+ */
 export function wayLabel(way: WayOn): string {
-  return way.to === "walk" ? "GO OUT" : way.name;
+  return way.to === "walk" ? "GO OUT" : way.to === "case" ? `FOLLOW: ${way.name}` : way.name;
 }
 
 /** The press that takes the day on, wherever it stands. */

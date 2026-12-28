@@ -40,7 +40,7 @@ const doorTo = (store: Store, lead: LeadId): void => {
   const door = tagsWith(office, { "data-action-key": to.key });
   expect([to.lead, door.length, door[0]!.includes("hot-lit"), door[0]!.includes("disabled")]).toEqual([lead, 1, true, false]);
   expect(from(office, `data-way-on="${lead}"`)).not.toBe("");
-  expect(office.replace(/&#x27;/g, "'")).toContain(`>${content.cases[target.kind === "case" ? target.case : target.routes[0]!.case]!.name}</span>`);
+  expect(office.replace(/&#x27;/g, "'")).toContain(`>FOLLOW: ${content.cases[target.kind === "case" ? target.case : target.routes[0]!.case]!.name}</span>`);
 };
 
 it.each([[1, 120], [2, 120], [3, 120], [1, 132], [2, 132]] as const)("act %i, rule %i: the forced lead says so days before, and on its day has the one FOLLOW in the file and on the map, and the office's door", (act, rule) => {
