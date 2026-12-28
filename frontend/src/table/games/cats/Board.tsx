@@ -441,7 +441,7 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
         <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
-      <div className="cats-tools" data-picks={does ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
+      <div className="cats-tools" data-picks={does ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools, '--free': `${at.W - at.tools.x - at.tools.w - 24 * s}px` } as CSSProperties}>
         {!at.phone && <Drawing name={undo || fires ? 'yarn' : 'yarn-off'} className="cats-yarn" u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
         {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
         <Controls>{marked && pass && <MoveButton move={pass} className="cats-keep">{pass.label}</MoveButton>}</Controls>

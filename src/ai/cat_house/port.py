@@ -104,7 +104,7 @@ def action(h: E.House, move: int) -> Action:
     moves = "{to}" in choice
     home = [c for c in (best, h.trick.other) if (h.where(c) or (None,))[0] == h.trick.winner]
     label = choice.format(cat=h.cats[cat].name, place=E.PLACES[place], to=to,
-                          both="them" if len(home) == 2 else h.cats[cat].name)
+                          both="them" if len(home) == 2 else f"only {h.cats[cat].name}")
     return Action(f"choose:{cat_id(cat)}" + (f":{to}" if moves else ""), label, "choose", source=cat_id(cat),
                   placement=to if moves else None, chance=chance)
 
