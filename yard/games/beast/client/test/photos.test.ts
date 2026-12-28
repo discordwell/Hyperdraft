@@ -140,6 +140,13 @@ it("has Ruth, photographed, come out of the hatch small, stop beside the machine
   expect([hatch.sheet, stops.sheet, sits.sheet].map((k) => [stands, stands, stands, ...(more ?? [])][k]!.file)).toEqual(["ruth-1", "ruth-3", "ruth-sits"]);
 });
 
+// 2026-12-28: the front Site Security's line to the cage's door went to where his drawn pole had its hook, and hung in the air before four of his photographs.
+it("knows in each photograph of Site Security where the line to the cage's door is in his hand", () => {
+  const fights = Object.keys(game.content.cases), at = fights.map((f) => shotsOf(f, "guard", 0)!.stands);
+  expect(new Set(at.map((s) => s.file)).size).toBeGreaterThan(5);
+  expect(at.filter((s) => s.holds === undefined).map((s) => s.file)).toEqual([]);
+});
+
 // 2026-12-28: for the same day the last scene's close-up of ENTER had the whole of her photograph standing over the keys. "Ruth's finger on enter" is the owner's line.
 it("shows Ruth's hand over ENTER, and no photograph of all of her", () => {
   const { root, animate } = makeCast("enemy/beast_a3_enter"), hers: string[] = [];

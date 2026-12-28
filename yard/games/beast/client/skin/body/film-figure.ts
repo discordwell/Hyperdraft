@@ -20,6 +20,8 @@ export type Shot = { readonly file: string; readonly foot: readonly [x: number, 
   readonly behind?: readonly [shut: string, open: string];
   /** It is seen turned over. */
   readonly flip?: true;
+  /** Where the front Site Security has the line to the cage's door (signs.tsx `HisDoor`): how far left of where he stands, and how far up, in his heights. */
+  readonly holds?: readonly [left: number, up: number];
 };
 /** `high`: how high he stands upright of the drawn man's measure, which was taken as that one stood, with his helmet and his pole: so his health and his next move hang over his head as they did. */
 export type Shots = { readonly high: number; readonly stands: Shot; readonly strikes: Shot; readonly frightened: Shot; /** What else its rule has it be: `Pose` 3 and on. */ readonly more?: readonly Shot[] };
@@ -127,15 +129,19 @@ export type Seen = {
 };
 export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   // SCP-9192 a puddle, SCP-4743 with its air out, SCP-650 in another pose each turn: nobody has ever seen it move.
-  squonk: { as: { puddle: 2 } },
-  balloons: { as: { popped: 2 } },
+  squonk: { as: { puddle: 2, sleeps: 3 } },
+  balloons: { as: { popped: 2, sleeps: 3 } },
   tapper: { as: { pose_1: 1, pose_3: 1 }, bendsFrom: 1, jumps: true },
   // SCP-966 is gone while the next card misses it, and SCP-1779 fatter by what it has eaten.
   shoes: { gone: { unseen: 0.86 } },
   lizard: { grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
   // He of SCP-738 over his desk; the jeeps; and the door SCP-303 leans out of, which stands in two places at once.
   gold: { bendsFrom: 0.55, jumps: true },
-  scout: { bendsFrom: 1 },
+  scout: { as: { sleeps: 3 }, bendsFrom: 1 },
+  // Asleep in a room one hand long, as SCP-9192, SCP-4743 and the jeeps are.
+  gorilla: { as: { sleeps: 3 } },
+  bear: { as: { sleeps: 3 } },
+  hut: { as: { sleeps: 3 } },
   twin: { bendsFrom: 1, jumps: true },
   // The bosses. The Grey Man's hand is out while the next card costs one of the hand, and the same exposure caught him twice before.
   grey: { as: { asks: 1 }, copies: [[0.2, 0.34], [0.38, 0.17]] },
