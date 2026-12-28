@@ -105,7 +105,7 @@ export type Plated = { readonly px: number; readonly sign: number; readonly pad:
 /** How large such a plate is, no wider than `most`. */
 export function platedSize(says: string, most: number, p: Plated): Size {
   const { w, h } = plateSize([says], p.px, most, { x: signWide(p.sign) + 3 * p.pad, y: 2 * p.pad });
-  return { w, h: Math.max(h, p.sign + 2 * p.pad) };
+  return { w: Math.min(most, w + 6), h: Math.max(h, p.sign + 2 * p.pad) };
 }
 const PLATE: CSSProperties = { boxSizing: "border-box", background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum)", borderRadius: 8, lineHeight: 1.2 };
 /** The sign of a carriage and its sentence at its right. */
@@ -114,7 +114,7 @@ export function OwnPlate(props: { readonly whose: Pick<Whose, "rider" | "bucks">
   return (
     <div data-own-plate={props.whose.rider} data-tip-clear="" style={{ ...PLATE, ...at(props.rect), display: "flex", alignItems: "center", justifyContent: "center", gap: pad, padding: `0 ${pad}px`, fontSize: px }}>
       <span style={{ flex: "none" }}><OwnSign whose={props.whose} h={sign} /></span>
-      <span data-words="screen" style={{ minWidth: 0 }}>{props.says}</span>
+      <span data-words="screen" style={{ minWidth: 0, textWrap: "balance" }}>{props.says}</span>
     </div>
   );
 }

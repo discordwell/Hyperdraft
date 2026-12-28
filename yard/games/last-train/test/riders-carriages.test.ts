@@ -247,7 +247,8 @@ describe("whose a place is", () => {
     const way = stopNow(game, at.run)!.ways[0]!;
     const key = way.payload.replace("road:", "") as RiderKey;
     const pays = TRAIN_TUNING.pickUpAtCap;
-    expect(way.gives).toContain(`Your train is full: ${ownersName(RIDERS[key].name)} carriage takes the place of a plain one, and you get ${pays} money.`);
+    // In the middle of a sentence, so it is "the night shift's" there.
+    expect(way.gives).toContain(`Your train is full: ${ownersName(RIDERS[key].name).replace(/^The /, "the ")} carriage takes the place of a plain one, and you get ${pays} money.`);
     const after = act(at, `mech:train:${way.payload}`, game).state;
     expect([after.run.gold - at.run.gold, trainRunOf(after).flatcars]).toEqual([pays, TRAIN_TUNING.cap]);
     const fight = fightOf("second", STARTER, { game: withRiders(), run: () => trainRunOf(after) });

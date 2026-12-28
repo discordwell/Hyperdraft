@@ -54,6 +54,8 @@ const WALL = { x: 0.655, y: 0.26, w: 0.205, h: 0.33 } as const;
 const FOLK = { stoker: { w: 354, h: 715 }, player: { w: 958, h: 485 }, ox: { w: 1180, h: 873 } } as const;
 export const IN_CAB = Object.keys(FOLK);
 const MOUTH = { ox: { x: 0.13, y: 0.32 }, stoker: { x: 0.78, y: 0.175 } } as const;
+/** How far across her figure her face begins, as she stands there. */
+const FACE = 0.68;
 /** Who speaks before Buck, as the scene names him. */
 const CLINKER = castName("stoker");
 
@@ -136,9 +138,9 @@ function giftLay(box: DesignBox, n: number, says: readonly string[], first: read
   const stoker = stands(FOLK.stoker, Math.max(-20 * u, Math.min(96 * u, x0 - 0.6 * 330 * k)), 330, 112);
   const line = plateSize(first, px, 560 * s * more, { x: 36, y: 26 });
   const plated = { px: tx(Math.max(16, 20 * s)), sign: 48 * s, pad: 10 * s };
-  const ownSize = own === null ? null : platedSize(own, wide, plated);
-  // What his own carriage does stands on its cards' heads, as wide as they are at the most.
-  const owns = ownSize === null ? null : { x: x0 + (wide - ownSize.w) / 2, y: h - foot - ch - 12 * s - ownSize.h, ...ownSize };
+  // What his own carriage does stands on the cards' heads, from the first of them on, and ends before her face.
+  const ownSize = own === null ? null : platedSize(own, Math.min(wide, player.x + FACE * player.w - x0), plated);
+  const owns = ownSize === null ? null : { x: x0, y: h - foot - ch - 12 * s - ownSize.h, ...ownSize };
   // At his mouth, before the window; under the run's bar and never over a card.
   const lips = stoker.y + stoker.h * MOUTH.stoker.y;
   const over = { x: stoker.x + stoker.w * 0.97 + 24, y: Math.max(top + 10 * s, Math.min(lips - 0.5 * line.h, (owns?.y ?? h - foot - ch) - 8 - line.h)), ...line };

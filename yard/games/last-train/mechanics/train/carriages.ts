@@ -102,8 +102,8 @@ export function countWith(c: TrainCount, relic: RelicDef): string | null {
   return n === 0 ? null : `${c.has} of ${c.most} carriages now, ${Math.max(1, c.has + n)} of ${c.most + n} with it.`;
 }
 
-/** What a rider's own carriage does on a full train, and the money beside it. */
-export const takesPlainPlace = (whose: string, pays: string): string => `${whose} carriage takes the place of a plain one, and you get ${pays}.`;
+/** What a rider's own carriage does on a full train, and the money beside it: said inside a sentence, so "the night shift's". */
+export const takesPlainPlace = (whose: string, pays: string): string => `${whose.replace(/^The /, "the ")} carriage takes the place of a plain one, and you get ${pays}.`;
 
 /** What stands at a Pick-up ahead for a full train, whoever it will be. */
 export const fullForRider = (game: Game, c: TrainCount): string => (c.own === true ? `Your train is full: ${takesPlainPlace("a rider's", c.pays)}` : fullWords(game, c, "a rider brings"));
