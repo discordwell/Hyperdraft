@@ -27,13 +27,19 @@ export type Let = { readonly order: OrderChoice; readonly side: 1 | -1; readonly
  * one that may rise rises (CLIENT.md 3.5); over the right half of the seabed one with an Act Acts (3.6).
  */
 export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finger: Pt = p): Let | null {
+  const at = nearest(s, p, f, cur, finger);
+  return at !== null && (at.does === "act" ? f.act?.can === true : at.does === "rise" || sameOrder(at.order, s.hand?.id === f.id ? s.hand.told : f.order) || sameOrder(f.order, at.order) || s.may(f.id, at.order)) ? at : null;
+}
+
+/** The place a fish held at `p` is nearest to, whether it may go there or not, or null where none is near. */
+function nearest(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finger: Pt): Let | null {
   const { m } = s;
   const side = p.x < m.food.x ? -1 : 1;
   const told = s.hand?.id === f.id ? s.hand.told : f.order;
   if (onHand(s, finger, f) && f.rise?.can === true) return { order: told, side, does: "rise" };
   // Over the hand, one that may not rise is in no place of the water's: it stays as it was told.
   if (overHand(s, finger)) return { order: told, side, does: null };
-  if (onAct(s, p, f)) return f.act?.can === true ? { order: told, side, does: "act" } : null;
+  if (onAct(s, p, f)) return { order: told, side, does: "act" };
   const list: { readonly order: OrderChoice; readonly d: number }[] = [];
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
   const put = (order: OrderChoice, d: number, hold = 16): void => void list.push({ order, d: d - (cur !== null && sameOrder(cur, order) ? hold : 0) });
@@ -65,8 +71,7 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   // The attack holds nobody who has left its zone for the middle of a strike: of five strikes the first runs close under it.
   const out = over === undefined && cur?.kind === "s" && list.some((x) => x.order.kind === "s" && x.d > -16) && list.some((x) => x.order.kind === "g" && x.d <= 0);
   const best = (out ? list.filter((x) => x.order.kind !== "s") : list).sort((a, b) => a.d - b.d)[0]!;
-  if (best.d > REACH) return null;
-  return may(best.order) ? { order: best.order, side, does: null } : null;
+  return best.d > REACH ? null : { order: best.order, side, does: null };
 }
 
 /**
@@ -97,9 +102,13 @@ export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | n
   if (overHand(s, finger)) return "stays";
   const { x, y } = p;
   if (onAct(s, p, f)) return f.act!.can ? null : "act";
-  const bed = y > m.bed.t && x > m.bed.l && x < m.bed.r;
+  // As far out of a place as one that may go there is still put in it. Regression (two strangers, 2026-12-27): a new one let go just over the food's edge went
+  // home without a word, where another would have eaten.
+  const near = nearest(s, p, f, s.hand?.id === f.id ? s.hand.order : f.order, finger);
+  const to = near?.does === null ? near.order.kind : null;
+  const bed = to === "e" || (y > m.bed.t && x > m.bed.l && x < m.bed.r);
   if (bed && !f.view.eats) return "never";
-  const strikes = x > m.zone.l && y < m.zone.b;
+  const strikes = to === "s" || (x > m.zone.l && y < m.zone.b);
   const ways = waysAt(s, p);
   if (f.fresh && (strikes || bed)) return "new";
   if (f.tapped && (strikes || bed || (ways.length > 0 && ways.every((l) => !s.may(f.id, { kind: "g", guards: l.lane.ref }))))) return "tired";
@@ -107,7 +116,7 @@ export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | n
   if (f.view.last && ways.length > 0) return "last";
   // A stranger's first turn of Act 3 (2026-12-24): she led two fry into next turn's strikes, and nothing said a word.
   // This turn has no strike of its own then, so one whose body is on it is on it.
-  if (s.lanes.size === 0 && !strikes && inTheWay(s, [...s.next.values()], p, BODY).length > 0) return "ahead";
+  if (s.lanes.size === 0 && !(x > m.zone.l && y < m.zone.b) && inTheWay(s, [...s.next.values()], p, BODY).length > 0) return "ahead";
   return null;
 }
 
