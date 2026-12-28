@@ -330,16 +330,16 @@
    "counted": "2026-12-25 07:05"
   },
   "genre": {
-   "build": "4b6991940",
+   "build": "f120b83b1e",
    "won": 0,
    "n": 40,
    "lost": [
     4,
-    31,
-    5
+    30,
+    6
    ],
    "note": "",
-   "counted": "2026-12-26 12:00"
+   "counted": "2026-12-28 03:19"
   },
   "genre-regular": {
    "build": "9aa85a4b8",

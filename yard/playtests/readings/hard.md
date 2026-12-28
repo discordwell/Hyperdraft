@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 28 December 2026, 03:12 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 28 December 2026, 03:19 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs. **Santa Claude has aims of its own,** being a game for a few days: on Hard the strongest wins about half and a first run 5 to 10 of 100, on Regular a first run 35 to 40.
 
@@ -16,7 +16,7 @@ Whole runs on Hard, 28 December 2026, 03:12 UTC. Renewed whenever a game is coun
 | Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 5 of 40 (0 / 16 / 19) | 0 of 200 (110 / 88 / 2) | `d034fc48b` (strongest, by habit, beginner), 24 Dec; `8853192147` (first run), 28 Dec |
 | Only Skating | 8 of 40 (0 / 9 / 7 / 16) | 7 of 40 (2 / 8 / 15 / 8) | 5 of 40 (1 / 17 / 11 / 6) | 11 of 40 (9 / 16 / 4) | `b34f8f3f6` (strongest, by habit, first run), 25 Dec; `e381be605` (beginner), 24 Dec |
 | Everybody Back In | 12 of 20 (0 / 1 / 7) \* | 4 of 40 (5 / 23 / 8) | 5 of 40 (4 / 25 / 6) | 0 of 40 (16 / 23 / 1) | `68d9b275d` (strongest, first run), 26 Dec; `93da6247f` (by habit), 25 Dec; `78a214e1c` (beginner), 24 Dec |
-| Delve! | 4 of 20 (0 / 9 / 7) \* | 13 of 40 (0 / 15 / 12) | 0 of 40 (4 / 31 / 5) | 1 of 40 (13 / 25 / 1) | `4b6991940` (strongest, first run), 26 Dec; `9aa85a4b8` (by habit, beginner), 25 Dec |
+| Delve! | 4 of 20 (0 / 9 / 7) \* | 13 of 40 (0 / 15 / 12) | 0 of 40 (4 / 30 / 6) | 1 of 40 (13 / 25 / 1) | `4b6991940` (strongest), 26 Dec; `9aa85a4b8` (by habit, beginner), 25 Dec; `f120b83b1e` (first run), 28 Dec |
 | Hold Fast | 242 of 384 (0 / 19 / 123) | 29 of 96 (0 / 9 / 58) | 13 of 200 (5 / 121 / 61) | 0 of 96 (56 / 40 / 0) | `7957bc957` (strongest, by habit), 27 Dec; `a6889f29b` (first run), 28 Dec; `a99a79c2b` (beginner), 25 Dec |
 | PONDEROUS | 16 of 40 (5 / 6 / 13) | 9 of 40 (5 / 9 / 17) | 1 of 40 (12 / 18 / 9) | 3 of 40 (16 / 16 / 5) | `a959c927b` (strongest, first run), 25 Dec; `d1f34ca14` (by habit), 24 Dec; `d750b09e9` (beginner), 25 Dec |
 | Put It Down | 19 of 90 (67 / 4) \* | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | 14 of 200 (184 / 2) \* | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `8853192147` (strongest, first run), 28 Dec; `18d396549` (by habit, beginner), 25 Dec |
@@ -46,7 +46,7 @@ Whole runs on Hard, 28 December 2026, 03:12 UTC. Renewed whenever a game is coun
 | Mothlight | 18 of 40 (0 / 6 / 16) | 5 of 40 (0 / 16 / 19) | `6d988b6c3` (Regular), `8853192147` (Hard) |
 | Only Skating | 22 of 40 (0 / 1 / 10 / 7) | 5 of 40 (1 / 17 / 11 / 6) | `5a91c8ab3` (Regular), `b34f8f3f6` (Hard) |
 | Everybody Back In | 22 of 40 (2 / 8 / 8) | 5 of 40 (4 / 25 / 6) | `68d9b275d` |
-| Delve! | 24 of 40 (2 / 6 / 8) \* | 0 of 40 (4 / 31 / 5) | `9aa85a4b8` (Regular), `4b6991940` (Hard) |
+| Delve! | 24 of 40 (2 / 6 / 8) \* | 0 of 40 (4 / 30 / 6) | `9aa85a4b8` (Regular), `f120b83b1e` (Hard) |
 | Hold Fast | 62 of 200 (0 / 80 / 58) | 13 of 200 (5 / 121 / 61) | `a6889f29b` |
 | PONDEROUS | 60 of 200 (33 / 64 / 43) \* | 1 of 40 (12 / 18 / 9) | `d750b09e9` (Regular), `a959c927b` (Hard) |
 | Put It Down | 103 of 240 (125 / 12) \* | 14 of 200 (184 / 2) \* | `8853192147` |
