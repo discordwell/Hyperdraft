@@ -273,8 +273,10 @@ export interface GameModule<B extends Board = Board> {
   endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
-  /** Whether a move whose last answer a finger has pointed out is made by the big button (`pickWord` is its word), as an answer to them is. Default: by a second touch. */
-  fires?: (move: Move, board: B) => boolean;
+  /** Whether a move whose last answer a finger has pointed out is made by the big button too, with `pickWord` on it, and not only by a second touch: nothing else on the
+   * page says how it is made (five games' new players on a phone, 2026-12-27). `false`: the game says it where it is touched. Undefined, the default: the
+   * button makes it, with a word for its kind ("Attack"), where there is one (`doesOf` in kit/acting.ts). */
+  fires?: (move: Move, board: B) => boolean | undefined;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
    * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
    * thing up, and the button or the next one does it. */

@@ -254,7 +254,7 @@ class SCP(TableGame):
     enough = 8000
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
+        return [Deck(d.key, d.name, d.line, art=art(d.boss), side="guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
 
     def first_match(self) -> tuple[str, str]:
         return "graves", "blackfiles"  # they lie in nearly every match: The Night Shift had no lie in 15 of 20, and the door and the lesson speak of them (2026-12-24)

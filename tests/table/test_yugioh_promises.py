@@ -149,12 +149,29 @@ def test_how_a_monster_comes_back_is_asked_and_their_side_is_a_place_to_attack()
 # 23: after the last attack a king aimed at the field still read "Attack 2400".
 def test_the_table_says_what_ends_the_battle_and_who_comes_too_late_for_it():
     s = Scene(mine=["Sangan", "Luster Dragon"], theirs=["Spirit Reaper/def", "Kuriboh"], hand=["Snatch Steal", "Book of Moon", "Kuriboh"])
-    assert board(s)["ends_battle"] == [] == board(s)["no_attack"], "no battle is on"
+    assert not board(s)["ends_battle"] and not board(s)["no_attack"], "no battle is on"
     said = board(s.do("attack", "Luster Dragon", "their Kuriboh"))["ends_battle"]
     assert "play:Snatch Steal:their Spirit Reaper" in said and "summon:Kuriboh:" in said
     assert not any(m.startswith(("play:Book of Moon", "attack", "end")) for m in said)
-    assert board(s)["no_attack"] == ["Kuriboh"]
+    assert "too late" in board(s)["no_attack"]["Kuriboh"]
     assert board(s.do("attack", "Sangan", "their Spirit Reaper"))["ends_battle"] == [], "nobody is left to attack"
+
+
+# 27: Breaker's power broke the Snatch Steal that held a monster after the last attack: it came home, could not attack, and nothing had said so.
+def test_a_card_that_would_set_a_monster_free_too_late_says_so():
+    s = Scene(mine=["Luster Dragon"], hand=["Breaker the Magical Warrior"], theirs=["Kuriboh"], their_hand=["Snatch Steal"], their_backs=["Trade-In"])
+    s.do("summon", "Breaker the Magical Warrior").do("end").do("play", "their Snatch Steal", "Luster Dragon").do("end")
+    s.do("attack", "Breaker the Magical Warrior", "their Kuriboh")
+    assert not s.can("attack") and board(s)["ends_battle"] == ["use:Breaker the Magical Warrior:their Snatch Steal"], "to break the other card costs nothing"
+
+
+# 27: "They gain 1000 at the start of each of their turns" on the Snatch Steal of the other side, and it was the reader who gained.
+def test_a_card_of_the_other_side_speaks_to_whoever_reads_it():
+    s = Scene(hand=["Snatch Steal"], theirs=["Luster Dragon"], their_hand=["Pot of Greed"]).do("play", "Snatch Steal", "their Luster Dragon")
+    held = {seat: next(c for c in board(s, seat)["cards"].values() if c["name"] == "Snatch Steal") for seat in SEATS}
+    assert "They gain 1000" in held[ME]["says"] and "You gain 1000" in held[FOE]["says"]
+    assert held[FOE]["told"].startswith("They take 1 of your ") and "told" not in held[ME]
+    assert held[FOE]["text"] == held[ME]["text"], "whoever has read it in their own hand has read it"
 
 
 # 23: a swallowed monster still told what it does when it is summoned, and Call of the Haunted that it answers an attack.

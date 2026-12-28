@@ -7,11 +7,11 @@ import { say } from '../../../audio';
 import { YourRecord } from '../../../YourRecord';
 import { Pip } from '../../../magic';
 import { draft, nameAt, runOf, type Settled } from './api';
-import { Cloth, Disc, Num, PeopleDefs, Person, isPerson } from '../car';
+import { Cloth, Disc, Lamp, Num, PeopleDefs, Person, isPerson } from '../car';
 import { Curve, Lines, Stacks, byCost } from './piles';
 import { useCovered } from './feel';
 import { rowSays } from './Four';
-import { Cards, useGlide, usePhone } from './touch';
+import { Cards, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
 
 const WORDS = ['No match won. The packs were kind to others.', 'One match won.', 'Two of three won.', 'All three won. The table is yours.'];
@@ -39,7 +39,7 @@ export function Over({ run }: { run: Settled }) {
     // Once, as the page is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [covered]);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null), table = useRef<HTMLDivElement>(null), room = useRoom(table);
   useGlide(root, `${open} ${phone}`, () => ({ how: 'down' }), run.cards);
   const list = [...new Set(open === 0 ? [...run.deck.spells, ...run.won] : // what was won shines among them
     run.decks!.find((d) => d.seat === open)!.cards.filter((n) => run.cards[n]?.cost))].sort(byCost(run.cards));
@@ -59,17 +59,17 @@ export function Over({ run }: { run: Settled }) {
           <Link className="t-button dr-over-leave" to={doorOf('draft')}>Leave</Link>
           <button type="button" className="dr-go" data-green="" disabled={busy} onClick={again}><Disc green /><span>Draft again</span></button>
         </header>
-        <div className="dr-over-table">
+        <div ref={table} className="dr-over-table">
           <div className="dr-over-heads" role="tablist" aria-label="The four decks">
             {run.table.map((row) => (
               <button key={row.seat} type="button" role="tab" aria-selected={row.seat === open} data-say={rowSays(run, row)} onClick={() => setOpen(row.seat)}>
-                {isPerson(row.name) && <span className="dr-bust"><Person name={row.name} /></span>}
+                {isPerson(row.name) ? <span className="dr-bust"><Person name={row.name} /></span> : !phone && <span className="dr-bust"><Lamp lit /></span>}
                 <b>{nameAt(run, row)}</b><span>{[...row.colours].map((c) => <Pip key={c} of={c} />)}</span><strong>{row.won}–{row.lost}</strong>
               </button>
             ))}
           </div>
           {phone ? <div key={open} className="dr-over-lines"><Curve names={list} cards={run.cards} /><Lines names={list} cards={run.cards} columns={2} fresh={open === 0 ? run.won : []} /></div>
-            : <Stacks key={open} names={list} cards={run.cards} fresh={open === 0 ? run.won : []} width={152} height={520} />}
+            : <Stacks key={open} names={list} cards={run.cards} fresh={open === 0 ? run.won : []} width={152} height={Math.min(520, room.h)} whole />}
         </div>
       </div>
     </Cards>
