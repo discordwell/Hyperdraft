@@ -52,16 +52,22 @@ function tell(step: Step<Clankers>, before: Clankers) {
 /** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
 function ahead(board: Clankers, who: Who): string | undefined {
   const seen = foresee(board, null), on = seen.if[who];
-  return on ? aheadOf(on, seen.shop[who], board.foe.new_robots_attack_at_once_by) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
+  if (on) return aheadOf(on, seen.shop[who], board.foe.new_robots_attack_at_once_by);
+  return seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) + goesOn(board) : undefined;
 }
+
+/** Both that came were blocked and the workshop was to lose 5: no word there said that a hit goes on past a robot that breaks (a new player, 2026-12-28). */
+const goesOn = (board: Clankers, id?: string): string =>
+  (board.attack?.lanes.some((l) => l.blocker && l.through > 0 && (!id || id === l.attacker || id === l.blocker)) ? ` ${SAID.ahead.through}` : '');
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
 function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
   if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
+  if (card.stays_exhausted_this_turn) return '[locked] It stays exhausted this turn.';
   if (card.parts && board.attack) {
     const { body, power } = foresee(board, null);
-    if (body.has(id) || power.has(id)) return standsOf('robot', body.get(id), power.get(id));
+    if (body.has(id) || power.has(id)) return standsOf('robot', body.get(id), power.get(id)) + goesOn(board, id);
   }
   // An AI bears its name nowhere in the hall: it is said who that is (2026-12-27).
   const by = (name: string, whose: Who) => (board.cards[board[whose].core]?.name === name ? `${name}, the AI of ${whose === 'you' ? 'your' : 'their'} workshop` : `${whose === 'you' ? 'your' : 'their'} ${name}`);
@@ -123,7 +129,8 @@ export default defineGame<Clankers>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
   goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
-  pickWord: () => 'This one',
+  pickWord: ({ kind }) => ({ send: 'Send it', back: 'Call back' }[kind] ?? 'This one'),
+  fires: ({ kind }) => kind === 'send' || kind === 'back' || undefined, // "Put back" left one that had been sent in the attack (a new player on a phone, 2026-12-28)
   atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({

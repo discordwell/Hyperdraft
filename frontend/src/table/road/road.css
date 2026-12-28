@@ -41,9 +41,10 @@
 .rd-take { position: absolute; inset: 0; display: grid; grid-template: "theirs pairs" minmax(0, 1fr) "mine pairs" minmax(0, 1fr) / minmax(0, 1fr) clamp(220px, 17vw, 300px); overflow: clip; }
 .rd-take > section { min-width: 0; min-height: 0; }
 .rd-theirs, .rd-mine, .rd-made { display: grid; grid-template: minmax(0, 1fr) / 100%; position: relative; }
+.rd-theirs, .rd-mine { grid-template-rows: auto minmax(0, 1fr); } /* the name has a line of its own: tall cards lay over it (SCP, 2026-12-28) */
 .rd-theirs { grid-area: theirs; background: color-mix(in srgb, #000 18%, transparent); }
 .rd-mine { grid-area: mine; }
-.rd-take h2 { position: absolute; left: 14px; top: 6px; z-index: 2; font-size: 20px; pointer-events: none; }
+.rd-take h2 { padding: 7px 16px 0; font-size: 20px; line-height: 1.15; }
 .rd-place { display: block; border-radius: 8px; }
 .rd-place.t-place[data-can]::after, .rd-place.t-place[data-aimed]::after { border-radius: 8px; }
 .rd-pairs { grid-area: pairs; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 12px 14px 130px; --w: min(104px, 6vw, 12vh); }
@@ -102,7 +103,7 @@
   .rd-head .t-strip-name { display: none; }
   .rd-track { gap: 8px; } .rd-stops { gap: 3px; } .rd-stops > i { width: 23px; height: 23px; } .rd-lost svg { width: 16px; height: 16px; }
   .rd-take { grid-template: "theirs" minmax(0, 1fr) "pairs" auto "mine" minmax(0, 1fr) "controls" 64px / 100%; }
-  .rd-take h2 { position: static; padding: 3px 10px 0; font-size: 17px; } .rd-theirs, .rd-mine { grid-template: auto minmax(0, 1fr) / 100%; }
+  .rd-take h2 { padding: 3px 10px 0; font-size: 17px; }
   .rd-pairs { flex-direction: row; gap: 10px; padding: 4px 6px; background: color-mix(in srgb, var(--t-ink) 10%, transparent); --w: 48px; }
   .rd-pair { gap: 4px; } .rd-slot { width: calc(var(--w) + 6px); }
   .rd-take .t-controls { position: static; grid-area: controls; flex-direction: row; align-items: center; justify-content: flex-end; gap: 10px; width: auto; padding: 0 10px; }
@@ -117,7 +118,7 @@
 }
 @media (max-height: 500px) and (min-width: 501px) {
   .rd-take { grid-template-columns: minmax(0, 1fr) 212px; }
-  .rd-theirs, .rd-mine { grid-template: minmax(0, 1fr) / 26px minmax(0, 1fr); } .rd-take h2 { position: static; place-self: center; writing-mode: vertical-rl; rotate: 180deg; font-size: 16px; white-space: nowrap; }
+  .rd-theirs, .rd-mine { grid-template: minmax(0, 1fr) / 26px minmax(0, 1fr); } .rd-take h2 { padding: 0; place-self: center; writing-mode: vertical-rl; rotate: 180deg; font-size: 16px; white-space: nowrap; }
   .rd-pairs { --w: 60px; gap: 8px; padding: 4px 4px 60px; }
   .rd-take .t-controls { flex-direction: row; align-items: stretch; right: 6px; bottom: 6px; width: 200px; gap: 6px; } .rd-take .t-controls > * { min-width: 0; padding-inline: 8px; }
   .rd-take .t-controls .t-end { flex: 1; min-height: 48px; font-size: 17px; }

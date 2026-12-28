@@ -4,7 +4,7 @@
  * stands still while a card is held (one thing moves at a time) unless the fire is what it is held over, and where the
  * person wants no movement.
  */
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { still } from '../../kit/motion';
 
 const EVERY_MS = 80;
@@ -20,7 +20,7 @@ const tick = () => {
 export function useFlicker(move: (seconds: number) => void): void {
   const now = useRef(move);
   now.current = move;
-  useEffect(() => {
+  useLayoutEffect(() => { // not `useEffect`: that one ends a moment after the thing is off the page and its ref empty
     if (still()) return;
     const mine = (seconds: number) => now.current(seconds);
     mine(performance.now() / 1000);
