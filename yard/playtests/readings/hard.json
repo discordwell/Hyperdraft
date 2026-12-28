@@ -356,16 +356,16 @@
  },
  "viviston": {
   "strong": {
-   "build": "7957bc957",
-   "won": 242,
-   "n": 384,
+   "build": "a6889f29b",
+   "won": 27,
+   "n": 40,
    "lost": [
     0,
-    19,
-    123
+    1,
+    12
    ],
-   "note": "",
-   "counted": "2026-12-27 12:00"
+   "note": "242 of 384 on 7957bc957, before the new loot.",
+   "counted": "2026-12-28 04:40"
   },
   "habits": {
    "build": "a6889f29b",
