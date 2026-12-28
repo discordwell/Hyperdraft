@@ -10,7 +10,7 @@ import { staysOf } from './order.ts';
 /** So far the glow of its outermost lights goes over its edge, in a city 1000 wide. */
 export const OVER = 84;
 export const WIDE = 1000 + 2 * OVER, HIGH = 1000 * CITY + 2 * OVER;
-type Of = { readonly near: Nearness; /** Pixels of the page for each unit of the city. */ readonly px: number; /** Dots of the canvas for each of those. */ readonly fine: number; /** How many lights there can be. */ readonly of: number };
+type Of = { readonly near: Nearness; /** Pixels of the page for each unit of the city. */ readonly px: number; /** Dots of the canvas for each of those. */ readonly fine: number; /** How many lights there can be. */ readonly of: number; /** The map lies over it. */ readonly under?: boolean };
 let sheet: HTMLCanvasElement | null = null;
 /** Lays a quarter on the city as a sheet of its own. Added to the others light by light, forty of them burn together into one white patch and none can be told from the next. */
 function lay(g: CanvasRenderingContext2D, q: number, { near, px, fine }: Of, strong?: (one: Light) => number): void {
@@ -23,7 +23,7 @@ function lay(g: CanvasRenderingContext2D, q: number, { near, px, fine }: Of, str
 /** What of the page lies over the city, in the city's own measure: the ways, and what stands at them, half as wide and as high as it is. */
 export type Over = { readonly ways: readonly (readonly Spot[])[]; readonly marks: readonly Rect[] };
 /** It is darker along the ways and behind the marks, softly, or its windows are read before them (asked for so, 2026-12-24). So broad is that, and in so many strokes, each this dark. */
-const SHADE = { wide: 72, strokes: 12, each: inked ? 0.05 : 0.066, ink: inked ? INKS.paper : '#12081a' } as const;
+const SHADE = { wide: 72, strokes: 12, each: inked ? 0.075 : 0.066, ink: inked ? INKS.paper : '#12081a' } as const;
 function shadeOf({ ways, marks }: Over, k: number): HTMLCanvasElement {
   const made = Object.assign(document.createElement('canvas'), { width: Math.ceil(WIDE * k), height: Math.ceil(HIGH * k) }), g = made.getContext('2d')!; g.setTransform(k, 0, 0, k, OVER * k, OVER * k);
   g.globalAlpha = SHADE.each; g.strokeStyle = g.fillStyle = SHADE.ink; g.lineJoin = g.lineCap = 'round';
@@ -35,17 +35,20 @@ function shadeOf({ ways, marks }: Over, k: number): HTMLCanvasElement {
   }
   return made;
 }
+/** Under the map all of it but its lights is so much paler: its bowls and trees were read as stops, and the stops as one more of its towers (found by a player, 2026-12-28). */
+const PALER = 0.5;
+function paler(g: CanvasRenderingContext2D): void { g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = PALER; g.fillStyle = SHADE.ink; g.fillRect(-OVER, -OVER, WIDE, HIGH); g.restore(); }
 /** What is drawn while its picture stands there softly is drawn once more. */
 const softly = (near: Nearness): string => (sharper(near) === null ? '' : 'softly ');
 const stills = new Map<string, HTMLCanvasElement>();
 /** The city with these lights on and nothing moving. Drawn once and kept, for the bar is made anew with every page. */
-function stillOf({ near, px, fine, of }: Of, on: readonly number[]): HTMLCanvasElement {
-  const key = `${softly(near)}${near}${[px, fine, of].map((n) => n.toFixed(4)).join()}:${on.join()}`, old = stills.get(key); stills.delete(key);
+function stillOf({ near, px, fine, of, under = false }: Of, on: readonly number[]): HTMLCanvasElement {
+  const key = `${softly(near)}${near}${under}${[px, fine, of].map((n) => n.toFixed(4)).join()}:${on.join()}`, old = stills.get(key); stills.delete(key);
   if (old !== undefined) { stills.set(key, old); return old; }
   const k = px * fine, made = Object.assign(document.createElement('canvas'), { width: Math.ceil(WIDE * k), height: Math.ceil(HIGH * k) }), g = made.getContext('2d')!;
-  if (on.length > 0) g.drawImage(stillOf({ near, px, fine, of }, []), 0, 0);
+  if (on.length > 0) g.drawImage(stillOf({ near, px, fine, of, under }, []), 0, 0);
   g.setTransform(k, 0, 0, k, OVER * k, OVER * k);
-  if (on.length === 0) { dark(g, near); for (let q = 0; q < of; q++) unlit(g, q, px, near); }
+  if (on.length === 0) { dark(g, near); if (under && inked) paler(g); for (let q = 0; q < of; q++) unlit(g, q, px, near); }
   for (const q of on) lay(g, q, { near, px, fine, of });
   for (const q of on) lamp(g, q, px, near);
   stills.set(key, made); if (stills.size > 12) stills.delete(stills.keys().next().value!);
@@ -80,7 +83,7 @@ export class CityCanvas {
     const does = (q: number, turn: Turning, level: number): number => (turn.on ? level : level * Math.min(1, this.had[q]! + ((1 - this.had[q]!) * turn.t) / RISES));
     this.at = rests.map((k, q) => { const turn = turns[q]; return turn ? Math.min(1, does(q, turn, lampAt(turn))) : k; });
     // Those that burn on are one picture; only what changes, or burns low, is drawn over it now.
-    const burn = [...stays.keys()], steady = burn.filter((q) => turns[q] === null && this.at[q] === 1), c = this.canvas, still = stillOf({ near, px, fine, of }, steady), g = c.getContext('2d')!, k = px * fine;
+    const burn = [...stays.keys()], steady = burn.filter((q) => turns[q] === null && this.at[q] === 1), c = this.canvas, still = stillOf({ near, px, fine, of, under: over !== undefined }, steady), g = c.getContext('2d')!, k = px * fine;
     if (c.width !== still.width || c.height !== still.height) { c.width = still.width; c.height = still.height; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.drawImage(still, 0, 0); g.setTransform(k, 0, 0, k, OVER * k, OVER * k);
     for (const q of burn) {

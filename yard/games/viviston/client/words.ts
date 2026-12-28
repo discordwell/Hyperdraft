@@ -140,8 +140,8 @@ export const CHART = {
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,
-  /** How many ships wait at a fight, for whoever hears the page: the chart draws them. */
-  ships: (n: number): string => `${n} ${n === 1 ? "ship" : "ships"}`,
+  /** The ships at a fight, for whoever hears the page: the chart draws them. */
+  ships: (whose: readonly string[]): string => [...new Set(whose)].map((who) => { const n = whose.filter((x) => x === who).length; return `${n} ${who === "" ? "" : `${who} `}${n === 1 ? "ship" : "ships"}`; }).join(", "),
   hits: "Harder than a plain fight.",
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */

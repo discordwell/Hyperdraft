@@ -146,7 +146,7 @@ export const SHIPS_SAY = {
 export const STOPS_SAY = {
   many: (least: number, most: number): string => (least === most ? `${least} in an act` : `${least} ${most - least > 1 ? "to" : "or"} ${most} in an act`),
   far: "Days from the way in", gives: "What it gives", choose: "Choices",
-  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop you have not made cannot be passed by. How many ships wait at a fight is drawn there, and which they are you find out when you get there.",
+  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop you have not made cannot be passed by. How many ships wait at a fight, and whose, is drawn there. Which they are you find out when you get there.",
   afterwards: "It only comes after a choice at a signal, and at another stop.", lies: "What can lie there beside the parts", wants: (n: number): string => (n === 1 ? "1 hand" : `${n} hands`),
   made: (n: number): string => `Read off ${n} charts drawn by the game's own rules.`,
   costs: "Costs", gets: "Gives", nothing: "Nothing", nothingYet: "Nothing at once",
@@ -277,7 +277,7 @@ export const BEGINS = {
 
 /** What each kind of stop gives, a line for each thing, with the chance where there is one. */
 export const STOP_LINES = {
-  fight: (shows: number, eat: readonly number[], strip: number) => [`Every wreck you hold when it ends gives one thing, and you choose which: one of the ${shows} parts it shows, or ${list(eat, "or")} blood by the act, or ${s(strip, "container")}.`, "The chart shows how many ships wait there, and not which. What a kind of ship always has on it stands on its page here."],
+  fight: (shows: number, eat: readonly number[], strip: number) => [`Every wreck you hold when it ends gives one thing, and you choose which: one of the ${shows} parts it shows, or ${list(eat, "or")} blood by the act, or ${s(strip, "container")}.`, "The chart shows how many ships wait there and whose they are, and not which. What a kind of ship always has on it stands on its page here."],
   hard: (shows: number, noPerson: number) => [`Every wreck you hold there shows ${shows} parts. You choose one thing for each, as after any fight.`, "Somebody is locked up in it. When it is beaten they ask to come aboard, and you say yes or no.", `When there is nobody left to meet, there are ${noPerson} containers.`],
   port: ({ deals: n, part, person, surgery, blood, each, commons, grown, furthered, home }: Book["numbers"]["port"], acts: readonly string[]) => [`${s(n.part, "part")}, ${s(n.person, "person", "people")}, ${s(n.surgery, "surgeon")} and ${n.blood === 1 ? "somebody" : n.blood} selling blood. You choose what to buy, and pay in containers.`,
     `A common part costs ${cost(...part.common)}, an uncommon one ${some(...part.uncommon)}, a rare one ${some(...part.rare)}.${furthered > 0 ? ` One that is better already costs ${furthered} more.` : ""} Somebody to come aboard costs ${some(...person)}, the surgeon ${some(...surgery)}, and a container buys ${each} blood${blood[1] > 1 ? `, up to ${blood[1] * each}` : ""}.`,
