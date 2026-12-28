@@ -159,7 +159,7 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
         <span style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <LandLabel />
-          {paysOnce(p.god, p.act) && p.ways.length > 1 && <Named title="Each pays once" line={ONCE_SAYS}>{EACH_ONCE}</Named>}
+          {paysOnce(p.god, p.act) && p.ways.length > 1 && <Named title="Each pays one debt" line={ONCE_SAYS}>{EACH_ONCE}</Named>}
         </span>
         <Ways ways={p.ways} god={p.god} deck={props.deck} px={px} says />
         {props.best !== null && <Named title="Your best so far" line={BEST_SAYS}><BestSoFar way={p.ways[0]!} god={p.god} bar={props.best} px={px * 0.8} /></Named>}
@@ -178,7 +178,7 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
 const IN_EVERY = "every fight";
 const THEN_GONE = "gone for good";
 /** Beside LAND, where each of the ways pays one debt of the act and no other: a row of its own pushes his words off a phone's page. */
-const EACH_ONCE = "each pays once";
+const EACH_ONCE = "each pays one debt";
 const ONCE_SAYS = "What has paid one debt in this act pays no other.";
 
 /** From him to him: an arrow the length of its room. */

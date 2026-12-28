@@ -36,7 +36,7 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
   const { way, then, px } = props;
   const will = then !== undefined && then !== UNSURE ? then : null;
   const would = !way.pays && will?.pays === true;
-  const spent = way.spent || will?.spent === true;
+  const spent = way.spent || (will === null ? way.shuts : will.spent === true || will.shuts === true);
   /** Whether the line has a trick for him, or a card looked at would bring or take it. */
   const at = way.tricks.map((t, i) => ({ ...t, comes: !t.has && will?.tricks[i]?.has === true, goes: t.has && will?.tricks[i]?.has === false, kind: t.kind ?? (will === null || will.tricks[i]?.kind === UNSURE ? null : (will.tricks[i]?.kind ?? null)) }));
   const ink = (t: { readonly has: boolean; readonly comes: boolean; readonly goes: boolean }): CSSProperties => (way.pays ? ON_STAMP : t.comes ? { ...LIT, ...wouldCome() } : t.has ? { ...LIT, ...(t.goes ? { opacity: 0.35 } : {}) } : NOT_YET);
@@ -78,6 +78,9 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
 /** Between two things of which one is had or asked. */
 export const Or = (props: { readonly h: number }) => <span aria-hidden="true" data-or="" style={{ width: 0, height: props.h, borderLeft: "2px solid currentColor", opacity: 0.35, transform: "rotate(16deg)", flex: "none" }} />;
 
+/** Of a way that is struck by the landing she could make now. */
+const SHUTS = "The way that is struck pays your other debt if you land now, and not this one after.";
+
 /** The feats that pay a debt, over the line as it lies: the one this landing pays him with alone, once it does. In words under the pointer, and why a way that is struck, or gone, pays nothing. */
 export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][number], "ways" | "asks" | "shut">; /** She owes others too. */ readonly others: boolean; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
   const { asks, shut } = props.debt, paid = props.then === PAID;
@@ -86,7 +89,7 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
   // Regression (2026-12-23, a stranger's first runs): the short way was struck, and gone in the next fight, and nothing said why.
   // Regression (2026-12-24, somebody's whole evening): with two owed, a line of four of every kind had the price of both and paid
   // one, and nothing said that it would.
-  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? (props.others ? "Each trick in your line counts for one debt." : "Once it is paid, its Bailiff is gone for good.")}` }, { focusable: false });
+  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? (ways.some((w) => w.shuts) ? SHUTS : props.others ? "Each trick in your line counts for one debt." : "Once it is paid, its Bailiff is gone for good.")}` }, { focusable: false });
   const then: readonly WayThen[] = props.then === null || props.then === UNSURE || props.then === PAID ? [] : props.then;
   return (
     <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
