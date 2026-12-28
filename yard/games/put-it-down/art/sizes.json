@@ -50,6 +50,23 @@
   "w": 117,
   "h": 168
  },
+ "foe.beater.empty": {
+  "w": 109,
+  "h": 177
+ },
+ "foe.beater.puts": {
+  "w": 244,
+  "h": 105
+ },
+ "foe.beater.slides": {
+  "w": 153,
+  "h": 161
+ },
+ "foe.beater.stands": {
+  "w": 120,
+  "h": 180,
+  "mid": 54
+ },
  "foe.boy.climbs": {
   "w": 136,
   "h": 126
@@ -246,6 +263,20 @@
   "w": 79,
   "h": 176
  },
+ "foe.pupil.puts": {
+  "w": 91,
+  "h": 172,
+  "mid": 30
+ },
+ "foe.pupil.slides": {
+  "w": 145,
+  "h": 164
+ },
+ "foe.pupil.stands": {
+  "w": 59,
+  "h": 184,
+  "mid": 32
+ },
  "foe.sailor.falls": {
   "w": 113,
   "h": 116
@@ -411,6 +442,10 @@
  "lid.peg": {
   "w": 40,
   "h": 58
+ },
+ "lid.rug": {
+  "w": 248,
+  "h": 27
  },
  "lift.open": {
   "w": 138,
