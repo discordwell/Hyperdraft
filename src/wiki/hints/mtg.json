@@ -181,6 +181,22 @@
     "does the computer keep someone at home",
     "will they have blockers after they attack"
    ]
+  },
+  {
+   "ask": "How do I win with Golgari Midrange?",
+   "answer": "With [Llanowar Elves] on your first turn, [Sentinel of the Nameless City] comes on the second. Attack with it each turn and kill what could block it. [Unholy Annex] draws you a card a turn: with a Demon such as [Demon Wall] beside it, it also takes 2 life from them each time, without one it takes 2 from you.",
+   "also": [
+    "golgari midrange plan",
+    "how does golgari win"
+   ]
+  },
+  {
+   "ask": "How do I win with Izzet Lessons?",
+   "answer": "Burn their first creatures. [Combustion Technique] does more damage for each Lesson in your graveyard. From your third turn on [Nova Hellkite] can strike once for its warp cost, and with five mana you cast it again and it stays. [Quantum Riddler], a 4/6 flier, brings a card with it and ends the match.",
+   "also": [
+    "izzet lessons plan",
+    "how does izzet win"
+   ]
   }
  ]
 }

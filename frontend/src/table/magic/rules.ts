@@ -23,6 +23,9 @@ export function giftOf(moves: readonly Move[]): { yes: Move; no: Move } | null {
 /** Done with choosing, take what is given, go on with what is laid out, let things happen, or end the turn. */
 const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? giftOf(moves)?.yes ?? first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
 
+/** Creatures that have been sent forward go with "Attack": "To combat" beside it would be a second word for the same (a player, 2026-12-28). It stays on the page unseen, since a move without a button there is asked for in words. */
+export const unsaid = (move: Move, main: Move | undefined): boolean => move.kind === 'combat' && main?.kind === 'attack' && main.attackers.length > 0;
+
 const cap = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
 const KEEPS = /^Keep .* on top$/;
