@@ -76,7 +76,7 @@ async def begin(ask: Begin) -> dict[str, Any]:
     if ask.deck not in {d.id for d in rules.decks()}:
         raise HTTPException(status_code=400, detail=f"There is no deck called {ask.deck[:80]}.")
     seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
-    walk = await asyncio.to_thread(Walk, Road(uuid.uuid4().hex[:16], seed, ask.game, ask.deck, []), rules)
+    walk = await asyncio.to_thread(Walk, Road(id=uuid.uuid4().hex[:16], seed=seed, game=ask.game, deck=ask.deck), rules)
     kept.keep_open(walk)
     await asyncio.to_thread(kept.save, walk)
     return await _page(walk)

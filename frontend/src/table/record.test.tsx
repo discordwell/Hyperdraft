@@ -1,6 +1,7 @@
 /** Your record on every door (the owner, 22 December 2026): what counts in it and what does not, and that each sign says what it stands for. */
 import { fireEvent, render } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
+import { leftMatches, remember } from './memory';
 import { countMatch, countRun, recordOf } from './record';
 import type { Page } from './types';
 import { YourRecord } from './YourRecord';
@@ -72,4 +73,15 @@ it('every game has a sign of its own for a match, and won and lost do not look a
   }));
   expect(signs.every((s) => s.includes('<svg'))).toBe(true);
   expect(new Set(signs).size).toBe(2 * games.length);
+});
+
+// A player, 2026-12-28: a match left with "come back later" was gone once another had been begun and ended.
+it('a match left standing is there again when the one begun after it is over', () => {
+  const going = [ended(null, { over: null }), ended(null, { over: null })], waits = () => leftMatches().cats?.id;
+  going.forEach((page) => remember(page, 'Round 1 of 10'));
+  expect(waits()).toBe(going[1].id);
+  remember({ ...going[1], over: ended(true).over }, 'Round 10 of 10');
+  expect(waits()).toBe(going[0].id);
+  remember({ ...going[0], over: ended(true).over }, 'Round 10 of 10');
+  expect(waits()).toBeUndefined();
 });
