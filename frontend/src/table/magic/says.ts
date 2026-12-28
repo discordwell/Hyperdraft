@@ -98,7 +98,8 @@ export const layingSays = {
 } as const;
 
 /** What lies on a creature and what it gets from that: of a card under it only the edge is seen, and nothing said where +2 and trample came from (2026-12-28). */
-export const wornSays = (id: string, { cards, you, foe }: MagicBoard): string => [...you.others, ...foe.others].filter((o) => cards[o]?.on === id).map((o) => {
+export const wornSays = (id: string, board: MagicBoard | null): string => [...(board?.you.others ?? []), ...(board?.foe.others ?? [])].filter((o) => board!.cards[o]?.on === id).map((o) => {
+  const { cards } = board!;
   const gives = cards[o].text.split('\n').find((line) => /^(Enchanted|Equipped) creature /.test(line))?.replace(/^\w+ creature/, 'it');
   return `${cards[o].name} is on it${gives ? `: ${gives}` : '.'}`;
 }).join('\n');

@@ -159,7 +159,6 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   const [shown, setShown] = useState<Deck | null>(null);
   const { pointed, of } = usePointed(game.tellsPointed), told = pointed ?? deck;
   const lineOf = (d: Deck | undefined) => (!yours && d?.across) || d?.line || '', line = lineOf(told);
-  const most = decks.map(lineOf).reduce((all, one) => (one.length > all.length ? one : all), '');
   /** What is in a deck is seen while a mouse is on it, and after a tap on the large one until the next tap. */
   const shows = (d: Deck | undefined) => (DeckStands && d ? {
     onPointerEnter: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(d),
@@ -179,7 +178,10 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
         <div className="t-seat-face" ref={face} {...shows(deck)}>{deck && (DeckStands ? <DeckStands deck={deck} shown={shown} yours={yours} /> : <DeckPicture deck={deck} game={game} width={420} />)}</div>
-        <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}><small>{title}</small><strong>{told?.name}</strong>{line && <p data-most={most}><span>{line}</span></p>}</div>
+        <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}>
+          <div><small>{title}</small><strong>{told?.name}</strong>{line && <p>{line}</p>}</div>
+          {decks.map((d) => <div key={d.id} className="t-seat-room" aria-hidden><small data-says={title} /><strong data-says={d.name} /><p data-says={lineOf(d)} /></div>)}
+        </div>
       </div>
       <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (
