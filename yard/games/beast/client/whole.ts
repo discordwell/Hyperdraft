@@ -26,8 +26,8 @@ export const DAY_ONE = "panel/day_one";
 const GROUND: Readonly<Record<string, string | undefined>> = {
   "panel/intro_1": "#575548", "panel/together": "#595343",
   "scene/a1-close": "#4f4f48", "scene/a1-close-939": "#4d4d46", "scene/a1-close-2006": "#4f4f47", "panel/loss": "#545044",
-  "panel/reading": "#63584a", "scene/a2-close": "#4f4d41", "scene/a2-close-1471": "#4f4d51", "scene/a2-close-1471-lens": "#59564a",
-  "scene/a2-close-3199": "#4f4c4f", "scene/a2-close-book": "#46453f", "scene/a3-open": "#414542",
+  "panel/reading": "#63584a", "scene/a2-close": "#4f4d41", "scene/a2-close-1471": "#4d4c40", "scene/a2-close-1471-lens": "#59564a",
+  "scene/a2-close-3199": "#4e4c40", "scene/a2-close-book": "#46453f", "scene/a3-open": "#414542",
   "scene/a3-end-morning-99": "#4f4f45", "scene/a3-end-last": "#49473f", "scene/a3-end": "#3c3a34", "scene/a3-end-loose": "#3a3933",
   "scene/a3-end-kept": "#454038", "scene/a3-end-inside": "#545247",
   "scene/a3-end-page": "#665f4f", "scene/a3-end-morning": "#4f4f45", "panel/day_one": "#585548",
