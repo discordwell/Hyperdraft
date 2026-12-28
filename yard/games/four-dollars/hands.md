@@ -246,6 +246,8 @@ Found 126, mended 96, open 29, left as it is 1.
 - after act 3 stop 9: offered Hip Flask or Dime Novel, took Hip Flask; offered Bad Temper+, Long Way Round, Weed Out, Pin It on Him+, Bathtub Gin, took Long Way Round; 44 dollars
 - act 3 stop 10: looked into the shop (nothing I wanted), then rest (a day off): 51 to 70
 - act 3 stop 11 (THE READING ROOM, the major; a stout man and two Lamplighters, then a third Lamplighter and a red figure with a lantern head): won, 3 turns; filling 3, 3 and 4 symbols while a Lamplighter burns my cheapest kept card each turn; health 70, 70, 70. Did not want the two Jabs and Fire Escape, a hand of boots when books were asked.
+- after act 3 stop 11: offered Sleeve Card, Blackjack+, Clipping, took Blackjack+; then Make the Connection, Follow the Trail, Police Whistle, took Follow the Trail; 40 dollars and The Trust's Books for the last case
+- after act 3 stop 11: one card out of the deck for nothing: a Jab
 
 **ha-wiki**
 

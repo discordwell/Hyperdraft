@@ -25,6 +25,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 76. `R` **The Oilskin Bag's cards come first** in the next fight's first hand and add none to it, after a save too; one that has left the deck does not come, one that was upgraded does, and a win with an empty hand leaves the bag empty.
 77. `R` **The Old Cork brings back the card the page names,** and names none where a Power stays in play, a card has burned or a foe digs it up.
 78. `R` **The Harbour Wall hits the foe the page names, for as much,** and nobody where the Block stays.
+80. `R` `C` **No cap on a great turn** (2026-12-28). Who comes for the fallen can be hurt at once, and what is left of the blow has gone on into each of them. The page says how much, before the card is let go.
 79. `R` **The Candle Snuffer gives a fallen foe's Flame once the card is done,** so every foe takes what the card said.
 
 ## Rulings of the owner
@@ -61,7 +62,7 @@ Rules:
 34. `R` 12-23 First Light and Afterglow by the order they are played in, and the word for a halved number on the face.
 35. `R` 12-22 The Star Chart's Soot joined the deck and no event told of it.
 36. `R` 12-22 The Star Dial's sign counted an Exposed that would be gone; Swallow Flame's blow and a fallen neighbour's were foretold wrong. `C` 12-24 A foe that answers the last card showed one of its two blows.
-37. `R` 12-23 The Effigy read Asleep while awake. The Tide Bell's locked hand and "nothing hurts it" were not true of Bleeding.
+37. `R` 12-23 The Effigy read Asleep while awake. The Tide Bell's locked hand was not true.
 38. `R` 12-22 A named upgrade, a promised relic, the Reading Lamp and the Lamplighter's Fee were changed or passed over by an answer.
 39. `R` 12-23 Flame promised for "each foe" of the next fight went to a keeper, and the chart counted it otherwise than the event.
 40. `R` 12-23 More than half of all stops had one way on.

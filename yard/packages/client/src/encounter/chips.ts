@@ -165,8 +165,9 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
       : room
         ? words(partSymbol(p), { n: p.perHit }).line
         : `${p.perHit} damage to you, ${less}.`;
-  if (riders.length === 0) return base;
-  return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
+  const said = p.counts === undefined ? base : `${base} That is ${p.counts}.`;
+  if (riders.length === 0) return said;
+  return `${said} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
 
 /** Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. Its name is the tooltip's title already. */

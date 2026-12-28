@@ -56,21 +56,32 @@ function wikiBesideThePage(): Plugin {
   };
 }
 
-/** The dev server makes the files the wiki's pages in the game are read from as each is asked for. */
+/**
+ * The dev server makes the files the wiki's pages in the game are read from, each once, as it is first asked for: every page that opens asks, and the entries take
+ * two minutes of a processor. Whoever works on the wiki's words starts the server again to read them.
+ */
 function wikiInDev(): Plugin {
   return {
     name: "yard-wiki-dev",
     apply: "serve",
     configureServer(server) {
+      const made = new Map<WikiFile, Promise<string>>();
       server.middlewares.use((req, res, next) => {
         const name = /\/wiki\/(ask|entries)\.json$/.exec((req.url ?? "").split("?")[0]!)?.[1] as WikiFile | undefined;
         if (name === undefined) return next();
         const dir = fileURLToPath(new URL(".wiki", import.meta.url));
-        execFile(process.execPath, making(name, dir), (err) => {
-          if (err !== null) return next(err);
-          res.setHeader("content-type", "application/json");
-          res.end(readFileSync(`${dir}/wiki/${name}.json`));
-        });
+        const file = made.get(name) ?? new Promise<string>((done, failed) => execFile(process.execPath, making(name, dir), (err) => (err === null ? done(`${dir}/wiki/${name}.json`) : failed(err))));
+        made.set(name, file);
+        file.then(
+          (at) => {
+            res.setHeader("content-type", "application/json");
+            res.end(readFileSync(at));
+          },
+          (err: unknown) => {
+            made.delete(name);
+            next(err);
+          },
+        );
       });
     },
   };

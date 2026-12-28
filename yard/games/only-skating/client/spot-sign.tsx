@@ -376,6 +376,8 @@ export const SAYS_PLACE = "data-says-place";
 /** What on the sign has words of its own, which lie by it: the sentence would come back over that very thing. */
 const OWN_WORDS = "[data-tag], [data-price-tag], [data-favours]";
 const placeAsked = (): boolean => ((el) => el?.closest(`[${SAYS_PLACE}]`) != null && el.closest(OWN_WORDS) === null)(tips.get()?.el);
+/** Whether the sentence is back, for whatever hangs under it: what does goes down with its foot (`saidOn`). */
+export const usePlaceAsked = (): boolean => useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
 
 /** What else lies over a fight than a drawer or the wiki. */
 const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="tolls"], [data-region="lesson"], [role="dialog"]`;
@@ -440,7 +442,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const goes = paid !== null && paid.to === null && row?.again !== true;
   const then = props.then ?? null;
   const first = useFirstPress(props.fresh && trick !== null);
-  const asked = useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
+  const asked = usePlaceAsked();
   const whole = useRef<HTMLSpanElement>(null);
   const shows = useFigure(trick, props.plays);
   const means = says === null ? undefined : line.tolls != null ? tollsMean(line.tolls) : signMeans(says.sign, pays, row?.either === true);

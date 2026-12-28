@@ -6,6 +6,7 @@ import type { CardFace, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEve
 import { SCREEN_SEED, cloneState, createLog, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
+import { thingDataOf } from "./data.ts";
 import { stepperIn } from "./foes/index.ts";
 
 /** The Fright an event gives a thing, its nerve's or the panic past it (rules.ts `frighten`), or null. */
@@ -37,9 +38,12 @@ function bareFor(es: EncSim, gone: EnemyUid, like: EnemyUid): EnemyUid {
   return uid;
 }
 
-/** The loose things a card can be played on: those it can be aimed at, or for one that is aimed at nobody every one. */
+/**
+ * The loose things a card can be played on: those it can be aimed at, or for one that is aimed at nobody every one but what stands aside, which no card
+ * reaches. Regression (a player, 2026-12-28): in SCP-3125's second fight Bump in the Night and Echo said 0, what they land on the gap in the wall.
+ */
 function openTo(es: EncSim, s: CageState, card: CardUid, face: CardFace): readonly EnemyUid[] {
-  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid as unknown as number)).map((e) => e.uid);
+  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid as unknown as number) && thingDataOf(es.game, e.enemy)?.aside !== true).map((e) => e.uid);
   if (!needsTarget(face)) return loose;
   const targets = targetsOf(es, card, face);
   return loose.filter((uid) => targets.includes(uid));

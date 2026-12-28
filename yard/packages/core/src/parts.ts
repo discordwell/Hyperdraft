@@ -82,7 +82,7 @@ export type PartView =
    * `perHit` is worked out with today's, so what stands is the `least` it can be, and what is added to it, in words.
    * Regression (a reader, 2026-12-24): Major Farrell's grey number said 14 and he hit for 29 when the turn came.
    */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string; /** It is a card of yours he plays, which nobody has seen yet. */ readonly unseen?: true }; readonly card?: string; readonly uid?: CardUid; readonly counting?: true }
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string; /** It is a card of yours he plays, which nobody has seen yet. */ readonly unseen?: true }; /** What its number is counted off, in words: "7, and 2 for each card of yours he holds". Absent where it is printed. */ readonly counts?: string; readonly card?: string; readonly uid?: CardUid; readonly counting?: true }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). `card` and `uid`, here and on a hit: the card of yours that does it, by its name and itself, played at you (ops.ts PlaysYoursOp). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left"; readonly card?: string; readonly uid?: CardUid }
   /** So many of your coming cards he plays at you, in the turn after: which they are nobody knows, for you draw first. */
@@ -289,7 +289,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const by = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 ? op.amount : null;
       const adds = by !== null && MORE.has(by.of.count);
       const more = at.after === true && op.op === "attack" && op.more !== undefined ? { more: { least: lands(base).perHit, each: op.more } } : by === null || (!adds && !ANEW.has(by.of.count)) ? {} : { more: { least: lands(adds ? base : by.base).perHit, each: `${by.per} for each ${adds ? "more " : ""}${eachPhrase({ game: es.game, combat: null }, by.of)}` } };
-      return { ...lands(base), ...flags, ...more };
+      // Regression (a newcomer at Fingers', 2026-12-28): with nothing left in his hand to take the blow fell from 9 to 7, and nothing said why.
+      const [fixed, each] = op.op !== "attack" || typeof op.amount === "number" || op.amount.per <= 0 || "more" in more ? [0, null] : [foeDeals(es, ctx.source, op.amount.base), op.amount];
+      const counts = each === null ? {} : { counts: `${fixed > 0 ? `${fixed}, and ` : ""}${each.per} for each ${eachPhrase({ game: es.game, combat: null }, each.of)}` };
+      return { ...lands(base), ...flags, ...more, ...counts };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);

@@ -13,7 +13,7 @@
 // named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CardFaceView, CardView, FlagId, LogEntry, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
@@ -385,9 +385,19 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const act = obs.run.act;
   const pick = snap.removal?.pick ?? null;
   const picked = deck.find((c) => c.uid === pick) ?? null;
-  const phone = useFrameNow()?.form === "phone";
+  const frame = useFrameNow();
+  const phone = frame?.form === "phone";
   const face = listFace(phone);
   const day = useDayPrice();
+  /** What UNDO and all right of it take of the row's end on a desk. */
+  const foot = useRef<HTMLDivElement>(null), [clear, setClear] = useState(0);
+  useLayoutEffect(() => {
+    const el = foot.current, page = el?.closest("[data-region=app]");
+    if (el === null || page == null || frame === null || phone) return setClear(0);
+    const r = el.getBoundingClientRect();
+    const beside = ((page.getBoundingClientRect().right - r.right) * el.offsetWidth) / r.width;
+    setClear(Math.max(0, frame.size.w - undoPlace(frame).x - beside + 12));
+  }, [frame, phone]);
   const can = (c: CardView) => keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
   const cards = once(deck, (c) => c, can).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
@@ -410,7 +420,8 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
             ))}
           </div>
         </CardRoom>
-        <div className="row remove-foot" style={{ alignItems: "center", flexWrap: "nowrap" }}>
+        {/* On a desk UNDO stands in this row, and the presses end before it. Regression (a new player, 2026-12-28): it lay over half of BACK. */}
+        <div className="row remove-foot" ref={foot} style={{ alignItems: "center", flexWrap: "nowrap", paddingRight: clear }}>
           <span className="serif" style={{ flex: 1 }}>
             {picked === null ? "" : !can(picked) ? staysLine(picked) : `${cardName(picked)} leaves your deck.`}
           </span>
