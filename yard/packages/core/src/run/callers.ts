@@ -27,6 +27,7 @@ import { dropFavor, favorsOf, nextInLine } from "../engine/favors.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { relicText } from "../text/render.ts";
 import { encounterWord, sumSaid, wordsOf } from "../text/words.ts";
+import { papersSaid, pieceUseSaid } from "../text/things.ts";
 import type { CardId, CaseId, FavorId, RelicId } from "../ids.ts";
 
 // ---- who is in the chair --------------------------------------------------------------------------------------------
@@ -229,7 +230,7 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
   const many = (p.n ?? 1) === 1 ? `a ${junk}` : `${p.n} ${junk}s`;
   // What it does that another of its kind does not is said here too: he has no other sight of it before he takes it.
   const forGood = def.type === "junk" && def.leaves === "never" ? " for good" : "";
-  const asks = def.type === "junk" && def.lastBossAsks !== undefined ? `, and the last boss asks ${def.lastBossAsks * (p.n ?? 1)} more` : "";
+  const asks = def.type === "junk" && def.lastBossAsks !== undefined ? `, and ${papersSaid(def.lastBossAsks * (p.n ?? 1))}` : "";
   return `${many} in your deck${forGood} (${def.name})${asks}`;
 }
 
@@ -249,7 +250,10 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift, from:
   if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic), undefined, run ?? undefined));
   // Said before he pays for it: with a full kit he gets gold and not the piece.
   if ("piece" in g && noRoom(run, g.piece) !== null) return `${sumSaid(wordsOf(game), noRoom(run, g.piece) ?? 0)}, for you have one in your kit`;
-  if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, ${pieceDoes(game, run, pieceFor(run, g.piece).kind)}`;
+  if ("piece" in g) {
+    const p = pieceFor(run, g.piece);
+    return run === null ? `${inside(p.name)}, for the last ${encounterWord(wordsOf(game))}` : `${inside(p.name)}: ${inside(pieceUseSaid(pieceUse(game, run, p.kind)))}`;
+  }
   if ("leftBehind" in g) return g.leftBehind === "cards" ? "1 of the best cards you ever left behind, upgraded" : "1 of the relics you left behind";
   if ("tonight" in g) return `${game.content.cases[g.tonight]?.name ?? g.tonight}, now, and the day is still yours`;
   if ("sets" in g) return "";
@@ -260,19 +264,6 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift, from:
   if ("betters" in g) return `every ${g.betters.map((c) => cardDef(game.content, c).name).join(" and ")} you have, upgraded`;
   if ("waits" in g) return `every lead that can wait stays open ${g.waits === 1 ? "a day" : `${g.waits} days`} longer`;
   return "1 of 3 boss relics";
-}
-
-/** What a piece of the kit does in the last fight (rule 193), as a clause after its name; for a page about nobody's run, that it is for that fight. */
-function pieceDoes(game: Game, run: RunState | null, kind: PieceKind): string {
-  const last = `the last ${encounterWord(wordsOf(game))}`;
-  if (run === null) return `for ${last}`;
-  const use = pieceUse(game, run, kind);
-  const does = [
-    ...(use.own ? ["has a step of its own"] : []),
-    ...(use.starts.length === 0 ? [] : [`fills ${and(use.starts.map((s) => `${s.n} ${s.n === 1 ? "circle" : "circles"} of the step "${s.step}"`))}`]),
-    ...use.swaps.map((s) => `makes ${s.by} do "${s.to}" in place of "${s.from}"`),
-  ];
-  return does.length === 0 ? `which ${last} has no use for` : `which ${and(does)} in ${last}`;
 }
 
 /** The words that open a relic's line and take a small letter in the middle of a sentence; a name keeps its capital. */

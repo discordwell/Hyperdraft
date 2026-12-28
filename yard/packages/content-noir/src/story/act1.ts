@@ -19,7 +19,8 @@ export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: t
 
 // Story v3 C1's close, for all three forms (STORY.md 5.1, 41 words), landed ahead of the rest of C1 (Her Mark 4a's look,
 // finding 1): the old close sold the black book to the Dunne people, and the closing cutscene that follows it burns it.
-// The words table's line is the Ragman's, dying on the boards, and his portrait stands beside it (BUILD-WORDS W2).
+// The line is the Ragman's, dying on the boards, and his portrait stands beside it (BUILD-WORDS W2). Ida has said on her first page whose
+// money it was, so what he knows and nobody else does is that beating him has not freed Dot (a stranger, 28 December 2026).
 // Each form closes on its own picture (the 4d look, finding 3): close/ragman's open wire cage in the loft is the Cage's;
 // on the Roofs Dot was in a pigeon loft, in the Vault behind bars.
 const ragmanLoft = (picture: string) =>
@@ -27,7 +28,7 @@ const ragmanLoft = (picture: string) =>
     speaker: "bust/ragman",
     head: "bust/ragman",
     picture: { cracked: picture },
-    cracked: ["It was never my money, Mr. Sloane. Ida Pruitt owes Mr. Ashworth, up on Crown Hill."],
+    cracked: ["She was never mine, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill."],
     knows: [],
   }) as const;
 

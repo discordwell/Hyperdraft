@@ -87,8 +87,8 @@ function Hers(props: { readonly hp: number; readonly max: number; readonly heale
   );
 }
 
-/** Where the three of a bunch hang in its bubble, in px, and how large. */
-const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21 } as const;
+/** Where the three of a bunch hang in its bubble, in px, and how large; and how large one is that comes out of it as it does something (board/live.ts `keptAt`), in a row of so many. */
+const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21, out: 42, row: 4 } as const;
 
 /** `o`: the page's observation; `now` and `hp`: what she holds, which may be a step ahead of it; `piles`: what stands at its foot in a hunt. */
 export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly healed?: number | undefined; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles: ReactNode; /** How the fight would stand as this turn ends. */ readonly then?: AsItEnds | undefined; }) {
@@ -143,6 +143,11 @@ export function PhoneLine(props: { readonly o: Observation; readonly now: Observ
             <Sways i={5} far={4} style={{ position: "relative", width: W, height: EACH }}>
               {bunch.slice(0, BUNCH.at.length).map((r, i) => <span key={r.relic} style={{ position: "absolute", left: BUNCH.at[i]![0], top: BUNCH.at[i]![1] }}><Art artKey={ART.relic(r.relic)} w={BUNCH.size} h={BUNCH.size} fit="contain" /></span>)}
             </Sways>
+          ))}
+          {bunch.map((r, i) => (
+            <span key={r.relic} data-out={r.relic} aria-hidden="true" style={{ position: "absolute", left: W + 4 + (i % BUNCH.row) * (BUNCH.out + 2), top: 1, width: BUNCH.out, height: BUNCH.out, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--ink)", border: "2px solid var(--line)", opacity: 0, pointerEvents: "none" }}>
+              <Art artKey={ART.relic(r.relic)} w={BUNCH.out - 12} h={BUNCH.out - 12} fit="contain" />
+            </span>
           ))}
         </Pressed>
       )}

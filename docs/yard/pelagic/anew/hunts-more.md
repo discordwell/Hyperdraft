@@ -27,7 +27,7 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | 2, hard | How Much Bigger? | Swallower | It swallows your biggest. Once it holds 15 toughness, you win. | who is your biggest when it opens its mouth | B |
 | 2, hard | Somebody's Inside | Pram Bug | Each turn it makes your smallest its Pram, until it has two. | who is your smallest as the turn ends | D |
 | 3, plain | They Can Smell It | Rattails | Its strikes are 1 stronger for each food in the fall. | eat to guard yourself | G |
-| 3, plain | Something in the Mud | Deep-Sea Lizardfish | Your strikers cannot find it, but your guards hit it back. | attack by guarding | C |
+| 3, plain | Something in the Mud | Deep-Sea Lizardfish | Your strikers cannot find it, but each guard that its strike reaches hits it back. | attack by guarding | C |
 | 3, plain | They're Not Waving | Hairy Crab | Each Waver that stands takes 2 off every hit on it. | the kin first, before one blow at the crab | M |
 | 3, plain | It's Carrying Something | Carrier Crab | It holds its Sponge out before your biggest striker, whoever that is. | whom to spend on it, and be ready for the turn it has none | J |
 | 3, hard | Eleven Arms | Brisinga | It strikes once more for each of yours that strikes. | send only who is worth an arm | A |
@@ -445,7 +445,7 @@ Rattails find a dead thing on the deep floor by its smell, and the first of them
 
 ### Something in the Mud (`a3-lizardfish`, plain)
 
-**Deep-Sea Lizardfish**, health 76, family teeth. **Your strikers cannot find it, but your guards hit it back.**
+**Deep-Sea Lizardfish**, health 76, family teeth. **Your strikers cannot find it, but each guard that its strike reaches hits it back.**
 
 The deep-sea lizardfish lies still on the mud with its head propped up, and waits for something to swim to its mouth. Each one is both male and female, because so far down any two that meet have to do.
 
