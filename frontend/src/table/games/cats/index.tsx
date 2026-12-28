@@ -57,9 +57,12 @@ function tell({ kind, label }: Step<CatsBoard>) {
   return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
 }
 
+/** A cat of the hand is played. */
+const PLAYS = /^(lead|answer)$/;
 /** On the big button, short: which place or which cat is meant is ringed. "Take Biscuit from their bowl": "Take this one". */
 function pickWord({ kind, label, source }: Move, { cards }: CatsBoard): string {
   if (kind === 'place') return 'Lie down here';
+  if (PLAYS.test(kind)) return 'Play';
   return source ? label.replace(cards[source]?.name ?? '', 'this one').replace(/(,| from ).*$/, '') : label;
 }
 
@@ -100,6 +103,7 @@ export default defineGame<CatsBoard>({
   reads: () => false, // what a cat does stands under it in signs
   endWord: (move) => move.label, // "Take nobody"
   pickWord,
+  fires: ({ kind }) => PLAYS.test(kind),
   yesWord: (move, board) => (move.kind === 'choose' ? pickWord(move, board) : undefined),
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
