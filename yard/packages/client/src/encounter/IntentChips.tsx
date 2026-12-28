@@ -361,7 +361,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         // Unset once it is placed, and never "visible": that would show it in a layer that has left (styles.ts, `[data-ends]`).
         visibility: placed ? undefined : "hidden",
         // One with a box to press in it over the next man's, whose chips are pressed a little beside themselves too (TapPad.tsx).
-        zIndex: props.door === true ? "var(--comes-z, 1)" : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
+        // Whom the card held out calls in lies over the men's signs, where there is no room beside them: it is what one weighs then. Regression
+        // (a player by thumb, 2026-12-28): at Mayor Hale's the two gunmen's faces were under a man's +1, and he never knew who would come.
+        zIndex: props.row["data-called"] !== undefined ? "calc(var(--z-live) + 2)" : props.door === true ? "var(--comes-z, 1)" : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
         cursor: props.cursor,
       }}
     >

@@ -6819,3 +6819,13 @@ About 00:33 UTC:
 > I'd like the loot that ships drop to be a bit more random. Maybe it's a part from a list and then parts from sort of a random list. Instead of showing "this is exactly what you get," I think there can be some mystery to fights. It just becomes something you have to learn, like Spire. You just have to learn what the elites are per act.
 >
 > Like some pieces are just good for particular fights and that's fine, as long as they're balanced overall.
+
+### 5.240 She digs her own way down (DELVE!, 2026-12-28)
+
+About 03:38 and 03:45 UTC, of the toy in which the map between two fights is a hill she digs through block by block, every swing is a noise, and a bear beside the boss sleeps through only so many:
+
+> honestly, I love it!
+>
+> my concern is that there are a couple of dominant strategies--either we get all the goodies and just accept that we're goign to wake the bear as the price of our reckless digging, or we try to balance it
+
+> like, if it's a fixed thing, the bear, then it needs to be a real threat. How good at the benefits of digging? Like what do we get if we're playing as "strong build, win more" and dig everything up?
