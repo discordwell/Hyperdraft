@@ -293,6 +293,7 @@ export const PART_KEYS = [
   "can_of_worms",
   "finders_keepers",
   "stamp_of_approval",
+  "hand_me_downs",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 const PARTS = new Map<PartKey, RelicId>(PART_KEYS.map((k) => [k, relicId(k)]));

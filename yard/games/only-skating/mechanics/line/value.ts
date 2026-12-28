@@ -24,7 +24,7 @@ import type { CardId, CardUid, DeckCard, EncSim, EnemyId, EnemyUid, Game, RelicI
 import { defOf, enemyDef, enemyMaxHp, faceOf, waveSlots } from "../../../../packages/core/src/index.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
-import { decayOf, spinTimes } from "./bar.ts";
+import { decayOf, holds, spinTimes } from "./bar.ts";
 import { liftedFrom } from "./cardop.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
@@ -68,7 +68,7 @@ export type NextHand = { readonly tricks: number; readonly plain: number; readon
 /**
  * The next hand, likely, on `energy`, `more` cards past the turn's own draw: the cards she draws from (the draw pile, and the discard pile when the draw pile
  * holds fewer than a hand), each drawn at the hand's share of them; of those drawn she plays as many as the energy pays
- * for at their average cost.
+ * for at their average cost. Under Hand-Me-Downs those she does not play lie on the bar too.
  */
 export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
   const p = es.enc.piles;
@@ -87,15 +87,16 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
   const chance = drawn / pool.length;
   const cost = held.length === 0 ? 1 : Math.max(0.5, held.reduce((n, h) => n + h.cost, 0) / held.length);
   const played = Math.min(1, energy / cost / drawn);
+  const left = holds(es, "hand_me_downs") ? chance * (1 - played) : 0;
   let tricks = 0;
   let plain = 0;
   for (const h of held) {
-    const share = chance * played;
-    if (isPlain(h.d, h.tier)) plain += share * h.d.points[h.tier];
-    else tricks += share * h.d.points[h.tier];
+    const share = chance * played, points = h.d.points[h.tier];
+    if (isPlain(h.d, h.tier)) plain += share * points;
+    else tricks += share * points;
     const s = symbolsAt(h.d, h.tier);
     for (const k of KINDS) {
-      bar[k] += share * s[k];
+      bar[k] += (share + left) * s[k];
       if (s[k] > 0) of[k] += share;
     }
   }

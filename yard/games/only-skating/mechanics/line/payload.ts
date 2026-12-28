@@ -16,7 +16,7 @@ import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
-import { barCounted, blessingSize, mostOn } from "./bar.ts";
+import { barCounted, barFound, barLands, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stampOf, stamps, takesLeft, wormsStart } from "./company.ts";
 import { crowdCount } from "./crowd.ts";
@@ -117,7 +117,7 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
   const v = heldUp(es);
   if (v === null) return null;
-  const bar = barCounted(es, s.bar);
+  const bar = barLands(es, s);
   if (!s.doubled && !holds8x4(bar)) return null;
   return freeAndClearAfter(es, bar) ? v.uid : null;
 }
@@ -362,8 +362,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // It is counted whole: nobody who steps in after it takes a point of it.
   delete s.crumples;
   // The bar as it lies there, and as the landing, the gods and her parts count it.
-  const lies: BarRead = { ...s.bar };
-  const bar = barCounted(es, lies);
+  const lies: BarRead = { ...s.bar }, found = barFound(es, s);
+  const bar = barCounted(es, found);
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
@@ -392,7 +392,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (thing === undefined && s.owes !== undefined) s.owes = mid?.all === true ? [] : s.owes.filter((x) => x.foe !== (foe as number));
   const most = landing.parts.find((p) => p.what === "most");
   if (most !== undefined) partDid(es, "training_wheels", most.n);
-  if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
+  if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(found));
+  partDid(es, "hand_me_downs", barSize(found) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   notchLast(es, s, landing);
   // The golden hand answers the blow itself, before anything the landing sets off.
@@ -486,7 +487,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
 function skateWith(es: EncSim, s: LineState, velvet: EnemyUid): void {
-  emitLanded(es, s, velvet, barCounted(es, s.bar));
+  emitLanded(es, s, velvet, barLands(es, s));
   emitMech(es, LINE, LINE_EV.skated, velvet as number, undefined, { foe: velvet });
   freshLine(es, s);
   defeatEnemies(

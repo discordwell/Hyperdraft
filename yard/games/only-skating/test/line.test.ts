@@ -142,3 +142,9 @@ it("Crumple Zone keeps the hits of one ride off her, and none of the next", () =
   const once = ride(after(PLAIN, ["kickflip", "crumple_zone"])), twice = ride(edit(game, once, (es) => void (es.enc.player.block = 0)));
   expect([once.run.hp, twice.run.hp < once.run.hp]).toEqual([999, true]);
 });
+
+it("with Hand-Me-Downs a landing counts what is in her hand, and says so before; nothing of it lies on the bar", () => {
+  const s = plantHand(game, riding(on(PLAIN, { parts: ["hand_me_downs"] }, ["nine_hundred", ...STARTER]), { flip: 1 }, { points: 100 }), ["nine_hundred", "brace"]), bare = plantHand(game, riding(on(PLAIN), { flip: 1, spin: 4 }, { points: 100 }), []);
+  expect([deals(s), viewOf(s).lands[0]!.landing.deals]).toEqual([deals(bare), deals(bare)]);
+  expect([barOn(s), barOn(ride(s)).spin]).toEqual([barOf({ flip: 1 }), 0]);
+});

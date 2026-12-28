@@ -330,6 +330,21 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }).rod(C.wood, [0, 0, 0], [0, .8, 0], .16, .22); const s = k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }); s.ball(C.wood, .36, { at: [0, .92, 0] }); s.box(C.wood, 1.3, .3, .8, { at: [0, -.06, 0] }); s.box(C.red, 1.24, .16, .76, { at: [0, -.28, 0] });
     k.box(C.cream, 2.4, .08, 1.5, { at: [.1, -1, .1] }); k.words('FREE', C.red, 1.5, .8, { at: [.5, -.95, .36], turn: [-90, 0, 8] }); k.ring(C.red, .1, .001, { at: [.5, -.94, .3] });
   } },
+  // Far too big, and nobody in it: three have had it before her, by the label in its collar.
+  hand_me_downs: { from: [-8, 6], build(k) {
+    const denim = 0x4a6aa8, inside = 0x2c3d63;
+    k.wire(C.steel, [[0, 1.12, -.04], [0, 1.34, -.04], [.14, 1.46, -.04], [.24, 1.34, -.04]], .04);
+    k.cut(inside, [[-.72, .86], [-.3, 1.04], [.3, 1.04], [.72, .86], [.86, -1.2], [-.86, -1.2]], .06, { at: [0, 0, -.24] });
+    for (const s of [-1, 1]) {
+      const at = (pts: readonly (readonly [number, number])[]) => pts.map(([x, y]) => [x*s, y] as const);
+      k.rod(denim, [s*.74, .7, -.06], [s*1.12, -.2, .02], .29, .25); k.rod(denim, [s*1.12, -.2, .02], [s*1.2, -1.02, .1], .25, .23); k.ball(denim, .25, { at: [s*1.12, -.2, .02] }); k.rod(C.cream, [s*1.2, -1.02, .1], [s*1.215, -1.2, .12], .25, .25);
+      k.cut(denim, at([[.3, 1.04], [.78, .86], [.94, -1.2], [.34, -1.2], [.2, .3]]), .12, { at: [0, 0, .06], turn: [0, s*-10, 0] }); k.box(denim, .66, .16, .16, { at: [s*.62, -1.16, .12] });
+      k.cut(C.cream, at([[.22, 1.1], [.36, 1.1], [.62, .72], [.32, .56], [.18, .82]]), .06, { at: [0, 0, .2] });
+      k.box(denim, .38, .4, .06, { at: [s*.58, .22, .22] }); k.box(C.orange, .4, .04, .03, { at: [s*.58, .3, .25] }); for (const y of [.06, -.3, -.66, -1.0]) k.ball(C.brass, .05, { at: [s*.32, y, .18] });
+    }
+    k.box(C.orange, .3, .3, .05, { at: [-1.13, -.28, .27], turn: [0, 0, 14] }); k.box(C.red, .34, .3, .04, { at: [.62, -.72, .2], turn: [0, 0, -9] });
+    k.box(C.white, .54, .42, .04, { at: [0, .74, -.16] }); for (const y of [.86, .75, .64]) { k.box(C.dark, .36, .05, .02, { at: [0, y, -.13] }); k.box(C.red, .46, .025, .02, { at: [0, y, -.115], turn: [0, 0, 5] }); }
+  } },
 };
 
 /** A hopper: a square mouth narrowing down. */

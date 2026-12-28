@@ -9,7 +9,7 @@ import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
-import { barCounted } from "./bar.ts";
+import { barLands } from "./bar.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
 import { lineEnemyOp } from "./foes.ts";
@@ -163,7 +163,7 @@ const BIB_UP = actionId("brute_2");
 
 /** How many her two longest kinds have, as they are counted. */
 const longest = (es: EncSim, s: LineState): readonly [number, number] => {
-  const bar = barCounted(es, s.bar);
+  const bar = barLands(es, s);
   return KINDS.map((k) => bar[k]).sort((x, y) => y - x) as unknown as [number, number];
 };
 /** Whether her two longest kinds are level, two or more each. */
