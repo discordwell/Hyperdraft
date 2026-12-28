@@ -15,5 +15,6 @@ Between two orders the page sleeps; two pages of a machine draw at once (`HANDS_
 5. **Look a point up before you mend it.** Open its picture; a slow page may be the machine and not the game.
 6. **Stand where the player stood:** `python scripts/table/hands/stand.py cats cats-desk 41` opens the match as it was at picture 41, as a match of its own. `cats-desk.lead/log.jsonl` has
    each order, the match and how many moves had been made; `errors.log` what broke on the page.
+   `node scripts/table/hands/look.mjs ADDRESS side pull 408,345 420,160` does there what the player did, with a picture after each deed; `LATE=1500` for what only goes wrong on a slow line.
 7. **A new build:** the server is started anew, every match goes on, and `page again` loads the new page. A second round takes new players.
 8. **Close the seat** when its player is done: `~/hands/cats-desk/page close`.
