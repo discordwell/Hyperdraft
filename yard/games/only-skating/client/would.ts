@@ -135,7 +135,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     hp: o.run.hp,
     energy: o.screen.energy,
     block: o.screen.block,
-    draw: o.screen.unseenCount,
+    draw: o.screen.window.length + o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
     line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, inHand: v.inHand === null ? null : { ...v.inHand }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
@@ -393,9 +393,20 @@ export function played(state: GameState, key: string): Played | null {
 const ROOM = 6;
 /** The page has this long to be idle before the work goes on anyway. */
 const PATIENCE = 60;
-const later = (go: (left: () => number) => void): void => {
-  if (typeof requestIdleCallback === "function") requestIdleCallback((d) => go(() => d.timeRemaining()), { timeout: PATIENCE });
-  else setTimeout(() => go(() => 0), 8);
+/**
+ * A page that was not idle for so long gives the work this share of that time, and `MOST` ms at the most. Regression (played on a slow machine,
+ * 2026-12-28): at two frames a second one copy was made in each, and the cards Manual had drawn told nothing for seconds.
+ */
+const SHARE = 0.25, MOST = 100;
+/** Has `go` done once the page is idle, or was not for `PATIENCE`; `more`: whether there is time for another copy. */
+const later = (go: (more: () => boolean) => void): void => {
+  const asked = performance.now();
+  const at = (left: () => number) => {
+    const from = performance.now(), share = Math.min((from - asked) * SHARE, MOST);
+    go(() => left() > ROOM || performance.now() - from < share);
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback((d) => at(() => d.timeRemaining()), { timeout: PATIENCE });
+  else setTimeout(() => at(() => 0), 8);
 };
 
 /** The hand of the fight as it stands, card by card. */
@@ -441,7 +452,7 @@ class Ahead {
 
   /** Goes on with this fight until all is known or another is begun, each with a go of its own: one that never comes back holds up no other. */
   private go(o: SkateObs): void {
-    later((left) => {
+    later((more) => {
       if (this.of !== o) return;
       do {
         const at = this.queue[0];
@@ -457,7 +468,7 @@ class Ahead {
         }
         this.queue.shift();
         for (const f of this.heard) f();
-      } while (left() > ROOM);
+      } while (more());
       this.go(o);
     });
   }

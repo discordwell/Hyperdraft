@@ -445,10 +445,15 @@ export function hurtable(es: EncSim, uid: EnemyUid): number {
   return e === null ? 0 : isVelvet(es, uid) ? Math.max(0, e.hp - lineTuning(es.game).velvetFloor) : e.hp;
 }
 
+/**
+ * Whether a card lies in one of her two piles. A card of her line is in the discard until that is shuffled into the draw pile, which a long turn may do.
+ * Regression (played by hand, 2026-12-28): Long Game had shuffled Blur away, and the 720 it was landed with did not bring it back.
+ */
+export const inAPile = ({ enc: { piles } }: EncSim): ((uid: CardUid) => boolean) => ((lies) => (uid: CardUid) => lies.has(uid))(new Set<CardUid>([...piles.discard, ...piles.window, ...piles.unseen]));
+
 /** Whether a card that lands can go on top of her draw pile: it lies in the discard or in the draw pile already, and does not come back to her hand. */
 export function canGoBack(es: EncSim, s: LineState, uid: CardUid): boolean {
-  const { discard, window, unseen } = es.enc.piles;
-  return [discard, window, unseen].some((pile) => pile.includes(uid)) && !s.next.back.includes(uid) && !clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
+  return inAPile(es)(uid) && !s.next.back.includes(uid) && !clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
 }
 
 /**
@@ -607,8 +612,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   top: {
     apply: (at) => {
-      if (isPart(at.by) || !at.es.enc.piles.discard.includes(at.by)) return false;
-      toDrawTop(at.es, at.by);
+      if (isPart(at.by) || !inAPile(at.es)(at.by)) return false;
+      putOnTop(at.es, at.by);
       return true;
     },
     say: () => "put this on top of your draw pile",
@@ -642,7 +647,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     apply: (at) => {
       // As it is played it goes back by itself (`playedBack`).
       if (at.es.enc.piles.resolving === at.by) return true;
-      if (isPart(at.by) || !at.es.enc.piles.discard.includes(at.by) || at.s.next.back.includes(at.by)) return false;
+      if (isPart(at.by) || !inAPile(at.es)(at.by) || at.s.next.back.includes(at.by)) return false;
       at.s.next.back.push(at.by);
       return true;
     },

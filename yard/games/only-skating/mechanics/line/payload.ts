@@ -32,7 +32,7 @@ import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struc
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { oneOf } from "./say.ts";
-import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTakesCoin, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine, landingOpens } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -305,6 +305,7 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const reached = all ? open.length : 1;
   const made = stampOf(es, s);
   landOn(es, s, foe, { all });
+  spotTakesCoin(es, s);
   if (es.enc.outcome === null) weigh(es, s);
   // One that wins the fight ends the turn with it.
   else if (es.enc.outcome === "victory") stamps(es, s, made);
