@@ -32,6 +32,7 @@ import { follows } from "../client/sound.ts";
 import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
+import { One, useDot } from "./crowd.tsx";
 import { CARDS, dropOn } from "./cards.ts";
 import { type Shown, signedOf } from "./door.ts";
 import { mayCome } from "./along.ts";
@@ -201,6 +202,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       {/* Whatever flies lies over the board and under the hand. */}
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 8 }} />
       <Cards {...props} f={f} can={can} ends={now.playing && shown.ev.some((e) => e.t === "night" || e.t === "theirs")} over={shown.fight.over !== null} />
+      {seated && <AllTwelve l={l} f={f} />}
       {f.over !== null && !now.playing && (says || !won) && <Over l={l} f={f} w={w} hours={now.total} />}
     </div>
   );
@@ -482,6 +484,25 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       least={l.phone ? 10.5 : 12}
       {...(l.phone || cards.length > 6 ? { wordsFirst: true } : {})}
     />
+  );
+}
+
+/** How long one of them takes to come down, and how much later the next one comes, in ms. */
+const COMES_DOWN = 380, NEXT_DOWN = 190;
+/** The Twelve Founders are won, and whoever of them was still asleep upstairs comes down too, for once all at the same time (a player by hand, 2026-12-28: "I had wanted to see twelve of them, and I have never seen more than two"). */
+function AllTwelve({ l, f }: { readonly l: Lay; readonly f: Fight }) {
+  const dot = useDot(l.phone ? 1 : 2), came = f.crew.filter((m) => m.who === "twelve").length, rest = Array.from({ length: 12 - came }, (_, i) => came + 1 + i), wide = (l.theirs.w - (l.phone ? 8 : 24)) / rest.length;
+  if (came === 0) return null;
+  return (
+    <div data-region="all-twelve" aria-hidden="true" style={{ position: "absolute", left: 0, top: l.theirs.y, width: l.theirs.w, height: l.theirs.h, overflow: "hidden", zIndex: 4, pointerEvents: "none" }}>
+      <style>{`@keyframes down { from { transform: translateY(-100%) } } @media (prefers-reduced-motion: no-preference) { .down { animation: down ${COMES_DOWN}ms cubic-bezier(.3,.9,.5,1) backwards } }`}</style>
+      {rest.map((n, i) => (
+        <div key={n} className="down" style={{ position: "absolute", left: (l.phone ? 4 : 12) + i * wide, top: 0, width: wide, height: l.theirs.h, animationDelay: `${i * NEXT_DOWN}ms` }}>
+          <b className="display" style={{ position: "absolute", left: 0, right: 0, top: l.number * 0.3, textAlign: "center", fontSize: l.text.tag * (l.phone ? 1 : 1.2), lineHeight: 1, color: "var(--focus)" }}>shift {n}</b>
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: l.phone ? 6 : 14, height: l.figure }}><One who="twelve" pose="signed" wait={0} grey={0} h={l.figure} dot={dot} seed={n} /></div>
+        </div>
+      ))}
+    </div>
   );
 }
 

@@ -219,7 +219,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F195. ~~Whom one had pressed in between stands second in "goes first", and nothing shows a second place: the same picture, and +295 or +187. (desk6 0359, 0440; phone6 0618, 0621, four times)~~ mended: after whoever goes first it is from left to right again; "goes first" stays while the pointer is on a button
 - F196. Whoever is still up there when the boss signs fades out, and nobody learns where they go. (desk6 0342)
 - F198. ~~"Everybody, Now" and Crate of Cans are taken while all of his sleep, and do nothing. (desk6 0446)~~ mended: crossed out, and the card says why
-- F199. The last boss goes in a second and a half: 3,753 h between two blinks, +1,950 lies over his face, and of the twelve Founders two are ever seen. (phone3 0774)
+- F199. ~~The last boss goes in a second and a half: 3,753 h between two blinks, +1,950 lies over his face, and of the twelve Founders two are ever seen. (phone3 0774)~~ mended: each great job of a night is looked at for a moment, and once they are won the others of the twelve come down too, shift by shift
 - F200. Phone man, Accountability Partner, Senior Partner in that order with Reply All: calls times emails times steps, and all three grow. Four fights of act 4 in 2 to 4 days, 50 patience in all. (phone3 0705, 0755, 0773)
 - F201. ~~Put to sleep by A Day Off with two cans left, somebody "Sleeps today: no can was left after the night". (phone3 0669)~~ mended
 - F202. ~~The boss's noise upstairs is written over the word TOMORROW. (phone3 0440, 0489, 0535)~~ mended: as large as those words leave room for
