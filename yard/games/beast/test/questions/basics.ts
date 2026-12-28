@@ -687,7 +687,7 @@ export const PROOFS: Proofs = {
             const { run } = newRun(game, { seed: seed(7), difficulty });
             expect(ACTS.map((a) => a.act).filter((act) => relicPool(game, { ...run, act }, ["common", "uncommon", "rare", "boss"]).includes(id))).toEqual(at);
           }
-          expect(answer(comesId(id.replace(/^beast_/, "")))).toMatch(at.length === 1 ? /only in the last act\.$/ : new RegExp(`from Act ${at[0]} on\\.$`));
+          expect(answer(comesId(id.replace(/^beast_/, "")))).toMatch(new RegExp(at.length === 1 ? `only .*Act ${at[0]}\\.$` : `from Act ${at[0]} on\\.$`));
         },
       },
     ]),

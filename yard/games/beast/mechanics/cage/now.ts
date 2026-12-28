@@ -8,7 +8,7 @@
 import type { CardFace, CardNow, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
 import { partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
-import { CAGE } from "../types.ts";
+import { CAGE, key } from "../types.ts";
 import { foeKnows, takenBy } from "./foes/index.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
@@ -35,6 +35,8 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
   drawByHeads: (n, { kit }) => n * kit.heads(),
   barsByClasses: (n, { kit }) => n * new Set(kit.inside().map((th) => th.cls)).size,
+  // What a calm that leaves a share takes off. Regression (2026-12-27): Duck wears the push's own sign with a half, and in a cage pushing 7, 1 of it extra, 3 or 4 off was looked for.
+  calm: (keep, { s }) => (keep === 0 || s.inCage.length === 0 ? null : s.inCage.reduce((n, uid) => n + (s.panic[key(uid)] ?? 0) - shareFloor(s.panic[key(uid)] ?? 0, keep), 0)),
   // What the calm before it on the face took off; none where the calm comes after the card's noise, or took none.
   barsByCalm: (n, { s }) => (s.calming === undefined ? null : shareFloor(s.calming.taken, n)),
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),

@@ -683,7 +683,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const then = nextWords(es, s);
   if (then !== null) marks.push({ id: "next", title: "More to come", n: stillToCome(es, s, s.next), says: then });
   if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: risingWords }, ...marks];
-  return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn. The one it shows is for the next." }, ...marks] : marks;
+  return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn, and does not bleed yet. The move it shows is for the next." }, ...marks] : marks;
 }
 
 const others = (es: EncSim, e: EnemyState): EnemyState[] => es.enc.enemies.filter((x) => x.uid !== e.uid && x.enemy === e.enemy);

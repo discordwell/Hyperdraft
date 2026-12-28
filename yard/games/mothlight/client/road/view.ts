@@ -65,7 +65,7 @@ export function roadView(game: Game, state: GameState): RoadView {
     },
     given: roadOf(run).done.at(-1) ?? null,
     foes: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const foes = waitingAt(game, run, r, stop); return foes === null ? [] : [[stop.id, foes]]; })),
-    dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
+    dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, r, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
     way: wayView(game, run), sold: roadOf(run).sold ?? 0, sale: saleOf(run, r),
     lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: [...new Set(game.content.cases[last.case]?.enemies.map(slot => slot.enemy))], names: foesOf(game, last.case) } : null,
   };
