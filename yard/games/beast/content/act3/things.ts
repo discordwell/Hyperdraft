@@ -549,7 +549,8 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     acts: [3],
     role: t.role,
     hp: t.nerve,
-    ...hardNerveOf(3, key, t.nerve),
+    // The first limb's own on Hard, as `nerve` is its own on Regular: the gate gives each that comes its number, and the wiki has this one.
+    ...(key === "spider" ? { hardBaseHp: LIMB_NERVES.hard[0] } : hardNerveOf(3, key, t.nerve)),
     pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!, ...cycle.slice(1)] }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
