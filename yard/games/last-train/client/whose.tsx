@@ -4,6 +4,7 @@
 // and never this file's.
 
 import type { CSSProperties } from "react";
+import { createContext, useContext } from "react";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -134,13 +135,24 @@ export function EmptySign(props: { readonly flatcar: number; readonly whose: Who
   );
 }
 
-/** The light of a rule that does something: each time it is told, once. */
-const Rung = (props: { readonly told: string | undefined; readonly size: number; readonly at: number; readonly still: boolean }) =>
-  props.told === undefined ? null : (
-    <span aria-hidden="true" style={{ position: "absolute", left: props.at - props.size / 2, top: 0, width: props.size, height: props.size, pointerEvents: "none" }}>
-      <SignLights key={props.told} of="whose" still={props.still} size={props.size} />
+/**
+ * What a carriage knows of its sign's light, whichever card comes or goes on it: whether what stands there is seen now, and
+ * what told the last light it has shown. A rule that does something as a card couples is told while the train closes up, with
+ * all that stands on it hidden: the light waits for that.
+ */
+export type SignsLight = { readonly seen: boolean; readonly shown: string | undefined; readonly show: (told: string) => void };
+export const LightOf = createContext<SignsLight>({ seen: true, shown: undefined, show: () => {} });
+
+/** The light of a rule that does something: each time it is told, once in full. */
+function Rung(props: { readonly told: string | undefined; readonly size: number; readonly at: number; readonly still: boolean }) {
+  const { told } = props;
+  const light = useContext(LightOf);
+  return told === undefined || told === light.shown || !light.seen ? null : (
+    <span aria-hidden="true" onAnimationEnd={() => light.show(told)} style={{ position: "absolute", left: props.at - props.size / 2, top: 0, width: props.size, height: props.size, pointerEvents: "none" }}>
+      <SignLights key={told} of="whose" still={props.still} size={props.size} />
     </span>
   );
+}
 
 /** How tall the sign is on the edge of a small card this tall, and how far over that edge it stands. */
 const EDGE_SIGN = { share: 0.5, least: 16, most: 26, over: 0.62 } as const;

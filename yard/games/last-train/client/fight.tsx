@@ -73,7 +73,7 @@ import { BurntAfter, CHIP_W, behindLine, CarriageWork, Comes, CowsMark, FoeBadge
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import type { Whose } from "./whose.tsx";
-import { CardSign, EmptySign, HeldSays, emptyOwn, ownSaid, withOwn } from "./whose.tsx";
+import { CardSign, EmptySign, HeldSays, LightOf, emptyOwn, ownSaid, withOwn } from "./whose.tsx";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { BesideLight } from "./beside.tsx";
@@ -598,15 +598,22 @@ const CLEARS_MS = 90;
 
 /**
  * What stands on a carriage and over it: unseen until the train stands in its place. The train closes up as a card couples by
- * itself, and that card, seen to come in from its pile, stays where it landed meanwhile.
+ * itself, and that card, seen to come in from its pile, stays where it landed meanwhile. `rung`: what last had the
+ * carriage's sign light up, if anything has.
  */
-function OnCarriage(props: { readonly card: number | null; readonly children: ReactNode }) {
+function OnCarriage(props: { readonly card: number | null; readonly rung: string | undefined; readonly children: ReactNode }) {
   const arrived = useArrived(FIG.engine);
   const flying = useFlying(props.card ?? -1);
   const came = useRef(false);
   if (arrived) came.current = false;
   else if (flying) came.current = true;
-  return <div style={came.current && !flying ? {} : arrivedStyle(arrived)}>{props.children}</div>;
+  // One from before the page was drawn anew is over.
+  const [shown, show] = useState(props.rung);
+  return (
+    <LightOf.Provider value={{ seen: !flying && (arrived || came.current), shown, show }}>
+      <div style={came.current && !flying ? {} : arrivedStyle(arrived)}>{props.children}</div>
+    </LightOf.Provider>
+  );
 }
 
 /** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. It is not seen while its copy flies in from its pile. `clears`: how far up it goes, px, while its carriage is seen at work. */
@@ -1515,7 +1522,7 @@ export function Fight(props: Props) {
           </>
         );
         return (
-          <OnCarriage key={f.flatcar} card={f.coupled?.uid ?? null}>
+          <OnCarriage key={f.flatcar} card={f.coupled?.uid ?? null} rung={m.rung?.[placeRung(f.flatcar)]}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} whose={f.whose} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} lost={lostSays(f.flatcar)} />}
             {f.coupled !== null && isCrate(f.coupled) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} leaps={l.moon !== undefined && v !== null && v.enemies.length === 0} />}
