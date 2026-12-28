@@ -106,9 +106,9 @@ export function useBack(): number {
 /** Puts the body of a monster where it is held: under the pointer, before its target, or at home. */
 function useCarry(id: string, block: Block, side: Side, fight: Fight | null, ghost: boolean) {
   const own = useRef<HTMLDivElement>(null);
-  const court = useCourt(), { hold, by, pointer, sent, ways, aim } = usePlay<DuelBoard>(), blockOf = useBlock();
+  const court = useCourt(), { hold, by, pointer, sent, ways, aim, aimed } = usePlay<DuelBoard>(), blockOf = useBlock();
   const held = !ghost && hold?.source === id, goes = fight?.a === id;
-  const follows = held && !goes && !sent && !ways && by !== 'tap' && hold!.picked.length === 0 && aim !== 'table';
+  const follows = held && !goes && !sent && !ways && by !== 'tap' && hold!.picked.length === 0 && aim !== 'table' && !(aimed && !aim); // what it does itself is looked at: it stands where it does that
   const wasAt = useRef<'thing' | 'life' | false>(false);
   const [dx, dy] = goes ? reach(court, block, fight.t ? blockOf(fight.t) : null, side) : held ? [0, -10 * court.s] : [0, 0];
   useLayoutEffect(() => {

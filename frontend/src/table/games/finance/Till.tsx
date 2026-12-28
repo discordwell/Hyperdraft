@@ -5,7 +5,7 @@ import { Pile, Place, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { pumped } from './blow';
 import { handAt } from './pull';
-import { Crate, Fitted, Slip, minus } from './signs';
+import { Coin, Crate, Fitted, Slip, minus } from './signs';
 import { Discard } from './Street';
 import { KINDS, doesOn, stroke, useTool, type Way } from './tool';
 import TERMS from './terms.json';
@@ -98,6 +98,8 @@ export function Till({ pumping }: { pumping: boolean }) {
         <Stat of="you.cash" floats={false} label="Your Cash" />
         <small data-now={pay || tool.pulled === 'cash' ? '' : undefined}>{says('cash', pay || tool.pulled === 'cash' ? 'Pay back' : 'Cash')}</small>
       </Place>
+      <Coin className="fi-next-cash" data-say={`Your next turn begins with ${board.you.cash_next_turn} Cash. What is left now is gone by then.`}>{board.you.cash_next_turn}</Coin>
+      {table.yours && !pay && table.moves.some((m) => m.kind === 'repay' && m.why_not === null) && <span className="fi-owed" data-say="A Trader laid on the Cash pays back its Debt, 1 Cash for each."><Slip /></span>}
       <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library === 0 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
       <Discard who="you" />
       <Place name="pump" exact meant className="fi-pump" {...tool.on('pump')} label="Borrow" title="A Trader laid on it takes 1 Debt: 1 Cash now, and 1 more Attack. Each pull down is 1 Debt more." data-pumping={pumping && !n ? '' : undefined}>
