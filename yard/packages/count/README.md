@@ -1,6 +1,6 @@
 # Counting a game by playing it
 
-`pnpm yard count learn|decks|cards|levers|draws`: which question each answers and how to read it is in
+`pnpm yard count learn|decks|cards|levers|draws|tricks`: which question each answers and how to read it is in
 [`docs/yard/BALANCE.md`](../../../docs/yard/BALANCE.md), page two. This page is about the code.
 
 **One source of the rules.** There is no second engine. A fight is played by the very functions the game's own `step` calls, on a state that is
@@ -29,6 +29,24 @@ sixty of their fights again thirty times each with other cards in the deck, and 
 | `loop.ts`, `known.ts` | getting to know a game, and keeping what is known (`out/`, not in git) |
 | `draws.ts` | a million draws, with no game at all |
 | `many.ts`, `work.ts`, `worker.ts` | threads, at the lowest priority, five at most |
+
+**Tricks are asked of another player.** `count tricks` looks for the few cards and things that make a turn many times what an ordinary deck's is, plays runs that go for them and nothing else, and says beside them what gives
+something for no price. The player that teaches itself a game sees no such turn, so here the sim's turn search fights, by each game's own sense of a position.
+
+| File | What it is |
+|---|---|
+| `turns.ts` | that player, three ways hard (`thin`, `plain`, `full`) and the sim's strongest (`strong`); a deck before foes that hardly fall (`post`); whole runs told turn by turn (`trail`) |
+| `tricks.ts` | the search: bags of ten finds, some by a roll, most by what the cards' own words say goes together; what stands out is taken apart until only what makes it is left; then what else fills each place |
+| `goes.ts` | whoever goes for one trick and nothing else |
+| `reads.ts` | how large the great turns are and how early; how many runs have a trick together by the end of each act, and how often it goes off then |
+| `takes.ts` | automatic takes: what a card gives back over what it costs, what it saves in three places |
+| `trick-work.ts` | what a thread does of it |
+
+- **A run is dear, a try is cheap.** Forty runs tell differences of about 20 in 100. So ask first whether a trick comes together at all (`on`: runs carried past every loss), then what it does in a fight, and only then what it wins.
+- **What goes with winning need not make it.** On 27 December four things looked decisive, for they lay in most won decks. Given to runs from the start none of them won more: they come to runs that live (`--thing`). What everybody takes is asked the other way round, by a player who never does (`--never`).
+- **Say whose number it is.** `--look strongest` is the player of `packages/sim/players/strongest.json`, whole. Harrow's plain player wins none of 40, the strongest 13 of 24; Santa Claude's plain one opens its presents too soon and wins none of 32, the strongest 17. A run of Pelagic's takes it a quarter of an hour.
+- **It looks before it ends a turn.** A search of so many positions sees seven or eight cards deep; whoever follows its plan to the end stops there with cards still in hand. The sim's own player does that to this day.
+- **A trick is worth what a person makes of it.** Moult's three pieces end a boss on turn one and win no run for a program, for it moults in every fight. Play the one you report by hand.
 
 **What a game can do for it.** Keep its fight's state plain and small: every line thought of is a copy of it. Keep words, pictures and logs out of the rules.
 Name its numbers: a count that is hidden in a sentence cannot be learnt. A module of core may copy its own state by name (`Mechanic.copy`).

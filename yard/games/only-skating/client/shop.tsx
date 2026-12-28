@@ -25,7 +25,7 @@ import { BARE, LETTER, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import { Deed, DeedSign } from "./cost.tsx";
 import { CardList } from "./card-list.tsx";
 import { Coins } from "./kerb.tsx";
-import { OnTail, Tail } from "./way-on.tsx";
+import { OnTail, Tail, tailOver } from "./way-on.tsx";
 import { ThingPicture } from "./placed.tsx";
 import type { Held } from "../mechanics/line/parts.ts";
 import { CardFit, FitStrip, fitsOf } from "./fit.tsx";
@@ -226,7 +226,7 @@ const OUT = { ask: "Which one goes?", gone: "It's gone for good.", take: "Take i
  * paid. The kerb under it stays in reach, for UNDO.
  */
 function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>; readonly room: Size; readonly foot: number; readonly onBack: () => void }) {
-  const { takeOut, room, foot, onBack } = props, phone = useForm() === "phone", pad = phone ? 8 : 24;
+  const { takeOut, room, foot, onBack } = props, phone = useForm() === "phone", pad = phone ? 8 : 24, box = useDesignBox();
   const goes = takeOut.deck.filter((c) => c.key !== null);
   useOpenedByPress();
   const find = (name: string): CloseUp | null => {
@@ -246,7 +246,7 @@ function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>
               <h2 className="display" style={{ margin: 0, flex: "none", fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
                 {OUT.ask}
               </h2>
-              <CardList zone={ZONE.remove} room={{ w: room.w - 64, h: room.h - foot - 2 * pad - 50 }} onLook={look} cards={goes.map((c) => ({ uid: c.face.uid, face: faceOf(c.face, c.face.uid), at: c.key as string }))} />
+              <CardList zone={ZONE.remove} room={{ w: room.w - 64, h: room.h - foot - 2 * pad - 50 }} tail={box === null ? 0 : tailOver(box, foot + pad)} onLook={look} cards={goes.map((c) => ({ uid: c.face.uid, face: faceOf(c.face, c.face.uid), at: c.key as string }))} />
             </div>
             <ShutTail onBack={onBack} />
           </>
