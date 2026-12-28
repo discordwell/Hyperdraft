@@ -2,7 +2,7 @@
 // (Incoming). The truth harness asks it of every case played; here are the orders of things that once made it wrong.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyDef, EventBlock, Game, GameState, LogEntry, Op } from "@yard/core";
+import type { EnemyDef, EnemyState, EventBlock, Game, GameState, LogEntry, Op } from "@yard/core";
 import { actionId, enemyId, spendAction } from "@yard/core";
 import { noir as shipped } from "../src/index.ts";
 import { BITER, DUMMY, act, caseOf, edit, enc, flatEvents, gameWith, see, start, symbolsGoal } from "./verify/helpers.ts";
@@ -43,6 +43,21 @@ describe("a shown intent is the hit as it will land, and Incoming is their sum",
     const s = begin(room, set);
     expect([see(s, g).enemies.flatMap((e) => told(e.intent?.parts ?? [])), see(s, g).incoming.total, ended(g, s).hits]).toEqual([lands, lands.reduce((n, x) => n + x, 0), lands]);
   });
+});
+
+// Work the Body (28 December 2026): what he shows is what he hits for, whichever way he came to half his health.
+it.each<[string, (him: EnemyState) => void]>([
+  ["he stands at half", (him) => { him.hp = him.maxHp / 2; }],
+  ["he bleeds down to it as he comes to act", (him) => { him.hp = him.maxHp / 2 + 1; him.statuses.bleeding = 1; }],
+  ["he stands above it", (him) => { him.hp = him.maxHp / 2 + 1; }],
+])("a man with half his health or less shows and lands half: %s", (says, set) => {
+  const s = edit(begin("bites", (e) => set(e.enemies[0]!)), (x) => {
+    const [uid] = enc(x).piles.unseen.splice(0, 1);
+    x.run.deck[uid!] = { ...x.run.deck[uid!]!, card: "work_the_body" as never };
+    enc(x).piles.habits.push(uid!);
+  });
+  const lands = says.includes("above") ? [3] : [1];
+  expect([see(s, g).enemies.flatMap((e) => told(e.intent?.parts ?? [])), see(s, g).incoming.total, ended(g, s).hits]).toEqual([lands, lands[0], lands]);
 });
 
 // The owner, 2026-12-04: "I don't want a timer."

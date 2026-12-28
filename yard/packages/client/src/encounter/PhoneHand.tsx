@@ -47,6 +47,8 @@ import { PHONE } from "../shared/layout/phone.ts";
 
 /** The raised face's controls column: wide enough for PLAY ON and a long enemy's name on two lines. */
 const CONTROLS_W = RAISED.controls;
+/** The paper beside the raised face that says why it cannot be played, or does less now than is printed on it. */
+const WHY = { padding: "4px 6px", fontSize: asText(12), lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" } as const;
 /** The least side of a press on the phone (DESIGN 1.1 sizes). */
 const TAP = 44;
 
@@ -350,8 +352,14 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
           </ActionButton>
         )}
         {!aiming && !now && control.kind === "none" && (
-          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: asText(12), lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
+          <span className="paper" data-cannot-play={uid} style={WHY}>
             <Words text={cannotPlay(face)} />
+          </span>
+        )}
+        {/* Regression (a player by thumb, 2026-12-28): three cards drew one, or filled nothing, and why stood only in the panel a hold opens. */}
+        {!aiming && !now && playable && face?.less !== undefined && (
+          <span className="paper" data-does-less={uid} style={{ ...WHY, order: 1, width: CONTROLS_W * 1.5 }}>
+            <Words text={face.less} />
           </span>
         )}
         {!aiming && props.spendable && (

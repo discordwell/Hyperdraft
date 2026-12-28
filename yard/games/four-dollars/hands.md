@@ -2,7 +2,7 @@
 
 People who had seen nothing of the game carry whole runs through by hand and write down where they winced. The numbers are for good. What is mended is crossed out, with its commit.
 
-Found 112, mended 92, open 19, left as it is 1.
+Found 113, mended 92, open 20, left as it is 1.
 
 ## What is wrong
 
@@ -28,6 +28,7 @@ Found 112, mended 92, open 19, left as it is 1.
 - **108.** act 2, day 10, map, picture 543. I did: opened the lead I expected: the face of the one who speaks; the words are "My husband's behind that door in the alley, and they changed the knock.", so I looked for a wife I saw: who is speaking on the card "Knock Three Times". "A Neighbor" with the face of a man in a flat cap and blue work shirt, calling with a hand at his mouth
 - **110.** act 2, day 10, Knock Three Times, turn 1 to 2, pictures 545, 555 and 557. I did: "One" was already full when the case began; I spent a boot and lips on "Two" and ended the turn I expected: "Each symbol you spend is a try. A wrong one is crossed off, and he hits 2 harder.", so either "Two" full or boot and lips crossed off I saw: what became of my two knocks on turn 1. nothing at all: "Two" still open, all five symbols still there and none crossed, no word. Perhaps the one knock of the turn was the one that filled "One" by itself; nothing says so, and the slots took my cards
 - **111.** act 2, day 10, Knock Three Times, turn 2, picture 564. I did: put Lateral Thinking (two wild) and Two-Timer (key, wild) into the slots, not yet pressing the red button I expected: no sign, for the tag says "the door won't say which" I saw: whether the door is meant to keep silent before I knock. the circle of "Three" lit yellow, Lateral Thinking went grey and Two-Timer stayed in color, and the button changed to "Close the case", all before I pressed
+- **113.** act 3, stop 6 (AROUND THE BLOCK), turn 1, picture 627. I did: looked at the six enemies I expected: under each his face and his signs, as under the first four I saw: which of the six men is which. the two in evening dress have no face beside their signs; the signs of the first man are drawn smaller than the others and stand askew of him
 
 ## Left as it is
 
@@ -253,3 +254,4 @@ Found 112, mended 92, open 19, left as it is 1.
 - act 2 day 8, two Torpedoes, a Precinct Dick, a Goon (Coffee on the Picket Line): won by the steps, 2 turns; asked for 6 boot/lens in the second step, and for Block on the turn of the close, which I did not have; health 70, lowest 9, end 9; $55. Hangover not wanted. Offered Peephole, Burn the Letter, Closing In.
 - took Peephole.
 - act 2 day 9, visitor Sid Pomeroy: Unfinished Business+ for $75, bought. Day off: rested, 9 to 40.
+- act 2 day 10, a Bouncer, then a second one (A Lesson, Knock Three Times): won by the knocks, 2 turns; asked for the right symbol, and beating the man counted as one; health 40, lowest 40, end 46; $8. Hangover not wanted, nor Bluff. Upgraded Smoking Gun.

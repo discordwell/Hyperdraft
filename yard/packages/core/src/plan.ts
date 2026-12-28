@@ -90,6 +90,8 @@ export type SpendLanding = {
    * the Floor's "+N wild" from this, so a wild that goes nowhere never reads as a gain (screen look 2, defect 9).
    */
   readonly floorPlaced: number;
+  /** The wilds that symbols which fit nothing make, two by two, those of them a step takes, and how many symbols wait for another then (event `matched`); absent where nothing matches them. */
+  readonly matched?: { readonly wilds: number; readonly placed: number; readonly left: number };
   /** Rule 28: symbols and wilds no step took and no later step needs. */
   readonly lost: SymbolPool;
   /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
@@ -176,6 +178,8 @@ export type EndTurnPlan = {
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn; Block does not stop it. */
   readonly bleedNext: number;
+  /** What blows take of you a turn late (`TurnForecast.late`): `now` is in `lost`, `then` is not. Absent where nothing waits. */
+  readonly late?: { readonly now: number; readonly then: number };
   /** The boxes filled on the rival's meter as your next turn begins (`TurnForecast.meter`): what its dashed boxes are drawn from. Null with no meter. */
   readonly meter: number | null;
   /**
@@ -528,6 +532,9 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let floorPlaced = 0;
   // The placements right after the Floor's wilds come, until what is left of them is held or lost (mechanics spend.ts).
   let afterFloor = false;
+  let matched = null as { wilds: number; left: number } | null;
+  let matchedPlaced = 0;
+  let afterMatch = false;
   const lostSymbols: Sym[] = [];
   let lostWilds = 0;
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
@@ -549,6 +556,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
       } else if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
+        if (afterMatch) matchedPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
         if (s === undefined) steps.push((s = { step: e.step, optional: e.optional, adds: 0, after: e.after }));
         s.adds += e.n;
@@ -559,12 +567,16 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
       else if (e.e === "floor") {
         floor += e.wilds;
         afterFloor = true;
-      } else if (e.e === "symbolsLost") {
+      } else if (e.e === "matched") {
         afterFloor = false;
+        afterMatch = e.wilds > 0;
+        matched = { wilds: (matched?.wilds ?? 0) + e.wilds, left: e.left };
+      } else if (e.e === "symbolsLost") {
+        afterFloor = afterMatch = false;
         lostSymbols.push(...e.symbols);
         lostWilds += e.wilds;
       } else if (e.e === "held") {
-        afterFloor = false;
+        afterFloor = afterMatch = false;
         held = { symbols: [...e.symbols], wilds: e.wilds };
       }
       else if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") certain = false;
@@ -573,7 +585,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   const { actors, unknown, least, tell } = planOf(es, fc);
   const last = trades.at(-1);
   const trade = last === undefined ? null : tradeOf(last);
-  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), ...(fc.pays === null ? {} : { pays: fc.pays }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, ...(least ? { least: true as const } : {}), kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }), ...(tell === null ? {} : { tell }) };
+  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), ...(matched === null ? {} : { matched: { ...matched, placed: Math.min(matched.wilds, matchedPlaced) } }), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), ...(fc.pays === null ? {} : { pays: fc.pays }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, ...(least ? { least: true as const } : {}), kept: fc.kept, bleedNext: fc.bleedNext, ...(fc.late === null ? {} : { late: fc.late }), meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }), ...(tell === null ? {} : { tell }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

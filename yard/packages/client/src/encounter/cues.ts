@@ -82,6 +82,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   // Only what got through is the number. What Block took is counted down on the shield, and a blow it took whole stands there.
   hit: (e, d) => {
     const through = Math.max(0, e.amount - e.absorbed);
+    // Felt late, the number is no loss yet (`late`).
+    if (e.late === true) return null;
     const blow = d.cue.t === "event" ? d.cue.blow : undefined;
     return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: blow?.nth ?? 0, ...(blow?.ends === true ? { as: weighs(e, blow) } : {}) };
   },
@@ -116,6 +118,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : e.bribe === true ? "PAID OFF" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
+  late: (e) => ({ fx: "pop", target: unitTarget({ unit: "player" }), text: `${e.n} LATER`, dir: "up" }),
+  matched: (e) => (e.wilds === 0 ? null : { fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after, symbols: [...(e.symbols ?? []), ...Array.from({ length: e.wilds ?? 0 }, () => "wild" as const)] }),
   unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),

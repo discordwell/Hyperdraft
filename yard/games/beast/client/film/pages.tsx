@@ -16,7 +16,7 @@ import { paintingOf, tinyOf } from "../art.tsx";
 import { useMoves } from "../door.tsx";
 import type { Film, Still } from "./film.ts";
 import { filmOn } from "./film.ts";
-import { PAINTED, eyeAt, isRed, saidAt, shakeAt, shotOf, shownBy } from "./shots.ts";
+import { PAINTED, eyeAt, eyeStill, isRed, saidAt, shakeAt, shotOf, shownBy } from "./shots.ts";
 
 /** One page: its painting by its art key, what is said on it, and whether whoever says it stands beside the picture and not in it: the words come from its edge. */
 export type FilmPage = { readonly picture: string; readonly lines: readonly Said[]; readonly beside?: true };
@@ -131,7 +131,7 @@ export function FilmPages(props: {
           const k = takes === 0 ? 1 : Math.min(1, shotMs / takes), first = was === null;
           const stills: Still[] = [];
           if (was !== null && k < 1 && f.ready(was.picture)) stills.push({ shot: shotOf(was.picture), ms: was.ms + shotMs, red: isRed(was.picture, was.ms), dim: 1 - 0.5 * k });
-          const eye = eyeAt(shot, shotMs), [dx, dy] = shakeAt(page.picture, shotMs), to = lifted.current === null ? 0 : Math.min(1, (at - lifted.current) / LIFTS), up = to * to * (3 - 2 * to);
+          const eye = eyeAt(shot, shotMs, size), [dx, dy] = shakeAt(page.picture, shotMs), to = lifted.current === null ? 0 : Math.min(1, (at - lifted.current) / LIFTS), up = to * to * (3 - 2 * to);
           stills.push({ shot, ms: shotMs, eye: { ...eye, at: [eye.at[0] + dx, eye.at[1] * (1 - up) + dy] }, red: isRed(page.picture, shotMs), alpha: first && !waited ? 1 : k, dim: first && !waited ? 0.35 + 0.65 * k : 1 });
           f.draw(stills);
         } else f.draw([]);
@@ -146,7 +146,7 @@ export function FilmPages(props: {
   // With motion off and where no film draws, the painting itself, laid as the camera would leave it; and until it is whole, by
   // either way, a copy of it that came with the code, blurred. Regression (the lead on a slow line, 2026-12-25): ten seconds of
   // black without a word, and then half a painting.
-  const eye = moves ? eyeAt(shot, 0) : (shot.still ?? shot.to), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture), tiny = tinyOf(page.picture);
+  const eye = moves ? eyeAt(shot, 0, size) : eyeStill(shot, size), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture), tiny = tinyOf(page.picture);
   const laid: CSSProperties = { position: "absolute", left: (-still.x / still.w) * size.w, top: (-still.y / still.h) * size.h, width: size.w / still.w, height: size.h / still.h, maxWidth: "none" };
   const px = phone ? 17 : Math.round(Math.min(34, size.w / 54)), at = moves && !lifts ? saidAt(shot, page.lines.map((l) => piecesOf(l.text))) : null;
   const foot = (where: CSSProperties, what: ReactNode): ReactNode => lifts || held || what == null ? null : <div style={{ position: "absolute", bottom: 0, display: "flex", alignItems: "center", gap: phone ? 8 : 14, ...where }}>{what}</div>;

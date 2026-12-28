@@ -125,6 +125,14 @@ export function deckCards(run: RunState): CardInstance[] {
   return Object.values(run.deck).filter((c) => c.lifetime !== "favor");
 }
 
+/** Whether an enemy has half its health or less. */
+export const isHurt = (e: Pick<EnemyState, "hp" | "maxHp">): boolean => e.hp * 2 <= e.maxHp;
+
+/** The card that came into the deck last, of those that are yours: no Junk, nothing lent for a fight and no favor. Making a card better makes it no newer. */
+export function newestOf(game: Game, run: RunState): CardInstance | undefined {
+  return deckCards(run).findLast((c) => c.lifetime === "run" && cardDef(game.content, c.card).type !== "junk");
+}
+
 /** The same as a screen shows them: without the cards an open list has laid out, which are nobody's yet (engine/pick.ts). */
 export function deckOnScreen(state: GameState): CardInstance[] {
   const choice = state.screen.screen === "encounter" ? state.screen.enc.pending?.choice : undefined;

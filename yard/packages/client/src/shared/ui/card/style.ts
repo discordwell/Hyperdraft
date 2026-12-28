@@ -51,6 +51,9 @@ export const CARD_CSS = `
 /* New words over several lines: a line's ground is painted after the words of the line above, so it begins under their tails (2026-12-27: it cut the y's and p's). */
 .up-new[data-up="new"] { background: linear-gradient(var(--spot) 0 0) 0 100% / 100% calc(100% - 0.2em) no-repeat; }
 .kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }
+/* A press on a word in something that acts is that thing's, and a finger has no pointing: there it is bold and wears no
+   line, which says "press me" (a hold tells it). Regression (a player by thumb, 2026-12-28): "window", pressed on a relic offered, took the relic. */
+[data-form="phone"] :is(button, [role="button"], [data-tip-acts="true"]) .kw { border-bottom-color: transparent; }
 .kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; min-height: 0; min-width: 0; cursor: pointer; }
 .kw-link:hover { border-bottom-style: solid; }
 /* A word inside a held explanation (Words.tsx TipTerm): a way on in, underlined by its own decoration, since under a finger

@@ -43,6 +43,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { cageOps } from "../data.ts";
 import { NOBODY_TO_SHUT, cagePush, caged, headsIn, loose, pullOf, pushOf, short, shutsOn, slipping } from "../rules.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../tuning.ts";
+import { awaited } from "../videos.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
 import type { Family, Points, RuleKit, WordAct, WordNow } from "./family.ts";
@@ -96,8 +97,13 @@ export const tugNow = (s: CageState): number => s.fam?.build?.tug ?? 0;
 /** Whether his Block holds this turn's door beside his bars (Brace Yourself). */
 export const bracedNow = (s: CageState): boolean => s.fam?.build?.braced === true;
 
-/** Whether this turn's door stays open where the bars hold (Foot in the Door). */
-export const ajarNow = (s: CageState): boolean => s.fam?.build?.ajar === true;
+/** Whether his foot is in this turn's door (Foot in the Door). */
+export const footNow = (s: CageState): boolean => s.fam?.build?.ajar === true;
+/** Whether this turn's door stays open where the bars hold: for his foot, or for whom he has called to it (ONE MORE!, videos.ts). */
+export const ajarNow = (s: CageState): boolean => footNow(s) || awaited(s) !== null;
+
+/** What says so where a card would shut it. */
+export const staysFor = (s: CageState): "build:footIn" | "awaits" => (footNow(s) ? "build:footIn" : "awaits");
 
 /** The bars that go up as the next turn starts for who then waits in the cage (its better face). */
 export const barsWaiting = (s: CageState, port: CagePort, ctx: RuleCtx): number => (s.fam?.build?.waits ?? 0) * headsIn(s, port, ctx);
@@ -106,7 +112,7 @@ export const barsWaiting = (s: CageState, port: CagePort, ctx: RuleCtx): number 
 export const jamNow = (s: CageState): "most" | "least" | null => s.fam?.build?.jam ?? null;
 
 /** Why no card shuts the door in a turn it stays open, and why a room with no next turn keeps none open. */
-export const FOOT_IN = "your foot is in the door, and it stays open this turn";
+export const footIn = (s: CageState): string => (footNow(s) ? "your foot is in the door, and it stays open this turn" : "the door stays open until the one you called is in");
 const NO_NEXT_TURN = "you get one hand in here, so nothing waits for next turn";
 /**
  * Why no door is kept open for nobody. The words as asked, 2026-12-24 (the owner, BRIEF 5.160: nothing gets better by staying
@@ -248,10 +254,10 @@ function fitNow(s: CageState, port: CagePort, ctx: RuleCtx, not: readonly number
 
 /** Why Force It Shut cannot be played now, or null where it can: a door on nobody is no door. */
 const noFit = (s: CageState, port: CagePort, ctx: RuleCtx): string | null =>
-  shutsOn(s) === 0 ? NOBODY_TO_SHUT : ajarNow(s) ? FOOT_IN : fitNow(s, port, ctx).length === 0 ? "your bars hold nobody who is in there" : null;
+  shutsOn(s) === 0 ? NOBODY_TO_SHUT : ajarNow(s) ? footIn(s) : fitNow(s, port, ctx).length === 0 ? "your bars hold nobody who is in there" : null;
 
 function shutFit(w: WordAct): void {
-  if (ajarNow(w.s)) return w.port.emit("build:footIn", 0);
+  if (ajarNow(w.s)) return w.port.emit(staysFor(w.s), 0);
   const fit = fitNow(w.s, w.port, w.ctx);
   if (fit.length === 0) return w.kit.idle("shutEmpty");
   for (const { uid } of w.kit.caged())

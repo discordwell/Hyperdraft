@@ -535,7 +535,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-region="fence"] .price { background: var(--ink); padding: 2px 8px; }
 .fence-rosa .host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
 .rest-scene { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); overflow: hidden; }
-.rest-scene > .hub-pic { inset: 0; transform: scale(1.7); transform-origin: 100% 88%; filter: brightness(0.6); container-type: size; }
+.rest-scene > .hub-pic { inset: 0; transform: scale(1.7); filter: brightness(0.6); container-type: size; }
 .rest-scene > .hub-pic[data-to-the-cot="true"] { animation: to-the-cot calc(240ms * var(--pace)) var(--ease-out); }
 @keyframes to-the-cot { from { transform: none; filter: none; } }
 .falls-dark { position: absolute; inset: 0; animation: falls-dark calc(var(--falls) * var(--pace)) linear; }

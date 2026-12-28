@@ -331,7 +331,7 @@ export class DragStore {
 }
 
 /** Whether two things in hand would go to the same place. */
-const same = (a: Held, b: Held): boolean => a.uid === b.uid && a.zone === b.zone && a.target === b.target && (a.step ?? null) === (b.step ?? null);
+const same = (a: Held, b: Held): boolean => a.uid === b.uid && a.zone === b.zone && a.target === b.target && (a.step ?? null) === (b.step ?? null) && (a.deed ?? null) === (b.deed ?? null);
 
 const drags = new WeakMap<Store, DragStore>();
 
@@ -478,7 +478,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null || store.interceptsInput()) return void dragStore.caught(null);
     const point = designPoint(ev.clientX, ev.clientY);
-    const released: DragState & { readonly no?: string } = { ...s, ...point, step: null, ...under(m, placesOf(store, m, uid), { x: ev.clientX, y: ev.clientY }) };
+    const released: DragState & { readonly no?: string } = { ...s, ...point, step: null, deed: null, ...under(m, placesOf(store, m, uid), { x: ev.clientX, y: ev.clientY }) };
     const went = drop(store, m, released);
     if (went !== "played") dragStore.caught(null);
     if (went === "none" || (went === "refused" && from === "hand")) dragStore.springBack(released);
