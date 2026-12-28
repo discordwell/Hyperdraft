@@ -33,7 +33,6 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { newOn } from "../shared/wiki/pages.ts";
 import { useTerms } from "../shared/wiki/terms.ts";
-import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicEmblem, RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
@@ -276,7 +275,7 @@ export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo;
   return (
     // The heal; one of 0 only where a relic took away what the act heals (Head Start), never at full HP.
     <div className="receipt-facts">
-      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
+      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `${healing > 0 ? `Each case you close in Act ${props.act} gives back ${healing}.` : "As the case closed."} HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
       {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} was={r.usual?.gold} tip={{ title: `$${r.gold}`, line: r.usual === undefined ? "" : usualLine(game, { ...goldBounds(r.usual.gold), by: r.usual.by }) }} data={{ "paid-gold": r.gold }} />}
       {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} now={props.beside === true} />}
     </div>
@@ -342,11 +341,9 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
       <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
-          <Find rarity={props.face.rarity}>
-            <span className="flies" data-flies={`card:${props.face.card}`}>
-              <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
-            </span>
-          </Find>
+          <span className="flies" data-flies={`card:${props.face.card}`}>
+            <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
+          </span>
         </TurnUp>
       </ActionButton>
     </div>

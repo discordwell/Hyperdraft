@@ -9,14 +9,14 @@ import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import type { PlainUse } from "../content/relics.ts";
-import { LOCKER_SURE, LOCKER_TEN, LOUD_AGAIN, PLAIN } from "../content/relics.ts";
+import { LOCKER_FROM, LOCKER_SURE, LOUD_AGAIN, PLAIN } from "../content/relics.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, cageEvents, cageIn, edit, endTurn, fightOf, frighten, inHand, play, putIn, thingAt } from "./helpers/cage-fixture.ts";
-import { foeFight, plain, press } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, plain, playIn, press, viewOf } from "./helpers/foe-fight.ts";
 
 /** What a fight comes to, or the pay after it. Hype alone is nothing to a deck without a card for it. */
 function comesTo(s: GameState, withHype: boolean): string {
@@ -59,12 +59,12 @@ describe("a trophy", () => {
 
   // 2026-12-23: a player found that Icicles, of the three he was offered, "does nothing at all with starting cards".
   it("that may lie in the run's first lockers does something for the deck he starts with", () => {
-    expect(idle(LOCKER_TEN, rooms.filter((c) => c.act === 1 && c.tier === "normal"), () => STARTER, false)).toEqual([]);
+    expect(idle(LOCKER_FROM, rooms.filter((c) => c.act === 1 && c.tier === "normal"), () => STARTER, false)).toEqual([]);
   });
 
   // 2026-12-13, LN340: the first lockers held the same three in every run. 2026-12-22: one time in six none was for the deck he has.
   it("is his to choose in the first lockers, behind the first fight, other ones from run to run", () => {
-    const [sure, may] = [LOCKER_SURE.map(trophyId), LOCKER_TEN.map(trophyId)] as readonly (readonly RelicId[])[];
+    const [sure, may] = [LOCKER_SURE.map(trophyId), LOCKER_FROM.map(trophyId)] as readonly (readonly RelicId[])[];
     const offers = [1, 2, 3, 4].map((n) => {
       let s = act(edit(newRun(game, { seed: seed(n), difficulty: "regular" }), (es, c) => {
         for (const e of es.enc.enemies) putIn(es, c, e.uid);
@@ -185,4 +185,18 @@ describe("a trophy offered and left", () => {
     }
     expect(signs).toBeGreaterThan(0);
   });
+});
+
+// Regression (2026-12-28): what gives him Block or Hype as his turn ends does so before the door, and the door was foretold without it. With Brace Yourself
+// played the page said that the cage bursts, and sold him a held door for his health, where the door then shut by itself.
+it("the door is told with what his cards and trophies give him before it", () => {
+  const row = [{ key: "gorilla", in: true }, { key: "gorilla", in: true }, { key: "eyes", in: true }, "monitor"] as const, push = viewOf(foeFight(row, [])).push;
+  for (const [trophies, hand] of [[["oven_mitts"], ["brace", "duck"]], [["hard_hat"], ["brace"]], [[], ["brace", "wait_for_it", "duck"]]] as const) {
+    let f = foeFight(row, hand, { trophies, bars: push - 7 });
+    for (let i = 0; i < Math.max(1, hand.length - 1); i++) f = playIn(f, i);
+    expect(asShown(f).does, `${trophies}${hand}`).toBe("shut");
+    expect(legalActions(f.game, f.s).map((l) => l.key).filter((k) => k.startsWith("endTurn"))).toEqual(["endTurn:press"]);
+  }
+  const f = playIn(playIn(foeFight(row, ["crowd_barrier", "wait_for_it", "duck"], { bars: push - 30 }), 0), 1), { door } = viewOf(f);
+  expect([`hypeSpent:${door.hype}`, `held:${door.hold}`]).toEqual(cageEvents(press(f, "hold").events).filter((e) => /^(hypeSpent|held):/.test(e)));
 });

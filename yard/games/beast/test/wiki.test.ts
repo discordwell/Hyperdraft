@@ -1,9 +1,9 @@
-// What the wiki says of a run, a room, a thing and a mark is what the game does (KEPT.md: bugs 50 to 53 and 58, ruling 58).
+// What the wiki says of a run, a room, a thing and a mark is what the game does (KEPT.md: bugs 50 to 53 and 58, rulings 58 and 69).
 // The answers to a player's questions are played in wiki-questions.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey, EncSim, GameState } from "../../../packages/core/src/index.ts";
-import { caseSlots, fenceActions, legalAction, legalActions, mechState, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
+import { caseSlots, fenceActions, legalAction, legalActions, mechState, newRun, relicText, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { countRefs, encounterState, rand } from "../../../packages/sim/src/index.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
@@ -15,6 +15,7 @@ import { story } from "../bible/story.ts";
 import { ONE_HAND, PIECES, pieceCaseId } from "../content/fights.ts";
 import { HARD_PUSH, hardBlowOf, risenBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
+import { trophyId } from "../content/keys.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
@@ -29,6 +30,7 @@ import { FROM_THE_WIKI } from "../wiki/notice.ts";
 import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { own } from "../wiki/plan.ts";
+import { QUESTIONS } from "../wiki/questions.ts";
 import { T, reading, terms } from "../wiki/terms.ts";
 import { read } from "./helpers/cage-fixture.ts";
 
@@ -167,6 +169,17 @@ describe("an SCP is credited", () => {
     });
     expect(wrong).toEqual([]);
   });
+});
+
+// 2026-12-28, as asked: these five each say what they do, and what they go with is his to find.
+it("nothing says what the five finds go with that leave it unsaid", () => {
+  const five = (["sticky_fingers", "top_hat", "newton", "baby_monitor", "oven_mitts"] as const).map(trophyId), { cards, relics } = game.content;
+  const names = (self: string): string[] => [...Object.values(cards), ...Object.values(relics)].flatMap((x) => (x.id === self ? [] : [x.name]));
+  const said = five.flatMap((id) => [relicText({ game, combat: null }, relics[id]!), ...QUESTIONS[`r:${id}`]!.map((q) => q.a)].flatMap((line) => names(id).flatMap((n) => (line.includes(n) ? [`${relics[id]!.name}: ${line}`] : []))));
+  const rows = [...Object.keys(cards).map((id) => `c:${id}` as const), ...Object.keys(relics).map((id) => `r:${id}` as const)].flatMap((to) => entries.goes!(to).map((r) => ({ to, with: r.with })));
+  expect(rows.length).toBeGreaterThan(0);
+  expect([said, rows.filter((r) => five.some((id) => r.to === `r:${id}` || r.with.includes(`r:${id}`)))]).toEqual([[], []]);
+  expect(five.filter((id) => JSON.stringify(hints).includes(relics[id]!.name))).toEqual([]);
 });
 
 it("the hints name nobody where a player reads who has not met it", () => {

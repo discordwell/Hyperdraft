@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useContext, useState } from "react";
 import type { CardSymbol, CardView, Game, GoldRange, JobView, LeadPay, RelicId } from "@yard/core";
-import { dollars, favorLine, goldBounds } from "@yard/core";
+import { dollars, exhibitSaid, favorLine, goldBounds } from "@yard/core";
 import { StoreContext, useSnap, useStore } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { HisThings } from "../shared/ui/His.tsx";
@@ -139,7 +139,7 @@ export function Given(props: { readonly said: string; readonly size: number }) {
   const count = n?.(props.said) ?? "";
   const sign = sym !== null ? { sym, ...(count === "" ? {} : { n: count }) } : /\bcards?\b/.test(props.said) ? pickFact(Number(/^\d+/.exec(props.said)?.[0] ?? 1)) : { sym: "relic" as const };
   const picked = PICKED.find(([is]) => is.test(props.said))?.[1];
-  const line = picked === undefined ? "Yours as the case closes." : `Pick ${count === "" ? "a card" : `${count} cards`} ${picked} when the case closes.`;
+  const line = exhibit ? `Yours as the case closes. ${exhibitSaid({})}` : picked === undefined ? "Yours as the case closes." : `Pick ${count === "" ? "a card" : `${count} cards`} ${picked} when the case closes.`;
   return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line }} />;
 }
 

@@ -671,16 +671,6 @@ ${TITLE_CSS}
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
 
-/* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
-   card and, once as the screen opens, a glint across it. */
-.find { position: relative; display: block; isolation: isolate; }
-.find-rays { position: absolute; left: -26%; right: -26%; top: -16%; bottom: -16%; width: 152%; height: 132%; z-index: -1; pointer-events: none; }
-.find-glint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: var(--radius-card); }
-/* The glint is a band of light: off the card's left as the screen opens, off its right (and so not drawn) once it has crossed. */
-.find-glint::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -80%; width: 40%; transform: translateX(600%) skewX(-16deg); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 75%, transparent), transparent); }
-[data-anim="on"] .find-glint::after { animation: yard-glint 900ms var(--ease-out) 300ms both; }
-@keyframes yard-glint { from { transform: translateX(0) skewX(-16deg); } to { transform: translateX(600%) skewX(-16deg); } }
-
 /* The last act's kit (rules 189-193; Her Mark 4c, K4, shared/ui/Piece.tsx): a piece drawn small, its name under the
    pointer; the run bar's four slots, an empty one a hairline frame; a piece that went in with the last step lands in its
    slot, one after another (the top-up as the boss case opens); a piece put out or refused struck through. */

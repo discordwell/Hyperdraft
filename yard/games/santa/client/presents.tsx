@@ -92,7 +92,7 @@ export function TakenUp(props: { /** In the last fight there is nobody left to g
       <div className="santa-in tip" style={{ padding: props.phone ? "8px 12px" : "12px 16px", fontSize: props.phone ? 15 : 17, fontWeight: 600, whiteSpace: "nowrap" }}>
         <div style={line}><LimitStrip left={gives} h={gives > 12 ? 12 : 16} /><span>You have <b className="display" style={{ fontSize: "1.35em" }}>{gives}</b> tokens.</span></div>
         <div style={line}><span>You {stays ? "keep" : "discard"} your hand and draw <b className="display" style={{ fontSize: "1.35em" }}>{cards}</b> {stays ? "more" : "new"} cards.</span></div>
-        <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>{!props.last ? `Then you have ${props.n - 1 === 0 ? "none" : props.n - 1} left to give away.` : `Then ${props.n - 1 === 0 ? "none is" : props.n - 1 === 1 ? "1 is" : `${props.n - 1} are`} left in your sack.`}</span></div>
+        <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>{!props.last ? `Then you have ${props.n - 1 === 0 ? "none" : props.n - 1} left to give away after your fights.` : `Then ${props.n - 1 === 0 ? "none is" : props.n - 1 === 1 ? "1 is" : `${props.n - 1} are`} left in your sack.`}</span></div>
       </div>
     </div>
   );

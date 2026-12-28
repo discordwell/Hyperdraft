@@ -14,6 +14,7 @@ import { fresh, openFrom, placed, put as wounds, torn, sized } from './scars.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
 import { CAPTAINS } from './captains.js'
+import { STARTERS } from './starters.js'
 import { steel } from './steel.js'
 import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
@@ -31,6 +32,14 @@ const GREATS = { her: { build: slabs, there: ['uHers', 'x'] }, his: { build: his
 /** half: which half of him it is, when he has broken in two (../shadow/ends/halves.mjs) */
 export const shipOf = (id, half = null) => { const k = half ? `${id}.${half}` : id; return Object.hasOwn(CAPTAINS, k ?? '') ? `his.${k}` : 'his' }
 export const has = (kind) => Object.hasOwn(GREATS, kind)
+/** The ship one has set out in: the hull of a captain in her colors (starters.js), or null for hers. From then on that is `her`. p: she herself, if she stands there: she stays who she is and has another hull. Whether that is news. */
+export function sails(p, id = null) {
+  const build = STARTERS[id] ?? slabs; if (GREATS.her.build === build && (!p || p.build === build)) return false
+  GREATS.her.build = build; if (!p) return true
+  const q = make('her', { side: p.side, square: p.square }), was = p.at0; ships.delete(q); fit(p, []); p.remove(p.sway); for (const m of [...Object.values(p.moves), ...p.arms]) m.geometry.dispose()
+  p.add(q.sway); for (const k of ['sway', 'hull', 'bare', 'moves', 'arms', 'build', 'uni', 'loose', 'part', 'bow', 'tube', 'slabs', 'slots', 'bays', 'more', 'u']) p[k] = q[k]
+  Object.assign(p, { under: null, rolls: null, holes: [], asked: new Map(), locked: new Set(), dark: [], has: '', whole: null }); p.scale.copy(q.scale); pose(p, was); return true
+}
 /** the great ships that are there, hers first */
 export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.kind === 'her' ? 1 : 0))
 
@@ -94,10 +103,17 @@ export const between = (p, { x, z }, by) => { if (!/^torpedo/.test(what(String(b
 export const mouth = (p, at, bay = -1, wide = 24) => { const b = p.bays[bay]; if (!b) return at; const [x] = own(p, at), u = (b.x + clamp(x - b.x, -wide, wide)) * p.u, v = b.s * 50 * p.u, a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a); return [p.position.x + u * c - v * n, p.position.z + u * n + v * c] }
 /** somebody wanted to see the end: whatever has struck her is over */
 export const stands = (p, anew = false) => { rolled(p, ROLLS); if (anew) { p.holes = []; p.asked = new Map() } for (const b of p.bays) { b.holds = 0; if (!p.asked.has(b.i)) b.aim = { from: LIES, to: LIES, t0: 0 } } p.blows = []; p.fired = []; p.ready = null; for (const q of p.slabs) q.t0 = null; if (p.end) p.end.t0 = Math.min(p.end.t0, clock - LONG) }
+/** So far, in its own frame, the pieces of a hull that breaks up have to go aside so that none of them comes to lie in the other great ship: away from it, until all are clear. (A captain who had rammed her broke, and his bow lay on her deck: a player by hand, 28 December 2026.) */
+function aloof(p, q) {
+  const from = p.at0, to = q.at0, c = Math.cos(from.turn), n = Math.sin(from.turn), u = Math.cos(to.turn), w = Math.sin(to.turn), [aft, fore, wide] = reach(q.kind), [mine0, mine1, broad] = reach(p.kind), dx = from.x - to.x, dz = from.z - to.z, far = Math.hypot(dx, dz) || 1
+  const pts = p.end.pieces.flatMap((g) => [0, 0.25, 0.5, 0.75, 1].flatMap((k) => [-1, 0, 1].map((s) => { const a = Math.max(mine0, Math.min(g.from1, g.to1)), b = Math.min(mine1, Math.max(g.from1, g.to1)), x = a + (b - a) * k + g.to.x, z = s * broad * 0.8 + g.to.z; return [from.x + x * c - z * n - to.x, from.z + x * n + z * c - to.z] })))
+  let by = 0; while (by < 260 && pts.some(([x, z]) => { const X = x + dx / far * by, Z = z + dz / far * by, l = X * u + Z * w, o = Z * u - X * w; return l > aft - 6 && l < fore + 6 && Math.abs(o) < wide + 6 })) by += 6
+  const x = dx / far * by, z = dz / far * by; return [x * c + z * n, z * c - x * n]
+}
 /** This was the last of it: wreck.js. Whoever shows it waits `dying` seconds. Gives what `struck` gives, for ../pieces/hurt.js: every part of it, from where it was struck outward, one every `step` seconds. half: only half of him goes and the other fights on, so nothing in it sounds like the end of the match (the lead, 2026-12-24) */
-export function dies(p, half = false) {
+export function dies(p, half = false, beside = null) {
   const at = p.met ?? { x: -14, z: 24 }, [gx, gz, when] = p.went ?? [0, 0, -99], k = clock - when < 9 ? 0.5 : 0, c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), order = DISTRICTS.map((d, i) => i).sort((a, b) => Math.abs(DISTRICTS[a].x - at.x) - Math.abs(DISTRICTS[b].x - at.x) || a - b)
-  p.stall ??= clock; p.falls ??= Math.sign(at.z) || 1; mends(p); ends(p, at, clock, [(gx * c + gz * n) * k, (gz * c - gx * n) * k]); for (const i of order) if (!p.dark.includes(i)) p.dark.push(i); p.at0.lights = 0; p.at0.hurt = 1; p.at0.sunk = true; p.blows.push({ gone: order, x: at.x, z: at.z, t0: clock, k: 1.6, step: RUNS }); voice[p.kind === 'her' ? 'lost' : half ? 'halved' : 'won'](aside(p, at.x, at.z), RUNS, p.end.breaks); if (!half) voice[p.end.own.says]?.(aside(p, at.x, at.z), p.end.breaks) // a captain at the end of an act has an end of his own (last.js), and may have a sound for it
+  p.stall ??= clock; p.falls ??= Math.sign(at.z) || 1; mends(p); ends(p, at, clock, [(gx * c + gz * n) * k, (gz * c - gx * n) * k]); if (beside) { const [x, z] = aloof(p, beside); p.end.way[0] += x; p.end.way[1] += z; for (const g of p.end.pieces) { g.to.x += x; g.to.z += z } } for (const i of order) if (!p.dark.includes(i)) p.dark.push(i); p.at0.lights = 0; p.at0.hurt = 1; p.at0.sunk = true; p.blows.push({ gone: order, x: at.x, z: at.z, t0: clock, k: 1.6, step: RUNS }); voice[p.kind === 'her' ? 'lost' : half ? 'halved' : 'won'](aside(p, at.x, at.z), RUNS, p.end.breaks); if (!half) voice[p.end.own.says]?.(aside(p, at.x, at.z), p.end.breaks) // a captain at the end of an act has an end of his own (last.js), and may have a sound for it
   return { ...at, y: p.build.deck + 4, out: order.map((i) => DISTRICTS[i]), step: RUNS, breaks: { x: p.end.list, at: p.end.list.map((_, j) => p.end.tears(j)) } }
 }
 export const dying = (p) => p.build.last?.dies ?? DIES + (p.kind === 'her' ? 0.5 : 0) // hers is the longest
@@ -222,7 +238,7 @@ export function make(kind, { side: whose = 'you', square = S } = {}) {
   uni.uCold.value = build.cold ? 1 : 0
   p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false; p.hull = hull; p.bare = g.hull; p.more = burning([])
   p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves)); for (const k in p.moves) if (/slab|bare|leaf/.test(k)) for (let i = 0; i < 6; i++) p.moves[k].setMatrixAt(i, NIL) // there is one of each
-  p.arms = (build.arms?.() ?? []).map((geo) => { const heat = { value: 0 }, m = new T.Mesh(geo, steel({ ...uni, uArm: heat }, build)); m.heat = heat; m.castShadow = true; m.frustumCulled = false; m.off = null; p.sway.add(m); return m })
+  p.arms = (build.arms?.() ?? []).map((geo) => { const heat = { value: 0 }, m = new T.Mesh(geo, steel({ ...uni, uArm: heat }, build)); m.heat = heat; m.over = true; m.castShadow = true; m.frustumCulled = false; m.off = null; p.sway.add(m); return m })
   Object.assign(p, { kind, build, uni, loose, part, bow, tube: { ...tube, open: 0, has: null, what: null, came: -9, left: -9 }, slabs: bow.map(() => ({ on: true, t0: null, to: 0 })), slots: [0, 1, 2, 3], side: whose, square, u: square / S * (holds(kind) ? LAST.by : 1), bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, aim: { from: LIES, to: LIES, t0: 0 }, holds: 0, rise: 0, rails: 0, bars: 0, lit: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], holes: [], asked: new Map(), locked: new Set(), fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.set(p.u, p.u * (holds(kind) ? LAST.high : 1), p.u); ships.add(p); return p
 }

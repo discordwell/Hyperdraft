@@ -509,6 +509,7 @@ const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL, LONG_NAMES] = [
  * A name too long for the shell's last two steps is drawn closer together there, as its narrow face of a desk does.
  * Regression (the lead's look at a hand of eight, 2026-12-23): the shell leaves out a name that fits at no step, and The
  * Shoal Turns lay there with its picture alone.
+ * Regression (by finger, 2026-12-28): a shark grown to 35/37 had its price of 3 run into that, and its name was cut at both edges of the card.
  */
 export function PhoneFaces(props: { readonly w: number }) {
   if (props.w >= ONE_LINE) return null;
@@ -518,6 +519,8 @@ export function PhoneFaces(props: { readonly w: number }) {
     <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
 [data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: ${mark}px; height: ${mark}px; }
 [data-hand-card] [data-body] { ${body} }
+${props.w < TWO_COLOURS ? `[data-hand-card] [data-body][data-long] { padding: 2px 2px 2px 3px !important; font-size: 10px !important; }
+${closer(3, 1.14)}` : ""}
 [data-hand-card] [data-cost-young] { gap: 2px !important; padding-right: 0 !important; }
 ${closer(4, 1.18)}
 ${closer(5, props.w < LONG_NAMES ? 1.7 : 1.4)}

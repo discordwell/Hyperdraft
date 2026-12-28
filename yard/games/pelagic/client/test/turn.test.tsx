@@ -229,6 +229,6 @@ describe("what is begun and not made", () => {
     const [again, asks] = [storeOf(s), storeOf(s)];
     expect(wants.slice(1).map((arms) => (lay(again, arms), ends(again)))).toEqual([false, false]);
     lay(asks, wants[2]!);
-    for (const box of BOTH) expect(drawn(asks, box)).toContain("WHOSE PLACE DOES THE GHOST TAKE?");
+    for (const box of BOTH) expect(drawn(asks, box)).toContain("WHO SINKS TO LET THE GHOST IN?");
   });
 });
