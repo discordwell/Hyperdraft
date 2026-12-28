@@ -32,7 +32,7 @@ import type { BaitView, Body, EatView, FallView, FollowerView, HunterView, KinVi
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
-import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, NextStrike, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
+import type { CardKind, Colour, FallPayload, KinBlock, ManaAhead, ManaCost, NextStrike, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { FALL, FALL_EV, lightText, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
@@ -162,6 +162,8 @@ export type Outcome = {
   readonly reaches: number;
   /** The food that falls as her next turn starts for the health that has gone by then, whatever took it. */
   readonly bait: BaitView;
+  /** What mana she then has beside what her sources and stones give, and the food that goes for it. */
+  readonly mana: ManaAhead;
   /** The strikes the hunt shows as her next turn starts, if this one ends so; none where the fight is over by then. */
   readonly next: readonly NextStrike[];
   /** What END TURN does to each figure on the board, the page's numbers where each thing happens (`After`). */
@@ -531,7 +533,7 @@ export type PgFace = CardFace & { readonly head: CardHead | null; readonly card:
 // ---- the map ------------------------------------------------------------------------------------------------------------
 
 /** The kinds of stop (content/map.ts; core `MapRules.kinds`): each has one mark (GLYPH) and the map's own word for it. */
-export const STOP_KINDS = ["fight", "hard", "unknown", "shop", "rest", "treasure", "last"] as const;
+export const STOP_KINDS = ["fight", "hard", "unknown", "shop", "rest", "whale", "treasure", "last"] as const;
 export type StopKind = (typeof STOP_KINDS)[number];
 
 // ---- figures, art keys and things ---------------------------------------------------------------------------------------

@@ -27,7 +27,7 @@ import { stepOf } from "../../mechanics/cage/steps.ts";
 import { type FoeFight, foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { Ends } from "../cage.tsx";
-import { corners, countsEnd, headOf, ROW, wordsWide } from "../corners.ts";
+import { corners, countsEnd, HEAD, headOf, ROW, wordsWide } from "../corners.ts";
 import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { captionBoxes, deadLine, Fight, fightKeys, figureBox } from "../fight.tsx";
@@ -44,7 +44,7 @@ import { nameW, setW, wordsSize } from "../reads.ts";
 import { type BeastState, CONTROL, DRAWER, type EndOffer, HERO, type Model, thingFigure, type ThingStand, VALUE, ZONE } from "../shape.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { READ } from "../skin.tsx";
-import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
+import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_H, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
 import { miniName } from "../trays.tsx";
 import { turnOf } from "../turn.tsx";
 import { rewardParts } from "../views.tsx";
@@ -101,6 +101,19 @@ describe("a fight on a desk", () => {
         expect(within({ ...t.box, y: t.box.y + t.box.h * (1 - low), h: t.box.h * low }, barsOf(l.cage)), `${enemies.join(" ")} at ${w}x${h}: ${t.figure} between the bars`).toBe(true);
       }
     }
+  });
+
+  // Regression (a player, 2026-12-28): The Hider, woken in the lift, is drawn higher than its height says, and its next move lay on the trophies.
+  it("stands every thing's next move under the picture's top corners, however far it reaches over its height", () => {
+    // The gap in the wall has its sign over its eye, in the middle between the two corners.
+    const kinds = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.map((x) => x.enemy as string)).filter((x) => sizeOf(x, game).place !== "back"));
+    let higher = 0;
+    for (const enemy of kinds) for (const [w, h] of [[1728, 934], [1500, 811], [1280, 720]] as const) {
+      const box = desk(w, h), l = laid(box, [{ enemy, stand: "loose" }]);
+      if ((sizeOf(enemy, game).air ?? 0) > 0) higher++;
+      expect(l.stands.get(l.things[0]!.figure)!.intent.y - INTENT_H, `${enemy} at ${w}x${h}`).toBeGreaterThanOrEqual(l.window.y + HEAD - 1);
+    }
+    expect(higher).toBeGreaterThan(3);
   });
 
   // As asked, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.

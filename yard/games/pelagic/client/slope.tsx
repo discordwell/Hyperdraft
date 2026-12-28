@@ -39,7 +39,7 @@ const STOP_MS = 340;
 /** How much of the map is lit as the page opens, so the stops open first are there from the first frame. */
 const LIT = 0.12;
 /** The stops that are places of their own act (skin/stops/), told by the map before she is there. */
-const PLACES: readonly string[] = ["shop", "rest", "treasure"];
+const PLACES: readonly string[] = ["shop", "rest", "whale", "treasure"];
 /** Where a run ended there: when the way she took begins to light, after the hunt has faded, and how long it takes to where she fell. */
 const ROAD_AT = 620;
 const ROAD_MS = 900;

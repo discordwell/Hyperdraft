@@ -7,7 +7,7 @@ import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, dealHit, defO
 import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
-import { TUNING, holdsRule, inHerTurn } from "../moult.ts";
+import { holdsRule, inHerTurn, limbsOf } from "../moult.ts";
 
 /** Said of every foe that draws a blow back. */
 export const STAYS_DRAWN = "The blow it was winding up still comes.";
@@ -86,7 +86,7 @@ export type At = {
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
-  readonly hits: (move: string) => { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] };
+  readonly hits: (move: string, inHerTurn?: boolean) => { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] };
   /** The same for the move its order has for next turn, as it will land then. */
   readonly hitsNext: () => { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] };
 };
@@ -98,7 +98,7 @@ export const whole = (es: EncSim, id: string): Coming => ({ enemy: id as EnemyId
 /** A rule: its words, and what it answers. The first group changes nothing; the second may write `mine` and the fight. */
 export type RuleOf<R> = {
   /** Null for a rule that is told by another's words. */
-  readonly words: { readonly name: string | ((r: R) => string); /** On the fight's page: two plain sentences at most (test/road.test.ts). */ readonly says: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
+  readonly words: { readonly name: string | ((r: R) => string); /** On the fight's page: two plain sentences at most (test/road.test.ts). */ readonly says: (r: R) => string; /** That on Hard, where Hard has another number in it. */ readonly hard?: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
   /** Its own count as it comes in. */
   readonly from?: (r: R) => number;
   /** Its move may turn into another in the middle of her turn. */
@@ -265,7 +265,7 @@ export function atDusk<T extends Pick<S, "cast" | "stand">>(es: EncSim, s: T): T
   return cast > 0 ? { ...s, cast: Math.floor(cast / 2) } : { ...s, cast, stand: s.stand === null ? null : { ...s.stand, hp: Math.ceil(s.stand.hp / 2) } };
 }
 /** She has a limb to spare. */
-export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs + a.s.grown - 1;
+export const spare = (a: Pick<At, "s">): boolean => limbsOf(a.s) > 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** It strikes her in her own turn, for `n`. */
 export const strikesNow = (a: Pick<At, "es" | "e">, n: number, attack: boolean, flags: readonly string[] = []): void =>

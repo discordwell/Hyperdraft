@@ -42,6 +42,7 @@ import { figureLine } from "../fight.tsx";
 import client from "../index.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
 import { backIn } from "../pay.tsx";
+import { type PhoneFightLayout, TAB_MARKS_H } from "../phone/fight.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, HERO, lostBy, thingFigure, VALUE } from "../shape.tsx";
@@ -389,6 +390,25 @@ type Marks = Readonly<Record<string, readonly (string | number)[]>>;
 /** A fight, the card held (its place in the hand; with the thing it is over, or none) and the marks that stand then. */
 type Row = readonly [f: FoeFight, holds: null | number | readonly [card: number, over: number], marks: Marks];
 const will = (x: string | number): string => `→${x}`;
+
+// Regression (a player, 2026-12-28): on a phone the two lay on the foot of every card of the hand, so none said how loud it is.
+it("what SCP-7416 and SCP-2303 do with a card left in the hand stands on its tab clear of the row that says how loud it is", () => {
+  const f = foeFight(["grub", "ink"], ["hello", "surprise", "put_up_bars", "duck"]), markup = page(f, "phone"), px = (tag: string, side: string) => Number(new RegExp(`[;"]${side}:([\\d.]+)px`).exec(tag)?.[1]);
+  const slips = [tagged(markup, "data-cut"), tagged(markup, "data-blank")];
+  expect(slips.map((x) => x.length)).toEqual([4, 4]);
+  for (const { tag } of slips.flat()) expect(px(tag, "bottom")).toBeGreaterThan(TAB_MARKS_H);
+  const louds = (p: string) => tagged(p, "data-tab-loud").map((t) => t.v);
+  expect(louds(markup)).toEqual(louds(page(foeFight(["moth"], ["hello", "surprise", "put_up_bars", "duck"]), "phone")));
+  expect(louds(markup).length).toBeGreaterThan(1);
+});
+
+// Regression (a player, 2026-12-28): on a phone SCP-914's dial lay on "First card next turn", the line that asks which card to keep.
+it("SCP-914's dial stands on a phone under the line that asks for a card", () => {
+  const f = playIn(foeFight([{ key: "scp_914", move: "Very Fine" }], ["triple_dog", "surprise", "duck"], { bars: 8 }), 0), markup = page(f, "phone");
+  const { caption } = (layoutOf(storeAt(f.s).getSnapshot().model as Model, BOX.phone) as PhoneFightLayout).phone, tops = tagged(markup, "data-dial").map((t) => Number(/[;"]top:([\d.]+)px/.exec(t.tag)?.[1]));
+  expect([markup.includes('data-region="choice"'), tops.length]).toEqual([true, 1]);
+  expect(tops[0]).toBeGreaterThanOrEqual(caption.y + caption.h);
+});
 /** The values of an attribute on a page, each once; "name[other]": those of the tags that have the other as well; "name^x": those that start with x; "name=x": what is written where it is x. */
 function shows(markup: string, mark: string): readonly string[] {
   const [, name, other, how, x = ""] = /^([\w-]+)(?:\[([\w-]+)\])?(?:([\^=])(.*))?$/.exec(mark)!;

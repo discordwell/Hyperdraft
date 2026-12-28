@@ -7,7 +7,7 @@
 
 import type { Act, CardInDeck, FightAct, RunState } from "../../../packages/run/src/index.ts";
 import { type Face, Mind, Reading } from "../../../packages/sim/src/genre.ts";
-import { type Mine, TURN_MINUTES, book } from "../content/index.ts";
+import { type Mine, TURN_MINUTES, book, floorsUp } from "../content/index.ts";
 import type { Fight } from "../fight/beam.ts";
 import { CARDS, KEPT } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
@@ -43,7 +43,7 @@ export function road(): (s: S, acts: readonly Act<Mine>[]) => string {
   return (s, acts) => {
     const [ask] = s.asks, { place } = s, deckOf = (but?: string): Face[] => s.deck.filter((c) => c.uid !== but).map((c) => face(c.id, c.level));
     const offer = (ask?.ask === "offer" ? ask.cards : place.at === "shop" ? place.shelf.cards : null) ?? [];
-    const key = `${s.path.length} ${offer.map((c) => c.id).join(" ")}`;
+    const key = `${floorsUp(s)} ${offer.map((c) => c.id).join(" ")}`;
     if (offer.length > 0 && key !== shown) mind.saw(offer.map((c) => face(c.id, c.level)));
     if (offer.length > 0) shown = key;
     const deck = deckOf();
