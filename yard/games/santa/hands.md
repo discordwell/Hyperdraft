@@ -17,7 +17,7 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D22: the sheets "PUT IN HOW MUCH?" lie across the foe, and letting go on one of them pays less instead of hitting it~~ While the card is pulled no number lies in the way, and what is let go on the foe pays all that is missing and hits it.
 - ~~D24: the sack says "The next act begins with a full one", but I have come to the next place and it is empty~~ The sack promises a full one only where the next act has one. In Act 3 and on the road to the last house it says that no more come tonight.
 - ~~D29: the row of buttons at the upper right lies over the chimney of the house~~ The buttons stand on a dark bar, as on the other pages.
-- D31: under START stand all four reindeer, but I started with one
+- ~~D31: under START stand all four reindeer, but I started with one~~ Cleared up by the player: the row is what was offered, and the brighter one what was taken.
 - ~~H1: in the wiki's Hints the cards lie over one another and cut off each other's words  (also P18)~~ The three cards lie side by side, each whole.
 - ~~H3: the button SHOW ME THE SUBURBS lies over a "Hard fight" label~~ The button stands beside the name of the act.
 - ~~H6: the label over a card covers the heading TAKE A CARD~~ The label keeps clear of the heading.
@@ -40,9 +40,9 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~P14: a second sound button stands on the menu button~~ The tutorial's last page has nothing but its own sound button.
 - ~~P17: signs on the map are smaller than a finger~~ The signs have their names, and are as wide as those.
 - ~~P19: the first enemy's panel lies on the end of my own health bar~~ No plate begins before his own ends, on the phone and on a desk.
-- P22: a tap on the house that carries my flag drives straight in, without "Go in"
+- ~~P22: a tap on the house that carries my flag drives straight in, without "Go in"~~ Meant so: a house with a flag that is next has "Go in" before its door from the first look on, and the next press goes in.
 - ~~P23: with four enemies the CRON JOB's coming moves were not shown~~ Of those too near each other whoever hits hardest until the reset shows what it does. The Cron Job does.
-- P24: a card pulled just after an icicle had fallen was not taken
+- ~~P24: a card pulled just after an icicle had fallen was not taken~~ The player misread it: that Quick Fix is the one that felled the Timeout.
 - ~~P27: the button GIVE IT 2 CARDS covers the sign of the Faults I had just put on the dog~~ The same as H9.
 - ~~P30: the empty sack has a present in it~~ The sack on the map says that the last present is for another house.
 - ~~P31: the frames of the drawers lie over one another while a card is held~~ On a phone each drawer has the strip over its own plate, and none lies on another.
@@ -76,7 +76,7 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D26: I begin with 24 tokens instead of 13 and nothing tells me where the 11 more come from~~ Pointed at, the number says that 11 came from the 11 developers who got a present.
 - ~~D27: after Krampus a page with a desk and a held-out present stands still and does not say that it waits for me  (also P65)~~ There is a button: Put it down, and then Open it.
 - ~~D28: a small check mark stands alone between "Your first win on Regular." and the buttons  (also P66)~~ "Last runs" stands before the marks.
-- D32: "Gave Luca a present, for a present" with a small wooden thing beside it
+- ~~D32: "Gave Luca a present, for a present" with a small wooden thing beside it~~ Cleared up by the player: Half a Bookshelf, with its words under the pointer.
 - ~~D33: "Upgraded Code Freeze Better" with "Better" small and grey~~ The card stands there after the word "Now", with its new number on it.
 - ~~H2: a token has two different signs in the wiki  (also P25)~~ One sign for a token, the round chip, in the wiki and on the page.
 - ~~H4: the Firewall has three doors in words and five in its picture~~ The wiki says "one of its doors". The picture has five, and the fight shows the next three.
@@ -95,7 +95,7 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~P11: the tutorial gave my turn back without saying what I did wrong~~ The tutorial says what the hit is and how many Double-Checks stop it.
 - ~~P13: the tutorial shows the map and then goes back to the title~~ The same as P14.
 - ~~P16: the map does not say what the other kinds of houses are~~ The flag has the kind of the place under it, where nobody sleeps: Skylight, Vending machine, Office.
-- P20: only one of the three TIMEOUTs has signs above it
+- ~~P20: only one of the three TIMEOUTs has signs above it~~ Each that falls before the clock has gone round has its hit over it. The number by the hourglass says when, and the third falls later than that.
 - ~~P21: the second TIMEOUT's falling sign bears no number this time~~ The same as H10.
 - ~~P26: the button GIVE IT 1 CARD hangs in the middle of the picture and covers the dog's house and sign~~ The button stands beside the dog's plate (with P27).
 - ~~P28: whether the guest reindeer pulls beside my own or in its place~~ The guest's words say that it pulls beside one's own.
@@ -124,5 +124,5 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D30: House, Vending machine and Hacker house all have the same empty dashed square~~ Every kind of stop has a picture of its own, on the map of a kept run, in its list and in the wiki.
 - ~~H19: a white line cuts the office in two from top to bottom~~ The ring goes round the words of the half that is pointed at.
 - ~~P36: the Regular button is an empty white box under its name~~ Regular and Hard are as large as each other on purpose. Its name stands in the middle.
-- P63: the list of cards has a round button to go down and none to go up again
+- ~~P63: the list of cards has a round button to go down and none to go up again~~ There is a round button up as well.
 - ~~P67: on the page of the kept run every house is an empty dashed square~~ The same as D30.
