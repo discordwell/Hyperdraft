@@ -17,6 +17,7 @@ is not, so here nothing is guessed."""
 from __future__ import annotations
 
 import random
+from typing import Optional
 
 from src.ai.draft.bot import LEVELS, Mind, sensible
 from src.ai.draft.value import value
@@ -67,13 +68,19 @@ def _owned(g: D.Game, ref: str, seat: int) -> bool:
 
 
 def better_now(g: D.Game, seat: int, moves: list[tuple]) -> bool:
-    """Whether one of these answers leaves more when it is given now than when it is given once this has happened."""
+    """Whether one of these answers leaves more when it is given now than when it is given once this has happened. Where two block one and the
+    attacker has yet to say whom it hits first, each of them may be the one."""
+    hit = [b for a in g.att for b in D.unsorted(g, a)] if seat != g.active else []
+    return any(_better_now(g, seat, moves, first) for first in hit or [None])
+
+
+def _better_now(g: D.Game, seat: int, moves: list[tuple], first: Optional[str]) -> bool:
     mind = Mind(g, seat, LEVELS["regular"], random.Random(f"{g.turn}:{g.count}"))    # it sees what the seat sees
 
     def rest(h: D.Game, asked: bool = False) -> D.Game:
         """``h`` played on in place to somebody's next decision (``asked``: or the seat's next chance to answer)."""
         while (a := h.ask) is not None and a.kind not in ("main", "attack", "block") and not (asked and a.kind == "respond"):
-            D.apply(h, D.PASS if a.kind == "respond" else ("pick", mind.quick(h, a)))
+            D.apply(h, D.PASS if a.kind == "respond" else ("pick", first if a.window == "order" and first in a.options else mind.quick(h, a)))
         return h
 
     def worth(h: D.Game) -> float:

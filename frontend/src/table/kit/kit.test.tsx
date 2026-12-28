@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
-import { Choice } from './Choice';
+import { AskedChoice, Choice } from './Choice';
 import { covered, upFrom, type Box } from './clear';
 import { Painting } from './face';
 import { flies } from './flies';
@@ -170,6 +170,18 @@ describe('a choice held out', () => {
     expect(left('spot')).toEqual([112, innerHeight - 130]);
     one.remove();
     spies.forEach((spy) => spy.mockRestore());
+  });
+
+  // 28, Yu-Gi-Oh!: Tribe-Infecting Virus was taken up, a face-down monster was clicked, and the strip with what the Virus can do itself had come up under the
+  // pointer there: "Aqua" was chosen, and nothing attacked.
+  it('of what is held can do stays with that, whatever the pointer comes to', () => {
+    const stood: Record<string, DOMRect> = { 'thing:tip': new DOMRect(400, 300, 100, 100), 'thing:pig': new DOMRect(700, 60, 100, 100) };
+    const el = (key: string) => Object.assign(document.createElement('i'), { getBoundingClientRect: () => stood[key] });
+    const drawn = (aim: string | null) => at(seat({ el, aim, hold: { source: 'tip', picked: [] }, beside: [take[1]], table: { steps: [], step: null, moves: [], yours: true } }), <AskedChoice />);
+    const { rerender } = render(drawn(null)), strip = screen.getByRole('dialog'), place = strip.style.cssText;
+    rerender(drawn('thing:pig'));
+    expect(screen.getByRole('dialog')).toBe(strip);
+    expect(strip.style.cssText).toBe(place);
   });
 
   // 24, Magic: thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.

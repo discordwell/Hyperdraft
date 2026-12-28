@@ -98,10 +98,10 @@ it('a strip of a banner says that it is open until they have blocked, and names 
 // 24: the page broke as a match ended: whoever is out has 0, and the rules tell what was wanting.
 it('who would be out is said with how much is wanting, and who is out has an empty banner', () => {
   const bill = struck('main', { fox: [] }, 20);
-  expect([document.querySelectorAll('.fi-banner')[1].querySelector('.fi-left')!.textContent, said('.fi-ruin', 'foe')]).toEqual(['−2', expect.stringMatching(/^They /)]);
+  expect([document.querySelectorAll('.fi-banner')[1].querySelector('.fi-left')!.textContent, said('.fi-left', 'foe'), said('.fi-ruin', 'foe')]).toEqual(['0', expect.stringMatching(/ 2 more than /), expect.stringMatching(/^They /)]);
   bill.unmount();
   const blow = struck('main', { fox: [] }, 41);
-  expect([document.querySelectorAll('.fi-banner')[1].querySelector('.fi-left')!.textContent, said('.fi-red', 'foe')]).toEqual(['−3', undefined]); // no bill comes any more
+  expect([document.querySelectorAll('.fi-banner')[1].querySelector('.fi-left')!.textContent, said('.fi-left', 'foe'), said('.fi-red', 'foe')]).toEqual(['0', expect.stringMatching(/ 3 more than /), undefined]); // no bill comes any more
   blow.unmount();
   for (const capital_after_bill of [0, -2]) {
     const { container, unmount } = render(street({ active: 'foe', phase: 'over', you: { ...side(0, 0), bill: 0, bill_takes: [], capital_after_bill }, foe: side(35, 1), tape: [], cards: {} })), banner = container.querySelector('.fi-banner')!;

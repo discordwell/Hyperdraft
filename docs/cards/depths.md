@@ -85,6 +85,10 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what 
 - **Income is a flat 3 Torpedoes a turn.** With 2 the hands clogged and cards of 5 and more were never launched; with one more for each depth of light the hands ran empty.
 - **A Listening Post takes a torpedo only from a boat launched at its depth,** not from one that moves there: when it took from both, Silent won 71 to 79 of 100 against the Wolfpack.
 - **Do not take cards from the old set as they are** (`src/cards/depths/submarine_fleet`): it has names of real officers, and paintings with eagles and iron crosses. That is why many cards wear a painting made for another card.
+- **Whatever is drawn over the water must be told to `scene/crowd.ts`,** or a boat's numbers and names lie on it. Five points of 28 December were this one cause (P7, P15, P16, P19, P20 in `hands/depths.md`): the dive arrow, the other side's counters, the names of the depths, the small card on a phone and the post with the flags.
+- **Where a boat lies is remembered in two ways** (`Berths` in `scene/layout.ts`): where she stood this turn, and where she would like to lie. The second is written down for a boat that nobody put anywhere too, so ask whether somebody did before you ask where.
+- **A new hull: look at both its ends.** Four were cut off straight by the edge of their painting. Players saw it on the Night Hunter and on Aurora.
+- `client-tests` can end with exit 1 though every test passed ("document is not defined", from `stands` in `frontend/src/turning.ts`, after the last test of Depths). It comes by chance: run it again.
 
 **Tried, and did not work**
 

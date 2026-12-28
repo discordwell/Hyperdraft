@@ -318,6 +318,11 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         out["result"]["comes"] = comes
     coming = combat.units(g, D.can_attack(g, g.active) if placing else attackers)
     able = combat.ready_blockers(g, 1 - g.active)
+    if g.active != me and able:     # who comes past all that could stand in its way: nobody is asked for a block then
+        met = {a for _, a in D.block_pairs(g)}
+        for lane in lanes:
+            if not lane["blockers"] and lane["attacker"] not in met:
+                lane["past"] = True
     if g.active == me and stage in ("placing", "attacked"):     # how they block is still theirs to say
         for lane in lanes:
             a = next(u for u in coming if u.id == lane["attacker"])

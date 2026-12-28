@@ -311,7 +311,7 @@ where: match 2, turn 3, pictures 105, 106, 107
 did: pressed one Energy in the panel, then a second one, to choose two of the three
 expected: a tick on each, as Buddy-Buddy Poffin and Ultra Ball had shown (pictures 082, 087)
 saw: no tick; an empty broken circle on Charizard and the gold frames round the Energy gone. Only when I then pressed Charizard did one Energy go to it ("+1", "Attach 1"). The words "attach 3 Fire Energy" do not say that fewer are allowed or that the Pokémon has to be pressed.
-**looked up:** mended in c41b4f6c9e: one press gives the Energy to the only Pokémon that can have it; where several can, the pressed one is marked; the words say "up to 3"
+**looked up:** mended in c41b4f6c9e: one press gives the Energy to the only Pokémon that can have it; where several can, the pressed one is marked; the words say "up to 3". Found beside it: on a phone an Energy laid on the lower half of a small Pokémon came straight back; mended for all games, with a test (e95f55ea4e)
 
 ### ~~P18 CANNOT TELL: two small balls on the last page, one whole and one broken open and grey, have no words~~
 where: after match 2, last page, picture 117
