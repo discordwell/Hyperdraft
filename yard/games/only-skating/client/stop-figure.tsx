@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Game } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import * as stops from "../mechanics/line/stops.ts";
 import { cutOut, headOf } from "./art.tsx";
@@ -43,11 +44,9 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
   const { who: { art, dark }, most: { tall, broad }, edge } = props, url = useStore().game.art.picture(art);
   if (url === null) return null;
   const figure = (
-    <img
+    <Img
       src={url}
-      alt=""
       aria-hidden="true"
-      draggable={false}
       data-stands={art}
       {...(dark === true ? { "data-dark": "" } : {})}
       style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", ...(dark === true ? { filter: SHADE, opacity: 0.86 } : {}) }}
@@ -62,5 +61,5 @@ export function FoeSign(props: { readonly foe: string; readonly size: number }):
   // One whose head nobody has cut out yet: the top of his picture.
   const { foe, size } = props, art = useStore().game.art, url = art.picture(headOf(foe)) ?? art.picture(cutOut(foe));
   if (url === null) return null;
-  return <img src={url} alt="" aria-hidden="true" draggable={false} data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
+  return <Img src={url} aria-hidden="true" data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
 }

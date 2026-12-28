@@ -16,4 +16,10 @@ export const drawUntil: OpModule<"drawUntil"> = {
   text(op) {
     return `draw cards until your hand shows ${op.symbols === 5 ? "all 5" : op.symbols} ${op.symbols === 5 ? "" : "different "}symbols`;
   },
+  // Regression (a stranger by thumb, 2026-12-28): with two cards laid out to be spent it drew nothing, for a hand that
+  // seemed to hold one wild. A card laid out has not left the hand.
+  less(op, tc) {
+    if (tc.combat === null || tc.combat.countsUnknown === true || tc.inHand !== true || evalAmount(tc.combat.es, SHOWN, tc.combat.ctx) < op.symbols) return null;
+    return `Your hand shows ${op.symbols === 5 ? "all 5" : op.symbols} now. A card you've laid out to spend still counts.`;
+  },
 };
