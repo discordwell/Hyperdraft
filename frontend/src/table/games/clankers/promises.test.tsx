@@ -224,6 +224,17 @@ it('the last line says whose workshop came down and who did most, and its page w
   expect([says('Riot Mortar'), says('overtime')]).toEqual([expect.stringMatching(/Riot Mortar.*their workshop/), expect.stringMatching(/Overtime/)]);
 });
 
+// 28: What happened said "takes 3" of a robot whose Logic Buffer had stopped the shot.
+it('a hit that a card stops, or makes smaller, is told by what arrives', () => {
+  const board = boardOf({ a: robot({ called: 'Mortar Lieutenant', side: 'foe' }), b: robot({ called: 'Maintenance Frame' }) }, ['b'], ['a']);
+  const says = (told: Record<string, unknown>) => beat(told, board, { board, kind: 'act', beats: [told] } as unknown as Step<Clankers>)?.says;
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 0, stops: 'Logic Buffer', left: 0 })).toBe('Maintenance Frame takes nothing: its Logic Buffer stops the hit');
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 1, left: 0 })).toBe('Maintenance Frame takes 1');
+  const clash = { what: 'clash', attacker: 'a', blocker: 'b', hit: 5, back: 2, off: [], through: 0, side: 'you' };
+  expect(says({ ...clash, arrives: 0, stops: 'Logic Buffer', arrives_back: 2 })).toMatch(/^Mortar Lieutenant hits Maintenance Frame, whose Logic Buffer stops it, and takes 2/);
+  expect(says({ ...clash, arrives: 5, arrives_back: 0, stops_back: 'Logic Buffer' })).toMatch(/for 5, and its own Logic Buffer stops what comes back/);
+});
+
 // --- The number at a workshop, and the signs ---------------------------------------------------------------------------------------------
 
 const lane = { attacker: 'a', blocker: null, through: 2, attacker_hits_for: 2, blocker_hits_for: null, attacker_loses: [], attacker_body_after: 1, blocker_loses: [], blocker_body_after: null };

@@ -51,6 +51,8 @@ export interface Card {
   ready?: boolean;
   built_this_turn?: boolean;
   stays_exhausted_next_turn?: boolean;
+  /** Its turn has begun and it was not readied; a match on an older server does not say it. */
+  stays_exhausted_this_turn?: boolean;
   may_attack?: boolean;
   why_it_may_not_attack?: string | null;
   may_attack_next_turn?: boolean;

@@ -9,7 +9,7 @@ from pathlib import Path
 from src.engine.draft_core import (
     BASIC, CARDS, COLORS, FREE, Act, Card, Cost, Ctx, Mode, Spec, Trigger, creatures, emit, enter, is_creature, is_spellcard,
     leave, mine, on_bf, put_card, seen, set_tapped)
-from src.cards.cube.kit import GOOD, MINE, RULES, attacks, discard_self, sac_self
+from src.cards.cube.kit import GOOD, MINE, RULES, aim, attacks, discard_self, sac_self
 
 WORDS = ("flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
          "flash", "menace", "indestructible", "shadow", "defender", "prowess", "evolve", "undying",
@@ -64,9 +64,12 @@ def _attach(c: Ctx) -> None:
         c.g.vw = None
 
 
+# Who wears it already may be aimed at too by the rules of Magic, which pays for nothing.
+_ANOTHER = aim(lambda g, s, src, o: MINE.ok(g, s, src, o) and (src is None or o.id != src.att), MINE.label, good=True)
+
+
 def _equip(cost: str) -> Act:
-    return Act(cost, _attach, specs=(MINE,), slow=True, label="Equip",
-               can=lambda g, me, seat: bool([o for o in creatures(g, seat) if o.id != me.att]))
+    return Act(cost, _attach, specs=(_ANOTHER,), slow=True, label="Equip")
 
 
 def _crew(n: int) -> Act:

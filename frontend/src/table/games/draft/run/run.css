@@ -217,7 +217,7 @@
   .dr-pick-in > .dr-window, .dr-spoils-in > .dr-window, .dr-over-in > .dr-window { display: none; }
   .dr-pick-in, .dr-pick-in[data-few] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 296px; } .dr-wrap { width: min(200px, 42vh); }
   .dr-pack .dr-pack-cards { padding-inline: 12px; } .dr-pack .dr-pack-card { scroll-snap-align: start; scroll-margin-left: 12px; }
-  .dr-mine { grid-template: 'heads heads' 104px 'slices tag' auto 'slices go' minmax(88px, 1fr) / minmax(0, 1fr) auto; align-items: center; padding: 4px 10px 8px 4px; } .dr-mine::before { inset: 108px 108px 4px 0; }
+  .dr-mine { grid-template: 'heads heads' 104px 'slices tag' auto 'slices go' minmax(88px, 1fr) / minmax(0, 1fr) 106px; align-items: center; padding: 4px 10px 8px 4px; } .dr-pick-in .dr-plan .dr-tag { flex-wrap: wrap; max-width: 106px; gap: 1px 3px; padding: 4px 8px 4px 32px; font-size: 14px; line-height: 1.1; } /* the twelfth card of a row took what the sign beside it had */ .dr-mine::before { inset: 108px 108px 4px 0; }
   .dr-heads { width: 100%; justify-content: space-around; } .dr-heads .dr-who { width: 88px; } .dr-heads .dr-bust { width: 54px; height: 72px; } .dr-heads .dr-who-is { right: 34px; } .dr-heads .dr-who .dr-packet, .dr-heads .dr-who[data-seat='2'] .dr-packet { left: 50px; bottom: 40px; }
   .dr-slices { align-self: stretch; }
   .dr-build-in { grid-template: 'window window' 60px 'count go' 36px 'two go' minmax(0, 1fr) / minmax(0, 1fr) 112px; }
