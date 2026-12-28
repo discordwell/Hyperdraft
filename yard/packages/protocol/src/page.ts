@@ -209,6 +209,8 @@ export type Fight = {
     /** The different symbols spent this turn, and how many of them give a wild; how that goes is among the page's `words`. */
     readonly wild?: { readonly now: number; readonly of: number };
     readonly statuses?: readonly Status[];
+    /** What blows took of you and you do not feel yet. */
+    readonly late?: string;
   };
   /** What there is to do beside the foes, in its order; absent where a fight is a fight. */
   readonly steps?: readonly Beat[];

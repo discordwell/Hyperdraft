@@ -36,10 +36,10 @@ const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars st
  * bar for each point first, and the bars past its hits stay up. "Its hits break 6 bars first, and 2 bars stay up." While he hides in the cage every hit
  * on him does the same, whatever the end does (2026-12-24); else empty for an end that is not a burst.
  */
-export function breaksLine(o: Pick<TurnEnd, "does" | "out" | "hits" | "barsLeft">): string {
+export function breaksLine(o: Pick<TurnEnd, "does" | "out" | "sits" | "hits" | "barsLeft">): string {
   const n = o.hits.bars;
   if (o.does !== "burst") return n === 0 ? "" : `The hits on you break ${o.barsLeft > 0 ? `${n} ${bars(n)} first, and ${barsStay(o.barsLeft)}` : "every bar first"}.`;
-  const one = o.out.length === 1;
+  const one = o.out.length + (o.sits?.gone === undefined ? 0 : 1) === 1;
   if (n === 0) return o.barsLeft > 0 ? `${one ? "It makes" : "They make"} no hit on the way out, so the ${barsStay(o.barsLeft)}.` : "";
   return o.barsLeft > 0 ? `${one ? "Its" : "Their"} hits break ${n} ${bars(n)} first, and ${barsStay(o.barsLeft)}.` : `${one ? "Its" : "Their"} hits break every bar first.`;
 }
@@ -140,7 +140,7 @@ export function dareSaid(d: TurnEnd["dare"]): string[] {
 }
 
 /** What a burst does, in sentences: who gets out, and what comes through the bars and stays. */
-export const burstSaid = (o: Pick<TurnEnd, "out" | "stays">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];
+export const burstSaid = (o: Pick<TurnEnd, "out" | "stays" | "sits">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.sits?.gone === undefined ? [] : [`${o.out.length === 0 ? "The cage bursts. " : ""}${o.sits.name} gets out${o.sits.gone === "last" ? "" : ", and the next one you shut in takes its place"}.`]), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];
 
 /** The hits after an end, with what comes through the bars among them, so no number is said twice; "" once the door that ends it has shut. */
 export function hitsSaid(o: TurnEnd, lead: string): string {
@@ -225,13 +225,15 @@ const homeSaid = ({ pays }: NonNullable<TurnEnd["oneHand"]>): string => (pays.le
 export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
   if (o.oneHand !== undefined) return roomEndLine(o, held, noHold);
   const out: string[] = [];
-  if (o.does === "none") out.push(...(o.barsLeft > 0 && o.hits.bars === 0 ? ["Nothing is in your cage, so its bars stay up."] : []));
+  if (o.does === "none" && o.sits !== undefined) out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${o.sits.name} stays in.` : `${o.sits.name} stays in${o.barsLeft > 0 && o.hits.bars === 0 ? ", and the bars stay up" : ""}.`);
+  else if (o.does === "none") out.push(...(o.barsLeft > 0 && o.hits.bars === 0 ? ["Nothing is in your cage, so its bars stay up."] : []));
   else if (o.does === "open") out.push(STAYS_OPEN, WAITS_THERE, ...(o.stays === undefined ? [] : [heldIn(o)]));
   else if (o.does === "holds") out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${heldIn(o)}` : heldIn(o));
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
     const shuts = o.clears ? line : `${title}.${o.brings === undefined ? "" : ` ${cellBarsLine(o, held.padlock)} ${bringsSaid(o.brings)}`}${asItShuts(o.brings === undefined ? o : { ...o, barsLeft: 0 }, held)}`;
     out.push(o.payload === "hold" ? `${heldPrice(o)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts, ...(o.payload === "hold" ? [] : healSaid(o)));
+    if (o.sits?.down === true) out.push(`${o.sits.name} stays in your cage.`);
   } else {
     out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples !== undefined ? [tramplesSaid(o.tramples)] : o.stuns === true ? [STUNNED] : []));
   }
