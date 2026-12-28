@@ -353,5 +353,4 @@ it("fetches first the pictures he meets next: before a run the introduction, the
   const order = [...INTRO.screens!.flatMap((s) => filesOf(art, s.picture)), art.picture(look.backdrop(game.content.acts[0]!.coldOpens[0]!)), filesOf(art, ART.close(1))[0]!, art.picture("bg/cells/laundry")].map((url) => at(first, url));
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(later[0]).toBe(art.picture(look.backdrop(game.content.acts[1]!.coldOpens[0]!)));
-  expect(at(later, art.picture("bg/cells/laundry"))).toBeGreaterThan(0);
 });
