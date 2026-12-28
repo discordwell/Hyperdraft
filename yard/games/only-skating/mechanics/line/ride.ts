@@ -32,13 +32,15 @@ import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { inside, whoCloses } from "./say.ts";
+import type { Closer } from "./in-place.ts";
+import { closes } from "./in-place.ts";
+import { whoCloses } from "./say.ts";
 import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotStays, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
-export const enoughSays = (alone: string | null): readonly [string, string, string] => [alone === null ? "They've had enough of you." : `${alone} has had enough of you.`, `From now on ${alone === null ? "they close" : `${inside(alone)} closes`} in even when you land.`, "Your Block won't stop it."];
+export const enoughSays = (alone: Closer | null): readonly [string, string, string] => [alone === null ? "They've had enough of you." : `${alone.name} has had enough of you.`, `From now on ${closes(alone)} even when you land.`, "Your Block won't stop it."];
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 

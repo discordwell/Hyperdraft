@@ -137,7 +137,7 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
       tricks += all ? c.points : (c.into ?? 0);
     } else tricks += c.points * line.times(c);
     const last = i === s.cards.length - 1, parts = last ? whole : partsWith(es, s, bars, i + 1, 0);
-    return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain };
+    return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain, ...(c.round === undefined || c.kept === true ? {} : { round: c.round }) };
   });
 }
 

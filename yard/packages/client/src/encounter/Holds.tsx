@@ -9,7 +9,7 @@ import { useTextPx } from "../shared/theme/text.ts";
 import { Drawing, Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardName, cardWords, costOn } from "../shared/ui/card/words.ts";
+import { cardName, costOn, pictureWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
 import { pageOfCase } from "../shared/wiki/pages.ts";
@@ -97,7 +97,7 @@ export function Holds(props: { readonly m: EncounterModel; readonly uid: number 
 
 function Held(props: { readonly face: CardFaceView; readonly size: number }) {
   const { face, size } = props;
-  const tip = useTip(cardWords(face));
+  const tip = useTip(pictureWords(face));
   return (
     <span {...tip} data-held={face.card} role="img" aria-label={`${cardName(face)}, cost ${face.cost ?? "none"}. ${face.text}`} className="enc-held display" style={{ fontSize: size, borderTopColor: BAR[face.type].background }}>
       <span className="enc-held-cost" style={{ fontSize: size * 0.85 }}>{costOn(face, size)?.text ?? "\u2013"}</span>
