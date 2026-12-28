@@ -202,7 +202,7 @@ function Held(props: Of) {
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
         {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
-        {says && out === many && page.strip.open && !page.feasts && page.wrecks.some((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
+        {says && out === many && page.strip.open && !page.feasts && page.wrecks.some((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one. {/* the row of cubicles was one shorter afterwards, and no word had said so (a player, 2026-12-28) */}A part takes a cubicle for good.</p>}
       </div>
     </Page>
   );
