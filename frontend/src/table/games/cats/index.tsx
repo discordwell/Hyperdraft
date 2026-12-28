@@ -1,6 +1,7 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
+import { covered } from './bets';
 import { Board } from './Board';
 import { CatPicture, HousePicture, TrickPicture, doorAhead } from './Door';
 import { DoorPicture } from './door/Home';
@@ -24,6 +25,10 @@ const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couc
 /** What the number of a cat is made of now, where the board knows it. */
 function madeOf(id: string, board: CatsBoard): string | null {
   const { trick, marks } = board;
+  if (id.startsWith('~')) { // a face beside the blanket
+    const number = covered(board)?.find(([key]) => key === id.slice(1))?.[1];
+    return number == null ? null : `Now ${number}.`;
+  }
   if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;
