@@ -2,7 +2,7 @@
  * `/draft/<game>/run/<id>` of a game that has no `Run` of its own: the road, one deck through six others (`src/table/road.py`). The server's
  * page says where it stands, and this shows that part of it: whom to meet, the beaten deck lying open, the end. A match that is on has its own page.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { doorOf, playOf } from '../../routes';
 import { useWikiHere, useWikiSoon } from '../../wiki/here';
@@ -43,11 +43,11 @@ export function RoadPage({ id, game }: { id: string; game: GameModule }) {
 
   if (gone) return <Plain title={gone}><Link className="t-button t-main" to={doorOf(game.id)}>A new road</Link></Plain>;
   if (road?.phase === 'play') return <Navigate replace to={playOf(road.stops[road.stops.length - 1].matches.slice(-1)[0].match)} />;
-  const strip = <Head game={game} road={road} wrong={wrong ?? (opening.failed ? LATER : null)} onAgain={road ? undefined : look} />;
+  const head = (more?: ReactNode) => <Head game={game} road={road} wrong={wrong ?? (opening.failed ? LATER : null)} onAgain={road ? undefined : look}>{more}</Head>, strip = head();
   if (!road) return <>{strip}<span className="t-waiting rd-waiting" data-arriving="" aria-label="Loading" /></>;
   if (road.phase === 'take') return <Take key={road.stops.length} road={road} game={own} strip={strip} onGo={(swaps) => roads.take(road, swaps).then((next) => { show(next); return null; }, (e) => (e instanceof TableError && e.status < 500 ? e.message : LATER))} />;
   if (road.phase === 'over') return <Over road={road} game={own} strip={strip} opening={opening} />;
-  return <Meet road={road} game={own} strip={strip} opening={opening} />;
+  return <Meet road={road} game={own} strip={head} opening={opening} />;
 }
 export type { Opening };
 
@@ -57,7 +57,7 @@ const SAYS: Partial<Record<Road['phase'], (road: Road) => string>> = {
 };
 
 /** The frame's one line: the game, how far the road has come, what is to be done. */
-function Head({ game, road, wrong, onAgain }: { game: GameModule; road: Road | null; wrong: string | null; onAgain?: () => void }) {
+function Head({ game, road, wrong, onAgain, children }: { game: GameModule; road: Road | null; wrong: string | null; onAgain?: () => void; children?: ReactNode }) {
   const wiki = useWikiHere();
   return (
     <header className="t-strip rd-head" data-said="">
@@ -65,6 +65,7 @@ function Head({ game, road, wrong, onAgain }: { game: GameModule; road: Road | n
       {road && <Track road={road} />}
       <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (road && SAYS[road.phase]?.(road))}</span>
       {wrong && onAgain && <button type="button" className="t-button" onClick={onAgain}>Try again</button>}
+      {children}
       {game.wiki && <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>}
     </header>
   );

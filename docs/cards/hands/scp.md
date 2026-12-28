@@ -27,24 +27,28 @@ where: match 1, turn 5, picture 050
 did: chose the office for a break-in
 expected: to read each sign, as in a cell (picture 044)
 saw: the sign for burning and the sign for a card (with "1") lie on top of each other, "0-2" runs into them and into the guards' cards, and the button "Break in" covers four of the guards' cards
+**looked up:** mended in 7d52321990
 
 ### D8 WRONG: the outer cards of the guards' hand are cut off in the office door
 where: match 1, turn 5, picture 052
 did: broke the front desk door and stood before six cards
 expected: to see six whole cards to take one from
 saw: the first and last are cut off by the door frame, and the first also lies behind my crew
+**looked up:** mended in 7d52321990
 
 ### D11 WRONG: before I break in, the numbers at the edge already tell me what lies behind the closed curtain
 where: match 1, turn 6, picture 059; compare turn 1, picture 024
 did: took The Broken Curfew and only rested the pointer on the closed cell 1, without pressing
 expected: to be told only what the dark sign says, "0-3" cards burned, since the help says "you see only the heat and how long a card has lain there"
 saw: my points go from 0 to 2 and my money from 3 to 4 (3, less 2 for the card, plus 3 for a theft): so it is a monster worth 2. In turn 1 the same preview over a lie showed no points for me, and "1" in red at the guards' thrown-away cards
+**looked up:** mended in 7d52321990
 
 ### D12 WRONG: choosing a cell for a plain break-in shows, before confirming, that it is a lie and which of my cards will burn
 where: match 1, turn 7, picture 063
 did: pressed cell 3 once (one more press would confirm)
 expected: only the range "0-3" on the curtain; the help says the burned cards are taken "at random"
 saw: the guards' thrown-away cards go from 6 to 7 in red (so it is a lie and gets thrown away), the sign for burning lies on Marshal Rane Cross and on no other card (so one card burns, and this one), and a drawn card is shown; I can still take it back for nothing
+**looked up:** mended in 7d52321990
 
 ### W1 WRONG: on the wiki's Hints page three cards lie on one another, so a name is cut and two prices are hidden
 where: wiki before match 1, Hints, picture 007
@@ -86,6 +90,7 @@ where: match 2, turn 3, picture 074
 did: rested on cell 1 with The Concrete Saint at 3 heat
 expected: button and name beside one another
 saw: "ncrete Saint", the first half of the name under the button
+**looked up:** mended in 7d52321990
 
 ### P1 WRONG: a word's explanation opens below the edge of the panel, so the press seems to do nothing
 where: match 1, turn 1, picture 014
@@ -114,24 +119,28 @@ did: looked at the last page
 expected: to read what stands under "The last curtain"
 saw: "The Concrete Saint" and "Stolen +2" in tiny pale letters on pale grey, about a third as high as the line above
 later (picture 052): it was only fading in; a moment later it stands dark enough. It is still very small on a phone: "The last curtain", "The Concrete Saint", "Stolen +2", "Other decks", "Look back".
+**looked up:** mended in 7d52321990
 
 ### P9 WRONG: a lamp taken with a finger that rests a moment before pulling does not come along
 where: match 2, turn 1, pictures 072 and 073
 did: twice took hold of the lamps, stayed down, moved over the cell with the finger still down
 expected: the lamp follows the finger, as "Carry a lamp to a curtain" says
 saw: the box "Actions left: 1. Carry a lamp ..." opened over the table and stayed; the lamp did not leave its place. A quick pull in one go worked (074).
+**looked up:** mended in 7d52321990
 
 ### P11 WRONG: the last page of a won match is cut off above and below
 where: match 2, end, pictures 088 and 089
 did: looked, and looked again when nothing moved any more
 expected: "You won" whole, as "You lost" stood whole in match 1
 saw: the upper edge of the letters "You won" is cut by the row of cells above, and the two masks at the bottom are cut by the lower edge of the page; the page also lies over the lock before "6 /6"
+**looked up:** mended in 7d52321990
 
 ### P12 WRONG: the button "Lock up" lies on the monster's name
 where: match 2, turn 2, picture 077
 did: put the fourth heat on The Basement Ocean
 expected: the button beside the name or under it
 saw: "Lock up" covers "The" and part of "Basement"; what is left reads "Basement / Ocean" with a cut letter before it
+**looked up:** mended in 7d52321990
 
 
 ## CANNOT TELL
@@ -155,6 +164,7 @@ where: match 1, turn 5, pictures 049 and 052
 did: looked for the Mirror among the six backs in the office
 expected: to see it face up, since on the table it stood face up at the left end of the guards' cards with a yellow sign over it
 saw: six equal backs; I cannot tell whether I may choose or whether it is by chance ("Take one")
+**looked up:** mended in 7d52321990
 
 ### D10 CANNOT TELL: Archive Sprint does not play where the other cards of its kind did
 where: match 1, turn 6, picture 056
@@ -162,6 +172,7 @@ did: pressed Archive Sprint and then the free table, as I did with The Volunteer
 expected: that it plays; it has no target, it only looks at my own deck
 saw: "Choose what it goes for, or put it back", an arrow that ends nowhere, and a green plate with a button that only says "Archive Sprint"; the black sign lies over the edge of that plate and over the heat of cell 2
 added in turn 9 (picture 079): the same with Marshal Rane Cross. Chief Sato, Agent No-Name and the gear played at once when I pressed the same free spot (900,500); this one asks "Choose what it goes for" and only plays by the button "Marshal Rane Cross". It has nothing to go for either. I cannot tell why the same press works for some cards and not for others.
+**looked up:** mended in ce3f1c636d
 
 ### W5 CANNOT TELL: the button "Break in" had to be pressed twice, and the first press said nothing
 where: match 1, turn 1, picture 023 and 024
@@ -175,6 +186,7 @@ where: match 1, round 4, picture 041, 042
 did: ended turn 3 with one card in hand; the other side heated cell 3 twice and locked it up
 expected: the name of the card that made me lose
 saw: "You lost" and "Your hand was empty when a card had to burn"; I had to find for myself that The Helpful Knife ("Whoever gets it, the thieves lose 2 cards") had been locked up
+**looked up:** mended in 7d52321990
 
 ### W12 CANNOT TELL: my outermost door was open, free to close, and I was never asked whether to close it
 where: match 2, round 6, pictures 087-1 to 087-4
@@ -184,6 +196,7 @@ saw: the thieves went past it, broke both closed doors and stole The Basement Oc
 Cleared up: they had played The Broken Curfew, and the wiki says "Break in. The guards can close no more doors this time." (picture 090). On the table itself the card went by without these words on the pictures I got.
 
 Added to 11: the same with The Singing Vending Machine in match 2, turn 8 (picture 096): "e Singing / ding Machine" is left of its name beside the button.
+**looked up:** mended in 362d17b0f5
 
 ### P2 CANNOT TELL: the same card on the same cell once goes at one press, once asks for a second press without a word
 where: match 1, turn 3, picture 045
@@ -197,6 +210,7 @@ where: match 1, turn 3 (pictures 045 to 048), round 4 (049-1, 050)
 did: stole The Concrete Saint knowing it burned 2 cards, stood with 1 card and 9 money, ended the turn
 expected: a chance to draw again; the box on the cell showed "+2" and two glowing cards. The burning I had read of came from lies and from stealing, both on my own turn
 saw: The Amnestic Broadcast, "The guards burn 1 of the thieves' cards, and 1 more for each break-in last turn, up to 3.", then "You lost / Your hand was empty when a card had to burn". That the guards can burn cards in their own turn I learned by losing.
+**looked up:** mended in 7d52321990
 
 ### P7 CANNOT TELL: a small grey shield came to the top right of the first page and says nothing of itself  (also W9)
 where: after match 1, first page, pictures 053 and 055
@@ -212,6 +226,7 @@ where: match 2, turn 1, pictures 065 to 067
 did: pressed The Doorbreaker Team, then cell 1, then cell 1 again
 expected: the door stands before cell 1; its text says only "Strength 5. Closing it costs 0 ... Walking on burns 1 ...", and cell and passage glowed the same yellow
 saw: it lies behind the curtain as if it were a monster. The passage below had to be pressed. In 066, the box to say yes to, nothing told where it would come to lie. Undo is there.
+**looked up:** mended in 7d52321990
 
 ### P10 CANNOT TELL: both my doors before cell 1 say they close for 0, though only the first of a turn is cheaper
 where: match 2, turn 3, picture 084
@@ -220,6 +235,7 @@ expected: from "The first door you close each turn costs 2 less" one door at 0 a
 saw: "5 | 0" and "4 | 0" one above the other; I cannot tell whether my 2 money is enough for both
 later (pictures 085 and 086): when the thieves came, the first door said "Close it free" and the second "Close it -2". So the 0 on the second door was not what it cost.
 later to 7 (picture 089): the last page of match 2 shows the same shape beside a laughing white one, so I take them for masks: a grey sad one for the lost match, a laughing one for the won. No words say so.
+**looked up:** mended in 7d52321990
 
 
 ## UNFINISHED
@@ -240,6 +256,7 @@ saw: the line "Behind the other curtains" and an empty wall below
 Added to 8: a moment later the card stood there ("The Cover Story", "A lie", picture 043). It only comes in late.
 
 Added to 7: "Look back" clears it up: "The Helpful Knife is locked up: 1, and it burns 1 card: The Cold Trail" (picture 044). The last page itself does not name it.
+**looked up:** mended in 7d52321990
 
 
 ## After each fight
