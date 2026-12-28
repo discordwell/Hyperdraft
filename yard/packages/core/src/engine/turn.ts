@@ -20,7 +20,7 @@ import { openWithTheTurn } from "./staging.ts";
 import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
+import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runBlockFell, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
 import { waveAfterTurnEnd } from "./waves.ts";
 
 /**
@@ -153,6 +153,7 @@ export function openPlayerTurn(es: EncSim): void {
     if (removed > 0) {
       player.block = kept;
       log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: kept });
+      runBlockFell(es, removed);
     }
   }
   bleed(es, { unit: "player" });

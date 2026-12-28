@@ -33,6 +33,7 @@ export function partLine(p: BillPart): string {
     case "block": return `${n} more Block comes with it.`;
     case "bares": return `You lose ${n} Block first.`;
     case "line": return `Hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
+    case "tows": return `A hit for ${n} goes to ${p.name}, on your rope.`;
     case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
     case "wants": return wantsWords({ n, fatal: p.fatal === true, ...(p.stands === undefined ? {} : { stands: p.stands }) });
   }

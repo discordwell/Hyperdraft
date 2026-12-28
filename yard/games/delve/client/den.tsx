@@ -17,14 +17,15 @@ import { isPhone } from "./phone/fight.tsx";
 import type { DelveObs, Model, NoiseView, Place } from "./shape.tsx";
 import { sleeps } from "./skin/alive.ts";
 import { unitOf } from "./skin/rooms.ts";
+import { Rise } from "./waits.tsx";
 import { foeTouched, headEdge } from "./answers.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
-/** How wide his health is with the heart before it and his sleep after it, of three figures. */
-const HEALTH_W = 72;
+/** How wide his health is with the heart before it and his sleep after it, of three figures; and what each hit of his is harder, behind it, of two. */
+const HEALTH_W = 72, RISE_W = 38;
 /** How far that stands in from his hollow's right edge: out of a phone's narrow one toward Work, so it leaves the seam's ore beside him in sight. */
-const healthRight = (l: FightLayout): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - HEALTH_W, l.den.x + l.den.w + 2 - l.work.x)) : 2);
+const healthRight = (l: FightLayout, w: number): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - w, l.den.x + l.den.w + 2 - l.work.x)) : 2);
 
 /**
  * What the Work as laid does to who sleeps by the seam. As asked (2026-12-23) it is no word on his hollow: his sleep after his
@@ -180,11 +181,12 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {/* As asked (2026-12-23): his press reaches over his health, which stands above his hollow. */}
         {who !== null && <span aria-hidden="true" data-den-reach="" style={{ position: "absolute", left: 0, right: 0, top: chipTop, height: -chipTop }} />}
         {who !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, display: "flex", gap: 4, pointerEvents: "none" }}>
+          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l, HEALTH_W + ((wakes?.rise ?? 0) > 0 ? RISE_W : 0)), top: chipTop, display: "flex", gap: 4, pointerEvents: "none" }}>
             {/* As asked, 2026-12-24, after a stranger who counted "a wolf 16" among eight signs of a first turn: while he sleeps, that he sleeps
-                and no number, which his words have; his health by the heart, as everybody's, where this Work wakes him. */}
+                and no number, which his words have; his health by the heart, as everybody's, where this Work wakes him.
+                Regression (a player by hand, 2026-12-28): it said 216 and nothing of his hits, and a Stone Hound with a bite of 16 bit for 36. */}
             {!phone && blow}
-            {wakes === null ? <ChipFace glyph="asleep" u={0.8} label="Asleep" /> : <ChipFace glyph="health" u={0.8} dashed label={`${wakes.hp} health`}><span>{wakes.hp}</span></ChipFace>}
+            {wakes === null ? <ChipFace glyph="asleep" u={0.8} label="Asleep" /> : <ChipFace glyph="health" u={0.8} dashed label={`${wakes.hp} health${wakes.rise > 0 ? `, each hit ${wakes.rise} harder` : ""}`}><span>{wakes.hp}</span>{wakes.rise > 0 && <Rise n={wakes.rise} size={16} />}</ChipFace>}
           </span>
         )}
         {phone && who !== null && blow !== null && <span aria-hidden="true" style={{ position: "absolute", right: 2, bottom: -7, display: "flex", pointerEvents: "none" }}>{blow}</span>}

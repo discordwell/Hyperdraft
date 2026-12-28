@@ -42,6 +42,7 @@ import { CityOnMap } from "../look/city/map.tsx";
 import { Icon } from "../look/icon.tsx";
 import { theShips } from "../look/late.ts";
 import { peopleOf } from "./peoples.ts";
+import { PEOPLES } from "./whose.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
 import { point, waits } from "./point.ts";
@@ -95,7 +96,7 @@ const RANK: readonly Flow[] = ["gone", "open", "next", "been", "later", "lit"];
 const Days = ({ n }: { readonly n: number }) => <i className="pl-n"><Icon id="day" size={15} />{n}</i>;
 
 /** The mark of a kind of stop on its round badge, `size` across, and of a fight as many ships as wait there. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are, where that is told. */
-const Sign = ({ kind, size, ships, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly ships: number; readonly whose?: People | null }) => <Node className="pl-sign" kind={kind} size={size} ships={ships} whose={whose ?? undefined} />;
+const Sign = ({ kind, size, ships, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly ships: SeenStop["whose"]; readonly whose?: People | null }) => <Node ends className="pl-sign" kind={kind} size={size} ships={ships} whose={whose ?? undefined} />;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; /** Where the face lies of whoever has come back and stands there. */ readonly face: At | undefined; /** Whoever aboard could do something there now. */ readonly helps?: string | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean; /** A press goes there. */ readonly goes: boolean;
@@ -113,13 +114,13 @@ function Stop({ stop, act, at, ships, face, helps, phone, live, touch, goes, lit
   const size = badgeSize(kind, phone), n = ships?.at.length ?? 0, mark = markOf(kind, n, phone);
   const [least, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : kind === "hard" ? [92, 86] : [76, 72], w = Math.max(least, mark[0] + 8);
   const called = stopName(kind, act);
-  const name = (stop.group === null ? (kind === "fight" ? `${called}: ${CHART.ships(stop.ships)}` : called) : `${called}: ${(boss ? stop.foes.slice(0, 1) : stop.foes).map((f) => nameOf(f.id)).join(", ")}`) + (stop.returns === null || stop.been ? "" : `. ${COMES_BACK.line(stop.returns)}`);
+  const name = (stop.group === null ? (kind === "fight" ? `${called}: ${CHART.ships(stop.whose.map((who) => (who === null ? "" : PEOPLES[who as People])))}` : called) : `${called}: ${(boss ? stop.foes.slice(0, 1) : stop.foes).map((f) => nameOf(f.id)).join(", ")}`) + (stop.returns === null || stop.been ? "" : `. ${COMES_BACK.line(stop.returns)}`);
   // Whoever has come back is seen there from the first look at the chart, beside what the stop is (asked for so, 2026-12-24).
   const back = stop.returns !== null && !stop.been && face !== undefined && <span className="pl-face" style={{ left: `calc(50% + ${face.x - at.x}px)`, top: `calc(50% + ${face.y - at.y}px)` }}><BackFace id={stop.returns} size={faceWide(phone)} /></span>;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
       {ships !== undefined && <span className="pl-ships">{fromAfar(stop.foes).map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
-      {lead !== null ? <span className="pl-sign"><span className="pl-floats" style={{ ...floats(`${act}/${stop.id}`, endWide(phone), phone), display: "block" }}><Craft own afar id={lead} w={endWide(phone)} /></span></span> : isLight(kind, n) ? <Light className="pl-sign" size={mark[0]} /> : <Sign kind={kind} size={size} ships={stop.ships} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />}
+      {lead !== null ? <span className="pl-sign"><span className="pl-floats" style={{ ...floats(`${act}/${stop.id}`, endWide(phone), phone), display: "block" }}><Craft own afar id={lead} w={endWide(phone)} /></span></span> : isLight(kind, n) ? <Light className="pl-sign" size={mark[0]} /> : <Sign kind={kind} size={size} ships={stop.whose} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />}
       {back}
       {helps !== undefined && back === false && <span className="pl-face" style={{ left: `calc(50% + ${0.42 * mark[0]}px)`, top: `calc(50% + ${0.42 * mark[1]}px)` }}><Face id={helps} size={Math.round(0.8 * faceWide(phone))} /></span>}
     </>
@@ -230,6 +231,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
   const passing = useRef<Passing | null>(null);
+  /** A press began on this very page: the end of one that turned the page belongs to the page before. */ const began = useRef(false);
   /* Where a finger has come down, and what stood there then. It has rested ("held"): the click that some browsers give as it is lifted would set out for what it has just picked. */ const press = useRef<Tapped | "held" | null>(null);
   const sheet = useRef({ of: stopAt, at: -Infinity }); if (sheet.current.of !== stopAt) sheet.current = { of: stopAt, at: performance.now() }; const stood = (): number => performance.now() - sheet.current.at;
   useEffect(() => () => { passing.current = null; }, [live]);
@@ -265,7 +267,8 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   // From the stop that is pointed at, these can be gone to in one press; the others fall away.
   const onward = to === null ? null : journeys(obs.chart, to.id, [...stops.filter((s) => s.been).map((s) => s.id), ...to.way]);
   const look = (id: string, mouse?: PointerEvent): void => {
-    if (mouse !== undefined) { if (!moved(rest.current, mouse)) return; rest.current = null; }
+    // Where one plays by finger, a mouse that the browser makes up points at nothing: a map came with the card of a stop open that nobody had asked for (found by a player, 2026-12-28).
+    if (mouse !== undefined) { if (touch || !moved(rest.current, mouse)) return; rest.current = null; }
     const s = stops.find((x) => x.id === id);
     if (s === undefined || (stopAt === id && point.get().will !== null)) return;
     if (stopAt !== id) turnTo(id);
@@ -273,6 +276,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   };
   // The way down to the card crosses other stops. One of them opens once the mouse slows down on it, not as it passes.
   const lookAt = (id: string, mouse?: PointerEvent): void => {
+    if (mouse !== undefined && touch) return;
     if (mouse === undefined || to === null || to.id === id) { passing.current = null; look(id, mouse); return; }
     if (!moved(rest.current, mouse)) return;
     const { clientX: x, clientY: y } = mouse;
@@ -323,7 +327,8 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
       <style>{cloth(SPINE_CSS)}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
-      <div className="pl" onPointerDown={(e) => { const finger = e.pointerType === "touch", id = finger ? stopUnder(e) : null; press.current = finger ? { open: stopAt, under: id, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
+      <div className="pl" onPointerDown={(e) => { began.current = true; const finger = e.pointerType === "touch", id = finger ? stopUnder(e) : null; press.current = finger ? { open: stopAt, under: id, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
+        if (e.detail > 0 && !began.current) { e.stopPropagation(); e.preventDefault(); return; } began.current = false;
         const was = press.current, does = was === null || was === "held" ? null : tapOn(was.open, was.under, was.ms); press.current = null; if (was === null || does === "goes" || (was !== "held" && was.open === null && was.under === null)) return;
         e.stopPropagation(); e.preventDefault(); if (does === "closes") { passing.current = null; turnTo(null); } else if (does === "looks") lookAt((was as Tapped).under!);
       }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
@@ -426,7 +431,7 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
         <>
           {foes.length > 0
             ? <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
-            : <section className="pl-who" data-untold=""><Node kind={stop.kind} ships={stop.ships} size={phone ? 40 : 88} /></section>}
+            : <section className="pl-who" data-untold=""><Node kind={stop.kind} ships={stop.whose} size={phone ? 40 : 88} /></section>}
           {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{repays(blood)}</i>}</span>)}</section>}
           {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (

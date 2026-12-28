@@ -1,7 +1,7 @@
 // Left of the hand: the energy burst alone ("3/3", no word: owner 2026-12-03, "I like the more stylised End Turn banner and
 // 3/3") over the block of cards he draws from (Piles.tsx), and beside it the window's eye and its cards when it holds any. A
 // play preview shows the energy the card would leave as a dashed "→ n" beside the burst; what energy rule 17 keeps (V34e)
-// and the plays limit (rule 160) are a glyph and numbers. Every word each part used to print is its tooltip.
+// is a glyph and a number. Every word each part used to print is its tooltip.
 
 import type { CaseView } from "@yard/mechanics";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
@@ -68,20 +68,15 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
           {enc.energyCarry}
         </Aside>
       )}
-      {enc.plays !== null && (
-        <Aside tip={{ page: "t:turn", title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
-          {enc.plays.played}/{enc.plays.limit}
-        </Aside>
-      )}
     </>
   );
   if (layout.phone === true) {
     // The phone's column (encounter-phone.ts), under the left thumb: from its foot up the block, the energy, the cards done
-    // with, then what stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window,
+    // with, then what stands beside the energy on the desk (the energy after this card, what carries) and the window,
     // which has what is left under the slip with his health, or under the cards in play where those stand in the column too.
     // Regression (2026-12-28, a new player): their count lay over the first card of the window.
     const piles = pv.exhausted.length > 0 ? 200 : pv.discard.length > 0 ? 152 : 104;
-    const asides = [next !== null, enc.energyCarry !== null && !store, enc.plays !== null].filter(Boolean).length;
+    const asides = [next !== null, enc.energyCarry !== null && !store].filter(Boolean).length;
     const over = pv.habits.length > 0 && layout.inPlay.x < right(layout.leftColumn) ? layout.inPlay : layout.health;
     const room = bottom(layout.leftColumn) - piles - asides * ASIDE_PHONE - (over === undefined ? 0 : bottom(over)) - 8;
     return (
