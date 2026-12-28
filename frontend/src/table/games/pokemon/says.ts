@@ -56,6 +56,9 @@ export function abilitySays(by: Card, whyNot: string | null | undefined): string
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`);
 
+/** A Tool by its name, and whether it does anything where it lies. */
+export const toolSays = ({ name, text, idle }: NonNullable<Card['tool']>): string => `${name}: ${text}${idle ? `\n${idle}: it does nothing here.` : ''}`;
+
 /** What another card has laid on it until a turn is over: the words of the server's board, the name of its sign, and what it says. */
 export const MARKS: Readonly<Record<string, { name: string; says: string }>> = {
   "Can't attack": { name: "Can't attack", says: "It can't attack" },
@@ -72,7 +75,7 @@ export function onIt(card: Card, board: PokemonBoard): string {
   const energy = (card.energy ?? []).map((e) => e.type), kinds = [...new Set(energy)].map((t) => `${energy.filter((o) => o === t).length} ${t} Energy`);
   return [
     kinds.length && `On it: ${listed(kinds)}.`,
-    card.tool && `${card.tool.name}: ${card.tool.text}`,
+    card.tool && toolSays(card.tool),
     card.conditions?.length && `It is ${listed(card.conditions)}.`,
     ...(card.notes ?? []).map((n) => markSays(n, card, board)),
     card.ability_silenced ? `${card.silenced_by ?? 'Another Pokémon'} takes its Ability away.` : card.ability_used && 'Its Ability is used this turn.',

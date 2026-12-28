@@ -218,6 +218,8 @@
 .t-seat-words small { display: block; font-size: 15px; color: var(--t-ink-2); }
 .t-seat-words strong { display: block; font: 700 clamp(25px, 3.3vw, 42px)/1.02 var(--t-display); }
 .t-seat-words p { margin-top: 8px; max-width: 30ch; }
+/* The longest words of all the decks hold the place: with another deck chosen the row of them and the buttons below stay where they are (2026-12-28). */
+.t-seat-words p[data-most] { display: grid; } .t-seat-words p[data-most] > span, .t-seat-words p[data-most]::after { grid-area: 1 / 1; } .t-seat-words p[data-most]::after { content: attr(data-most); visibility: hidden; }
 .t-seat-decks { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
 .t-seat-deck { position: relative; padding: 0; aspect-ratio: 1 / 1; overflow: hidden; border: 0; border-radius: 10px; background: var(--t-line); color: inherit; font: inherit; cursor: pointer; transition: transform .12s; }
 .t-seat-deck:hover { transform: translateY(-2px); }
