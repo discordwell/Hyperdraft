@@ -10,7 +10,7 @@
 // Wheels' card after a ride; a wipe-out's energy and Afterglow's after a ride. "After a ride" is read as the closing-in
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
-import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
+import type { Amount, AmountNow, CardDef, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, Game, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingWorks } from "../state.ts";
 import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
@@ -242,11 +242,19 @@ function plainCard(es: EncSim, uid: CardUid): boolean {
   return at !== null && isPlain(at.d, at.tier);
 }
 
-/** The cost printed on a card of the hand as her parts have it: 0 on one that somebody has seen to and on a plain one under Razor Tail, else Flat Bar's on every one. */
-export function lineCosts(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
-  if (costsNothing(s, card) || isChip(s, card)) return 0;
-  if (holds(es, "razor_tail") && plainCard(es, card)) return 0;
-  return holds(es, "flat_bar") ? lineTuning(es.game).parts.flatCost : face.cost;
+/** What a card printed at `cost` costs whoever holds these parts: nothing for a plain one under Razor Tail, else Flat Bar's for every one. */
+const byParts = (game: Game, plain: boolean, cost: number, held: readonly string[]): number => (plain && held.includes("razor_tail") ? 0 : held.includes("flat_bar") ? lineTuning(game).parts.flatCost : cost);
+
+/** The cost printed on a card of the hand as her parts have it, 0 on one that somebody has seen to. */
+export const lineCosts = (es: EncSim, s: LineState, card: CardUid, face: CardFace): number => (costsNothing(s, card) || isChip(s, card) ? 0 : byParts(es.game, plainCard(es, card), face.cost, es.run.relics));
+
+/**
+ * The same out of a fight, and on an offered card (core `Mechanic.cardCost`). Regression (played by hand, 2026-12-27): with Razor
+ * Tail an Ollie of her deck said that it Snaps, as the part has it, and 1 in its coin, which the part makes 0.
+ */
+export function lineCardCost(game: Game, card: CardDef, tier: number, cost: number, held: readonly string[]): number {
+  const line = cardLineOf(game, card);
+  return byParts(game, line !== null && isPlain(line, tier), cost, held);
 }
 
 /**

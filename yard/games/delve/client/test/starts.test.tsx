@@ -14,6 +14,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY as KEPT, LESSON_WORDS, storageKey } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { game } from "../../content/index.ts";
 import { LESSON_ROWS, LESSON_STEPS } from "../../content/lesson.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
@@ -24,7 +25,7 @@ import { boards } from "../lesson.ts";
 import type { Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { TitlePage, WagersPage } from "../title.tsx";
-import { FORMS, boxOf, draw, frame, html, storeAt, words } from "./drawn.tsx";
+import { FORMS, boxOf, draw, frame, html, pageOf, storeAt, words } from "./drawn.tsx";
 
 // A picture is painted a while after it is asked for, which here is after the page has gone.
 vi.mock("../skin/stills.ts", async (real) => ({ ...(await real<typeof import("../skin/stills.ts")>()), askStill: () => {} }));
@@ -79,6 +80,10 @@ it("a run's first choice, taken or left, leads straight into its first fight, wi
     const taken = l.action.t === "inner" && l.action.action.t === "takeCard" ? l.action.action.card : null, deck = Object.values(r.state.inner.run.deck).map((c) => c.card as string);
     if (taken !== null) expect(deck, l.key).toContain(taken);
     expect(deck.length > was, l.key).toBe(taken !== null);
+    // Regression (a reader, 2026-12-28): the names of Acts two and three came up as they began, and act one's stood on no page.
+    const store = storeAt(s), [first] = game.content.acts;
+    press(store, l.key);
+    for (const form of FORMS) expect(words(pageOf(store, form)), `${l.key}, ${form}`).toContain(`Act one ${first!.name}`);
   }
 });
 
