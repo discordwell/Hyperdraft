@@ -266,7 +266,7 @@ export function Theatre(props: StageProps) {
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
   // Its D-class each with his own face and number.
-  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures, (props.scene as CagedScene).nths) }), [props.scene]);
+  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures, (props.scene as CagedScene).nths, (props.scene as CagedScene).fight) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const seen = useRef<Seen | null>(null);
