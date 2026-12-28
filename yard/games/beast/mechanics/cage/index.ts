@@ -68,7 +68,7 @@ import { cageTells, mapTells, runTells, shotText } from "./tells.ts";
 import { hatWaits } from "./trophies.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { SHOOT, callsMore, closeVideo, picksVideo, startVideos, videoInto, viewersMark, viewersPlay } from "./videos.ts";
+import { SHOOT, callsMore, closeVideo, picksVideo, startVideos, videoInto, viewersMark, viewersPlay, worksOnceMore } from "./videos.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
@@ -714,7 +714,7 @@ export const cage: Mechanic = {
       afterDoors(es, cageOf(s));
       // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
       // discards from the hand where it stands (field.ts).
-      if (ev === "loud") {
+      if (ev === "loud" && !worksOnceMore(cageOf(s))) {
         const { gate } = cageOf(s), taken: readonly number[] = fieldAfterCard(es);
         if (taken.length > 0 && gate?.stage === "part") gate.taken = [...(gate.taken ?? []).filter((c) => !taken.includes(c)), ...taken];
         if (cardDataOf(es.game, defOf(es.game, es.run, at.card))?.power === true) hangKey(es, cageOf(s));

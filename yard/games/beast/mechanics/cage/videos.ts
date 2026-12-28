@@ -62,7 +62,11 @@ export type VideoFight = {
   calls?: { readonly n: number; readonly last: string };
   /** SUBSCRIBERS PICK: the card of his hand the viewers have marked, by uid, until he has played one this turn. */
   marked?: number;
+  /** The card he plays works twice: true until its first noise has landed, and then what that one was. */
+  twice?: true | Noise;
 };
+/** What a card's Loud came to: how loud it landed, and how much of it was held back. */
+type Noise = { readonly landed: number; readonly hushed: number };
 
 const LAST = "last-to-leave", MORE = "one-more", PICK = "subscribers-pick";
 
@@ -225,6 +229,7 @@ export function viewersPlay(es: EncSim, s: CageState, card: CardUid, effect: Eff
   delete s.video.marked;
   if (first) {
     s.video.n += 1;
+    s.video.twice = true;
     cagePort(es, card).emit("worksTwice", 2);
     return [...effect, ...effect];
   }
@@ -233,6 +238,23 @@ export function viewersPlay(es: EncSim, s: CageState, card: CardUid, effect: Eff
     toExhausted(es, other);
   }
   return effect;
+}
+
+/** Whether the card he plays has worked once and works once more. */
+export const worksOnceMore = (s: Pick<CageState, "video">): boolean => s.video?.twice !== undefined;
+/**
+ * A card is done with its noise: what it made, as loud as it got; null after the first of two, for a card that works twice is one card.
+ * Regression (2026-12-28): it was two to whoever counts his cards, so SCP-966 was gone for the second half, and SCP-3125 took twice as many.
+ */
+export function doneWith({ video }: Pick<CageState, "video">, noise: Noise): Noise | null {
+  const first = video?.twice;
+  if (video === undefined || first === undefined) return noise;
+  if (first === true) {
+    video.twice = noise;
+    return null;
+  }
+  delete video.twice;
+  return { landed: Math.max(first.landed, noise.landed), hushed: first.hushed + noise.hushed };
 }
 
 /** What losing him is worth to the players that search. */

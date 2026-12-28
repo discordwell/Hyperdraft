@@ -39,7 +39,7 @@ import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
 import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
 import { cameFree, isLetIn } from "./let-in.ts";
-import { countsShut, ownHeads, sits, sitsCalm, sitsDown, sitsHarder, sitsHeads, sitsNoMore } from "./videos.ts";
+import { countsShut, doneWith, ownHeads, sits, sitsCalm, sitsDown, sitsHarder, sitsHeads, sitsNoMore } from "./videos.ts";
 import { dims } from "./off-air.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -1290,7 +1290,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk, true);
       }
-      const { landed, hushed } = noise(s, port, own, ctx);
+      const made = noise(s, port, own, ctx), { landed } = made;
       if (s.stored?.awake === false && landed >= STORAGE.loud && sleepersHear(s)) {
         s.stored.awake = true;
         port.emit("woken", asleepIn(s));
@@ -1302,12 +1302,15 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       s.chalk.ready = Math.max(s.chalk.ready, s.chalk.pending);
       s.chalk.pending = 0;
       if (acts("ranIn")) at.ranIn(pointCtx(s, port, ctx));
-      const whole = s.whole;
-      delete s.whole;
-      const before = s.last ?? null;
-      if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
-      if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
-      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed, hushed });
+      const done = doneWith(s, made);
+      if (done !== null) {
+        const whole = s.whole;
+        delete s.whole;
+        const before = s.last ?? null;
+        if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
+        if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed: done.landed, before, ...whole });
+        if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, ...done });
+      }
       delete s.unheard;
       payCalm(s, port, ctx);
       return;

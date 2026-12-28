@@ -81,6 +81,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 67 | A field that takes cards from his hand says what the next one costs him, also where that one is his last and brings him another. | 2026-12-26 | `last-fights` "takes one card for each he plays", "says of the last card in his hand" |
 | 68 | With Newton's Cradle and two loose things a fight goes on however much Fright is to spare: what a card would do is told, and it does it. | 2026-12-28 | `trophies` "sends any Fright on" |
 | 69 | The text game says on how many the door shuts, without whoever stays in the cage under LAST TO LEAVE THE CAGE. | 2026-12-28 | `videos` "last-to-leave is played as it was shown" |
+| 70 | Under SUBSCRIBERS PICK a card that works twice is one card to whoever counts his cards: SCP-966 is there for both halves, and is gone for the next card. | 2026-12-28 | `videos` "counts a card that works twice as one card" |
 
 ## Rulings
 
