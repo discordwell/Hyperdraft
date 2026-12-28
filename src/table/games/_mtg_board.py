@@ -393,6 +393,12 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     for lane in out["lanes"]:
         lane.update(dies=lane["attacker"] in dead, kills=[b for b in lane["blockers"] if b in dead],
                     through=sum(s["amount"] for s in strikes if s["from"] == lane["attacker"] and s["to"] == lane["at"]))
+    if active != seat and any(not lane["blockers"] for lane in out["lanes"]):     # who comes past all that could stand in its way
+        shot = snapshot_of(game, active)
+        ready = [u for u in shot.units if u.seat == shot.defender and u.can_block]
+        for lane in out["lanes"]:
+            if ready and not lane["blockers"] and (a := shot.by_id.get(lane["attacker"])) and sum(may_block(shot, b, a) for b in ready) < (2 if "menace" in a.keywords else 1):
+                lane["past"] = True
     if placing or (stage == "attacked" and active != seat):
         out["could"] = _could(game, active, [a for a, _ in attacks] if not placing else None)
     return out

@@ -33,8 +33,8 @@ import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf, unsaid } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
-import { answerSays, awayIn, countersSay, layingSays, lifeSays, throughSays } from './says';
-import { Signs } from './signs';
+import { answerSays, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
+import { SignOf, Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
 import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, lastTold, outOfIt, spent, SPENT, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
@@ -243,13 +243,13 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
 function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) {
   const { board } = usePlay<MagicBoard>(), down = useFallen();
   const real = now?.lanes.find((l) => l.attacker === lane.attacker);
-  const through = lane.most ? `${lane.through}–${lane.most}` : lane.through;
+  const through = lane.most ? `${lane.through}–${lane.most}` : lane.through, flies = lane.past && pastBy(board.cards[lane.attacker]);
   const attacker = <div className="mx-end" key="a"><Creature id={lane.attacker} ghost={!real} doom={lane.dies} maybe={lane.maybe?.includes(lane.attacker)} />{lane.instead && <span className="mx-instead"><Creature id={lane.instead} ghost /></span>}</div>;
   const block = (
     <div className="mx-end" key="b" data-open={lane.blockers.length ? undefined : ''}>
       {lane.blockers.length
         ? lane.blockers.map((b) => <Creature key={b} id={b} ghost={!real?.blockers.includes(b)} doom={lane.kills.includes(b)} maybe={lane.maybe?.includes(b)} />)
-        : !lane.struck && through !== null && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{through}</b></span>}
+        : !lane.struck && through !== null && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{flies && <SignOf word={flies} />}{through}</b></span>}
     </div>
   );
   const spills = lane.blockers.length > 0 && (lane.most ?? lane.through ?? 0) > 0;

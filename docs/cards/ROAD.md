@@ -45,6 +45,9 @@ own styles reach them:
 
 ## The other games
 
+**They wait for the owner's word (28 December 2026).** Nothing of a road in another game lands before it. What SCP and Clankers have of theirs
+stays on `cards/road-scp` and `cards/road-clankers`.
+
 As of 28 December 2026. "Takes" is a proposal and not tried out. "Learning" is the time 20,000 matches of Regular against Regular take with
 three processes.
 
@@ -61,7 +64,7 @@ three processes.
 | Pokémon | no | 1 block | Charizard without Charmander and Fire Energy is a dead card, and the trainer cards are nearly the same in every deck. It needs blocks (below). | 32 min |
 | Magic | no | none | Colours and lands. The draft is its road already: a deck of one's own out of others' cards, three rounds long. | not measured |
 
-Kindling, Clankers and SCP come first, then Finance, Minecraft, Cats, Yu-Gi-Oh! and Depths.
+Once it comes: Kindling, Clankers and SCP first, then Finance, Minecraft, Cats, Yu-Gi-Oh! and Depths.
 
 **Clankers waits for the owner's word** (28 December 2026: the road stays in Nine Fires for now). All of it lies on the branch `cards/road-clankers`; nothing of it is on `cards/main`.
 What works: a whole road in a browser at all four sizes, from the door to the last page, its matches ended by a program; four cards a taking, for which the common taking page got room; a deck met again says "Beaten once"; the beaten workshop's parts lie on its floor and yours on your bench; what each card is worth, from 70,000 matches (usual error a third of the best card's: twice the matches did not halve it).
