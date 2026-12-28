@@ -37,7 +37,7 @@ import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
 import { rollOf, rollsLeft } from "./ops/roll.ts";
-import { behindHits, handStays } from "./ops/row.ts";
+import { behindHits, guardKept, handStays } from "./ops/row.ts";
 import { thawGives } from "./ops/blocks.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
@@ -158,6 +158,14 @@ const WIDER_TURNS = 3;
  */
 export const STAY_TERM = 0.2;
 export const SAND_TERM = 0.6;
+
+/**
+ * The Guard that stays for her next turn (28 December 2026: Tortoise's all, a Standing Stone's half), at this weight a
+ * point, for she gains some every turn as it is. No more of it counts than this many of a card's hits come to, about a turn
+ * of the foes' there. It reads no foe, so no hit on one is ever worth less for it.
+ */
+export const GUARD_STAYS_TERM = 0.5;
+const GUARD_STAYS_HITS = 4;
 
 /** What lies on the blocks for the turns to come (2026-12-24, ops/blocks.ts) is worth at most this share of the foes' health, so no row that leaves something there is ever worth more than the hits. */
 export const LIES_CAP = 0.25;
@@ -544,7 +552,8 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
     v += FOE_HP * Math.min(front, h.amount);
     front -= Math.min(front, h.amount);
   }
-  // What this turn leaves for the next (`STAY_TERM`, `SAND_TERM`).
+  // What this turn leaves for the next (`GUARD_STAYS_TERM`, `STAY_TERM`, `SAND_TERM`).
+  v += GUARD_STAYS_TERM * Math.min(GUARD_STAYS_HITS * m, guardKept(c, data, es.enc.player.block, es.run.relics));
   for (const uid of handStays(c)) v += FOE_HP * (STAY_TERM * m + (hitsAFoe(es, String(uid), data) ? (c.kept?.[String(uid)] ?? 0) * step * (1 - share) : 0));
   for (const n of Object.values(c.sand ?? {})) v += SAND_TERM * FOE_HP * (magnitudeAt(t, placeTier(c.place) + n) - m);
   // A drilled hole gives its Cracks to one hit a turn, and those take health in every turn after it.

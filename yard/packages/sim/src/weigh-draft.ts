@@ -148,9 +148,10 @@ function changeOf(was: RunState, now: RunState): string {
 }
 const UNCHANGED = " > ";
 
-/** Whether all that changed is that one card was made better. */
+/** Whether all that changed is that one card was made better, or that one and copies of it (a game may raise them together). */
 function raisesOne(was: RunState, now: RunState | undefined): boolean {
   if (now === undefined) return false;
   const [a, b] = [Object.values(was.deck), Object.values(now.deck)];
-  return a.length === b.length && b.filter((c) => c.tier > (was.deck[c.uid]?.tier ?? Infinity)).length === 1 && b.every((c) => was.deck[c.uid] !== undefined);
+  const raised = b.filter((c) => c.tier > (was.deck[c.uid]?.tier ?? Infinity));
+  return a.length === b.length && new Set(raised.map((c) => c.card)).size === 1 && b.every((c) => was.deck[c.uid] !== undefined);
 }

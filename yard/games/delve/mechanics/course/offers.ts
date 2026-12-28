@@ -8,15 +8,17 @@
 // "gains Cracks 4") asks for nothing.
 
 import type { CardId, Game, MapStop, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, mapRulesOf, nextStops, rewardCards, statusTableOf, stopAt } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, deckCards, mapRulesOf, nextStops, rewardCards, statusTableOf, stopAt } from "../../../../packages/core/src/index.ts";
 import { EVENTS, betOf, givesOf } from "../../content/events.ts";
 import type { CourseRun, Place } from "../types.ts";
 import { COURSE, PLACES, placeIndex } from "../types.ts";
 import { cardData, snapsOf } from "./data.ts";
+import { oneCard } from "./deals.ts";
 import { oreOf } from "./forge.ts";
+import { atPoint } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
-import { PLACE_NAMES, cardText } from "./words.ts";
+import { PLACE_NAMES, cardText, raiseTold } from "./words.ts";
 
 /** What is still to come of a run. */
 type Ahead = {
@@ -87,14 +89,26 @@ const placeOfAct = (act: number): Place => PLACES[act - 1]!;
 /** The metal an act's seams pay in. */
 const metalOfAct = (a: Ahead, act: number): number => courseTuning(a.game).seamMetal[placeIndex(placeOfAct(act))]!;
 
-/** What a keepsake's words can name besides cards, and when it can still come. */
-const THINGS: readonly { readonly says: RegExp; readonly comes: (a: Ahead) => boolean }[] = [
-  { says: /\bfights? you win\b|\bfight won\b|\bwin the fight\b/, comes: paid },
+/** A raise at the forge can still come: ore for it, in the pack or from a fight ahead. */
+const forges = (a: Ahead): boolean => paid(a) || Object.values(oreOf(a.run.mech?.[COURSE] as CourseRun | null)).some((n) => n > 0);
+/** Whether the deck holds two of one card at one level that a raise does something for. */
+const alike = (game: Game, run: RunState): boolean => {
+  const seen = new Set<string>();
+  return deckCards(run).some(({ card, tier }) => raiseTold(game, card, tier) && (seen.has(`${card}@${tier}`) || !seen.add(`${card}@${tier}`)));
+};
+
+/** What a keepsake's words can name besides cards, and when it can still come; `suits`: whether the deck as it stands has what it is for. */
+const THINGS: readonly { readonly says: RegExp; readonly comes: (a: Ahead) => boolean; readonly suits?: (game: Game, run: RunState) => boolean }[] = [
+  { says: /\bfights? you win\b|\bfight won\b|\bwin (?:the|a) fight\b/, comes: paid },
+  // Where one card is laid a turn, none waits behind the one that wins.
+  { says: /\bstill waiting\b/, comes: (a) => !oneCard(a.game) },
+  // A raise comes at a Rest as well.
+  { says: /\braising a card\b/i, comes: (a) => forges(a) || a.stops.some((s) => doesAt(a.game, s) === "either"), suits: alike },
   { says: /\bcard reward\b/, comes: (a) => a.here === "fight" || paid(a) },
   // Gold is for the trader, and ore for the forge after the fight it was won in.
   { says: /\bgold\b/, comes: trade },
   { says: /^(?!.*\bforg).*\b(?:ore|seam)\b/i, comes: paid },
-  { says: /\bforg(?:e|ing)\b/i, comes: (a) => paid(a) || Object.values(oreOf(a.run.mech?.[COURSE] as CourseRun | null)).some((n) => n > 0) },
+  { says: /\bforg(?:e|ing)\b/i, comes: forges },
   // Regression (2026-12-23): the Old Apron's words went from "metal" to "level", and the last act's boss offered it, where no ore is left that stops short.
   { says: /\bpast the level your ore stops at\b/, comes: (a) => actsPaid(a).some((n) => metalOfAct(a, n) < (a.game.content.tuning.topTier ?? 1)) },
   { says: /\blater fights\b/, comes: (a) => a.later.length > 0 || a.stops.some((s) => isFight(a, s) && s.to.length > 0) },
@@ -121,7 +135,7 @@ type Need = {
   /** The status, which another keepsake's words may bring as well. */
   readonly status?: string;
 };
-type Asks = { readonly comes: readonly ((a: Ahead) => boolean)[]; readonly needs: readonly Need[] };
+type Asks = { readonly comes: readonly ((a: Ahead) => boolean)[]; readonly needs: readonly Need[]; readonly suits: readonly ((game: Game, run: RunState) => boolean)[] };
 
 function asksOf(game: Game, says: string): Asks {
   const gives = says.split(/\.(?:\s|$)/)[0]!;
@@ -136,8 +150,10 @@ function asksOf(game: Game, says: string): Asks {
   // a card's, or another keepsake's. Regression (2026-12-23): "comes in with 3 Cracks and gains half its Cracks again" was
   // read as asking for a card with Cracks, so Frost Wedge counted as no use to a deck without one.
   const statuses = statusTableOf(game).map((s) => s.name).filter((name) => new RegExp(`\\b${name}\\b`).test(gives) && !new RegExp(`\\d ${name}\\b|\\b${name} \\d`).test(gives));
+  const things = THINGS.filter((t) => t.says.test(gives));
   return {
-    comes: THINGS.filter((t) => t.says.test(gives)).map((t) => t.comes),
+    comes: things.map((t) => t.comes),
+    suits: things.flatMap((t) => t.suits ?? []),
     needs: [
       ...named.map((name) => need((c) => c.name === name)),
       ...KINDS.filter((k) => k.says.test(gives)).map((k) => need((c) => k.is(game, c.id))),
@@ -179,7 +195,14 @@ const holdsOne = (game: Game, run: RunState, n: Need): boolean =>
  * fight's two, a boss's three and the trader's first always hold one that does while one is left (core
  * `Mechanic.relicSuits`; 2026-12-23).
  */
-export const keepsakeSuits = (game: Game, run: RunState) => (relic: RelicId): boolean => asksIn(game, game.content.relics[relic]?.says ?? "").needs.every((n) => holdsOne(game, run, n));
+export const keepsakeSuits = (game: Game, run: RunState) => (relic: RelicId): boolean => {
+  const { needs, suits } = asksIn(game, game.content.relics[relic]?.says ?? "");
+  return needs.every((n) => holdsOne(game, run, n)) && suits.every((s) => s(game, run));
+};
+
+/** Whether a run may be offered this card: none whose own words a keepsake held has done already (all her Guard stays, so a Standing Stone's half is nothing more). */
+export const offersCard = (game: Game, run: RunState, card: CardId): boolean =>
+  atPoint("guardStays", { run, c: null, n: 1 }) === 0 || cardData(game, card)?.ops.some((op) => op.op === "halfGuard") !== true;
 
 /** Whether a run may be offered this keepsake: it can still do what it says. */
 export const offersKeepsake = (game: Game, run: RunState, relic: RelicId): boolean => canAct(game, run, game.content.relics[relic]?.says ?? "");

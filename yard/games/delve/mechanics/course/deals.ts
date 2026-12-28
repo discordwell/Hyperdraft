@@ -9,6 +9,7 @@ import {
 import type { CourseCardData, CourseOp, CourseState, Laid, StoodFoe, WallStruck, WorkRules } from "../types.ts";
 import { cardData, heldData, rowView, workRules } from "./data.ts";
 import { placeOf } from "./foes/arrive.ts";
+import { raisedWith } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import { onCourse } from "./ops/counts.ts";
 import { OF_THE_COURSE, emitAbout, hitOutside } from "./port.ts";
@@ -32,15 +33,16 @@ export const isLent = (game: Game, card: string): boolean => playsDeal(game, "bo
 /**
  * The cards of the row a lent card raises: the next to its right, once for each lent card in a fight, and never past
  * the metal of the act's own seam, as a raise of Keld's for nothing goes (forge.ts). A lent card after a lent card
- * wastes it, and so does one with nothing after it.
+ * wastes it, and so does one with nothing after it. Whatever goes up with each is among them, once (`raisedWith`).
  */
 export function raisedByRow(es: EncSim, c: CourseState, row: readonly Laid[], metal: number): number[] {
   const cardOf = (l: Laid) => es.run.deck[l.uid as CardUid]!;
-  return row.flatMap((l, i) => {
+  const raised = row.flatMap((l, i) => {
     const next = row[i + 1];
     if (next === undefined || !isLent(es.game, cardOf(l).card) || c.lent?.includes(l.uid) === true) return [];
-    return isLent(es.game, cardOf(next).card) || cardOf(next).tier >= metal ? [] : [next.uid];
+    return isLent(es.game, cardOf(next).card) || cardOf(next).tier >= metal ? [] : raisedWith(es.run, next.uid as CardUid);
   });
+  return [...new Set(raised)];
 }
 
 /**

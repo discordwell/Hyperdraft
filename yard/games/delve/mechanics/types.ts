@@ -1144,6 +1144,12 @@ export type BasePort = {
   readonly hit: (card: number, foe: FoeRef, amount: number, most?: number, piece?: number) => Dealt | null;
   /** Wren gains Guard (core `addBlock`), by the card firing now, or by the card `by` that fired before it (a Brace, as the card after it digs). */
   readonly guard: (amount: number, by?: number) => void;
+  /** What is left of a hit of `card`'s, `n`, goes on to the foe `foe`, whom it hits next (Long Handle): said before that hit. */
+  readonly carries: (card: number, block: number, foe: FoeRef, n: number) => void;
+  /** The Work passes block `at`, on which nothing lies, and that gives `n` Guard (Straw Bale). */
+  readonly strews: (at: number, n: number) => void;
+  /** The fight is over in the Work before these laid cards had their turn. */
+  readonly unfired: (cards: readonly number[]) => void;
   /**
    * The foe loses its next move (core's `hesitate`, rule 56). Returns whether it did (a foe with no move left to lose,
    * or one that hesitates already, does not): the Work says a foe turned to stone only when one did.
@@ -1306,6 +1312,11 @@ const COURSE_EVENTS = {
   rolled: "a thing that rolls went on to its next block (n: the blocks it has gone so far; about: the thing, and the block it stands on now)",
   rolledOff: "a thing that rolls left the course by its end, and is about to hit every foe (n: what it hits each for; about: the thing, and the block it left)",
   // 2026-12-22, the foes' round.
+  // 28 December 2026, keepsakes that act on the row (about: the keepsake).
+  carried: "what is left of a hit that felled its foe hits the next one (n: what is left; about: the keepsake, that foe, and the card and its block)",
+  strewn: "the Work passed a block with nothing on it, which gives Guard (n: the Guard; about: the keepsake and the block)",
+  fed: "a fight was won before some of the laid cards had their turn, and they heal her (n: the cards; about: the keepsake)",
+  guardKept: "Guard she had left stayed as her turn started (n: the Guard; about: the keepsake)",
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
   passedOn: "the Cracks of a foe that fell went on to another (n: how many; about: the card that passes them on, and the foe that has them now)",
