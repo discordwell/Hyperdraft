@@ -37,3 +37,15 @@ it("lights on a phone the ways to a stop a finger presses and all that can still
   }
   expect(lit).toBeGreaterThan(100);
 });
+
+// KEEP 75 (2026-12-28): the last "?" of a chart turned into what it is, and the page stopped: no "?" was left, and what it is called was gone with it.
+it.each(["desk", "phone"] as const)("the lantern's light turns the last of the dark water on %s", async (on) => {
+  const hidden = (s: GameState) => client.engine.observe(s as never).run.map!.stops.filter((x) => x.kind === "unknown"), dark = CHARTS.find((s) => hidden(s).length > 0)!, lit = structuredClone(dark);
+  Object.assign(lit.run.mech!["wick"]!, { road: { seen: { act: lit.run.act, row: 99 }, done: [], omens: [], way: [], best: 0 } });
+  expect(hidden(lit)).toEqual([]);
+  const opens = async (s: GameState) => (await mounted(createElement(StoreContext.Provider, { value: onPage(s, { speed: "normal" }).store as never }, createElement(Page, { box: WINDOWS[on] }))));
+  await (await opens(dark)).away();
+  const page = await opens(lit);
+  expect([...page.of("button"), ...page.of("div"), ...page.of("span")].filter((b) => b["data-stop-kind"] === "unknown").length).toBeGreaterThan(0);
+  await page.away();
+});

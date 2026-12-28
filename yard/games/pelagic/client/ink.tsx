@@ -77,7 +77,7 @@ type Props = {
   readonly planning: boolean;
   readonly arms: readonly InkCard[];
   readonly faceOf: (uid: number) => CardFace | null;
-  readonly held: { readonly view: HandView; readonly over: string | null } | null;
+  readonly held: { readonly view: HandView; readonly over: string | null; /** The three it may do stand open in the water (hand.tsx `opensInk`). */ readonly opens: boolean } | null;
   /** A card in an arm goes back to the hand. */
   readonly onBack: (uid: number) => void;
   /** What the card in arm `i`, which has no colour of its own, does in the ink, picked or picked again. */
@@ -361,7 +361,7 @@ export function Ink(props: Props) {
       parts: fall.ink.parts,
       idle,
       look,
-      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as, fills: held.view.fills },
+      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, opens: held.opens, as, fills: held.view.fills },
     };
   });
   // Where the held card is: the arms lean to it.

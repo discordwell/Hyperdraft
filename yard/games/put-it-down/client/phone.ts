@@ -52,8 +52,8 @@ export function phoneFight({ w, h }: Size): PhoneFight {
     piles: [{ x: EDGE, y: bed - TAP - 2, w: 50, h: TAP }, { x: EDGE + 54, y: bed - TAP - 2, w: 50, h: TAP }],
   };
 }
-/** What of the bar's height has nothing of the bar in it, from left to right: `things`, how many hang in it. */
-export const freeOfBar = (w: number, things: number): readonly [number, number] => [174 + 42 * things, w - 238];
+/** What of the bar's height has nothing of the bar in it, from left to right: `things`, how many hang in it; at the right five signs, the deck's first. (Counted as four it had the deck's in somebody's number, ivory on ivory, and "47" was eaten away, 12-28.) */
+export const freeOfBar = (w: number, things: number): readonly [number, number] => [174 + 42 * things, w - 296];
 
 /** A place of the landing on the page, never less than a finger wide. */
 export function onPage(r: Rect, k: number): Rect {

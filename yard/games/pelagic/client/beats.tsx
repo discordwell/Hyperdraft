@@ -177,6 +177,8 @@ const LANDS_MS = 300;
 const FLIES_MS = 90;
 /** Links of a chain that play in full; each after them takes a moment, and is counted (CLIENT.md 3.8). */
 const FULL_LINKS = 5;
+/** The end of a hunt, the hunter's or hers. */
+const ends = (b: Beat): boolean => b.beat === "own" && (b.move === "fell" || b.move === "lost");
 /** Mouthfuls that come at their own pace; more than these close up, and never to less than this share of it. */
 const EASY = { most: 3, closest: 0.4 } as const;
 const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most / Math.max(1, n)));
@@ -1148,13 +1150,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     }
   }
 
-  // The rest, each where it was told; past the first links of a chain, only counted, a moment for each.
+  // The rest, each where it was told; past the first links of a chain, only counted, a moment for each. An end takes its time wherever it comes.
   const moments = new Set<number>();
   kids.forEach((x, i) => {
     if (isBlock(x) || told.has(i)) return;
     const beats = beside.has(i) ? beatsAt(i).map((y) => (y.beat === "own" ? { ...y, ms: 0 } : y)) : beatsAt(i);
     const { link } = chain[i]!;
-    if (link <= FULL_LINKS || beats.length === 0) return put(i, ...beats);
+    if (link <= FULL_LINKS || beats.length === 0 || beats.some(ends)) return put(i, ...beats);
     const takes = moments.has(link) ? 0 : 1;
     moments.add(link);
     put(i, ...beats.map((y, j) => counted(y, j === 0 ? takes : 0, lv)));
@@ -1259,7 +1261,7 @@ function waits(plan: Map<number, Beat[]>): Map<number, Beat[]> {
 /** The blow that fells the hunter, or Maren, holds nothing of its own: the end begins as it lands. Its kin make off within that end (board/scene.ts `felled`), not one after another once it is over. */
 function last(plan: Map<number, Beat[]>): Map<number, Beat[]> {
   const row = [...plan].sort(([a], [b]) => a - b).flatMap(([i, beats]) => beats.map((b, j) => ({ i, j, b })));
-  const falls = row.findIndex(({ b }) => b.beat === "own" && (b.move === "fell" || b.move === "lost"));
+  const falls = row.findIndex(({ b }) => ends(b));
   const blow = row.slice(0, Math.max(0, falls)).findLast(({ b }) => b.beat === "own" && BLOWS.includes(b.move));
   if (blow !== undefined && blow.b.beat === "own") plan.get(blow.i)![blow.j] = { ...blow.b, ms: 0 };
   const fell = row[falls];

@@ -63,9 +63,12 @@ export const behindWall = ({ from, part, boards }: Pick<BehindView, "from" | "pa
 /** What a foe's plan says of its hit while the part comes. Its own words and never those of a hit that reaches past walls: it comes from the other side of her. */
 export const behindWords = (part: number): string => `${partWord(part)} of it from behind`;
 
+/** The acts whose fights have the hole, with the turn it opens and the part of a blow in words. */
+export const behindActs = (t: CourseTuning) => t.behindFrom.flatMap((from, i) => (from > 0 && t.behindPart[i]! > 0 ? [{ act: i + 1, from, part: partWord(t.behindPart[i]!) }] : []));
+
 /** The rule in the bible's words, read off the tuning (rule course.behind). */
 export function behindRule(t: CourseTuning): string {
-  const acts = t.behindFrom.flatMap((from, i) => (from > 0 && t.behindPart[i]! > 0 ? [{ act: i + 1, from, part: partWord(t.behindPart[i]!) }] : []));
+  const acts = behindActs(t);
   const [first] = acts;
   if (first === undefined) return "Every blow of a foe comes from the front.";
   const same = acts.every((a) => a.from === first.from && a.part === first.part);
