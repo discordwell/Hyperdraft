@@ -968,7 +968,8 @@ function Reward(props: Dressed) {
                   {aside && pay}
                 </div>
               )}
-              <div onPointerOver={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
+              {/* Regression (a player, 2026-12-28): with the pointer in the gap between two cards the deck's number went up, and no card rose. */}
+              <div onPointerOver={(e) => setOver((e.target as Element).closest("button") !== null)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
                 <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
               </div>
             </div>
