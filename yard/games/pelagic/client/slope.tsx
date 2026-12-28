@@ -7,6 +7,7 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
+import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import type { ActionKey, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -239,6 +240,9 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const point = (e: PointerEvent | FocusEvent) => {
     // A mouse that still lies where it pressed the page before points at nothing: CONTINUE and END TURN lie where the boss does.
     const press = lastPress();
+    // Nor does one that lies somewhere while a finger plays. Regression (by finger, 2026-12-28): it lay where a cave came to be, so the other
+    // stop she could go to sank back with its way as if it were out of reach.
+    if ("pointerType" in e && e.pointerType === "mouse" && inputKind() === "touch") return;
     if ("clientX" in e && press !== null && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 4) return;
     const id = (e.target as Element).closest("[data-stop]")?.getAttribute("data-stop") ?? null;
     if (id === pointed) return;
