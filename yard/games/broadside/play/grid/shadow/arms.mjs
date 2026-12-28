@@ -7,7 +7,7 @@ import { them } from './duel.mjs'
 /** hits: to every small thing of theirs that the arm comes over, once a turn; takes: hull of the other great ship, past any armor, once a turn. breaks: so much at that side in one turn, armor counted in, and the arm is gone for the fight; a bow that goes into that side does it too.
  *  far, brings, more: for an order the arm is swung out once, as she lies when she has gone, over everything within so many spaces of its shoulder on that side. Each of theirs takes so much, and so much more for every other thing it comes over: foes, torpedoes, mines and blocks of rubble; torpedoes, mines and rubble are gone. The other great ship takes it as a hit on that side.
  *  So what one does all fight long is let them come together there, and that is the great turn this ship can have and hers cannot. (The lead, 28 December 2026: "something the player orders and that goes round".) (Without it the arm struck in one turn of eight, 257 turns of act 1, and asked nobody anything: 28 December 2026.) */
-export const ARM = { hits: 3, takes: 1, breaks: 8, far: 5, brings: 2, more: 1 }
+export const ARM = { hits: 3, takes: 1, breaks: 8, far: 6, brings: 2, more: 1 }
 const ALONG = [-1, 0, 1, 2, 3], OUT = [2, 3, 4], SIDES = ['port', 'starboard']
 /** The cells under the arms that this ship still has: arms is [port, starboard]. */
 export const under = (h, arms = h.bound.arms) => arms.flatMap((on, i) => (on ? ALONG.flatMap((t) => OUT.map((o) => cell(h, t, i ? o : -o))) : []))

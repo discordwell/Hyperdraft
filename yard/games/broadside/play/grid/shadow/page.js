@@ -133,7 +133,15 @@ const losses = (state) => { if (!taking.has(state)) taking.set(state, rules.over
 const known = (t, f) => (t.peeked ? f.state : t.state)
 /** Without a captain nobody has to be thought out, and one turn more is looked at: who strikes in it. */
 const third = (f) => { if (f.seen.him || f.turns.length !== 2 || f.turns[1].over) return f; if (!thirds.has(f)) thirds.set(f, { ...f, turns: [...f.turns, ...coming(rules, f.turns[1].state, 1).turns] }); return thirds.get(f) }
+/** WHAT HE CAN DO IN THE TURN AFTER IS COUNTED, and until it is there is no figure for it: "…" stands in its place, on End turn and on her. (A player by hand, 28 December 2026: right after a card was laid End turn said "next turn −2", and three seconds later "can break her". Whoever ended the turn on the first had lost the ship. The owner's oldest rule for every game: the preview equals the fight.)
+ *  Most of it is counted at once, in less time than a picture takes; the rest in quiet moments (rests), and at the latest when End turn is pressed (settles). */
+const tallies = new WeakMap(), counting = (t, f) => !!f?.turns.length && !!f.seen.him && !t.guided && !f.over && rules.loomed(known(t, f)) === undefined, countingOf = (state) => { if (!tallies.has(state)) tallies.set(state, rules.looming(state)); return tallies.get(state) }
+/** There is no figure yet: it is being counted, or he has not ordered. In a lesson nothing is counted, and what is on its way is all there is. */
+const open1 = (t, f) => counting(t, f) || !t.guided && !!f?.turns.length && !!f.seen.him && !f.over && !!known(t, f).waits
+/** Goes on counting for so many milliseconds. Whether it is whole. */
+function counted(state, ms) { for (const g = countingOf(state), end = performance.now() + ms; rules.loomed(state) === undefined;) { if (performance.now() >= end) return false; g.next() } return true }
 function look1(t, f, state) {
+  if (counting(t, f) && !tallies.has(state)) counted(state, t.peeked ? 6 : 30)
   const later = f.seen.him ? rules.loomed(state) ?? null : null, had = seeing.get(f); if (had && had.later === later) return had.q
   const q = sight(third(f), later, losses(f.state)), claw = f.seen.him && clawAt(f.seen); if (claw && !q.heat.has(claw.id) && (q.blows.some((b) => b.how === 'ram' && b.hurts) || q.next.some((m) => m.by.includes('ram')))) q.heat.set(claw.id, 'later') // it lets him ram her
   seeing.set(f, { later, q }); return q
@@ -141,7 +149,7 @@ function look1(t, f, state) {
 /** { q: what is drawn, was: the same without what is pointed at, old: the hollow plate is that of before } */
 function sees(t, f) {
   const q = look1(t, f, known(t, f)); if (!t.peeked || !t.future?.turns.length) return { q, was: null, old: false }
-  const was = look1(t, t.future, t.state), old = !q.sure && was.sure && was.next.length > 0; return { q: old ? { ...q, next: was.next, top: was.top } : q, was: old ? null : was, old }
+  return { q, was: q.sure ? look1(t, t.future, t.state) : null, old: false }
 }
 
 /** What lies on the glass goes, softly, and the pale bodies with it. */
@@ -163,7 +171,7 @@ function marks(t, future) {
   if (over) { goings(t, q, { seen: now, dim }); fall(t, future) }
   if (over && stage !== 'plays') for (const id of q.leaves) { const b = bodies(now).find((o) => o.id === id); if (b) plates.push({ key: `leaves ${id}`, at: away(b), h: 0, html: 'leaves', cls: 'dates gone', dim: dim(id) }) }
   if (struck) lay(struck)
-  plates.push(...(stage === 'plays' ? [] : steps(t, q, { after: turn.after, dim, played: stage === 'rested' }))); lay(signs(t, q, { dim, seen: now, after: turn.after, was: before, stage, old }))
+  plates.push(...(stage === 'plays' ? [] : steps(t, q, { after: turn.after, dim, played: stage === 'rested' }))); lay(signs(t, q, { dim, seen: now, after: turn.after, was: before, stage, old, counts: open1(t, future) }))
   if (stage === 'rest') {
     glass.push(...deeds(t, future, q, dim).map((d) => (pen) => [{ ...d, html: d.html(pen), layer: 1 }])); const flies = runs(t, now, q, dim); lay(runsOut(t, flies, dim)); if (!t.over && !t.held) turnsAway(v.turn, flies); const past = v.him ? aimed.past.filter((id) => !flies.find((o) => o.id === id)?.met).map((id) => bodies(v).find((o) => o.id === id)).filter(Boolean).sort((a, b) => Math.hypot(...a.at.map((n, i) => n - v.him.at[i])) - Math.hypot(...b.at.map((n, i) => n - v.him.at[i]))) : []; if (past.length) plates.push({ key: 'past', at: past[0].at, h: 4, html: past.length > 1 ? `${past.length} of these miss him now` : 'misses him now', cls: 'dates', dim: dim(past[0].id) }); /* said once, at the nearest to him */ glass.push((pen) => [...holds(t, future, q, pen), ...tanks(t, now, q, pen), ...barring(t, now, pen), ...shields(t, now, pen)])
     const own = senders(t, turn); stopping(t, own); could(t); weighs(t, own, now, turn); thence(t)
@@ -347,7 +355,7 @@ function bay(t, me, c, shot = false, tone = HERS, first = null) {
   const at = sc.flat(c.at), out = c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 0.75) : [c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]
   if (stuck && !waits) { const [x, z] = at, [u, w] = sc.flat(out), d = Math.atan2(w - z, u - x), r = sc.S * 0.34, u1 = sc.unit; sc.high.line([at, [u, w]], 3 * u1, his ? THEIRS : HERS, 0.9, { y: sc.UP + 0.4 }); for (const [w1, c1, y] of [[10, '#0a0f19', 0.5], [6, PALE, 0.6]]) sc.high.line([-1, 1].map((k) => [u - Math.sin(d) * r * k, w + Math.cos(d) * r * k]), w1 * u1, c1, 1, { y: sc.UP + y }) }
   if (tone === HERS && !stuck && !early && t.over?.startsWith('card:') && t.over.split(':')[2] === String(c.bay)) return // the card beside it has the name; when it is let go the thing goes in, and then its name
-  if (!asked && tone === HERS && stuck && !waits) { const e = t.tag(at, sc.UP + 6, ((is) => icon(is, null, { on: true, ...(is === 'blocked' && { pic: '<b class="word">blocked</b>' }) /* the arrow and the bar were read as "out of reach", which they say elsewhere (24 December 2026) */ }))(lame(t, c, first)[0]), `chip stuck${shot ? ' struck' : ''}`); e.style.setProperty('--tone', '#3f6fa8'); e.dataset.bay = c.bay } // an order is spent, and nothing will go: that is said unasked (act 1 by hand, 2026-12-23: the torpedo lay a turn behind her own Corvette, and a thin white line was all there was)
+  if (!asked && tone === HERS && stuck && !waits) { const e = t.tag(at, sc.UP + 6, ((is) => icon(is, null, { on: true, ...(is === 'blocked' && { pic: '<b class="word">cannot leave</b>' }) /* "blocked" was read as "his hit is blocked" (a player by hand, 28 December 2026) */ /* the arrow and the bar were read as "out of reach", which they say elsewhere (24 December 2026) */ }))(lame(t, c, first)[0]), `chip stuck${shot ? ' struck' : ''}`); e.style.setProperty('--tone', '#3f6fa8'); e.dataset.bay = c.bay } // an order is spent, and nothing will go: that is said unasked (act 1 by hand, 2026-12-23: the torpedo lay a turn behind her own Corvette, and a thin white line was all there was)
   if (!asked) return // what goes for her there has its cross (signs.js), and its name where one points
   const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i><span>${short(id)}</span></i>${his ? '' : lame(t, c, first).map((q) => icon(q, null, { on: true })).join('')}${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
   if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
@@ -457,7 +465,7 @@ function stopping(t, own) {
   const { low, high, flat, UP } = t.scene, uid = t.held ?? t.near ?? asked(t)?.id, bays = t.seen.me.bays, cards = new Map() /* true: it is lost for it */, bright = (cells, w = 4, lost = false) => t.outline(high, cells, HERS, lost ? 0.7 : 1, { w: lost ? 2 : w, y: UP + 0.5, dash: lost ? 7 : 0 })
   if (uid) {
     const ways = comes(t).flatMap((q) => q.by.filter((d) => mine(d, uid)).map((d) => ({ ...d, id: q.id }))), at = new Map()
-    for (const id of new Set(ways.filter((d) => !d.lost).map((d) => d.id))) { const q = id === 'guns' ? { cells: t.seen.him.bays.filter((c) => c.holds === 'gun' && !c.shut).flatMap((c) => c.cells) } : bodies(t.seen).find((b) => b.id === id); if (q) { t.outline(low, q.cells, HERS, 1, { w: 6, y: 1.6 }); for (const c of q.cells) low.poly(t.scene.poly(c, 0.94), HERS, 0.32, 1) } }
+    for (const id of new Set(ways.filter((d) => !d.lost).map((d) => d.id))) { const q = id === 'guns' ? { cells: t.seen.him.bays.filter((c) => c.holds === 'gun' && !c.shut).flatMap((c) => c.cells) } : bodies(t.seen).find((b) => b.id === id); if (!q) continue; if (t.held && !t.seen.ships.some((o) => o.id === t.held)) { t.outline(low, q.cells, HERS, 0.9, { w: 3, y: 1.6, dash: 7 }); continue } /* a card goes on a bay and never there: with the frame of a place round it his torpedo took the Fighters card, and nothing happened (a player by hand, 28 December 2026) */ t.outline(low, q.cells, HERS, 1, { w: 6, y: 1.6 }); for (const c of q.cells) low.poly(t.scene.poly(c, 0.94), HERS, 0.32, 1) }
     for (const d of ways) if (d.bay !== undefined && !(d.lost && d.keys.length > 1) && (at.get(d.bay)?.rank ?? 9) > (d.lost ? 5 : d.left)) at.set(d.bay, { rank: d.lost ? 5 : d.left, key: d.keys[0], says: d.lost ? 'takes the hit' : d.left ? `leaves ${d.left}` : `stops ${called2(t, d.id)}` /* "stops it" stood at both her sides, and nobody found what (a player by hand, 28 December 2026) */ })
     for (const side of [[0, 1, 2], [3, 4, 5]]) for (let i = 0; i < 3; i++) { // bays beside each other that do the same say it once
       const q = at.get(side[i]); if (!q) continue; let j = i; while (j < 2 && at.get(side[j + 1])?.says === q.says) j++
@@ -595,8 +603,17 @@ function strikes(c, { seen, turns }) {
 }
 /** For End turn and the hulls at the edge (table.js): { left: her hull when this turn is over, has, next: { text, lost, card, off } or null, rooms: { now, can }: how many rooms go now and how many more can go in the turn after, saves: she is lost, and an order of hers can still save her }. */
 let live = null
+let told1 = { state: null, turn: 0, to: 0, was: 0, at: 0 } // the last whole figure that stood on End turn, since when, and the one before it in the same turn
+/** End turn is pressed. True: she may go. False: what the next turn can take was not whole yet, or for less than a third of a second, and it is more than what one had seen: now it stands there, and is seen first. */
+function settles(t) {
+  const f = t.future, seen = told1.turn === t.seen.turn ? told1 : null; if (!f?.turns.length || !f.seen.him || t.guided || f.over) return true
+  if (counting(t, f) && !t.peeked) { const had = seen?.to ?? 0; while (!counted(t.state, 50)); t.draw(); t.costs(); return worst(sees(t, t.future).q) <= had }
+  return !seen || performance.now() - seen.at > 300 || seen.to <= seen.was
+}
+const worst = (q) => (q.top.lost ? 99 : q.top.to)
 function forecast(t, f) {
-  if (!f?.turns.length) return null; const { q, was } = sees(t, f), over = f.over, has = f.seen.me.hull, left = over === 'lost' ? 0 : q.left, show = (n, off = false) => ({ html: hollowed(n, off), from: n.from, to: n.to, lost: !!n.lost, off })
+  if (!f?.turns.length) return null; const { q, was } = sees(t, f), counts = open1(t, f); if (!counts && !t.peeked && told1.state !== t.state) told1 = { state: t.state, turn: t.seen.turn, to: worst(q), was: told1.turn === t.seen.turn ? told1.to : 0, at: performance.now() }
+  if (counts) return { has: f.seen.me.hull, of: f.seen.me.hullMax, left: q.left, next: { html: dated(1, '…'), counts: true }, late: null, can: 0, saves: false }; const over = f.over, has = f.seen.me.hull, left = over === 'lost' ? 0 : q.left, show = (n, off = false) => ({ html: hollowed(n, off), from: n.from, to: n.to, lost: !!n.lost, off })
   return { has, of: f.seen.me.hullMax, left, next: over ? null : q.top.to > 0 ? show({ ...q.top, sure: q.top.from >= left }) : was?.top.to > 0 ? show(was.top, true) : null, late: !over && !(q.top.to > 0) && q.after.length ? { html: dated(2, `−${q.after.reduce((n, m) => n + m.n, 0)}`) } : null, can: over ? 0 : Math.min(left, q.top.to), saves: over === 'lost' && !t.peeked && live?.state === t.state && live.all.length > 0 }
 }
 const hollowed = (n, off) => (n.lost ? `<small>${when(1)}</small><span class="ends${off ? ' off' : ''}">${n.sure ? 'she breaks' : 'can break<i> her</i>'}</span>` : hollow(n, { off })) /* what would be her end is said in words: how much of it lands where stands on the board */
@@ -742,12 +759,12 @@ let loom = null
 function rests(t) {
   if (t.busy) return; if (t.stage !== 'plays') apart(t); if (t.stage) return
   const f = t.shown, state = f?.turns.length ? known(t, f) : null
-  if (state && f.seen.him && !t.guided && rules.loomed(state) === undefined && loom !== state) { loom = state; const still = () => loom === state && !t.busy && t.shown?.turns.length && known(t, t.shown) === state; return void slowly(rules.looming(state), still, 4).then((later) => { if (loom === state) loom = null; if (later !== undefined && still0(t, state)) { t.draw(); t.costs() } else if (later === undefined && !t.busy) rests(t) }) }
+  if (state && f.seen.him && !t.guided && rules.loomed(state) === undefined && loom !== state) { loom = state; const still = () => loom === state && !t.busy && t.shown?.turns.length && known(t, t.shown) === state; return void slowly(countingOf(state), still, 10).then((later) => { if (loom === state) loom = null; if (later !== undefined && still0(t, state)) { t.draw(); t.costs() } else if (later === undefined && !t.busy) rests(t) }) }
   if (t.guided || t.peeked || live?.state === t.state) return; const now = live = { state: t.state, all: [] }, still = () => live === now && t.state === now.state && !t.busy
   void slowly(weighing(t), still).then((all) => { if (all?.length) { now.all = all; t.costs() } else if (!all && live === now) live = null })
 }
 const still0 = (t, state) => !t.busy && !!t.shown?.turns.length && known(t, t.shown) === state
-const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || c.tube || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, asks: askOf, marked, tells, legend, meets: straight, sign, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, taps, flank, told, flies, near, takes, finds, forecast, shows, hops, quiet, rests, land, note, him, strikes: struckBy, captain: thinks, holds: must, refresher: led((t, back) => refresher(t, lessons, back)) }
+const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || c.tube || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, asks: askOf, marked, tells, legend, meets: straight, sign, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, taps, flank, told, flies, near, takes, finds, forecast, shows, hops, quiet, rests, land, note, him, settles, strikes: struckBy, captain: thinks, holds: must, refresher: led((t, back) => refresher(t, lessons, back)) }
 /** What strikes a bay of hers with this End turn, each with what it brings. */
 function struckBy(f, bay) { return taken(f).marks.filter((m) => m.to === 'me' && String(m.place) === String(bay)).flatMap((m) => boxOf(f, m, WORDS, rules.gripped).lines) }
 /** Who has to be in the picture, by the space it lies on now or then: whoever strikes her or can. (table.js, holds) */

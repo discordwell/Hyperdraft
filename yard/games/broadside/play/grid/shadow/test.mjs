@@ -237,10 +237,12 @@ const SAID = {
   'a Decoy draws the guns of a captain on its side, and none from behind her': () => [[2, -2].map((off) => { const s = bare([0, 6], {}, { fire: 1 }); for (const b of [0, 1, 2]) s.him.bays[b] = gun(); put(s, 'decoy', cell(s, 0, off)); return lost(s) > 0 }), [false, true]],
   'a mine brings what its card says, past the armor of the bow that comes over it': () => { const s = bare([14, 0], {}, { lights: 20, lightsMax: 20, speed: 2 }); torpedo(s, cell(s.him, 4, 0), 0, { kind: 'mine', card: 'mine', mine: 1, n: CARDS.mine.hits, run: 0 }); return [20 - press(s, 'end').him.lights, CARDS.mine.hits] },
 }
-test('the arm of a ship one sets out in strikes whom it comes over once a turn, and holds her from swinging the other way until she has the second', () => {
-  let struck = 0; for (const { events, at } of TURNS.filter(({ s }) => s.ship === 'rake')) { const who = events.filter((e) => e.t === 'hit' && e.by === 'reap').map((e) => e.to); struck += who.length; assert.equal(new Set(who).size, who.length, `${at}: one is struck twice`) }
-  assert.ok(struck > 3, `${struck} struck`); const swings = (parts) => legal(rules.start(1, 'road.minefield', 'hard', { deck: ['gun'], parts, ship: 'rake' })).filter((k) => k.key.startsWith('wheel:')).map((k) => k.key).sort()
-  assert.deepEqual([swings([]), swings(['arm'])], [['wheel:-1'], ['wheel:-1', 'wheel:1']])
+test('the arm of a ship one sets out in strikes whom it comes over once a turn, and all it sweeps over take the same', () => {
+  let struck = 0; for (const { events, at } of TURNS.filter(({ s }) => s.ship === 'rake')) {
+    const i = events.findIndex((e) => e.t === 'arm'), all = (l) => l.filter((e) => e.t === 'hit' && e.by === 'reap'), goes = all(i < 0 ? events : events.slice(0, i)), sweeps = i < 0 ? [] : all(events.slice(i)); struck += goes.length + sweeps.length
+    for (const l of [goes, sweeps]) assert.equal(new Set(l.map((e) => e.to)).size, l.length, `${at}: one is struck twice`); for (const e of sweeps) assert.equal(e.n ?? e.dmg, events[i].n, `${at}: all that it comes over take the same`)
+  }
+  assert.ok(struck > 3, `${struck} struck`)
 })
 
 test('what a card, a sign or the wiki says is what the fight does', () => { for (const [what, does] of Object.entries(SAID)) { const [is, said] = does(); assert.deepEqual(is, said, what) } })

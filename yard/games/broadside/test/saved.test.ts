@@ -37,7 +37,7 @@ const opened = (state: unknown): Run | null => { const o = openEnvelope<Shape>(l
 it("a run is the same whether the page plays it, the shell keeps it or it is opened again, and its matches are played back as they were", () => {
   const store = memoryStore();
   let s = begins("hard", store);
-  let page = run.start(7, "hard");
+  let page = run.start(7, "hard", null, []);
   const die = dice(7);
   let stood: unknown[] = [];
   let matches = 0;

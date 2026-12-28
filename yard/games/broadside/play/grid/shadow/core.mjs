@@ -185,9 +185,13 @@ function stand(s, foes, { rubble = [], drift = null, mass = null }) {
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull ?? 1, hullMax: p.hull ?? 1, mine: !!p.mine, big: 1.4, ...(p.card && { card: p.card }) })
 
 // ---------------------------------------------------------------- hits
+/** With a Range Finder: so much more this hit of hers on that one brings, by how many have reached it this turn already. */
+const spotted = (s, id, by) => { if (!has(s, 'spotter') || by === 'rubble' || /^f/.test(by ?? '') && !CARDS[by]) return 0; const k = `n ${id}`, n = s.took[k] = (s.took[k] ?? 0) + 1; return n >= PARTS.spotter.from ? PARTS.spotter.more : 0 }
+/** With a Second Watch: the orders she has not given in the turn that ends. */
+export const spared = (s) => (has(s, 'watch') ? s.orders : 0)
 /** What reaches a foe in one turn is added up. Its size breaks it; less has done nothing when the turn is over. */
 export function reach(s, f, n, by, at = midOf(f)) {
-  if (n <= 0 || !s.foes.includes(f)) return
+  if (n <= 0 || !s.foes.includes(f)) return; n += spotted(s, fid(f), by)
   if (f.hull !== undefined) { const had = f.hull, dmg = Math.max(0, Math.min(n, had, PARTS.bulkheads.most - f.took)); f.hull -= dmg; f.took += dmg; say({ t: 'hit', by, to: fid(f), dmg, stopped: n - dmg, n, cell: at }); if (!f.hull) gone(s, f, 'destroyed'); return } // half of a great ship: what it has lost stays lost, and it has Bulkheads
   f.took += n; const size = sizeOf(f), took = f.took + (f.kept?.n ?? 0)
   say({ t: 'hit', by, to: fid(f), dmg: took >= size ? size : 0, stopped: 0, n, took, size, cell: at })
@@ -231,7 +235,7 @@ function strips(s, before, n) { const over = sealing(s), plates = platesOf(s, 'b
 export function bayHit(s, x, y, way) { const [dx, dy] = D[s.face], rel = (way - s.face + 4) % 4; return rel % 2 ? (rel === 1 ? 0 : 3) + bayAt((x - s.x) * dx + (y - s.y) * dy) : -1 }
 /** A shot that flies along face `way` and lands on her cell [x, y]: what lies in that bay takes it whole; an empty bay, her bow and her stern cost hull. A bay that was hit is shut next turn. */
 export function hitHer(s, x, y, way, n, by, through = false, pierce = false) { // pierce: armor does not stop it
-  if (guarded(s, null, n, by)) return
+  if (guarded(s, null, n, by)) return; if (s.him) n += spotted(s.him, 'him', by)
   const rel = (way - s.face + 4) % 4, b = bayHit(s, x, y, way), across = b >= 0
   const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false }, c = across ? s.bays[b] : null
   if (s.him || s.seal || has(s, 'plates')) { // armor: what reaches a side in a turn is added up, and the first of it does nothing
@@ -276,6 +280,7 @@ export function marksOf(s, id) {
   if (now === 'rerun') return !s.rerun && s.torps.some((p) => p.mine && p.kind === 'torpedo') ? ['me'] : []
   if (now === 'seal') return !s.seal ? ['me'] : []
   if (now === 'wait') return !(s.wait > 0) && (s.foes.length || s.torps.some((p) => !p.mine && p.kind === 'torpedo') || s.him && (s.him.ships.some((p) => p.card !== 'claw') || s.him.bays.some((c) => c?.what === 'gun'))) ? ['me'] : []
+  if (now === 'scuttle') return !s.took.blast && s.ships.some((p) => CARDS[p.card].hits && strikes(s, p)) ? ['me'] : []
   if (now === 'seam') return s.seam < K.open ? ['me'] : []
   if (now === 'roll') return sided(s) || K.reloads && s.guns.some(Boolean) ? ['me'] : []
   if (now === 'hold') return !s.aim && !s.fire ? ['me'] : []
@@ -316,6 +321,7 @@ export function lay(s, i, b, at, far = 1) {
     if (K.gives) { const left = theirs(); s.orders += had.filter((id) => !left.includes(id)).length }
   }
   else if (now === 'rerun') s.rerun = 1
+  else if (now === 'scuttle') s.took.blast = 1
   else if (now === 'seam') s.seam = K.open
   else if (now === 'wait') { s.wait = K.both ? 2 : 1; settle(s) } // whoever of theirs was about to go stays
   else if (now === 'loose') { const b = Number(at.at(-1)); unbolts(s, K.side ? [b, b + 1, b + 2] : [b]) }
@@ -375,7 +381,7 @@ export function end(s, weigh = false) {
   if (s.over || weigh) return s
   if (!s.healed && s.foes.some((f) => f.took && !f.kept)) s.healed = s.turn // the first turn on which somebody stands there whole again: it is said once
   theyAim(s)
-  s.orders = s.crew
+  s.orders = s.crew + spared(s)
   deal(s)
   follow(s); spot(s); settle(s); onward(s)
   return s

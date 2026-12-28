@@ -6,11 +6,11 @@ const n = (many, ...ids) => ids.flatMap((id) => Array(many).fill(id))
 /** By the id of the captain without `match.`. deck: her first twelve cards. bound: what holds the ship from the first turn on (core.mjs, ends/index.mjs). own: parts that only this ship can have, and what each does to `bound`.
  *  says: what it is, for the page on which one chooses; `has`: what the captain has and she has not yet. */
 export const STARTERS = {
-  // The captain has an arm on each side, and with one broken off he turns only to the side where it was. She sets out with one, to starboard: so she turns to port only, until she has the other.
+  // The captain has an arm on each side, and with one broken off he turns only to the side where it was. She sets out with one, to starboard, and turns to either side: how she lies is how one aims the arm. (At first she turned to port only. In the first fight I played on the page with a captain, his ships went by two spaces beyond the arm, and nothing could be done about it: 28 December 2026.)
   rake: {
     great: 'rake', deck: [...n(2, 'torpedo', 'corvette', 'grapple', 'tug'), ...n(1, 'hauler', 'fighters', 'ahead', 'boat')], // what holds, pushes and brings: the arm wants everything together at its side before it goes round
-    bound: { arms: [0, 1], by: [-1], hits: ARM.hits },
-    own: { arm: ({ by, ...bound }) => ({ ...bound, arms: [1, 1] }) },
+    bound: { arms: [0, 1], hits: ARM.hits },
+    own: { arm: (bound) => ({ ...bound, arms: [1, 1] }) },
   },
 }
 /** What holds a ship that sets out as this one, with these parts; null for hers. */

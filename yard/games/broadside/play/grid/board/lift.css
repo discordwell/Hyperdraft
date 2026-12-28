@@ -37,7 +37,7 @@
 .tb-hand .card.lift .wall :is(.all,strong),.phone .tb-hand .card.lift .wall footer{display:none}
 .tb .tb-hand .card.lift{pointer-events:auto}.tb .tb-lift .card.lift{pointer-events:none}
 /* what cannot be laid stands lower, out of the light, and keeps its words */
-.lift.off{--wall:#1c2331;--lit:#2a3446;--dim:#131924;--floor:#2f3540;--rim:#625c55;--edge:#8a857c;filter:none}.tb-hand .lift.off{transform:translateY(var(--low))}.lift.off .wall{color:#bfc9dc}.card.lift.off .wall header{color:#cfd8e8}.lift.off .thing{filter:brightness(.5)}.tb-hand .lift.off footer{visibility:hidden}
+.lift.off{--wall:#1c2331;--lit:#2a3446;--dim:#131924;--floor:#2f3540;--rim:#625c55;--edge:#8a857c;filter:none}.tb-hand .lift.off{transform:translateY(var(--low))}.lift.off .wall{color:#bfc9dc}.card.lift.off .wall header{color:#cfd8e8}.lift.off .thing{opacity:.5}.tb-hand .lift.off footer{visibility:hidden}
 /* the sign of an order, painted on its plate: seen from a little above, as the plate is, and upright while it is carried */
 .plate .thing{display:grid;place-items:center}.sign{width:58px;height:40px;fill:#fbf5ea}.phone .sign{width:30px;height:19px}.tb-ghost .sign,.tb-flier .sign{width:46px;height:46px}.phone :is(.tb-ghost,.tb-flier) .sign{width:28px;height:28px}
 /* what is held, or looked at: the light falls on it */

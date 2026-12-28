@@ -24,6 +24,13 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~P23, P26, P30, P31, P34, H5 Numbers in a pile, on her and on him.~~ 28 Dec: what is on its way to him stands on him once, turn by turn; what is coming at her stands once for each side, beside her and not on her bays; each torpedo has its own number while one points at it or holds it.
 - ~~P29, P33 A number that foretold a hit was gone the next turn.~~ 28 Dec: it says "up to" while he can still turn away, and when he has, "misses him now".
 - ~~H7 "s30".~~ 28 Dec: the name of what is launched and strikes within one turn.
+- ~~H16 End turn said "next turn −2", and three seconds later "can break her".~~ 28 Dec: as long as it is being counted it says "next turn …", and End turn pressed before that ends no turn on less than the truth. `held.check`, "End turn shows the whole".
+- ~~P43 Fighters laid a moment ago went home at the touch, for an order.~~ ~~H13 A Corvette let go a hair beside its place was sent a space off.~~ 28 Dec: what is in the hand can be taken hold of itself, and within its own space nothing has gone.
+- ~~P54 A flight that flies over a card could not be taken up.~~ ~~P49 Barrel Roll let go on her did nothing.~~ ~~P45 The tabs of the finds moved as soon as one was taken.~~ 28 Dec.
+- ~~P56 After Undo two wide buttons stood where four had been.~~ 28 Dec: which orders stand there comes from the state alone. ~~P37 Those four were narrower than their words.~~ 28 Dec: "Swing" and "Now", with the arrow.
+- ~~P53, D14, H11 The box of a foe said "size 4", without a name.~~ 28 Dec. `held.check`, "whoever is pointed at has a name".
+- ~~P35 Load stood on her while a card was held.~~ ~~P42 A figure on her own bow.~~ 28 Dec.
+- D13 A dark box over the top of the board, above a Jammed card. 28 Dec: the filter it came with is gone from the card; it never came up on this machine, so nobody has seen it go.
 - P10 The cards lie over the place where the next foe comes in. Better since P14, not gone.
 - P12 Near the upper edge the name of a foe covers it.
 
@@ -44,6 +51,9 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~P15 Six cards lost their words because one had four lines.~~ 28 Dec: six cards have the whole width now.
 - ~~P16 Whose −2 that is on the map.~~ 28 Dec: it stands beside the sign of its own stop. ~~P20 What a plate is.~~ 28 Dec: "A bow that stops a hit has one armor less for the whole fight."
 - ~~H9 "stops it", and not what.~~ 28 Dec: "stops the Torpedo". ~~P27 "Half of his hull is gone" beside 9/9.~~ ~~P28 "bring 2 more".~~ 28 Dec.
+- ~~H12 His torpedo in a green frame while Fighters are held, and they do not go there.~~ 28 Dec: what a card can stop is dashed, a place it goes to is filled, and over anybody else it says "On an open bay" before it is let go.
+- ~~P57 "blocked".~~ 28 Dec: "cannot leave".
+- ~~D9 What takes the Gun+.~~ ~~D10 Whether a torpedo hits for 4 or 6.~~ ~~D12 What shot down the Bombers.~~ ~~H10 What a ram takes when he falls in the same turn.~~ ~~P41 A green ×2.~~ 28 Dec.
 - P24 "needs 1" beside a shield. H8 Why his Corvette does 4 to her bow.
 - P22 A flight at a side whose armor stops all of it shows no figure.
 

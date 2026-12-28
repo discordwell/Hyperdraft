@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, beam, bears, bound, cell, chants, clone, course, dawns, deal, dragged, drawn, fill, drives, flanks, follow, gripped, gunsOf, her, inMass, keeps, lapses, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, sweep, swings, torpedoes, under, wake, went, throttles } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, beam, bears, bound, cell, chants, clone, course, dawns, deal, dragged, drawn, fill, drives, flanks, follow, gripped, gunsOf, her, inMass, keeps, lapses, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, sweep, swings, torpedoes, under, wake, went, throttles, spared } from './core.mjs'
 import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, scraps, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 import { rule } from './ends/index.mjs'
@@ -103,7 +103,7 @@ export function match(s, weigh) {
   moved(s); both(s, bays); if (judge(s)) return s // out of a tube a torpedo hits at once when their bows touch
   come(s)
   if (gives(s)) return s
-  s.turn++; both(s, keeps); both(s, () => { s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); lapses(s); s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew; if (s.still) s.still--; if (s.grip && !--s.grip) them(s, () => { const p = s.ships.find((q) => q.card === 'claw'); if (p) lose(s, p, 'spent') }); else if (s.grip === CARDS.grapple.turns) them(s, () => rehang(s)) })
+  s.turn++; both(s, keeps); both(s, () => { s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); lapses(s); s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew + spared(s); if (s.still) s.still--; if (s.grip && !--s.grip) them(s, () => { const p = s.ships.find((q) => q.card === 'claw'); if (p) lose(s, p, 'spent') }); else if (s.grip === CARDS.grapple.turns) them(s, () => rehang(s)) })
   dawns(s); both(s, calls)
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && halved(s.him); s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
   if (!s.over) rule(s).turns?.(s)
