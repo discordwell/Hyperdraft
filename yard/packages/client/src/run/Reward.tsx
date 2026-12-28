@@ -13,7 +13,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { ActNo, Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, RelicId, ThingView } from "@yard/core";
-import { exhibitSaid, fightHeal, relicsOffered, thingSaid, wordsOf } from "@yard/core";
+import { exhibitSaid, fightHeal, goldBounds, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
 import { leaves } from "../shared/app/air.ts";
@@ -33,7 +33,6 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { newOn } from "../shared/wiki/pages.ts";
 import { useTerms } from "../shared/wiki/terms.ts";
-import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicEmblem, RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
@@ -45,7 +44,7 @@ import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { stageReach } from "../stage/reach.ts";
-import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, useRoom } from "./parts.tsx";
+import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, usualLine, useRoom } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
@@ -271,12 +270,13 @@ const pieceLook = (p: { readonly kind: PieceLook["kind"]; readonly name: string;
 /** What the case gave on the spot: his health, the money, the optional step's. On its receipt, and at the head of a page where he picks the work it paid besides (PaidWork.tsx). */
 export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo; readonly beside?: boolean }) {
   const { r } = props;
-  const healing = fightHeal(useStore().game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
+  const { game } = useStore();
+  const healing = fightHeal(game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
   return (
     // The heal; one of 0 only where a relic took away what the act heals (Head Start), never at full HP.
     <div className="receipt-facts">
-      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
-      {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
+      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `${healing > 0 ? `Each case you close in Act ${props.act} gives back ${healing}.` : "As the case closed."} HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
+      {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} was={r.usual?.gold} tip={{ title: `$${r.gold}`, line: r.usual === undefined ? "" : usualLine(game, { ...goldBounds(r.usual.gold), by: r.usual.by }) }} data={{ "paid-gold": r.gold }} />}
       {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} now={props.beside === true} />}
     </div>
   );
@@ -341,11 +341,9 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
       <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
-          <Find rarity={props.face.rarity}>
-            <span className="flies" data-flies={`card:${props.face.card}`}>
-              <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
-            </span>
-          </Find>
+          <span className="flies" data-flies={`card:${props.face.card}`}>
+            <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
+          </span>
         </TurnUp>
       </ActionButton>
     </div>

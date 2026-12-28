@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, PLAYS, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, playsIn, prop, pull, put, rest, rewind, ridesFrom, signOf, sing, slips, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, PLAYS, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, freshArms, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, playsIn, prop, pull, put, rest, rewind, ridesFrom, signOf, sing, slips, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { AFTER, CAGE, CORNER, KINDS, MILD_TILL, NAPS, NOON, STEEPER, TRIPS, WET, behind, tiredOn, upper } from "./foes.ts";
 
@@ -50,7 +50,7 @@ const nowhere = (f: Fight): Record<string, number> => Object.fromEntries(Array.f
 export const upToDate = (f: Fight): Fight => ({ ...f, stay: { ...NO_STAY, ...f.stay }, just: { ...NO_JUST, ...f.just }, stood: { ...nowhere(f), ...f.stood } });
 /** The strength of a new turn, and nothing left over from the last one. */
 function fresh(f: Fight): void {
-  f.arms = [Math.max(0, f.rules["his"]! - f.owe[0]), Math.max(0, f.rules["hers"]! - f.owe[1])];
+  f.arms = [freshArms(f, 0, f.owe[0]), freshArms(f, 1, f.owe[1])];
   f.owe = [0, 0];
   f.hold = [0, 0];
   f.shut = [false, false];

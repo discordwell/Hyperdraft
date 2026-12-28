@@ -11,8 +11,11 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { bedOf, grainsOf } from "./ground.tsx";
 import { ZONE } from "./shape.tsx";
 
-/** How long a drawn card is on its way, and how soon the next sets out, in ms at Normal. */
-export const DRAWN = { flies: 300, apart: 90 } as const;
+/**
+ * How long a drawn card is on its way, and how soon the next sets out, in ms at Normal; `given`: how soon after one a keepsake draws, so that one sees
+ * which it comes from. Played, 2026-12-28: three keepsakes drew four cards within a third of a second, and "nothing on the page told me why all came".
+ */
+export const DRAWN = { flies: 300, apart: 90, given: 260 } as const;
 /** How it goes into the sand: that long, so deep. */
 const SINKS = { ms: 260, deep: 9 } as const;
 

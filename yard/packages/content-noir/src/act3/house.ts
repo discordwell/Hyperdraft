@@ -113,7 +113,7 @@ function houseFor(kinds: readonly HouseKind[]): CaseDef {
       theRite(kinds),
       {
         steps: [
-          step("defeat_alderman_ashworth", "Defeat Alderman Ashworth", [defeat(ASHWORTH)], { at: 0.38, pose: "boot" }),
+          step("defeat_alderman_ashworth", "Defeat Corwin Ashworth", [defeat(ASHWORTH)], { at: 0.38, pose: "boot" }),
           step("open_the_windows", "Open the windows", [symbols(5, "lips", "book")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the windows behind the glass", at: THE_GLASS_REVERSED } }),
         ],
         place: behindTheGlass,

@@ -4,7 +4,7 @@
 // first hand's rule across the fight's next shuffle), put-back, put-back-twice (played twice: the second put-back on top
 // of the first, L26), hype-holds, megaphone-turn, reveal-spends, unboxing-floor, loud-adds, loud-adds-twice (played
 // twice: a second big card beside the first), hundred-days, hundred-empty, last-one-in, hider-found, count-prize,
-// worked-example (synthesis 11's fight as the pack plays it now; ask T7-example-stale). Which rule each plays and which
+// off-air, worked-example (synthesis 11's fight as the pack plays it now; ask T7-example-stale). Which rule each plays and which
 // promise each shows is bible/rules.json's.
 //
 // Each plays a room of the pack (content/fights.ts) on Regular through the real `step`, at the pack's numbers
@@ -20,9 +20,11 @@ import { ACT_ONE_THINGS } from "../content/act1/things.ts";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
+import { AT_THE_FIRST, THINGS } from "../content/things.ts";
 import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../mechanics/cage/cards.ts";
+import { putsOut } from "../mechanics/cage/off-air.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 /** A step of a module example. */
@@ -619,6 +621,27 @@ const fieldGrey: ModuleExample = {
   ],
 };
 
+// ---- cage.off-air: a boss's name put out in one turn (2026-12-28) --------------------------------------------------------
+
+const OUT_IN = putsOut(THINGS.grey.nerve, AT_THE_FIRST), JUMP = 15;
+
+const offAir: ModuleExample = {
+  id: "off-air",
+  title: `The Grey Man takes ${2 * JUMP} Fright in one turn, and ${OUT_IN} put out his name: he makes no move, and the next turn it is lit again`,
+  teaches: [],
+  setup: room("boss", [card("Jump1", "jump_scare"), card("Jump2", "jump_scare"), B(1), D(1), S(1), S(2), B(2), B(3), D(2), HELLO], { K: 1 }),
+  script: [
+    expect(shown("air.given", 0), { check: "intent", actor: "K", is: "Don't Mind Me 6" }),
+    play("Jump1", "K"),
+    expect(shown("air.given", JUMP)),
+    play("Jump2", "K"),
+    expect(shown("air.off", true)),
+    end(),
+    // The move he lost still counts, so his next hits for 1 more.
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("air.given", 0), { check: "intent", actor: "K", is: "Slip Past 9" }),
+  ],
+};
+
 // ---- cage.bag: the last boss counts the deck -----------------------------------------------------------------------------
 
 /** Three cards more than he lets in free. */
@@ -745,6 +768,7 @@ const workedExample: ModuleExample = {
 export const CARD_EXAMPLES: readonly ModuleExample[] = [
   handFive,
   fieldGrey,
+  offAir,
   playedStaysOut,
   keptAlone,
   firstHand,

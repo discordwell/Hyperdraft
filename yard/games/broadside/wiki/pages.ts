@@ -84,7 +84,7 @@ export const PAGES: readonly Page[] = [
   page({ id: "u:match", kind: "rule", title: "Against a captain", shelf: "turn", under: "Against a captain", lines: WORDS.match }),
   ...terms.terms.map((t) => page({ id: `t:${t.id}`, kind: "term", title: t.name, shelf: "words", short: t.short, lines: t.page })),
   ...[...Object.keys(MET), "jammed", ...HIS].map(cardPage),
-  ...Object.entries(run.PARTS).map(partPage),
+  ...Object.entries(run.COMMON).map(partPage),
   ...ACTS.flatMap((_, act) => captainsOf(act).map((id) => captainPage(id, act))),
   ...Object.entries(FOES).map(foePage),
   ...plan.stops.map((s) => page({ id: `u:stop-${s.id}`, kind: "rule", title: s.name, shelf: "stops", lines: [...(s.gives ?? []), ...(s.id === "yard" ? [`Sells up to ${YARD.parts} parts: ${YARD.price.small} steel for a small one, ${YARD.price.great} for a great one.`] : [])] })),

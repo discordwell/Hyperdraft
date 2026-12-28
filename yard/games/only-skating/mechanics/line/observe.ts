@@ -20,7 +20,7 @@ import type { Settlement } from "../feats.ts";
 import { debtsOwed, featsInput, gainedOf, lineOf } from "../state.ts";
 import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, Moment, SpotDone, SpotMoved, ThingPrice, Wants } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
-import { barCounted, holds, withFirst } from "./bar.ts";
+import { barCounted, barLands, holds, inHand, withFirst } from "./bar.ts";
 import { handBrings } from "./brings.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, mealGoes, stampOf, takesNow, waitedAll } from "./company.ts";
@@ -74,7 +74,7 @@ const figure = (x: number): string => String(Number(x.toFixed(2)));
 
 /** The settlement a landing would make now, on the input the debt settles from. */
 const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement; readonly owed: number } => {
-  const input = { ...featsInput(es, barCounted(es, s.bar)), first: withFirst(es) };
+  const input = { ...featsInput(es, barLands(es, s)), first: withFirst(es) };
   return { settled: settle(input), owed: input.debts.length };
 };
 
@@ -666,6 +666,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts, was: timesWas(es, s) },
     bar: { ...s.bar },
+    inHand: inHand(es, s),
     stars: foursOf(es, s),
     lead: leadOf(barCounted(es, s.bar)),
     grip: s.grip,
@@ -730,6 +731,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   }
   const bar = barWords(v.bar);
   out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
+  if (v.inHand !== null) out.push(`  In your hand, for a landing: ${barWords(v.inHand) || "nothing"}.`);
   if (v.times.parts.length > 0) out.push(`  The multiplier: ×${large(v.times.n)}, made of ${partsSaid(v.times.parts)}.`);
   if (v.grip > 0) out.push(`  Grip: ${v.grip}.`);
   const { meals, goes, feeds } = v.company;

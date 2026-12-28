@@ -24,7 +24,7 @@ import { HARD_PUSH } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { LOCKER_DRAWS, LOCKER_SURE, LOCKER_TEN, RELICS } from "./relics.ts";
+import { LOCKER_DRAWS, LOCKER_FROM, LOCKER_SURE, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
@@ -185,10 +185,10 @@ const content: Content = {
   hardJunk: BUFFERING.id,
   map: PLAN,
   // The low-security storeroom (8.4; LN125; 2026-12-23): three lockers standing open after the first fight's own rewards,
-  // a thing in each, one to take or none. Nobody is there and no scene plays. A3 r2 (LN340, LN364): three
-  // of the ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
+  // a thing in each, one to take or none. Nobody is there and no scene plays. A3 r2 (LN340, LN364): three,
+  // drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
   // One of the three always does something for the starting deck (2026-12-22).
-  firstChoice: { at: "firstFight", relics: LOCKER_TEN.map(trophyId), drawRelics: LOCKER_DRAWS, sureRelics: LOCKER_SURE.map(trophyId) },
+  firstChoice: { at: "firstFight", relics: LOCKER_FROM.map(trophyId), drawRelics: LOCKER_DRAWS, sureRelics: LOCKER_SURE.map(trophyId) },
   // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
   // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
   intro: INTRO,

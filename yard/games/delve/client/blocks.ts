@@ -52,7 +52,7 @@ const DOWN = 4;
 
 /** The look of all of it, for the document's head (index.tsx). */
 export function blockCss(): string {
-  const BUTTON = button(), LIVE = `${BUTTON}:not(:disabled):not([aria-disabled="true"])`;
+  const BUTTON = button(), LIVE = `${BUTTON}:not(:disabled):not([aria-disabled="true"]):not([data-work-rests])`;
   return `
 :root { ${boardVars("fell")} }
 ${(["fell", "salt", "hall"] as const).map((p) => `[data-stone="${p}"] { ${boardVars(p)} }`).join("\n")}

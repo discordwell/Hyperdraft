@@ -71,12 +71,14 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
 
   /** What he loses by his own torpedo, his own bow or his own mine is told in his color, for white is what she does. */
   function own(to, side) { const all = q.blows.filter((b) => b.to === to && (side === undefined || b.side === side || b.part === side) && !b.stops); return all.length > 0 && all.every(his) }
+  /** The turn after can take more there than the next one: then that stands under it. ("Next turn up to −3" stood alone, and −7 in 2 turns came to light when something else had stopped the 3: a player by hand, 28 December 2026.) */
+  function worse({ part, to }) { const m = !played && !q.top.lost && q.after.find((o) => o.part === part && o.n > to); return m ? `<small class="ends">${when(2)} −${m.n}</small>` : '' }
   /** The plates, which are tags and can be pointed at. */
   function mark() {
     if (stage === 'plays') return
     if (!played) for (const m of q.now) if (m.n) plate(`now ${m.part}`, m.then ? then.me : both.me, m.part, `−${m.n}`, 'less harm', { of: 'me', place: m.part, n: m.n, dim: dim('me', `me:${m.part}`) })
     const hit = (what) => !played && q.now.some((m) => m.part === what && !m.then), over = was ? was.next.filter((m) => !q.next.some((o) => o.part === m.part)) : []
-    for (const m of q.next) plate(`next ${m.part}`, played ? then.me : both.me, m.part, hollow(m, { lost: q.next.length === 1 && q.top.lost }), `next${old ? ' old' : ''}`, { of: 'next', place: m.part, inboard: hit(m.part), dim: dim(`next:${m.part}`, ...m.does), pulse: q.top.lost && q.left > 4 })
+    for (const m of q.next) plate(`next ${m.part}`, played ? then.me : both.me, m.part, `${hollow(m, { lost: q.next.length === 1 && q.top.lost })}${worse(m)}`, `next${old ? ' old' : ''}`, { of: 'next', place: m.part, inboard: hit(m.part), dim: dim(`next:${m.part}`, ...m.does), pulse: q.top.lost && q.left > 4 })
     for (const m of over) plate(`next ${m.part}`, both.me, m.part, hollow(m, { off: true }), 'next off', { inboard: hit(m.part) })
     if (!played) for (const m of q.after) { if (q.next.some((o) => o.part === m.part) || q.next.length && q.top.lost) continue; plate(`after ${m.part}`, both.me, m.part, hollow({ from: m.n, to: m.n }, { late: 1 }), 'next late', { of: 'late', place: m.part, inboard: hit(m.part), dim: dim(`late:${m.part}`, ...m.does) }) }
     if (played) return

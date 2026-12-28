@@ -601,7 +601,7 @@ export const PROOFS: Proofs = {
   // ---- prizes and Starstruck ------------------------------------------------------------------------------------------
   "prize-windup": {
     says: "yes",
-    shows: "The second Office Chair winds up on turn one and hits for 10 on turn two. A prize on turn one changes neither. A prize on turn two takes the 10, and on turn three it makes the move after.",
+    shows: "The second Office Chair winds up on turn one and hits for 10 on turn two. With a prize on turn one it winds up on turn two and hits for 10 on turn three. A prize on turn two takes the 10, and on turn three it makes the move after.",
     plays: (() => {
       const { chair, guard } = THINGS;
       const [roll, swivel] = chair.moves.map(hitOf) as [number, number];
@@ -611,7 +611,7 @@ export const PROOFS: Proofs = {
       const one = HP - roll;
       return [
         { setup: ROOM(rest(15)), script: [end(), now(hp(one)), end(), now(hp(one - swivel - big))] },
-        { setup: ROOM([card("Prize", "prize"), ...rest(14)]), script: [...plays("Prize>C2"), end(), now(hp(one)), end(), now(hp(one - swivel - big))] },
+        { setup: ROOM([card("Prize", "prize"), ...rest(14)]), script: [...plays("Prize>C2"), end(), now(hp(one)), end(), now(hp(one - swivel)), end(), now(hp(one - swivel - roll - wound - big))] },
         { setup: ROOM([...rest(5, "First"), card("Prize", "prize"), ...rest(9)]), script: [end(), ...plays("Prize>C2"), end(), now(hp(one - swivel)), end(), now(hp(one - swivel - roll - roll - wound))] },
       ];
     })(),

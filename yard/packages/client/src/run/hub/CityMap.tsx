@@ -32,7 +32,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace } from "../../shared/ui/Undo.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, OpenDays, SOURED, daysOf, jobSays, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, OpenDays, PushedOff, SOURED, daysOf, jobSays, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
@@ -101,6 +101,7 @@ function PinTag(props: { readonly lead: LeadView; /** Which of its two routes th
         {l.routes.length === 0 && l.hints[0] !== undefined && <CaseHint sym={l.hints[0]} />}
         <OpenDays lead={l} day={props.day} focusable={false} />
         {l.tip === true && <TipMark size={14} />}
+        {l.pushedOutNext && <PushedOff size={14} focusable={false} />}
         {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
         {pay?.card === true && <Fact sym="pickOne" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
         {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
@@ -384,7 +385,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   };
   // After the first map, and over another page, a name shows only under the pointer.
   const names = !first ? [] : DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
-  const news = way === null && over === undefined ? dayLine(snap.lastEvents, content) : [];
+  const news = way === null && over === undefined ? dayLine(snap.journal, obs.run, content) : [];
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: his.column, y: 12, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
   // So does the day strip at the bottom right, with the days off at its left hand and the boss's face over its end: on a

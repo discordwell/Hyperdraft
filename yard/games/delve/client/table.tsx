@@ -1528,6 +1528,8 @@ export type Mark = { readonly glyph: GlyphName; readonly n: number | null; reado
  * PLACE of the plain arrow ... with its number beside it".
  */
 const BLOW: ReadonlySet<string> = new Set(["hit", "batter", "reach", "behind"]);
+/** Whether a chip is a blow's, on his feet too (`onFeet`). */
+export const isBlowSign = (glyph: string): boolean => glyph === "foot" || BLOW.has(glyph);
 
 /**
  * A foe's move as its head wears it, and the rest of it, which is in the row of its moves (2026-12-23, as asked: "BODIES FIRST. Above
@@ -2353,8 +2355,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const rise = keeps && strikes ? riseOf(o) : 0;
   const more = !strikes ? 0 : keeps && o.screen.view === "encounter" ? ((o.screen.mech?.[COURSE] as CourseView | undefined)?.hitsMore ?? 0) : hitsMore(held);
   const text = def === undefined ? null : cardText(played, def, tier - always, held, own);
-  const raised = firesAt !== undefined && firesAt > base + kept;
-  const why = raised ? `This Work raises it to ${levelName(tier)}.` : [...higherWords(back, kept), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
+  const raised = data !== null && firesAt !== undefined && firesAt > base + kept;
+  const why = data === null ? "" : raised ? `This Work raises it to ${levelName(tier)}.` : [...higherWords(back, kept), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
@@ -2535,6 +2537,19 @@ export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onT
   if (to.length > 0) return to.reduce((a, b) => (b.off < a.off ? b : a)).to;
   const no = putFor(turn, h.uid, block);
   return { why: no !== null && "why" in no ? no.why : `Block ${block + 1} cannot take it.`, at: block };
+}
+
+/**
+ * Why a card let go on a block now lies further off than beside it (`letGo`): what keeps it from there, in the course's words without where
+ * else it goes, which it has done. Null where it lies by the pointer. Regression (a player, 2026-12-28): let go over a Digging Cairn on block 1
+ * a Rampart went to block 5, the nearest free one, and nothing said why.
+ */
+export function sentOff(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, h: Held): { readonly why: string; readonly at: number } | null {
+  const on = /^block:(\d+)$/.exec(h.over ?? "")?.[1], to = letGo(turn, h);
+  if (on === undefined || to === null || "why" in to) return null;
+  const block = Number(on), all = turn.moves[h.uid] ?? turn.spots[h.uid] ?? [], at = all.findIndex((s) => s !== null && "key" in s && s.key === to.key), width = turn.widths[h.uid] ?? 1;
+  const no = at + width < block || at > block + 1 ? putFor(turn, h.uid, block) : null;
+  return no === null || !("why" in no) ? null : { why: no.why.split(", so lay ")[0]!, at: block };
 }
 
 /**
@@ -2971,14 +2986,36 @@ export function faceSoft(o: DelveObs, uid?: number): Soft | null {
  */
 export function digFires(o: DelveObs, uid?: number): FaceDig | null {
   const on = onFace(o, uid);
-  const fires = on === null ? [] : (on.turn.dug[on.uid] ?? []);
-  const took = fires.reduce((a, n) => a + n, 0);
-  const blast = blastName(o);
-  return took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length, ...(blast === null ? {} : { blast }) };
+  return on === null ? null : digOf(o, on.uid);
 }
 
-/** What `digFires` says of the face's dig; `blast`: whose blast that ore goes up in. */
-export type FaceDig = { readonly took: number; readonly hits: number; readonly blast?: string };
+/** The ore the card or thing `uid` takes in the Work as laid, from wherever it lies or stands, or null for none. */
+function digOf(o: DelveObs, uid: number): FaceDig | null {
+  const fires = o.turn?.dug[uid] ?? [], took = fires.reduce((a, n) => a + n, 0);
+  if (took === 0) return null;
+  const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.card, blast = blastName(o);
+  // Only a dig that takes the place of the card's hit leaves a hit where it digs nothing (a Pick, not a Digging Cairn).
+  const instead = card !== undefined && keptData(heldOf(o), cardData(playedGame(o.inner), card)!, card).digs !== undefined;
+  return { took, hits: instead ? fires.filter((n) => n === 0).length : null, ...(blast === null ? {} : { blast }) };
+}
+
+/**
+ * Who digs in the Work as laid with nothing at the ore to say it, by its first block: a thing that stands, and on a phone, whose tiles hold no words, a card
+ * laid. Regression (a player on a phone, 2026-12-28): a Digging Cairn on the first block took 3 ore, and later 7, and the ore said what was left of it as ever.
+ */
+export function digsAfar(o: DelveObs, phone: boolean): ReadonlyMap<number, FaceDig> {
+  const { turn } = o, out = new Map<number, FaceDig>(), at = onFace(o)?.uid;
+  if (turn === null) return out;
+  const stand = turn.course.blocks.flatMap((b) => (b.stands === null ? [] : [{ uid: b.stands.uid, at: b.at }]));
+  for (const x of [...(phone ? o.row : []), ...stand]) {
+    const dig = x.uid === at || [...out.keys()].some((k) => turn.course.blocks[k]?.stands?.uid === x.uid) ? null : digOf(o, x.uid);
+    if (dig !== null && !out.has(x.at)) out.set(x.at, dig);
+  }
+  return out;
+}
+
+/** What `digFires` says of a dig: the ore it takes, and how often the card hits in its place, or null for one that never does; `blast`: whose blast that ore goes up in. */
+export type FaceDig = { readonly took: number; readonly hits: number | null; readonly blast?: string };
 
 /**
  * The laid card in whose blast the ore of this Work goes up (Burst the Vein), by its name, or null. Read off the preview, so

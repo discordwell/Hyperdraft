@@ -11,6 +11,7 @@ import { describeWaves, foesOf } from "../src/cases.ts";
 import { noirArt } from "../src/game.ts";
 import { actionChips } from "../src/intents.ts";
 import { calledIn } from "../src/made/called.ts";
+import { playFight } from "../src/made/turns.ts";
 import { foesSaid } from "../src/plan/words.ts";
 import { foeMoves, moveDoes } from "../src/said.ts";
 import { foe, idOf, met, move, pattern, says, some } from "./patterns.ts";
@@ -145,4 +146,11 @@ it("says when the next lot comes as the game does, by the setting", () => {
   const said = (on: string) => [describeWaves(noir, room, tells(on))[0], calledIn(noir, room, new Set(), new Set(), tells(on)).map((x) => x.when).join(" ")];
   expect(said("hard")).toEqual([expect.stringMatching(/^When the room is cleared .*; on Hard as soon as only one/), expect.stringMatching(/nobody else is standing, on Hard as soon as only one/)]);
   expect(said("regular")).toEqual([expect.stringMatching(/^As soon as only one/), expect.stringMatching(/as soon as only one still stands, on Hard once nobody/i)]);
+});
+
+// A new player in Harrow's wiki, 2026-12-28: the table of turns had the Ragman call a Debtor on the roofs, where he never does.
+it("plays a boss's fight as every run that comes to it has it", () => {
+  const moves = (id: string): readonly (string | undefined)[] => playFight(noir, id, "regular", { signs: () => [], unhidden: (s) => s }, 501).filter((p) => p.foe === "ragman").flatMap((p) => p.turns.map((t) => t.name));
+  const calls = noir.content.enemies[enemyId("ragman")]!.pattern.actions.find((a) => a.effect?.some((o) => o.op === "summon"))!.name;
+  expect([moves("the_ledger_cage").includes(calls), moves("the_roofs").includes(calls)]).toEqual([true, false]);
 });
