@@ -18,7 +18,7 @@
 .dr-door-words .t-record { margin-top: 24px; font-size: 20px; }
 .t-table[data-game=draft] .t-door .t-button:not(.t-main, [data-new]) { box-shadow: 0 0 0 1px rgb(20 36 60 / .16), 0 3px 6px rgb(40 30 80 / .28); }
 @media (max-width: 700px) {
-  .t-table[data-game=draft] .t-seat-deck { flex-basis: 96px; } .t-table[data-game=draft] .t-seat-deck > span { padding-inline: 2px; font-size: 14px; }
+  .t-table[data-game=draft] .t-seat-deck { flex-basis: 96px; aspect-ratio: 96 / 82; } .t-table[data-game=draft] .t-seat-deck > span { padding-inline: 2px; font-size: 14px; }
   .t-table[data-game=draft] .t-door-foot { background: #f6ecdc; box-shadow: 0 -4px 14px rgb(40 30 80 / .3); }
   .t-door-picture .dr-window { padding-inline: 8px; } .t-door-picture .dr-bust { position: absolute; z-index: 1; bottom: var(--sill); width: 68px; height: 100px; } .t-door-picture .dr-bust:first-child { left: 4px; } .t-door-picture .dr-bust:last-child { right: 2px; } .t-door-picture .dr-bust:nth-last-child(2) { right: 62px; }
   .dr-door-words .t-record { margin-top: 14px; font-size: 17px; }

@@ -442,7 +442,7 @@ def _home(h: House) -> None:
         h.tell("returns", cat=other, side=loser)
     else:
         h.lay(other, *at)
-        h.tell("lies", cat=other, side=at[0], place=at[1])
+        h.tell("lies", cat=other, side=at[0], place=at[1], counts=op.adds.counts)
         if not o_quiet:
             lain.append((other, at))
     if op.leaves_with_winner and not o_quiet:
@@ -453,7 +453,7 @@ def _home(h: House) -> None:
         if bp.goes is not None and not b_quiet:
             at = bp.goes(h, t, winner, place, True)
         h.lay(best, *at)
-        h.tell("lies", cat=best, side=at[0], place=at[1])
+        h.tell("lies", cat=best, side=at[0], place=at[1], counts=bp.adds.counts)
         if not b_quiet:
             lain.append((best, at))
     if bp.brings is not None and not b_quiet:

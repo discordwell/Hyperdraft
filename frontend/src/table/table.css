@@ -68,8 +68,9 @@
 .t-strip-decks { color: var(--t-ink-2); }
 .t-strip-decks i { font-style: normal; opacity: .7; }
 .t-strip .t-button { min-height: 30px; }
-.t-strip[data-back] { background: var(--t-ink); color: var(--t-ground); }
-.t-strip[data-back] .t-icon[aria-pressed=true] { background: var(--t-ground); color: var(--t-ink); }
+/* A look back turns the colours round, over whatever strip a game has of its own: its words lay there in the strip's own colour (2026-12-28). */
+.t-table .t-strip.t-strip.t-strip[data-back] { background: var(--t-ink); color: var(--t-ground); }
+.t-table .t-strip.t-strip.t-strip[data-back] .t-icon[aria-pressed=true] { background: var(--t-ground); color: var(--t-ink); }
 
 /* ---- the first lesson: a slip that hangs from the strip in a row of its own, so that it lies over nothing. A game dresses it (`lesson.css`). */
 .t-lesson { position: relative; z-index: 29; flex: none; display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 20px; height: 60px; padding: 0 16px; }
@@ -246,7 +247,8 @@
 @media (max-width: 700px) {
   .t-table { --t-card-w: 92px; --t-strip: 44px; }
   .t-strip { gap: 6px; padding: 0 4px 0 12px; }
-  .t-strip-decks, .t-strip[data-said] .t-strip-turn, .t-strip:is([data-said], [data-part]) .t-strip-name { display: none; } /* "Opening hand" is longer than "Turn 3" */
+  .t-strip-decks, .t-strip[data-said] .t-strip-turn, .t-strip:is([data-said], [data-part], [data-ended]) .t-strip-name { display: none; } /* "Opening hand" is longer than "Turn 3", and "The end" pushed the menu off the screen */
+  .t-strip-turn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .t-strip-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; text-wrap: balance; font-size: 13px; line-height: 1.2; }
   .t-strip-said[data-long] { -webkit-line-clamp: 3; font-size: 11.5px; line-height: 1.15; }
   .t-strip:has(.t-strip-call) .t-icon:not([aria-label='Menu'], [aria-label='What happened']) { display: none; }
