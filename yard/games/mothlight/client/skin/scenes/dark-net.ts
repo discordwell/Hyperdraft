@@ -27,9 +27,9 @@ function hangs(x: number, y: number): V3 {
   return [u + 0.012 * sin(y * 9 + x * 5), v - 0.02 * sin(x * 4 + 1), z];
 }
 
-const HEMP: Stuff = { color: "#6d6455", under: "#2c2a28", of: "wool", rough: 0.8 };
+export const HEMP: Stuff = { color: "#6d6455", under: "#2c2a28", of: "wool", rough: 0.8 };
 /** Two strands laid round each other, as one skin. */
-function cord(heap: Heap, at: (t: number) => V3, long: number, r: number, fine: number, s = HEMP): void {
+export function cord(heap: Heap, at: (t: number) => V3, long: number, r: number, fine: number, s = HEMP): void {
   const rows = max(3, Math.round(long / fine)), up = new THREE.Vector3(), way = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), here = new THREE.Vector3(), light = new THREE.Color(s.color), dark = new THREE.Color("#2e2b28");
   const rings = Array.from({ length: rows + 1 }, (_, j) => { const t = j / rows; here.set(...at(t)); way.set(...at(Math.min(1, t + 0.01))).sub(up.set(...at(max(0, t - 0.01)))).normalize(); a.set(0.2, 0.1, 1).addScaledVector(way, -a.dot(way)).normalize(); b.crossVectors(way, a); return [here.clone(), a.clone(), b.clone()] as const; });
   const turn = (v: number) => (v * long) / (r * 7);
@@ -75,7 +75,7 @@ const mesh = (swings: THREE.Group) => ({ stuff, onFrame, near }: Making): void =
   });
 };
 /** Where two cords go through one another. */
-function knot(heap: Heap, [x, y, z]: V3, seed: number): void {
+export function knot(heap: Heap, [x, y, z]: V3, seed: number): void {
   heap.within([x, y, z], [0.3 * sin(seed), 0.4 * cos(seed), 0.5 * sin(seed * 2)]);
   heap.ball({ ...HEMP, color: "#7a705f" }, [0, 0, 0], 0.021, 0.018, 0.02, 9);
   heap.add(new THREE.TorusGeometry(0.0165, 0.0085, 5, 10).rotateY(0.9), HEMP).within([0, 0, 0]);

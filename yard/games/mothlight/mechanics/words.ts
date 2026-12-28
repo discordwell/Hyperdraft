@@ -51,7 +51,10 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const now = of === "" ? at(Number(steps[0])) : of === "b" ? (burning?.[Number(steps[0])] ?? null) : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
-  return [has(face, "pocket") ? "Stays." : "", (wide ? words.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : words).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+  // The last card in hand has none to burn. Feed the Wick gave nothing then, and its words said 4 Flame (a new player, 2026-12-27).
+  const alone = now?.fight != null && now.inHand !== null && now.fight.enc.piles.hand.length === 1, burnsOnly = effect.slice(1).every((op) => op.op === "repeat");
+  const said = alone ? words.replace(burnsOnly ? /^Burn (a|up to \d+) cards?\..*$/ : /^Burn (a|up to \d+) cards?\./, burnsOnly ? "No other card to burn: it does nothing." : "No other card to burn.") : words;
+  return [has(face, "pocket") ? "Stays." : "", (wide ? said.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : said).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
 /** What a card's sentence says of one foe beside its numbers, and of every foe. "If it fells the foe" still asks about the one aimed at. */
 const WIDE: readonly (readonly [string, string])[] = [

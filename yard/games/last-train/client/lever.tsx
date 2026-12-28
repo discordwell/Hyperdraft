@@ -468,6 +468,8 @@ function Burns(props: { readonly notch: Notch; readonly n: number }) {
 
 /** Where the middle of a notch's marks stands on its rim, in degrees: Highball's clear of UNDO, whose corner is at 42. */
 const FELLS_AT = { end: 25, highball: 53, wide: 76 } as const;
+/** How many stand side by side before they are counted. Two over a phone's WIDE OPEN lay on its W (a player, 2026-12-27). */
+const FELLS_MOST = { desk: 3, phone: 1 } as const;
 /** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each, and its own for one who fights on and for one with the next in its place; where they are more than there is room for, one of a kind and how many. */
 function Fells(props: { readonly notch: Notch; readonly fells: readonly Fell[]; readonly poor: boolean; readonly phone: boolean }) {
   const { notch, phone } = props;
@@ -475,7 +477,7 @@ function Fells(props: { readonly notch: Notch; readonly fells: readonly Fell[]; 
   const half = phone ? 15 : 11.5;
   // On a phone nothing of it reaches past the lever's press room.
   const r = phone ? LEVER.press - half : RIM[notch] + 6 - half;
-  const each = fells.length <= (phone ? 2 : 3) ? fells.map((glyph) => ({ glyph, n: 1 })) : [...new Set(fells)].map((glyph) => ({ glyph, n: fells.filter((x) => x === glyph).length }));
+  const each = fells.length <= FELLS_MOST[phone ? "phone" : "desk"] ? fells.map((glyph) => ({ glyph, n: 1 })) : [...new Set(fells)].map((glyph) => ({ glyph, n: fells.filter((x) => x === glyph).length }));
   const wide = each.map(({ n }) => 2 * half + (n === 1 ? 0 : half * 0.95));
   const apart = 1.5;
   const all = wide.reduce((sum, w) => sum + w + apart, -apart);
@@ -560,7 +562,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-43 - down} y={-170.5 + 2 * down} size={Math.max(least, (phone ? 16 : 15) * Math.min(by, WIDE_MOST))} w={62 * Math.min(by, WIDE_MOST)}>WIDE OPEN</Name>
           <Gives gives={f.gives} x={-42.5} y={-149.5 + 2.5 * down} from={-69.5} to={-10.5} />
-          <Price x={-59.5} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21, foot: -122, size: 7.9 }} />
+          <Price x={phone ? -63 : -59.5} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21, foot: -122, size: 7.9 }} />
         </>
       );
   }
