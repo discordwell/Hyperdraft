@@ -437,7 +437,7 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 // Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight while the pack
 // had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the hand at every
 // second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on turn 1, Put Up
-// Bars on turn 2. Turn 1 frightens the Grey Man to 43 of his nerve, and his hit takes the Beast from 8 to 2. Turn 2
+// Bars on turn 2. Turn 1 frightens the Grey Man to 43 of his nerve, which puts out his name (cage/off-air.ts), so he makes no move. Turn 2
 // frightens him to 11, Last One In runs him in, the door shuts on one, and Last to Leave's dare on two falls away: he
 // has the 2 he had.
 const DARE_LAST_FIGHT: ModuleExample = {
@@ -447,7 +447,7 @@ const DARE_LAST_FIGHT: ModuleExample = {
   setup: {
     ...BOSS,
     act: 3,
-    hp: 8,
+    hp: 2,
     deck: [
       // Bars for the two loud cards after it (Steel Bars gave them, until it came in two parts).
       card("Wall", "wall_of_sound", true),
