@@ -15,6 +15,8 @@ export const economy: Economy = {
   healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 10000, hard: 6000 }, restHeal: 3600,
   gold: { normal: { min: 1, max: 2 }, elite: { min: 3, max: 4 }, boss: { min: 5, max: 6 } },
   cardPrice: { common: 5, uncommon: 7, rare: 11 }, relicPrice: { common: 12, uncommon: 15, rare: 18 },
+  // What a strong find costs is how rare it is, and never how far on it may be met (the owner, 2026-12-27).
+  relicOdds: { common: 3, uncommon: 3, rare: 2 }, finds: { odds: 4, price: 18 },
   removal: { base: 6, step: 2 }, fence: { cards: 5, relics: 3, halfPrice: 0, odds: "elite", stays: "open" },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },
   rarePity: { start: 0, perCommon: 0 }, upgradedOfferByAct: [0, 1000, 2000], offerSize: 3, eliteRelicOffer: 2,

@@ -48,7 +48,8 @@ const steps = (): readonly Told[] => [
     points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale], [data-breath], [data-rungs-of]",
     moves: /^lift:[01]=[1-7]$/,
     given: (now) => now.tips === 0,
-    asks: "Each place he slides takes off as much as the slope. Each rung says what a pull to it takes: choose one.",
+    // On a phone the rungs carry no numbers: "Each rung says what a pull to it takes" sent a new player to look for them (12-28).
+    asks: "Each place he slides takes off as much as the slope. Before you let go, his number shows what the pull will take.",
     then: [],
     good: gone,
     answer: "7 places, and steep enough: he goes home. The other way is only 3 places long.",

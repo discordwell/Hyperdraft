@@ -6,7 +6,7 @@
 // (2026-12-07, gfx:input peek.spec "Study keeps ... its scroll", defect 5, about one load in eight): a look scrolled to its
 // end lost 44 px of scroll as its strip went, and the Study after the first upgrade opened 44 px higher.
 
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../app/box.ts";
 import { PHONE } from "../theme/css.ts";
@@ -210,6 +210,39 @@ export function onwards(el: HTMLElement, pieces?: string, ax: Axis = AXES.down, 
   const by = next === null ? 0 : next - at - (pieces === undefined ? OVER_ROW : 0);
   // No further than what is in sight: words may stand between two rows.
   return by > room * 0.1 ? Math.min(by, room) : room * 0.8;
+}
+
+/** Where a press on the way back leads in a list that rests at whole pieces: a screen of it up, to the first row that is whole there. */
+export function backTo(el: HTMLElement, pieces: string): number {
+  const at = el.scrollTop, rows = piecesIn(el, pieces, AXES.down), to = rows.findIndex((r) => r.top < at - 1 && r.top >= at - el.clientHeight - 1);
+  // What stands over the first row comes into sight with it.
+  return to === 0 ? 0 : (rows[to]?.top ?? Math.max(0, at - el.clientHeight * 0.8));
+}
+
+/**
+ * The way back up a list that rests at whole pieces (`ScrollMore`'s `pieces`), where nothing of what is over them shows: a button
+ * as the one under it, while there is more above. It lies over the list and takes no room of its own: `style` says where.
+ * Regression (a shop by thumb, 2026-12-27): there was an arrow up at the list's head, a picture; pressed four times, as the one at its
+ * foot had taken a press each time, it did nothing.
+ */
+export function ScrollBack(props: { readonly list: RefObject<HTMLElement | null>; readonly pieces: string; readonly style?: CSSProperties }) {
+  const [above, setAbove] = useState(false), tip = useTip({ title: "More above", line: "Scroll, or press here." });
+  useEffect(() => {
+    const el = props.list.current;
+    if (el === null) return;
+    const read = () => setAbove(el.scrollTop > 4);
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    return () => el.removeEventListener("scroll", read);
+  }, [props.list]);
+  if (!above) return null;
+  return (
+    <button type="button" {...tip} tabIndex={-1} aria-label="More above" data-control="scroll-back" onClick={() => { const el = props.list.current; el?.scrollTo({ top: backTo(el, props.pieces), behavior: "smooth" }); }} style={{ minHeight: 0, minWidth: 0, width: 64, height: PHONE.tap, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: 22, ...props.style }}>
+      <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 15l6-6 6 6" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }} />
+      </svg>
+    </button>
+  );
 }
 
 /**

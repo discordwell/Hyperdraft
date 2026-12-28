@@ -8,7 +8,7 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
-import { PHONE_STRIP, ScrollMore, footGiven, onToWhole, onwards, seenWhole, stripStands } from "../src/ui/ScrollMore.tsx";
+import { PHONE_STRIP, ScrollBack, ScrollMore, footGiven, onToWhole, onwards, seenWhole, stripStands } from "../src/ui/ScrollMore.tsx";
 import { boxAt, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
@@ -222,6 +222,30 @@ describe("a card under the foot of a list of whole pieces", () => {
     el.scrollTop = 210;
     await p.after(() => el.hears.get("scroll")?.forEach((on) => on({ type: "scroll" })));
     expect(cards[1]!.style["pointerEvents"]).toBe("");
+  });
+});
+
+describe("the way back up a list of whole pieces", () => {
+  // Regression (a shop by thumb, 2026-12-27): the arrow at the list's head was a picture, and four presses on it did nothing.
+  it("stands while there is more above, and each press goes up by what is whole there, to the list's very top", async () => {
+    const ref = createRef<HTMLDivElement>(), rect = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 100, width: 100 }) as DOMRect;
+    const drawn = () => createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> }, createElement("div", { ref, style: { height: 300 } }), createElement(ScrollBack, { list: ref, pieces: "button" }));
+    const p = await mounted(drawn()), el = ref.current as unknown as { scrollTop: number; hears: Map<string, Set<(e: unknown) => void>> };
+    // Four rows of 200, 10 apart, under words 30 high, in a list that shows 300 of them.
+    const rows = [30, 240, 450, 660].map((top) => ({ getBoundingClientRect: () => rect(top - el.scrollTop, 200) }));
+    const moves = (top: number) => p.after(() => { el.scrollTop = top; el.hears.get("scroll")?.forEach((on) => on({ type: "scroll" })); });
+    let to = -1;
+    Object.assign(el, { clientTop: 0, clientHeight: 300, scrollTop: 0, scrollHeight: 860, getBoundingClientRect: () => rect(0, 300), querySelectorAll: () => rows, scrollTo: ({ top }: { readonly top: number }) => void (to = top) });
+    const back = () => p.pressable().find((k) => k.attrs.get("data-control") === "scroll-back");
+    expect(back()).toBeUndefined();
+    await moves(660);
+    const went: number[] = [];
+    while (back() !== undefined && went.length < 5) {
+      await p.pressOn(back()!, "touch");
+      went.push(to);
+      await moves(to);
+    }
+    expect(went).toEqual([450, 240, 0]);
   });
 });
 

@@ -273,7 +273,7 @@ export function WillHit(props: { readonly hits: readonly OnHim[] }) {
 }
 
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. `thing`: where the place's own thing is, for a landing on that. */
-type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly thing?: Point | null; readonly wide: number; /** Where the first of them stands: what the multiplier is made of goes on in a second row before him. */ readonly until: number };
+type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Gatehouse Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly thing?: Point | null; readonly wide: number; /** Where the first of them stands: what the multiplier is made of goes on in a second row before him. */ readonly until: number };
 
 /** The landing being counted, how it is played back and how far that is; null with none. */
 function useCount(props: Pick<Counted, "landed" | "obs">): { readonly p: Playback; readonly t: number; readonly level: Parameters<typeof playbackOf>[1] } | null {

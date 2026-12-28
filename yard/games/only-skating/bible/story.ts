@@ -11,7 +11,7 @@
 //
 // Round 4 (2026-12-19) is his send-back (LN577, LN578, LN613, LN614, LN620 to LN622, LN624, LN629), and stands:
 // - Scuff is a grown woman in her twenties, small and slight, and Velvet is a woman (LN629): nobody says "kid".
-// - Velvet sells to whoever is in Scuff's way and says so, and the lord's purchase comes due (LN578; synthesis 1).
+// - Velvet sells to whoever is in Scuff's way and says so (LN578; synthesis 1).
 // - Four dark gods, one a kind of trick (LN624), in `gods` at the foot of this file, keyed by kind.
 // - Act 4, *Private Collection* (LN613, LN614, LN620, LN621): a Rest, the Last Park, Velvet, and the thing in her.
 // - Two endings (LN622): *Down at Last*, and the secret one, *Free and Clear*. Act 3's old ending is its closing.
@@ -94,7 +94,7 @@ const cast: Bible["cast"] = [
   { id: "villain", name: "Velvet", role: "villain", want: "to come down and land, once", fear: "the dark gods losing interest in her", voice: ["I can make it so you never fall again, if you want."] },
   { id: "tagalong", name: "Nibs", role: "ally", want: "a go on a board", fear: "the Cook's pot", voice: ["I'm not going to eat you."] },
   // A sergeant of the Levy. He never jokes and never catches her. She knows his kind from the fights, so he is called what his plate says there.
-  { id: "chaser", name: "Sergeant", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["Put her booty down as lost, lads."] },
+  { id: "chaser", name: "Sergeant", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["She can keep her rucksack, lads. Put it down as lost booty."] },
   { id: "boss-1", name: "Colonel Grimshaw", role: "boss", gone: "a1-close", want: "his men paid before they turn on him", fear: "his own men", voice: ["Bring it to me and you'll all be paid in full!"] },
   // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
   // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
@@ -139,6 +139,22 @@ const cast: Bible["cast"] = [
   { id: "refuser", name: "Old No", role: "minor" },
 ];
 
+// ---- What is so on every page --------------------------------------------------------------------------------------
+//
+// Somebody new to it read thirty-three pages in a row (2026-12-27) and found seven things that were one way on one page and
+// another way on the next. Each is one way now, in the fights, the pictures, the map and the words:
+// - What a god has done to Scuff (`gods[].change`) is on her on every page from the moment she takes its blessing until the
+//   run is over, on the story's pages (client/given.tsx) as in the fights, and on the page that ends the run.
+// - The Deep End is one pool: drained, tiled, as wide as the hall it stands in and deeper than a house. What stands on
+//   plinths at the dome's door is the rest of the collection, and none of that is a tiled pool.
+// - Under the dome it is always the same blue noon, painted on the glass, and stone halls to the wall: no country, no castle.
+//   Only a hall with a roof of its own is dark.
+// - Suet is a brute with a long jaw, tusks and a neck in folds. His camp and his pot, as big as a house, stand at the old
+//   services on the highway.
+// - The Gatehouse Clock is a tower a little over twice as high as Scuff, and its dial is about as wide as she is tall.
+// - Whoever says something on a page of the story is in its picture, or it shows where the voice comes from
+//   (test/story.test.ts).
+
 // ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
 
 const facts: Bible["facts"] = [
@@ -156,7 +172,7 @@ const facts: Bible["facts"] = [
   { id: "boss-3.harm", says: "Lord Alabaster will have the Deep End filled with sand sooner than see it skated.", harm: { by: "boss-3", to: "player" } },
   { id: "boss-3.tie", says: "At the pool's edge the lord buys the gods' power from Velvet to keep her off his floor.", tie: { from: "boss-3", to: "villain", how: "staked by" } },
   { id: "turn.cost", says: "Velvet asked the dark gods never to let her fall, and the price is that she never lands: her wheels have not touched the ground since." },
-  { id: "boss-3.price", says: "The gods take the one park Lord Alabaster never showed anybody, as the price of what he bought." },
+  { id: "boss-3.price", says: "There is one park Lord Alabaster has never shown anybody." },
   { id: "boss-4.harm", says: "Velvet sells the gods' power to everybody who stands in Scuff's way.", harm: { by: "villain", to: "player" } },
   { id: "boss-4.why", says: "The gods have told Velvet they will let her come down if she brings them Scuff, and she has brought her." },
   { id: "end.ridden", says: "Scuff skates the Deep End, and her line stays in it." },
@@ -175,7 +191,8 @@ const act1: Scene[] = [
   // from under her; and the road to the pool he has. The owner, 2026-12-24: "Referencing the final boss from the beginning
   // is generally good, in the way that villains work", so he stands in front in the second, on every run, and his name is
   // over his own line. Wheels says the owner's "never ends well" (LN262, 2026-12-13), and Scuff the title (LN258). The
-  // armoured knights stand in the first (LN281). The third warns of the gods with one hand and names none of them: their
+  // armoured knights stand in the first (LN281). The third warns of Velvet with one hand, by her name: somebody new to it
+  // (2026-12-27) met her as the last fight began and knew nothing of her. It names no god: their
   // signs mean the four tricks on the cards a minute later, and each god's name is met on its own offer (LN624).
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Lift", fight: false,
@@ -186,7 +203,7 @@ const act1: Scene[] = [
       say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a velvet rope is round it already and an Attendant sweeps up at the hole, and Lord Alabaster stands in front, more than twice her height, a little carved hand on a rod held out to her" }),
       say("player", "I'm not taking anything. I'm only skating it."),
       say("player", "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
-      say("mentor", "Something in the dark will offer to help you. It never ends well."),
+      say("mentor", "Velvet will offer you a hand. It never ends well."),
     ],
   },
   // The cold opens: a run sees one. Three parties, three wants.
@@ -218,7 +235,7 @@ const act1: Scene[] = [
     opening: say("boss-1", "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!", { when: "from the top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate; a crack of dark light runs along its cannon, in the shape of the sign the zine draws for spin, and Velvet is skating away from it" }),
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
-  { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Town Clock", fight: true },
+  { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Gatehouse Clock", fight: true },
   { key: "a1-giant", act: 1, day: 12, slot: "boss", title: "The Giant at the Gate", fight: true },
   // 8.2: the closing, through the gate. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
@@ -271,7 +288,7 @@ const act2: Scene[] = [
     meets: meet(["tagalong", "tagalong"]), names: { people: ["boss-3"] }, states: ["want.meal"],
     lines: [
       say("tagalong", "I'm Nibs. I'm not going to eat you.", { when: "a young brute, twice her size, climbing out of a trench; a whole crater hangs in the sky on chains, and drop ships go over in the flare light" }),
-      say("tagalong", "That was our crater. Lord Alabaster's got it now."),
+      say("tagalong", "Lord Alabaster's got our crater. I'm coming with you."),
     ],
   },
   { key: "a2-first-scouts", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Scouts", fight: true, meets: meet(["scout", "scout"]) },
@@ -350,7 +367,7 @@ const act3: Scene[] = [
   {
     key: "a3-open", act: 3, day: 0, slot: "cutscene", title: "Please Keep Off", fight: false,
     names: { people: ["boss-3"] },
-    opening: shown("The dome's door, a hundred feet high, and she is very small in it; inside, under a painted blue noon, pools and plazas and stair sets stand on plinths behind ropes."),
+    opening: shown("The dome's door, a hundred feet high, and she is very small in it; inside, under a painted blue noon, bowls and ramps and stair sets stand on plinths behind ropes."),
   },
   { key: "a3-first-brooms", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Attendants", fight: true },
   { key: "a3-first-play", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "The Play", fight: true, meets: meet(["clown", "clown"]) },
@@ -378,7 +395,7 @@ const act3: Scene[] = [
     lines: [
       say("player", "You got here once. Come down and skate it with me.", { when: "to Velvet, on the coping, her wheels a finger's width above it" }),
       say("villain", "I can't. That's where I fell.", { when: "looking at the faded 720 on the far wall", hint: { cover: null } }),
-      say("mentor", "She asked them never to let her fall again. She hasn't touched the ground since."),
+      say("villain", "I asked the dark gods never to let me fall again. I haven't touched the ground since."),
     ],
   },
   // She drops in once, here, as the fight opens (LN283), and calls his threat: the last fight is skated in the pool
@@ -395,9 +412,9 @@ const act3: Scene[] = [
     key: "a3-close", act: 3, day: 13, slot: "cutscene", title: "One Session", fight: false,
     meets: meet(["chaser", "chaser"]), names: { people: ["boss-3"] }, states: ["want.loot", "end.ridden"],
     lines: [
-      say("mentor", "Somebody finally skated it.", { when: "Scuff carving the Deep End under the painted noon, round a drift of sand in the shallow end, with Wheels and Nibs at the coping" }),
+      say("boss-3", "Don't clean that off. It's in my collection now.", { when: "Scuff carving the Deep End under the painted noon; over her the lord has got hold of the broom an Attendant is about to take her line off the wall with" }),
       // 2026-12-13, LN259, the owner's word, kept: "booty", in a sergeant's mouth, in earnest.
-      say("chaser", "Put her booty down as lost, lads.", { when: "on the plinth behind the pool, his section sitting down to watch, their sacks still empty; the lord stops an Attendant's blade over her line in the pool, and has hung a rope round it himself" }),
+      say("chaser", "She can keep her rucksack, lads. Put it down as lost booty.", { when: "on the plinth behind the pool, his section sitting on the coping to watch, their sacks still empty; he is the oldest of them, bareheaded, with the three stripes" }),
     ],
   },
 
@@ -426,15 +443,17 @@ const act3: Scene[] = [
 // No pool and no page: the owner's act is one Rest and one park, so the spine is the whole act (WORDS rule 8: a page
 // with nothing to choose is not drawn). The Rest stands between Act 3's boss and Velvet, so no fight follows a boss.
 const act4: Scene[] = [
-  // 8.4: the opening. What the lord bought in the pool comes due: the gods take the one thing he hid. Velvet asks Scuff
-  // in with the words Scuff said to her at the pool. T7 r5 (LN631, finding 4): Scuff asks what is under the sheet before
-  // anyone says "it", and Velvet names the takers as the dark gods, whom nobody in the scene had named.
+  // 8.4: the opening. The dust sheet comes off the one thing the lord hid. Velvet asks Scuff
+  // in with the words Scuff said to her at the pool. What the gods
+  // want there she says as the fight opens. It said here that she had sold to him too and the gods were taking the park for
+  // it: no page shows that sale, and somebody new to it (2026-12-27) read the line three times and did not understand it.
+  // Nor does she ask to be helped "down" here: she hangs a finger's width over the floor, and two new readers looked for what from.
   {
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
-      say("villain", "The one park he never showed anybody. I sold to him too, so the dark gods are taking it.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
-      say("villain", "Come and skate it with me."),
+      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
+      say("player", "I will. I need to sit down first."),
     ],
   },
   // The act's one Rest (LN613: the owner's fire; LN614: the last two blessings are offered here): its page is the scene, and
@@ -453,11 +472,11 @@ const act4: Scene[] = [
   {
     key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
     meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
-    opening: say("villain", "They said they'd let me come down, if I brought them you. I'm sorry, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
+    opening: say("villain", "They'll let me go if I bring them you. Knock me down first, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
     drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
     lines: [
       say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
-      say("holder", "she's done selling. we'll take her back now.", { when: "hit again: the Receiver, with Velvet hanging from its hand" }),
+      say("holder", "the dark gods sent me to take her back.", { when: "hit again: the Receiver, with Velvet hanging from its hand" }),
     ],
   },
   // 8.5: the endings. A run sees one. No trick is landed for the player in either, and the owner's line is in neither.
@@ -468,7 +487,7 @@ const act4: Scene[] = [
     lines: [
       shown("The first picture: Velvet on her back on the white concrete, her board beside her with its wheels on the floor, the first sound they have made; her hair has gone white. Scuff has her by the hand."),
       say("villain", "I fell."),
-      say("villain", "I'd forgotten how loud it is.", { when: "the second picture: an old woman rolling slowly across the park on the worn-out board from the pump room, wobbling, with Scuff beside her and Wheels watching from the stairs" }),
+      say("villain", "I'd forgotten how loud wheels are.", { when: "the second picture: an old woman rolling slowly across the park on the worn-out board from the pump room, wobbling, with Scuff beside her and Wheels watching from the stairs" }),
     ],
   },
   // The secret ending (LN621, LN622), for a run that chose Skate with her (`fight/redeem`) in place of the last hit.
