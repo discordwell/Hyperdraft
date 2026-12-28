@@ -147,7 +147,7 @@ function Named(props: { readonly title: string; readonly line: string; readonly 
 }
 
 /** How tall he stands on the road, the room he and his words have, and how large the signs of it are. */
-const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number; readonly px: number }>> = { close: { col: 124, h: 124, px: 22 }, hand: { col: 104, h: 62, px: 16 } };
+const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number; readonly px: number }>> = { close: { col: 124, h: 124, px: 22 }, hand: { col: 104, h: 50, px: 16 } };
 
 /** A price as a road: him after her in every fight, what she lands, and him gone. */
 function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly best: BarRead | null; readonly as: RoadAs }) {
@@ -240,7 +240,7 @@ export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
       under: (
         <>
           <PriceClose price={price} deck={p.deck} best={best} />
-          <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
+          <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
             <RulesText text={close} size={14} tips />
           </p>
         </>
@@ -284,7 +284,7 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
                 {h.name}{" "}
                 <ByGod god={def.god} owes={!("hp" in price)} size={z.god} />
               </span>{" "}
-              <span data-words="rules" style={{ display: "block", fontSize: letters(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
+              <span data-words="rules" data-tip-clear="" style={{ display: "block", fontSize: letters(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
                 <RulesText text={gives} size={z.says * props.k} tips />
               </span>
             </span>
@@ -422,9 +422,9 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
         <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
       {have !== null && (
-        <Named title="Your deck" line={`It has ${have === 0 ? "no" : have} ${KIND_WORD[order[0]!][have === 1 ? "one" : "many"]}.`} attrs={{ "data-have": "" }} style={{ justifyContent: "center", gap: 2, opacity: 0.8, flex: "1 0 100%" }}>
+        <Named title="Your deck" line={`It has ${have === 0 ? "no" : have} ${KIND_WORD[order[0]!][have === 1 ? "one" : "many"]}.`} attrs={{ "data-have": "" }} style={{ gap: 3, marginLeft: 8, opacity: 0.8, fontSize: "0.85em" }}>
           <Glyph name="deck" size={Math.round(px * 0.8)} />
-          {have}
+          {have} in your deck
         </Named>
       )}
     </span>
@@ -466,7 +466,7 @@ function Held(props: { readonly id: BlessingId; readonly px: number; /** Round, 
 
 /** The gift as a closer look holds it. */
 function HeldClose(props: { readonly id: BlessingId }) {
-  return <Held id={props.id} px={useForm() === "phone" ? 100 : 170} />;
+  return <Held id={props.id} px={useForm() === "phone" ? 88 : 170} />;
 }
 
 /**
