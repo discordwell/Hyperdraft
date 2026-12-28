@@ -68,6 +68,8 @@ def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
     out, b = printed(card), Being(id, card, st.turn)
     if mine := C.speaks_of(st, side, card):
         out["acts_on"] = mine
+    if gives := [d.light for p in card.powers if p.when == "laid" for d in p.does if d.op == "light" and d.who == "target" for _ in range(d.n)]:
+        out["hands_on"] = gives  # as it is laid, to another one picks: a cup waits for it there
     for a, said in zip(card.attacks, out.get("attacks", ())):
         there = _elsewhere(st, side, b, a)
         said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there

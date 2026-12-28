@@ -46,7 +46,7 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
   return (
     <>
       <div
-        ref={play.bind('zone:tokens')} className="scp-tokens" data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
+        ref={play.bind('zone:tokens')} className="scp-tokens" data-asks="" /* what is told of the money lay over what it costs */ data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
         style={{ ...box(row.tokens), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={next ? what : `Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
@@ -62,7 +62,7 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
 
 function Purse({ at }: { at: Rect }) {
   const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
-  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money)}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
+  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money, move && Number(/\d+/.exec(move.label)?.[0]))}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
   return (
     <div className="scp-purse" style={box(at)} data-move={move?.id}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}
@@ -94,7 +94,8 @@ function PlayIt({ id }: { id: string }) {
 
 /** On a card of the hand that the move you mean takes out of it: what for. It is sold, burnt or thrown away (2026-12-24: an arrow that says "back" stood on it). */
 function Fated({ id }: { id: string }) {
-  const { preview, board } = usePlay<Scp>(), move = preview?.move;
+  const { preview, board, gathered } = usePlay<Scp>(), move = preview?.move;
+  if (gathered.has(id)) return <span className="scp-fated" data-is="gone"><Sign is="gone" /></span>;
   if (!preview || !move || move.source === id || !preview.fate(id)?.to?.endsWith('.graveyard')) return null;
   const is = move.kind === 'use' ? 'coin' : move.kind === 'drop' ? 'gone' : 'burn', to = preview.change('you.money')?.to;
   return <span className="scp-fated" data-is={is}><Sign is={is} />{is === 'coin' && typeof to === 'number' && `+${to - board.you.money}`}</span>;

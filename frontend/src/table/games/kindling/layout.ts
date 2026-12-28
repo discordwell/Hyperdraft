@@ -59,7 +59,7 @@ export interface Plan {
   half: Record<Who, HalfPlan>;
 }
 
-const DESK: Plan = {
+export const DESK: Plan = {
   wide: true, w: 1728, h: 894, wax: 19, num: { front: 72, bench: 41 }, cup: { front: 40, bench: 23, least: 18, room: { front: 250, bench: 94 } }, sign: { front: 34, bench: 24 },
   ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52, apart: 21 }, part: { front: [76, 66, 300], bench: [22, 84, 106] }, verb: [16, 40], place: [864, 102], asks: [622, 640], frame: 56, widest: { shadows: 440, aside: 172 },
   half: {

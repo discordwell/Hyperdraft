@@ -98,7 +98,7 @@ EVERY_CAT = {
     "biscuit": lambda: played("biscuit", "sneaky:1").h.next == [says("biscuit")[0], 0],
     "ottoman": lambda: E.couch(Table(lies="ottoman@couch").h, 0) == says("ottoman")[0],
     "pillow": lambda: beats("pillow", their_lies="sneaky:1@sunbeam") == beats("pillow") + says("pillow")[0],
-    "loafington": lambda: [score("loafington@sunbeam " + cats(n - 1, "sunbeam")) for n in (3, says("loafington")[0])] == [3 * SUN, 4 * says("loafington")[1]],
+    "loafington": lambda: [score("loafington@sunbeam " + cats(n - 1, "sunbeam")) for n in (3, says("loafington")[0])] == [3 * SUN, 4 * (SUN + says("loafington")[1])],
     "cinnamon": lambda: score("cinnamon@bowl " + FOUR) == says("cinnamon")[0] + HOLDS * E.SICK_POINTS,
     "doctor": lambda: (t := played("doctor", "sneaky:9", "couch", lies=cats(2, "bowl"))).at(0, "sunbeam") == {"sneaky:0", "sneaky:1"} and not t.at(0, "bowl"),
     "marshmallow": lambda: beats("marshmallow", lies=cats(2, "sunbeam")) == beats("marshmallow") + 2 * says("marshmallow")[0],
