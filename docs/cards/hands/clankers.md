@@ -14,6 +14,8 @@ did: pressed 1395,592 (the round arrow on the Loop Engine, the very place that o
 expected: the three old programs, as in turns 5, 6 and 8; the only difference is that a Decoder Spike is now welded on it
 saw: no programs; the Loop Engine stands in the middle as an attacker, the button says "Attack"
 
+(added to 30: my first thought was wrong. The sign does open the programs, picture 141; there were four this time and not three, so they stood elsewhere, and my next two presses fell into the gap between the second and the third. What stays: a press into that gap, a finger's breadth beside a program, sends the robot to attack. The fourth, Scrap Salvo, was not shown in turns 5, 6 and 8 although I had already run it; nothing said that it was left out, perhaps for its price.)
+
 
 ## CANNOT TELL
 
@@ -25,6 +27,12 @@ saw: it stands three times in Ethos, and is not in what I saw of the deck Bulwar
 
 (to 5: in match 2 the dial again said "next turn 3" before the first turn, the other side began, and I did get 3, pictures 069 and 071. So the number is right for whoever goes second, and in match 1, where I went first, it was not.)
 **looked up:** open: a name. Bulwark Frame is a card of Ethos; a new name touches its picture, the matches that are kept and the bots
+
+### P31 CANNOT TELL: before I press "This one" nothing shows which robot "this one" is
+where: match 2, turn 9, picture 144 (also 096 and 133)
+did: pressed their Vault Chassis as the one the old program runs on
+expected: a mark on the chosen robot that the others have not
+saw: all five of theirs lit with the same white edge
 
 
 ## UNFINISHED
