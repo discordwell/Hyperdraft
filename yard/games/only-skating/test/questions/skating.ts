@@ -683,6 +683,28 @@ export const PROOFS: Proofs = {
       expect([has(s), has(rides(s))]).toEqual([has(bare), has(rides(bare))]);
     },
   },
+  "shins-which-block": {
+    says: "fact",
+    shows: "with Magazine Shin Guards twenty Block are twenty points on her line by her next turn, whether hits eat them or they fall off, with a trick in it and without one; what Caveman spends is none",
+    run: () => {
+      const s = marked(edit(game, start({ foes: 3, hand: ["caveman", "ollie"] }), (es) => void es.run.relics.push(relicId("magazine_shin_guards"))), { grip: 9 }), on = (x: GameState): number => lineIn(game, x).trickPoints;
+      const quiet = (x: GameState): GameState => edit(game, x, (es) => es.enc.enemies.forEach((e) => void (e.justIn = true)));
+      expect([s, quiet(s)].flatMap((x) => [on(rides(blockIs(x, 20))), on(rides(blockIs(lined(x, 7), 20)))])).toEqual([20, 27, 20, 27]);
+      const spent = plays(blockIs(s, 20), ["caveman"]), none = plays(blockIs(edit(game, s, (es) => void es.run.relics.pop()), 20), ["caveman"]);
+      expect([read(game, spent).enc.player.block < 20, on(spent)]).toEqual([true, on(none)]);
+    },
+  },
+  "tow-which-hit": {
+    says: "fact",
+    shows: "with one on the Tow Rope a turn of several hits takes the first of them off her and off her Block, and the next turn takes them all; two felled by one landing stop one hit",
+    run: () => {
+      const s = marked(edit(game, start({ foes: 3 }), (es) => void es.run.relics.push(relicId("tow_rope"))), { grip: 9 }), on = marked(s, { towed: { enemy: "trooper", name: "Trooper" } });
+      const lost = (x: GameState): number => hp(x) - hp(rides(x)), all = hitsOn(s), rest = all.slice(1).reduce((a, b) => a + b, 0);
+      expect([all.length > 1, lost(on), lost(blockIs(on, 5)), hitsOn(rides(on)).length > 1 && lost(rides(on)) > rest]).toEqual([true, rest, rest - 5, true]);
+      const two = lands(lined(edit(game, s, (es) => es.enc.enemies.forEach((e, i) => void (i < 2 && (e.hp = 1)))), 10));
+      expect([foes(two).length, hp(two), lost(two) > 0]).toEqual([1, hp(s), true]);
+    },
+  },
   "where-grip-comes-from": {
     says: "fact",
     shows: "the starter's Nose Grab gives one Grip and its flip and its spin none, and with that one she rides through a turn that gets past her Block",
