@@ -608,10 +608,13 @@ function BreakTarget({ x, compact, lit }: { readonly x: CageThing; readonly comp
 
 type ThingPreview = Pick<ThingLineProps, "thing" | "preview">;
 
+/** Where the Fright goes that a card had to spare for a thing (`ThingAfter.spare`). */
+export const spareGoes = ({ n, to }: NonNullable<ThingAfter["spare"]>): string => `The card has ${n} Fright to spare, and ${to === null ? `nothing else loose can take ${n === 1 ? "it" : "them"}, so ${n === 1 ? "it is" : "they are"} lost` : `${to.name} gets ${n === 1 ? "it" : "them"}`}.`;
+
 /** The same outcome for the chip and the control that covers it while aiming. */
 export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming = false) {
   const told = previewSays(x, pv, calming);
-  return told === null ? null : { ...told, line: asWho(x.name, told.line) };
+  return told === null ? null : { ...told, line: `${asWho(x.name, told.line)}${pv?.spare === undefined ? "" : ` ${spareGoes(pv.spare)}`}` };
 }
 
 function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean) {
@@ -1495,10 +1498,10 @@ export const EndsAsSaid = ({ o, then, free = null, children }: { readonly o: End
     }}
   >
   <TurnEnds held={then !== undefined && (then.costs !== o.costs || then.hype.pays !== o.hype.pays || then.does !== o.does || endWords(then) !== endWords(o) || homeKey(then) !== homeKey(o))}>{() => children}</TurnEnds>
+  </span>
 );
 
 /** An end's words where the player has them larger: as large as stand in `w`, the key's own width, and never under `px`. */
-  </span>
 const wordsMost = (words: string, px: number, w: number): number => Math.max(px, Math.floor(w / widthOf(words, 1, "loud")));
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
