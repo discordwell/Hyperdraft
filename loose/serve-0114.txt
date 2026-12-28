@@ -1,0 +1,15 @@
+hearthstone: kept
+yugioh: kept
+draft: kept
+finance: kept
+kindling: kept
+minecraft: kept
+depths: kept
+clankers: kept
+scp: kept
+pokemon: kept
+mtg: kept
+✓ built in 10.50s
+serves fb3f72c29f-011517: 200
+w1: serves fb3f72c29f-011517: 200
+w2: serves fb3f72c29f-011517: 200
