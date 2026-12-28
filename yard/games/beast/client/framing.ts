@@ -37,7 +37,7 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "scene/a2-close-1471-lens": { "his face": [575, 150, 900, 540], "Ruth's head": [895, 205, 1110, 500], "her waving hand": [803, 482, 938, 700], "SCP-1471's skull": [1388, 200, 1441, 301] },
   "scene/a2-close-3199": { "his hand on the door": [312, 30, 440, 160], "Ruth's head": [457, 165, 600, 302], "his head": [645, 30, 904, 342], "the largest of SCP-3199": [1200, 130, 1420, 330] },
   "scene/a2-close-book": { "Ruth's head": [326, 67, 552, 318], "her book": [401, 343, 778, 627], "O5's face": [1137, 50, 1271, 418], "her hands on the bars": [736, 518, 1137, 828] },
-  "scene/a3-open": { "his head": [677, 22, 837, 180], "his microphone": [460, 58, 537, 192], "his camera": [931, 24, 1021, 182], "the first of them": [519, 440, 610, 535], "the Doorman under his cap": [1283, 290, 1360, 390], "the hand that shows them out": [1230, 500, 1296, 556] },
+  "scene/a3-open": { "his head": [677, 22, 837, 180], "Ruth's head": [262, 408, 345, 495], "his microphone": [460, 58, 537, 192], "his camera": [931, 24, 1021, 182], "the first of them": [519, 440, 610, 535], "the Doorman under his cap": [1283, 290, 1360, 390], "the hand that shows them out": [1230, 500, 1296, 556] },
   "scene/a3-front-door": { "his head": [478, 125, 700, 350], "his paws": [685, 110, 800, 440], "the night outside": [877, 60, 1004, 797], "Ruth's head": [1200, 250, 1370, 440] },
   "scene/a3-not-this-one": { "Ruth's head": [280, 190, 440, 370], "her hand": [505, 145, 540, 250], "his paw": [545, 115, 660, 300], "his head": [805, 30, 1120, 310], "the one red lamp": [1552, 425, 1580, 452] },
   "scene/a3-cell-3125": { "the outer hatch, torn open": [160, 60, 1560, 800], "the inner hatch, shut": [695, 360, 980, 630], "its number": [955, 383, 1040, 433] },
@@ -55,7 +55,7 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "scene/a3-end-page": { "his picture": [344, 184, 746, 562], "what the page calls him": [870, 248, 1276, 572], "her pencil": [1234, 514, 1452, 642] },
   "scene/a3-end-morning": { "Ruth's head": [105, 84, 372, 355], "his breakfast": [373, 578, 600, 697], "his head": [694, 64, 912, 328], "the wiped wall": [996, 167, 1212, 348] },
   "scene/a3-end-morning-99": { "Ruth's head": [105, 84, 372, 355], "his breakfast": [373, 578, 600, 697], "his head": [694, 64, 912, 328], "his days on the wall": [940, 78, 1392, 350] },
-  "panel/day_one": { "the Doorman under his cap": [272, 90, 380, 212], "his hand on the door": [136, 272, 168, 352], "Ruth's head": [438, 228, 550, 370], "his breakfast": [536, 474, 706, 538], "his first mark": [780, 172, 800, 296], "his head": [866, 138, 1120, 396], "his hand with the chalk": [1190, 152, 1302, 302], "the lens he talks to, on the wall": [1422, 44, 1558, 150] },
+  "panel/day_one": { "the Doorman under his cap": [228, 316, 292, 390], "his hand on the door": [84, 445, 170, 510], "Ruth's head": [438, 228, 550, 370], "his breakfast": [536, 474, 706, 538], "his first mark": [780, 172, 800, 296], "his head": [866, 138, 1120, 396], "his hand with the chalk": [1190, 152, 1302, 302], "the lens he talks to, on the wall": [1422, 44, 1558, 150] },
   "panel/end_card": { "his face, winking": [840, 60, 1390, 620], "his paw at the lens": [160, 150, 860, 640] },
 };
 

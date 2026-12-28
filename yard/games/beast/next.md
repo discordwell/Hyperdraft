@@ -3,11 +3,11 @@
 One page, kept as the work goes. What the game is and what was asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits for a
 better day in [LATER.md](LATER.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 05:52 UTC.
+Last changed: 28 December 2026, 07:01 UTC.
 
 ## Where it stands
 
-- **Live:** 10a9efc347b6d4882315a5a84d41bc66b1968360, 28 December, 05:26 UTC, after its own `yard playable` had ended with 0. The trunk is `yard-trunk`.
+- **Live:** 50b163ffa2b3915dfea75121bd49d267a4db8f9d, named on 28 December at 06:59 UTC, after its own `yard playable` had ended with 0. The trunk is `yard-trunk`.
 - **New since 27 December:** six cards that gave something for nothing have a price each, no two the same; five trophies that each say one plain thing and leave it to the player what they go with
   (Sticky Fingers, Top Hat, Newton's Cradle, Baby Monitor, Oven Mitts); nothing waits for a later act any more; and Off the air: a boss's name hangs in lit letters over the door, what frightens him within one turn
   puts them out from the left, and with the whole name dark he loses his next move.
@@ -19,7 +19,7 @@ Last changed: 28 December 2026, 05:52 UTC.
 
 ## What is open, in this order
 
-1. The points in [hands.md](hands.md) that are not struck out. First what is wrong, then what nobody can tell. Those marked "For the shell" are a kept run's page and the title, which every game shares.
+1. The points in [hands.md](hands.md) that are not struck out. First what is wrong, then what nobody can tell. Each says what to do. Four are pictures (the title's on a phone, three of the story), which are made elsewhere.
 2. **Off the air, played by hand.** Forty whole runs with it and forty without, first runs on Hard: 7 and 6 won, so it makes the game neither easier nor harder. In about half of the boss fights the name went dark in
    time to cost him a move. After that the Grey Man and SCP-939 were made harder to put out (28 Fright in one turn, 30 on Hard, for 23 and 25), and SCP-3199's number no longer sinks as it halves (it could be held
    for good). Two players by hand have met it without a word about it, one with a finger at SCP-939, one with a mouse at SCP-2006. Both saw letters go dark with their first card, asked the sign what it means, and
@@ -35,10 +35,10 @@ Last changed: 28 December 2026, 05:52 UTC.
    thumbnail, and a goal that counts one thing ([videos/index.ts](videos/index.ts) says which files). Six were thought of: $1 CAGE VS $1,000,000 CAGE (bars you are short of cost prize money), 24 HOURS (after turn
    three the loose walk off), I TRADED A PAPERCLIP FOR A HOUSE (each full door trades it up), THE QUIETEST PRISON, THE LOUDEST PRISON, and I LOCKED MYSELF IN (the door has to hold him too). With more than three,
    those he has not shot come first and then those shot longest ago: that is built (`videosOffered`), and nobody has tried it across several runs.
-4. **New players.** Four have played by hand since 27 December. On Regular both whole runs were won at the first try, with the two fights behind the door as well: one with a finger (47 of 70 health left), one at a
-   desk (53; begun by one player and carried on by another from the rest before Act 1's boss). At the desk the Doorman and the Doorman Unlocked fell in two turns and took no health. On Hard one who had read the wiki
-   first was past the middle of Act 3 when this was written, with 55 of 70 health. The fourth is the one with the videos. What none of them has done: lose to Act 3's boss, or play a second run. Ask the next ones
-   which trophy surprised them, and never tell them that there is something to find out.
+4. **New players.** Four have played by hand since 27 December, and all three whole runs were won at the first try, with the two fights behind the door as well. On Regular one played with a finger (47 of 70 health
+   left), one at a desk (53; begun by one player and carried on by another from the rest before Act 1's boss); at the desk the Doorman and the Doorman Unlocked fell in two turns and took no health. On Hard one who
+   had read the wiki first won it too, with 13 of 70 health left; it stood at 10 before the Doorman Unlocked was in the cage, and wrote down 30 points on the way. The fourth is the one with the videos. What none of
+   them has done: lose a run, or play a second one. Ask the next ones which trophy surprised them, and never tell them that there is something to find out.
 5. **Hard and Regular.** Hard is too easy for a very strong player (12 of 20 won, 14 of 32 in another count; the aim is 4 to 6 of 20) and kind to a first run: 5 of 40 before the trophies and Off the air, 7 of 39 and
    7 of 40 with them, and in a
    count of its own on the same starts (28 December) 9 of 40 where the build of two days before gave 5; the aim is 1 to 3 of 40. What was gained was gained at the bosses: Act 1's takes 21 health where it took 24,

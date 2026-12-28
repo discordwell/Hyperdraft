@@ -3,12 +3,12 @@
 One page, kept as the work goes. What the game is and what was asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits for a
 better day in [LATER.md](LATER.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 05:52 UTC.
+Last changed: 28 December 2026, 07:01 UTC.
 
 ## Where it stands
 
 - **Live:** c6a6f4dced0de6c0d1b05e96ad13d20c0acb97a9, 28 December, 04:39 UTC, after its own `yard playable` had ended with 0. The trunk is `yard-trunk`.
-- **New since 27 December:** 76 numbered points of new players mended or answered; five keepsakes that each say one plain thing and leave it to the player what they go with (Long Handle, Clay Mould, Tortoise, Straw Bale, Early Supper;
+- **New since 27 December:** 79 numbered points of new players mended or answered; five keepsakes that each say one plain thing and leave it to the player what they go with (Long Handle, Clay Mould, Tortoise, Straw Bale, Early Supper;
   neither the page nor the wiki says what that is); nothing waits for a later act any more: the Tinker's Box, a Capstone and a Landslide can turn up on the first night.
 - **On a branch:** `toy/delve-hill`, SHE DIGS HER OWN WAY DOWN, a toy in one page under `design/delve/hill/` (its rules: `RULES.md` there). Between two stops the hill is rock she breaks block by block, and every
   swing is heard by a bear
@@ -19,7 +19,7 @@ Last changed: 28 December 2026, 05:52 UTC.
 
 ## What is open, in this order
 
-1. The points in [hands.md](hands.md) that are not struck out. First what is wrong, then what nobody can tell. Those marked "For the shell" are a kept run's page, which every game shares.
+1. The points in [hands.md](hands.md) that are not struck out. First what is wrong, then what nobody can tell. Each says what to do. The one on a kept run's page only wants a look at a run played since 27 December.
 2. **The last boss costs nothing.** Of eight of the strongest player's runs that reached the King on Hard seven beat him, the middle one without losing any health. The two players by hand who have reached him, on Regular, beat him
    in one turn and in two, and lost none either. His last fight has to be felt: not more health for him, but something he does that a full row does not answer by itself. The first thing to try: HE ANSWERS. In all
    three ways he comes, his health is cut by notches already (`parts` in `content/act3/foes.ts`). At each notch he
@@ -34,9 +34,9 @@ Last changed: 28 December 2026, 05:52 UTC.
    his first turn. Leave a Gap gives both more blows and more levels, and each level of the Sledgehammer is worth half as much again or more: it multiplies twice. No player by program finds it, for none leaves a block empty.
    Offered to the strongest player in 5 of 16 runs each and taken in none; a first run took Leave a Gap in 3 of 7, Sledgehammer in none of 8. Both stay as strong as they are; what may change is how early and how
    often one meets the second half.
-5. **The hill as the game's map.** It is meant to become that once the owner has played the second version of the toy and says so. What it asks of the game (what goes for it, what has to be decided first, what
-   changes, runs under way, seven steps
-   that can each be played): [the-hill-as-the-map-2026-12-28.md](../../runs/delve/notes/the-hill-as-the-map-2026-12-28.md). Nothing of it is built in the game.
+5. **The hill as the game's map.** It is meant to become that once the owner says so; the question whether it may take the place of the three tunnels an act was put on 28 December, and nothing of it is built before
+   the answer. What it asks of the game (what goes for it, what has to be decided first, what changes, runs under way, seven steps
+   that can each be played): [the-hill-as-the-map.md](../../../docs/yard/delve/the-hill-as-the-map.md).
 6. **New players.** On Regular one at a desk and one on a phone have each won a whole run by hand; on Hard the one who read the wiki first fell in Act 3 to a Stone Hound on block 1. Nobody has met the King on Hard
    by hand. Never tell the next ones that there is something to find out.
 7. Act 2 of Hard for a first run. On 28 December (f120b83b1e, with the five new keepsakes and the cards that can now be met from the first night) none of 40 was won: 4 ended in Act 1, 30 in Act 2, 6 in Act 3, and 35

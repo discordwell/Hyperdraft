@@ -31,6 +31,18 @@ next. Fights, cards, forge, stall, events and bosses stay. New are the rock with
 - **One number for the bear, from the first swing to the last:** how many noises it still sleeps, and then how many until it is there. How soon it would be there and what it would take have to be said while it still
   sleeps: a new player had spent the last noise before reading either.
 
+Two new players (agents who see only pictures of the page, one on a phone, one at a desk) dug four hills each. Both won on Regular, and three of six on Hard. All three lost hills were lost to the bear, in the last
+layer before the hall. What they taught:
+
+- **What a thing is worth has to be said where its price is said.** On three powder hills neither of them hunted the bear: "the price was always more health than I had". That it digs for whoever beats it stood on
+  the page only once it was beaten. Its den says it now, beside what it takes.
+- **The best moment was one nobody had told them of.** One led the water down beside the sleeping bear, saw that it hears nothing there, and went back up into every room. The page shows such a thing exactly to
+  whoever points at it, and says nowhere that it is there to be found. Leave it so.
+- **Both steered by one number,** what she has left after the hall, and the only times it misled them were with the bear behind her: it said 2 to one and 5 to the other, and the bear had both before the hall.
+  Whatever number the game shows there has to count who is coming.
+- **What they lacked was the noise the rest of the way takes.** Both would do the same another time: "count the noises left for the last two layers before spending any on the upper ones". In the game this can be had
+  exactly, where the health after the hall cannot: so many noises it still sleeps, so many the quietest way down takes, and the rest is hers to spend.
+
 ## What has to be decided first
 
 1. **The three tunnels an act go.** They were asked for (LN46, 12 December), and the hill takes their place. That needs a yes.
@@ -53,9 +65,9 @@ next. Fights, cards, forge, stall, events and bosses stay. New are the rock with
 | Part | Today | With a hill |
 |---|---|---|
 | The map's rules, `packages/core/src/run/map.ts` | `travel` goes along a path to a stop of the next row, and a day is its row | They stay as they are for the other games on them. A stop keeps its row, which is its shelf, and has no paths. Core asks a module one new thing: which stops are open now. `travel` then enters one as it does today, and the day counts rooms entered |
-| The hill itself | | A module of Delve!'s, `mechanics/hill/`, with the rock, her place and the bear in `run.mech.hill`. A swing is its act between fights (`hub`), as a swing at a dug event is. The toy's `rules.mjs`, `ground.mjs` and `grid.mjs` are pure functions and can be taken over with types; the 28 promises of its `test.mjs` come along |
+| The hill itself | | A module of Delve!'s, `mechanics/hill/`, with the rock, her place and the bear in `run.mech.hill`. A swing is its act between fights (`hub`), as a swing at a dug event is. The toy's `rules.mjs`, `ground.mjs` and `grid.mjs` are pure functions and can be taken over with types; the 30 promises of its `test.mjs` come along |
 | Ore | A seam in each fight, 3, 4 or 6 more for a plain fight one chose; a raise costs 3, 4 or 6 | In the toy whoever slips past ends with some 40 ore and whoever has beaten the bear with nearly 80, at three a level. A plain fight dug empty pays for a little more than two raises today, so the rock may hold a third of the toy's at most, or the fights give less. I would leave the fights alone: twelve to fifteen ore to be had quietly, the strongroom and the thick seams behind the noise |
-| The signs | A way says the kind of stop, who is there and what it pays | The same sign on each room. The toy's best number, what she has left after the hall, cannot be had, for nobody knows a fight of cards before. Everything of the rock stays exact: noises, ore, what falls, runs and wakes, and where the bear is then |
+| The signs | A way says the kind of stop, who is there and what it pays | The same sign on each room. The number everybody steers by in the toy, what she has left after the hall, cannot be had, for nobody knows a fight of cards before. In its place: how many noises she can still spend, after those the quietest way to the hall takes. Everything of the rock stays exact: noises, ore, what falls, runs and wakes, and where the bear is then |
 | The bear | | A foe of its own, heavier than the act's boss, a third lighter for each time the hill has hit it. In the rock she meets it in her tunnel, on fewer blocks; in a room it comes in as an arrival, told a turn before |
 | UNDO | A step that showed something hidden can't be taken back (`undoable`) | The toy takes back her last way whatever it showed, and people try more for it. I would keep that for the rock and not for a room |
 | The wiki | A page on the map, on noise, on each dug event | Pages for the hill, for each thing in the rock and for who comes in each act; noise and the map anew. Its pictures are played by the engine as everywhere |
