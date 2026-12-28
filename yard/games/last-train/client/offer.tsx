@@ -250,7 +250,7 @@ function Healed(props: { readonly won: Won; readonly o: Observation; readonly l:
   const { heal } = props.won;
   const { x, y, h, px } = props.l;
   const { run } = props.o;
-  const own = (props.won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.heal} more.`).join("");
+  const own = (props.won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.upTo === true ? "up to " : ""}${p.heal} more.`).join("");
   const tip = useTip({ title: `Healed ${heal}`, line: `${healsAfterFight(game.content.economy, run.difficulty)}, up to her full health.${own}` });
   const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${props.phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (

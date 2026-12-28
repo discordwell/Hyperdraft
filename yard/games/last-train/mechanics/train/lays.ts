@@ -432,7 +432,7 @@ export function layMenu(ctx: TrainCtx): string[] {
   const readers = hand.filter((h) => countsLays(ctx, h.uid));
   if (readers.length === 0) return [];
   const free = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);
-  const ends = [...new Set([free[0], free.at(-1), ...free.filter((f) => placeRules(ctx.s, f).length > 0)])].flatMap((f) => f ?? []);
+  const ends = [...new Set([free[0], free.at(-1), ...free.filter((f) => ctx.s.whose?.[at(f)] !== undefined)])].flatMap((f) => f ?? []);
   const kinds = new Set<string>();
   const energy = ctx.port.energy();
   const out: string[] = [];

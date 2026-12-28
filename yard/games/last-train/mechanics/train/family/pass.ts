@@ -246,7 +246,7 @@ export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly s
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
-  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack" | "empty",
+  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "firstStands" | "cars" | "full" | "atBack" | "empty",
   "pass" | "repeat" | "turnStart" | "turnEnd",
   "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "deadMirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
@@ -359,6 +359,13 @@ export const PASS: Family<
       many: "times it has activated this fight",
       asks: (least) => `if it has activated${least === 1 ? "" : ` ${times(least)}`} this fight`,
       mean: 2.5,
+    },
+    firstStands: {
+      reads: (ctx) => ctx.s.fight.firstOn?.length ?? 0,
+      each: "card you coupled here in your first turn that still stands",
+      many: "cards you coupled here in your first turn that still stand",
+      asks: (least) => (least === 1 ? "if a card you coupled here in your first turn still stands" : `if ${numberWord(least)} cards you coupled here in your first turn still stand`),
+      mean: 0.7,
     },
     cars: {
       reads: (ctx) => Object.keys(loadedCars(ctx)).length,

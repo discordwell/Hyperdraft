@@ -50,12 +50,15 @@ export type Setting = {
   readonly foeHp?: number;
   readonly fittings?: readonly FittingKey[];
   readonly energy?: number;
+  readonly health?: number;
   readonly block?: number;
   readonly heat?: number;
   readonly drag?: number;
   readonly flatcars?: number;
   /** The game has the riders' own carriages, and these are aboard, in this order: theirs are the last of the `flatcars` but one, which is Buck's. Against foes of the test's own. */
   readonly riders?: readonly RiderKey[];
+  /** With `riders`: whose rule Buck's carriage has. */
+  readonly bucks?: RiderKey;
   /** By carriage: the cows aboard, the ends of the turn a fire has left, and which foe stands there. */
   readonly cows?: Readonly<Record<number, number>>;
   readonly alight?: Readonly<Record<number, number>>;
@@ -90,7 +93,7 @@ export type Scene = {
   readonly move: (card: Held, to: number) => Scene;
   /** Ends the turn, laying cards of the hand on carriages by number. */
   readonly end: (o?: { readonly lay?: Readonly<Record<number, Held>>; readonly lever?: Lever }) => Scene;
-  readonly change: (o: Pick<Setting, "block" | "heat" | "energy">) => Scene;
+  readonly change: (o: Pick<Setting, "block" | "heat" | "energy" | "foeHp">) => Scene;
 };
 
 /** A fight set so, on its first turn. */
@@ -98,7 +101,7 @@ export function scene(o: Setting): Scene {
   const { foes = [idle()] } = o;
   const { hand = [], cars = [], draw = [], riders } = o;
   const game = typeof foes === "string" ? pack : gameOfFoes(Object.fromEntries(foes.map((f, i) => [`own_${i}`, f])), undefined, riders === undefined ? undefined : withRiders());
-  const stood = fightWith(game, { hand: hand.map(kindOf), cars: cars.map(kindOf) as CardKey[], draw: draw.map(kindOf), foes: typeof foes === "string" ? foes : "second", energy: o.energy ?? 9, ...(o.fittings === undefined ? {} : { fittings: o.fittings }), ...(riders === undefined ? {} : { run: (r) => ({ ...r, riders, flatcars: o.flatcars ?? r.flatcars }) }) });
+  const stood = fightWith(game, { hand: hand.map(kindOf), cars: cars.map(kindOf) as CardKey[], draw: draw.map(kindOf), foes: typeof foes === "string" ? foes : "second", energy: o.energy ?? 9, ...(o.fittings === undefined ? {} : { fittings: o.fittings }), ...(riders === undefined ? {} : { run: (r) => ({ ...r, riders, flatcars: o.flatcars ?? r.flatcars, ...(o.bucks === undefined ? {} : { bucks: o.bucks }) }) }) });
   const s = edit(
     stood.s,
     (es, t) => {
@@ -107,6 +110,7 @@ export function scene(o: Setting): Scene {
       better(cars, stood.cars);
       better(draw, stood.draw);
       if (o.foeHp !== undefined) es.enc.enemies[0]!.hp = o.foeHp;
+      if (o.health !== undefined) es.run.hp = o.health;
       es.enc.player.block = o.block ?? 0;
       t.heat = o.heat ?? 0;
       t.drag = o.drag ?? 0;
@@ -193,6 +197,7 @@ function view(game: Game, s: GameState, room: readonly number[], said: TurnAhead
             if (c.block !== undefined) es.enc.player.block = c.block;
             if (c.energy !== undefined) es.enc.player.energy = c.energy;
             if (c.heat !== undefined) x.heat = c.heat;
+            if (c.foeHp !== undefined) es.enc.enemies[0]!.hp = c.foeHp;
           },
           game,
         ),

@@ -151,6 +151,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   health: T.health,
   scrip: T.money,
   worked: T.activate,
+  firstStands: T.couple,
   ownRepeats: T.repeat,
   frontRepeats: T.repeat,
   itsFires: T.repeat,

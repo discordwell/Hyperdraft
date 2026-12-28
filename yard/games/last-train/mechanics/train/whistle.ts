@@ -21,7 +21,8 @@
 //    settled. Then the bottles a foe handed out leave the hand and the piles: those not drunk are his.
 // 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`; with the moon behind a foe, the energy
 //    she has left is part of it (foe-words/moon.ts).
-// 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, and what cards played left for
+// 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, with the cards that stand on the
+//    Old Milkers' carriage as the first turn ends (couple.ts `noteFirst`), and what cards played left for
 //    this turn is over, but for what keeps the hand, which core asks for next.
 //
 // What a turn's end will do is this function on a copy (`payload.ts` `forecastOn`), so what is shown is what happens.
@@ -30,7 +31,7 @@ import { cindersThrown } from "../ash/tuning.ts";
 import type { Laid, Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
 import { foesThere } from "./aim.ts";
-import { hasStood, settleIn, takesPlace } from "./couple.ts";
+import { hasStood, noteFirst, settleIn, takesPlace } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
 import { bottlesGo } from "./foe-words/bottles.ts";
@@ -80,6 +81,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);
   s.turn.lineup = coupledFlatcars(ctx).map((f) => s.cars[at(f)]!);
   s.turn.newest = s.order.at(-1) ?? null;
+  noteFirst(ctx);
   s.lasting = s.lasting.filter((l) => l.till !== "turnEnd" || (l.rule.do === "while" && l.rule.what === "keepHand"));
 }
 

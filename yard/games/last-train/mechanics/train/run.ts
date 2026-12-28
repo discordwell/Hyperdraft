@@ -281,6 +281,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   fight.lately += 1;
   if (s.turn.ending !== null) fight.ended += 1;
   delete fight.worn[card];
+  if (fight.firstOn !== undefined) fight.firstOn = fight.firstOn.filter((x) => x !== uid);
   port.emit(told ?? (to === "discard" ? "loose" : to === "hand" ? "uncouple" : "hook"), 0, { card: uid, flatcar });
   copyGoes(ctx, uid, flatcar);
   const own = chain ?? newChain("hand");

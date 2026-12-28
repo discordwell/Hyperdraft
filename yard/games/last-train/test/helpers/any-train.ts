@@ -59,7 +59,7 @@ type Fields = Readonly<Record<string, unknown>>;
 const TALLIES = Object.keys({
   heatRun: 1, heatCars: 1, otherHeatCars: 1, aheadHeat: 1, hitCars: 1, blockCars: 1, repeatsTurn: 1, repeatsSince: 1, cardsPlayed: 1, laid: 1, drawn: 1, drawnPast: 1, heatTurn: 1, spentTurn: 1,
   lostFight: 1, lostSelf: 1, lostLately: 1, burnedFight: 1, foeHits: 1, cinders: 1, hand: 1, cars: 1, full: 1, atBack: 1, empty: 1, wallCars: 1, colours: 1, cows: 1, cowCars: 1, ownCows: 1, cowsThere: 1,
-  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, blow: 1, energy: 1, health: 1, scrip: 1, worked: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, tookCost: 1, heard: 1,
+  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, blow: 1, energy: 1, health: 1, scrip: 1, worked: 1, firstStands: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, tookCost: 1, heard: 1,
 } satisfies Record<Tally, 1>) as Tally[];
 const NAMES = Object.keys({ ahead: 1, behind: 1, rear: 1, front: 1, self: 1, heard: 1, sides: 1, all: 1, others: 1, allAhead: 1, heaters: 1, cowed: 1 } satisfies Record<WhoName, 1>) as WhoName[];
 const HEARS = Object.keys({

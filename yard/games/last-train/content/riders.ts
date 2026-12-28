@@ -19,6 +19,7 @@ export type Help = Omit<Carried, "name">;
  * What a rider's own carriage does for the card on it, with `TrainTuning.ridersCarriages`: its rules are read as if they were
  * printed on that card after its own Couple side, so `self` is that card and "here" is this place. With no card there, or a dead
  * one, it does nothing. `says`: its sentence as every page has it, one for each rider, its numbers marked as in `Carried`.
+ * A rule that hears a fight won is the run's, for no carriage hears that (mechanics/train/whose.ts `runRules`).
  */
 export type Carriage = Help;
 
@@ -32,8 +33,7 @@ export type Rider = Carried & { readonly act: ActNo; readonly scene: string; rea
 /** What Ezra's knowing the works is worth at each Unknown stop. */
 export const EZRA_PAYS = 3;
 
-/** What the Milkers, the night shift and the Lookout do on any train. */
-const MILK = { worth: 3, rules: [{ do: "on", hears: "won", then: [{ do: "heal", n: 3 }] }], says: "Heal {heal} more after every fight." } as const;
+/** What the night shift and the Lookout do on any train. */
 const STATION = { worth: 1.5, rules: [{ do: "while", what: "restAndWork" }], says: "At a station you may heal and upgrade a card, both." } as const;
 const TWO_MOVES = { worth: 1, rules: [{ do: "while", what: "seeTwo" }], says: "You see each foe's next two moves, not one." } as const;
 
@@ -46,8 +46,11 @@ const ALL_RIDERS = {
     carriage: { worth: 2, rules: [{ do: "while", what: "moves", who: "self", activate: 1 }], says: "Move the card here to another carriage and it activates, {moves.activate|times} a turn." },
   },
   // Left behind, they are at the Milk Bar, and nothing there costs you.
-  // Their carriage has no rule yet, so they heal as ever.
-  old_milkers: { name: "The Old Milkers", ...MILK, act: 1, scene: "a1-pair", keeps: MILK },
+  old_milkers: {
+    name: "The Old Milkers", worth: 3, act: 1, scene: "a1-pair", rules: [{ do: "on", hears: "won", then: [{ do: "heal", n: 3 }] }], says: "Heal {heal} more after every fight.",
+    // For each of their carriages it stands on: Buck's can have their rule as well.
+    carriage: { worth: 3.5, rules: [{ do: "on", hears: "won", then: [{ do: "heal", n: 5, per: "firstStands" }] }], says: "Couple a card here in your first turn. If it still stands when you win, heal {heal}." },
+  },
   // Aboard as the Devil rides: the first brake he throws does nothing. Left behind, she walks at the head of the Night Herd.
   cow_on_the_line: {
     name: "The cow on the line", worth: 4, act: 1, scene: "a1-line", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 5 }] }], says: "Start each fight with {next} Block.",

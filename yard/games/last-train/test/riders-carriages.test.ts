@@ -20,7 +20,7 @@ import { act, fightOf, fixture, read, trainIn, withRiders } from "./helpers/trai
 
 // ---- the same turn on her train and on a plain one --------------------------------------------------------------------
 
-/** Hers is the third carriage of five: two plain ones, hers, the Milkers', whose rule is none in a turn, and Buck's. */
+/** Hers is the third carriage of five: two plain ones, hers, the Milkers', whose rule does nothing before the fight is won, and Buck's, a plain one. */
 const HERS = 3;
 const aboard = (who: RiderKey, o: Setting): Scene => scene({ ...o, riders: [who, "old_milkers"], flatcars: 5 });
 const plain = (o: Setting): Scene => scene({ ...o, riders: [], flatcars: 5 });
@@ -128,11 +128,50 @@ describe("the card on a rider's carriage", () => {
     expect([hers.cows, other.cows]).toEqual([[0, 0, cows], [0, 0, 0]]);
     expect(dealt(hers) - dealt(other)).toBe(2 * cows);
   });
+
+  it(says("old_milkers"), () => {
+    const n = numberOf("old_milkers", "heal");
+    const THEIRS = 4;
+    const o: Setting = { hand: ["headbutt", "brace"], health: 40 };
+    /** Ends the turn with its last foe about to fall as the next one starts. */
+    const wins = (s: Scene): Scene => s.change({ foeHp: 1 }).end();
+    /** What they heal: the health after a fight so played, over what it is on a plain train. */
+    const heals = (does: (s: Scene) => Scene, more: Setting = {}): number => {
+      const [hers, other] = beside("nell", { ...o, ...more }, does);
+      expect([hers, other].map((s) => s.s.screen.screen)).toEqual(["reward", "reward"]);
+      return hers.health - other.health;
+    };
+    expect(heals((s) => wins(s.end({ lay: { [THEIRS]: "headbutt" } })))).toBe(n);
+    // A longer fight pays them no more.
+    expect(heals((s) => wins(s.end({ lay: { [THEIRS]: "headbutt" } }).end().end().end()))).toBe(n);
+    // One coupled elsewhere, or there a turn later.
+    expect(heals((s) => wins(s.end({ lay: { 1: "headbutt" } })))).toBe(0);
+    expect(heals((s) => wins(s.end({ lay: { 1: "headbutt" } }).end({ lay: { [THEIRS]: "brace" } })))).toBe(0);
+    // One that is destroyed, and one laid there again after it.
+    const bitten: Setting = { foes: [foe([[onCar(30, "car:rear")], [drag(0)]])] };
+    expect(heals((s) => wins(s.end({ lay: { 1: "headbutt", [THEIRS]: "brace" } })), bitten)).toBe(0);
+    expect(heals((s) => wins(s.end({ lay: { 1: "headbutt", [THEIRS]: "brace" } }).end({ lay: { [THEIRS]: "brace" } })), bitten)).toBe(0);
+    // A dead carriage there.
+    expect(heals((s) => wins(s.play("blowdown").end()), { hand: ["blowdown"], cars: ["headbutt", "brace", "brace"] })).toBe(0);
+    // A fight won in its first turn: as that turn ends, and by a card played with one laid there.
+    expect(heals((s) => s.change({ foeHp: 1 }).end({ lay: { [THEIRS]: "headbutt" } }))).toBe(n);
+    expect(heals((s) => s.change({ foeHp: 1 }).lay("brace", THEIRS).play("headbutt"))).toBe(n);
+    expect(heals((s) => s.change({ foeHp: 1 }).play("headbutt"))).toBe(0);
+  });
+
+  it("counts on each of the Old Milkers' two, where Buck's has their rule, and on Buck's alone", () => {
+    const n = numberOf("old_milkers", "heal");
+    const after = (riders: readonly RiderKey[], bucks?: RiderKey): number =>
+      scene({ riders, flatcars: 5, hand: ["headbutt", "brace"], health: 40, ...(bucks === undefined ? {} : { bucks }) }).end({ lay: { 4: "headbutt", 5: "brace" } }).change({ foeHp: 1 }).end().health;
+    const none = after([]);
+    expect([after(["old_milkers"]), after(["old_milkers"], "old_milkers"), after(["nell"], "old_milkers")].map((h) => h - none)).toEqual([n, 2 * n, n]);
+  });
 });
 
 // ---- when it does nothing ----------------------------------------------------------------------------------------------
 
-const RULED = RIDER_KEYS.filter((k) => (RIDERS[k].carriage?.rules.length ?? 0) > 0);
+/** Those whose rule is the card's: what the Old Milkers' does as the fight is won is read above. */
+const RULED = RIDER_KEYS.filter((k) => k !== "old_milkers");
 
 /** Two turns in which each of the rules has something to do: `first` stands on her place, others couple, a Highball is made, a hit gets past her Block, and what stands there is moved where it can be. */
 function twoTurns(s: Scene, first: "live" | "dead"): unknown {
@@ -202,7 +241,7 @@ describe("whose a place is", () => {
     const laid = s.lay("headbutt", HERS);
     const lines = (x: Scene): string => renderObservation(observe(x.game, x.s)).split("\n").find((l) => l.includes(`Carriage ${HERS}:`))!;
     for (const x of [s, laid, laid.end()]) {
-      expect(x.shown.flatcars.map((f) => f.whose)).toEqual([undefined, undefined, { rider: "nell", name: "Nell's", says: says("nell") }, undefined, undefined]);
+      expect(x.shown.flatcars.map((f) => f.whose)).toEqual([undefined, undefined, { rider: "nell", name: "Nell's", says: says("nell") }, { rider: "old_milkers", name: "The Old Milkers'", says: says("old_milkers") }, undefined]);
       expect(lines(x)).toContain("Nell's: whenever you couple another card, the card here activates again.");
     }
   });

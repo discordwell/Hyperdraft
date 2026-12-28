@@ -7,12 +7,23 @@
 // coupled on it yet, and which words they say.
 
 import type { RiderKey } from "../../content/riders.ts";
-import { RIDERS } from "../../content/riders.ts";
+import { RIDERS, RIDER_KEYS } from "../../content/riders.ts";
 import type { Act, Rule, TrainState, Whose } from "../types.ts";
-import { at } from "../types.ts";
+import { at, hearsOf } from "../types.ts";
 
 const NONE: readonly Rule[] = [];
-const rulesOf = (w: Whose | undefined): readonly Rule[] => (w === undefined ? NONE : (RIDERS[w.rider].carriage?.rules ?? NONE));
+const hearsWon = (r: Rule): boolean => r.do === "on" && hearsOf(r).includes("won");
+/** The rules of each rider's carriage: the card's on it, and those a won fight is heard by, which are the run's. */
+const SPLIT = Object.fromEntries(
+  RIDER_KEYS.map((key) => {
+    const rules = RIDERS[key].carriage?.rules ?? NONE;
+    return [key, { card: rules.filter((r) => !hearsWon(r)), run: rules.filter(hearsWon) }];
+  }),
+) as unknown as Readonly<Record<RiderKey, { readonly card: readonly Rule[]; readonly run: readonly Rule[] }>>;
+const rulesOf = (w: Whose | undefined): readonly Rule[] => (w === undefined ? NONE : SPLIT[w.rider].card);
+
+/** What a rider's own carriage does as a fight is won, once for all of hers: no carriage hears that, so the run does (bolted.ts). */
+export const runRules = (rider: RiderKey): readonly Rule[] => SPLIT[rider].run;
 
 /** The rules of the carriage at this place; none for a plain one. */
 export const placeRules = (s: Pick<TrainState, "whose">, flatcar: number): readonly Rule[] => rulesOf(s.whose?.[at(flatcar)]);

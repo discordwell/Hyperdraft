@@ -442,6 +442,8 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  *   (train/index.ts `closes`). `worn`: what each carriage has taken of the hits
  *   on it, for one that `holds` so much in all.
  * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
+ * - `firstOn`: the cards coupled in the first turn on the carriages that count them as the fight is won (train/couple.ts
+ *   `noteFirst`), those that still stand; absent until that turn has ended, and for good in a fight with no such carriage.
  * - `blockLeft`: the Block she still had (`n`) as a turn started (`turn`), before it went; absent until she has some.
  * - `heat`: something in it makes Heat or uses it, or has (train/heat-here.ts); absent until something does.
  */
@@ -457,6 +459,7 @@ export type FightTally = {
   worn: Record<string, number>;
   notes: Record<string, number>;
   worked: Record<string, number>;
+  firstOn?: number[];
   blockLeft?: { readonly turn: number; readonly n: number };
   heat?: true;
 };

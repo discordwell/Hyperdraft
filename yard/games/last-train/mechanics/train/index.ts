@@ -70,6 +70,7 @@ import { standsUp } from "./family/road.ts";
 import { carsAimed, ctxOf, inItsPlace, kindOf, portOf, trainIn } from "./port.ts";
 import { boltedHolds, boltedOf } from "./bolted.ts";
 import { fightFlatcars, whoseCarriages } from "./carriages.ts";
+import { noteFirst } from "./couple.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
 import { deadMirror } from "./side.ts";
 import { soFar } from "./so-far.ts";
@@ -160,8 +161,11 @@ function closes(es: EncSim, s: TrainState | null, before: TrainRun): TrainRun {
   if (s === null || es.enc.outcome !== "victory") return fightCloses(es, s, r, trainRunClose(es, s, r));
   // The cards made for the fight alone (a Cinder laid, a copy) have left the deck, and take their carriages with them.
   for (const [k, uid] of Object.entries(s.cars)) if (es.run.deck[uid as CardUid] === undefined) delete s.cars[k];
+  s.laid = s.laid.filter((l) => es.run.deck[l.card as CardUid] !== undefined);
   // Read anew: a card upgraded for the fight pays as the card it is again.
-  hearWon({ ...ctxOf(es, s), port: portOf(es) });
+  const after: TrainCtx = { ...ctxOf(es, s), port: portOf(es) };
+  noteFirst(after);
+  hearWon(after);
   // What that pays goes to what she owes first (`earned`), which is written to the run as it is earned.
   const { road } = runOf(es) ?? before;
   const paid: TrainRun = road === undefined ? r : { ...r, road };

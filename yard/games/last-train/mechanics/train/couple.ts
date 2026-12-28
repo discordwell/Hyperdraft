@@ -9,7 +9,8 @@ import { held, holding } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { climb, fireCar, flatcarOf, leave, newChain } from "./run.ts";
 import { emptyPlaces, isEmpty } from "./places.ts";
-import { isBoxcar, sideOf } from "./side.ts";
+import { cardSideOf, isBoxcar, sideOf } from "./side.ts";
+import { runRules } from "./whose.ts";
 import { coupledFlatcars } from "./who.ts";
 
 /** A card couples on its flatcar, without its first fire. It pays nothing here. */
@@ -74,6 +75,23 @@ export function settleIn(ctx: TrainCtx, card: number, times: number, chain: Chai
     fireCar(ctx, f, { activated: false, by: null, how: chain.how, side }, i === 0 ? chain : { ...chain, pairs: new Set() });
   }
   if (!ctx.port.over()) happens(ctx, "coupled", { card, flatcar: flatcarOf(ctx, card) }, chain);
+}
+
+/**
+ * The cards on the carriages that count the first turn's as the fight is won (the Old Milkers'; types.ts `FightTally.firstOn`)
+ * are noted, once: as the first turn ends (whistle.ts), or as the fight is won in it (index.ts `closes`), when one that is
+ * laid there counts as well. One that stands there then was coupled there in that turn, for the train starts empty. A dead carriage is
+ * none, as it keeps every rider's rule silent.
+ */
+export function noteFirst(ctx: TrainCtx): void {
+  const { s, port } = ctx;
+  if (port.turn() !== 1 || s.fight.firstOn !== undefined) return;
+  const places = Object.entries(s.whose ?? {}).filter(([, w]) => runRules(w.rider).length > 0);
+  if (places.length === 0) return;
+  s.fight.firstOn = places.flatMap(([f]) => {
+    const card = s.cars[f] ?? s.laid.find((l) => at(l.flatcar) === f)?.card;
+    return card === undefined || isBoxcar(ctx, card) || cardSideOf(ctx, card) === null ? [] : [card];
+  });
 }
 
 /**

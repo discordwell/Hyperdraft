@@ -78,6 +78,8 @@
  * - `burnedFight`: Cinders burned. `foeHits`: the times a foe has hit, Daisy or a carriage, your Block stopping it or not.
  * - `worked`: the times this card's carriage has activated, the activation under way among them. It goes by the card, so
  *   one that was destroyed counts on when it is laid again.
+ * - `firstStands`: the cards coupled in the fight's first turn on a carriage of the Old Milkers' that still stand
+ *   (types.ts `FightTally.firstOn`). It is the one count what a won fight gives may read: it never grows after that turn.
  *
  * Now:
  * - `cinders`: Cinders in your hand and in your discard pile. `hand`: cards in your hand (a card being played has left it).
@@ -106,7 +108,7 @@
 export type Tally =
   | "heatRun" | "heatCars" | "otherHeatCars" | "aheadHeat" | "hitCars" | "blockCars"
   | "repeatsTurn" | "repeatsSince" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
-  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits" | "worked"
+  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits" | "worked" | "firstStands"
   | "cinders" | "hand" | "cars" | "full" | "atBack" | "empty" | "wallCars" | "colours"
   | "cows" | "cowCars" | "cowsThere" | "ownCows" | "blockLeft" | "blow" | "named" | "flagged" | "goesForTrain"
   | "heat" | "block" | "energy" | "health" | "scrip"

@@ -394,8 +394,8 @@ export const TAKES = ["pull", "hook", "tip", "cut", "kick"] as const;
 export type Takes = (typeof TAKES)[number];
 export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readonly (string | undefined)[]).includes(ev);
 
-/** What one thing of hers, by its name, gives after each fight won: a fitting, a rider, or a card by being in the deck, two of a kind together (mechanics/train/bolted.ts `paysOnWin`). */
-export type Pays = { readonly name: string; readonly money: number; readonly heal: number };
+/** What one thing of hers, by its name, gives after each fight won: a fitting, a rider, or a card by being in the deck, two of a kind together (mechanics/train/bolted.ts `paysOnWin`). `upTo`: that much at the most. */
+export type Pays = { readonly name: string; readonly money: number; readonly heal: number; readonly upTo?: true };
 
 /**
  * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`): the

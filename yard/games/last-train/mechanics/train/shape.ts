@@ -33,8 +33,8 @@ const TILL = oneOf("pass", "turnEnd", "nextTurn", "fight");
 const FOES = oneOf("all", "aboard", "heard");
 const ACTS: Field = { inside: true, bad: (x, w) => actsProblem(x, w) };
 
-/** Where a count can be read: anywhere; by a carriage alone; under an `on`; after an act that takes something; by the act `cows`. */
-type Reads = "any" | "place" | "heard" | "taken" | "cows";
+/** Where a count can be read: anywhere; by a carriage alone; under an `on`; after an act that takes something; by the act `cows`; as a fight is won, and there alone. */
+type Reads = "any" | "place" | "heard" | "taken" | "cows" | "won";
 const TALLIES: Readonly<Record<Tally, Reads>> = {
   heatRun: "any", heatCars: "any", otherHeatCars: "place", aheadHeat: "place", hitCars: "any", blockCars: "any",
   repeatsTurn: "any", repeatsSince: "place", cardsPlayed: "any", laid: "any", drawn: "any", drawnPast: "any", heatTurn: "any", spentTurn: "any",
@@ -42,7 +42,7 @@ const TALLIES: Readonly<Record<Tally, Reads>> = {
   cinders: "any", hand: "any", cars: "any", full: "any", atBack: "place", empty: "any", wallCars: "any", colours: "any",
   cows: "any", cowCars: "any", ownCows: "place", cowsThere: "cows", named: "any", flagged: "any", goesForTrain: "any",
   heat: "any", block: "any", blockLeft: "any", energy: "any", health: "any", scrip: "any",
-  worked: "place", ownRepeats: "place", frontRepeats: "any", itsFires: "heard",
+  worked: "place", firstStands: "won", ownRepeats: "place", frontRepeats: "any", itsFires: "heard",
   took: "taken", tookCost: "taken", heard: "heard", blow: "any",
 };
 const WHOS: Readonly<Record<WhoName, true>> = { ahead: true, behind: true, rear: true, front: true, self: true, heard: true, sides: true, all: true, others: true, allAhead: true, heaters: true, cowed: true };
@@ -58,8 +58,11 @@ const underWon = (w: Where): boolean => w.under?.includes("won") ?? false;
 const TALLY: Field = {
   bad: (x, w, act) => {
     if (typeof x !== "string" || !Object.hasOwn(TALLIES, x)) return `counts ${JSON.stringify(x)}, nothing the train counts`;
-    if (underWon(w)) return `counts ${x} as a fight is won: ${NO_STAYING}`;
-    switch (TALLIES[x as Tally]) {
+    const reads = TALLIES[x as Tally];
+    if (underWon(w) && reads !== "won") return `counts ${x} as a fight is won: ${NO_STAYING}`;
+    switch (reads) {
+      case "won":
+        return w.under?.every((h) => h === "won") === true ? null : `counts ${x}, which is read only as a fight is won`;
       case "place":
         return w.face === "coupled" ? null : `counts ${x}, which only a carriage reads`;
       case "heard":

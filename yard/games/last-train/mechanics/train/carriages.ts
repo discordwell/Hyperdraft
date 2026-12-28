@@ -17,6 +17,7 @@ import { at } from "../types.ts";
 import { boltedHolds, boltedOf, relicRules } from "./bolted.ts";
 import { numberWord, sentence } from "./say.ts";
 import { trainTuning } from "./tuning.ts";
+import { runRules } from "./whose.ts";
 
 /** What makes the count or the limit another than the run's own: the Hangman, who holds one until he is beaten, or a fitting by its name, which adds `n` or takes them. */
 export type CountWhy = { readonly by: "hangman" } | { readonly by: "fitting"; readonly name: string; readonly n: number };
@@ -48,6 +49,12 @@ export function whoseCarriages(t: TrainTuning, r: Pick<TrainRun, "flatcars" | "b
   const bucks: Whose | null = r.bucks === undefined ? null : { rider: r.bucks, bucks: true };
   const back = [...(r.riders ?? []).filter(isRider).map((rider): Whose => ({ rider })), ...(held(t, r) ? [] : [bucks])].slice(-n);
   return Object.fromEntries(back.flatMap((w, i) => (w === null ? [] : [[at(n - back.length + i + 1), w] as const])));
+}
+
+/** How many of a fight's carriages count the cards of its first turn as it is won (couple.ts `noteFirst`): the Old Milkers', and Buck's with their rule. */
+export function countingFirst(game: Game, run: RunState, r: TrainRun): number {
+  const whose = whoseCarriages(trainTuning(game), r, boltedOf(game, run)) ?? {};
+  return Object.values(whose).filter((w) => runRules(w.rider).length > 0).length;
 }
 
 /** The count of a run's train. */

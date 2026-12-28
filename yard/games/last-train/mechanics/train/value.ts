@@ -52,7 +52,8 @@
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
 // - What the fight carries into the run (promise 17: lingering earns nothing): under fork F6's arms `run` and `flatcar` the
-//   hooked cards' worth to the deck (`hooked`). `runWorth` multiplies that, and nothing else.
+//   hooked cards' worth to the deck (`hooked`), and what the win heals for the first turn's cards on the Old Milkers'
+//   carriage (`firstHeals`). `runWorth` multiplies those, and nothing else.
 //
 // Its size is checked by behaviour (test/value.test.ts): with it the reference player lays Coal Shovel ahead of Steam
 // Hammer on turn 1 of section 9's fight and a car behind the Hammer to take the Drag on turn 2 (a player without it finds
@@ -838,11 +839,20 @@ function stillBehind(ctx: TrainCtx): number {
   return n * (FOE_ALIVE + FOE_HP * hp);
 }
 
+/** The health the win gives for the cards of the first turn that stand on the Old Milkers' carriage (types.ts `FightTally.firstOn`). */
+function firstHeals(ctx: TrainCtx): number {
+  const stand = ctx.s.fight.firstOn?.length ?? 0;
+  if (stand === 0) return 0;
+  const won = ctx.port.bolted().flatMap((b) => b.rules.flatMap((r) => (r.do === "on" && r.hears === "won" ? r.then : [])));
+  return won.reduce((n, a) => n + (a.do === "heal" && a.per === "firstStands" ? a.n * stand : 0), 0);
+}
+
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
   const carried = runWorth * hooked(es, s, ctx.t);
   if (es.enc.outcome !== null) return carried;
+  const first = runWorth * firstHeals(ctx);
   const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
-  return carried + runsWorth(ctx, leafOf(es, ctx)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block) - stillBehind(ctx);
+  return carried + first + runsWorth(ctx, leafOf(es, ctx)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block) - stillBehind(ctx);
 }

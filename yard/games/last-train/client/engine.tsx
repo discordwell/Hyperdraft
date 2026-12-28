@@ -72,8 +72,8 @@ import { BESIDE } from "../mechanics/train/foe-words/beside.ts";
 import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { isOut } from "../mechanics/train/foe-words/moon.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
-import { boltedOf, paysOnWin } from "../mechanics/train/bolted.ts";
-import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import { BUCKS_CARRIAGE, boltedOf, paysOnWin } from "../mechanics/train/bolted.ts";
+import { countingFirst, fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
@@ -923,10 +923,11 @@ const OWN: ReadonlySet<Action["t"]> = new Set([
 /** What of a fight's pay her own things give, by name. */
 function paysOf(g: Game, run: RunState): readonly Pays[] {
   const by = new Map<string, Pays>();
-  for (const { from, money, heal } of paysOnWin(g, run)) {
-    const name = from.card !== undefined ? g.content.cards[run.deck[from.card as CardUid]!.card]!.name : isRider(from.key) ? RIDERS[from.key].name : g.content.relics[from.key as RelicId]!.name;
+  const r = trainRunOf(run);
+  for (const { from, money, heal, upTo } of paysOnWin(g, run, r === null ? 0 : countingFirst(g, run, r))) {
+    const name = from.card !== undefined ? g.content.cards[run.deck[from.card as CardUid]!.card]!.name : isRider(from.key) ? RIDERS[from.key].name : from.key === BUCKS_CARRIAGE ? "Buck's carriage" : g.content.relics[from.key as RelicId]!.name;
     const had = by.get(name) ?? { name, money: 0, heal: 0 };
-    by.set(name, { name, money: had.money + money, heal: had.heal + heal });
+    by.set(name, { name, money: had.money + money, heal: had.heal + heal, ...(upTo === true ? { upTo } : {}) });
   }
   return [...by.values()];
 }
