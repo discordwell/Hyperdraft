@@ -224,4 +224,9 @@ export const TROPHIES = {
   found_footage: { lean: "Dread" },
   clearance: { lean: "Giveaway" },
   feedback_loop: { lean: "Volume" },
+  sticky_fingers: { lean: "any" },
+  top_hat: { lean: "any" },
+  newton: { lean: "any" },
+  baby_monitor: { lean: "any" },
+  oven_mitts: { lean: "any" },
 } as const satisfies Readonly<Record<TrophyKey, { readonly lean: string }>>;

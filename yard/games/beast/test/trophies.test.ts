@@ -9,7 +9,7 @@ import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import type { PlainUse } from "../content/relics.ts";
-import { LOCKER_SURE, LOCKER_TEN, LOUD_AGAIN, PLAIN } from "../content/relics.ts";
+import { LOCKER_FROM, LOCKER_SURE, LOUD_AGAIN, PLAIN } from "../content/relics.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
@@ -59,12 +59,12 @@ describe("a trophy", () => {
 
   // 2026-12-23: a player found that Icicles, of the three he was offered, "does nothing at all with starting cards".
   it("that may lie in the run's first lockers does something for the deck he starts with", () => {
-    expect(idle(LOCKER_TEN, rooms.filter((c) => c.act === 1 && c.tier === "normal"), () => STARTER, false)).toEqual([]);
+    expect(idle(LOCKER_FROM, rooms.filter((c) => c.act === 1 && c.tier === "normal"), () => STARTER, false)).toEqual([]);
   });
 
   // 2026-12-13, LN340: the first lockers held the same three in every run. 2026-12-22: one time in six none was for the deck he has.
   it("is his to choose in the first lockers, behind the first fight, other ones from run to run", () => {
-    const [sure, may] = [LOCKER_SURE.map(trophyId), LOCKER_TEN.map(trophyId)] as readonly (readonly RelicId[])[];
+    const [sure, may] = [LOCKER_SURE.map(trophyId), LOCKER_FROM.map(trophyId)] as readonly (readonly RelicId[])[];
     const offers = [1, 2, 3, 4].map((n) => {
       let s = act(edit(newRun(game, { seed: seed(n), difficulty: "regular" }), (es, c) => {
         for (const e of es.enc.enemies) putIn(es, c, e.uid);
