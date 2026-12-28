@@ -30,7 +30,7 @@ function read(page: string) {
   const costs = /data-region="end-costs"[^>]*aria-label="([^"]*)"/.exec(page)?.[1] ?? "", shell = num(page, /data-region="shell"[^>]*aria-label="Shell (\d+)/)!;
   return {
     hp: num(page, /data-value-of="player\.hp">(\d+)/)!, shell, limbs: num(page, /data-limbs="(\d+)"/)!, goes: num(page, /data-limbs="\d+" data-go="(\d+)"/) ?? 0,
-    might: num(page, /aria-label="Might (\d+)\.[^>]*data-status-of="player"/) ?? 0, gets: num(page, /aria-label="(?:\d+ damage, )?(\d+) Might/) ?? 0, tight: num(page, /aria-label="Too tight (\d+)\./) ?? 0,
+    might: num(page, /aria-label="Might (\d+)\.[^>]*data-status-of="player"/) ?? 0, gets: num(page, /aria-label="(?:\d+ damage, )?(\d+) Might/) ?? 0,
     loses: range(/lose (\d+)(?: to (\d+))? health/.exec(costs), 0), wakes: range(/data-wakes="(\d+)(?:–(\d+))?"/.exec(page), shell),
     /** Her health after the card taken up, where that takes some. */
     went: num(page, /data-region="her-says"[^>]*><span>\d+ → (\d+)/),
@@ -80,7 +80,8 @@ function walk(rooms: readonly string[], act: number, shell?: ShellId): { readonl
         }
         for (const e of enc.enemies) {
           const blow = (e.enemy as string) === "kings_leg" || over(e, enc).some((c) => c.glyph === "inTurns") ? [] : over(e, enc).filter((c) => c.glyph === "winds").flatMap((c) => [...c.tip.matchAll(/(\d+) damage(?:, (\d+) times)?/g)].map((m) => `${m[1]} x${m[2] ?? 1}`)), at = next.enemies.find((x) => x.uid === e.uid);
-          const comes = at === undefined ? [] : intentOf(at.intent, false, at.traits)?.chips.filter((c) => c.glyph === "hit" && c.n !== null).map((c) => `${c.n} x${c.times}`) ?? [];
+          // One that falls of itself before it strikes says that nothing comes.
+          const comes = at === undefined || at.intent?.nothing === "falls" ? [] : intentOf(at.intent, false, at.traits)?.chips.filter((c) => c.glyph === "hit" && c.n !== null).map((c) => `${c.n} x${c.times}`) ?? [];
           if (blow.length > 0 && comes.length > 0) { meets("told"); said(`${e.name} next turn`, blow, comes); }
         }
         const lost = Math.max(0, now.hp - then.hp), within = ([least, most]: readonly [number, number], is: number): boolean => is >= least && is <= most, woken = was.wakes!()!;
@@ -107,11 +108,9 @@ function walk(rooms: readonly string[], act: number, shell?: ShellId): { readonl
         meets("cards");
         // One that goes on without its head has no health on the page.
         for (const [id, hp] of now.foes) if ((foe === undefined || id === foe) && (then.foes.has(id) || !then.over.has(id))) said(`${id} is left with`, now.left.get(id) ?? hp, then.foes.get(id) ?? 0);
-        // Where it hangs on whom the card goes to, the page says it once she holds it over him. What a shell too tight costs her stands at her feet.
+        // Where it hangs on whom the card goes to, the page says it once she holds it over him.
         if (now.went !== null) meets("struck");
-        // What a card takes of itself it says in its own words.
-        const held = enc.hand.find((c) => c.uid === Number(card))!, attack = held.type === "attack", owns = Number(/Lose (\d+) health\./.exec(held.text)?.[1] ?? 0);
-        said("her health", (now.went ?? now.hp - was.hers![does]!.health) - (attack ? now.tight : 0) - owns, Math.min(then.hp, now.hp));
+        said("her health", now.went ?? now.hp - was.hers![does]!.health, Math.min(then.hp, now.hp));
         if (foe === undefined) said("her Shell", wears, then.shell > now.shell ? then.shell : null);
         if (foe === undefined) for (const [id, signs] of now.over) if (then.over.has(id)) said(`over ${id}`, signs, then.over.get(id));
         // The sign that stands over a foe with the card held to it.
