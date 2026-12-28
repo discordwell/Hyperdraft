@@ -95,6 +95,17 @@ it.each([['mouse', '.pk-power b'], ['touch', '.pk-power'], ['touch', '.pk-scan']
   await makes(`retreat|${benched}|c1`);
 });
 
+// Pulled from the Bench onto the Active nothing happened, and nothing said why (2026-12-28). Pressed there it is read, as before.
+it.each(['mouse', 'touch'])('who waits on the Bench goes in when it is pulled onto the Active, and has no light for it (%s)', async (by) => {
+  const { mine } = await sit('fight'), next = thing(benched, '.pk-bench');
+  expect(next.dataset.can).toBeUndefined();
+  press(next.querySelector('.pk-scan')!, by);
+  await only();
+  expect(mine.dataset.can).not.toBe('spot');
+  pull(next.querySelector('.pk-scan')!, mine, [130, 330], by);
+  await makes(`retreat|${benched}|c1`);
+});
+
 const TWO = { board: { cards: { ...cards, [me]: { ...cards[me], attacks: [...cards[me].attacks, { ...cards[me].attacks[0], name: 'Phantom Dive' }] } } }, moves: [...MOVES, { ...STRIKE, id: 'attack|1', label: 'Phantom Dive: 200' }] };
 
 // "Phantom Dive: 200" pressed again and again did nothing: the choice went with the first look at it (on a phone, 2026-12-24).

@@ -42,7 +42,7 @@
 [data-game=clankers] .t-door-head::after { content: ''; position: absolute; z-index: -1; left: calc(50% - 170 * var(--u)); width: calc(340 * var(--u)); bottom: 100%; height: calc(24 * var(--u)); box-sizing: border-box; border: solid #2c3336; border-width: 0 calc(4 * var(--u)); }
 [data-game=clankers] .t-door-head h1 { padding-top: calc(17 * var(--u)); font-size: calc(74 * var(--u)); }
 [data-game=clankers] .t-door-head p { margin: calc(5 * var(--u)) auto 0; padding-bottom: calc(19 * var(--u)); width: max-content; max-width: max(410px, calc(450 * var(--u))); font-size: max(15px, calc(19 * var(--u))); line-height: 1.25; text-wrap: balance; }
-[data-game=clankers] .t-door-record { position: absolute; right: 48px; top: calc(4 * var(--u)); color: var(--t-ink); pointer-events: auto; }
+[data-game=clankers] .t-door-record { position: absolute; z-index: 3; right: 48px; top: calc(4 * var(--u)); color: var(--t-ink); pointer-events: auto; } /* before the half of the hall one picks a deck in: that lay over it, and no mouse got there (2026-12-27) */
 [data-game=clankers] .t-door-record:not(:empty) { padding: 10px 14px; border-radius: 6px; background: rgb(247 241 223 / .9); }
 
 [data-game=clankers] .t-door-seats { position: static; display: block; }
