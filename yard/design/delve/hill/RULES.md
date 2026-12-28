@@ -32,12 +32,13 @@ UNDO always takes back her last way, and the ways before it as long as nothing h
 
 ## The bear
 
-- **Asleep** it lies in its den, in the slate under the second, third or fourth layer. As long as it sleeps the boss of the hall sleeps too and takes 8 less.
+- **Asleep** it lies in its den, in the slate under the second, third or fourth layer. As long as it sleeps the boss of the hall sleeps too and takes 4 less.
+  The page says of it in how many noises it would be with her if the next one woke it, and what it would take.
 - **Up**, it takes the shortest way to her: one block of rock a noise, or two of open ground. Two steps she walks through open ground count as a noise. It goes
   through everything but slate, so through a shelf by the rooms. Its tunnel stays open, and is a way for her. What it digs through is lost, ore, carts and boxes
   with it; a keg goes off; a room it went through is empty: no fight, no pay, no bed. She can't get past it.
 - **The hill treats it like everybody.** A loose stone that falls on it, a keg within two blocks or a cart leaves it a third weaker each time, and it sits for 6
-  noises. A stone that lies on its den hits it as soon as the den is opened. Where it comes beside running water it loses her and sits for 6 noises, no weaker.
+  noises. Every stone that lies on its den hits it as soon as the den is opened. Where it comes beside running water it loses her and sits for 6 noises, no weaker.
   Asleep beside running water it hears nothing. What nobody hears never brings it nearer.
 - **They fight** where it gets to her, or where she goes for it: a swing at its den while it sleeps, a press on it once it is up and beside her ground.
 - **Beaten, it is hers.** It walks with her, every block goes at one swing, slate too, nobody is left who hears, and it takes half of the last fight.
@@ -51,6 +52,15 @@ Fifteen blocks wide. Five layers of five rows, under each a shelf of slate, two 
 has to be gone through; more may be. The first and the third shelf hold nothing but fights. Besides them lie in the slate: the den, a strongroom in another shelf
 under the second layer or lower, and up to three thick seams of one or two blocks, beside rooms.
 
+Each hill has a kind and is called by it. The next one is always of another kind. The first hill anybody opens is of none, and Powder Hill comes after it. The
+den, the strongroom, every keg, every spring and the stones over the den can be made out from the first look on, however dark it is round them.
+
+| Hill | What is laid in it |
+|---|---|
+| Powder Hill | the den under the fourth layer, a keg close over it and in three of four hills a stone on it; another keg and stones higher up; no water |
+| The Wet Hill | the den under the third layer; water in the first layer and in two more, a keg beside one of them, moss; the least ore |
+| The Deep Hill | the den under the second layer, and below it three quarters of the ore, the strongroom, two kegs and an anvil; no water |
+
 | Room | What it does |
 |---|---|
 | Fight; hard fight | takes health, gives 1 ore and 1 coin; takes more, gives 4 ore and 2 coins |
@@ -61,12 +71,12 @@ under the second layer or lower, and up to three thick seams of one or two block
 
 | Number | Regular | Hard |
 |---|---|---|
-| Health; noises the bear sleeps through | 50; 58 | 40; 54 |
+| Health; noises the bear sleeps through | 50; 58 | 40; 56 |
 | A fight at level 0, by layer; a level takes off (never under 1) | 6 10 14 18 22; 2 | 7 11 16 21 26; 2 |
 | A hard one | 12 16 21 26 31; 2 | 13 18 24 30 36; 2 |
 | Each who went on before her adds, by layer, then in the hall | 3 4 5 6 7, 8 | 4 5 6 7 8, 10 |
-| The boss at level 0; a level takes off (never under 2); less while it sleeps | 72; 3; 8 | 76; 3; 8 |
-| The bear at level 0; a level takes off (never under 2) | 70; 3 | 86; 4 |
+| The boss at level 0; a level takes off (never under 2); less while it sleeps | 68; 3; 4 | 72; 3; 4 |
+| The bear at level 0; a level takes off (never under 2) | 76; 2 | 88; 2 |
 
 ## What lies in the rock
 
@@ -82,7 +92,7 @@ under the second layer or lower, and up to three thick seams of one or two block
 | Gallery | open ground, no swing; break in, and the King's man in it is in her next fight, with his 3 ore |
 | Cart on a rail | runs to the rail's end through rock, and what is on the way is hers; 1 noise |
 | Anvil | a level for nothing |
-| Chest | one to keep: a steel pick (stone takes 1), felt boots (no stone man hears her), wool (the bear sleeps, or sits, for 10 noises more), bread (12 health) |
+| Chest | one to keep: a steel pick (stone takes 1), felt boots (no stone man hears her); or at once: wool (the bear sleeps, or sits, for 10 noises more), bread (12 health) |
 | Lamp | light four blocks round, glints up to six, for good |
 | Moss | her next 5 swings are not heard |
 
@@ -90,4 +100,14 @@ under the second layer or lower, and up to three thick seams of one or two block
 
 ## Does it ask something?
 
-The table of players (`node table.mjs 200 hard`, then `regular`) goes here with the last numbers.
+Wins of a hundred on Hard, 210 hills, by programs that see what a player sees (`node table.mjs 210 hard`). The first three each go one way only: past the
+bear, away from it, with it. The fourth looks at each step and chooses.
+
+| Hill | past it | away from it | with it | chooses |
+|---|---|---|---|---|
+| Powder Hill | 4 | 37 | 84 | 73 |
+| The Wet Hill | 69 | 36 | 24 | 84 |
+| The Deep Hill | 19 | 46 | 3 | 54 |
+| all | 30 | 40 | 37 | 70 |
+
+Each kind has a way of its own that wins most, and no way wins everywhere. The same for Regular goes here once it has been counted with these numbers.

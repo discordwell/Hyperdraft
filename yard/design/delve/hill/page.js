@@ -172,7 +172,8 @@ function draw() {
   el("den").dataset.says = bearSays();
   // Who waits for her has his own face: the King's men bring ore, a stone man none (2026-12-28: both had looked the same, and one of them "brought no ore").
   el("ahead").innerHTML = Array.from({ length: n.ahead }, (_, i) => (i < n.kings ? `<span data-says="One of the King's men, awake. He waits in her next fight, with three ore">${img(FINDPIC.gallery())}</span>` : `<span data-says="A stone man, awake. He waits in her next fight, and has no ore">${img(A.dozer(2, 0).img)}</span>`)).join("");
-  el("kept").innerHTML = [...n.kept.map((k) => `<span class="pic" data-says="${SAYS[k]}">${img(KEEP[k]())}</span>`), ...(n.lamp ? [`<span class="pic" data-says="Her lamp lights four blocks round">${img(A.thing("lamp", "fell", 0))}</span>`] : [])].join("");
+  // Bread and wool are used up as they are found, so they are no longer hers to look at (2026-12-28: the loaf had stayed there to the last page).
+  el("kept").innerHTML = [...n.kept.filter((k) => k !== "bread" && k !== "wool").map((k) => `<span class="pic" data-says="${SAYS[k]}">${img(KEEP[k]())}</span>`), ...(n.lamp ? [`<span class="pic" data-says="Her lamp lights four blocks round">${img(A.thing("lamp", "fell", 0))}</span>`] : [])].join("");
   ends();
   retell();
 }
@@ -374,7 +375,7 @@ const SEEN = {
     if (has === HAS.LAMP) sound("heals");
     if (has === HAS.ANVIL) { sound("anvil"); v.say(at % W + 0.5, Math.floor(at / W), "+1", A.I.moss, 1.7); }
   },
-  keepsake({ what }) { sound("heals"); v.say(v.her.x + 0.5, v.her.y - 0.4, { steel: "Steel pick", boots: "Felt boots", wool: "Wool", bread: "Bread" }[what], A.I.flame, 1.5); },
+  keepsake({ what }) { sound("heals"); v.say(v.her.x + 0.5, v.her.y - 0.4, { steel: "Steel pick", boots: "Felt boots", wool: `Wool +${Q.NUM.wool}`, bread: `Bread +${Q.NUM.bread}` }[what], A.I.flame, 1.5); },
   noise({ at, n, quiet }) {
     v.ring(at, n, quiet);
     if (n > 1 && v.s.rock[at] !== R.KEG) sound("bell", { soft: quiet !== null });
@@ -695,6 +696,11 @@ function further() {
 }
 /** A block pressed while she digs is dug after this way, and never in its place (2026-12-28: a second press had dropped the last block of the first one). */
 function ask(i) { if (wayTo(i) !== null) asked = i; else sound("no"); }
+/**
+ * What made her break off a way, and where that way ended. Whoever points there reads it for as long as she stands there (2026-12-28: a
+ * way of eleven noises had ended after two blocks, and the words that said why were gone after a moment).
+ */
+let broke = null;
 async function go(blocks) {
   todo = blocks.slice();
   if (digging) return;
@@ -703,7 +709,7 @@ async function go(blocks) {
   untag();
   past.push(mark());
   undoes();
-  asked = null;
+  asked = broke = null;
   while (!s.end && !undoing) {
     if (todo.length === 0) { todo = further(); if (todo.length > 0) past.push(mark()); }
     if (todo.length === 0) break;
@@ -716,7 +722,12 @@ async function go(blocks) {
     if (i === "b" || s.rock[i] === R.OPEN || s.rock[i] === R.HOLLOW) todo.shift();
     // What has come to light is known for good: only the way that showed it can still be taken back.
     if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) past = past.slice(-1);
-    if (stops && !undoing) { sees(ev); for (const j of new Set([todo.at(-1), asked])) if (Number.isInteger(j) && !s.end) tag([j], "<small>Not dug yet. She stopped to look</small>", 2600); }
+    if (stops && !undoing) {
+      const what = sees(ev), left = [...new Set([todo.at(-1), asked])].filter((j) => Number.isInteger(j) && !s.end), under = pointer === null || pointer.touch ? null : wayTo(v.cellAt(pointer.x, pointer.y));
+      if (what !== "") broke = { left, what };
+      // Where a mouse points the words at it say so.
+      for (const j of left) if (what === "" || under?.blocks.at(-1) !== j) tag([j], "<small>Not dug yet. She stopped to look</small>", 2600);
+    }
     if (stops || ev.some((e) => e.e === "room")) break;
   }
   todo = [];
@@ -727,20 +738,21 @@ async function go(blocks) {
   undoes();
   look();
 }
-/** Why she stands still: what has just come to light keeps its corners and says its name (2026-12-28). */
+/** Why she stands still: what has just come to light keeps its corners and says its name (2026-12-28). Gives back the names. */
 function sees(ev) {
   // A keg by a room and a stone on it are worth a whole fight, and that is said as soon as they are seen, with a rim round the room.
   const fight = (cells, says) => { const r = s.rooms.find((x) => !x.open && (x.kind === "fight" || x.kind === "hard") && x.cells.some((j) => cells.includes(j))); if (r === undefined) return ""; v.rim = { cells: new Set(r.cells), till: performance.now() + 2600 }; return says; };
   const own = s.ahead > 0 ? "the room's own fight" : "the fight", more = { keg: (i) => fight(Q.round(i, Q.NEAR), `. It would end ${own}`), loose: (i) => fight([i + W], ` on that room. It ends ${own}`) };
   const news = ev.filter((e) => e.e === "shows" && e.lit && s.has[e.at] !== HAS.ORE && s.has[e.at] !== HAS.GOLD).map((e) => [e.at, named(s, e.at)]).filter(([, what]) => NAMES[what] !== undefined).map(([at, what]) => [at, NAMES[what] + (more[what]?.(at) ?? "")]);
-  if (news.length === 0) return;
+  if (news.length === 0) return "";
   v.say(v.her.x + 0.5, v.her.y - 0.1, "!", A.I.lamp, 2);
-  for (const [at, name] of news.slice(0, 3)) { v.glows.push({ at, t: performance.now(), new: true, lit: true, long: 2600 }); tag([at], `<small>${name}</small>`, 2600); }
+  for (const [at, name] of news.slice(0, 3)) { v.glows.push({ at, t: performance.now(), new: true, lit: true, long: 6000 }); tag([at], `<small>${name}</small>`, 2600); }
+  return [...new Set(news.map(([at]) => NAMES[named(s, at)].replace(/^./, (c) => c.toLowerCase())))].slice(0, 3).join(", ");
 }
 const NAMES = { geode: "A geode", loose: "A loose stone", water: "Water", keg: "A keg of powder", rail: "A cart on its rail", moss: "Moss", chest: "A box", lamp: "A better lamp", anvil: "An old anvil", heap: "A heap of ore", sleeper: "A stone man, asleep", gallery: "One of the King's men" };
 /** Another state on the page: nothing that was on its way in the one before lands in it. */
 function lay() {
-  round++; v.rim = null; v.flies = []; v.rings = []; v.says = []; v.cart = v.stone = v.room = null; v.claws = [];
+  round++; broke = v.rim = null; v.glows = []; v.flies = []; v.rings = []; v.says = []; v.cart = v.stone = v.room = null; v.claws = [];
   untag();
   v.lay(s);
   v.deaf = !s.bear.up && Q.byWater(s, s.bear.at);
@@ -898,6 +910,7 @@ function hint(w) {
   // Whom she has woken waits in her next fight all the same, and costs what the sign says.
   const early = rooms.find((o) => o.by), left = early?.cost > 0 ? ". Only who waits for her there still fights" : "";
   const says = [
+    broke?.left.includes(w.blocks.at(-1)) ? `She stopped to look: ${broke.what}` : "",
     room !== undefined ? roomSays(room) : hall ? hallSays() : saysOf(w.at),
     beside === undefined ? "" : beside.cost === undefined ? "It opens the room too, and she goes in" : `It opens the room too, and its fight is over before she comes in${left}`,
     w.bear?.hits.length > 0 ? "It hits the bear: a third weaker, and it sits" : "",

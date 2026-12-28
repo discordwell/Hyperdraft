@@ -240,6 +240,20 @@ if (!bear) {
   await g.p.context().close();
 }
 if (!bear) {
+  // A way that something new breaks off says what it was, for as long as one points at the rest of it.
+  const g = await open({ width: 1500, height: 811 }, "&seed=2&hard=0"), s = start({ seed: 2 }), map = reach(known(s));
+  let to = -1;
+  for (let i = W; i < 7 * W && to < 0; i++) { const blocks = way(known(s), i, map); if (blocks?.length > 1 && s.rock[i] !== R.ROOM) { const r = dig(s, blocks); if (r.stopped && r.state.rock[i] !== R.OPEN) to = i; } }
+  const at = await g.cell(to);
+  await g.p.mouse.click(...at);
+  await g.p.waitForTimeout(300);
+  await g.p.waitForFunction(() => !window.__hill.busy, null, { timeout: 30000 });
+  await g.p.waitForTimeout(3200);
+  const says = await g.of(() => document.getElementById("tip").textContent);
+  holds("a way she breaks off says what for", to > 0 && /She stopped to look: [a-z]/.test(says), `to ${to}: ${says}`);
+  await g.p.context().close();
+}
+if (!bear) {
   // What the last noise is worth is said before it is spent, and is so once it is.
   const g = await open({ width: 1500, height: 811 }, "&seed=1&hard=0"), bad = [];
   const asleep = await g.of(() => { const { s, put, Q, says } = window.__hill; put({ ...s, breath: 0 }, s.at); const o = Q.bearSign(Q.woken(Q.known(window.__hill.s))); return [says(), `Awake, it is with her after ${o.comes} noises, and takes ${o.cost}`]; });
@@ -256,6 +270,9 @@ if (!bear) {
   const is = await g.of(() => [document.querySelector("#breath").lastElementChild.textContent, document.querySelector("#takes").lastElementChild.textContent.slice(1)]);
   if (!told.includes(`It wakes, and is with her after ${is[0]} noises. It takes ${is[1]}`)) bad.push(`it said ${told}, and then ${is.join(" and ")}`);
   holds("how soon the bear is with her is said while it sleeps", bad.length === 0, bad.join("; "));
+  // Bread is eaten as it is found, and a pick is hers.
+  const column = await g.of(() => { const { s, put } = window.__hill; put({ ...s, kept: ["bread", "steel", "wool"] }, s.at); return [...document.querySelectorAll("#kept .pic")].map((e) => e.dataset.says).join("; "); });
+  holds("what is used up is gone from the page", column.startsWith("Steel pick") && !column.includes(";"), column);
   // A stone man has no ore and one of the King's men has: two pictures, two words.
   const men = await g.of(() => { const { s, put } = window.__hill; put({ ...s, ahead: 2, carried: 3 }, s.at); return [...document.querySelectorAll("#ahead span")].map((e) => [e.dataset.says, e.firstElementChild.src]); });
   holds("a stone man and one of the King's men are told apart", men.length === 2 && men[0][0].includes("three ore") && men[1][0].includes("no ore") && men[0][1] !== men[1][1], JSON.stringify(men.map((m) => m[0])));
