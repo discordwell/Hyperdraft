@@ -1,12 +1,12 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 112 of 151 so far.
+Crossed out is mended, with its commit. 114 of 151 so far.
 
 - ~~D1 the ships drawn beside the first two circles on the map say nothing when I point at them~~ 1e4fe85910
 - ~~D2 the name "The Winch" runs into the edge of the planet~~ ebea3b5050
 - ~~D3 the Snatcher's hook lies over the first letter of its name~~ 1e4fe85910, the map tells how many wait and not which
-- D4 the enemies at the top are cut off by the bar: LEFT, the tips of the engines of two kinds go under the bar: below there is no room for their rings
+- ~~D4 the enemies at the top are cut off by the bar~~ c176a131c7
 - ~~D5 the small grey words "7 after next" cannot be read~~ 5ce194b7b8
 - ~~D6 a Sling that carries a container is drawn as a plain hand~~ 68319426b0
 - ~~D7 a ship I caught cannot be thrown the turn after~~ e7087ecea8
@@ -99,7 +99,7 @@ Crossed out is mended, with its commit. 112 of 151 so far.
 - P18 what the round garden in the first bay is: LEFT, it is the cubicle of the part she took: each has one of its own, and that is drawn there
 - ~~P19 the three people's plates run into one another and their pictures are cut off by the top bar~~ 13afafa6e5
 - ~~P20 a hint says "this bay" and its line ends in the open sky~~ 5ce194b7b8
-- P21 the ships at the top are cut off by the bar: LEFT, as D4
+- ~~P21 the ships at the top are cut off by the bar~~ c176a131c7
 - ~~P22 a hand meant for the ship took hold of the wreck beside it~~~~ fe22cafb1f, 5008a5fcf8
 - ~~P23 a tap on "One way" does not choose it~~ d97af9c0ab
 - ~~P24 a hand pulled right after a throw did not go; the Snatcher's plate opened instead~~ fe22cafb1f, 5008a5fcf8
