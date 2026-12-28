@@ -571,9 +571,9 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
 const shown = (run: RunState, r: Json | null): Road["seen"] => ({ act: run.act, row: lightRow(run, r) });
 
 /** What the lantern does for the way ahead: how many rows it shows now; whether a relic keeps it from ever staying lit; and whether, dark, it takes a card of the next first hand. */
-export function lightOf(game: Game, run: RunState, r: Json | null): { readonly reach: number; readonly never: boolean; readonly short: boolean } {
+export function lightOf(game: Game, run: RunState, r: Json | null): { readonly reach: number; readonly never: boolean; /** The lantern holds one light and no more. */ readonly one: boolean; readonly short: boolean } {
   const boss = run.map !== undefined && stopAt(run.map)?.kind === LAST_STOP;
-  return { reach: reachOf(litIn(r)), never: heldRule(game, run, "neverLit") !== null, short: shortHand(game, run, roadIn(r).omens.filter((o) => o.fights !== "beacon" || boss)) };
+  return { reach: reachOf(litIn(r)), never: heldRule(game, run, "neverLit") !== null, one: heldRule(game, run, "star") !== null, short: shortHand(game, run, roadIn(r).omens.filter((o) => o.fights !== "beacon" || boss)) };
 }
 
 /** The stops that can still be come to. */
