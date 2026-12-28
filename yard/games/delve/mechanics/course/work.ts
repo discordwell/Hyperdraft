@@ -747,7 +747,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
           const before = port.foes();
           const foes = fx.foes(op.who);
           if (op.overflow === undefined) fx.hit(foes, hitOf(op, tier));
-          else strike(fx.s.uid, foes.filter((f) => lineFrom("front", ...fx.aim).includes(f)), hitOf(op, tier), { every: every.has(foes), block: b, edge: edgeAt(x, fx.s, b), aim: fx.aim, overflow: op.overflow });
+          else strike(fx.s.uid, foes, hitOf(op, tier), { every: every.has(foes), block: b, edge: edgeAt(x, fx.s, b), aim: fx.aim, overflow: op.overflow });
           // The Hatchet (2026-12-22): once more for a foe it felled, so the chain runs until a hit fells none.
           if (op.refires === true && b >= 0 && before.some((f) => !port.foes().includes(f))) extra[b]! += 1;
           break;

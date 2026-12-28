@@ -254,6 +254,16 @@ describe("a card does what its words say", () => {
     });
   });
 
+  // Regression (2026-12-28): "What the next card does to one foe, it does to all", but a Crowbar passed over whoever stood in no line.
+  it("a card after Cast the Light hits every foe, one who stands in no line too, a Crowbar as any other", () => {
+    for (const k of ["mattock", "crowbar"] as const) {
+      const f = fight(["cast", k], { place: "salt", foes: [IDLE, { is: "crawler", hp: 900 }], alone: true });
+      f.state.foes![f.foe("crawler").uid]!.at = 4;
+      const all = f.foes.map((e) => e.uid as number);
+      expect([k, [...new Set(f.work(`cast@1 ${k}@2`).hits.map(([foe]) => foe))].sort()]).toEqual([k, all]);
+    }
+  });
+
   // Regression (2026-12-22): Ambush did nothing to a foe of the next wave.
   it("Ambush hits every foe that came in this fight, whichever way he came, and none that stood there from the start", () => {
     const wave = fight(["ambush", ["pick", 4]], { foes: [FRAIL], wave: { foes: [IDLE, IDLE] }, alone: true });
