@@ -3,6 +3,15 @@
 Nobody asked for these. They wait here until somebody does; nothing on this page is begun because there is room for it.
 Take a line out when it is done or no longer true.
 
+## What the tenth match of a game could bring
+Each who mended a game while new players played it (28 December 2026) was asked for the one large thing they would build for somebody's tenth match. None is begun.
+- **A look back at the turn that decided the match**, named by three of them, each by itself (Depths, Yu-Gi-Oh!, Finance). The last page draws both lives as a curve already: a touch on its
+  steepest drop opens that turn, shows what else could have been done and what the other side had held, and lets one play on from there. Every match is kept as its moves, so only the view is missing. It would serve all twelve games.
+- **The road** in the other games (`ROAD.md`): waits for the owner's word. Minecraft's would keep what one has built: base and damage go along from one opponent to the next.
+- **A level between Regular and Hard** (Pokémon): Regular took no Prize card in three matches and Hard won all three, so one goes from bored to beaten with nothing between.
+- **A house of its own for each guards' deck** (SCP): a cell with two ways in, an office deep inside. "The same turn four times", said a player of the guards. It needs new rules and a fresh count.
+- **A small creature that comes too late** joins one of its kind on the bench and leaves its haunt there (Kindling): all three new players named such dead cards.
+
 ## How the computer plays, and how even the decks are
 Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7 either way is luck.
 - Finance on Hard: Bear Raid wins 34 and 37 in its two worst pairings.
@@ -18,6 +27,8 @@ Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7
 - Yu-Gi-Oh!: Sinister Serpent asks at each draw whether it may come back.
 
 ## Seen on the page
+- All games: with a mouse the big button says only "Put back" while a card is held; under a finger it says what it would do (`fires` in `frontend/src/table/play.tsx`).
+- Minecraft: the red corners under a figure (it can be struck there) explain themselves only when one points at them. A mob they play is shown without its price.
 - Nine Fires: Stone Spirit, Star Charts, Powder Keg and Silver Lancer have the weakest paintings. On a phone "Once more" lies over the first line of a label of two lines.
 - Magic: on the desk a flyer over a full row stands a tenth smaller than the rest. On a phone on its side the door keeps its old order.
 - Minecraft: on a phone eight cards and more in the hand show a strip of about 30 px each.
