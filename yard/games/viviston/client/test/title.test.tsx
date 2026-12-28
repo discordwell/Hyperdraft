@@ -108,7 +108,7 @@ describe("a run that was kept", () => {
     const kept = memoryStore(), ns = namespaceOf("viviston"), at = "2026-12-24T12:00:00.000Z", difficulty = "hard" as const;
     writePast(kept, ns, withRun(NO_PAST, { won: false, difficulty, at, where: null, by: null, run: "run-1" }).past);
     expect(opened(kept).marks()).toBe(0);
-    new Shelf(ns, kept).keep([{ t: "head", runId: "run-1", startedAt: at, setup: { difficulty } }, { t: "end", summary: { result: "lost" }, endedAt: at }] as unknown as Parameters<Shelf["keep"]>[0]);
+    new Shelf(ns, kept).keep([{ t: "head", runId: "run-1", startedAt: at, setup: { difficulty } }, { t: "end", summary: { result: "lost" }, endedAt: at }] as unknown as Parameters<Shelf["keep"]>[0], null);
     const title = opened(kept);
     expect(title.marks()).toBe(1);
     title.press("kept-run-1");

@@ -17,6 +17,9 @@ The owner, 2026-12-24: "we should store run histories locally but only on demand
   for a lost run. SAVE AS A FILE and DELETE are on it; DELETE asks once, in its own place.
 - **Nothing is taken away to make room.** Where the browser has no room for one more run, the button says so and offers the file.
   What an older build of the game stored by itself counts as kept.
+- **A run that went through a new version of the game is told whole.** What each version played of it, that version told. A run that was
+  begun before 28 December 2026 is told from there on; of what came before it the page has the maps, and the name and the cost of
+  each fight, and it says so.
 - **It stays in his browser.** RECORD RUNS in Settings says only whether runs are sent to us. With it off he can keep runs all the same.
 
 ## What a game writes
@@ -47,7 +50,7 @@ desk and the newest 26, on a phone each is a finger wide. A row you draw yoursel
 **What ended a run that no foe ended:** `runSaid` may give `by.says`, a sentence of your own ("They closed in."). It stands where the
 shell would say "It beat you in act 2.", on the ending and in the mark's words.
 
-**The page needs nothing of you** on `packages/core`: the run is stepped once more by the build that played it, and read from what the
+**The page needs nothing of you** on `packages/core`: the run is told while it is played, and read from what the
 page already knows (the map, rewards, shops, your names for what a button does). Fights come from the engine's `marks` and `opening`.
 A map that runs down in your game runs down there too with `kept: { map: "down" }` in `defineGame`.
 Health and gold are called there what your signs for them are called (`glyphs.health.title`): a ship's page says hull. The most
@@ -68,13 +71,18 @@ which the page reads as well.
 **A run that this shape has no words for** (people, arms, what became of a wreck) is told and drawn by the game itself:
 
 ```tsx
-kept: { own: later(() => import("./kept/own.ts").then((m) => m.OWN)) },   // in defineGame; OWN: KeptOwn<Shape>
+kept: { tells: TELLS, own: later(() => import("./kept/own.ts").then((m) => m.OWN)) },   // in defineGame; TELLS: KeptTells<Shape, Telling>, OWN: KeptOwn
 ```
 
-`tells(first)` is called with the run's first observation as the run is stepped again. Its `step(key, before, after, log)` hears of
-every action, and its `story(last)` gives what is stored: plain data with the names and texts in it, for a later build that has
-other cards draws it too. `Page` draws that under the shell's head, in the room it is given (`KeptOwnProps`). HOLD FAST does it
-(`games/viviston/client/kept/`).
+`begins(first)` gives the telling on the run's first page, and `step(told, key, before, after, log)` the telling with one action more.
+It is called with every step while the run is played, so it has to be quick (HOLD FAST's takes 0.01 ms), and a telling is **plain data,
+never changed in place**: each moment that UNDO goes back to holds its own, and it lies in the run's save, where the next build of
+your game writes on. So a field you add may be missing in a telling that an older build began. `story(told, last)` is what is kept:
+the names and the texts are in it, for a later build that has other cards draws it too. `Page` draws that under the shell's head, in
+the room it is given (`KeptOwnProps`). HOLD FAST does it (`games/viviston/client/kept/`).
+
+**A button of your own that keeps the run** (Ponderous has its last page in a window) calls `keepEnded(store, store.endedRun()!, obs)`
+(`src/kept/telling.ts`), which lays the run on the shelf with its story and answers as the shelf does.
 
 **A run that travels on no map of stops** has a stop for each day. `kept: { stop: (obs, key) => ... }` says what one is: where it
 is, on which day, what it is called and where else one could have gone. It is asked as he comes to a stop and at each step there.
@@ -94,13 +102,17 @@ measures of its own, and one game's rule for a drawer at the side stretched it.
 
 ## What to know
 
-- A run is told right after it is kept, a few milliseconds at a time, and the story is stored beside it. A later build of the game,
-  which could not step the run again, draws the same page from that.
-- A run that was begun on an older build than it ended on cannot be stepped again. Its page has what the last page of the run showed:
-  the map of the act it ended in with the way it took, the deck, the relics, health and gold. In place of the stops it says that they
-  can't be told. An ending of your own that keeps the run itself hands that page over as the last argument of `tellKept`:
-  `tellKept(store, run.runId, run.endedAt, store.getSnapshot().obs)`.
-- The browser has about 5 MB for all games together. A run of 280 to 490 steps takes 14 to 24 KB and its story 42 to 55 KB (Last Train, measured). A run is kept only while the
-  save of the next one still fits beside it.
-- `src/kept/shelf.ts` is what lies in the browser, `story.ts` what a story is, `look.ts` what it is
-  read from, `tell.ts` how it is told; `test/kept.test.ts` proves them.
+- **The story is told with each step,** by the build that plays it, and lies in the run's save (`Envelope.tale`). The page has worked out by then all that is read, so
+  it takes 0.01 to 0.05 ms for a step (Put It Down 0.5), beside the 0.2 to 14 ms the step itself takes. There is no telling that is still to be done when a page is closed.
+  Each moment of the run holds the story until then, so UNDO takes back what it takes back. A save that a build sets aside has its story with it.
+- **What it takes** (measured 28 December 2026, runs of 120 to 440 steps in eleven games): a story is 15 to 68 KB at the run's end, 10 to 45 KB in its middle, and its log 6 to 21 KB. A kept run is both.
+  A save was 29 to 102 KB at its largest and is 42 to 150 KB. A third to a half of a story is the cards' faces with their words, which a later build may not have any more.
+- **The browser has about 5 MB for all games together** (Safari half of that). A run's story is written into its save only while another game's save would still fit beside it (`SAVE_ROOM`), asked again
+  after every 20 saves. Where a save finds no room all the same, its story goes first, then a save that was set aside; the run itself never. In the page the story goes on, so that a run ended there is kept whole.
+  A run is kept with its story or not at all, and only while the save of the next one still fits beside it: a later build could not tell it again.
+- **A story that does not go back to the run's start** (a save of before 28 December 2026, or one there was no room for) is told by the run's log instead, a few milliseconds at a time, where the
+  build is still the one it was begun on (`tell.ts`). Stepping an older run's keys on a newer build comes to nothing: of 19 real runs a few days old none even began in the same state.
+- **WHY DID I LOSE?** needs the last fight alone. A run that went through builds is kept with that fight, for as long as the question is not answered (`KeptStory.lost`), and can be asked in the build
+  that played it. A later one says that the fight was played on an older version, on the kept page and on the run's own last page.
+- `src/kept/shelf.ts` is what lies in the browser, `story.ts` what a story is, `look.ts` what it is read from, `tale.ts` how it is told with each step, `tell.ts` how by a log.
+  `test/kept-release.test.tsx` plays every game through several releases and asks for the same story as in one; Harrow's is in `packages/client/test/shared/kept.test.ts`.

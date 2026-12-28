@@ -117,6 +117,10 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
+- A run that goes through releases is kept as it was played, every stop of it, in every game the shell draws (players of four games and the owner's own runs, 2026-12-28): kept-release; Harrow's: packages/client/test/shared/kept
+- ... and one begun on a build that told none has the maps and the fights of what came before (2026-12-28): kept-late
+- A browser that is full loses the story of a run and never the run (as asked, 2026-12-28): kept
+- Where the lost fight can't be begun again a sentence says so, on the last page and the kept one (as asked, 2026-12-28): lookback, kept-page
 - The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
 - Both cards of a pair stand among those offered, a card made better by one raise of two levels at the level it had, and one that came better than it lay in a shop is framed as taken (players by hand and one game's lead, 2026-12-28): kept, kept-page
 - A card that was out of the last fight stands after the others in a kept run's deck, under the game's word for it (two players by hand, 2026-12-28): kept

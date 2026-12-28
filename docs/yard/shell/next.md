@@ -43,7 +43,8 @@ The first two were asked for on the owner's side on 28 December.
 5. **The number on an offer (BRIEF 5.237)** is as true as the words it is read from: the cards' and the game's own `kinds`, `goes` and `foes` in `games/<id>/wiki/terms.ts`. After a game's words have changed, read `node packages/wiki/bin/speaks.ts --game ID` through
    once; Last Train's lead did on the 28th, and the seven kinds of sentence that were read wrongly there are read rightly in every game now. Only Skating says it in its own way (`worksWith: "own"`). Whoever plays by reading is told the same sentence
    (`packages/players/src/works.ts`), but not what Only Skating's own strip says.
-6. **A run begun on an older build than it ended on** is kept with the maps of its acts and its last deck (`kept/acts.ts`, by Santa Claude's lead), and its fights can't be told. UNDO finds its way over a new build (`session/way.ts`, `test/way-newer.test.ts`), and that could be the pattern.
+6. **Make Them Work!, once it is on the trunk,** has its runs told through releases by merging (it hands over an observation in core's shape). `packages/shell/test/kept-release.test.tsx` plays it as soon as it lies there. A run kept **as a file**
+   has its keys and not its story: a tool of ours that reads the file needs the build that played it.
 7. **On Only Skating's phone a tap on the large card goes through it** to the card under it (its own hand, `client/phone/fight.tsx`); told to its lead.
 8. **Asked for by Moult's lead, no hurry:** the look of a kept run's page (Moult P52); the wiki's DealBook by Hard only; leaves of the hints that name jars; a boss broken in a run that is then given up.
 9. The ideas in LATER.md. Nobody has begun one.
