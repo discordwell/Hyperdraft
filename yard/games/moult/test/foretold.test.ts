@@ -4,7 +4,7 @@
 //   a foe shows a move it has, and the page can look at it (23: it died at the next look)
 //   what a foe says it does at a moult is what it does (24: a Blackbeetle came though its words said "while it is not attacking")
 //   the button's Might is what a moult gives (23: it said 2 and gave 4, said 7 and gave 6), and its Shell too (27: 12, and 20 came)
-//   what End turn says it costs, and the Shell she wakes with, is so (23: said 14, lost 19 with a grub drawn; one claw of two is empty)
+//   what End turn says it costs, and the Shell she wakes with, is so (23: said 14, lost 19 with a grub drawn; one claw of two is empty), and whether it wins (27: it said nothing then)
 //   what stands over the foes' heads is what hits her (23: the Tongue said 42 and 82 came)
 //   what a foe is said to do if she ends the turn the other way is what it shows once she stands so (26: Annis Thrupp's Wedge said 9 and 11 came)
 //   the last page names the blow she died of, as hard as it was (23: it gave what was left of her health)
@@ -61,6 +61,7 @@ function walk(room: string, nth: number, plain: boolean, steps: number): string[
     const { action } = ending ? ends : ways[rnd(ways.length)]!, was = JSON.stringify(state), said = ending ? endCost(game, state)! : null, went = step(game, state, action);
     if (!went.ok) { wrong.add(`${room}: refused ${JSON.stringify(action)}`); break; }
     off("the fight it started from", was === JSON.stringify(state), true);
+    if (said !== null && said.dies !== "yes" && !met.has(CLAWS) && !flat(went.events).some((e) => e.e === "mech" && e.ev === "headless")) off("End turn wins", said.won === true, !inFight(went.state));
     if (said !== null && said.dies === null && inFight(went.state)) {
       const lost = state.run.hp - went.state.run.hp, wakes = (went.state.screen as typeof state.screen).enc.player.block, sure = !met.has(CLAWS) && !met.has(GRUBS) && !flat(went.events).some((e) => e.e === "mech" && e.ev === "headless"), { least, most, shell } = said;
       if (lost < least || lost > most || (sure && (least !== most || shell?.least !== wakes || shell.most !== wakes))) off("End turn", said, { lost, wakes });

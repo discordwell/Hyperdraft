@@ -925,7 +925,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const line = laid === null || laid.kind === null ? "" : (said?.chip ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const there = views[0]!.find((x) => x.flatcar === f);
     const stays: StaysFor | null = there?.laid?.stays !== true ? (there?.laid?.noRoom === true ? "full" : null) : there.boarded ? "foe" : "counted";
-    const marked = laid === null ? null : { ...laid, line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
+    const marked = laid === null ? null : { ...laid, ...(there?.laid?.better === true ? { name: `${laid.name}+`, upgraded: true } : {}), line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
     return { flatcar: f, coupled, marked };
   });
 }

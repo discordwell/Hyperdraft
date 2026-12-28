@@ -109,7 +109,7 @@ function read(page: { readonly pressable: () => Knot[] }) {
     /** What the turn leaves each foe and Daisy, the Heat and the Drag, where it changes them. */
     after: new Map(having("data-after-of").map((k) => [k.attrs.get("data-after-of")!, k.attrs.get("data-after-glyph") === "falls" ? num("0") : num(k.textContent.split(", ").at(-1)!)])),
     /** One the held card hits wears it beside that hit's number. */
-    skulls: having("data-falls").length + having("data-now-hit").filter((k) => k.all().some((x) => x.attrs.get("data-glyph") === "falls")).length,
+    skulls: having("data-falls").length + having("data-chip-glyph").filter((k) => k.attrs.get("data-chip-glyph") === "falls").length + having("data-now-hit").filter((k) => k.all().some((x) => x.attrs.get("data-glyph") === "falls")).length,
     over: chipsBy("data-intent-of"),
     at: chipsBy("data-struck"),
     torn: [...new Set(having("data-torn").map((k) => Number(k.attrs.get("data-torn"))))].sort((a, b) => a - b),

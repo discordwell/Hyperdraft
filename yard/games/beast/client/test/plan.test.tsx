@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { bossesOf, caseDef, cloneState, createLog, dealBeside, encSim, finishEncounter, type GameState, goldBounds, LAST_STOP, legalActions, nextStops, seed, step, stopAt, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import { aheadOf, waysThrough } from "../../../../packages/shell/gfx/page-reads.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
+import type { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { ONE_HAND } from "../../content/fights.ts";
@@ -333,6 +334,27 @@ describe("an Unknown, from the room before it", () => {
       }
     }
     for (const [is, n] of Object.entries(seen)) expect(n, is).toBeGreaterThan(3);
+  });
+
+  // Regression (2026-12-27): it was a question mark on one page and a fight on the next, and nothing said so.
+  it.each(FORMS)("turns over once in sight as he first stands beside it, and wears a small question mark from then on; with motion off nothing turns, on a %s", async (form) => {
+    const s = cloneState(BESIDE.at(form === "desk" ? 0 : -1)!), open = nextStops(s.run.map!).filter((x) => x.kind === "odd").map((x) => x.id as string);
+    delete (s.run.map as { scenes?: unknown }).scenes;
+    const signs = (page: Awaited<ReturnType<typeof stand>>) => open.map((id) => page.having("data-stop", id)[0]!.all().find((k) => k.attrs.has("data-glyph"))!.attrs.get("data-glyph"));
+    const opens = async (motion: "full" | "reduced") => {
+      const store = storeAt(s), clock = store.clock as unknown as { frozen: () => boolean };
+      store.setSettings({ motion });
+      clock.frozen = () => false;
+      return { page: await stand(store, boxAt(form)), clock: store.clock as unknown as ManualClock };
+    };
+    const seen: Record<string, unknown> = {};
+    for (const motion of ["reduced", "full", "full"] as const) {
+      const { page, clock } = await opens(motion), at = [signs(page).every((x) => x === "unknown")];
+      await page.after(() => clock.advance(2000));
+      seen[`${Object.keys(seen).length} ${motion}`] = [...at, signs(page).some((x) => x === "unknown"), page.having("data-was-unknown").map((k) => k.attrs.get("data-was-unknown")).filter((id) => open.includes(id!)).length];
+      await page.away();
+    }
+    expect(seen).toEqual({ "0 reduced": [false, false, open.length], "1 full": [true, false, open.length], "2 full": [false, false, open.length] });
   });
 
   it("is the room he walks into", () => {

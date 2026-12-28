@@ -193,8 +193,8 @@ function shown(game: Game, now: RunState, { had }: Dawn): readonly RelicId[] {
   if (does?.does === "fence") return rollFenceStock(game, run).relics.map((r) => r.relic);
   return does?.does === "prize" ? rollRelics(game, run, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, run, ["common", "uncommon", "rare"]), does.relics ?? 0, 0) : [];
 }
-/** Whether she stands where a rare relic can be met: anywhere from Act 2 on, and before that only on a hard beast or for its price in a shop. Each of the pairs that win a run by themselves has a rare one in it (players/pairs.ts), and the two are not to be found in the first fights. */
-const rareHere = (run: RunState): boolean => run.act > 1 || run.map === undefined || ["hard", "shop"].includes(stopAt(run.map)?.kind ?? "");
+/** Whether she stands at an oyster or an event of the first act, where a rare relic is half as likely as another. None could be met there until the owner said that a great find may come early and a whole run be built on it (2026-12-27). */
+const seldomRare = (run: RunState): boolean => run.act === 1 && run.map !== undefined && !["hard", "shop"].includes(stopAt(run.map)?.kind ?? "");
 /** What is kept of the act so far, with what was in sight and is not hers. */
 const passedBy = (run: RunState, { left }: Carried, sight: readonly RelicId[]): Left => ({ act: run.act, relics: [...new Set([...(left?.act === run.act ? left.relics : []), ...sight.filter((r) => !run.relics.includes(r))])] });
 
@@ -542,11 +542,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       text: inner.ownOp!.text,
     },
     counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : inner.counter!(es, s, name, ctx)),
-    offersRelic: (game, run, relic) => {
+    offersRelic: (_game, run, relic) => {
       const { emptiedBy = [] } = wears.asks[relic] ?? {};
       const { left } = carried(run.mech?.[MOULT] ?? null);
-      return (game.content.relics[relic]?.rarity !== "rare" || rareHere(run)) && !emptiedBy.some((r) => run.relics.includes(relicId(r))) && !(left?.act === run.act && left.relics.includes(relic));
+      return !emptiedBy.some((r) => run.relics.includes(relicId(r))) && !(left?.act === run.act && left.relics.includes(relic));
     },
+    likelier: (game, run, thing) => { const { rarity } = game.content.relics[thing as RelicId] ?? {}; return rarity === undefined || rarity === "rare" || !seldomRare(run) ? 1 : 2; },
     relicSuits: (_game, run) => {
       const counts = new Map<Way, number>();
       for (const c of deckCards(run)) for (const way of wears.leans[c.card] ?? []) counts.set(way, (counts.get(way) ?? 0) + 1);
@@ -562,7 +563,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const whole = inner.cardText!(game, card, tier, relics, now);
       if (whole === null || card.type === "junk") return whole;
       // A card that comes back does not with Everything Must Go: it is gone.
-      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*comes back to your hand[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
+      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*(?:comes back to your hand|take this back)[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);

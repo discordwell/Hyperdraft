@@ -61,7 +61,7 @@ const TALLIES = Object.keys({
 } satisfies Record<Tally, 1>) as Tally[];
 const NAMES = Object.keys({ ahead: 1, behind: 1, rear: 1, front: 1, self: 1, heard: 1, sides: 1, all: 1, others: 1, allAhead: 1, heaters: 1, cowed: 1 } satisfies Record<WhoName, 1>) as WhoName[];
 const HEARS = Object.keys({
-  fight: 1, won: 1, turnStart: 1, pass: 1, turnEnd: 1, repeat: 1, dealt: 1, hits: 1, spent: 1, drawn: 1, drawnPast: 1, cinderDrawn: 1, played: 1, coupled: 1, shuffled: 1,
+  fight: 1, won: 1, turnStart: 1, pass: 1, turnEnd: 1, repeat: 1, dealt: 1, hits: 1, spent: 1, drawn: 1, drawnPast: 1, cinderDrawn: 1, played: 1, stands: 1, coupled: 1, shuffled: 1,
   lost: 1, burned: 1, cowAboard: 1, foeHits: 1, struck: 1, stopped: 1, boarded: 1, felled: 1,
 } satisfies Record<Hears, 1>) as Hears[];
 
