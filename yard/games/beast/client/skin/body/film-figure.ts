@@ -9,6 +9,7 @@ import { isFilm } from "../film.ts";
 import type { Mood } from "../kit.ts";
 import type { Man } from "../man.ts";
 import type { Picture } from "../photo.ts";
+import type { Stance } from "../foe-acts.ts";
 import type { Worn } from "./foes.ts";
 
 /** One photograph: its file, and where on it he stands, in its px: his soles' middle and row, and how high he is as he stands upright, by which all of his are one size. */
@@ -29,12 +30,13 @@ const BREATHES = { much: 0.0055, every: 3.7 } as const, SHIFTS = { much: 0.006, 
 const LAG = { pulls: 190, stills: 15, most: 0.09 } as const;
 
 const BENDS = `
-  uniform float breath, shift, lag, looks;
+  uniform float breath, shift, lag, looks, bends;
   vec3 bent(vec3 at, float up){
-    float over = smoothstep(.12, 1., up);
-    float off = (up - .7) / .11, chest = exp(-off * off), head = smoothstep(.82, .9, up);
+    if (bends >= 1.) return at;
+    float over = smoothstep(max(.12, bends), 1., up), loose = bends > .12 ? smoothstep(bends, bends + .1, up) : 1.;
+    float off = (up - .7) / .11, chest = loose * exp(-off * off), head = smoothstep(.82, .9, up);
     at.x += (shift + lag * over) * over + breath * chest * (at.x > 0. ? 1. : -1.) * .5;
-    at.y += breath * smoothstep(.45, .8, up);
+    at.y += loose * breath * smoothstep(.45, .8, up);
     at.x += looks * head;
     return at;
   }
@@ -53,6 +55,19 @@ function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE
   return new THREE.Mesh(plane, material);
 }
 
+/**
+ * What a rule has a thing be, in the photograph in which it is that: SCP-9192 a puddle, SCP-4743 with its air out, SCP-650 in another pose each turn.
+ * Two more have none of their own and are shown otherwise (`Worn.shows`): SCP-966 is gone from the picture while the next card misses it, and
+ * SCP-1779 is larger by what it has eaten (../cast.ts).
+ */
+export const SHOWN_AS: Readonly<Record<string, Partial<Record<Stance, Pose>> | undefined>> = {
+  squonk: { puddle: 2 }, balloons: { popped: 2 }, tapper: { pose_1: 1, pose_3: 1 },
+};
+/**
+ * From how high up a photograph bends, in its own heights, for one that is not all flesh: he of SCP-738 over his desk; and 1 for what is of iron or of stone, the jeeps,
+ * the door SCP-303 leans out of, and SCP-650, whom nobody has ever seen move.
+ */
+export const BENDS_FROM: Readonly<Record<string, number | undefined>> = { gold: 0.55, scout: 1, twin: 1, tapper: 1 };
 /** How far he leans into a blow before he is seen in it. Regression (filmed, 2026-12-28): it was 0.35, and whoever strikes from where it stands goes a seventh of the way: SCP-3092 shot and was never seen to. */
 const LEANS = 0.05;
 /** Which of his three he is in: as he stands, the second, the third. */
@@ -61,8 +76,8 @@ export type Pose = 0 | 1 | 2;
 export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > LEANS && mood.goes < HOME ? 1 : 0);
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his three he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
-export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly [stands: Picture, strikes: Picture, frightened: Picture], pose: (leans: number) => Pose, looks: () => number, goes = true): Worn {
-  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 } };
+export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly [stands: Picture, strikes: Picture, frightened: Picture], pose: (leans: number) => Pose, looks: () => number, goes = true, bendsFrom = 0): Worn {
+  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom } };
   const all = ([shots.stands, shots.strikes, shots.frightened] as const).map((shot, k) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED)), group = new THREE.Group();
   group.position.y = -0.5;
   // As large as he stands, for whoever measures him: a man as the drawn one is, who is there unseen; a thing, whose drawn one is gone, as its first
@@ -76,7 +91,7 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
   const light = new THREE.Color(1, 1, 1), pale = new THREE.Color();
   // Two in one room do not breathe as one.
   const own = (all[0]!.id * 1.618) % 1;
-  let last = 0, was: number | null = null, speed = 0, much = 0;
+  let last = 0, was: number | null = null, speed = 0, much = 0, there = 1;
   void head;
   return {
     stands(time, leans) {
@@ -88,7 +103,7 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
         const on = Number(k === to);
         seen[k] = still || took === 0 ? on : seen[k]! + Math.max(-1, Math.min(1, on - seen[k]!)) * Math.min(1, took / TURNS);
         one.visible = seen[k]! > 0.01;
-        one.material.opacity = seen[k]!;
+        one.material.opacity = seen[k]! * there;
         one.position.z = k * 0.004;
       });
       group.position.x = goes ? reads() - rest : 0;
@@ -105,6 +120,10 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
         uniforms.lag.value += speed * took;
       }
       was = here;
+    },
+    shows(gone, grown) {
+      there = 1 - gone;
+      group.scale.setScalar(grown);
     },
     pales(to) {
       if (to === much) return;

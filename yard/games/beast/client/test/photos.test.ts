@@ -1,6 +1,6 @@
 // What a fight is drawn with comes in its order (the site on a slow line, 2026-12-27: the first fight stood 4.5 s in a black room without the Beast).
 
-import { Box3, Vector3 } from "three";
+import { Box3, type BufferGeometry, Mesh, MeshBasicMaterial, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { game } from "../../content/index.ts";
 import { storyOf } from "../../../../packages/shell/src/app/early-draw.tsx";
@@ -12,8 +12,10 @@ import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { BAYS } from "../skin/back_in.ts";
+import { photograph } from "../skin/body/film-files.ts";
 import { fights } from "../skin/body/film-figure.ts";
 import { makeCast } from "../skin/cast.ts";
+import { type Stance, stanced } from "../skin/foe-acts.ts";
 import type { Mood } from "../skin/kit.ts";
 import { HIM, himself, personPhoto, photo, photosOf, roomPhoto, shotsOf } from "../skin/photo-files.ts";
 import { WHOLE } from "../script-stage.tsx";
@@ -82,6 +84,23 @@ it("gives everybody who is photographed a size, by which his small picture is ta
 it("shows somebody in his blow however little he leans into it, and as he stands on his way home", () => {
   const calm = { eyes: 1, down: 0, flees: 0, pale: 0, goes: 0 } as Mood;
   expect([fights(calm, 0), fights(calm, 0.14), fights({ ...calm, goes: 1 }, 0.14), fights({ ...calm, down: 1 }, 0.14)]).toEqual([0, 1, 0, 2]);
+});
+
+// 2026-12-28, seen before it went out: as photographs both SCP-966 stood there whole, and which of them the next card misses was to be seen nowhere.
+it("shows in a photograph too what a rule has a thing be: gone for the next card, a puddle, its air out, fuller by what it ate", () => {
+  const seen = (art: string, ...so: Stance[]): { readonly alpha: number; readonly sheet: number; readonly high: number } => {
+    const { root, animate } = makeCast(stanced(`enemy/beast_${art}`, ...so)), sheets: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
+    for (const time of [0, 0.02, 1, 1.02, 2, 2.02]) animate(time, 0, 0);
+    root.updateMatrixWorld(true);
+    root.traverse((o) => { if (o instanceof Mesh && o.material instanceof MeshBasicMaterial && o.geometry.type === "PlaneGeometry") sheets.push(o as (typeof sheets)[number]); });
+    const sheet = sheets.findIndex((s) => s.visible);
+    return { alpha: sheets[sheet]!.material.opacity, sheet, high: sheets[sheet]!.getWorldScale(new Vector3()).y };
+  };
+  // Off a page no picture comes, and until one is here the first stands in for it.
+  for (const kind of ["squonk", "balloons"]) photograph(shotsOf("", kind, 0)!.frightened.file, false).here = true;
+  expect([seen("shoes").alpha > 0.9, seen("shoes", "unseen").alpha < 0.3]).toEqual([true, true]);
+  expect([seen("squonk").sheet, seen("squonk", "puddle").sheet, seen("balloons").sheet, seen("balloons", "popped").sheet]).toEqual([0, 2, 0, 2]);
+  expect(seen("lizard", "fed_1", "fed_2").high).toBeGreaterThan(seen("lizard").high * 1.1);
 });
 
 // 2026-12-27: his cell and the doors round it were asked for only as the page stood, and for five seconds a won run ended on a black wall.

@@ -973,5 +973,434 @@
    ],
    "tall": 516
   }
+ },
+ "scout-2": {
+  "high": 0.8,
+  "stands": {
+   "file": "scout-2_1",
+   "size": [
+    860,
+    436
+   ],
+   "foot": [
+    406,
+    432
+   ],
+   "tall": 432
+  },
+  "strikes": {
+   "file": "scout-2_1",
+   "size": [
+    860,
+    436
+   ],
+   "foot": [
+    406,
+    432
+   ],
+   "tall": 432
+  },
+  "frightened": {
+   "file": "scout-2_3",
+   "size": [
+    860,
+    389
+   ],
+   "foot": [
+    398,
+    386
+   ],
+   "tall": 425
+  }
+ },
+ "squonk-1": {
+  "high": 1.0,
+  "stands": {
+   "file": "squonk-1_1",
+   "size": [
+    860,
+    593
+   ],
+   "foot": [
+    480,
+    590
+   ],
+   "tall": 588
+  },
+  "strikes": {
+   "file": "squonk-1_2",
+   "size": [
+    860,
+    509
+   ],
+   "foot": [
+    450,
+    506
+   ],
+   "tall": 500
+  },
+  "frightened": {
+   "file": "squonk-1_3",
+   "size": [
+    860,
+    440
+   ],
+   "foot": [
+    430,
+    436
+   ],
+   "tall": 633
+  }
+ },
+ "squonk-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "squonk-2_1",
+   "size": [
+    860,
+    520
+   ],
+   "foot": [
+    433,
+    517
+   ],
+   "tall": 516
+  },
+  "strikes": {
+   "file": "squonk-2_2",
+   "size": [
+    860,
+    438
+   ],
+   "foot": [
+    457,
+    435
+   ],
+   "tall": 468
+  },
+  "frightened": {
+   "file": "squonk-2_3",
+   "size": [
+    860,
+    497
+   ],
+   "foot": [
+    428,
+    494
+   ],
+   "tall": 512
+  }
+ },
+ "shoes": {
+  "high": 1.0,
+  "stands": {
+   "file": "shoes_1",
+   "size": [
+    333,
+    645
+   ],
+   "foot": [
+    179,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "shoes_2",
+   "size": [
+    602,
+    651
+   ],
+   "foot": [
+    433,
+    648
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "shoes_3",
+   "size": [
+    314,
+    430
+   ],
+   "foot": [
+    144,
+    427
+   ],
+   "tall": 640
+  }
+ },
+ "tapper": {
+  "high": 1.0,
+  "stands": {
+   "file": "tapper_1",
+   "size": [
+    416,
+    645
+   ],
+   "foot": [
+    237,
+    642
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "tapper_2",
+   "size": [
+    702,
+    662
+   ],
+   "foot": [
+    538,
+    659
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "tapper_3",
+   "size": [
+    564,
+    309
+   ],
+   "foot": [
+    319,
+    305
+   ],
+   "tall": 640
+  }
+ },
+ "gold": {
+  "high": 1.0,
+  "stands": {
+   "file": "gold_1",
+   "size": [
+    581,
+    645
+   ],
+   "foot": [
+    297,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "gold_2",
+   "size": [
+    616,
+    549
+   ],
+   "foot": [
+    333,
+    546
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "gold_3",
+   "size": [
+    569,
+    367
+   ],
+   "foot": [
+    284,
+    363
+   ],
+   "tall": 640
+  }
+ },
+ "twin": {
+  "high": 1.0,
+  "stands": {
+   "file": "twin_1",
+   "size": [
+    329,
+    644
+   ],
+   "foot": [
+    191,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "twin_2",
+   "size": [
+    699,
+    645
+   ],
+   "foot": [
+    561,
+    642
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "twin_3",
+   "size": [
+    279,
+    645
+   ],
+   "foot": [
+    139,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "lizard-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "lizard-2_1",
+   "size": [
+    860,
+    530
+   ],
+   "foot": [
+    495,
+    526
+   ],
+   "tall": 439
+  },
+  "strikes": {
+   "file": "lizard-1_2",
+   "size": [
+    860,
+    431
+   ],
+   "foot": [
+    515,
+    427
+   ],
+   "tall": 339
+  },
+  "frightened": {
+   "file": "lizard-1_3",
+   "size": [
+    860,
+    229
+   ],
+   "foot": [
+    420,
+    226
+   ],
+   "tall": 335
+  }
+ },
+ "lizard-3": {
+  "high": 1.0,
+  "stands": {
+   "file": "lizard-3_1",
+   "size": [
+    860,
+    248
+   ],
+   "foot": [
+    429,
+    245
+   ],
+   "tall": 327
+  },
+  "strikes": {
+   "file": "lizard-1_2",
+   "size": [
+    860,
+    431
+   ],
+   "foot": [
+    515,
+    427
+   ],
+   "tall": 339
+  },
+  "frightened": {
+   "file": "lizard-1_3",
+   "size": [
+    860,
+    229
+   ],
+   "foot": [
+    420,
+    226
+   ],
+   "tall": 335
+  }
+ },
+ "squonk": {
+  "high": 1.0,
+  "stands": {
+   "file": "squonk-1_1",
+   "size": [
+    860,
+    593
+   ],
+   "foot": [
+    480,
+    590
+   ],
+   "tall": 588
+  },
+  "strikes": {
+   "file": "squonk-1_2",
+   "size": [
+    860,
+    509
+   ],
+   "foot": [
+    450,
+    506
+   ],
+   "tall": 500
+  },
+  "frightened": {
+   "file": "squonk-1_3",
+   "size": [
+    860,
+    440
+   ],
+   "foot": [
+    430,
+    436
+   ],
+   "tall": 633
+  }
+ },
+ "third_chair": {
+  "high": 1.0,
+  "stands": {
+   "file": "breacher-1",
+   "size": [
+    531,
+    645
+   ],
+   "foot": [
+    303,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "breacher-2",
+   "size": [
+    860,
+    615
+   ],
+   "foot": [
+    341,
+    612
+   ],
+   "tall": 610
+  },
+  "frightened": {
+   "file": "breacher-3",
+   "size": [
+    671,
+    645
+   ],
+   "foot": [
+    282,
+    642
+   ],
+   "tall": 640
+  }
  }
 }

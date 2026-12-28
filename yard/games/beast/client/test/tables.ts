@@ -20,7 +20,7 @@ import { DOORMAN_READY, READY, type Stance, stanced } from "../skin/foe-acts.ts"
 import { OUTLINES } from "../skin/outlines.ts";
 import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
 import { wearBodies } from "./body-files.ts";
-import { UNIT, drawnOf } from "./drawn.ts";
+import { UNIT, drawnOf, pointsOf } from "./drawn.ts";
 import { outlineOf } from "./outline-of.ts";
 
 export const COMMAND = "TABLES=write node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/figures.test.tsx";
@@ -55,11 +55,19 @@ const boxOf = (art: string): readonly [number, number, number] => {
   return [up2(left), up2(right), up2(up)];
 };
 
+/** Whether it stands on the stage in photographs. */
+const filmedAs = (key: string): boolean => shotsOf(foeOf(figureOf(key) ?? "") ?? figureOf(key) ?? "", 0) !== null;
 /** How far each figure reaches at rest. */
 function writeReach(): void {
   const keys = [...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)];
   writeTable("reach.ts", "CAST_REACH", Object.fromEntries([...new Set([...Object.keys(CAST_REACH), ...keys.filter((key) => FIRST_REACH[key] === undefined)])].map((key) => {
-    const size = new THREE.Box3().setFromObject(makeCast(key).root, true).getSize(new THREE.Vector3());
+    // Of one who is photographed the picture he stands in, and not the other two that are there unseen (2026-12-28: a row made room for all of them).
+    const { root, animate } = makeCast(key), filmed = filmedAs(key);
+    if (filmed) {
+      animate(0, 0, 0);
+      root.updateMatrixWorld(true);
+    }
+    const size = (filmed ? new THREE.Box3().setFromPoints(pointsOf(root, 2000)) : new THREE.Box3().setFromObject(root, true)).getSize(new THREE.Vector3());
     return [key, Math.round(((UNIT * size.x) / 2 / size.y) * 1000) / 1000];
   })));
 }
@@ -95,7 +103,7 @@ function writeDrawn(): void {
 async function writeOutlines(): Promise<void> {
   await wearBodies();
   // One who is photographed is a sheet with his picture on it: his outline would be the sheet's, so he keeps the one he had.
-  const lines = KEYS.map((key) => { const had = OUTLINES[key], [frame, box, path] = had !== undefined && shotsOf(foeOf(figureOf(key) ?? "") ?? figureOf(key) ?? "", 0) !== null ? had : outlineOf(makeCast(key)); return `  "${key}": [[${frame.join(", ")}], [${box.join(", ")}], "${path}"],\n`; });
+  const lines = KEYS.map((key) => { const had = OUTLINES[key], [frame, box, path] = had !== undefined && filmedAs(key) ? had : outlineOf(makeCast(key)); return `  "${key}": [[${frame.join(", ")}], [${box.join(", ")}], "${path}"],\n`; });
   writeFileSync(join(SKIN, "outlines.ts"), `// Never by hand. After a figure has changed or a new one has come, from yard/: ${COMMAND}
 //
 // The dark outline of every figure of the 3D cast, as the stage stands it, at rest: what stands in its place until its

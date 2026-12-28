@@ -37,7 +37,7 @@ import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
-import { fights, filmFigure } from './body/film-figure.ts';
+import { BENDS_FROM, SHOWN_AS, fights, filmFigure } from './body/film-figure.ts';
 import { photograph, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
@@ -491,6 +491,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       own.copy(head.quaternion);
       if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
     }
+    // SCP-966 while the next card misses it, and SCP-1779 by how much it has eaten.
+    const wears = (so: Stance): number => ((way) => (way === undefined ? 0 : into(way, time)))(ways.get(so));
+    wearing?.shows?.(.86 * wears('unseen'), 1 + .06 * (wears('fed_1') + wears('fed_2') + wears('fed_3')));
     // In a move of its own that hits him it is in its blow, whether or not it leans into it (the scream of SCP-7598).
     wearing?.stands(time, own !== null && act !== null && (act.blows?.of ?? 0) > 0 && act.at < 0.85 ? 1 : leant);
     wearing?.pales(mood.pale);
@@ -572,8 +575,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     root.add(carried);
     // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
     const ruth = foe === 'ruth';
+    const states = Object.entries(SHOWN_AS[kind] ?? {}) as readonly (readonly [Stance, 0 | 1 | 2])[], stoodAs = (): 0 | 1 | 2 => states.find(([so]) => ways.get(so)?.on === true)?.[1] ?? 0;
     const pictures = [photograph(shots.stands.file, true), photograph(shots.strikes.file, false), photograph(shots.frightened.file, false)] as const;
-    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : fights(mood, leans)) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : fights(mood, leans) || stoodAs()) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, BENDS_FROM[kind]);
     waits = { comes: pictures[0].came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
