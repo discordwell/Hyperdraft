@@ -23,13 +23,13 @@ function whorl(heap: Heap): void {
     const on = (i: "x" | "y" | "z") => OUT[i] * (out * cos(a) - HOW) + FRONT[i] * out * sin(a) + ALONG[i] * up;
     return [MOUTH[0] + on("x"), MOUTH[1] + on("y"), MOUTH[2] + on("z")];
   };
-  heap.sheet({ color: "#ffffff", under: "#7a4426", rough: 0.35 }, 22, 110, at, undefined, true, (u, v) => {
+  heap.sheet({ color: "#ffffff", under: "#7a4426", rough: 0.35 }, 16, 76, at, undefined, true, (u, v) => {
     // Round the shoulder of it goes a dark line with pale spots, as round the edge of his wings.
     const band = exp(-(((u - 0.86) / 0.06) ** 2)), spots = band * ramp(sin(v * TAU * TURNS * 7), 0.35, 0.7), foot = ramp(abs(u - 0.4), 0.24, 0.08);
     return ORANGE.clone().lerp(CREAM, 0.7 * foot + 0.3 * ramp(sin(v * 120), 0.5, 1)).lerp(NAVY, 0.95 * ramp(band, 0.25, 0.6)).lerp(CREAM, spots);
   });
   // Its lip, worn pale, and the dark in it.
-  heap.limb({ color: "#fdeccb", rough: 0.35 }, Array.from({ length: 19 }, (_, i) => at(i / 18, 1)), 0.028, 40, 7);
+  heap.limb({ color: "#fdeccb", rough: 0.35 }, Array.from({ length: 19 }, (_, i) => at(i / 18, 1)), 0.028, 26, 5);
   heap.sheet({ color: "#2b1018", under: "#12060c", rough: 0.95 }, 18, 1, (u, v) => { const p = at(u, 0.965), m = at(0, 0.965), n = at(0.5, 0.965); return [mix((m[0] + n[0]) / 2, p[0], 1 - v), mix((m[1] + n[1]) / 2, p[1], 1 - v), mix((m[2] + n[2]) / 2, p[2], 1 - v)]; }, undefined, true);
 }
 /** Of two or three joints, each a little thinner than the last. */
@@ -44,22 +44,23 @@ function pincer(heap: Heap, size: number): void {
 export const crab: Comes = function* ({ light, onFrame }, into) {
   const stuff = makeStuff(light), shell = new THREE.Group(), house = new Heap();
   whorl(house);
+  // Its shell alone throws a shadow: the rest of it is small, and under that.
   shell.add(house.mesh(stuff));
   yield;
   const body = new THREE.Group(), trunk = new Heap(), feet = [new THREE.Group(), new THREE.Group()] as const, great = new THREE.Group(), small = new THREE.Group();
   trunk.ball(RED, [0, 0.17, 0.02], 0.15, 0.105, 0.14, 16).ball(PALE, [0, 0.13, 0.11], 0.1, 0.06, 0.07, 12);
   for (const s of [-1, 1]) trunk.limb(PALE, [[s * 0.03, 0.2, 0.13], [s * 0.12, 0.33, 0.24], [s * 0.3, 0.36, 0.3]], (t) => 0.009 * (1 - 0.7 * t), 12, 4);
-  body.add(trunk.mesh(stuff));
+  body.add(trunk.mesh(stuff, false));
   feet.forEach((g, i) => {
     const s = i === 0 ? -1 : 1, heap = new Heap();
     times(3, (n) => leg(heap, [[s * 0.1, 0.13, 0.03 - 0.03 * n], [s * (0.26 + 0.03 * n), 0.2 - 0.02 * n, 0.12 - 0.09 * n], [s * (0.37 + 0.02 * n), 0.0, 0.2 - 0.14 * n]], 0.04));
-    g.add(heap.mesh(stuff));
+    g.add(heap.mesh(stuff, false));
     body.add(g);
   });
   for (const [g, x, size] of [[great, -0.2, 1.1], [small, 0.17, 0.72]] as const) {
     const heap = new Heap();
     pincer(heap, size);
-    g.add(heap.mesh(stuff));
+    g.add(heap.mesh(stuff, false));
     g.position.set(x, 0.1, 0.2);
     body.add(g);
   }

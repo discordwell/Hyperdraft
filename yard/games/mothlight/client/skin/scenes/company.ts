@@ -8,7 +8,7 @@ import { LIGHT } from "../night.ts";
 import { crab } from "./company-crab.ts";
 import { cat } from "./company-cat.ts";
 import type { Making, Now } from "./cove.ts";
-import { groupAt, sitsAt, waterOf } from "./cove-plan.ts";
+import { sitsAcross, sitsAt, waterOf } from "./cove-plan.ts";
 import type { Light, V3 } from "./cove-stuff.ts";
 import { Heap, PI, TAU, abs, between, cos, exp, makeStuff, max, mix, ramp, sin } from "./cove-stuff.ts";
 import { slowly } from "./dark-clay.ts";
@@ -59,7 +59,7 @@ const drifts: Comes = function* ({ light, onFrame }, into, act) {
 
 /** The one out of the jar: she sits on the lantern itself now, and nothing is between her and the light. */
 const sitsByLight: Comes = function* (it, into) {
-  const burns = { value: 1 }, moth = oneMoth(alight(burns), it.roll), flame = new THREE.Vector3(), rest = new THREE.Vector3(-0.12, 0.03, 0.14), at = new THREE.Vector3();
+  const burns = { value: 1 }, moth = oneMoth(alight(burns), it.roll, 0.6), flame = new THREE.Vector3(), rest = new THREE.Vector3(-0.12, 0.03, 0.14), at = new THREE.Vector3();
   const dim = { value: 0.3 };
   // Her wings let the light through, and she herself does not.
   (moth.root.children[2] as THREE.Mesh).material = alight(dim);
@@ -116,7 +116,7 @@ const row: Comes = function* ({ light, onFrame }, into) {
 
 /** Her letter in its bottle: it stands where he works, and is not opened again. */
 const stands: Comes = function* ({ light, onFrame }, into) {
-  const b = bottle({ light, stuff: (how) => makeStuff(light, how) }), paper = new Heap(), rolled = new THREE.Group(), flash = { value: 0 };
+  const b = bottle({ light, stuff: (how) => makeStuff(light, how) }, 0, 0.6), paper = new Heap(), rolled = new THREE.Group(), flash = { value: 0 };
   yield;
   paper.sheet({ color: "#f4e6c6", under: "#b99a62", of: "cloth", rough: 0.9, thin: 0.8, glow: 0.14 }, 30, 4, (u, v): V3 => { const a = u * TAU * 1.6, r = 0.066 - 0.018 * u; return [(v - 0.5) * 0.42, r * sin(a), r * cos(a)]; }, (_x, _y, _z, u, v) => [u, v, 0]);
   for (const x of [-0.014, 0.014]) paper.add(new THREE.TorusGeometry(0.071, 0.01, 6, 20).rotateY(PI / 2).translate(x, 0, 0), { color: HERS.wing, of: "wool", rough: 0.8, glow: 0.12 });
@@ -170,8 +170,8 @@ export function makeCompany(act: 1 | 2 | 3, it: Making): Company {
       for (const [who, { into, moves, whole }] of all) {
         into.visible = whole && here.includes(who);
         if (!into.visible) continue;
-        const { by, at, turn, size, turned } = sitsAt(act, who);
-        into.position.set(groupAt(act, now.half, by) + at[0], at[1], at[2]);
+        const { at, turn, size, turned } = sitsAt(act, who);
+        into.position.set(sitsAcross(act, now.half, who), at[1], at[2]);
         into.rotation.y = turn;
         into.scale.set(turned === true ? -size : size, size, size);
         for (const move of moves) move(now, now.doing.touched?.[who] ?? 1e9);

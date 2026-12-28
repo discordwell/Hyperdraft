@@ -24,7 +24,7 @@ export function Company({ box, act, who }: { readonly box: DesignBox; readonly a
     <div style={{ ...overWindow(box), pointerEvents: "none" }}>
       {who.map((friend) => {
         const { name, sound, ...how } = FRIENDS[friend], at = friendOn(act as 1 | 2 | 3, (2.5 * w) / h, friend);
-        return <button key={friend} type="button" className="road-friend" data-friend={friend} aria-label={name} onClick={() => { touch(friend); play(sound, how); }} style={{ left: w / 2 + (at.x - at.w / 2) * unit, top: h / 2 - (at.y + at.h / 2) * unit, width: at.w * unit, height: at.h * unit }} />;
+        return <button key={friend} type="button" className="road-friend" data-outline="own" data-friend={friend} aria-label={name} onClick={() => { touch(friend); play(sound, how); }} style={{ left: w / 2 + (at.x - at.w / 2) * unit, top: h / 2 - (at.y + at.h / 2) * unit, width: at.w * unit, height: at.h * unit }} />;
       })}
     </div>
   );

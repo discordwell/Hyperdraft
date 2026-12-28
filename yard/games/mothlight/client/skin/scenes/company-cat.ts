@@ -16,16 +16,18 @@ const SLEEPS = { at: [-0.34, 0.6, 0.56], turn: [0.06, -0.3, 0.16], collar: [-0.4
 const TAIL = ([[0.86, 0.3, 0.1], [0.98, 0.2, 0.46], [0.74, 0.12, 0.78], [0.36, 0.1, 0.9], [0.02, 0.1, 0.94], [-0.2, 0.12, 0.98]] as const).map((p) => new THREE.Vector3(...p));
 
 export const cat: Comes = function* ({ light, onFrame }, into, act) {
-  const roll = dice(77), skin = makeStuff(light, { bounce: 0.5, rim: 1.5 }), hair = hairs(makeStuff(light, { bounce: 0.5, rim: 1.5 })), body = new Heap(), over = new Heap(), lies = new THREE.Group(), all = new THREE.Group();
-  const shape = yield* sculpt(curled, [-1.0, -0.03, -0.75], [1.0, 0.9, 0.8], 0.07);
-  fuzz(over, shape, 4200, 0.075, "#413d5a", [0.55, -0.45, 0.2], roll, (_x, y, z) => (y < 0.1 ? 0.1 : z > 0.45 && y < 0.2 ? 0.2 : 0.85));
-  body.add(shape, fur, (x, y, z) => [x * 2.6, y * 2.6, z * 2.6]);
+  // In the cliff the lantern hangs so near that she would be a grey cat.
+  const roll = dice(77), coat = act === 3 ? { ...fur, color: "#14121d" } : fur, look = act === 3 ? { bounce: 0.15, rim: 0.7 } : { bounce: 0.5, rim: 1.5 }, skin = makeStuff(light, look), hair = hairs(makeStuff(light, look)), body = new Heap(), over = new Heap(), lies = new THREE.Group(), all = new THREE.Group();
+  const shape = yield* sculpt(curled, [-1.0, -0.03, -0.75], [1.0, 0.9, 0.8], 0.085);
+  fuzz(over, shape, 3000, 0.08, act === 3 ? "#1f1c2a" : "#413d5a", [0.55, -0.45, 0.2], roll, (_x, y, z) => (y < 0.1 ? 0.1 : z > 0.45 && y < 0.2 ? 0.2 : 0.85));
+  body.add(shape, coat, (x, y, z) => [x * 2.6, y * 2.6, z * 2.6]);
   lies.add(body.mesh(skin), over.mesh(hair, false));
   yield;
-  const head = yield* catHead(skin, hair, roll, fur, 0.72);
+  const head = yield* catHead(skin, hair, roll, coat, 0.6);
+  head.root.traverse((m) => { m.castShadow = false; });
   yield;
-  const neck = strand(fur, skin, 8, 10, (t) => mix(0.27, 0.21, t), (t) => [0, t, 0]), curve = new THREE.CatmullRomCurve3(TAIL);
-  const tail = strand(fur, skin, 26, 8, (t) => 0.095 * (1 - 0.4 * t) * (t > 0.87 ? Math.sqrt(max(0.01, 1 - ((t - 0.87) / 0.13) ** 2)) : 1), (t) => curve.getPoint(t).toArray());
+  const neck = strand(coat, skin, 8, 10, (t) => mix(0.27, 0.21, t), (t) => [0, t, 0]), curve = new THREE.CatmullRomCurve3(TAIL);
+  const tail = strand(coat, skin, 26, 8, (t) => 0.095 * (1 - 0.4 * t) * (t > 0.87 ? Math.sqrt(max(0.01, 1 - ((t - 0.87) / 0.13) ** 2)) : 1), (t) => curve.getPoint(t).toArray());
   all.add(lies, head.root, head.collar, neck.mesh, tail.mesh);
   into.add(all);
   const a = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion(), turn = new THREE.Euler(), of = ([x, y, z]: V3) => new THREE.Quaternion().setFromEuler(turn.set(x, y, z, "YXZ")), down = of(SLEEPS.turn), up = of(act === 3 ? LOOKS.across : LOOKS.turn);
