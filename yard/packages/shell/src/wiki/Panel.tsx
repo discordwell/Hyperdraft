@@ -10,9 +10,9 @@ import { createPortal } from "react-dom";
 import type { AskFile, AskPage, GameTerms, Question } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import { Art, Picture } from "../ui/Art.tsx";
+import { Art } from "../ui/Art.tsx";
 import { Glyph } from "../ui/Glyph.tsx";
-import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
+import { FoeSheets, foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
 import { Words } from "../ui/Words.tsx";
@@ -490,7 +490,7 @@ function PagePicture(props: { readonly page: AskPage }) {
   return (
     <span data-wiki-picture={props.page.id} style={{ ...at, position: "relative", overflow: "hidden", width: frame.w, height: frame.h }}>
       {kind === "trophy" && <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" />}
-      {foe !== null && foe !== "waiting" && <Picture url={foe.url} style={frame.img} />}
+      {foe !== null && foe !== "waiting" && <FoeSheets of={foe} style={frame.img} />}
     </span>
   );
 }

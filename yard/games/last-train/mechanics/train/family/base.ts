@@ -97,7 +97,7 @@ function answersOften(a: Listen, v: Pricing): number {
 
 const above0 = (r: Readonly<Record<string, number>>): number => Object.values(r).filter((n) => n > 0).length;
 
-export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "heard", "dealt" | "hits", "hitsMore"> = {
+export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "tookCost" | "heard", "dealt" | "hits", "hitsMore"> = {
   acts: {
     hit: { does: hit, says: hitSays, worth: hitWorth },
     if: { does: ask, says: ifSays, worth: (a, v) => v.either(v.found(a.when), a.then, a.else) },
@@ -114,6 +114,7 @@ export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "h
     },
     // What the act before took is said there: "Spend all your Heat. Deal 4 damage for each."
     took: { reads: (_ctx, d: Doing) => d.took, each: "", many: "", asks: () => "if you did", mean: 1 },
+    tookCost: { reads: (_ctx, d: Doing) => d.tookCost ?? 0, each: "energy it cost", asks: (least) => `if it cost ${least} or more`, mean: 1 },
     heard: { reads: (_ctx, d: Doing) => d.about?.n ?? 0, each: "", many: "of it", asks: (least) => `if it was ${least} or more`, mean: 2 },
   },
   hears: {

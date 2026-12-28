@@ -22,16 +22,21 @@ export const RACK = 3;
 /** How many you carry in this game: a deal may hold more. */
 export const rackOf = (game: { readonly content: Pick<Content, "dealRules"> }): number => dealRule(game, "favorsForRelics")?.rack ?? RACK;
 
-/** Whoever comes next where a deal pays favors for relics: one of those who have not come since everybody last had, and who owes you nothing now. He is written down as having come. */
-export function nextToOwe(sim: Sim): FavorId | undefined {
-  const run = sim.state.run;
-  const all = Object.keys(sim.game.content.favors ?? {}) as FavorId[];
+/** Whoever comes next where a deal pays favors for relics: one of those who have not come since everybody last had, and who owes you nothing now. */
+export function nextInLine(game: { readonly content: Pick<Content, "favors"> }, run: RunState): FavorId | undefined {
+  const all = Object.keys(game.content.favors ?? {}) as FavorId[];
   const come = run.favorsCome ?? [];
   const round = come.slice(come.length - (come.length % Math.max(1, all.length)));
   const held = favorsOf(run);
   const fresh = all.filter((f) => !round.includes(f) && !held.includes(f));
-  const next = drawFrom(run.seed, rngKeys.dealGives("favor", come.length), 0, fresh.length > 0 ? fresh : all.filter((f) => !held.includes(f)), (f) => f);
-  if (next !== undefined) run.favorsCome = [...come, next];
+  return drawFrom(run.seed, rngKeys.dealGives("favor", come.length), 0, fresh.length > 0 ? fresh : all.filter((f) => !held.includes(f)), (f) => f);
+}
+
+/** Whoever is next in line, written down as having come. */
+export function nextToOwe(sim: Sim): FavorId | undefined {
+  const run = sim.state.run;
+  const next = nextInLine(sim.game, run);
+  if (next !== undefined) run.favorsCome = [...(run.favorsCome ?? []), next];
   return next;
 }
 
@@ -49,6 +54,9 @@ export function favorCard(c: Content, id: FavorId, act: ActNo): CardId {
 
 /** What asking a favor does, and what it is worth on a case: at the door, in the office, in a fight and for whoever reads it as text. One that shows no symbol says what it does. */
 export const favorLine = (text: string, symbols: readonly string[]): string => (symbols.length === 0 ? text : `${text} Once, any time on your turn, for nothing. Or in a spend slot: ${symbols.length} ${symbols[0]}.`);
+
+/** What he does for you, where he is told of before he owes you anything: one use, and it is for a fight. */
+export const favorOnce = (text: string): string => `Once, in a fight: ${text}`;
 
 /** The favors the run holds, the oldest first. */
 export const favorsOf = (run: Pick<RunState, "favors">): readonly FavorId[] => run.favors ?? [];

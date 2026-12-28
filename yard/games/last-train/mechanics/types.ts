@@ -517,6 +517,8 @@ export type Hired = { readonly key: string; readonly foe: number; readonly blow:
  *   until it has made a move. Absent for none.
  * - `hired`: the foes that joined the train (language.ts `hire`), by the card each became: its kind, its uid as a foe, and
  *   what it deals. Absent for none.
+ * - `dead`: the cards on the train, or laid on it, that are dead carriages there by their own Play line (language.ts `stand`),
+ *   each until it leaves. Absent for none.
  * - `berthsDone`: the Berths' cards were coupled this fight (LN284: after the first draw).
  * - `holds`: under fork F4's arm `hold` only, the Hold each car has left, by flatcar (set to `hold` as it couples).
  * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards that came off the draw pile in it, into the hand or
@@ -553,6 +555,7 @@ export type TrainState = {
   plays?: number[];
   again?: Record<string, number>;
   hired?: Record<string, Hired>;
+  dead?: number[];
   berthsDone: boolean;
   blind?: number[];
   unseen?: number[];
@@ -607,8 +610,8 @@ export type RoadAsk = { readonly of: "siding" | "repent" | "sell" | "favour"; re
  * - `answered`: the stop last answered, "<act>:<stop>", which lists nothing more. `ask`: what it still waits to be told.
  * - `left`: the riders who stood at a Pick-up and were not taken, by key.
  * - `bills`: the cards his bills of sale are nailed to, by uid, in the order nailed. `worked`: how often each card's
- *   carriage has activated this run, by uid, which is how he picks one. `stood`: how many fights each card was on the
- *   train as it ended, and the sum of the carriages it was on, by uid: the train the pages draw between fights.
+ *   carriage has activated this run, by uid, which is how he picks one. `rode`: the card on each carriage as the last fight
+ *   she won ended, by its place: the train the pages draw between fights.
  * - `tab`: what is still owed at the Company Store, in money.
  * - `fight`: a fight a stop has started, by its key, and what winning it does: "a2-grill/kitchen".
  * - `laid`: the stops of this act's chart the road has turned into another fight, by stop, each with what it was. `late`:
@@ -625,7 +628,7 @@ export type RoadRun = {
   readonly left?: readonly string[];
   readonly bills?: readonly number[];
   readonly worked?: Readonly<Record<string, number>>;
-  readonly stood?: Readonly<Record<string, readonly [fights: number, places: number]>>;
+  readonly rode?: Readonly<Record<string, number>>;
   readonly tab?: number;
   readonly fight?: { readonly key: string; readonly won: string };
   readonly laid?: Readonly<Record<string, { readonly kind: string; readonly case: string | null; readonly why: "asked" | "late" | "tab" }>>;
@@ -881,6 +884,8 @@ export type TrainPort = {
   readonly gainMoney: (n: number) => void;
   /** Moves a card: onto a flatcar (it stands in the exhausted pile while coupled: `standing`), or back to the hand or the discard pile. */
   readonly couple: (uid: number) => void;
+  /** Whether this card is the one being played, its play not done yet: core moves it as that ends. */
+  readonly playing: (uid: number) => boolean;
   /** `place`: where in the hand, from 0; its end without one. */
   readonly toHand: (uid: number, place?: number) => void;
   readonly toDiscard: (uid: number) => void;
