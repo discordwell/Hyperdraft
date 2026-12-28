@@ -5,6 +5,19 @@ import { Painting } from '../kit/face';
 import { Thing } from '../kit/things';
 import type { FaceSize } from '../module';
 import type { Deck } from '../types';
+import type { Road } from './api';
+
+/** A kind of card in a deck: which, how many, and out of whose deck it came. */
+export interface Pile { id: string; card: string; n: number; whose: string | null }
+export function pilesOf(where: string, cards: readonly (readonly [string, string | null])[], faces: Road['faces']): Pile[] {
+  const piles = new Map<string, Pile>();
+  for (const [card, whose] of cards) {
+    const id = `${where}:${card}${whose ? `<${whose}` : ''}`, was = piles.get(id);
+    piles.set(id, { id, card, whose, n: (was?.n ?? 0) + 1 });
+  }
+  const cost = ({ card }: Pile) => (typeof faces[card].cost === 'number' ? faces[card].cost as number : 0);
+  return [...piles.values()].sort((a, b) => cost(a) - cost(b) || (faces[a.card].name < faces[b.card].name ? -1 : 1));
+}
 
 const GAP = 0.14; // of a card's width, between two of them
 

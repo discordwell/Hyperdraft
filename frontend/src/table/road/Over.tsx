@@ -7,9 +7,9 @@ import type { GameModule } from '../module';
 import type { Opening } from '../opening';
 import { LEVEL_WORDS, type Board } from '../types';
 import { beatenOf, roadOf, roads, type Road } from './api';
-import { RoadCard, Rows } from './Cards';
+import { pilesOf, RoadCard, Rows } from './Cards';
 import { Laid } from './Laid';
-import { pilesOf } from './Take';
+
 
 export function Over({ road, game, strip, opening: { busy, open } }: { road: Road; game: GameModule; strip: ReactNode; opening: Opening }) {
   const { decks, faces, record: [won], matches } = road, beaten = beatenOf(road), piles = useMemo(() => pilesOf('mine', road.cards, faces), [road.cards, faces]);
