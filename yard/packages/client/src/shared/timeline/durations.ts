@@ -35,6 +35,8 @@ export const HAND_OUT = 160;
 export const QUIET = 300;
 export const FILE = 240;
 export const CLOSED_HOLD = 700;
+/** The one on the last case of a run says that it is the last, and is read before the ending's pictures begin. */
+export const LAST_HOLD = 2400;
 /** The lamps over whoever still stands go out one after another, this far apart, from the stamp that closes the case. */
 export const DARK_EVERY = 90;
 /** When each of `n` symbols leaves for its ring and when it is home, from the start of a `placed` that lasts `dur`. */
@@ -44,8 +46,9 @@ export function homecomings(n: number, dur: number): readonly { readonly away: n
 }
 /** How long after `encounterEnded` the stamp lands on the file. */
 export const CLOSED_AT = QUIET + FILE + STAMP;
-/** A lost fight's end: he goes down, and the dark closes on him, holds and shuts (stage/director.ts `IRIS`). */
-export const LOST_MS = 1700;
+/** A lost fight's end: he goes down, and the dark closes on him (stage/director.ts `IRIS`), holds while the words under him are read, and shuts. */
+export const DOWN = { dark: 960, holds: 2000, shuts: 240 } as const;
+export const LOST_MS = DOWN.dark + DOWN.holds + DOWN.shuts;
 /** The ring of light on a keepsake or a card in play that does its thing. It lights with what it does, and stands on under whatever comes next. */
 export const FLASH = 420;
 /** What keepsakes do beside a blow, one after another in a row: Block, a status, energy, health. */
@@ -192,6 +195,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     // What a closed case gives him back comes with its coins.
     if (e.cause === "heal" && c.within.includes("reward")) return { dur: 300, gap: 0 };
     if (e.cause === "damage") return c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200);
+    if (e.cause === "late") return fixed(250);
     if (e.cause === "bleeding") return c.blow === undefined ? fixed(250) : felled(stopOf(weighs(e), null, { fells: c.blow.fells }));
     return gives(c, fixed(300));
   },
@@ -223,6 +227,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // His own symbols come out of his notebook, the first on its way before the slip that says so has gone.
   hunch: () => ({ dur: 400, gap: 160, runsOn: true }),
   floor: () => ({ dur: 400, gap: 160, runsOn: true }),
+  late: (_e, c) => (c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200)),
+  matched: (e) => (e.wilds === 0 ? fixed(0) : { dur: 400, gap: 160, runsOn: true }),
   placed: (e) => {
     const lands = SYMBOL_FLIGHT + SYMBOL_EVERY * Math.max(0, e.n - 1);
     return { dur: lands, gap: lands + BREATH };

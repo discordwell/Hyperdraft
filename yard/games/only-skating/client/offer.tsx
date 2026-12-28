@@ -43,6 +43,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { DRAWN_MOST } from "./asks.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt } from "./closer.tsx";
+import { GiftFit } from "./fit.tsx";
 import { useTermTip } from "./line.tsx";
 import { ROUND } from "./slip.tsx";
 import { COSTS } from "./skin/palette.ts";
@@ -96,7 +97,7 @@ export function offerParts(offer: readonly HubView[]): { readonly blessings: rea
 /**
  * A slip in px of the page as drawn (unit.ts): its size and the room between two, the gift's picture, how much of it is
  * what is wanted for it and how much of that the Bailiff has, and how tall he is; its name, its god's and what it gives; a
- * symbol of what is wanted, one of her best so far under it, the word before them and the one between two ways, and the health wanted in place of them. `tab`: who offers, over the first of them.
+ * symbol of what is wanted, one of her nearest landing under it, the word before them and the one between two ways, and the health wanted in place of them. `tab`: who offers, over the first of them.
  */
 export const GODS_SLIP = {
   desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, him: 122, tall: 146, name: 35, god: 20, says: 18, px: 27, best: 16, land: 30, or: 20, hp: 62 },
@@ -114,7 +115,7 @@ export function Offer(props: OfferProps & { readonly k: number; /** How wide a s
     <div data-region="offer" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart), width: u(w), ...unit(props.k), ...props.style }}>
       <GodsSay gods={props.gods} act={props.act} gifts={blessings.length} />
       {blessings.map((g) => (
-        <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} w={w} k={props.k} onLook={props.onLook} />
+        <BlessingTile key={g.id} held={props.held} id={g.id} view={g.view} gods={props.gods} act={props.act} w={w} k={props.k} onLook={props.onLook} />
       ))}
     </div>
   );
@@ -147,7 +148,7 @@ function Named(props: { readonly title: string; readonly line: string; readonly 
 }
 
 /** How tall he stands on the road, the room he and his words have, and how large the signs of it are. */
-const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number; readonly px: number }>> = { close: { col: 124, h: 124, px: 22 }, hand: { col: 104, h: 62, px: 16 } };
+const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number; readonly px: number }>> = { close: { col: 124, h: 124, px: 22 }, hand: { col: 104, h: 50, px: 16 } };
 
 /** A price as a road: him after her in every fight, what she lands, and him gone. */
 function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly best: BarRead | null; readonly as: RoadAs }) {
@@ -159,10 +160,10 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
         <span style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <LandLabel />
-          {paysOnce(p.god, p.act) && p.ways.length > 1 && <Named title="Each pays once" line={ONCE_SAYS}>{EACH_ONCE}</Named>}
+          {paysOnce(p.god, p.act) && p.ways.length > 1 && <Named title="Each pays one debt" line={ONCE_SAYS}>{EACH_ONCE}</Named>}
         </span>
         <Ways ways={p.ways} god={p.god} deck={props.deck} px={px} says />
-        {props.best !== null && <Named title="Your best so far" line={BEST_SAYS}><BestSoFar way={p.ways[0]!} god={p.god} bar={props.best} px={px * 0.8} /></Named>}
+        {props.best !== null && <Named title="Nearest landing" line={BEST_SAYS}><BestSoFar way={p.ways[0]!} god={p.god} bar={props.best} px={px * 0.8} /></Named>}
         <RoadOn />
       </span>
       <Him says={THEN_GONE} gone h={h} />
@@ -178,7 +179,7 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
 const IN_EVERY = "every fight";
 const THEN_GONE = "gone for good";
 /** Beside LAND, where each of the ways pays one debt of the act and no other: a row of its own pushes his words off a phone's page. */
-const EACH_ONCE = "each pays once";
+const EACH_ONCE = "each pays one debt";
 const ONCE_SAYS = "What has paid one debt in this act pays no other.";
 
 /** From him to him: an arrow the length of its room. */
@@ -239,8 +240,9 @@ export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
       text: gives,
       under: (
         <>
+          <GiftFit id={at.id} held={p.held} close />
           <PriceClose price={price} deck={p.deck} best={best} />
-          <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
+          <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
             <RulesText text={close} size={14} tips />
           </p>
         </>
@@ -258,7 +260,7 @@ const CUT = "polygon(0 3%,.7% 0,99.6% 1.5%,99.4% 27%,100% 58%,99.5% 82%,99.7% 98
  * One blessing shown: the control that brings it up. What she gets and what is wanted for it stand beside one another on a
  * desk; on a phone the second is the line under the first.
  */
-function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly w: number; readonly k: number; readonly onLook: (key: string) => void }) {
+function BlessingTile(props: { readonly held: OfferProps["held"]; readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly w: number; readonly k: number; readonly onLook: (key: string) => void }) {
   const h = props.view, form = useForm(), text = useTextFactor(), z = GODS_SLIP[form], phone = form === "phone";
   const { def, gives, price, asWords, best } = readBlessing(h, props.id, props);
   const attrs = { "data-blessing": props.id, "data-god": def.god, "data-ink-slip": "" };
@@ -284,8 +286,9 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
                 {h.name}{" "}
                 <ByGod god={def.god} owes={!("hp" in price)} size={z.god} />
               </span>{" "}
-              <span data-words="rules" style={{ display: "block", fontSize: letters(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
+              <span data-words="rules" data-tip-clear="" style={{ display: "block", fontSize: letters(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
                 <RulesText text={gives} size={z.says * props.k} tips />
+                <GiftFit id={props.id} held={props.held} phone={phone} />
               </span>
             </span>
           </span>
@@ -406,7 +409,7 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
   const long = counted && order.length === KINDS.length, size = long ? Math.round(px * 0.8) : px;
   // More than a desk's strip has room for in a row stand in two, the god's own over the others. Regression (looked at 1728 by
   // 934, 2026-12-24): every offer of Act 2 asked for four of one kind and one of each other, and the strip's edge cut the
-  // third kind in two and left the last off. The rows stand close: her best so far has to find room under them.
+  // third kind in two and left the last off. The rows stand close: her nearest landing has to find room under them.
   const folds = props.strip === true && !counted && asked > STRIP_MOST;
   return (
     <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: folds ? "flex-start" : "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: 2 }}>
@@ -422,9 +425,9 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
         <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
       {have !== null && (
-        <Named title="Your deck" line={`It has ${have === 0 ? "no" : have} ${KIND_WORD[order[0]!][have === 1 ? "one" : "many"]}.`} attrs={{ "data-have": "" }} style={{ justifyContent: "center", gap: 2, opacity: 0.8, flex: "1 0 100%" }}>
+        <Named title="Your deck" line={`It has ${have === 0 ? "no" : have} ${KIND_WORD[order[0]!][have === 1 ? "one" : "many"]}.`} attrs={{ "data-have": "" }} style={{ gap: 3, marginLeft: 8, opacity: 0.8, fontSize: "0.85em" }}>
           <Glyph name="deck" size={Math.round(px * 0.8)} />
-          {have}
+          {have} in your deck
         </Named>
       )}
     </span>
@@ -440,7 +443,7 @@ function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar:
   const px = props.px * Math.min(1, 1.12 - 0.03 * order.reduce((n, k) => n + String(bar[k]).length, 0));
   return (
     <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.36em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
-      <span style={{ opacity: 0.85 }}>Your best so far:</span>
+      <span style={{ opacity: 0.85 }}>Nearest landing:</span>
       {order.map((k) => {
         const short = bar[k] < way.needs[k];
         return (
@@ -466,7 +469,7 @@ function Held(props: { readonly id: BlessingId; readonly px: number; /** Round, 
 
 /** The gift as a closer look holds it. */
 function HeldClose(props: { readonly id: BlessingId }) {
-  return <Held id={props.id} px={useForm() === "phone" ? 100 : 170} />;
+  return <Held id={props.id} px={useForm() === "phone" ? 88 : 170} />;
 }
 
 /**

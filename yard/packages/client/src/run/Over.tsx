@@ -45,7 +45,7 @@ function useHome(run: RunView, size: EndSize): readonly OnPage[] {
     const floor = size.h - 124 - over;
     const x = size.w - 760;
     const dot = { who: "dot", name: "Dot Pruitt", line: undefined };
-    const down = WALKED_DOWN.filter((w) => run.flags.includes(w.flag) && w.who !== "dot").map((w) => ({ who: w.who as string, name: w.name, line: run.flagMeanings[w.flag] }));
+    const down = WALKED_DOWN.filter((w) => run.flags.includes(w.flag) && w.who !== "dot").map((w) => ({ who: w.who as string, name: run.strangers?.[w.who] ?? w.name, line: run.flagMeanings[w.flag] }));
     const beside = [dot, ...down].flatMap((p) => {
       const s = standsBy(content, p.who);
       return s === null ? [] : [{ ...p, s }];
@@ -123,7 +123,7 @@ function Won(props: { readonly run: RunView }) {
   // He has won on Hard before: what waits there is no news, and the run he just played is lit.
   const called = snap.past.streaks.hard.wins > 0 || snap.profile.deals?.open === true;
   const hard = <Begins key="hard" difficulty="hard" first={!called} of={<Unheard called={called} />} means="Win there and Lt. Strand calls the next witness. Each of them tells the case another way." />;
-  const regular = <Begins key="regular" difficulty="regular" first={called} />;
+  const regular = <Begins key="regular" difficulty="regular" again first={called} />;
   // The place it was won in; on a page opened again, the last case's.
   const last = lastCase(snap.journal, run.maxHp, false);
   const id = last === null ? null : caseOfDay(store.game.content, last.name);

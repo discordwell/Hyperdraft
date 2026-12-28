@@ -4,6 +4,7 @@
 import { moduleRules } from "../ask.ts";
 import type { EntriesFrom } from "../build-entries.ts";
 import type { Address, CardEntry, WordEntry } from "../entries.ts";
+import { bare } from "../entries.ts";
 import { standsIn } from "../entries-own.ts";
 import { heldApart } from "../own.ts";
 import type { GameTerm } from "../registry.ts";
@@ -55,7 +56,8 @@ export function wordsOf(from: EntriesFrom, m: Marker, listed: readonly WordGroup
   const asked = new Set([...Object.keys(terms.questions ?? {}).map((page) => own.questionsOn?.[page as Address] ?? page), ...(own.questions ?? []).map((q) => q.on)]);
   return terms.terms.map((t): WordEntry => {
     const to = `t:${t.id}` as Address;
-    const [plain, group] = [own.plain?.[t.id], groups.get(t.id)];
+    // Regression (a player, 2026-12-27): it stood as it was written, and Ring Wall's page began "[c:delve_fold] uses both sides".
+    const written = own.plain?.[t.id], plain = written === undefined ? undefined : bare(m.mark(written, to)), group = groups.get(t.id);
     // A word whose own name is one of the page's signs is drawn by it.
     const sign = own.wordSigns?.[t.id] ?? t.glyph ?? (draws?.(`glyph:${t.id}`) === true ? t.id : undefined);
     const first = firsts.indexOf(t.id) + 1;

@@ -53,7 +53,12 @@ export type Thing = {
   readonly cls: ThingClass;
   readonly moves: readonly Move[];
   readonly counts?: number;
+  /** The share of all it can take that puts its name out over the door, where that is not the rule's (mechanics/types.ts `ThingData.offAir`). */
+  readonly offAir?: number;
 };
+
+/** 2026-12-28, counted over whole runs: at the rule's third, half of the dark names of the two bosses of Act 1 who have the least nerve came on turn one. */
+export const AT_THE_FIRST = 4000;
 
 const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["cage"]): Move => (cage === undefined ? { name, how, hit, times } : { name, how, hit, times, cage });
 
@@ -78,6 +83,7 @@ export const THINGS: Readonly<Record<ThingKey, Thing>> = {
     cls: "keter",
     moves: [move("Don't Mind Me", "reach", 6), move("Slip Past", "reach", 8), move("Grey Hands", "reach", 4, 2), move("Wipe It Clean", "reach", 14)],
     counts: 1,
+    offAir: AT_THE_FIRST,
   },
 };
 
@@ -139,7 +145,7 @@ export function thingDefOf(key: ThingKey): EnemyDef {
   );
   // A4 r3 (the integrator; LN701, LN741): the field's strength on its data, and its words as a trait on the thing.
   const field = FIELDS[key];
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.counts === undefined ? {} : { counts: t.counts }), ...(field === undefined ? {} : { field }) };
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.counts === undefined ? {} : { counts: t.counts }), ...(field === undefined ? {} : { field }), ...(t.offAir === undefined ? {} : { offAir: t.offAir }) };
   const traits: TraitDef[] = field === undefined ? [] : [{ id: `${PREFIX}${key}_field`, name: FIELD_NAME, says: fieldSays(field, "he") }];
   return {
     id: thingId(key),

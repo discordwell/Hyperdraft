@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { less, pressAll, stoodAt, type Pressed, type Purse } from "../../../../packages/shell/test/presses.ts";
 import { EVENTS } from "../../content/events.ts";
+import { withFree } from "../../mechanics/course/forge.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -81,7 +82,7 @@ describe("a press on a thing never pays for it", () => {
 
 // 2026-12-12: a raise's price stood in a metal the act does not give. As asked, 2026-12-24: "a button that says what it does ("BUY 90")".
 it.each(["desk", "phone"] as const)("a thing taken up says on its button what it then takes, as its tag and its tile did, %s", async (form) => {
-  const seen = { tag: 0, tile: 0, button: 0 }, number = (k: { readonly textContent: string }): number => Number(/\d+/.exec(k.textContent)?.[0] ?? NaN);
+  const seen = { tag: 0, tile: 0, button: 0, tagged: 0 }, number = (k: { readonly textContent: string }): number => Number(/\d+/.exec(k.textContent)?.[0] ?? NaN);
   for (const id of ["trader", "rest"]) {
     const s = rich(script(null).frames.find((f) => f.id === id)!.save as DelveState), { page } = await stoodAt(client, s, form);
     /** The gold or the ore an action takes. */
@@ -99,11 +100,33 @@ it.each(["desk", "phone"] as const)("a thing taken up says on its button what it
       const pays = page.pressable().find((k) => k.attrs.has(ATTR.pays) && k.attrs.get(ATTR.actionKey) === key);
       expect(pays === undefined ? null : number(pays), `${key}: its button ${++seen.button}`).toBe(takes(key));
     }
+    // Regression (a player by finger, 2026-12-28): a press on the tag opened "Buy it for 90 gold.", and nothing there bought it.
+    const priced = () => all().filter((k) => k.attrs.has("data-price-tag") && k.attrs.has("data-says-on") && !k.attrs.has("data-tip")), keyOf = (k: { readonly attrs: ReadonlyMap<string, string> }) => decodeURIComponent(k.attrs.get("data-says-on")!);
+    for (const key of form === "phone" ? all().flatMap((k) => k.attrs.get("data-says-on") ?? []).map(decodeURIComponent).filter((k) => page.pressable().some((x) => x.attrs.get(ATTR.goods) === k)) : []) {
+      const tag = priced().find((k) => keyOf(k) === key);
+      expect(tag === undefined, `${key}: its tag only explains`).toBe(false);
+      await page.pressOn(tag!, "touch");
+      expect(page.pressable().some((k) => k.attrs.has(ATTR.pays) && k.attrs.get(ATTR.actionKey) === key), `${key}: its tag takes it up`).toBe(true);
+      seen.tagged++;
+    }
     await page.away();
     vi.useRealTimers();
   }
-  expect([seen.tag > 4, seen.tile > 3, seen.button > 8], JSON.stringify(seen)).toEqual([true, true, true]);
+  expect([seen.tag > 4, seen.tile > 3, seen.button > 8, form === "desk" || seen.tagged > 3], JSON.stringify(seen)).toEqual([true, true, true, true]);
 }, 600_000);
+
+// Regression (a player, 2026-12-28): with a raise owed for nothing, the press meant as a look at a card raised it, and the raise was gone.
+it.each(["desk", "phone"] as const)("a raise owed for nothing is taken up by a press on its card, and only the button then raises it, %s", async (form) => {
+  const rest = rich(script(null).frames.find((f) => f.id === "rest")!.save as DelveState), { run } = rest.inner;
+  const { page } = await stoodAt(client, { ...rest, inner: { ...rest.inner, run: { ...run, mech: { ...run.mech, [COURSE]: withFree(run.mech?.[COURSE] ?? null, 1) } } } } as DelveState, form), RAISE = /raise:\d+$/;
+  const raises = () => page.pressable().filter((k) => RAISE.test(k.attrs.get(ATTR.actionKey) ?? ""));
+  expect(raises().map((k) => k.textContent)).toEqual([]);
+  const card = page.pressable().find((k) => RAISE.test(k.attrs.get(ATTR.goods) ?? ""))!;
+  await page.pressOn(card, form === "desk" ? "mouse" : "touch");
+  expect(raises().map((k) => [k.attrs.has(ATTR.pays), /\d+/.exec(k.textContent)?.[0]])).toEqual([[true, "0"]]);
+  await page.away();
+  vi.useRealTimers();
+});
 
 // Regression, 2026-12-24: a card taken up at the rest, then the page left, and "The page stopped."
 it.each(["desk", "phone"] as const)("a card taken up at the rest stops nothing as the page is left, %s", async (form) => {

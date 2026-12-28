@@ -18,6 +18,7 @@ import type { Laid } from "./bench.tsx";
 import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
 import { Idles } from "./idles.tsx";
+import { AT_THE_COAL } from "./layout.tsx";
 import type { Laying } from "./near.ts";
 import { nearOf, overCards, shedLay } from "./near.ts";
 import { breathes, comeTo, placed, useArrives } from "./near.tsx";
@@ -79,6 +80,7 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
   const url = pagePicture("shed");
   const h = w / aspectOf(ART.engine);
   const cow: CSSProperties = { position: "absolute", left: `${((0.51 + 0.745) / 2) * 100}%`, bottom: "40%", height: "31%", aspectRatio: String(aspectDrawn(ART.hero)), translate: "-50% 0" };
+  const stoker: CSSProperties = { position: "absolute", left: `${AT_THE_COAL.at * 100}%`, bottom: `${AT_THE_COAL.up * 100}%`, height: `${AT_THE_COAL.tall * 100}%`, aspectRatio: String(aspectDrawn(ART.stoker)), translate: "-50% 0" };
   return (
     <div aria-hidden="true" data-region="shed-inside" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <div data-wall="" style={{ position: "absolute", left: -left, right: -right, top, bottom: 0, overflow: "hidden", ...(url === undefined ? { background: "var(--game-ink-plum-deep)" } : {}) }}>
@@ -96,6 +98,11 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
       </div>
       <span data-rolls="" style={{ position: "absolute", left: x, top: on.rail + (phone ? 2 : 4) - h, width: w, height: h }}>
         <Idles model={props.model} act={pageObs(props.model)!.inner.run.act} />
+        <span style={stoker}>
+          <span {...breathes(props.model, 0.6)} style={{ position: "absolute", inset: 0 }}>
+            <Filled art={ART.stoker} />
+          </span>
+        </span>
         <span style={placed({ x: 0, y: 0, w, h })}>
           <Filled art={ART.engine} />
         </span>

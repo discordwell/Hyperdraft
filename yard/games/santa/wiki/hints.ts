@@ -16,6 +16,7 @@ const HELPS: Hints["helps"] = {
   timeout_small: "It has the least time of the three. Look first who stands under it.",
   timeout: "Kill it at the right moment, and it does your work for you.",
   timeout_big: "It has the most time. Leave it hanging until somebody worth it stands under it.",
+  terms: "Every token you spend comes back in its hit on the dry turn. Spend much and kill it before that turn, or have the Block for it.",
   spam: "Throw the letters away before the turn the flap snaps, or have the Block for it.",
   heisenbug: "One large card does more here than three small ones.",
   watchdog: "Kill it before it wants more than you can spare. The cards you need least go first, and they come back when the clock resets.",

@@ -95,8 +95,8 @@ const bare: Drawn = (size) => svg(size.w, size.h, "");
 const UNSEEN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="120"/>')}`;
 
 export const art: ArtTable = {
-  // A card that is only there for now (content/given.ts) is the same card.
-  picture: (key) => PICTURES[key.replaceAll("/", ".").replace(/_fornow$/, "")]?.url ?? null,
+  // A card that is only there for now (content/given.ts) is the same card, and a guest pass is one whoever has it.
+  picture: (key) => PICTURES[key.replaceAll("/", ".").replace(/_fornow$/, "").replace(/^relic\.guest_.*$/, "relic.guest")]?.url ?? null,
   figure: (key, pose) => key.includes("~") ? UNSEEN : (whoOf(key) === null ? null : (posed(key, pose)?.url ?? null)),
   hero: HERO_ART,
   footAt: (key, pose) => (whoOf(key) === null ? null : (posed(key, pose)?.foot ?? null)),
@@ -115,7 +115,8 @@ export const stage: StageTable = {
   idleEvery: 125,
   poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && (p !== "gone" || key === "enemy/heisenbug") && posed(key, p) !== undefined)],
   // From pose to pose is a cut, as from one drawing to the next: nothing is ever half one and half another.
-  looks: (key) => ({ hit: "flash", defeat: "ink", rigid: true, ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
+  // Krampus sits at the edge of the last roof: he goes over it, and in the next picture hangs from the gutter (won.tsx).
+  looks: (key) => ({ hit: "flash", rigid: true, ...(key.startsWith("enemy/krampus") ? { defeat: "slides" as const, passes: "off" as const } : { defeat: "ink" as const }), ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
   backdrop: () => ({ drawn: bare }),
   pool: null,
 };

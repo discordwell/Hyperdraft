@@ -115,5 +115,6 @@ export function cardDefOf(key: KindKey): ActionCardDef {
     mech: { [CAGE]: data },
     ...(k.kept === true ? { kept: true as const } : {}),
     ...(k.fenceOnly === true ? { fenceOnly: true as const } : {}),
+    ...(k.onlyOne === true ? { onlyOne: true as const } : {}),
   } as ActionCardDef;
 }

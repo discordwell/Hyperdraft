@@ -90,7 +90,7 @@ export const oreWonBy = (ev: string, n: number): number => (isDig(ev) || ev === 
  */
 export const heldBy = (r: WorkRules): readonly string[] => ("held" in r && Array.isArray(r.held) ? (r.held as readonly string[]) : []);
 
-/** A card's digs as the keepsakes held leave them (keepsakes.ts point `digs`: Keld's Stamp's Picks dig no more). */
+/** A card's digs as the keepsakes held leave them (keepsakes.ts point `digs`: Stamp's Picks dig no more). */
 export function digsOf(card: string, data: CourseCardData, held: readonly string[]): number {
   return atPoint("digs", { c: null, n: data.digs ?? 0, card, data, held });
 }

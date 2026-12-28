@@ -6,7 +6,7 @@
 import { buttons } from "../content/economy.ts";
 import type { Sum } from "./road.ts";
 import type { WickView } from "./wick.ts";
-import { darkShort, flameOf } from "./wick.ts";
+import { darkBrief, darkShort, flameOf } from "./wick.ts";
 
 // ---- in a fight --------------------------------------------------------------------------------------------------
 
@@ -19,16 +19,24 @@ export type Waits = { readonly line: string; readonly sums: readonly Sum[]; read
 export function standing(w: WickView | null): readonly Waits[] {
   if (w === null) return [];
   const sign = (of: Sum[0], n: number): Sum => (n > 1 ? [of, `\u00d7${n}`] : [of]);
-  const { twice, third, wave, lured, misses, missing, raft, called } = w, missed = Object.entries(missing);
+  const { twice, third, wave, lured, misses, missing, raft, called, cork, wall, takes } = w, missed = Object.entries(missing);
   const all: readonly (Waits | false)[] = [
     twice > 0 && { line: twice === 1 ? "Your next card happens twice" : `Your next ${twice} cards happen twice`, sums: [["hand", `${twice}`], ["twice", "\u00d72"]] },
     third > 0 && { line: `${third === 1 ? "The next card" : third === 2 ? "The second card from now" : "The third card from now"} happens twice`, sums: [["hand", ["1st", "2nd", "3rd"][third - 1]!], ["twice", "\u00d72"]] },
     wave > 0 && { line: `Foes take ${wave === 1 ? "" : wave === 2 ? "twice " : `${wave} times `}what your Block stops`, sums: [["guard"], sign("foe", wave)] },
     lured !== null && { line: "Foes hit whoever has the most Flame, you or one of them", sums: [["hit"], ["flame"]], whom: `that is ${lured.map((x) => (x === "you" ? x : called[x]!)).join(", then ")}` },
     misses > 0 && { line: misses === 1 ? "The next hit on you misses" : `The next ${misses} hits on you miss`, sums: [["hit"], ["dark", `\u00d7${misses}`]], ...(missed.length === 0 ? {} : { whom: missed.map(([uid, n]) => `${called[Number(uid)]!} misses ${times(n)}`).join(" and ") }) },
+    cork !== null && { line: `${cork} goes on top of your draw pile as your turn ends${takes === null ? "" : `, and ${takes.who} takes it as the next one starts`}`, sums: [["card", cork]] },
+    wall !== null && { line: `The Block you lose as your next turn starts hits ${called[wall.foe]!} for ${wall.n}${wall.stopped === 0 ? "" : `, and its Block stops ${wall.stopped}`}`, sums: [["later"], ["guard"], ["hit", `${wall.n}`]] },
     raft > 0 && { line: raft === 1 ? "Your Block stays next turn" : `Your Block stays for ${raft} turns`, sums: [sign("later", raft), ["guard"]] },
   ];
   return all.filter((x) => x !== false);
+}
+
+/** What the words of a relic say after them while it is pointed at: what it has in hand now. `bag`: the cards an Oilskin Bag holds, between fights. */
+export function relicNow(relic: string, w: WickView | null, bag: readonly string[]): string {
+  const now = relic === "moth_cork" ? w?.cork : relic === "moth_harbour" && w?.wall ? `${w.called[w.wall.foe]!}, for ${w.wall.n}` : relic === "moth_bag" && w === null && bag.length > 0 ? bag.join(", ") : null;
+  return now == null ? "" : ` Now: ${now}.`;
 }
 
 /**
@@ -45,7 +53,8 @@ export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "
 export function leaves(won: Won): string {
   if (won.last === "given") return `the beacon is lit, and you gain ${won.gave} max health`;
   if (keeps(won)) return `your lantern ${won.lit === 1 ? "is lit" : "stays lit"}`;
-  return `your lantern ${won.last === "out" ? `goes out${won.heals > 0 ? ` and heals you ${won.heals}` : ""}` : "stays dark"}`;
+  // A new player ended a won turn on it and read of the card and the Flame a page later (2026-12-28).
+  return `your lantern ${won.last === "out" ? `goes out${won.heals > 0 ? ` and heals you ${won.heals}` : ""}` : "stays dark"}${won.costs === true ? `. ${darkBrief.slice(0, -1)}` : ""}`;
 }
 
 /**
@@ -62,8 +71,12 @@ function winsSaid({ wins }: WickView): readonly string[] {
   return [`Win with ${lights} left once your card is done: ${one}. Win with ${not}: ${none}.`];
 }
 
+/** The cards of a spent light the hand had no room for: on the page the plate over the full hand says it (client/lantern.tsx). */
+export const dueSaid = (due: number): string => `${due === 1 ? "One more card comes" : `${due} more cards come`} as you play.`;
+
 /** The fight in lines, for whoever reads it as text. */
 export const fightLines = (w: WickView): string[] => [
+  ...(w.due > 0 ? [`Now: ${dueSaid(w.due)}`] : []),
   ...standing(w).map(({ line, whom }) => `Now: ${line}.${whom === undefined ? "" : ` As it stands, ${whom}.`}`),
   ...(w.top.length === 0 ? [] : [drawsNext(w.top, w.takes)]),
   ...winsSaid(w),

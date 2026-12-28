@@ -3,12 +3,12 @@
 
 import type { CardDef, CardUid, Game, HubOffer, RewardRoll, RunState, Sim } from "../../../packages/core/src/index.ts";
 import { economyValue, gainGold, give, giftWorth, kindSaid, lowerMostHealth, openGifts, rngKeys, shuffled } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS, type Developer } from "./developers.ts";
+import { type Developer, devOf } from "./developers.ts";
 import { isForNow } from "./given.ts";
 import { has } from "./things.ts";
 import { SACK, type Night } from "./night.ts";
 
-const at = (r: Night): Developer | undefined => DEVELOPERS.find((d) => d.id === r.desk);
+const at = (r: Night): Developer | undefined => devOf(r.desk, r.names) ?? undefined;
 
 /** Of the cookies he has, she adds as many again, and no more than this; and what he does to the maximum of whoever feels well now. */
 const DOUBLES = 120, LOWERS = 8;

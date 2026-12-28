@@ -369,7 +369,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   return (
     <>
       {slip !== null && at !== null && (
-        <div ref={el} data-region="says" data-words={slip.words} data-thing={pageOfCase(m.enc.case.id)} className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: at.size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
+        <div ref={el} data-region="says" data-words={slip.words} data-thing={pageOfCase(m.enc.case.id)} className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} data-bare={at.top > top ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: at.size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
           {more === null ? <span role="note" className="enc-says" style={paper}>{said}</span> : <Explained words={more} fold={slip.fold} style={paper} reduced={props.reduced}>{said}</Explained>}
         </div>
       )}

@@ -5,6 +5,7 @@
 import type { Rarity, Skin } from "../game.ts";
 import { HIS_PRESS_CSS } from "../app/his-press.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { DECIDED_CSS } from "./decided.ts";
 import { TEXT_ATTR, TEXT_MORE, asText } from "./text.ts";
 import { TOUCH_CSS } from "./touch.ts";
 
@@ -104,6 +105,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--card": t.card.fill,
     "--on-card": t.card.text,
     "--card-frame": t.card.frame,
+    ...(t.card.better === undefined ? {} : { "--card-better": t.card.better }),
     "--back": t.card.back.fill,
     "--on-back": t.card.back.text,
     ...Object.fromEntries(RARITIES.map((r) => [`--rarity-${r}`, t.card.rarity[r]])),
@@ -184,6 +186,8 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 button[data-outline="round"] { border-radius: 50%; }
 :where(:root[data-input="keys"]) button:focus-visible:has([data-outline="here"]) { outline: none; box-shadow: none; }
 :where(:root[data-input="keys"]) button:focus-visible [data-outline="here"] { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* The plain signs of the corner and the bar are as tall as their row, which stands against the window's top: a ring goes inside them. Regression (a player by hand, 2026-12-27): the window cut the ring round the deck's sign. */
+:is([data-region="run-bar"], [data-corner-row]) button { outline-offset: -3px; }
 /* A control pressed goes down under the finger on that frame and comes back up in its own time, or stays down until what it began is seen (ui/pressed.ts \`data-down\`); one that takes no press gives to both sides, once (ui/refused.ts). What holds a card, and what answers a hand in its own way (\`data-own-touch\`), is left alone, and a game's own rule stands over these. */
 :where(button:not([data-own-touch], [data-hand-card] *, :has([data-card]))) { transition: translate 120ms ease-out, filter 120ms ease-out; }
 :where(button:not(:disabled, [data-own-touch], [data-hand-card] *, :has([data-card]))):is(:active, [data-down]) { translate: 0 2px; filter: brightness(0.85); transition-duration: 0s; }
@@ -197,6 +201,8 @@ button:disabled:not(:has([data-card])) { opacity: 0.45; }
 :where([data-start-line]) { display: grid; align-items: center; font: 600 var(--fs-md)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; text-wrap: balance; }
 :where([data-start-line] > *) { grid-area: 1 / 1; }
 :where([data-start-line="asks"]) { min-height: 2.5em; }
+/* With no line of its own the word stands in the middle of that room, and goes up when the question comes. Regression (a player by hand, 2026-12-27): REGULAR and HARD kept an empty line under them while a run was saved. */
+button:where(:not([data-asking])) > [data-start-word]:has(+ [data-start-bare]) { display: block; translate: 0 calc(1.25 * var(--fs-md)); }
 /* The one to press, and the one that asks: over a button's own ground, under any rule of the game's. */
 button:where([data-lit]) { background: var(--paper); color: var(--on-paper); }
 button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
@@ -266,6 +272,9 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 /* Between two steps the page goes dark and opens on who stands there now. */
+/* What to do next with a card that goes with the mouse (ui/hand/Hand.tsx): only once the mouse has stood still over the hand. */
+[data-where-it-goes="rests"] { animation: yard-hint 140ms ease-out 550ms both; }
+@keyframes yard-hint { from { opacity: 0; } }
 @keyframes yard-lesson-cut { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
 :where([data-lesson-cut]) { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 4); background: var(--ink); pointer-events: none; animation: yard-lesson-cut 560ms ease-out forwards; }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
@@ -280,6 +289,7 @@ body:has([data-region="lesson"]) [data-region="corner"] [data-control="sound"] {
 /* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
 body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
+${DECIDED_CSS.trimStart()}
 /* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot a sign that it is still looking, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
 :where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }
 :where([data-region="why-lost"]) > :where(div) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }

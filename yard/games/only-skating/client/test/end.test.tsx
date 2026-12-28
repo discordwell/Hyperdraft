@@ -25,6 +25,7 @@ import { NextUp } from "../next-up.tsx";
 import { markBurns, overNeeds, overPictures, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
+import { laidEnd, roomTo } from "../stood.ts";
 import { FORMS, boxAt, elements, frame, live, markup, scripted, storeAt } from "./page.tsx";
 
 const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "hard", profile });
@@ -48,11 +49,12 @@ it.each(FORMS)("a lost run is told its biggest landing in every act, and nothing
 });
 
 // Regression (2026-12-23, a fresh player): "Greedygut beat you", whose 13 had gone whole into her Block, where the trooper after him felled her.
-it("what beat her is whoever's blow took her last health, however much a bigger one hit her Block for", () => {
+// Regression (a reader new to it, 2026-12-27): the last page had no name but whom her biggest landing was on.
+it("what beat her is whoever's blow took her last health, however much a bigger one hit her Block for, and the last page has his name", () => {
   const s = structuredClone(fightOf(game, fight("a2-trench"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
   s.run.hp = 1;
   if (s.screen.screen !== "encounter") throw new Error("no fight");
-  const last = game.content.enemies[s.screen.enc.enemies.at(-1)!.enemy]!.name, beat: (string | undefined)[] = [];
+  const last = game.content.enemies[s.screen.enc.enemies.at(-1)!.enemy]!.name, beat: (string | undefined)[] = [], told: (string | undefined)[] = [];
   for (let block = 0; block < 90; block++) {
     const at = structuredClone(s);
     if (at.screen.screen === "encounter") at.screen.enc.player.block = block;
@@ -60,10 +62,30 @@ it("what beat her is whoever's blow took her last health, however much a bigger 
     if (!r.ok || engine.ended(r.log) !== "lost") break;
     const end = { before: engine.observe(at), after: engine.observe(r.state), shown: engine.shown(r.log, engine.observe(at), engine.observe(r.state)) };
     beat.push(runSaid(end.after, end as unknown as Parameters<typeof runSaid>[1]).by?.name);
+    const page = storeAt(at);
+    page.press("endTurn:ride");
+    page.settleNow();
+    told.push(/data-region="beat-you"[^>]*>(?:<!-- -->)?([^<]*)/.exec(markup(page, boxAt("desk")))?.[1]);
   }
   // Each in the order they come at her, as her Block takes the ones before.
   const order = beat.filter((x, i) => x !== beat[i - 1]);
   expect([order[0], order.at(-1), order.length > 2]).toEqual(["The foes closing in", last, true]);
+  // They closed in: no foe's blow, and no name.
+  expect(beat.map((x, i) => (x === "The foes closing in" ? told[i] === undefined : told[i]?.startsWith(x!) === true))).toEqual(beat.map(() => true));
+});
+
+// Regression (2026-12-27): the words began at the page's left edge, and her biggest landing lay over her.
+it.each(FORMS)("where he is across the place from her as a run is lost, the last page's words stand between them (%s)", (form) => {
+  const s = structuredClone(fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
+  s.run.hp = 1;
+  const page = storeAt(s), box = boxAt(form);
+  page.press("endTurn:ride");
+  page.settleNow();
+  const at = laidEnd(page.getSnapshot().model, "lost", box), on = (x: number): number => ((x - at.part.x) * box.size.w) / at.part.w;
+  const words = elements(markup(page, box)).find((e) => e.tag === "h1")!.up!, px = (what: string): number => Number(new RegExp(`(?:^|;)${what}:([\\d.]+)px`).exec(words.attrs["style"]!)![1]);
+  expect(at.beside).toBe(true);
+  expect(px("left")).toBeGreaterThan(on(at.her.feet.x + 0.05 * at.her.height));
+  expect(px("left") + px("width")).toBeLessThan(on(2 * at.him!.feet.x - roomTo(at.him!)));
 });
 
 it("a run won at the Last Park ends on the secret page where the line skated with Velvet, else on Down at Last, and is told it each time; a scene of the road is told once in a browser", () => {

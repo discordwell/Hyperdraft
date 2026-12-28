@@ -17,10 +17,10 @@ export const said = ({ title, line }: Sign): string => `${title}: ${line}`;
 export const SPENT = "Tokens you spend stay spent.";
 /** Turns till the clock resets, this one counted, as words. */
 export const wholeIn = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
-/** It can be more than a whole one (the owner's list, 2026-12-25: "must show plainly that it goes past ten"). `left`: what a reset does with those it finds. */
-export const limitIs = (n: number, full: number, left: LeftOver = "lost"): Sign => ({
+/** It can be more than a whole one (the owner's list, 2026-12-25: "must show plainly that it goes past ten"). `left`: what a reset does with those it finds; `sent`: so many came in as the last fight began, one from each who got a present. */
+export const limitIs = (n: number, full: number, left: LeftOver = "lost", sent = 0): Sign => ({
   title: n > full ? `${tokens(n)}, ${n - full} more than ${full}` : `${n} of ${full} tokens`,
-  line: `You pay for cards with them. ${left === "kept" ? "They don't refill at the next reset." : n <= full ? "They come back every third turn, not every turn." : left === "saved" ? "What is left at the next reset is added to the new ones." : `The next clock reset sets them back to ${full}.`}`,
+  line: `${sent > 0 && n > full ? `${sent === 1 ? "1 came from the developer" : `${sent} came from the ${sent} developers`} you gave a present. ` : ""}You pay for cards with them. ${left === "kept" ? "They don't refill at the next reset." : n <= full ? "They come back every third turn, not every turn." : left === "saved" ? "What is left at the next reset is added to the new ones." : `The next clock reset sets them back to ${full}.`}`,
 });
 /** What he has after the clock's next reset, `back` where `full` is the whole bar, in a word or two. */
 export const backSays = (back: number, full: number, left: LeftOver): string => (left === "kept" ? `no refill, ${back} left` : back > 0 && back < full ? `only ${tokens(back)}` : tokens(back));
@@ -48,7 +48,7 @@ export const whySays = ({ by, is, until, once }: Why): string => {
   return by === null ? `C${line.slice(1)}` : `${by}: ${line}`;
 };
 /** The pin on a card that stays in the hand. */
-export const PIN = "This card stays in your hand, on top of the 5 you draw.";
+export const PIN = "It stays in your hand, on top of the 5 you draw.";
 /** The card in Fable's place. */
 export const FABLES: Sign = { title: "Fable's place", line: "It stays when your turn ends." };
 /** Whose mark it is, and what it still pays for. */
@@ -85,6 +85,8 @@ export const homeOf = (out: Out): Sign => ({ title: `${out.name}${out.n > 1 ? `,
 export const presentsIn = (n: number, opened: { readonly gives: number; readonly cards: number }): Sign => ({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : `Open one: you have ${tokens(opened.gives)}, and you discard your hand and draw ${opened.cards} new cards.` });
 /** The one at the bottom that cannot be opened. */
 export const NAMED: Sign = { title: "Not this one", line: "It has a name on it." };
+/** The same at a desk, where nothing else is left: pointed at, it and the grey button say so (a reader, 2026-12-27: the sack said 0, and a present lay in it). */
+export const NOT_HERE: Sign = { title: NAMED.line, line: "The last present is for another house." };
 /** The sack between two fights. */
 export const presentsLeft = (n: number): Sign => ({ title: n === 1 ? "1 present left" : `${n} presents left`, line: "Open one in a fight, and you have 10 tokens and 5 new cards. Or give it away after a fight." });
 /** How many go with the next health he loses, and halves of one that nobody has opened yet. */

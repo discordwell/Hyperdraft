@@ -1,5 +1,5 @@
 // The run's introduction (packages/shell/src/game.ts `Intro`; B5.24-intro-pictured, L109): three pictured screens before
-// the first fight, so the player knows who Maren is, why she goes down and who else wants the whale. They are the pack's
+// the first fight, so the player knows who Maren is, why she goes down, who else wants the whale and why everything hunts her. They are the pack's
 // own (content/index.ts `introScreens`, off bible/story.ts), so the text game opens alike.
 //
 // Each picture is a drawing made in code (LN2035, LN2038; art.tsx answers `panel/intro_<n>`). What each shows:

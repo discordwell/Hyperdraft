@@ -9,7 +9,7 @@ import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing, SpotDid, SpotMark } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
-import { landingOf } from "./landing.ts";
+import { landingUntold } from "./landing.ts";
 import { landsFree } from "./payload.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { LINE_TUNING } from "./tuning.ts";
@@ -138,9 +138,9 @@ const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
 /** His fight in a sentence, with what a mark costs on the floor he has now. */
 const floorSays = (hard: boolean, her: number): string => `Each trick marks his floor. Each turn a mark costs him ${lords(LORD.him, hard)} health and you ${her}.`;
 
-// ---- The Town Clock ------------------------------------------------------------------------------------------------------
+// ---- The Gatehouse Clock ------------------------------------------------------------------------------------------------------
 
-/** The Town Clock's numbers: where its hand stands as the fight begins, the turn it strikes from, and what an hour costs her. */
+/** The Gatehouse Clock's numbers: where its hand stands as the fight begins, the turn it strikes from, and what an hour costs her. */
 export const CLOCK = { opens: 1, from: 2, per: { hard: 1, regular: 0.5 } } as const;
 /** The hour after this one: past twelve it is one again. */
 export const nextHour = (h: number): number => (h % 12) + 1;
@@ -203,7 +203,7 @@ const lost = (he: EnemyInFight): number => he.maxHp - he.hp;
 /** What a landing takes off him: all of him where he falls to it. */
 const takes = (he: EnemyInFight, landing: Landing): number => (landing.fells.includes(he.uid) ? he.hp : Math.max(0, (landing.hurts[he.uid] ?? 0) - he.block));
 /** What waits for him in her line. */
-const waits = ({ es, s }: SpotAt, he: EnemyInFight): number => (s.cards.length === 0 ? 0 : takes(he, landingOf(es, s, he.uid)));
+const waits = ({ es, s }: SpotAt, he: EnemyInFight): number => (s.cards.length === 0 ? 0 : takes(he, landingUntold(es, s, he.uid)));
 /** The points his blow is made of as things stand, or once `landing` is over and nothing waits; and the blow. */
 const counted = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => lost(he) + (landing === undefined ? waits(at, he) : takes(he, landing));
 const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole + Math.floor(counted(at, he, landing) / PUNCH.each);

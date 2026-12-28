@@ -37,7 +37,7 @@ const opened = (state: unknown): Run | null => { const o = openEnvelope<Shape>(l
 it("a run is the same whether the page plays it, the shell keeps it or it is opened again, and its matches are played back as they were", () => {
   const store = memoryStore();
   let s = begins("hard", store);
-  let page = run.start(7, "hard");
+  let page = run.start(7, "hard", null, []);
   const die = dice(7);
   let stood: unknown[] = [];
   let matches = 0;
@@ -140,11 +140,20 @@ it("a run of an earlier build goes on where it stood", () => {
     expect(s.end !== null || run.legal(s).length > 0).toBe(true);
   }
 });
-it("a run with something in it that this build has not is refused whole, and so is one that is over", () => {
+it("a run with something in it that this build has not is refused whole, and so is one that is over with such a thing in it", () => {
   const die = dice(7);
   let s = run.start(7, "hard");
   while (!waits(s)) s = run.step(s, some(s, die)).state;
   expect(opened(s)).not.toBeNull();
   const gone = JSON.parse(JSON.stringify(s.fight).replaceAll(`"${s.deck[0]!}"`, '"gone"')) as object;
-  for (const [what, bad] of Object.entries({ deck: { ...s, deck: ["gone", ...s.deck] }, parts: { ...s, parts: ["gone"] }, fight: { ...s, fight: gone }, over: { ...s, place: "end", end: "lost", fight: null } })) expect(opened(bad), what).toBeNull();
+  for (const [what, bad] of Object.entries({ deck: { ...s, deck: ["gone", ...s.deck] }, parts: { ...s, parts: ["gone"] }, fight: { ...s, fight: gone }, over: { ...s, deck: ["gone", ...s.deck], place: "end", end: "lost", fight: null } })) expect(opened(bad), what).toBeNull();
+});
+
+// Regression (a player by hand, 28 December 2026): three minutes after a run was lost a release came, and its last page was gone, with the button that keeps it.
+it("a run that has ended is there still after a release", () => {
+  const die = dice(3);
+  let s = run.start(3, "hard", null, []);
+  for (let i = 0; i < 2_000 && s.end === null; i++) s = run.step(s, some(s, die)).state;
+  expect(s.end).not.toBeNull();
+  expect(opened(s)).toMatchObject({ end: s.end, deck: s.deck });
 });

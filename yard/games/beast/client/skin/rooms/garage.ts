@@ -120,8 +120,6 @@ function car(pen: Pen): void {
 }
 
 export const garage: Room = {
-  // From the beam over the lane, clear of where it stands far off.
-  name: [560, 236],
   wall,
   tints: { slab: "#7f9a90", dark: "#0a1413", lamp: light, white: "#dcebe0", warm: signal },
   // The same floor: under `VP` as the wall has it, its lines, its bays and the lamps' light on it. The feet of what stands on the

@@ -106,6 +106,9 @@ export const everyTurn = (id: string): string => {
   return `${given(EVERY[n], `word for ${n} turns`)} turn`;
 };
 
+/** The last turn on which the Ragman calls somebody: his calls are all before his round begins, and whoever opens a case waits a turn. */
+export const LAST_CALL = foe("ragman").pattern.opener.length + 1;
+
 export const PUNCH = does("goon", "punch", "attack").base;
 export const GRAB = { hit: does("goon", "grab", "attack").base, exposed: does("goon", "grab", "applyStatus").base };
 export const SWING = { hit: does("mugger", "swing", "attack").base, grit: does("mugger", "swing", "applyStatus").base };

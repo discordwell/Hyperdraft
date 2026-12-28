@@ -259,3 +259,8 @@ export const engine: Engine<TinyShape> = {
     afterRun: (p, _s, result) => (result === "won" ? { ...p, wins: p.wins + 1 } : p),
   },
 };
+
+const start = newRun({ seed: 1, difficulty: "regular", variant: null });
+const weak = { ...start, foe: { ...start.foe!, hp: 6 }, hand: [{ uid: 1, card: "hit" }] } satisfies TinyState;
+/** One Hit from the end of its first fight or of its last, or one turn from the hero's (the tests of how a fight ends: ends.ts). */
+export const nearItsEnd = { fight: weak, won: { ...weak, fights: FIGHTS - 1 }, lost: { ...start, hp: 1 } } satisfies Record<string, TinyState>;

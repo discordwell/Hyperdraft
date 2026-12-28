@@ -1,6 +1,6 @@
 // KEEP THIS RUN on the page a run ends on (the owner, 2026-12-24: "we should store run histories locally but only on
-// demand"). One press lays the whole run on the shelf (shared/session/kept.ts) and has it told at once, for a later build
-// could not step it again; the button is then the way to its page. Where the browser has no room for it nothing else goes for
+// demand"). One press lays the whole run on the shelf (shared/session/kept.ts) with the story told while he played it, for a later
+// build could not step it again; the button is then the way to its page. Where the browser has no room for it nothing else goes for
 // it: the page says so, and the button saves it as a file. It draws nothing for a run that was not recorded.
 
 import { useState, useSyncExternalStore } from "react";
@@ -10,7 +10,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { fileName, saveFile } from "../../../../shell/src/kept/file.ts";
 import type { Keeping } from "../../../../shell/src/kept/shelf.ts";
 import { textOfRun } from "../../../../shell/src/kept/shelf.ts";
-import { tellKept } from "../../../../shell/src/kept/telling.ts";
+import { keepEnded } from "../../../../shell/src/kept/telling.ts";
 import type { TipWords } from "../../shared/ui/Tip.tsx";
 import { frontChoice } from "../TitlePage.tsx";
 import { KEPT } from "./words.ts";
@@ -35,10 +35,9 @@ export function KeepRun() {
   if (ended === null) return null;
   const { run, lines } = ended;
   const keep = (): void => {
-    const kept = shelf.keep(lines);
+    const kept = keepEnded(keeps, ended, store.getSnapshot().obs);
     if (kept !== "kept") return setNo({ of: run.runId, why: kept });
     sound("leaf");
-    void tellKept(keeps, run.runId, run.endedAt, store.getSnapshot().obs);
   };
   const why = no?.of === run.runId ? no.why : null;
   return (

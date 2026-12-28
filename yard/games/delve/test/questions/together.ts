@@ -481,7 +481,7 @@ export const PROOFS: Proofs = {
   },
   "barrow-once-a-fight": {
     says: "no",
-    shows: "a Pick after Wheelbarrow is in the next hand beside the whole draw; Crust of Bread, Keld's Favour and Cave-In are not, nor in any hand after",
+    shows: "a Pick after Wheelbarrow is in the next hand beside the whole draw; Crust of Bread, Favour and Cave-In are not, nor in any hand after",
     play: () => {
       const deck: Card[] = ["barrow", "pick", "crust", "commission", "cavein", ...more(3)];
       const long: Card[] = [...deck, ...more(12)];

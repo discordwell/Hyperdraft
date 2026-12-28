@@ -1,7 +1,7 @@
 # What this game does its own way
 
 **His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
-words, with `key.png` beside them, and nothing else of this page:
+words and the line under them, with `key.png` beside them, and nothing else of this page:
 
 > okay you know what? Here's a new design for the next roguelike. The premise
 > is that you are the Beast, a reference to Mr. Beast. You are an SCP. You
@@ -41,6 +41,8 @@ words, with `key.png` beside them, and nothing else of this page:
 > fully 3D. This is something where I'm going to use Astra because it's much
 > better at this. The story is basically okay and style and aesthetics, I
 > think, are fine so that does not need to be changed.
+
+(On the story, 12-25 holds.)
 
 > (12-12) Everybody Back In: You're SCP-9538, the Beast of YouTube. A mass
 > containment breach just ruined day 99 of "100 Days Inside a Top-Secret
@@ -105,6 +107,94 @@ words, with `key.png` beside them, and nothing else of this page:
 >
 > Roguelikes are usually better with a story that is invisible if you have to have one. I don't know. I like the beast cutscenes, some of them, but even there you had things like Grandma Nan. It's like, "What the what, what is this person? What is she doing? Okay you need to take a relic early on." It's fine if you pick one up from a low-security area. I don't know. There's a concept of having an explanation for something and not needing to say it.
 
+> (12-24) the beast animations are good and yeah it's more polished I just never really liked the main character design. Like it's a parody of Mr. Beast that's kind of the whole point. I find the kinda chunky goofy looking dude to be a bit ugly. And the enemies are kinda stupid. moths? chairs? I guess like the guys with the nets are fine but they should be more like MTF task force.
+
+(On goofy, the next holds.)
+
+> (12-24) Anyhow I like number 6 and number 1; IDK the kinda goofy style grew on me a little bit; I like the idea of a big furry monster like the guy from Monsters Inc but Mr. Beast.  He shouldn't be wearing a key and a shirt with tally marks; the hundred days thing was more of a reference to something that Mr Beast does.
+> I do want to have some fodder SCPs as well; see if you can find some lesser known ones that would make for good early hallway fights
+
+> (12-24) Really, I think the  Monsters Inc version of Mr Beast (recognizably himself) is what we should be going for here
+
+> (12-24) okay I like the big furry beast! He's friendly and has a giant grin. I like some of the styles of the cards that you drew; I just want a different MC!
+
+> (12-24) Oh man I like the new beast! All the secondary SCPs generally sound good! I think it's good to have a few foundation personnel around but I would like more of the enemies to be SCPs
+
+> (12-24) minor thing with the last boss SCP: it probably shouldn't give *that* much block when it takes a card, you should get a heal first, and you effectively get two turns to prepare--you should only get one (the portal appears right away, but what's in it doesn't come out right away, hence the delay)
+
+> (12-24) they all politely waited their turn / they should all attack at once
+
+> (12-25) one rule I want to be idiosyncratic to Beast is that if you meet a SCP earlier in the run then you'll never meet that same SCP later in the run, *unless* canonically there are multiple instances of it! If there's a named SCP in a cage, like an act 1 elite, you *can* encouter that elite as a normal enemy later (scale for difficulty appropriate) as long as you don't fight it; this is because if you don't cage it back up it just might try escaping. You're not *required* to fight it but it's added to the encounter pool, and anything that isn't canonically multiple-of is permanently removed from the pool once you cage it.
+
+(For SCP-173, the next hold.)
+
+> (12-25) meet-once for *all* SCPs, non-elites included! / except for ones that, in lore, there are multiple instances of!
+
+Of meeting one of the ten small SCPs early in every run:
+
+> (12-25) this is fine; we can use the variety later as well.
+
+> (12-25) peanut's drawback is significant; I think it would be interesting to balance the fight around him hitting like an aboslute truck (think 40 damage) but only if you *don't* play a card targeting him for 3 turns in a row. End turn also acts as a reset. You're early in the game and you absolutely will have target damage cards; the difficulty is that you won't be able to focus the other mobs in the same way.
+> It makes for a good secondary late-game challenge too!
+
+> (12-25) Peanut it's fine to have him stay the same stats and damage-wise. You will have bettter tools and maybe dealing with him first is fine!
+
+> (12-25) also for artifacts it would be cool to make some of them SCPs! Like Loud Hawk probably could replace one of the loudness artifacts!
+
+> (12-25) those also have the uniqueness property; IDK if the game makes it so you can never see the same artifact again if you turn it down but SCP trophies should be unique.
+> this is something that you can mention in the wiki, though it's not going to change game balance and TBQH most players won't notice! It's simply an example of gameplay reflecting lore. *because* SCPs are, generally, one-of-a-kind we're simply having gameplay reflect this without shoving it in the player's face!
+
+> (12-25) The lockers shouldn't have a random key inside of them, it should look more like electronic controlled. If you don't take a SCP trophy in one of the visuals where you see both then, after you make your choice, for like half a second you see bars coming up and caging the unpicked SCP trophy!
+
+> (12-25) Okay there are way too many keys; I know it's a game about locking SCPs up but I didn't particularly want keys. O5 has no reason to carry a brass key around!
+
+> (12-25) O5 should have her name redacted--no, seriously, everywhere it shows up as a black box followed by "O5" Like even in the wiki it shows up as a black box!
+
+> (12-25) The story needs a lot of polish--many of the cutscenes do. I'd like the initial meeting with Ruth to go something like this:
+> "Oh! A subscriber! Can you help me find a camera?"
+> "Wait you can see me? How did you know... you know what, never mind. We don't exactly do security cameras but there's one outside <lore-accurate SCP>
+> later in act 1 she introduces herself. Ruth, Antimemetics. It's my first day."
+> Beast is like "No it isn't. Why do you all say that, anyways?"
+> "Sorry. Inside joke/occupational hazard, I guess."
+
+(The camera goes, said below.)
+
+> (12-25) Then with the fight with 3125, there are two separate fights so your deck & properties are reset after each one.
+> After you beat the first one there's a cutscene; you can fully perceive 3125 now; for the rest of the fight the world will occasionally flicker to show 3125's horrible native dimension. I loved the grey man screen-darkening effect; this is going to be kinda like that!
+> The final fight changes slightly; phase 2 the spider raises their antimemetic effect to discard 2 every time you play; it should be like an in-game custscene (so not slides) where it zooms in and the little number by the icond changes from 1 to 2). Then it pans to over your head where get a buff icon. When you hover over it, it says Beast Mode: Draw a replacement for every forced discard. Enemies that burst are stunned instead of enraging.
+> Suffice it to say this is a bit of a power boost because you can now sift through your deck, even if you haven't build a draw engine so the fight will need to be balanced around this.
+> It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs. So you're fighting parts of a giant spider the whole time.
+> Ruth comes in after the first end-turn of phase 2 (since it's effectively a new fight, you get a chance to prepare) and is like "What do I do?" and Beast is like "What do you normally do?" "Honestly? I ask Claude." "Well, do that!" and then she gets on the terminal. The computer should be there the whole time; it's showing the bouncing windows icon screensaver during the first part of the fight.
+
+> (12-25) Also once you beat the Doorman, there's a cutscene where Beast and Ruth close the facility front door.
+> Ruth: "We did it!"
+> Beast: "Wait. Something isn't right here. This one isn't contained."
+> Screen shows the cell for 3125. You can see that the inner hatch is shut but the outer hatch has been torn open and the antimemetics dispensors in the corridor are broken.
+> From the side "It's a double door design. The airlock is broken but the inner door is still sealed."
+> Ruth: "Wait... this log says that a senior antimemetics researcher needs to enter every four weeks; they're three months overdue. Guess I'm up, then."
+> then you get the option to enter with Ruth or Take the W (exit)
+
+> (12-25) IDK I had some idea that Ruth would, like, be slightly antimemetic herself (hidden story) & Beast can get around that because he knows his videos. Honestly I think it's too confusing; I don't think that 3125 takes memories more like if you see it then it can see you.
+>
+> let's just drop the whole thing. Ruth says she's in Antimemetics when she introduces herself but drop the whole "I can see you" "where's a camera" that thing.
+>
+> you can already fight 096; he's one of the best known SCPs. pick another one. Honestly it doesn't matter IDK if the camera thing is necessary! Let's drop that whole narrative. More like Beast is locked up and Ruth is researching him (as far as he is concerned he is doing a challenge video and Ruth is just someone he knows).
+
+> (12-27) I *like* the design of [the Beast] but we don't need the pixarification of everything! It's still the SCP foundation, and I think it's interesting to have the *rest* of the world have a Foundation aesthetic while [the Beast] is off doing his own thing
+
+> (12-27) oh and in the foundation escape bit, you don't normally see foundation agents fighting side-by-side with SCPs. Is there like some SCP that brainwashes them into doing that? Would they weaponize their favorites in a breach scenario?
+>
+> I mean the D-class personnel alongside 173 makes sense mechanically so we can keep it, even if 173's whole thing is like eating the D-class who clean its cage.
+
+> (12-27) this is a great example of "invisible lore" we produce fights that have a reason behind them and then don't force the lore onto the player!
+
+> (12-27) Not for you, you're the Beast of Youtube you're built different!
+
+> (12-27) oh and the last scene where you have Keter crossed out and then Thaumiel for your SCP class, someone has written "redesignate to Apollyon?" in pen under Keter and then scratched it out, kinda underneath and at an angle
+
+**Not in this game:** no keys, no tally marks; no moths or chairs as enemies, no generic monster guy; no "like and subscribe" but on the arrow to the
+"new run" button; no cartoon look but the Beast's own; no name for O5, only a black box
+
 What else he said of it, on single cards, controls and scenes, is in `docs/yard/BRIEF.md`: 5.35, 5.36, 5.69, 5.70, 5.72, 5.75.
 
 **Its one tension, in a sentence a player would say:**
@@ -133,6 +223,7 @@ fight: his is for a boss. A strip on top, and a white page with three cards afte
 | How you get rid of a card | The machine's DISPOSAL chute takes one for prize money, dearer each time, or an Unknown room takes one for what he shuts in there. Neither takes the last of a card he cannot do without. |
 | How an artifact comes | Three of ten things, one to keep, in the open lockers of a low-security storeroom after the first fight; a Lockers room holds two, one to keep; a hard fight pays one of two. |
 | What a hard fight has that nothing else does | One famous resident, alone, with a rule nobody else has. Walk past its door and it gets out: it may stand in an ordinary room further on, as strong as others there, and if he never meets it, it waits for him at the front gate. |
+| What a great turn earns at a boss | His name hangs over the door in lit letters. Fright puts them out one after the other, and enough of it in one turn puts out the whole name: he is off the air and loses his next move. Next turn it is lit again. |
 | Who is met again | Nobody of whom there is only one: caged, taken home as a trophy or turned down as one, an SCP is not seen again that run. Those of whom its own page knows several come as often as they like. Only the wiki says so. |
 | What makes a card better | Ruth reads him three cards' pages in a bunk room, in place of the sleep. An upgrade changes what a card multiplies, never only how loud it is. |
 | What you can lose, and what is lost for good | Health, and the cage itself: what bursts out of it is loose again, with all it was frightened by. |

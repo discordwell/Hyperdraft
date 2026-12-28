@@ -15,7 +15,7 @@ import { caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/c
 import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives, comesToMuch } from "./arrives.ts";
-import { barCounted, withFirst } from "./bar.ts";
+import { barLands, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import { numberWord } from "./say.ts";
 import { owesFor, paysFor, priceTag } from "./priced.ts";
@@ -85,7 +85,7 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
 
 /** Those a landing sends out of the fight without felling them, by uid: whoever leaves by what it does at the place, and each Bailiff who goes with the debt it pays. */
 export function goWith(es: EncSim, s: LineState, landing: Landing): ReadonlySet<number> {
-  const paid = settle({ ...featsInput(es, barCounted(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt);
+  const paid = settle({ ...featsInput(es, barLands(es, s)), first: withFirst(es) }).letGo.map((x) => x.debt);
   return new Set([...(landing.trick?.goes ?? []), ...bailiffsOf(es, paid)]);
 }
 
@@ -144,11 +144,29 @@ export function bringingIn<T>(es: EncSim, s: LineState, landing: Landing, deals:
 }
 /** Whether a landing is coming down now. */
 export const landsNow = (): boolean => bringing !== undefined;
-/** The others have had their turn: whoever stepped in this one does what he came to do. */
+/**
+ * The others have had their turn: whoever stepped in this one does what he came to do. What the landing itself is to pay
+ * for the room (`paid`) is asked by another where he has fallen since.
+ */
 export function spotArrivals(es: EncSim, s: LineState): void {
   const came = s.arrivals ?? [];
   delete s.arrivals;
-  for (const { who, what } of came) if (es.enc.outcome === null) arrives(es, s, who, what);
+  for (const { who, what } of came) {
+    if (es.enc.outcome !== null) return;
+    const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
+    arrives(es, s, what.paid === true && !up.includes(who) ? (up[0] ?? who) : who, what);
+  }
+}
+/**
+ * She lands in the middle of her turn, and it goes on: the coin they want as they step in is taken there and then, for they
+ * may fall before anybody else moves. Regression (played by hand, 2026-12-28): Cannonball cleared a room of the Private View,
+ * LAND the next one, and nobody ever took the coin the first had cost her.
+ */
+export function spotTakesCoin(es: EncSim, s: LineState): void {
+  const fees = (s.arrivals ?? []).filter((a) => a.what.does === "fee");
+  if (fees.length === 0) return;
+  s.arrivals = s.arrivals!.filter((a) => !fees.includes(a));
+  for (const { who, what } of fees) if (es.enc.outcome === null) arrives(es, s, who, what);
 }
 
 /** What this end of the turn would do at the spot, or null. Asked with the line still up; it changes nothing. */

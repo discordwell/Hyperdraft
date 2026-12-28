@@ -18,7 +18,7 @@
 // 2026-12-23: the name stands on the hall itself, as large as the room left of his hand takes, over the dark the lamps
 // leave at the hall's near end. It stood on a sheet of white paper.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -43,7 +43,7 @@ import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK, useLarger } from "./skin.tsx";
-import { DEEP_CELLS } from "./skin/brush.ts";
+import { DEEP_CELLS_SEEN } from "./skin/brush.ts";
 import { reachOn } from "./title-lies.ts";
 import { LineHold, TitlePicture } from "./title-line.tsx";
 import { SoundKey } from "./sound-key.tsx";
@@ -79,18 +79,21 @@ const LEFT: CSSProperties = { textAlign: "left", maxWidth: "none" };
 
 /** The letters of the hall's signs (skin/world.ts `paintedWall`). */
 export const LETTERS = "#fff5d8";
-const { deep: DARK, light: LAMP } = DEEP_CELLS;
+const { deep: DARK, light: LAMP } = DEEP_CELLS_SEEN;
 /** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
 export const NAME = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` } as const satisfies CSSProperties;
 /** The most words of the name take across, of its size. */
 const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
-/** The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow. */
-const WAYS_FOOT = 118;
+/**
+ * The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow.
+ * Beside CONTINUE (`saved`) HARD is narrower, and what it does takes a fourth row. Regression (2026-12-27): its last lay on the line about recording.
+ */
+const WAYS_FOOT = { alone: 118, saved: 134 } as const;
 /** How much more of it larger words take, a third row of what Hard does among them, as a share of `--text-more`. */
 const WAYS_MORE = 130;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
-const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
+const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #0a0b08f7 0%, #0a0b08e8 48%, #0a0b088c 74%, #0a0b0800 100%)` });
 /** His line across the wall under it, as his hand slopes. */
 const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 
@@ -162,7 +165,7 @@ function largerFoot(w: number, need: { readonly edge: number; readonly saved: bo
   const says = textPx(DESK.says), small = textPx(14), inner = w - 2 * need.edge;
   const rows = (text: string, px: number, room: number, leading: number): number => wrap(text, px, room).lines * px * leading;
   const ways = Math.min(inner, Math.max(inner / 2, need.saved ? DESK.saved : DESK.least)), one = (ways - (need.saved ? 3 : 2) * DESK.gap) / (need.saved ? DESK.wider + 3 : 3);
-  return Math.max(WAYS_FOOT + WAYS_MORE * (textPx(1) - 1), Math.ceil(9 + rows(ON_HARD, says, one, 1.3) + (need.notice === null ? 0 : 4 + rows(need.notice, small, inner, 1.25)) + 14));
+  return Math.max(WAYS_FOOT[need.saved ? "saved" : "alone"] + WAYS_MORE * (textPx(1) - 1), Math.ceil(9 + rows(ON_HARD, says, one, 1.3) + (need.notice === null ? 0 : 4 + rows(need.notice, small, inner, 1.25)) + 14));
 }
 
 /** A key at the page's head, quieter than the ways to begin; `px`: its word's size on a phone. */
@@ -213,10 +216,20 @@ export function Cover(props: ViewProps<Shape>) {
   // least alone, whose bend lies between two widths, and at 1920 by 970 the name moved 2 px as the script came.
   const sizes = desk ? nameSizes([Math.floor(H * 0.24 - 76), Math.floor(aroundHim / longest)], wrap(words.title, 1, longest, "display").lines, Math.min(aroundHim, W * COLUMN.share, COLUMN.most) / across(words.title)) : { name: phone!.titlePx, chalk: phone!.linePx };
   const hooked = phone?.hooked ?? !(save.kind === "stale" && finished && H < LOW);
-  const waysFoot = desk && larger ? largerFoot(W, { edge, saved: starts.onward !== null, notice: fresh ? RECORD_NOTICE : null }, textPx) : `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))`;
+  const waysFoot = desk && larger ? largerFoot(W, { edge, saved: starts.onward !== null, notice: fresh ? RECORD_NOTICE : null }, textPx) : `calc(${WAYS_FOOT[starts.onward === null ? "alone" : "saved"]}px + ${WAYS_MORE}px * var(--text-more, 0))`;
   // The gate's heading on its one line keeps left of that hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
+  // What is no way to play, the speaker first; over a run that is won nothing goes on: what is left of it is its ending.
+  const quiet: readonly ReactNode[] = [
+    <SoundKey key="sound" style={phone === null ? { minHeight: 40, padding: "0 12px", pointerEvents: "auto" } : { width: TAP, minHeight: TAP, padding: 0, pointerEvents: "auto" }} />,
+    ...(starts.ending === null ? [] : [<StartButton key="ending" way={starts.ending} style={keyStyle(starts.ending.word, phone?.keyPx ?? null)}>{starts.ending.word}</StartButton>]),
+    ...keys.map((k) => (
+      <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={keyStyle(k.word, phone?.keyPx ?? null)}>
+        {k.word}
+      </TipButton>
+    )),
+  ];
   return (
     <div data-region={signs ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -266,20 +279,13 @@ export function Cover(props: ViewProps<Shape>) {
             </div>
           </div>
           <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, pointerEvents: "none", fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
-          <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", pointerEvents: "none", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
-            <SoundKey style={phone === null ? { minHeight: 40, padding: "0 12px", pointerEvents: "auto" } : { width: TAP, minHeight: TAP, padding: 0, pointerEvents: "auto" }} />
-            {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
-            {starts.ending !== null && (
-              <StartButton way={starts.ending} style={keyStyle(starts.ending.word, phone?.keyPx ?? null)}>
-                {starts.ending.word}
-              </StartButton>
-            )}
-            {keys.map((k) => (
-              <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={keyStyle(k.word, phone?.keyPx ?? null)}>
-                {k.word}
-              </TipButton>
-            ))}
-          </div>
+          {[quiet.slice(0, phone?.up ?? 0), quiet.slice(phone?.up ?? 0)].map((some, k) =>
+            some.length === 0 ? null : (
+              <div key={k} data-region={k === 0 ? "cover-keys-up" : "cover-keys"} style={{ position: "absolute", display: "flex", flexWrap: k === 0 ? "nowrap" : "wrap", pointerEvents: "none", ...(phone === null ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: k === 0 ? phone.upRight : SIDE, top: k === 0 ? 12 : 12 + TAP + 6, gap: 6, maxWidth: k === 0 ? undefined : phone.keysW, justifyContent: "flex-end" }) }}>
+                {some}
+              </div>
+            ),
+          )}
         </div>
       )}
     </div>

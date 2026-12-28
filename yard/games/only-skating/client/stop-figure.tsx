@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Game } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import * as stops from "../mechanics/line/stops.ts";
 import { cutOut, headOf } from "./art.tsx";
@@ -42,23 +43,23 @@ const SHADE = "brightness(0)";
 export function StopFigure(props: { readonly who: Stands; readonly most: { readonly tall: number; readonly broad: number }; readonly edge?: number }): ReactNode {
   const { who: { art, dark }, most: { tall, broad }, edge } = props, url = useStore().game.art.picture(art);
   if (url === null) return null;
-  return (
-    <img
+  const figure = (
+    <Img
       src={url}
-      alt=""
       aria-hidden="true"
-      draggable={false}
       data-stands={art}
       {...(dark === true ? { "data-dark": "" } : {})}
       style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", ...(dark === true ? { filter: SHADE, opacity: 0.86 } : {}) }}
     />
   );
+  // Regression (played by thumb, 2026-12-28): eight black soldiers, and nothing on the page said that they are whoever.
+  return dark !== true ? figure : <>{figure}<span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, top: -tall * 0.62, translate: "-50% -50%", fontSize: Math.round(tall * 0.4), lineHeight: 1, color: "var(--game-bone)", pointerEvents: "none" }}>?</span></>;
 }
 
 /** A foe as a sign beside a number: his head in a square of `size` px, light behind him, since most of them wear black. Who he is, the sign he stands in says under the pointer. */
-export function FoeSign(props: { readonly foe: string; readonly size: number }): ReactNode {
+export function FoeSign(props: { readonly foe: string; readonly size: number; /** What its px are, where not the page's own (cost.tsx `u`). */ readonly by?: (px: number) => string }): ReactNode {
   // One whose head nobody has cut out yet: the top of his picture.
-  const { foe, size } = props, art = useStore().game.art, url = art.picture(headOf(foe)) ?? art.picture(cutOut(foe));
+  const { foe, by = (px: number): number => px } = props, size = by(props.size), art = useStore().game.art, url = art.picture(headOf(foe)) ?? art.picture(cutOut(foe));
   if (url === null) return null;
-  return <img src={url} alt="" aria-hidden="true" draggable={false} data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
+  return <Img src={url} aria-hidden="true" data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: by(Math.round(props.size / 6)), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
 }

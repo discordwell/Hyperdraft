@@ -167,7 +167,8 @@ would have met. After the colon stands the test that shows it; **class** means t
 - "Which something of yours looks for", a price only in what the line would pay with, a sign that went dark with its trick while the place went on
   taking (12-23, 12-24): `c/place-sign`, `place-sign`, `c/planted`
 - The last page: "Greedygut beat you" of one who had hit only her Block (12-23); "three more Block and you're still up" to somebody who could get none
-  (12-24); a run without a number, a gift left out (12-24, 12-25): `c/end`, `c/hindsight`
+  (12-24); a run without a number, a gift left out (12-24, 12-25); no name but whom her biggest landing was on, and the words over her where he was across
+  the place (12-27): `c/end`, `c/hindsight`
 - A price the coin does not reach, "or it's gone" (12-24): `c/shop`
 - A small card without its price in health or coin, or without half of what it does (12-22, 12-25): `glance`, `c/signs` (each card there is)
 - Of six cards up the last sticker showed its grind and not its +11; a ride took signs off the bar, and each card went on showing the one it had put
@@ -180,6 +181,7 @@ would have met. After the colon stands the test that shows it; **class** means t
 - A sign read as another thing: coins over a soldier, the bolt as a price of energy, "½" on a card (12-24, 12-25). Whether a sign is read right is
   asked of somebody new; the tests hold only what was done about it: `c/misread`
 - The two piles were pictures with a number, and a press on them did nothing (12-23): `c/piles`
+- The Huntsman had a name only on the page of a run lost to him: whoever a hard fight is against has it on the page as it begins (12-27): `c/steps-in`
 
 ### A fight, or a turn, that never ends
 

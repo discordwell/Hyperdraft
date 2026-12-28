@@ -33,6 +33,8 @@ beforeAll(assets);
 
 const DESK = () => frameAt(1728, 934), PHONE = () => phoneFrame(), SMALL = () => phoneFrame(667, 375);
 const CASES = Object.keys(noir.content.cases);
+/** Rooms whose file is never as wide as its band, which are not asked about a wide one: this one's is 219 to 233 px through whole fights on a phone 667 wide (seen in a browser, 2026-12-27). */
+const NARROW: ReadonlySet<string> = new Set(["night_court"]);
 const opened = (id: string, favors: readonly string[] = []): Store => {
   const { store, clock } = testStore();
   store.load(firstTurnSession(noir, id, favors.length === 0 ? {} : { favors }));
@@ -126,7 +128,7 @@ it.each([["a desk", DESK, 4], ["a phone", PHONE, 0], ["a phone", PHONE, 4], ["a 
     const mine = m.enc.mech as { readonly case?: Parameters<typeof ruleWords>[0] & { readonly says?: { readonly line: string } } } | undefined;
     if (mine?.case?.says === undefined) continue;
     const text = ruleWords(mine.case, mine.case.says.line), { band, u } = l, plan = store.currentSession()!.plan([], false)!;
-    for (const [w, h] of desk ? [[400 * u, band.h]] : [[band.w, band.h], [234, 66]]) for (const top of [1.6 * PAYS.bare * u, PAYS.tabs * u]) {
+    for (const [w, h] of desk ? [[400 * u, band.h]] : [...(NARROW.has(id) ? [] : [[band.w, band.h]]), [234, 66]]) for (const top of [1.6 * PAYS.bare * u, PAYS.tabs * u]) {
       const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w: w!, h: h! }]);
       const at = slipAt(m, ways, text, [desk ? SLIP.size * u : SLIP.phone], { w: w!, h: h! }, top, namesAt(m, nameSize(m))), paper = slipRect(m, at, text);
       const ours = { "a man's row": rowsAt(m), "his health": [l.health], "the tune": [tuneBox(m)], "a plate": [l.playerPlate, ...l.enemyPlates], "the pay": desk ? [payRect(m)] : [], "the bar": desk ? [] : [l.runBar] };

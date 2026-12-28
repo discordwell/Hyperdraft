@@ -8,16 +8,28 @@
 // It goes by plays: one is counted as it begins (`cardop.ts` `linePlaying`), and whatever says it happens again counts as
 // that play did and uses nothing up. A landing makes everything fresh but what she has done in this same turn, so a card
 // that lands the line in the middle of a turn does not start the lap over.
+//
+// One rare part turns it round for one kind of trick a turn (`wheel.ts`): there a share is 2, 3, 4 and so on, and all that is
+// said here of a half holds of those too, but for what outlasts the fight.
 
 import type { CardUid, Effect, EncSim, Op } from "../../../../packages/core/src/index.ts";
-import type { ActKey, Bar, BarRead, Brings, ByTier, CardLine, Clause, Do, LineCard, LineState, LineTuning, LineView } from "../types.ts";
+import type { ActKey, Bar, BarRead, Brings, ByTier, CardLine, Clause, Do, LineCard, LineState, LineTuning, LineView, Share } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, emptyBar } from "../types.ts";
 import { COUNTS, LASTS, clausesOf } from "./effects.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
+import { rollsOn, upTo } from "./wheel.ts";
 
 /** So much of a thing at this share of it, the half rounded up: a trick that lays one symbol lays it twice, one that lays two lays two, one, one. */
-export const worn = (n: number, share: number): number => (share === 1 ? n : Math.round(n * share));
+export const worn = (n: number, share: number): number => (share >= 1 ? n * share : Math.round(n * share));
+
+/** A card as it is, nothing off it and nothing more. */
+export const WHOLE: Share = { n: 1, lasts: 1 };
+const isWhole = (x: Share): boolean => x.n === 1 && x.lasts === 1;
+/** What she has after the fight goes stale as ever: coin, health, a Fix, and the points a card gets for good. */
+const outlasts = (act: ActKey): boolean => LASTS[act] !== undefined || act === "learns";
+/** The share an act of a card goes by. */
+export const shareFor = (act: ActKey, x: Share): number => (outlasts(act) ? x.lasts : x.n);
 
 export function wornBar(bar: BarRead, share: number): Bar {
   const out = emptyBar();
@@ -43,26 +55,43 @@ const shareAfter = (es: EncSim, uid: CardUid, before: number): number => {
 export const neverStale = (es: EncSim, uid: CardUid): boolean => clausesOf(es, uid).some((c) => c.do.some((d) => d.act === "neverStale"));
 
 /** How much of itself a card counts for if she plays it now. */
-export const shareNext = (es: EncSim, s: LineState, uid: CardUid): number => shareAfter(es, uid, doneBefore(es, s, uid));
+export function shareNext(es: EncSim, s: LineState, uid: CardUid): Share {
+  const lasts = shareAfter(es, uid, doneBefore(es, s, uid));
+  return { n: upTo(es, s, uid) ?? lasts, lasts };
+}
 
-/** How much of itself each card of her hand would count for now, by uid, where that is less than the whole; and which of those she did before this turn alone. */
-export function wornNow(es: EncSim, s: LineState): Pick<LineView, "worn" | "wornBefore"> {
-  const used = es.enc.piles.hand.map((h) => ({ uid: h.uid, share: shareNext(es, s, h.uid) })).filter((h) => h.share < 1);
+/** How much of itself each card of her hand, and each a Scry has laid out, would count for now, by uid, where that is less than the whole; and which of those she did before this turn alone. */
+export function wornNow(es: EncSim, s: LineState): HandShares & Pick<LineView, "wornBefore"> {
+  const asks = es.enc.pending?.choice, laid = asks?.choice === "scryPlace" ? [...es.enc.piles.window, ...asks.revealed] : [];
+  const shares = [...es.enc.piles.hand.map((h) => h.uid), ...laid].map((uid) => [uid, shareNext(es, s, uid)] as const);
   return {
-    worn: Object.fromEntries(used.map((h) => [String(h.uid), h.share])),
-    wornBefore: used.filter((h) => (s.done?.turn[keyOf(es, h.uid)] ?? 0) === 0).map((h) => String(h.uid)),
+    ...sharesSaid(shares.map(([uid, x]) => [uid, clausesOf(es, uid).some((c) => c.do.some((d) => outlasts(d.act))) ? x : { ...x, lasts: x.n }] as const)),
+    wornBefore: shares.filter(([uid, x]) => x.n < 1 && (s.done?.turn[keyOf(es, uid)] ?? 0) === 0).map(([uid]) => String(uid)),
   };
 }
 
+/** What cards count for, by uid, as the view has it: each number only where it says something. */
+export type HandShares = Pick<LineView, "worn" | "countsUp" | "outlasts">;
+export function sharesSaid(shares: readonly (readonly [uid: number, share: Share])[]): HandShares {
+  const by = (is: (x: Share) => boolean, n: (x: Share) => number): Readonly<Record<string, number>> => Object.fromEntries(shares.filter(([, x]) => is(x)).map(([uid, x]) => [String(uid), n(x)]));
+  return { worn: by((x) => x.n < 1, (x) => x.n), countsUp: by((x) => x.n > 1, (x) => x.n), outlasts: by((x) => x.lasts !== x.n, (x) => x.lasts) };
+}
+/** And one card's out of it. */
+export function shareSaid(v: Partial<HandShares>, uid: number): Share {
+  const n = v.worn?.[uid] ?? v.countsUp?.[uid] ?? 1;
+  return { n, lasts: v.outlasts?.[uid] ?? n };
+}
+
 /** How much of itself the card being played counts for. */
-export const shareNow = (es: EncSim, s: LineState, uid: CardUid): number => shareAfter(es, uid, Math.max(0, doneBefore(es, s, uid) - 1));
+export const shareNow = (s: LineState, uid: CardUid): Share => (s.playing?.uid === (uid as number) ? s.playing : WHOLE);
 
 /** A play begins, and is counted: how much of the card it is. */
-export function playCounts(es: EncSim, s: LineState, uid: CardUid): number {
-  const share = shareNext(es, s, uid);
+export function playCounts(es: EncSim, s: LineState, uid: CardUid): Share {
+  const share = shareNext(es, s, uid), round = rollsOn(es, s, uid);
   const key = keyOf(es, uid);
   const { line, turn } = s.done ?? NONE;
   s.done = { line: { ...line, [key]: (line[key] ?? 0) + 1 }, turn: { ...turn, [key]: (turn[key] ?? 0) + 1 } };
+  s.playing = { uid: uid as number, ...share, ...(round === null ? {} : { round }) };
   return share;
 }
 const NONE: NonNullable<LineState["done"]> = { line: {}, turn: {} };
@@ -74,23 +103,33 @@ export function staleLands(es: EncSim, s: LineState): void {
 
 /** Her turn starts: what she did on a line that rode on is still done, and with no line there is nothing it was done in. */
 export function staleTurns(es: EncSim, s: LineState): void {
+  delete s.playing;
+  delete s.turnTricks;
   if (s.done === undefined) return;
   const { fresh } = lineTuning(es.game).stale;
   s.done = { line: fresh === "turn" || (fresh === "line" && s.cards.length === 0) ? {} : s.done.line, turn: {} };
 }
 
-/** How much of itself a trick in the line counts for: less than the whole for one done again, nothing for one that was hushed, heckled or refused. */
-export const shareOf = (c: LineCard | null): number => c?.share ?? 1;
+/** How much of itself a trick in the line counts for: less than the whole for one done again, nothing for one that was hushed, heckled or refused, more than once under No Brakes. */
+export const shareOf = (c: LineCard | null): Share => (c === null ? WHOLE : { n: c.share ?? 1, lasts: c.lasts ?? c.share ?? 1 });
 
 /** Whether a card lies in the line for anything at all: one played past its last step is no trick of the line's. */
 export const counts = (c: LineCard): boolean => c.share !== 0;
 /** Whether it still does what cannot be halved (it stays as she lands, nothing leaves the bar while it is there). */
-export const holdsOn = (c: LineCard): boolean => worn(1, shareOf(c)) > 0;
+export const holdsOn = (c: LineCard): boolean => worn(1, shareOf(c).n) > 0;
 
 /** What takes symbols off the bar is all or nothing: it does it while the card counts for anything, and then not at all. */
 const TAKES: ReadonlySet<ActKey> = new Set(["clear", "shave"]);
+/**
+ * What is no more for counting more than once: a yes or a no whose number says something else (which kind of guard it is, how
+ * long a hit is halved), and what multiplies a card's own points, which count that often already.
+ */
+const AS_PRINTED: ReadonlySet<ActKey> = new Set(["times", "halve", "crumple", "weakest", "plainAdds"]);
 /** How much of an act a card does at this share of itself. */
-export const wornAct = (act: ActKey, n: number, share: number): number => (TAKES.has(act) && share > 0 ? n : worn(n, share));
+export function wornAct(act: ActKey, n: number, x: Share): number {
+  const share = shareFor(act, x);
+  return (TAKES.has(act) && share > 0) || (AS_PRINTED.has(act) && share > 1) ? n : worn(n, share);
+}
 
 /** What a reader gives for each it counts, at this share: a whole number of points, or a part of what is said as a part ("half your Block"). */
 export const wornStep = (n: number, share: number): number => (n > 1 ? worn(n, share) : n * share);
@@ -100,10 +139,11 @@ export const wornStep = (n: number, share: number): number => (n > 1 ? worn(n, s
  * "5 Block for each grind" is 3 for each, and "a spin for each grind" is one for every two. What is said as a part of the
  * whole ("half your Block") keeps its fraction.
  */
-export function wornDo(d: Do, share: number, purse?: Clause["purse"]): Do {
-  if (d.per === undefined) return { ...d, n: wornAct(d.act, d.n, share) };
+export function wornDo(d: Do, x: Share, purse?: Clause["purse"]): Do {
+  const share = shareFor(d.act, x);
+  if (d.per === undefined) return { ...d, n: wornAct(d.act, d.n, x) };
   if (share === 1) return d;
-  if (d.n > 1) return { ...d, n: wornAct(d.act, d.n, share) };
+  if (d.n > 1 || share > 1) return { ...d, n: wornAct(d.act, d.n, x) };
   const part = d.n < 1 || (d.every === undefined && (COUNTS[d.per].noun === true || (d.per === "spent" && purse === "block")));
   return part || share === 0 ? { ...d, n: d.n * share } : { ...d, every: (d.every ?? 1) * Math.round(1 / share) };
 }
@@ -147,7 +187,7 @@ export function oftenOps(effect: Effect, share: number, often?: Often): Effect {
 // ---- what it says ----------------------------------------------------------------------------------------------------------
 
 /** A clause at this share, as it is said. */
-function wornClause(c: Clause, share: number): Clause[] {
+function wornClause(c: Clause, share: Share): Clause[] {
   if (c.on === "held") return [c];
   const does = c.do.map((d) => wornDo(d, share, c.purse)).filter((d) => d.n > 0);
   return does.length === 0 ? [] : [{ ...c, do: does }];
@@ -164,7 +204,7 @@ function oftenClause(c: Clause, goes: number, did: number, waits: number): Claus
   if (n <= 1 || (c.do.some((d) => d.act === "put" && d.per !== undefined) && c.do.filter((d) => d.per !== undefined).length > 1)) return c;
   return { ...c, ...(typeof c.spend === "number" ? { spend: c.spend * n } : {}), do: c.do.map((d) => (ADDS_UP.has(d.act) && d.per !== "spent" ? { ...d, n: d.n * (LASTS[d.act] === undefined ? n : Math.min(n, goes - waits)) } : d)) };
 }
-export const wornFx = (fx: ByTier<readonly Clause[]>, share: number, often?: Often): ByTier<readonly Clause[]> => {
+export const wornFx = (fx: ByTier<readonly Clause[]>, share: Share, often?: Often): ByTier<readonly Clause[]> => {
   const all = (of: readonly Clause[]): readonly Clause[] => of.flatMap((c, i) => wornClause(c, share).map((x) => (often === undefined ? x : oftenClause(x, often.goes, often.now?.did[i] ?? 0, often.waits ?? 0))));
   return [all(fx[0]), all(fx[1])];
 };
@@ -172,14 +212,15 @@ export const wornFx = (fx: ByTier<readonly Clause[]>, share: number, often?: Oft
 export type Often = Pick<Brings, "goes" | "waits" | "now">;
 
 /** A card's line data at this share, but for its own points, which are counted with what her parts add to them (`data.ts` `lineHeld`). */
-export function wornLine(d: CardLine, share: number, often?: Often): CardLine {
-  if (share === 1 && often?.now === undefined) return d;
+export function wornLine(d: CardLine, x: Share, often?: Often): CardLine {
+  if (isWhole(x) && often?.now === undefined) return d;
+  const share = x.n;
   const each = <T, U>(of: ByTier<T>, f: (x: T) => U): ByTier<U> => [f(of[0]), f(of[1])], put = often?.now?.put ?? null;
   return {
     ...d,
     symbols: each(d.symbols, (s) => (put !== null ? { ...put } : wornBar({ ...emptyBar(), ...s }, share))),
     ...(d.reader === undefined ? {} : { reader: { ...d.reader, per: each(d.reader.per, (n) => wornStep(n, share) * (often?.goes ?? 1)) } }),
-    ...(d.fx === undefined ? {} : { fx: wornFx(d.fx, share, often) }),
+    ...(d.fx === undefined ? {} : { fx: wornFx(d.fx, x, often) }),
   };
 }
 

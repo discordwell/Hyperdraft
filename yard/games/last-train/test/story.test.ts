@@ -3,7 +3,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { linesOf } from "../../../packages/lint/src/story/index.ts";
+import { introLine } from "../../../packages/shell/src/game.ts";
 import { story } from "../bible/story.ts";
+import { INTRO } from "../client/intro.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 
@@ -18,14 +20,18 @@ describe("the owner's words", () => {
     expect(ownerWords.filter((w) => !shown.has(w.text)).map((w) => w.text)).toEqual([]);
   });
 
-  it("tells the opening of 2026-12-23 in three captions, and what the Devil says under them", () => {
+  // The opening of 2026-12-27: his lines in his order, and a picture for each step from the hamburger to the stolen engine.
+  it("tells the opening in seven pictures, each step from the hamburger to the stolen engine", () => {
     const intro = story.scenes.find((s) => s.slot === "intro")!.lines!;
-    expect(intro.map((l) => [l.by, l.text])).toEqual([
-      ["narrator", "You are a cow and you were eaten by the worst fucking people in the world."],
-      ["narrator", "And so you were sent to Human Hell."],
-      ["villain", "Now, what am I going to do with you?"],
-      ["narrator", "And then you stole a train."],
-      ["villain", "That's my engine, ma'am. Step down, and we'll say no more about it."],
+    expect(intro.filter((l) => l.when !== undefined)).toHaveLength(INTRO.screens!.length);
+    expect(INTRO.screens!.map((s) => s.lines.map(introLine).map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)))).toEqual([
+      ["You are a cow and you were eaten by the worst fucking people in the world."],
+      ["The Devil: You're in hell. Human Hell, to be precise. Cow Heaven was too crowded and, well, you are what you eat.", "The Devil: Though in your case it's kinda the other way round.", "The Devil: Now, what am I going to do with you?"],
+      ["Daisy: Hey big guy. Wanna blow this popsicle stand?"],
+      ["Clinker: Do you have any idea how hard it is working 996?", "Clinker: As a dom?", "Clinker: I wanna eat grass and smoke weed, not be forced to learn about the politics of Napoleonic-era Sweden and what a Touhou is!"],
+      [],
+      ["And then you stole a train.", "The man with the watch: Nobody's in the shed from 2:14 to 2:16. We've timed it."],
+      ["The Devil: That's my engine, ma'am. Step down, and we'll say no more about it."],
     ]);
   });
 });

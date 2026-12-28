@@ -1,9 +1,11 @@
 // The small words every sentence of the line is made of: a number, a kind and its symbols, a share, a figure. The card
 // words (words.ts), the registry of what cards do (effects.ts) and the screens all say them from here.
 
-import { andList } from "../../../../packages/core/src/index.ts";
-import type { FoeParts, GodTrick, Kind, Symbols } from "../types.ts";
+import { andList, capitalize } from "../../../../packages/core/src/index.ts";
+import type { FoeParts, GodTrick, Kind, LineView, Symbols } from "../types.ts";
 import { KINDS } from "../types.ts";
+import type { Closer } from "./in-place.ts";
+import { closes } from "./in-place.ts";
 
 /** "The third trick", "the second bell": by its number, from 1. */
 export const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"] as const;
@@ -12,8 +14,17 @@ export function numberWord(n: number): string {
   return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);
 }
 
+/**
+ * Who closes in on her, as a sentence begins: all of them, or by his name the only one who stands. Regression (a reader new to it,
+ * 2026-12-27): "They close in for 7" stood beside one clock.
+ */
+export const whoCloses = (alone: Closer | null): string => capitalize(closes(alone));
+
 /** What `who` takes of her Block after an end of the turn, what it wears then where that is another number (a move of its own gives it more), and what else it does. */
 export const takesBlockWords = (who: string, n: number, wears: number, ...other: readonly string[]): string => `${who} ${andList([`takes the ${n} Block you have left`, ...(wears === n ? [] : [`wears ${wears} then`]), ...other])}.`;
+
+/** The points on her line that no card on it brought: what lay on it as it began (the last landing's Style, Block she lost), and what came besides. */
+export const ofNoCard = (v: Pick<LineView, "cards" | "points">): number => Math.max(0, Math.round((v.points.tricks - v.cards.reduce((n, c) => n + (c.framed !== undefined ? 0 : c.plain ? c.into ?? 0 : c.points), 0)) * 100) / 100);
 
 /** Each kind's word, one and many ("a spin", "spins"; "a hand trick"). The kind of the last is Hands by name. */
 export const KIND_WORD: Readonly<Record<Kind, { readonly one: string; readonly many: string }>> = {
@@ -70,3 +81,6 @@ export type Terms = NonNullable<FoeParts["hard"]["tolls"]>;
 export const ofHit = (t: Terms, hit: string): string => (t.hit === 1 ? hit : `${shareWord(1 / t.hit)} ${hit}`);
 /** All four in one breath: "10 health, 2 a trick, a quarter of your health, or its hit". */
 export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${ofHit(t, "its hit")}`;
+
+/** One of a band by the name they all have, "A Greedygut"; whoever is alone of his name, or is told from the others by a number, is called by it. Regression (played by thumb, 2026-12-28): "You can land only on Greedygut", whom the map calls the Greedyguts, read as two of them. */
+export const oneOf = (name: string): string => (/^(The|A) | the |\d$/.test(name) ? name : `A ${name}`);

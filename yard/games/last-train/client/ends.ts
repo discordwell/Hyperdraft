@@ -31,8 +31,8 @@ export type InGrass = { readonly art: string; readonly x: number; readonly feet:
 const FIELD = { desk: { rail: 0.5565, keeps: [0.5, 0.4] }, phone: { rail: 0.5796, keeps: [0.5, 0.88] } } as const;
 /** Who stands where, in the drawing's px: whoever rode with her behind and before Buck, then he, Daisy and Clinker. `h`: for riders, of one as tall as Mabel. */
 const GRASS = {
-  desk: { rail: 548, back: [{ x: 1395, feet: 755, h: 264 }, { x: 1640, feet: 716, h: 200 }, { x: 640, feet: 706, h: 190 }], ox: { x: 1095, feet: 866, h: 343 }, fore: { x: 845, feet: 888, h: 246 }, daisy: { x: 446, feet: 893, h: 369 }, stoker: { x: 1271, feet: 874, h: 172 } },
-  phone: { rail: 206, back: [{ x: 760, feet: 266, h: 74 }], ox: { x: 575, feet: 350, h: 153 }, fore: { x: 400, feet: 356, h: 119 }, daisy: { x: 211, feet: 380, h: 156 }, stoker: { x: 743, feet: 333, h: 82 } },
+  desk: { rail: 548, back: [{ x: 1395, feet: 755, h: 264 }, { x: 1640, feet: 716, h: 200 }, { x: 640, feet: 706, h: 190 }], ox: { x: 1095, feet: 866, h: 343 }, bright: { x: 962, feet: 812, h: 318 }, fore: { x: 845, feet: 888, h: 246 }, daisy: { x: 446, feet: 893, h: 369 }, stoker: { x: 1330, feet: 880, h: 330 } },
+  phone: { rail: 206, back: [{ x: 806, feet: 268, h: 74 }, { x: 318, feet: 266, h: 72 }, { x: 450, feet: 256, h: 66 }], ox: { x: 575, feet: 350, h: 153 }, bright: { x: 652, feet: 326, h: 140 }, fore: { x: 400, feet: 356, h: 119 }, daisy: { x: 211, feet: 380, h: 156 }, stoker: { x: 745, feet: 340, h: 140 } },
 } as const;
 
 type Seat = { readonly on: RidesOn; /** How far back from its front end, and how tall she is there. */ readonly at: number; readonly h: number };
@@ -40,11 +40,24 @@ const COW = 128;
 const DAISY: Seat = { on: "cab", at: 713, h: 118 };
 /** Where each rode in, in the px of a train as large as the desk's: about half as tall as in the grass, and over the grass she comes down on, so that nobody leaps across the page. */
 const SEATS = {
-  desk: { back: [{ on: 2, at: 118, h: COW }, { on: 2, at: 331, h: COW }, { on: "coal", at: 1036, h: COW }], ox: { on: 1, at: 338, h: 172 }, fore: { on: 1, at: 112, h: COW }, daisy: DAISY, stoker: { on: "coal", at: 916, h: 88 } },
-  phone: { back: [{ on: 2, at: 331, h: COW }], ox: { on: 1, at: 290, h: 172 }, fore: { on: "coal", at: 1036, h: COW }, daisy: DAISY, stoker: { on: 2, at: 100, h: 88 } },
-} as const satisfies Readonly<Record<Form, { readonly back: readonly Seat[] } & Readonly<Record<"ox" | "fore" | "daisy" | "stoker", Seat>>>>;
+  desk: { back: [{ on: 2, at: 118, h: COW }, { on: 2, at: 331, h: COW }, { on: "coal", at: 1036, h: COW }], ox: { on: 1, at: 338, h: 172 }, bright: { on: 3, at: 236, h: 165 }, fore: { on: 1, at: 112, h: COW }, daisy: DAISY, stoker: { on: "coal", at: 916, h: 165 } },
+  phone: { back: [{ on: 2, at: 331, h: COW }, { on: "coal", at: 916, h: COW }, { on: 1, at: 112, h: COW }], ox: { on: 1, at: 290, h: 172 }, bright: { on: 3, at: 236, h: 165 }, fore: { on: "coal", at: 1036, h: COW }, daisy: DAISY, stoker: { on: 2, at: 100, h: 165 } },
+} as const satisfies Readonly<Record<Form, { readonly back: readonly Seat[] } & Readonly<Record<"ox" | "bright" | "fore" | "daisy" | "stoker", Seat>>>>;
 /** How high over the rail she stands in the cab, and in the coal: her hooves are in it. */
 const UP = { cab: 139, coal: 188 } as const;
+/**
+ * The six men from Losertown, all over the engine as in the picture before (`panel/a3_end_5`): each with his place on it, in the
+ * px of a train as large as the desk's, from its front and up from the rail, and how tall he is there. `from`: where he rode in,
+ * who comes down to the ground; the others sit where they rode.
+ */
+export const MEN = [
+  { art: "man_roof", x: 826, up: 316, h: 78, on: "cab" },
+  { art: "man_bell", x: 655, up: 142, h: 128, on: "cab" },
+  { art: "man_notes", x: 1010, up: 205, h: 122, on: "coal" },
+  { art: "man_model", x: 118, up: 52, h: 158, on: "coal", from: { x: 940, up: 188 } },
+  { art: "man_rag", x: 505, up: -10, h: 134, on: "cab", from: { x: 780, up: 139 } },
+  { art: "man_watch", x: 1088, up: -24, h: 132, on: "coal", from: { x: 1085, up: 188 } },
+] as const satisfies readonly { readonly art: string; readonly x: number; readonly up: number; readonly h: number; readonly on: RidesOn; readonly from?: { readonly x: number; readonly up: number } }[];
 /** How far down from the boards' far edge she stands, before what the carriage carries. */
 const NEAR_EDGE = 6;
 /** The first carriage's front from the engine's, how long each is, and the gap between two; the same px. */
@@ -84,6 +97,10 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
     const key = came.shift();
     return key === undefined ? stand("herd", p, seat, 0.86) : stand(key, p, seat, RIDER_TALL[key] / RIDER_TALL.mabel);
   };
+  const men = MEN.map((m): InGrass => {
+    const at = (p: { readonly x: number; readonly up: number }) => ({ x: front + p.x * k, feet: rail - p.up * k, h: m.h * k });
+    return { art: m.art, ...at(m), from: { ...at("from" in m ? m.from : m), on: m.on } };
+  });
   const fore = herd(g.fore, seats.fore);
   const back = g.back.map((p, i) => herd(p, seats.back[i]!));
   const title = desk ? { x: at(48), y: at(70), px: at(96) } : { x: W - at(360), y: bar + at(9), px: at(44) };
@@ -98,7 +115,7 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
     engine: { x: front, y: rail - 377.7 * k, w: 1164 * k, h: 380 * k } satisfies Rect,
     /** The first carriage's left, how long each is, the gap between two, and the caboose's length. */
     cars: { x: front + TRAIN.first * k, each: TRAIN.each * k, gap: TRAIN.gap * k, caboose: 494 * k },
-    herd: [...back, stand("ox", g.ox, seats.ox), fore, stand("player", g.daisy, seats.daisy), stand("stoker", g.stoker, seats.stoker)] as readonly InGrass[],
+    herd: [...men, ...back, stand("bright", g.bright, seats.bright), stand("ox", g.ox, seats.ox), fore, stand("daisy", g.daisy, seats.daisy), stand("stoker", g.stoker, seats.stoker)] as readonly InGrass[],
     title,
     /** What the run was, in words: in the clear sky; on a phone, where the trees stand as high as that, on a plate under the title. */
     said: desk ? { x: W - at(850), y: at(76), w: at(802), px: tx(Math.max(16, at(27))) } : { x: W - at(12) - plate, y: title.y + title.px * 1.02, w: plate, px: word },

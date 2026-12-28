@@ -26,7 +26,7 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
-import { BOSS, BREATH, CLOSED_AT, COIN, FILE, FLASH, HAND_OUT_EVERY, LAID, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { BOSS, BREATH, CLOSED_AT, COIN, DOWN, FILE, FLASH, HAND_OUT_EVERY, LAID, LOST_MS, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { endsOnStamp } from "../../shared/timeline/blows.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
@@ -59,7 +59,7 @@ export type Item =
   | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean; flight: Flight | null; /** Which of its row it is. */ readonly nth: number; /** It does not stir as it waits. */ readonly still: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
   | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: Rises; /** A slip of paper out of his notebook. */ readonly slip?: true; /** What it tells of, and over how many others there it stands. */ readonly of?: string; readonly line?: number }
-  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number; /** How often it has lit in this one light. */ readonly times: number }
+  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number; /** How often it has lit in this one light. */ readonly times: number; readonly relic?: string | undefined }
   /** What a blow took, `size` px high, from the place it struck (`starts`, known once the stage has drawn its mark) to where it is read (`at`); `his`: Augie's own; `blocked`: a shield where it was stopped, which stays there. */
   | { readonly kind: "loss"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; starts: Point; at: Point; readonly from: number; readonly until: number }
   /** Block on its way from one to the other: from `starts`, to the shield on the plate of `who`, which counts it as it lands. */
@@ -300,7 +300,7 @@ export class EncounterFx {
   /** Since when the table is being laid under Augie's way into a case (stage/reach.ts `wayIn`), and whether that has been told to the ear. */
   private lays: { readonly t0: number; told: boolean } | null = null;
   private readonly deeds = new Map<number, Deed>();
-  /** The fight is ending, and once its case closes: when that began, and the words of its stamp. */
+  /** The fight is ending, and once its case closes, or he is down: when that began, and the words of its stamp, or those under him. */
   private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null } | null = null;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
   readonly spending = new Set<CardUid>();
@@ -548,6 +548,20 @@ export class EncounterFx {
     return { file: f, stamp: this.still ? (falls >= 1 ? { words, scale: 1 } : null) : falls < 0 ? null : { words, scale: falls >= 1 ? 1 : 1.8 - 0.8 * falls * falls } };
   }
 
+  /** He is down, and the run with him: the words under him while the dark holds round him, how plain they stand, 0 to 1, and over which place of the page; null before and after. */
+  down(): { readonly words: string; readonly shows: number; readonly x: number | null } | null {
+    const c = this.getEnding() === "lost" ? this.ending!.closes : null;
+    if (c === null) return null;
+    const t = this.now() - c.t0 - DOWN.dark;
+    const shows = this.still ? Number(t >= 0 && t < DOWN.holds) : ease(t / 160) * (1 - ease((t - DOWN.holds) / DOWN.shuts));
+    return shows === 0 ? null : { words: c.words, shows, x: stageReach(this.store).get()?.chest("augie")?.x ?? null };
+  }
+
+  /** Whether the run ends with what plays. */
+  private endsTheRun(): boolean {
+    return this.store.timeline.pending().some(({ cue }) => cue.t === "event" && cue.event.e === "runEnded");
+  }
+
   /** What a cue tells of the end: the blow that fells the last man or Augie, the stamp after which the case only closes, or the end itself. */
   private ends(d: Delivered): Ending | null {
     const c = d.cue;
@@ -654,7 +668,7 @@ export class EncounterFx {
       this.goesOut();
       this.bump();
       const closing = this.ending?.closes ?? null;
-      if (this.boss === null && this.lays === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
+      if (this.boss === null && this.lays === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + (this.getEnding() === "lost" ? LOST_MS : CLOSED_AT + 100))) {
         this.looping = false;
         return false;
       }
@@ -1042,7 +1056,11 @@ export class EncounterFx {
         return;
       }
       case "closed": {
-        if (this.ending !== null) this.ending.closes = { t0, words: req.words };
+        if (this.ending !== null) this.ending.closes = { t0, words: this.endsTheRun() ? req.last : req.words };
+        return;
+      }
+      case "down": {
+        if (this.ending !== null && this.endsTheRun()) this.ending.closes = { t0, words: req.words };
         return;
       }
       case "coins": {
@@ -1062,7 +1080,7 @@ export class EncounterFx {
         return;
       }
       case "light": {
-        this.light(req.on, t0, FLASH, d.flash?.times);
+        this.light(req.on, t0, FLASH, d.flash?.times, req.relic);
         return;
       }
     }
@@ -1144,10 +1162,10 @@ export class EncounterFx {
   }
 
   /** Light on the first of these the page draws. One that still stands there begins again: one thing is lit once. */
-  private light(on: readonly string[], from: number, lasts: number, times = 1): void {
+  private light(on: readonly string[], from: number, lasts: number, times = 1, relic?: string): void {
     const at = this.found(on);
     if (at === null) return;
-    const it: Item = { kind: "light", id: this.id("light"), on, at, from, until: from + lasts, times };
+    const it: Item = { kind: "light", id: this.id("light"), on, at, from, until: from + lasts, times, relic };
     const there = this.items.findIndex((x) => x.kind === "light" && x.at.x === at.x && x.at.y === at.y && x.until > from);
     if (there === -1) this.items.push(it);
     else this.items[there] = it;

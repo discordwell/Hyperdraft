@@ -23,7 +23,7 @@ const people: readonly EnemyDef[] = [
 export const knockThreeTimes: Fight = {
   kase: {
     id: KNOCK, name: "Knock Three Times", act: 2, tier: "normal", street: false,
-    mech: says(`One knock a turn, and the door won't say which. Each symbol you spend is a try. A wrong one is crossed off, and he hits ${NOISE} harder.`, "One knock a turn", { pic: "door", n: `+${NOISE}` }, { rule: { id: "knocks", enemy: DOORMAN, more: NOISE } }),
+    mech: says(`One knock a turn, and the door won't say which. Each symbol you spend is a try, and a wild is always right. A wrong one is crossed off, and he hits ${NOISE} harder.`, "One knock a turn", { pic: "door", n: `+${NOISE}` }, { rule: { id: "knocks", enemy: DOORMAN, more: NOISE } }),
     place: { plate: "bg/case/knock_three_times", mirror: false, ways: [] },
     opening: null,
     people: [],
@@ -38,7 +38,7 @@ export const knockThreeTimes: Fight = {
   leads: [
     {
       def: { id: leadId("a2_42_knock_three_times"), act: 2, kind: "pool", title: "Knock Three Times", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: KNOCK }, reads: [] },
-      says: "My husband's behind that door in the alley, and they changed the knock.",
+      says: "My brother's behind that door in the alley, and they changed the knock.",
       by: "bust/neighbor",
       story: { channel: "door", circles: ["docks", "river"] },
     },

@@ -32,14 +32,14 @@ function Over({ n, cost, h, wide }: { readonly n: number; readonly cost: number;
 }
 
 /** `full`: the whole bar; `back`: what the clock's next reset gives of it, `fills`: what a present does. `cost`: what the card pointed at would use, or null; `by`: what would pay for it. `turn`: the fight's turn as presented, which the clock's hand goes on by. */
-export function LimitRow(props: { readonly left: number | null; readonly full: number; readonly back: number; readonly fills: number; readonly cost: number | null; readonly marks: readonly Marked[]; readonly by: Marked["by"] | null; readonly turn: number; readonly resetsIn: number; readonly phone: boolean; readonly h: number; /** What a reset does with those it finds. */ readonly over: LeftOver; /** What stands there in the last fight, where the clock does not make it whole. */ readonly clock?: ReactNode }) {
+export function LimitRow(props: { readonly left: number | null; readonly full: number; readonly back: number; readonly fills: number; readonly cost: number | null; readonly marks: readonly Marked[]; readonly by: Marked["by"] | null; readonly turn: number; readonly resetsIn: number; readonly phone: boolean; readonly h: number; /** What a reset does with those it finds. */ readonly over: LeftOver; /** Tokens that came in as the last fight began, until the clock resets. */ readonly sent: number; /** What stands there in the last fight, where the clock does not make it whole. */ readonly clock?: ReactNode }) {
   const { left, resetsIn, h, full, back } = props, n = left ?? 0, cost = props.cost === null ? 0 : Math.min(props.cost, n);
-  const lights = useTip(limitIs(n, full, props.over), { page: "t:token" }), clock = useTip(clockIs(back, full, props.fills, resetsIn, props.over), { page: "t:reset" });
+  const lights = useTip(limitIs(n, full, props.over, props.sent), { page: "t:token" }), clock = useTip(clockIs(back, full, props.fills, resetsIn, props.over), { page: "t:reset" });
   // Ten lights and what is over them take the room of twelve, or of ten beside the last fight's clock; on a phone each mark but the first takes two of it, or the clock's words lie under the buttons.
   const over = Math.max(0, n - full), room = (props.clock === undefined ? 12 : 10) - (props.phone ? 2 * Math.max(0, props.marks.length - 1) : 0), each = h * 0.72 * Math.min(1, over > 0 ? room / (full + 5.5) : room / full);
   const num = { fontSize: h * 0.98, lineHeight: 0.8, minWidth: h * 0.86, textAlign: "center" } as const;
   return (
-    <div data-region="limit" className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: h * 0.24, height: h, ...(props.phone ? { flex: "0 1 auto", minWidth: 0 } : {}), padding: `0 ${h * 0.24}px`, background: "var(--night)" }}>
+    <div data-table="" data-region="limit" className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: h * 0.24, height: h, ...(props.phone ? { flex: "0 1 auto", minWidth: 0 } : {}), padding: `0 ${h * 0.24}px`, background: "var(--night)" }}>
       <span {...lights} role="img" aria-label={`${n} of ${full} tokens`} className="row" style={{ gap: h * 0.14, flexWrap: "nowrap", alignItems: "center", ...(props.phone ? { flex: "0 1 auto", minWidth: 0 } : {}) }}>
         <span className="display" style={{ ...num, color: n === 0 ? "var(--snow)" : "var(--limit)" }}>{left === null ? "" : <span data-value-of="energy">{n}</span>}</span>
         <LimitStrip left={Math.min(n, full)} of={full} cost={Math.max(0, cost - over)} h={each} shrinks={props.phone} />

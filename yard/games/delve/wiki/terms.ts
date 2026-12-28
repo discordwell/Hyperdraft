@@ -344,6 +344,12 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
+  // Finds which leave their use unsaid (as asked, 28 December 2026): what each does, and never what it goes with.
+  longhandle: NONE,
+  mould: { reads: [T.tier, T.forge] },
+  tortoise: { reads: [T.guard] },
+  bale: { makes: [T.guard], reads: [T.block] },
+  supper: NONE,
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },
   masongloves: { reads: [T.cairn] },
   oldapron: { reads: [T.forge, T.metal] },
@@ -460,6 +466,7 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 const ofKind = (kind: CourseCardData["kind"]): string[] => Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === kind ? [def.name] : []));
 const SPIKES = ofKind("spike");
 const TOOLS = ofKind("edge");
+const idsOf = (kind: CourseCardData["kind"]): string[] => Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === kind ? [def.id] : []));
 
 /**
  * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
@@ -549,7 +556,7 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
   "light.fell": "The dark of the meadow",
   "light.fell-shy": "Shy",
   "light.salt": "The dark of the caves",
-  "light.hall": "The dark of the Old Country",
+  "light.hall": "The dark of the King's Country",
   "light.order": "The order of a foe's moves",
   "noise.heard": "What makes noise",
   "noise.hush": "Lowering the noise",
@@ -567,6 +574,15 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.cairn, T.light, T.guard, T.ore, T.loose, T.noise, T.rise, T.cracks, T.undermined, T.blinded],
+  kinds: [
+    { forms: ["[Tt]ools?"], cards: idsOf("edge") },
+    // "Wall 5" is what a wall says of itself, and names no other.
+    { forms: ["(?:walls?)", "Walls"], says: "\\bWall \\d" },
+    { forms: ["(?<=\\b[Cc]ards that )hit", "(?<=\\b[Yy]our )hits"], says: "\\bHit \\d" },
+    { forms: ["[Dd]igs", "(?<=\\b(?:you|first) )dig", "dug"], says: "\\b[Dd]ig (?:\\d|all)" },
+  ],
   asks: ASKS,
   pages: RUN_PAGES,
   ruleTitles: RULE_TITLES,
@@ -594,12 +610,12 @@ export const terms: GameTerms = {
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "One place in the row you lay your cards on. A card takes as many touching free blocks as its width.",
       page: [
-        `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the Old Country. Each turn you draw two more cards than there are blocks.`,
+        `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the King's Country. Each turn you draw two more cards than there are blocks.`,
         "A thing that stands keeps its block for the fight.",
         "When no block is free, a card may be laid over a thing that stands, which goes to the discard pile as the Work starts.",
         "A frozen block takes no card.",
         "Salt the Ice sands its own block and the blocks you leave empty: next turn the card laid on one gains levels.",
-        "Keld's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the flaw of this turn. A wide card over several gains by the best of each, once.",
+        "Smith's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the flaw of this turn. A wide card over several gains by the best of each, once.",
       ],
       rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.on-thing", "course.on-block", "course.stone", "course.frozen"],
     }),
@@ -650,7 +666,7 @@ export const terms: GameTerms = {
       page: [
         DIG_LEVELS,
         "To dig a seam too hard for your cards, lay Deep Drill on the last block or Strip the Seam on any block: both dig any ore at any level.",
-        `${upFirst(oreRaises(COURSE_TUNING))}. With Keld's Old Apron a raise can go past that, at twice the price.`,
+        `${upFirst(oreRaises(COURSE_TUNING))}. With the Old Apron a raise can go past that, at twice the price.`,
       ],
       rules: ["course.face", "course.forge"],
     }),
@@ -691,6 +707,7 @@ export const terms: GameTerms = {
       page: [
         "A card that stands is built when the Work comes to it.",
         "When no block is free, a card may be laid over it: it goes to the discard pile as the Work starts, and the card takes its block.",
+        "A Lampstone and a few others leave their block after the Work they are laid in and stand beside the blocks. There they stop nothing that comes down a block.",
       ],
       rules: ["course.stands", "course.full"],
     }),
@@ -701,7 +718,7 @@ export const terms: GameTerms = {
       forms: ["beside the blocks"],
       short: "Some things leave their block after the Work they are laid in, and stand beside the blocks for the rest of the fight. They take up no block and activate every turn. A light there stays lit.",
       page: [
-        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line, Keld's Mark, Look for Flaws and Freeze and Thaw.",
+        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line, Smith's Mark, Look for Flaws and Freeze and Thaw.",
         "They activate there as each later Work starts, before the cards on the blocks.",
       ],
       rules: ["course.stands"],
@@ -771,7 +788,7 @@ export const terms: GameTerms = {
       id: T.flat,
       name: "Stands up",
       kind: "term",
-      forms: ["stands? up(?: again)?"],
+      forms: ["[Ss]tands? up(?: again)?"],
       short: "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
       page: ["Ring Wall does this too. It stands up with only the health it gains then, and until then no card counts it."],
       rules: ["course.wall-flat", "course.count"],
@@ -779,9 +796,9 @@ export const terms: GameTerms = {
     // What a card says in a word or two, and the rule under the word (2026-12-23, as asked: a card's words are short).
     row({
       id: T.joins,
-      name: "Hits with cards beside it",
+      name: "Hits when cards beside it hit",
       kind: "keyword",
-      forms: ["Hits with cards beside it"],
+      forms: ["Hits when cards beside it hit"],
       short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for all its health. Then it loses half its health.",
       page: ["Turf Wall does this. It hits once each time that card activates, however many foes the card hits."],
       rules: [],
@@ -811,7 +828,7 @@ export const terms: GameTerms = {
       id: T.fold,
       name: "Cards beside walls",
       kind: "keyword",
-      forms: ["beside walls", "left of a wall"],
+      forms: ["left of a wall", "beside walls"],
       short: "Each turn, a card laid just left of a wall heals it. One laid just right has that wall hit the front foe, and the wall loses nothing. Both grow with your other walls.",
       page: [
         "This lasts while Ring Wall stands. A card between two walls does both.",
@@ -893,7 +910,7 @@ export const terms: GameTerms = {
       page: [
         "On the meadow the front foe stands in the light of your lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent.",
         `In the caves every unlit night thing is Ravenous: each of its hits deals ${COURSE_TUNING.ravenous} more.`,
-        "In the Old Country no foe's intent shows until a light stands.",
+        "In the King's Country no foe's intent shows until a light stands.",
         `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place.`,
         "The dark hides the move a foe will make next, never the order of the moves it repeats.",
       ],
@@ -923,7 +940,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Guard"],
       canonical: "block",
-      short: "It takes a hit before your walls and your health do. Yours is gone as your next turn starts, but for the half a Standing Stone keeps.",
+      short: "It takes a hit before your walls and your health do. Yours is gone as your next turn starts, unless a Standing Stone keeps half of it or a Tortoise all.",
       page: [
         "After Get Behind the Wall your walls meet each hit before it, until your next turn.",
         "On Hard it meets what comes from behind you first, then the rest of the blow.",
@@ -1012,7 +1029,7 @@ export const terms: GameTerms = {
       forms: ["seams?"],
       short: "The ore in a fight's rock, at the last block. Lay a card that digs on that block to dig it.",
       page: [
-        `Most hold ${COURSE_TUNING.seamOre[0]} bluesilver ore on the meadow, ${COURSE_TUNING.seamOre[1]} lake-iron in the caves and ${COURSE_TUNING.seamOre[2]} roots-metal in the Old Country.`,
+        `Most hold ${COURSE_TUNING.seamOre[0]} bluesilver ore on the meadow, ${COURSE_TUNING.seamOre[1]} lake-iron in the caves and ${COURSE_TUNING.seamOre[2]} roots-metal in the King's Country.`,
         DIG_LEVELS,
         ANY_LEVEL,
         COVERED,
@@ -1069,7 +1086,7 @@ export const terms: GameTerms = {
       forms: ["ore"],
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
-        `A Fight you choose on the map pays more of the same ore when it is won: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves and ${COURSE_TUNING.plainOre[2]} in the Old Country.`,
+        `A Fight you choose on the map pays more of the same ore when it is won: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves and ${COURSE_TUNING.plainOre[2]} in the King's Country.`,
         "After a fight won you can dig on for a little more, and what that wakes waits with the act's boss.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug is what your cards took out of the seam. What counts the ore shaken loose too says both.",
@@ -1086,9 +1103,9 @@ export const terms: GameTerms = {
       short: "After each fight won, the forge raises cards one level at a time while the ore lasts.",
       page: [
         `A level costs 3 bluesilver, 4 lake-iron or 6 roots-metal ore. ${upFirst(oreRaises(COURSE_TUNING))}.`,
-        "Keld's Old Apron, carried, lets a raise go past that, at twice the price. Keld's Favour, laid in a fight, makes the next raise cost no ore.",
+        "Old Apron, carried, lets a raise go past that, at twice the price. Favour, laid in a fight, makes the next raise cost no ore.",
         `A night at a Rest can raise one card for no ore, ${REST_RAISES}.`,
-        "Keld's Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
+        "An Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
         "A card that has the same numbers at every level can't be raised, at the forge or at a Rest.",
       ],
       rules: ["course.forge", "course.forge-more"],

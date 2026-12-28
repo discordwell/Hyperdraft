@@ -6,7 +6,8 @@ A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its i
 **word** is a rule word, marked in a text. An **explanation** is the small panel that says what either is.
 
 1. **Show.** Resting the mouse on a thing or a word shows its explanation. By finger: a tap on a thing that does nothing
-   else (a second one shuts it), a hold of 400 ms on one that acts. By keys: Shift+F10 or the menu key on the focused thing.
+   else (a second one shuts it), a hold of 400 ms on one that acts, and a tap on an underlined word of something on offer
+   (rule 6). By keys: Shift+F10 or the menu key on the focused thing.
 2. **Hold.** A right click holds the explanation open, showing or not, and the pointer may move into it. A finger's is always
    held. Where nothing is to explain, a right click is the browser's. A stop of the map that a press goes to is marked by it
    instead ([pages.md](pages.md#the-map)).
@@ -14,11 +15,19 @@ A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its i
    at a time, with a way back.
 4. **Wiki.** A click inside a held explanation opens the page of what it explains, inside the game. Every level has a Wiki
    control too, and that is the way by finger.
-5. **Close.** A press outside, or Escape, closes all of it and does nothing else.
+5. **Close.** A press outside, or Escape, closes all of it and does nothing else. By finger a tap on a button is the button's all
+   the same, and one on a thing that a tap takes, buys or enters shows that thing's explanation: the next tap takes it. Where
+   the thing has none, or what stood open was about one of its words, the tap shuts that and takes nothing. A game writes nothing
+   for it. `data-tip-through` is for a thing whose press can be taken back, a card of the hand.
 6. **Outside a held explanation a click does what the thing does.** A word on a card or a button takes no press of its own. A
-   word or a thing that does nothing else opens its page.
+   word or a thing that does nothing else opens its page. **But by finger a tap on an underlined word of a card or a thing on offer
+   explains the word** (as asked, 28 December 2026: "a tap anywhere else on the card is a tap on the card"): new players of seven
+   games had tapped a word to read it, and the card was theirs. A word has 40 by 40 px round its middle, and of two the nearer one
+   is meant. A word marked by its weight or its colour alone promises nothing, and there the tap is the card's; a hold always is.
 7. **A card's held explanation shows its upgrades,** each as the card it becomes, as large as the card pressed and in its
    letters. On a card that is offered only what is new is marked; the numbers of a card in the hand are live, so there none is.
+   A card the hand draws large has said its words: the explanation adds how it is played, or why it can't be, the words that can be
+   asked about, and what the card becomes. On a phone the two stand side by side.
 
 The owner's words behind them: "hovering over something should bring up a tooltip and clicking should bring up the wiki"
 (LN496), "right clicking on a card selection should show upgrades" (LN528), "a click once you're inside the menu takes you to
@@ -31,8 +40,17 @@ the wiki" (LN537).
   element (`src/ui/Tip.tsx`). Page names begin with `t:` for a term, `c:` a card, `r:` a trophy, `e:` a foe, `u:` a rule.
 - **A card's upgrades**: `upgradesOf(face, model)` on the client, one face for each step, `[]` at the top.
   A game that stands the better card beside the one pressed, and not in the explanation, marks it `data-raised-of` (`ATTR.raisedOf`).
+- **How many of the player's cards a thing on offer interacts with** (BRIEF 5.237: "It shows you at a glance how many cards in your deck interact
+  with it"). A card that is offered has the number by itself, and its explanation says which they are. A thing the game draws itself takes
+  `<WorksWith thing={{ name, text }}>` inside the element that explains it, a card drawn as a picture alone `<CardWorksWith face zone>`; `skin.card.works`
+  says where the number stands on a card whose corner holds something else (`src/ui/WorksWith.tsx`). It goes by the words on the two pieces and by nothing
+  else: a piece that names nothing shows nothing, for what is to be found out is not told. Which words count: `kinds`, `goes` and `foes` in
+  `wiki/terms.ts`; `node packages/wiki/bin/speaks.ts --game <id>` prints what each card and each relic is read as. `worksWith: "own"`: the game says it itself.
+- **What a page offers**: its cards say so by their zone (`reward`, `offer`, `shop`, on the card or as `data-zone` round them); a thing or a card the game
+  draws itself in another place takes `data-offer="<the key of its picture>"`. By that a finger's tap on an underlined word in it is the word's (`src/ui/asked.ts`).
 - **A word drawn by hand inside a card or a button**: `{...wordOnPage(useTip(words))}`, so that it takes no press.
-- **A button with words or a card in it**: `TAP_WHOLE` on it, or a finger's tap reads the word and never presses the button.
+- **A button with words or a card in it**: `TAP_WHOLE` on it, or a finger's tap reads the word and never presses the button. What is on offer
+  in it explains its underlined words all the same (6), small and brought up large.
 - **A named group is no button** (`data-control` on a `role="group"`): a drag may begin on it, and each thing in it keeps its own
   hover, click and right click.
 - **The words of a target while a card is held over it**: `data-tip-over` on the target, `data-tip-clear` on what the player is

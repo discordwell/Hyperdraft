@@ -52,6 +52,10 @@ export type PageOptions = {
   readonly leaves?: ReadonlyMap<string, TurnLeaves>;
   /** The move a foe won't come to make, its numbers as they stand, by the foe's uid (core `intentNow`). An observation has it as it is written. */
   readonly struck?: ReadonlyMap<number, string>;
+  /** Which of the player's cards interact with one on offer, in the page's sentence; nothing where the page says nothing of it (players works.ts). */
+  readonly works?: ((offered: CardFaceView | { readonly name: string; readonly text: string }) => string | undefined) | undefined;
+  /** The cards that an event's page lays out to be taken, each by the key of the answer that takes it. */
+  readonly takes?: ReadonlyMap<string, CardFaceView> | undefined;
 };
 
 const callsOf = (w: Words): Calls => ({
@@ -86,7 +90,7 @@ function runOf({ run: r }: Observation, all: boolean, { kinds }: Words, holds: r
     // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
     carried: some(r.carried ?? []),
     holds: all ? some(holds) : undefined,
-    relics: r.relics.map((x) => ({ name: x.name, ...(all ? { says: x.text } : {}) })),
+    relics: r.relics.map((x) => ({ name: x.waits === undefined ? x.name : `${x.name} (${x.waits} waits)`, ...(all ? { says: x.text } : {}) })),
     // Rule 189: the kit, in the act that keeps one, each piece with its kind.
     kit: r.kit?.map((p) => ({ name: p.name, kind: p.kind })),
     owing: r.favors?.map((f) => f.name),
@@ -131,7 +135,7 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
   // Such a reader has no rule book to look a number up in, and the page cites none (test players of Harrow, 2026-12-25).
   const { words, statuses } = vocabularyOf(obs), names: Vocabulary = { words: viewsSaid ? { ...words, ruleNumbers: false } : unpointed(words), statuses };
   const named = actionNames(obs);
-  const at = s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, { pictures: !viewsSaid, better: o.all === true });
+  const at = s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, { pictures: !viewsSaid, better: o.all === true, works: o.works, takes: o.takes });
   const page = only<Page>({
     version: PAGE_VERSION,
     form: o.all === true ? "all" : o.known !== undefined ? "brief" : "new",

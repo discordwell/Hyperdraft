@@ -10,6 +10,7 @@ import { timesOf } from "../mechanics/line/bar.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { type CardLanding, type Landing, LINE, LINE_EV, type TallyStep } from "../mechanics/types.ts";
 import { PACE } from "./pace.ts";
+import { ROUNDS } from "./rounds.ts";
 import { mechOf } from "./shape.tsx";
 
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
@@ -60,12 +61,14 @@ export function landingOn(o: Observation | null | undefined, foe: number | null)
  * of its own but a step of the place she comes up by (the Deep End): the one she reaches, and what she lands so far, which
  * each step adds the whole landing to once more.
  */
-export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number }; /** The hour of the Town Clock, which comes into the sum once every trick is in it. */ readonly hour?: number };
+export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number }; /** The hour of the Gatehouse Clock, which comes into the sum once every trick is in it. */ readonly hour?: number };
 
 export type Playback = {
   readonly landing: Landing;
-  /** The line's tricks in the order they are shown; a line too long to show each begins with its oldest together. */
+  /** The line's tricks in the order they are shown, or its rounds; a line too long to show each begins with its oldest together. */
   readonly steps: readonly PlayedStep[];
+  /** What it had come to before the first of them. */
+  readonly begins: Pick<TallyStep, "points" | "times" | "plain">;
   /** When the last trick is done: from there she goes up and, where there is a line to add up, nothing is said for a breath. */
   readonly counted: number;
   /** When the sum is said, when it sets out for whom it hits, and when the blow lands. */
@@ -84,7 +87,7 @@ const LINE_MS = 1500;
 /** A step of the place on the way up, and all of them at most; of a very deep one the last are shown. */
 const MARK_MS = 190;
 const MARKS_MS = 950;
-/** The Town Clock's hour on its way off the dial into the sum, and how long the sum then stands with it. */
+/** The Gatehouse Clock's hour on its way off the dial into the sum, and how long the sum then stands with it. */
 export const HOUR = { flies: 300, stands: 260 } as const;
 /** From so many tricks on there is a sum to wait for. */
 const BREATH_FROM = 3;
@@ -104,15 +107,23 @@ export const forceOf = (deals: number): number => (deals <= SMALL ? 0 : Math.min
 export const madeOf = (l: Pick<Landing, "deals" | "comes">): number => l.comes ?? l.deals;
 
 /** How long each of `n` tricks has: the first the longest, and a line that would run over begins shorter. */
-function lengths(n: number): readonly number[] {
+function lengths(n: number, begins = FIRST_MS, most = LINE_MS): readonly number[] {
   const from = (first: number): number[] => Array.from({ length: n }, (_, i) => Math.max(LEAST_MS, first * CLOSES ** i));
-  let first = FIRST_MS;
-  while (first > LEAST_MS && from(first).reduce((a, b) => a + b, 0) > LINE_MS) first -= 2;
+  let first = begins;
+  while (first > LEAST_MS && from(first).reduce((a, b) => a + b, 0) > most) first -= 2;
   return from(first).map(Math.round);
 }
 
-/** How long nothing is said before the sum of a line of `n` tricks. */
-export const breathOf = (n: number): number => (n < BREATH_FROM ? 0 : PACE.breath);
+/** How long nothing is said before the sum of a line of `n` tricks; of one that went round, her wheel stands still for as long. */
+export const breathOf = (n: number, rounds = 0): number => (rounds > 0 ? ROUNDS.stands : n < BREATH_FROM ? 0 : PACE.breath);
+
+/** What is counted one after another: each trick of a line, or of one that went round each of its rounds, up to the trick that closed it, and what she laid after the last of them trick by trick where that is not much. */
+function countedBy(all: readonly TallyStep[]): readonly TallyStep[] {
+  const last = all.findLastIndex((s) => s.round !== undefined), after = all.slice(last + 1);
+  return last < 0 ? all : [...all.filter((s) => s.round !== undefined), ...(after.length > FEW ? after.slice(-1) : after)];
+}
+/** So many tricks after her last round are still seen one by one. */
+const FEW = 3;
 
 /** How many times over the place it is made in counts a landing whole (landing.ts): 1 where it doesn't. */
 export const placeTimes = (l: Pick<Landing, "items">): number => l.items.find((x) => x.what === "place")?.n ?? 1;
@@ -121,9 +132,11 @@ export const placeTimes = (l: Pick<Landing, "items">): number => l.items.find((x
 export function playbackOf(landing: Landing, level: MotionLevel = "light"): Playback {
   const force = forceOf(madeOf(landing));
   const all = landing.tally;
-  if (level === "off") return { landing, steps: [], counted: 0, sum: 0, leaves: STILL_SUM_MS, hit: STILL_SUM_MS, force };
-  const shown = all.slice(Math.max(0, all.length - Math.floor(LINE_MS / LEAST_MS)));
-  const each = lengths(shown.length);
+  const begins = { points: 0, times: landing.from ?? 1, plain: 0 };
+  if (level === "off") return { landing, steps: [], begins, counted: 0, sum: 0, leaves: STILL_SUM_MS, hit: STILL_SUM_MS, force };
+  const rounds = landing.rounds ?? 0, most = rounds > 0 ? ROUNDS.count : LINE_MS, by = countedBy(all);
+  const shown = by.slice(Math.max(0, by.length - Math.floor(most / LEAST_MS)));
+  const each = lengths(shown.length, rounds > 0 ? ROUNDS.first : FIRST_MS, most);
   let counted = 0;
   const steps = shown.map((s, i): PlayedStep => {
     const at = counted;
@@ -145,8 +158,8 @@ export function playbackOf(landing: Landing, level: MotionLevel = "light"): Play
     steps.push({ ...last, at: counted, ms, mark: { on: n - k, sum: once * (k + 1), adds: k === first ? once * k : once } });
     counted += ms;
   }
-  const sum = counted + breathOf(Math.max(all.length, steps.length)), hit = Math.round(sum + WIND_MS + WIND_MORE_MS * force);
-  return { landing, steps, counted, sum, leaves: hit - FLIES_MS, hit, force };
+  const sum = counted + breathOf(Math.max(all.length, steps.length), rounds), hit = Math.round(sum + WIND_MS + WIND_MORE_MS * force);
+  return { landing, steps, begins: by[by.length - shown.length - 1] ?? begins, counted, sum, leaves: hit - FLIES_MS, hit, force };
 }
 
 /** The step under way `t` ms in, the last of them through the breath after it; null once the sum is said. */

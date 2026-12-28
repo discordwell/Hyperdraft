@@ -1,6 +1,6 @@
 // The presents he carries, in the open sack beside him: small cream boxes with a dark green ribbon tied in a bow. The first press takes one up
 // and says what it does, the second, on OPEN, opens it; Escape or a press elsewhere puts it back. One lies at the bottom that cannot be taken up:
-// all there is to be seen of it is the tag with the name, over the rim.
+// all there is to be seen of it is the tag with the name, over the rim, until the others are gone.
 
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey, Point } from "../../../packages/shell/src/game.ts";
@@ -32,6 +32,13 @@ export function Parcel({ w }: { readonly w: number }) {
   );
 }
 
+/** The tag of the present that has a name on it, on its red string: `w` for 50 by 62. It is on that one wherever it is seen: over the sack's rim, at the last desk, beside him at dawn. */
+export const Tag = ({ w }: { readonly w: number }) => (
+  <svg width={w} height={w * 1.24} viewBox="0 0 50 62" aria-hidden="true" stroke={c("ink")} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", overflow: "visible" }}><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("ink")} strokeWidth="7" /><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("red")} /><path d="M21 14L36 24L32 60L4 57L8 23Z" fill={c("ice")} /><circle cx="21" cy="23" r="2.600" fill={c("ink")} stroke="none" /><path d="M11.500 35L30 37M10.500 44L25 45.500" /></svg>
+);
+/** Where that one lies in an empty sack, 200 wide: against the rim, under its tag. Regression (a reader of the breaks, 2026-12-27): the sack said 0, and on the last pages there was a present all the same. */
+export const NAMED_IN = { x: 104, y: 34, w: 78 } as const;
+
 /** Where the parcels stand in the sack, the nearest last: at the foot of each, from the sack's left, and up from its mouth. */
 const STAND = [[18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
 
@@ -42,7 +49,8 @@ export function Sack(props: { readonly n: number; readonly opened: Told["sack"] 
   return (
     <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
       <svg width={w} height={176 * u} viewBox="0 0 200 176" aria-hidden="true" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92Z" fill={c("ink")} stroke={c("ink")} strokeWidth="6" /></svg>
-      <button {...tip} type="button" data-control="present" data-own-touch="" aria-label={`Take up a present, ${n} left`} disabled={!can} onClick={props.onTake} style={{ position: "absolute", left: 0, right: 0, top: 30 * u, bottom: 0, padding: 0, background: "none", border: 0, boxShadow: "none", opacity: 1, minHeight: 0 }}>
+      <button {...tip} type="button" data-control="present" data-own-touch="" aria-label={`Take up a present, ${n} left`} disabled={!can} onClick={props.onTake} style={{ position: "absolute", left: 0, right: 0, top: 30 * u, bottom: 12 * u - Math.max(20, 28 * u), padding: 0, background: "none", border: 0, boxShadow: "none", opacity: 1, minHeight: 0 }}>
+        {n === 0 && <span style={{ position: "absolute", left: NAMED_IN.x * u, top: (NAMED_IN.y - 30) * u }}><Parcel w={NAMED_IN.w * u} /></span>}
         {STAND.slice(0, Math.max(0, shown)).map(([x, y], i, all) => (
           <span key={i} data-parcel={i === all.length - 1 ? "next" : ""} className="santa-parcel" style={{ position: "absolute", left: (x - 4) * u, top: (40 - y - 14) * u }}><Parcel w={76 * u} /></span>
         ))}
@@ -57,7 +65,7 @@ export function Sack(props: { readonly n: number; readonly opened: Told["sack"] 
       </button>
       {/* Beside the press, not on it: a finger that wants a present has the whole sack. A parcel with a tag among the others was counted with them (a reader, 12-25). */}
       <span {...name} data-control="named-present" role="img" aria-label={`${NAMED.title}. ${NAMED.line}`} style={{ position: "absolute", left: 186 * u, top: 78 * u, cursor: "help" }}>
-        <svg width={50 * u} height={62 * u} viewBox="0 0 50 62" aria-hidden="true" stroke={c("ink")} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", overflow: "visible" }}><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("ink")} strokeWidth="7" /><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("red")} /><path d="M21 14L36 24L32 60L4 57L8 23Z" fill={c("ice")} /><circle cx="21" cy="23" r="2.600" fill={c("ink")} stroke="none" /><path d="M11.500 35L30 37M10.500 44L25 45.500" /></svg>
+        <Tag w={50 * u} />
       </span>
     </div>
   );
@@ -76,7 +84,7 @@ export function TakenUp(props: { /** In the last fight there is nobody left to g
   }, []);
   const line = { display: "flex", alignItems: "center", gap: 10, minHeight: props.phone ? 26 : 34 } as const;
   return (
-    <div ref={me} data-region="present-up" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", alignItems: "start", gap: 14, ...(props.phone ? { gridAutoFlow: "column" } : {}) }}>
+    <div ref={me} data-region="present-up" data-over-page="" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", alignItems: "start", gap: 14, ...(props.phone ? { gridAutoFlow: "column" } : {}) }}>
       <div className="santa-up" style={{ position: "relative", flex: "none", filter: "drop-shadow(5px 6px 0 var(--ink))" }}>
         <Parcel w={w} />
         <ActionButton actionKey={props.open} control="open-present" onPressed={props.onOpen} style={{ position: "absolute", left: w * 0.1, top: w * 0.45, width: w * 0.5, height: Math.max(props.phone ? 40 : 44, w * 0.24), minHeight: 0, padding: 0, transform: "skewY(6.8deg)", background: c("red"), color: c("snow"), fontSize: props.phone ? 19 : 26, lineHeight: 1 }}>OPEN</ActionButton>
@@ -84,7 +92,7 @@ export function TakenUp(props: { /** In the last fight there is nobody left to g
       <div className="santa-in tip" style={{ padding: props.phone ? "8px 12px" : "12px 16px", fontSize: props.phone ? 15 : 17, fontWeight: 600, whiteSpace: "nowrap" }}>
         <div style={line}><LimitStrip left={gives} h={gives > 12 ? 12 : 16} /><span>You have <b className="display" style={{ fontSize: "1.35em" }}>{gives}</b> tokens.</span></div>
         <div style={line}><span>You {stays ? "keep" : "discard"} your hand and draw <b className="display" style={{ fontSize: "1.35em" }}>{cards}</b> {stays ? "more" : "new"} cards.</span></div>
-        <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>{!props.last ? `Then you have ${props.n - 1 === 0 ? "none" : props.n - 1} left to give away.` : `Then ${props.n - 1 === 0 ? "none is" : props.n - 1 === 1 ? "1 is" : `${props.n - 1} are`} left in your sack.`}</span></div>
+        <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>{!props.last ? `Then you have ${props.n - 1 === 0 ? "none" : props.n - 1} left to give away after your fights.` : `Then ${props.n - 1 === 0 ? "none is" : props.n - 1 === 1 ? "1 is" : `${props.n - 1} are`} left in your sack.`}</span></div>
       </div>
     </div>
   );

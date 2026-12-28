@@ -73,12 +73,15 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 59 | A loose thing's sign says what it pushes with once it has run in, the cage's tag what it pays with one more in it, and a thing on chains what it pushes with next turn, whatever he holds or has played. | 2026-12-25, 12-26 | `as-shown` "with each trophy, for the turn's first", "with each card played, on it or not", "with each trophy, for the one on chains" |
 | 60 | What a trophy gives for each turn's first to run in, or for a card used up, it gives at that moment and once: as a turn begins too, and for a card the fire burns before the hit it feeds. | 2026-12-25 | `trophies` "that is for each turn's first thing to run in"; `gate` "has a card count as used up as it burns" |
 | 61 | What is said of SCP-3125 before he goes in is what stands there: how much Fright it takes, and how hard it hits. | 2026-12-25 | `last-fights` "say before he goes in what stands there" |
-| 62 | A card that says "this fight, loose things" holds for whoever is loose only later. | 2026-12-25 | `card-rules` "Nowhere to Hide holds for whoever is loose only later"; the proof `marks-after-burst` |
+| 62 | A card that says "this fight, loose things" holds for whoever is loose only later, for what they take and for how hard they hit. | 2026-12-25, 12-27 | `card-rules` "Nowhere to Hide holds for whoever is loose only later"; the proof `marks-after-burst` |
 | 63 | A turn's end typed in words does what it says, or is refused. | 2026-12-13 | `words` "a turn's end typed in words is refused" |
 | 64 | A thing that counts as 2 is two for every card and trophy that counts it, in the cage and in a cell, as it is for a dare. | 2026-12-25; BRIEF 5.180 | `cards` "a thing that counts as 2 is two"; `trophies` "that counts what is shut in" |
 | 65 | The text game says of each end of the turn what comes of it, and nothing of the other's; and of SCP-3198 whom it then shoots, him or another. | 2026-12-26 | `words` "tells of each end of the turn what comes of it" |
 | 66 | The cards he chooses from are as many as the fight says before it is won, and the least and the most said of them are that kind of fight's: always three after a Hard fight or a boss. | 2026-12-26 | `stops` "the cards he chooses from are as many" |
 | 67 | A field that takes cards from his hand says what the next one costs him, also where that one is his last and brings him another. | 2026-12-26 | `last-fights` "takes one card for each he plays", "says of the last card in his hand" |
+| 68 | With Newton's Cradle and two loose things a fight goes on however much Fright is to spare: what a card would do is told, and it does it. | 2026-12-28 | `trophies` "sends any Fright on" |
+| 69 | The text game says on how many the door shuts, without whoever stays in the cage under LAST TO LEAVE THE CAGE. | 2026-12-28 | `videos` "last-to-leave is played as it was shown" |
+| 70 | Under SUBSCRIBERS PICK a card that works twice is one card to whoever counts his cards: SCP-966 is there for both halves, and is gone for the next card; SCP-738 hands it back and hits no harder, and it says nothing of that where its second half drives him in. | 2026-12-28 | `videos` "counts a card that works twice as one card" |
 
 ## Rulings
 
@@ -136,7 +139,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 50 | You Won a House! has a thing leave this fight for nothing, and the next holds it and pays for it. It is refused where a boss's fight is his next, and in the boss's room. | 2026-12-24 | `card-rules` "You Won a House! has a thing leave this fight for nothing", "You Won a House! is refused where a boss's fight is his next" |
 | 51 | I'll Pay You to Get In: for prize money a thing walks in, with no extra push, for what it still needs. | 2026-12-24 | `card-rules` "I'll Pay You to Get In has a thing walk in calm" |
 | 52 | Nothing Up My Sleeve bets that the door shuts with no card in his hand. | 2026-12-24 | the proof `nothing-up-counts` |
-| 53 | Got Your Nose!, Tug of War and Just a Rehearsal: a thing that runs in calm gives the first back, what is loose pulls on the door for the second, and the third gives back every card played this turn, once. | 2026-12-24 | `card-rules` "Got Your Nose! comes back when", "Tug of War has what is loose", "Just a Rehearsal gives back every card" |
+| 53 | Got Your Nose!, Tug of War and Just a Rehearsal: a thing that runs in calm gives the first back, what is loose pulls on the door for the second, and the third gives back two cards of this turn and one more for each thing in the cage, those he picks. A run has one of the third. | 2026-12-24, 12-27 | `card-rules` "Got Your Nose! comes back when", "Tug of War has what is loose", "Just a Rehearsal takes back two cards of this turn"; `stops` "Just a Rehearsal is offered and sold until he has one" |
 | 54 | Force It Shut lets out whom the bars do not hold, and says before the turn ends that they lose their move. | 2026-12-24 | `card-rules` "Force It Shut takes the move"; the proof `force-fits` |
 | 55 | Lost Episodes takes back a card used up in this fight, never another of itself. | 2026-12-24 | `card-rules` "Lost Episodes takes back one card used up" |
 | 56 | What fills on a thing is its Fright, and it breaks at a number: no card, trophy, rule, line or page has another word for either. | 2026-12-23, 12-24 | `words` "calls what fills on a thing its Fright" |
@@ -152,6 +155,10 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 66 | Each card put to work opens a door in the Doorman's coat. That does nothing to his first form; in his second he reaches through one more a turn, each worth more, and his sign says so before. | BRIEF 5.165 | `gate` "has a door in his coat for each card put to work" |
 | 67 | UNDO takes back what showed him nothing: the choice among Free Samples' three, and not the draw of them. | 2026-12-24 | `card-rules` "Free Samples' draw stands" |
 | 68 | What the game puts on the player can be paid off by everybody: Buffering, the card Hard puts into his deck, is played like any other, does nothing and is gone for that fight. | BRIEF 5.202 | the proof `buffering-stays` |
+| 69 | Sticky Fingers, Top Hat, Newton's Cradle, Baby Monitor and Oven Mitts each say what they do, and nothing in the game says what they go with. | 2026-12-28 | `wiki` "nothing says what the five finds go with" |
+| 70 | Each of those five changes what the strongest test player does, so that what is counted with it says what it is worth. | 2026-12-28 | `players` "with %s, and not without" |
+| 71 | A boss's name goes dark at enough Fright within one turn, and he loses the move he shows. The next turn it is lit again, and nothing is kept. What it takes is the same from his first turn to his last. | 2026-12-28 (two) | `off-air` "the whole name in one turn" and "what puts out the name of a boss who is several" |
+| 72 | Whatever takes a thing's move: one that was winding up in it winds up again, and the blow comes a turn later. | 2026-12-28 | `off-air` "whoever loses the turn it winds up in" |
 
 ## Promises
 
@@ -172,6 +179,8 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 13 | A run under a deal starts and plays by that deal's rule, and all it says of a card is true there. | 2026-12-22 | `deals` "plays the pack its file sets", "the whole deck is the hand", "the four starters do twice as much", "a found card says it is gone for good", "Back-to-Front Earmuffs", "he holds one card", "A Cell for Two", "Shush Storage" |
 | 14 | No trophy and no rule of a thing is idle: with it a fight goes another way than without it. | 2026-12-22 | `trophies` "changes what the same presses", "Studio Audience starts a fight with more"; `stops` "a Rest has him sleep or read"; `as-shown` "and everybody with a rule of their own"; `foes` "SCP-035 loses its move" |
 | 15 | No two things of the game have one name. | 2026-12-24 | `words` "has a name nothing else in the game has" |
+| 16 | The video he picks holds from the act's first turn to its last fight, and each plaque it reached pays once. | 2026-12-28 | `videos` "holds from the act's first turn to its last fight" |
+| 17 | A run begun without the videos is asked nothing of them. | 2026-12-27 | `videos` "is asked for before anything else, by a run begun with the videos and by no other" |
 
 ## Marked, and not kept
 

@@ -83,6 +83,10 @@ export class KeptRow<S extends Placed> {
   get now(): Row<S> {
     return this.row;
   }
+  /** The row as it will stand once the pointer has left it: the same one where nothing is kept for it. */
+  get next(): Row<S> {
+    return this.laid;
+  }
   /** The place whose line the pointer keeps, or null. */
   get line(): Level | null {
     return this.at;
@@ -203,6 +207,8 @@ export class KeptRow<S extends Placed> {
 /** The row of a hand that is drawn by React, and what its pointer says to it: `reads` as it moves over a card (`whose` place that is), `left` as it goes. */
 export type ReadRow<S extends Placed> = {
   readonly row: Row<S>;
+  /** Where its cards go once the pointer has left it (`KeptRow.next`). */
+  readonly next: Row<S>;
   /** The card the pointer reads, or null; where it is across the row while it reads one; and the place whose line it keeps. */
   readonly on: number | null;
   readonly x: number | null;
@@ -226,5 +232,5 @@ export function useRow<S extends Placed>(uids: readonly number[], spots: readonl
     what();
     if (on !== kept.on || now !== kept.now) draw();
   };
-  return { row, on: kept.on, x: kept.x, line: kept.line, under: (x) => kept.under(x), whose: (uid, x) => kept.whose(uid, x), reads: (uid, x, off) => then(() => kept.reads(uid, x, off)), left: (now) => then(() => kept.left(now)) };
+  return { row, next: kept.next, on: kept.on, x: kept.x, line: kept.line, under: (x) => kept.under(x), whose: (uid, x) => kept.whose(uid, x), reads: (uid, x, off) => then(() => kept.reads(uid, x, off)), left: (now) => then(() => kept.left(now)) };
 }

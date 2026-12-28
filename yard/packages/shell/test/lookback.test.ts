@@ -27,7 +27,8 @@ class Hand implements WorkerLike {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: ((e: ErrorEvent) => void) | null = null;
   gone = false;
-  postMessage(_: ToWorker): void {}
+  readonly heard: ToWorker[] = [];
+  postMessage(m: ToWorker): void { this.heard.push(m); }
   terminate(): void { this.gone = true; }
   says(m: FromWorker): void { this.onmessage?.({ data: m } as MessageEvent); }
 }
@@ -138,6 +139,55 @@ it("the button stands on a lost run's ending alone, says what is found as it is 
   expect(drawn(store)).not.toMatch(/looking/i);
   expect(tagsWith(drawn(store), { "data-control": "why-lost-show" })).toHaveLength(1);
   expect(hands.every((h) => h.gone)).toBe(true);
+});
+
+// Regression (a player by hand, 2026-12-28): with a new build between the loss and his second look, the fight was played again, ended
+// elsewhere and was dropped, and his last page had neither the question nor the answer it had given him.
+it("what was found stands on the lost run's last page from then on, in a later build that plays the fight otherwise too", () => {
+  const { store, storage } = lost(), fight = store.lostFight()! as unknown as FightKept, drawn = (store: Store<TinyShape>): string => (store.send({ kind: "continue" }), render(store, createElement(EndingParts)));
+  hands = [];
+  askingOf(store as unknown as Store<GameShape>)!.ask(fight);
+  hands[0]!.says({ t: "told", told: { lines: ["Turn 1.", "Had you ..."], end: "found", show: { state: fight.base, ways: [{ over: "AS YOU PLAYED IT", says: "a", keys: ["end"] }] } } });
+  const later: GameClient<TinyShape> = { ...game, engine: { ...engine, migrateSave: (s) => s as Envelope<TinyShape>["state"], step: () => ({ ok: false, reason: "otherwise" }) } };
+  const has = (html: string) => [html.includes("Had you ..."), ...["why-lost", "why-lost-show"].map((is) => tagsWith(html, { "data-control": is }).length)];
+  // As its own build stands there again, and as a later one does, which has no way to show that turn.
+  expect([drawn(testStore({ game, storage }).store), drawn(testStore({ game: later, storage, by: "a later build" }).store)].map(has)).toEqual([[true, 0, 1], [true, 0, 0]]);
+});
+
+// Seen by the coordinator, 2026-12-28: after a release the last page of a lost run had no question any more, and did not say why.
+it("says in a sentence that it can't be asked any more, in a later build that can't begin the fight again", () => {
+  const { storage } = lost(), later: GameClient<TinyShape> = { ...game, engine: { ...engine, migrateSave: (s) => s as Envelope<TinyShape>["state"], step: () => ({ ok: false, reason: "otherwise" }) } };
+  const { store } = testStore({ game: later, storage, by: "a later build" });
+  store.send({ kind: "continue" });
+  const html = render(store, createElement(EndingParts));
+  expect([html.includes("an older version of the game"), tagsWith(html, { "data-control": "why-lost" })]).toEqual([true, []]);
+});
+
+// Regression (a player by hand in a slow browser, 2026-12-28): whoever opened an answer again that was not whole yet waited from the
+// beginning, and shutting the kept run emptied it on the last page too.
+it("an answer that is not whole stays when its page is left, and is gone on with from there for whoever opens it again, on the kept run's page too", async () => {
+  const { store } = lost(), asking = askingOf(store as unknown as Store<GameShape>)!, fight = store.lostFight()! as unknown as FightKept, jobs = [{ turn: 1 }, { turn: 2 }];
+  const given = () => hands.flatMap((h) => h.heard.flatMap((m) => (m.t === "play" ? [m.asked.job] : [])));
+  hands = [];
+  asking.ask(fight, "that run");
+  const leaves = asking.read(fight, () => {}), first = hands;
+  for (const h of first) h.says({ t: "ready" });
+  first[0]!.says({ t: "ask", doing: "", of: 1, asked: [{ id: 0, job: jobs[0] }] });
+  first.find((h) => h.heard.some((m) => m.t === "play"))!.says({ t: "came", id: 0, came: "won" });
+  first[0]!.says({ t: "told", told: { lines: ["Turn 1."], end: null } });
+  leaves();
+  await new Promise((r) => setTimeout(r, 1));
+  expect([given(), first.every((h) => h.gone)]).toEqual([[jobs[0]], true]);
+
+  // The kept run's fight is made anew as that run is gone through: another object, and the same fight.
+  const again = structuredClone(asking.askedOf("that run")!);
+  expect(asking.of(again)).toMatchObject({ told: { lines: ["Turn 1."] }, thinking: {} });
+  hands = [];
+  asking.read(again, () => {});
+  for (const h of hands) h.says({ t: "ready" });
+  hands[0]!.says({ t: "ask", doing: "", of: 2, asked: jobs.map((job, id) => ({ id, job })) });
+  expect([given(), hands[0]!.heard.at(-1)]).toEqual([[jobs[1]], { t: "played", id: 0, came: "won" }]);
+  expect(render(store, createElement(WhyLost))).toMatch(/Turn 1\.[\s\S]*looking/i);
 });
 
 it("a worker that breaks ends the asking, and it can be asked again", () => {

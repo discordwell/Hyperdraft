@@ -16,7 +16,8 @@ import { doors } from "../content/doors.ts";
 import { opened } from "../content/tells.ts";
 import { game } from "../content/index.ts";
 import { lastOf } from "./last.ts";
-import { HAND, ahead, away, brought, cardsMore, comes, fightOf, fullOf, leftOver, livesHere, nightOf, passedBy, sackOnMap, paying, presses, type Away, type Fight, type LeftOver, type Pays } from "../content/limit.ts";
+import { binned } from "../content/green.ts";
+import { HAND, ahead, away, brought, cardsMore, comes, fightOf, fullIn, leftOver, livesHere, nightOf, passedBy, sackOnMap, paying, presses, type Away, type Fight, type LeftOver, type Pays } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -109,13 +110,13 @@ export type Mark = { readonly by: Pays; readonly n: number; readonly of: number 
  * The tokens as the page tells them. `full`: the whole bar; `back`: what the clock's next reset gives; `sack`: what a present would. `costs`: what a card in the hand costs by itself,
  * and what would pay for it now; `marks`: all that pays. `present`: what one opened now gives, the cards it deals, and whether the hand stays; null where none can be opened.
  */
-export type Told = { readonly full: number; readonly back: number; readonly sack: ReturnType<typeof opened>; readonly over: LeftOver; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null; /** What the card in Fable's place costs in the next turn; null with none there, or where nobody knows. */ readonly next: number | null };
+export type Told = { readonly full: number; readonly back: number; readonly sack: ReturnType<typeof opened>; readonly over: LeftOver; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null; /** What the card in Fable's place costs in the next turn; null with none there, or where nobody knows. */ readonly next: number | null; /** The cards a Garbage Collector takes as the turn ends, as the hand is now. */ readonly binned: readonly number[] };
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the clock resets, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes back by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; /** The same as the map shows it (content/night.ts `sackOnMap`). */ readonly onMap?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: readonly ("list" | "basket" | "chain")[]; /** How many cards an office makes better. */ readonly improves?: number };
+export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the clock resets, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes back by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; /** The same as the map shows it (content/night.ts `sackOnMap`). */ readonly onMap?: number; readonly lives?: Readonly<Record<string, string>>; /** What whoever sleeps there is called, by stop, and those he has met, by id, where it is not the first name of theirs. */ readonly called?: Readonly<Record<string, string>>; readonly names?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: readonly ("list" | "basket" | "chain")[]; /** How many cards an office makes better. */ readonly improves?: number };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
@@ -134,13 +135,13 @@ function toldOf(state: GameState): Pick<Tried, "told"> {
   if (state.screen.screen !== "encounter") return {};
   const g = played(state), es = encSim({ game: g, state, log: createLog(false) }), { cards, marks } = paying(es), open = observe(g, state).legal.find((l) => l.action.t === "mech" && l.action.payload === "open");
   const r = open === undefined ? null : step(g, state, open.action), then = r?.ok === true && r.state.screen.screen === "encounter" ? r.state.screen.enc : null, held = state.screen.enc.piles.hand;
-  return { told: { next: nextCost(g, state), full: fullOf(state.run), back: comes(es), sack: opened(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullOf(state.run), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
+  return { told: { next: nextCost(g, state), binned: binned(es).map((b) => b.card), full: fullIn(es), back: comes(es), sack: opened(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullIn(es), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
 }
 
-function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "onMap" | "lives" | "gave" | "left" | "brings" | "improves"> {
+function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "onMap" | "lives" | "gave" | "left" | "brings" | "improves" | "called" | "names"> {
   const r = nightOf(state.run);
   if (r === null) return {};
-  return { sack: r.sack, onMap: sackOnMap(state.run, r), gave: r.gave, left: passedBy(r).length, improves: economyValue(game, state.run, "studyUpgrades"), brings: brought(game, state.run), lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), ...(r.desk === null ? {} : { desk: r.desk }) };
+  return { sack: r.sack, onMap: sackOnMap(state.run, r), gave: r.gave, left: passedBy(r).length, improves: economyValue(game, state.run, "studyUpgrades"), brings: brought(game, state.run), lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), called: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.name])), ...(r.names === undefined ? {} : { names: r.names }), ...(r.desk === null ? {} : { desk: r.desk }) };
 }
 
 function ruleOf(state: GameState): Pick<Tried, "rule"> {

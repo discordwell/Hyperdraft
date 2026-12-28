@@ -310,7 +310,9 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     const room = i === hill.at ? { ...s, x: s.x + Math.round(s.w * 0.36), w: Math.round(s.w * 0.64) } : s;
     if (o.felled.length + o.stood.length === 0) furnish(r, room, o.stop, o.event);
     yield;
-    foes(r, room, { stop: o.stop, felled: o.felled, stood: o.stood }, false);
+    // The act's first fight was on the grass, beside the shaft she has gone down since (lastdig.ts `onMeadow`).
+    const shaft = act === 0 ? shafts[mouths.indexOf(s)] : undefined;
+    foes(r, shaft === undefined ? room : { x: shaft.x + 5 * B, y: top + 1, w: s.w, h: Math.min(s.h, h - top) }, { stop: o.stop, felled: o.felled, stood: o.stood }, false);
     yield;
   }
   return r;

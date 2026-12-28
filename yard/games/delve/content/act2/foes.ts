@@ -7,7 +7,7 @@
 // but the Mason, who opens on a set-up now (below). Three kinds are new, one for each new piece of the act that needs
 // its own (story 7.2): the Mason's hod-carrier and foreman, and the things that climb out of the ravine. Each is its own
 // figure for the art plan. Two of the King's own people come up the stair into this act, the Horn-blower and the King's
-// Miner his horn calls: they are the Old Country's kinds, one figure each for both acts, and act three states them
+// Miner his horn calls: they are the King's Country's kinds, one figure each for both acts, and act three states them
 // (content/act3/foes.ts), as content/foes.ts states the miner today.
 //
 // The data is content/foes.ts's shape (a move is its name, how its hits are done, and its parts) so the integrator can
@@ -169,13 +169,13 @@ export const FOES_TWO = {
 export type ActTwoKey = keyof typeof FOES_TWO;
 export const ACT_TWO_KEYS = Object.keys(FOES_TWO) as ActTwoKey[];
 
-/** The King's people who come up the stair into this act: the Old Country's kinds, stated by act three. */
+/** The King's people who come up the stair into this act: the King's Country's kinds, stated by act three. */
 type KingsFolk = "household" | "hornblower";
 
 /** A foe an act-two fight holds: one of the act's, or one of the King's people. */
 export type InActTwo = ActTwoKey | KingsFolk;
 
-/** The King's people's names, the same as the Old Country's (content/act3/foes.ts). */
+/** The King's people's names, the same as the King's Country's (content/act3/foes.ts). */
 const FOLK_NAMES: Readonly<Record<KingsFolk, string>> = { household: "King's Miner", hornblower: "Horn-blower" };
 
 /** A foe's name, as the board and a lead name it. */

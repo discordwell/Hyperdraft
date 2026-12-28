@@ -4,9 +4,10 @@
 // unknown; a card she cannot play shows nothing.
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
+import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
@@ -14,16 +15,20 @@ import { CARD_KEYS, fight } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { BlessingId } from "../../mechanics/types.ts";
 import { BLESSINGS } from "../../mechanics/types.ts";
-import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
+import { edit, fightOf, lineIn, plantHand, read } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import { leftsOf } from "../costs.ts";
 import { engine } from "../engine.tsx";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
+import type { Brings } from "../brought.ts";
+import type { Model } from "../shape.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
 import type { Played, Promised } from "../would.ts";
-import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf, thingNext, thingStands } from "../would.ts";
+import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf, thingNext, thingStands, useBrings, useWould } from "../would.ts";
 import type { Form } from "./page.tsx";
-import { FORMS, boxAt, markup, scripted, storeAt } from "./page.tsx";
+import { FORMS, boxAt, live, markup, scripted, storeAt } from "./page.tsx";
+
+afterEach(() => (vi.useRealTimers(), void vi.restoreAllMocks()));
 
 const plays = (s: GameState): readonly { readonly key: string; readonly card: number; readonly target: number | null }[] =>
   engine.observe(s).legal.flatMap((l) => (l.action.t === "play" ? [{ key: l.key as string, card: l.action.card as number, target: l.action.target as number | null }] : []));
@@ -53,6 +58,14 @@ function told(then: unknown, comes: unknown, at = ""): { readonly at: string; re
 const NOTHING: Partial<Played> = { leaps: [] };
 
 describe("a card's numbers before it is played", () => {
+  // Regression (found, 2026-12-28): where a landing counts her hand, a card that draws said what the bar would come to by the
+  // cards it was dealt as it was tried; and Switch Up by those she had just put away, which may come back. In these two every
+  // deal comes out alike, and it is no more hers to know.
+  it.each([["boardslide", ["kickflip", "smith"]], ["switch_up", ["kickflip", "kickflip", "kickflip"]]] as const)("leave open what hangs on what %s draws, with Hand-Me-Downs", (card, rest) => {
+    const all = [card, ...rest], dealt = fightOf(game, fight("a1-first-boots"), [...all, ...(card === "switch_up" ? [] : Array.from({ length: 9 }, () => "kickflip"))], { parts: ["hand_me_downs"], fixed: card === "boardslide" ? [0] : [] });
+    const s = plantHand(game, dealt, all, 9), [first] = read(game, s).enc.piles.hand, key = plays(s).find((p) => p.card === (first!.uid as number))!.key;
+    expect(played(s, key)?.line.times).toBe(UNSURE);
+  });
   it("are the numbers after it is played, for every play of the hand in every kept fight", () => {
     expect(kept.length).toBeGreaterThanOrEqual(20);
     let [cards, sure, unsure] = [0, 0, 0];
@@ -326,4 +339,27 @@ describe.each(FORMS)("the page with a card picked up (%s)", (form) => {
     }
     expect(seen).toBeGreaterThan(1);
   });
+});
+
+// Regression (played by mouse on a slow machine, 2026-12-28): Long Game wore +0.5 for seconds after the trick before it was
+// played, which it had stood for then, and brought +0.25.
+it("a card tells what it brings as the line stands, or nothing: what it told before the last play is gone within half a second", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const { state } = fights.find((f) => plays(f.state).length > 2 && f.id.endsWith("-land"))!, store = storeAt(state);
+  let brings: Brings = new Map();
+  function Hand() {
+    const m = useSnap().model as Model;
+    useWould(m, null, null);
+    brings = useBrings(m, null, null);
+    return null;
+  }
+  const on = await live(store, "desk", <Hand />);
+  await on.after(() => void vi.advanceTimersByTime(5000));
+  expect(brings.size).toBeGreaterThan(1);
+  // A machine that has got to none of the hand yet.
+  vi.spyOn(ahead, "read").mockReturnValue(undefined);
+  await on.after(() => (store.press(plays(state)[0]!.key as never), void store.settleNow()));
+  expect(brings.size, "for a blink they stay, or the whole hand would flicker").toBeGreaterThan(0);
+  await on.after(() => void vi.advanceTimersByTime(500));
+  expect([...brings.keys()]).toEqual([]);
 });

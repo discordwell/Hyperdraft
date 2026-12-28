@@ -53,7 +53,7 @@ export type Layout = {
 
 /** What a card gives, as its words say it, for a hand too large for the words. */
 const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => (m[2] === undefined ? m[1]! : `${m[1]}×${m[2]}`) },
+  { find: /deals? (\d+(?: to \d+)?) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => ((n) => (m[2] === undefined ? n : `${m[2]}×${n}`))(m[1]!.replace(" to ", "-")) },
   { find: /gain (\d+) Block/i, glyph: "guard" },
   { find: /draw (\d+) (?:more )?card/i, glyph: "draw" },
   { find: /gain (\d+) tokens?/i, glyph: "energy" },
@@ -93,7 +93,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
     cards: D.cards,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     // They end where the place of whoever sleeps there begins, behind them at the right (stand.ts `sleeperAt`): one sees who one has come for. What hangs over somebody hides nobody, and Krampus has the last roof to himself.
-    figures: [hero, ...standing(enemies, { from: krampus ? win.x + w * 0.56 : heroX + D.reach, to: win.x + (krampus || hangs(enemies.at(-1)?.enemy) ? wide : Math.min(wide, sleeperAt(w, floor, heroH / DESK.him).x)), edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
+    figures: [hero, ...standing(enemies, { from: krampus ? win.x + w * 0.56 : heroX + D.reach, to: win.x + (krampus || hangs(enemies.at(-1)?.enemy) ? wide : Math.min(wide, sleeperAt(w, floor, heroH / DESK.him).x)), edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, past: heroX + D.plateW / 2 + 6, u: D.him / DESK.him })],
     limit: phone ? { x: w * 0.36, y: 4, h: D.limit } : { x: win.x + w / 2, y: win.y + 8, h: D.limit },
     sack: { x: win.x + (phone ? 6 : 14), foot: floor + (phone ? 10 : 24), w: D.sack },
     held: phone ? { x: heroX + 34, y: win.y + 6, w: 140 } : { x: heroX + 50, y: win.y + 80, w: 210 },
@@ -103,6 +103,12 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
     name: D.name,
   };
 }
+
+/** The foes that stand there now, as the replay has folded it. Krampus's basket goes with him: he fell, and the page had him sit there again with it, a stride from where he had been. */
+export const standsNow = (enc: EncounterView, v: View["encounter"] | undefined): readonly EnemyView[] => {
+  const here = enc.enemies.filter((e) => v?.enemies.some((x) => x.uid === e.uid) === true);
+  return here.some((e) => e.enemy.startsWith("krampus_")) ? here : here.filter((e) => e.enemy !== "basket");
+};
 
 /** The encounter the page draws: the presented observation's. */
 export function encounterOf(o: Observation | null): EncounterView | null {
@@ -198,7 +204,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}`) };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: `${comersOf(p.arrivals)}.` };
+      return { glyph: "arrive", n: p.arrivals.reduce((n, a) => n + a.count, 0), times: 1, tip: `${comersOf(p.arrivals)}.` };
     case "flees":
       return { glyph: "flee", n: null, times: 1, tip: said("leaves the fight") };
     case "heal":

@@ -8,7 +8,7 @@ import { shellsOf } from "../../mechanics/beasts/loy.ts";
 import type { Tried } from "../engine.tsx";
 import { engine } from "../engine.tsx";
 import { aheadOf, encounterOf, enemyPlate, foeShown, toldOf } from "../table.tsx";
-import { encOf, fight } from "./page.tsx";
+import { draw, encOf, fight, open } from "./page.tsx";
 
 const goes = (state: GameState, starts: string): GameState => {
   const r = engine.step(state, engine.legal(engine.observe(state)).find((l) => l.key.startsWith(starts))!.key);
@@ -58,4 +58,13 @@ it("the shell he goes into next says every rule it has before he is in it, as it
     const comes = before.traits?.find((t) => t.id === "next") as { readonly hits?: readonly { readonly n: number; readonly times: number }[] } | undefined;
     expect(comes?.hits?.map(({ n, times }) => [n, times]) ?? [], late).toEqual(loy.intent!.parts.flatMap((p) => (p.part === "hit" ? [[p.perHit, p.hits]] : [])));
   }
+});
+
+// He sat there with nothing at his feet, and a stranger took him for spared, "then he was struck" (27).
+it.each(["desk", "phone"] as const)("on the floor he has his health at his feet, and nothing there says that he can go: %s", (size) => {
+  const last = fight("a3_loy", { cards: "cut cut cut cut cut" }), { loy } = (encOf(last).mech as unknown as { moult: { beasts: { loy: { at: number; shells: readonly string[] } } } }).moult.beasts;
+  loy.at = loy.shells.length - 1;
+  const state = broken(last), man = page(state).loy, drawn = draw(open(state), size), plate = new RegExp(`<div[^>]*data-plate-of="e${man.uid}"[^>]*>`).exec(drawn)?.[0];
+  const means = enemyPlate(man, null, false).tip!;
+  expect([plate?.includes(man.name), plate?.includes(means), drawn.includes(means)]).toEqual([true, false, true]);
 });

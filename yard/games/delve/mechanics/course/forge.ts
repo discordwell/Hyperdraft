@@ -4,11 +4,11 @@
 // Country's seams, so the ladder's jump waits behind its dig. Owned by the T4 unit "course".
 
 import type { CardUid, Game, HubActs, HubOffer, Json, ModulePay, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { cardOnScreen, raiseTier } from "../../../../packages/core/src/index.ts";
+import { cardLabel, cardOnScreen, raiseTier, tierMark } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseTuning, OreByMetal } from "../types.ts";
 import { placeIndex } from "../types.ts";
 import { cardData, placeOf } from "./data.ts";
-import { atPoint } from "./keepsakes.ts";
+import { atPoint, raisedWith } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
@@ -27,18 +27,18 @@ export const countsOne = (game: Game, card: string): boolean => cardData(game, c
 
 /**
  * The run state the forge reads (`run.mech.course`): the pack's ore by metal, and the raises the forge owes for nothing
- * (A3 r1 S45, Keld's Favour's `forgeFree`). The course's close carries `free` through as it stands.
+ * (A3 r1 S45, Favour's `forgeFree`). The course's close carries `free` through as it stands.
  */
 export type ForgeRun = CourseRun & { readonly free?: number };
 
 /** The pack's ore by metal (`run.mech.course`). */
 export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.ore ?? {};
 
-/** The raises the forge owes for nothing (Keld's Favour). */
+/** The raises the forge owes for nothing (Favour). */
 export const freeOf = (r: Json | null): number => (r as ForgeRun | null)?.free ?? 0;
 
 /**
- * The run state with `n` more raises owed for nothing: an event's, and one as a fight closes in which Keld's Favour
+ * The run state with `n` more raises owed for nothing: an event's, and one as a fight closes in which Favour
  * fired (S45 `forgeFree`; types.ts `CourseState.freeRaise`).
  */
 export const withFree = (r: Json | null, n: number): ForgeRun => ({ ...((r ?? {}) as object), ore: oreOf(r), free: freeOf(r) + n });
@@ -97,9 +97,9 @@ type Paid = { readonly metal: number; readonly price: number; readonly to: numbe
 
 /**
  * How the pack's ore raises a card at `tier`: the lowest metal past its tier the pack holds the price of, a tier at a
- * time. A card that rises `step` tiers a raise (Keld's Heirloom) rises them all, past that metal (2026-12-22: it stopped
+ * time. A card that rises `step` tiers a raise (Heirloom) rises them all, past that metal (2026-12-22: it stopped
  * at the metal, and an act's ore is one metal past the act before's, so it never rose two). Each price passes the
- * keepsakes' point `forge` (Keld's File, Heavy Hammer); where the point `past` gives a multiple (Keld's Old Apron), a
+ * keepsakes' point `forge` (File, Heavy Hammer); where the point `past` gives a multiple (Old Apron), a
  * metal no harder than the card's tier raises it too, past the metal, at that many times the price. Null when the ore
  * pays for no raise.
  */
@@ -121,7 +121,7 @@ function payWith(game: Game, run: RunState, ore: OreByMetal, card: string, tier:
 }
 
 /**
- * The tiers a raise lifts a card (A3 r1 S45 `forgeStep`): its card's step, 1 when it says none (Keld's Heirloom: 2), no
+ * The tiers a raise lifts a card (A3 r1 S45 `forgeStep`): its card's step, 1 when it says none (Heirloom: 2), no
  * higher than the top tier.
  */
 const stepOf = (game: Game, card: string): number => cardData(game, card)?.forgeStep ?? 1;
@@ -137,7 +137,7 @@ export function raisesFrom(game: Game, card: string, tier: number): readonly num
 }
 
 /**
- * The highest metal a raise for nothing reaches (Keld's Favour): the seam's metal of the place the run is in, so a
+ * The highest metal a raise for nothing reaches (Favour): the seam's metal of the place the run is in, so a
  * free raise is one the act's own ore could pay for.
  */
 function freeMetal(game: Game, run: RunState): number {
@@ -184,7 +184,7 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
   // Where two copies of a counting spike do not add up, the larger counts (caps 4 and 5 off: `temperCopies`, `foldCopies`).
   const largest = (card: string): boolean => cardData(game, card)?.ops.some((o) => (o.op === "foldMend" ? t.foldCopies : o.op === "edgeTier" ? t.temperCopies : "add") === "largest") === true;
   const seen = new Set<string>();
-  const out: { readonly offer: HubOffer; readonly rank: number; readonly counted: number; readonly uid: number }[] = [];
+  const out: { readonly offer: HubOffer; readonly many: number; readonly rank: number; readonly counted: number; readonly uid: number }[] = [];
   for (const inst of Object.values(run.deck)) {
     const raise = raiseOf(game, run, r, inst.uid);
     if (raise === null) continue;
@@ -194,13 +194,16 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     const def = game.content.cards[inst.card];
     // "Raise", as asked (2026-12-23). The card by core's `cardOnScreen`, its tier said as
     // every screen says it (LN36 (1): "Forge Mattock #3 to salt-iron" named a bluesilver Mattock bare).
-    const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
+    // Where its copies go up with it (Clay Mould), it says how many cards the raise takes.
+    const many = raisedWith(run, inst.uid).length;
+    const name = def === undefined ? `${inst.card} #${inst.uid}` : many > 1 ? `${many} copies of ${cardLabel({ name: def.name, tierMark: tierMark(game, def, inst.tier) })}` : cardOnScreen(game, def, inst.tier, inst.uid);
     // As the keepsakes held leave it, as the raised card's face will say it (2026-12-22: Night's Bargain's tier was missing).
     const gives = def === undefined ? null : cardText(game, def, raise.to, run.relics);
-    // A raise owed for nothing (Keld's Favour) is said so in place of its ore.
+    // A raise owed for nothing (Favour) is said so in place of its ore.
     const price = raise.metal === null ? "no ore" : `${raise.price} ${tierName(raise.metal)} ore`;
     out.push({
       offer: { payload: `raise:${inst.uid}`, name: raiseName(name, raise.to), price, ...(gives === null ? {} : { gives }) },
+      many,
       rank: RANK.get(inst.card) ?? FORGE_ORDER.length,
       // 2026-12-12, A2 (ask T5-forge-fold; LN90): of two Folds or two Tempers the larger counts and the other adds
       // nothing (rules course.fold-strike, course.temper-row), so the copy that counts is offered first: a player who
@@ -209,11 +212,11 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
       uid: inst.uid,
     });
   }
-  return out.sort((a, b) => a.rank - b.rank || a.counted - b.counted || a.uid - b.uid).map((x) => x.offer);
+  return out.sort((a, b) => b.many - a.many || a.rank - b.rank || a.counted - b.counted || a.uid - b.uid).map((x) => x.offer);
 }
 
 /**
- * Takes one offer: raises the card to the tier its raise reaches (core's `raiseTier`, once a tier) and spends a tier's
+ * Takes one offer: raises the card, and what goes up with it, to the tier its raise reaches (core's `raiseTier`, once a tier) and spends a tier's
  * price of the metal it is paid in, or one raise the forge owes for nothing.
  */
 export function forgeApply(sim: Sim, r: Json | null, payload: string): Json {
@@ -223,7 +226,7 @@ export function forgeApply(sim: Sim, r: Json | null, payload: string): Json {
   const uid = Number(m?.[1]) as CardUid;
   const raise = m === null ? null : raiseOf(sim.game, run, r, uid);
   if (raise === null) throw new Error(`the forge does not take ${payload} now`);
-  for (let tier = run.deck[uid]!.tier; tier < raise.to; tier++) raiseTier(sim, uid);
+  for (const card of raisedWith(run, uid)) for (let tier = run.deck[card]!.tier; tier < raise.to; tier++) raiseTier(sim, card);
   const rest = { ...((r ?? {}) as object) } as ForgeRun;
   if (raise.metal === null) return { ...rest, ore, free: freeOf(r) - 1 } satisfies ForgeRun;
   return { ...rest, ore: { ...ore, [raise.metal]: ore[raise.metal]! - raise.price } } satisfies ForgeRun;

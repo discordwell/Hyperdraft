@@ -23,6 +23,7 @@ import type { AsItEnds } from "./board/board.ts";
 import { KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
 import { DEED_ROW, Deeds } from "./deeds.tsx";
 import { LINE_W } from "./frame.ts";
+import { HOVER } from "./hover.ts";
 import { depthName, depthNow } from "./run-said.ts";
 import { withMore } from "../content/more.ts";
 import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
@@ -47,8 +48,8 @@ export function hung(n: number, foot: number, share: number, deeds: number): { r
 export const LINE_CSS = `
 [data-line] button { min-height: 0; min-width: 0; padding: 0; border: none; background: none; color: var(--paper); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
 [data-line] [data-hangs] { transition: scale 150ms cubic-bezier(.3,1.5,.5,1); transform-origin: 50% 0; }
-[data-line] :is(button, [data-tied]):is(:hover, :focus-visible) [data-hangs] { scale: 1.16; }
-[data-line] [data-tied]:is(:hover, :focus-within) { z-index: 3; }
+[data-line] :is(button, [data-tied]):is(${HOVER}, :focus-visible) [data-hangs] { scale: 1.16; }
+[data-line] [data-tied]:is(${HOVER}, :focus-within) { z-index: 3; }
 [data-line] button:active [data-hangs] { scale: .94; transition-duration: 60ms; }
 /* What hangs here is round, and moves under the pointer: no square goes round it as well (the judge's film, 2026-12-23). The keys' ring goes round its bubble. */
 [data-line] button:hover:not(:disabled), :root[data-input="keys"] [data-line] button:focus-visible { outline: none; box-shadow: none; }

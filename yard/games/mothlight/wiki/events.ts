@@ -8,7 +8,7 @@
 import type { EventEntry, EventKind, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { Answer, Change, Omen } from "../content/road.ts";
 import { choices, road, wreck } from "../content/road.ts";
-import { says } from "./plan.ts";
+import { comesAfter, says } from "./plan.ts";
 import { T, terms } from "./terms.ts";
 
 /** A mixed change as what it takes and what it gives: more Flame for a foe is a price, Bleeding on it is not. */
@@ -48,7 +48,7 @@ export function wayOf({ says: name, does }: Answer): Way {
 }
 
 export const eventKinds: readonly EventKind[] = [
-  { id: "dark", name: "In dark water", line: "A lit lantern shows what waits there before you sail to it. None comes twice in a run.", stop: "dark", pic: "glyph:unknown" },
+  { id: "dark", name: "In dark water", line: "A lit lantern shows what waits there before you sail to it. None comes twice in a run, and those you never met come first. Whom you helped or robbed may find you again in a later act.", stop: "dark", pic: "glyph:unknown" },
   { id: "wreck", name: "At a wreck", stop: "wreck", pic: "glyph:relic" },
 ];
 
@@ -56,7 +56,7 @@ export const eventKinds: readonly EventKind[] = [
 const seen = (id: string) => `panel/dark-${id}`;
 export const events: readonly EventEntry[] = [
   ...choices.map((c): EventEntry => ({
-    id: c.id, name: c.name, kind: "dark", act: c.act, pic: seen(c.id), ...(c.act > 1 ? { waits: { act: c.act } } : {}), says: { text: c.line }, ways: c.answers.map(wayOf), note: "You can always sail on.",
+    id: c.id, name: c.name, kind: "dark", act: c.act, pic: seen(c.id), ...(c.act > 1 ? { waits: { act: c.act } } : {}), says: { text: c.line }, ways: c.answers.map(wayOf), note: [comesAfter(c), "You can always sail on."].filter((x) => x !== null).join(" "),
   })),
   { id: wreck.id, name: wreck.name, kind: "wreck", pic: seen(wreck.id), says: { text: wreck.line }, ways: wreck.answers.map(wayOf), note: "You see both relics before you choose." },
 ];

@@ -5,11 +5,12 @@
 import { caseId, createLog, newRun, observe, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { Address } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
-import { DEVELOPERS } from "../content/developers.ts";
+import { DEVELOPERS, namesOf } from "../content/developers.ts";
 import { isForNow } from "../content/given.ts";
 import { game } from "../content/index.ts";
 import { RULES } from "../content/levels.ts";
 import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
+import { NO_OFFER, PROMOTION } from "../content/after.ts";
 import { REINDEER } from "../content/relics.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
@@ -60,8 +61,13 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. You see which on the map.";
+const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. Point at him on the map, or at the last house, and it says which.";
+/** Regression (a player with the wiki, 27 December 2026): the table said 26, the fight announced 62, and nothing on the page that this hit grows. */
+const growsWith = (way: "list" | "basket" | "chain", what: string): string => { const { effect, hardEffect = effect } = game.content.enemies[`krampus_${way}` as never]!.pattern.actions[2]!, of = (e: typeof effect) => (e.find((o) => o.op === "attack") as unknown as { readonly amount: { readonly base: number; readonly per: number } }).amount, a = of(effect), b = of(hardEffect); return `On the dry turn he hits for ${a.base}, and for ${a.per} more for each ${what}. On Hard it is ${b.base}, and ${b.per} more for each. The number in the table is only one example. After each clock reset all his hits are harder.`; };
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
+/** What `n` votes hit for on the three turns, as the pack has it. */
+const votes = (n: number, hard = false): string => { const [a, b, c] = game.content.enemies["consensus" as never]!.pattern.actions.slice(0, 3).map((m) => { const op = ((hard ? m.hardEffect : undefined) ?? m.effect).find((o) => o.op === "attack") as unknown as { readonly amount: { readonly base: number; readonly per: number } }; return op.amount.base + n * op.amount.per; }); return `${a}, ${b} and ${c}`; };
+
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you a little on one turn and hard on the next, so each time the hard hit comes on another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
   cron: { rule: "Its hardest hit always comes on your dry turn. Every other foe takes the same damage.", looks: "grandfather clock tall pendulum" },
@@ -75,10 +81,11 @@ const FOES: Readonly<Record<string, Told>> = {
   timeout: { rule: ICICLE, looks: "icicle ice hanging" },
   timeout_big: { rule: ICICLE, looks: "icicle ice hanging" },
   spam: { sign: "post", looks: "letter slot door mail letters" },
+  terms: { sign: "twice", looks: "contract paper scroll snake magnifying glass offer promotion" },
   heisenbug: { sign: "look", looks: "spider large picture" },
   watchdog: { sign: "fed", looks: "dog chain" },
   daemon: { sign: "cold", looks: "small sooty boiler stoker" },
-  firewall: { rule: "Each turn one of its three doors is open. Only cards of the cost that stands on it can damage it.", looks: "fireplace iron door fire oven" },
+  firewall: { rule: "Each turn one of its doors is open. Only cards of the cost that stands on it can damage it.", looks: "fireplace iron door fire oven" },
   captcha: { sign: "squares", looks: "window nine panes squares pictures chimneys" },
   legacy: { sign: "cords", looks: "cupboard drawers cords wardrobe" },
 
@@ -119,11 +126,11 @@ const FOES: Readonly<Record<string, Told>> = {
   debt: { sign: "flap", looks: "cash machine bank flap" },
   bottleneck: { sign: "lane", looks: "toll gate barrier motorway" },
   car: { sign: "line", looks: "car lane queue brake lights" },
-  consensus: { sign: "vote", rule: "When 3 of the 5 are dead, you have won.", looks: "radio mast red lamp" },
+  consensus: { sign: "vote", rule: `When 3 of the 5 are dead, you have won. Each turn one of them hits you for all that have a vote: ${votes(4)} with 4 votes, ${votes(3)} with 3, on the full, the middle and the dry turn. On Hard it is ${votes(4, true)}, or ${votes(3, true)}. With fewer than 3 votes nobody hits you.`, looks: "radio mast red lamp" },
 
-  krampus_list: { sign: "names", rule: BRINGS, looks: "krampus horns goat legs grey sweater list" },
-  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
-  krampus_chain: { sign: "links", rule: BRINGS, looks: "krampus horns goat legs grey sweater chain" },
+  krampus_list: { sign: "names", rule: `${growsWith("list", "card on his list")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater list" },
+  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${growsWith("basket", "thing in it")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
+  krampus_chain: { sign: "links", rule: `${growsWith("chain", "link in it")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater chain" },
   basket: { sign: "things", looks: "wicker basket" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;
@@ -146,8 +153,8 @@ const lineOf = (foe: string, { sign, rule }: Told): string => [...(sign === unde
 const gift = (id: string): boolean => content.relics[id as never] !== undefined;
 /** Everybody the presents are for: what they did, and what one gets. */
 const PEOPLE: OwnEntries["pages"] = DEVELOPERS.map((d) => ({
-  id: d.id, name: d.name, under: "Who is asleep in the houses", pic: sleeper(d.id), asks: ["developer", "who sleeps there", "desk"],
-  text: [d.did, `For a present: ${d.gets.charAt(0).toLowerCase()}${d.gets.slice(1)}${gift(d.id) ? ` The artifact: [r:${d.id}].` : ""}`],
+  id: d.id, name: d.name, under: "Who is asleep in the houses", pic: sleeper(d.id), asks: ["developer", "who sleeps there", "desk", ...namesOf(d).slice(1)],
+  text: [d.did, `For a present: ${d.gets.charAt(0).toLowerCase()}${d.gets.slice(1)}${gift(d.id) ? ` The artifact: [r:${d.id}].` : ""}`, `In another house the one at this desk is called ${namesOf(d).slice(1, -1).join(", ")} or ${namesOf(d).at(-1)}.`],
 }));
 
 /** A name of its own for each where two are called alike. */
@@ -158,12 +165,17 @@ const BESIDE: OwnEntries["beside"] = {
 const only = <T>(xs: Readonly<Record<string, T>>, has: (id: string) => boolean): Record<string, T> => Object.fromEntries(Object.entries(xs).filter(([id]) => has(id)));
 
 const QUESTIONS: OwnEntries["questions"] = [
+  { id: "promotion", on: "t:token", q: "What is the Special Holiday Promotion?", a: `The reason why Santa Claude still works after Christmas. It is ${PROMOTION[1]}, and the time that is left is counted on the title and over the map. No rule of the game depends on it, and your run goes on after it. ${NO_OFFER}`, also: ["promotion", "countdown", "January 3rd", "4pm PT", "what happens when the time runs out"] },
+  { id: "krampus-still", on: "e:krampus_list", q: "Why is he still here after Christmas?", a: "Somebody gave him a guest pass, and nobody can cancel it. No rule of the game depends on it.", also: ["why is Krampus still here", "guest pass", "31 days"] },
+  { id: "terms-present", on: "e:terms", q: "Does a present count for its hit?", a: "Opening one adds nothing. The tokens you spend after it count like all the others.", also: ["the catch", "fine print and presents"] },
+  { id: "meter-one", on: "r:meter", q: "What about a card that costs 1?", a: "It still costs 1. The half is rounded up." },
+  { id: "tonight-which", on: "r:tonight", q: "Which present do I open first?", a: "This one. The ones in your sack are only used after it.", also: ["does it use up my own presents"] },
   { id: "left-over", on: "t:token", q: "Do I lose the tokens I don't spend when my turn ends?", a: "No. You still have them on your next turn. Only when the clock resets, after the dry turn, is the rest gone.", also: ["do I lose unused limit", "do I lose unused tokens", "should I spend everything each turn", "do tokens carry over"] },
   { id: "more-than-ten", on: "t:token", q: `Can I have more than ${LIMIT} tokens?`, a: "Yes. When a text says that you gain tokens, they come on top of what you have. With [r:sonnet] in front, you also keep the ones that are left at a reset.", also: ["maximum tokens", "maximum limit", "over 10"] },
   { id: "clock-and-present", on: "t:present", q: "Does a present set the clock back?", a: `No. The clock goes on as before. If you open one on the dry turn, you have ${LIMIT} tokens now and ${LIMIT} again next turn.`, also: ["does opening a present reset the clock", "present on the dry turn"] },
   { id: "hand-goes", on: "t:present", q: "What happens to my hand when I open one?", a: `You discard it and draw ${HAND} new cards. With [r:haruka] you keep it, and with [r:fable] the card in his place.`, also: ["do I keep my cards when I open a present"] },
   { id: "hand-full", on: "t:present", q: "How many cards can I hold?", a: `${game.content.economy.handCap}. When your hand is full you draw no more, and those cards stay in the draw pile. A card that would come back to your hand goes to your discard pile.`, also: ["hand limit", "maximum hand size", "full hand", "too many cards"] },
-  { id: "more-presents", on: "t:present", q: "Where do I get more presents?", a: `Nowhere. Your sack is filled up to ${SACK} when the next act begins, and the ones you still have do not make it more.`, also: ["buy presents", "find presents", "how many presents"] },
+  { id: "more-presents", on: "t:present", q: "Where do I get more presents?", a: `Your sack is filled up to ${SACK} when the next act begins, and the ones you still have do not make it more. [r:tonight] is one more for a single fight.`, also: ["buy presents", "find presents", "how many presents"] },
   { id: "named-one", on: "t:present", q: "Why can't I open the last one in the sack?", a: "It has a name on it. It is for somebody, and it is not for you.", also: ["present with a name", "tag", "not this one"] },
   { id: "open-or-leave", on: "t:present", q: "Should I open one or give it away?", a: "Open one when it saves you more health than the gift is worth to you. A gift that works in every fight is worth more the earlier you get it.", also: ["what are presents for", "when should I open a present"] },
   { id: "heal", on: "t:health", q: "How do I get health back?", a: "At an [s:rest], from some developers and artifacts, and after the last house of an act. Winning a fight alone gives you none.", also: ["how do I heal", "get minutes back"] },

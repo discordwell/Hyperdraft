@@ -9,6 +9,7 @@
 // test's count neither way.
 
 import type { Difficulty } from "../engine.ts";
+import type { ActTold } from "../kept/story.ts";
 
 /** A difficulty as a sentence names it. */
 export const DIFFICULTY_NAME: Readonly<Record<Difficulty, string>> = { regular: "Regular", hard: "Hard" };
@@ -47,9 +48,10 @@ export type RunEnd = { readonly won: boolean; readonly difficulty: Difficulty; r
 
 /**
  * What a save keeps of its run for this (game.ts `Envelope.run`): its difficulty, whether its first fight has begun, and
- * once it has ended and been counted what that did, so its ending says it after a reload and no run counts twice.
+ * once it has ended and been counted what that did, so its ending says it after a reload and no run counts twice. `acts`: the
+ * maps of the acts it has behind it, in a save of before a run's story lay in it (kept/tale.ts `taleFrom`): read, and not written any more.
  */
-export type RunKept = { readonly difficulty: Difficulty; readonly fought: boolean; readonly end?: RunEnd };
+export type RunKept = { readonly difficulty: Difficulty; readonly fought: boolean; readonly end?: RunEnd; readonly acts?: readonly ActTold[] };
 
 export const PAST_RUNS = 12;
 
@@ -132,7 +134,8 @@ export function runKeptOf(x: unknown): RunKept | null {
   if (!isObj(x) || difficulty === null) return null;
   const e = x["end"];
   const end: RunEnd | null = isObj(e) && typeof e["won"] === "boolean" ? { won: e["won"], difficulty, row: countOf(e["row"]), best: countOf(e["best"]), wins: countOf(e["wins"]), record: e["record"] === true, ...(typeof e["at"] === "string" ? { at: e["at"] } : {}), ...(countOf(e["opened"]) === 0 ? {} : { opened: countOf(e["opened"]) }) } : null;
-  return { difficulty, fought: x["fought"] === true, ...(end === null ? {} : { end }) };
+  const acts = Array.isArray(x["acts"]) ? x["acts"].filter((a): a is ActTold => isObj(a) && typeof a["act"] === "number" && isObj(a["map"]) && Array.isArray(a["map"]["stops"]) && Array.isArray(a["map"]["paths"])) : [];
+  return { difficulty, fought: x["fought"] === true, ...(end === null ? {} : { end }), ...(acts.length === 0 ? {} : { acts }) };
 }
 
 // ---------------------------------------------------------------------------

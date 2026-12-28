@@ -120,6 +120,8 @@ it("every shell of his but the King's has its turn, whatever she does; her own i
     const s = go(wears(third(card, { relics: ["couple"] }), 0, HEAVY), card), after = beats(end(beats(s)));
     expect([is(s), loy(s).hp, is(after), loy(after).hp], card).toEqual([SHELLS.hers, loy(s).maxHp, SHELLS.hers, Math.ceil(loy(s).maxHp / 4)]);
     expect(is(beats(end(after)))).toBe("loy");
+    // A player with 834 twice in hand saw no sign of it while Loy was whole (2026-12-28).
+    expect(page(s).enemies[0]!.traits!.find((t) => t.id === "strikesFirst"), card).not.toHaveProperty("rests");
   }
 });
 
@@ -188,6 +190,10 @@ it("he wears the shells of the bosses she broke and of no others, and the story 
     return her(state).beasts.loy!.shells;
   };
   expect([wore(""), wore("loy_hornet")]).toEqual([["loy_king", "loy_robber", "loy_hornet", "loy_her"], ["loy_king", "loy_robber", "loy_her"]]);
-  const shown = (boss: string) => panelsOf(game, broke(boss).run, game.content.map!.scenes!.find((s) => s.id === "to-hasp")!.panels).map((p) => p.panel).filter((p) => Object.keys(game.content.enemies).some((id) => p.endsWith(`-${id}`)));
+  const told = (boss: string, way: string) => panelsOf(game, broke(boss).run, game.content.map!.scenes!.find((s) => s.id === way)!.panels).map((p) => p.panel);
+  const shown = (boss: string) => told(boss, "to-hasp").filter((p) => Object.keys(game.content.enemies).some((id) => p.endsWith(`-${id}`)));
   expect([shown("hornet").every((p) => p.endsWith("-hornet")), shown("hornet").length > 0, shown("somebody_new")]).toEqual([true, true, []]);
+  // 27: after four of the ten bosses nothing told that he has its shell, and a stranger never learned it.
+  const silent = ([[1, "to-hasp"], [2, "to-king"]] as const).flatMap(([act, way]) => Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "boss" && told(c.enemies[0]!.enemy, way).length === told("somebody_new", way).length));
+  expect(silent.map((c) => c.name)).toEqual([]);
 });

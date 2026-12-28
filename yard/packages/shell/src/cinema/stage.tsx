@@ -285,7 +285,7 @@ export function makeStage(style:Cinema): Theatre {
       director.travels = current.scene.travels ?? null;
       director.ground = current.scene.ground ?? null;
       // Nobody comes into a scene it begins on quiet, or in a fight long under way; one that falls quiet later plays out what was under way.
-      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears,current.jump ?? null);
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null || replay.lingers?.() === true,current.under,current.clears,current.jump ?? null);
       if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };

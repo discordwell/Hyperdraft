@@ -95,6 +95,8 @@ const UNDER: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEve
 
 /** How much is left of what no way through the stop pointed at comes by: as of a stop she has passed. */
 const BACK = 0.3;
+/** And of another she could go to now: it sinks back too, but never as far as one out of reach (a player took it for that, 2026-12-28). */
+const STILL_OPEN = 0.72;
 
 /** What drifts down the currents open to her: a few small marks that the browser carries, and nothing painted. */
 const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [string, Way])[]; /** Those that sink back now, "a>b". */ readonly back: string }) {
@@ -102,7 +104,7 @@ const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [st
   return (
     <div aria-hidden="true" style={UNDER}>
       <style>{props.ways.map(([name, w], i) => `@keyframes sea-drift-${i}{${Array.from({ length: N + 1 }, (_, j) => { const p = along(w, j / N); return `${((100 * j) / N).toFixed(1)}%{transform:translate(${f(p.x)}px,${f(p.y)}px);opacity:${j === 0 || j === N ? 0 : 1}}`; }).join("")}}/*${name}*/`).join("")}</style>
-      {props.ways.map(([name], i) => <span key={name} style={{ transition: "opacity 150ms", ...(props.back.split(" ").includes(name) ? { opacity: BACK } : {}) }}>{Array.from({ length: MOTES }, (_, j) => {
+      {props.ways.map(([name], i) => <span key={name} style={{ transition: "opacity 150ms", ...(props.back.split(" ").includes(name) ? { opacity: STILL_OPEN } : {}) }}>{Array.from({ length: MOTES }, (_, j) => {
         const r = [4, 2.6, 3.4, 2.2][j]!, ms = 3100 + 260 * (i % 3), side = [0, 5, -5, 3][j]!;
         return <i key={j} data-drifts="" style={{ position: "absolute", left: side - r, top: side * 0.6 - r, width: 2 * r, height: 2 * r, borderRadius: "50%", background: "var(--paper)", animation: `sea-drift-${i} ${ms}ms linear infinite both`, animationDelay: `${-(ms * j) / MOTES}ms` }} />;
       })}</span>)}
@@ -112,7 +114,7 @@ const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [st
 
 // ---- who lives there ----------------------------------------------------------------------------------------------------
 
-const LOOKS = ["fight", "hard", "shop", "rest", "treasure", "unknown"] as const satisfies readonly Look[];
+const LOOKS = ["fight", "hard", "shop", "rest", "treasure", "whale", "unknown"] as const satisfies readonly Look[];
 const isLook = (kind: string): kind is Look => (LOOKS as readonly string[]).includes(kind);
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -142,6 +144,7 @@ const DRESS = `
 [data-lives-how="next"] { scale: 1.14; }
 [data-lives-how="taken"] { opacity: .74; }
 [data-lives-how="passed"], [data-lives][data-back] { opacity: ${BACK}; }
+[data-lives-how="next"][data-back] { opacity: ${STILL_OPEN}; }
 /* The wiki lights them with the others: at rest's paleness each was an empty square in the dark. */
 :root:has(.wk-table) [data-lives-how="passed"] { opacity: .85; }
 [data-lives][data-pointed] { scale: 1.2; z-index: 2; }
@@ -219,7 +222,7 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
     <div ref={box} data-sea-map={alive ? "alive" : ""} style={{ position: "absolute", left: 0, top: 0, width: chart.w, height: chart.h }}>
       <style>{DRESS}</style>
       <div style={{ transition: "opacity 150ms", opacity: by === null ? 1 : BACK }}><Currents map={map} chart={chart} next={next} dark={dark} /></div>
-      {by !== null && <svg data-sea-on={runs("on")} key={`on ${pointed}`} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER} dangerouslySetInnerHTML={{ __html: map.paths.map(([a, b], i) => (by.road(a, b) === "on" ? current(chart.way(a, b), "ahead", i, Math.max(0.8, k)) : "")).join("") }} />}
+      {by !== null && <svg data-sea-on={runs("on")} key={`on ${pointed}`} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER} dangerouslySetInnerHTML={{ __html: map.paths.map(([a, b], i) => (by.road(a, b) === "on" ? current(chart.way(a, b), "ahead", i, Math.max(0.8, k)) : by.road(a, b) === null && a === map.at && next.split(" ").includes(b) ? `<g opacity="${STILL_OPEN}">${current(chart.way(a, b), "open", i, Math.max(0.8, k))}</g>` : "")).join("") }} />}
       {planned.length > 0 && (
         <svg width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER}>
           {planned.map((id) => { const [a, b] = id.split(">") as [string, string]; return <path key={id} d={thread(chart.way(a, b))} fill="none" stroke="var(--paper)" strokeWidth={7 * k} strokeLinecap="round" strokeDasharray={`0.1 ${15 * k}`} />; })}

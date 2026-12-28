@@ -10,14 +10,14 @@ import { EndButton, OnEndTurn } from "../ends.tsx";
 import { INK } from "../inks.ts";
 import { frameOf } from "../pages/frame.ts";
 
-/** How far along the leaf's foot and at the most up its edge the corner is lifted, and what is left between it and Undo, px: both stand past the hand's end (table.tsx `END_COLUMN`). */
-export const CORNER = { w: 190, h: 112, gap: 8 } as const;
+/** How far along the leaf's foot and at the most up its edge the corner is lifted, and how far from the leaf's edge and its foot Undo stands before it, px: past the hand's end (table.tsx `END_COLUMN`). It lay on the last card's words (a player, 2026-12-27). */
+export const CORNER = { w: 190, h: 112, undo: { right: 184, bottom: 30 } } as const;
 /** It comes as high as the lowest tab hangs, and hides none of its word. */
 export const cornerHigh = (box: DesignBox): number => ((tab) => Math.min(CORNER.h, box.size.h - tab.top - tab.h + 2))(frameOf(box).tabs.settings);
 
 const n = (x: number): string => x.toFixed(1), W = CORNER.w;
 
-export function Corner(props: { readonly end: ActionKey | null; /** What it costs her. */ readonly cost: EndCost | null; readonly onPeek: (on: boolean) => void; /** Nothing is left that she could do. */ readonly spent: boolean; /** The foes have their turn. */ readonly flat: boolean; readonly right: number; readonly h: number }): ReactNode {
+export function Corner(props: { /** What stands on it. */ readonly says: string; readonly end: ActionKey | null; /** What it costs her. */ readonly cost: EndCost | null; readonly onPeek: (on: boolean) => void; /** Nothing is left that she could do. */ readonly spent: boolean; /** The foes have their turn. */ readonly flat: boolean; readonly right: number; readonly h: number }): ReactNode {
   const H = props.h, FOLD = Math.hypot(W, H);
   /** The triangle under the fold, moved in by `by` from the leaf's edges and by `off` from the fold. */
   const under = (by: number, off: number): string => ((k) => `M ${n(W * (k - 1 + by / H))} ${n(H - by)} L ${n(W - by)} ${n(H * (k - 1 + by / W))} L ${n(W - by)} ${n(H - by)} Z`)(1 + (off * FOLD) / (W * H));
@@ -39,7 +39,7 @@ export function Corner(props: { readonly end: ActionKey | null; /** What it cost
         </g>
         <g className="c-ring" fill="none" strokeLinejoin="round"><path d={under(1, -1)} stroke={flake} strokeWidth={8} /><path d={under(1, -1)} stroke="var(--focus)" strokeWidth={4} /></g>
       </svg>
-      <span style={{ right: Math.round(H / 10), bottom: Math.round(H * 0.09) }}><OnEndTurn cost={props.cost} size={Math.round(H * 0.215)} />End turn</span>
+      <span style={{ right: Math.round(H / 10), bottom: Math.round(H * 0.09) }}><OnEndTurn cost={props.cost} size={Math.round(H * 0.215)} />{props.says}</span>
     </EndButton>
   );
 }

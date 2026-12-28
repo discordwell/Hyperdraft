@@ -2,12 +2,11 @@
 // the words for each, for the page that draws it (client/last.tsx) and for whoever reads it as text (tells.ts).
 
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS } from "./developers.ts";
 import { tokens } from "./foe.ts";
 import { clockAhead, eachHits, presentAhead } from "./krampus.ts";
 import { HAND, LIMIT, fightOf } from "./night.ts";
 import { noRefill, presentsIn, wholeIn, type Sign } from "./signs.ts";
-import type { LeftOver } from "./things.ts";
+import { fullOf, type LeftOver } from "./things.ts";
 
 /** A thing in his basket: tokens, or one of your cards. */
 export type Thing = { readonly limit: number } | { readonly card: number };
@@ -24,6 +23,7 @@ export type LastSeen = {
   readonly hits: number;
   /** What the next three clock resets give, and a present. */
   readonly gives: readonly [number, number, number]; readonly full: number;
+  /** What a clock reset gives at the most, whatever was played off his list. */ readonly most: number;
   /** On Hard he has a bar of health for each thing: `of` in all. */
   readonly bars?: { readonly of: number; readonly put?: { readonly way: LastSeen["has"][number]; readonly turn: number } };
 };
@@ -48,7 +48,7 @@ const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, mo
 export function lastSeen(game: Game, state: GameState): LastSeen | null {
   const s = fightOf(state), clock = clockAhead(game, state);
   if (s?.last === undefined || clock === null) return null;
-  const seen = { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives: clock.gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
+  const seen = { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives: clock.gives, full: presentAhead(game, state), most: fullOf(state.run), ...(s.bars === undefined ? {} : { bars: s.bars }) };
   return { ...seen, things: seen.things.map((t) => ("card" in t ? t : { limit: t.limit ?? 1 })) };
 }
 
@@ -59,7 +59,7 @@ export const stillOut = ({ out }: LastSeen): number => Math.max(0, 3 - out);
 
 /** How much each `thing` he has with him adds to his hit. */
 export const growsBy = (last: LastSeen, thing: string): string => ` On the dry turn he hits for ${last.hits} more for each ${thing}.`;
-export const onHisList = (last: LastSeen): Sign => ({ title: `${last.names.length} on his list`, line: `These cards cost double. Play one, and it is off the list and the next clock reset gives 2 more tokens.${last.has[0] === "list" ? growsBy(last, "card on the list") : ""}` });
+export const onHisList = (last: LastSeen): Sign => ({ title: `${last.names.length} on his list`, line: `These cards cost double. Play one, and it is off the list and the next clock reset gives 2 more tokens, up to ${last.most} in all.${last.has[0] === "list" ? growsBy(last, "card on the list") : ""}` });
 export function inBasket(last: LastSeen): Sign {
   const left = stillOut(last);
   return { title: `${last.things.length} in the basket`, line: `Deal 6 damage to it, and you get the top one back, ${left === 3 ? "up to 3 a turn" : left === 0 ? "but no more this turn" : `up to ${left} more this turn`}.${growsBy(last, "thing in it")}` };

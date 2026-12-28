@@ -60,6 +60,12 @@ export function useRead(grows = false): (px: number) => number {
 /** Whether the player has the words larger than normal (the settings' TEXT): what is laid out for the normal size may then stand another way. */
 export const useLarger = (): boolean => useTextPx()(1) > 1;
 
+/**
+ * How far over a card's top edge the number of his cards it works with begins, px: a long name goes under it. Regression (2026-12-28): at the shell's 9
+ * it lay on the last letters of SEEING DOUBLE.
+ */
+const WORKS_UP = -17;
+
 export const gloss: Skin = {
   id: "gloss",
   title: "Gloss",
@@ -113,7 +119,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: overPicture, reads: readsAt, term: termMark, rarity: onTheEdge, rarityRoom: () => 0, kind: "none" },
+  card: { over: overPicture, reads: readsAt, term: termMark, rarity: onTheEdge, rarityRoom: () => 0, kind: "none", works: { top: WORKS_UP } },
   // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24). Said of
   // a button by its own name, since the browser's own sheet takes it back there: a hand's cards and a phone's tabs are buttons.
   // A loud line, and a button, take the loud face's own steps.
@@ -124,8 +130,10 @@ export const gloss: Skin = {
   // A card's last line is no single number ("Frighten it / 2.").
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
-  // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } [data-form="phone"] .tip [data-upgrades] > .small { font-size: var(--fs-sm) !important; } ${KEY_CSS}${FIRST_DRAWN_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}${LINE_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
+  // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23). So it does on a card in a phone's list, where a
+  // tap opens the card. Regression (a player, 2026-12-28): a line under "bars" asked for a tap that said what bars are, and the card came up.
+  // What his last fight came to stands in what is free under his rail, and not across it (a letter of the maintainer's, 2026-12-27).
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } [data-form="phone"] .tip [data-upgrades] > .small { font-size: var(--fs-sm) !important; } ${KEY_CSS}${FIRST_DRAWN_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}${LINE_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in), [data-said-words] .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; } [data-region="decided"] { bottom: 0; height: 23%; } [data-region="decided"][data-form="phone"] { height: 17%; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */

@@ -9,7 +9,7 @@
 // All of a hand is worked out behind the page, a few ms at a time, once the fight stands as it is (`ahead`): by the time
 // the pointer is over a card its numbers are there.
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ActionDef, EnemyUid, EnemyView, Game, GameState, IntentView, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, encSim, gameForRun, intentHidden, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
@@ -95,9 +95,9 @@ export type Numbers = {
   readonly draw: N;
   /** What each card of the hand costs whichever of the turn it is, by uid (`fullCost`). */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
-  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; /** What the multiplier was made of before each card of it (`LineView.times`). */ readonly was: Maybe<LineView["times"]["was"]>; readonly bar: Readonly<Record<Kind, N>>; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
+  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; /** What the multiplier was made of before each card of it (`LineView.times`). */ readonly was: Maybe<LineView["times"]["was"]>; readonly bar: Readonly<Record<Kind, N>>; /** What of her hand a landing counts besides (`LineView.inHand`). */ readonly inHand: Readonly<Record<Kind, N>> | null; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
-  readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
+  readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean>; readonly shuts: Maybe<boolean> }>[]>>>;
   readonly spot: { readonly state: string; readonly does: Maybe<boolean>; /** How much of it the line does (`SpotDid.n`): which bell. Null where it does nothing. */ readonly n: Maybe<number | null>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>>; /** Which of its prices she would pay, by where that tag hangs; null for none of them. */ readonly tag: Maybe<number | null> }; /** The kind the place's net goes to next (`SpotNet`). */ readonly nets: Maybe<Kind | null> } | null;
   /** Those who stand against her, by uid: the health each has, and the move each shows and what stands on him, whole (`IntentView`, his traits, as text: known altogether or not at all). */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly move: Maybe<string>; readonly stands: Maybe<string> }>>>;
@@ -135,9 +135,9 @@ export function numbersOf(o: SkateObs): Numbers | null {
     hp: o.run.hp,
     energy: o.screen.energy,
     block: o.screen.block,
-    draw: o.screen.unseenCount,
+    draw: o.screen.window.length + o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
-    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
+    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, inHand: v.inHand === null ? null : { ...v.inHand }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), n: trickIn(o.turn), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])), tag: litTag(trick.sign) }, nets: trick.net?.next ?? null },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, move: JSON.stringify(e.intent), stands: JSON.stringify(e.traits ?? []) }])),
@@ -245,6 +245,11 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
   });
   if (!first.ok) return null;
   const ways = turnedUp(first.events) ? waysUnseen(state) : 0;
+  // What a landing would count of the cards it draws is not hers to know, however alike the few ways it is played come out.
+  if (ways > 0) {
+    const had = keptOf(state, first.events), [way] = answered(g, goes(first)!), bare = way === undefined ? null : without(way.s, (uid) => !had.has(uid));
+    if (bare !== null && bare !== way!.s && !meet({ ...way!, s: bare })) return null;
+  }
   let left = WAYS;
   for (const way of answered(g, goes(first)!)) {
     if (!meet(way)) return null;
@@ -305,8 +310,11 @@ function* bringsAfter(state: GameState, key: string): Generator<undefined, Bring
   const copy = cloneState(state);
   redrawPiles(copy, SCREEN_SEED);
   madeUp(g, copy, hiding(g, state), false);
-  const r = step(g, copy, play.action, { events: false }), hand = new Set(state.screen.screen === "encounter" ? state.screen.enc.piles.hand.map((h) => h.uid as number) : []);
+  const r = step(g, copy, play.action);
   if (!r.ok || asks(r.state)) return null;
+  const hand = keptOf(state, r.events);
+  // Nor what is left to bring where a landing counts what this one has drawn.
+  if (without(r.state, (uid) => !hand.has(uid)) !== r.state) return null;
   const was = foursIn(g, r.state), lay = liesIn(g, r.state), all = new Map<number, Bring>();
   if (was === null) return all;
   for (const l of legalActions(g, r.state)) {
@@ -336,8 +344,25 @@ function rideOf(o: SkateObs): SkateObs | null {
   if (ride === null) return null;
   redrawPiles(copy, SCREEN_SEED);
   const r = step(g, copy, ride.action, { events: false });
-  return r.ok ? engine.observe(r.state) : null;
+  return r.ok ? engine.observe(unheld(r.state)) : null;
 }
+/** The fight a turn later as far as she can know it: under Hand-Me-Downs a landing counts a hand nobody has dealt yet, and what that adds comes on top. */
+export const unheld = (s: GameState): GameState => without(s, () => true);
+/** The fight without the cards of her hand that `out` names, where a landing counts her hand (Hand-Me-Downs); anywhere else as it is. */
+function without(s: GameState, out: (uid: number) => boolean): GameState {
+  if (s.screen.screen !== "encounter" || !s.run.relics.some((r) => (r as string) === "hand_me_downs") || !s.screen.enc.piles.hand.some((h) => out(h.uid as number))) return s;
+  const copy = cloneState(s);
+  if (copy.screen.screen === "encounter") copy.screen.enc.piles.hand = copy.screen.enc.piles.hand.filter((h) => !out(h.uid as number));
+  return copy;
+}
+/** The cards of her hand that stay in it through what happens: one she puts away and draws again (Switch Up) is one nobody could say she draws. */
+function keptOf(s: GameState, log: readonly LogEntry[]): ReadonlySet<number> {
+  const left = new Set<number>(), read = (all: readonly LogEntry[]): void => all.forEach((x) => ("block" in x ? read(x.children) : x.e === "cardMoved" && x.from === "hand" ? void left.add(x.card as number) : undefined));
+  read(log);
+  return new Set([...handOf(s)].filter((uid) => !left.has(uid)));
+}
+/** The cards of a fight's hand, by uid. */
+const handOf = (s: GameState): ReadonlySet<number> => new Set(s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid as number) : []);
 
 /** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */
 export type Ridden = Numbers["line"];
@@ -375,9 +400,20 @@ export function played(state: GameState, key: string): Played | null {
 const ROOM = 6;
 /** The page has this long to be idle before the work goes on anyway. */
 const PATIENCE = 60;
-const later = (go: (left: () => number) => void): void => {
-  if (typeof requestIdleCallback === "function") requestIdleCallback((d) => go(() => d.timeRemaining()), { timeout: PATIENCE });
-  else setTimeout(() => go(() => 0), 8);
+/**
+ * A page that was not idle for so long gives the work this share of that time, and `MOST` ms at the most. Regression (played on a slow machine,
+ * 2026-12-28): at two frames a second one copy was made in each, and the cards Manual had drawn told nothing for seconds.
+ */
+const SHARE = 0.25, MOST = 100;
+/** Has `go` done once the page is idle, or was not for `PATIENCE`; `more`: whether there is time for another copy. */
+const later = (go: (more: () => boolean) => void): void => {
+  const asked = performance.now();
+  const at = (left: () => number) => {
+    const from = performance.now(), share = Math.min((from - asked) * SHARE, MOST);
+    go(() => left() > ROOM || performance.now() - from < share);
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback((d) => at(() => d.timeRemaining()), { timeout: PATIENCE });
+  else setTimeout(() => at(() => 0), 8);
 };
 
 /** The hand of the fight as it stands, card by card. */
@@ -423,7 +459,7 @@ class Ahead {
 
   /** Goes on with this fight until all is known or another is begun, each with a go of its own: one that never comes back holds up no other. */
   private go(o: SkateObs): void {
-    later((left) => {
+    later((more) => {
       if (this.of !== o) return;
       do {
         const at = this.queue[0];
@@ -439,7 +475,7 @@ class Ahead {
         }
         this.queue.shift();
         for (const f of this.heard) f();
-      } while (left() > ROOM);
+      } while (more());
       this.go(o);
     });
   }
@@ -540,15 +576,26 @@ const same = (a: Bring | undefined, b: Bring | undefined): boolean => (a?.piece?
  * What each card of the hand brings to the multiplier and to its four, as it is told on the card (brings.tsx): played now;
  * and while she looks at one that can be played (`uid`, over `over`), once that one is, for the others. While the page plays
  * out what she did, they stay as they were; a turn that is over takes them with it, for the line they were reckoned for is gone.
+ * What a card had before the last play stays on it while it is worked out anew, for a blink and no longer. Regression (played
+ * by mouse on a slow machine, 2026-12-28): +0.5 stood on a card seconds after the trick that would have doubled it was played,
+ * and it brought +0.25.
  */
 export function useBrings(m: Model, uid: number | null, over: string | null): Brings {
   const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null, kept = useRef<{ readonly turn: number | null; readonly brings: Brings }>({ turn: null, brings: NONE });
   const key = !still || uid === null ? null : playLooked(o, uid, foeAt(o, over));
   const turn = o?.screen.view === "encounter" ? o.screen.turn : null;
+  /** The page that has stood for longer than a blink: a card it has not worked out yet says nothing. */
+  const [stood, setStood] = useState<SkateObs | null>(null);
+  useEffect(() => {
+    if (!still) return;
+    const t = setTimeout(() => setStood(o), BLINK);
+    return () => clearTimeout(t);
+  }, [o, still]);
   /** Without what she looks at: a card not worked out yet has what it had this turn. */
   const own = (): Brings => {
     if (!still) return kept.current.brings;
     const now = bringsNow(o);
+    if (stood === o) return now;
     return new Map([...[...(kept.current.turn === turn ? kept.current.brings : NONE)].filter(([x]) => !now.has(x) && playsOf(o, x).length > 0), ...now]);
   };
   const tells = (): Brings => {
@@ -562,6 +609,8 @@ export function useBrings(m: Model, uid: number | null, over: string | null): Br
   useEffect(() => void (kept.current = { turn: still ? turn : kept.current.turn, brings: own() }));
   return tells();
 }
+/** So long a card says what it said before, in ms: a hand is worked out by then on any machine a run is played on at its pace. */
+const BLINK = 350;
 const NONE: Brings = new Map();
 
 /** What a card held that is for nobody of theirs would do, while it is over what takes it for something else (the Wood Chipper); null for one that is for a foe. */
@@ -578,7 +627,7 @@ export function turnsTo(w: Would, uid: number): IntentView | null {
   return now == null || then == null || now.action === then.action ? null : then;
 }
 
-/** What would stand on one of them with a card played, where that is not what does now (the hour the Town Clock strikes); null where it is, or nobody can know. */
+/** What would stand on one of them with a card played, where that is not what does now (the hour the Gatehouse Clock strikes); null where it is, or nobody can know. */
 export function standsWith(w: Would, uid: number): NonNullable<EnemyView["traits"]> | null {
   const now = w.now.foes[uid], then = w.then.foes[uid];
   return now === undefined || now === UNSURE || then === undefined || then === UNSURE || then.stands === UNSURE || then.stands === now.stands ? null : (JSON.parse(then.stands) as NonNullable<EnemyView["traits"]>);

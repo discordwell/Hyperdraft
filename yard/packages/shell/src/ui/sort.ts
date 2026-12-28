@@ -13,7 +13,7 @@
 // them pick one"): the same panel shows the cards, a press on one takes it into the hand, and its key is that card's.
 // Where a card she does not keep goes is the game's word (`SortParts.letGo`): the discard pile, or the bottom of her deck.
 
-import type { CardFace, GameClient, GameShape, Gesture, LetGo, ObsOf, Rarity, SortParts } from "../game.ts";
+import type { CardFace, GameClient, GameShape, Gesture, LetGo, ObsOf, Rarity, SortMarks, SortParts } from "../game.ts";
 
 /** A card a look shows, as the chassis's observation gives it (core observe.ts `CardView`): the fields read here. */
 export type SortCardView = {
@@ -74,6 +74,9 @@ export const sortLineTip = <G extends GameShape>(game: Pick<GameClient<G>, "sort
 
 /** A card of the look as the game draws it, or as the shell does (`plainFace`). */
 export const lookFace = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, card: SortCardView, obs: ObsOf<G> | null): CardFace => partsOf(game)?.face?.(card, obs) ?? plainFace(card);
+
+/** What is to be seen on it besides (`SortParts.marks`). */
+export const lookMarks = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, card: SortCardView, obs: ObsOf<G> | null): SortMarks | null => partsOf(game)?.marks?.(card, obs) ?? null;
 
 /** A card's face as the shell draws it when the game gives none (`GameClient.sort.face`): its name, words, kind and cost. */
 export function plainFace(c: SortCardView): CardFace {

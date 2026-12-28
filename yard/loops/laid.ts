@@ -23,6 +23,8 @@ import { hooked, openUp } from "./page-up.ts";
 import type { Browser, Page } from "./whole.ts";
 
 const SIZES = [{ width: 1728, height: 934 }, { width: 1280, height: 720 }, { width: 844, height: 390 }];
+/** The phones a title is looked at on. */
+const PHONES = [{ width: 667, height: 331 }, { width: 750, height: 342 }, { width: 844, height: 390 }, { width: 932, height: 430 }];
 /** Less high than this is a phone, and is played by a finger. */
 const PHONE = 500;
 /** How long is looked at the least, however soon the run beside it ends; past that and the run's end nothing more is opened. */
@@ -34,6 +36,8 @@ const AGAIN_MS = 500;
 /** The most things named, and the most pages named for one. */
 const MOST = 12, PAGES = 3;
 
+/** What a player who comes back has here: a run to go on with, finished ones, or both. */
+export type Behind = "saved" | "finished" | "both";
 /** A page to open: a state of the run (null: the title), and what is opened on it (page.ts tags). */
 export type Opened = { readonly name: string; readonly state: unknown; readonly tags: readonly string[] };
 export type Looks = {
@@ -90,7 +94,7 @@ type Said = { readonly what: string; readonly on: Map<string, Set<string>>; read
  * keeps for a player who comes back, his run and the runs behind him. `pictures`: the folder the pictures go to, with a list
  * of all that was said; `called`: how a line names it.
  */
-export function beginLooks(browser: Browser, url: string, o: { readonly flat: boolean; readonly back: (page: Page) => Promise<void>; readonly pictures: string; readonly called: string }): Looks {
+export function beginLooks(browser: Browser, url: string, o: { readonly flat: boolean; readonly back: (page: Page, has: Behind) => Promise<void>; readonly pictures: string; readonly called: string }): Looks {
   const from = performance.now();
   rmSync(o.pictures, { recursive: true, force: true });
   mkdirSync(o.pictures, { recursive: true });
@@ -135,10 +139,29 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
     ctx.setDefaultTimeout(PAGE_MS);
     try {
       const page = await ctx.newPage(), settled = () => page.evaluate(() => (window as unknown as Win).__yard.settled());
+      /**
+       * The title as this player has it, on a phone at every size of PHONES: what stands in its rows goes by what he has behind him.
+       * Regression (2026-12-27): with one button more and a run behind him, Pelagic's wiki stood off the page at 844 px.
+       */
+      const title = async (has: Behind | null, name: string): Promise<void> => {
+        if (has !== null) {
+          await page.evaluate(() => localStorage.clear());
+          await o.back(page, has);
+          await page.reload();
+          await hooked(page, PAGE_MS * 2);
+        }
+        for (const v of phone ? PHONES : []) {
+          await page.setViewportSize(v);
+          await settled();
+          await read(page, name, `${v.width}x${v.height}`);
+        }
+        if (phone) return page.setViewportSize(viewport);
+        await settled();
+        await read(page, name, size);
+      };
       if (o.flat) await page.addInitScript(no3d);
       await openUp(page, `${url}index.html?hooks=1&frozen=1&motion=off`, PAGE_MS * 2);
-      await settled();
-      await read(page, "the title", size);
+      await title(null, "the title");
       // The wiki lies over all of a page, and the music goes on under it.
       const wiki = page.locator('[data-control="rules"]:visible').first();
       if ((await wiki.count()) > 0) {
@@ -146,11 +169,9 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
         await page.waitForSelector('[data-region="wiki"] input');
         await read(page, "the wiki over the title", size, "speaks");
       }
-      await o.back(page);
-      await page.reload();
-      await hooked(page, PAGE_MS * 2);
-      await settled();
-      await read(page, "the title with a run to go on with", size);
+      await title("saved", "the title with a run to go on with");
+      await title("finished", "the title with runs behind the player");
+      await title("both", "the title with a run to go on with and runs behind the player");
       await page.evaluate(() => localStorage.clear());
       // The client's own are asked for once, of the page that is first here: some play each anew.
       if (!names.has("")) names.add(""), void scripted(page).then((all) => more.push(...all), () => undefined);

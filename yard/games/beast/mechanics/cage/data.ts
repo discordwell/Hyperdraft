@@ -29,7 +29,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  */
 function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "ring", "bag", "wanes"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "ring", "bag", "wanes", "offAir"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
@@ -44,6 +44,7 @@ function readThing(raw: Json | undefined): ThingData | string {
   if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has doors in its coat that make its hits harder by something other than a whole number of 1 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
   if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
+  if (raw["offAir"] !== undefined && (!isCount(raw["offAir"]) || (raw["offAir"] as number) > 10000)) return "goes off the air at something other than a share of 0 to 10000";
   const counts = raw["counts"] as number | undefined;
   return {
     push: raw["push"],
@@ -57,6 +58,7 @@ function readThing(raw: Json | undefined): ThingData | string {
     ...(raw["ring"] === undefined ? {} : { ring: raw["ring"] as number }),
     ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
     ...(raw["wanes"] === true ? { wanes: true as const } : {}),
+    ...(raw["offAir"] === undefined ? {} : { offAir: raw["offAir"] as number }),
   };
 }
 
@@ -273,19 +275,27 @@ const NEAR_THE_FRONT = 4;
  * oldest first a run met Act 1's things alone.
  */
 export function queueOf(game: Game, flags: readonly string[]): readonly string[] {
-  const passed = game.content.map?.passed ?? {};
-  const roomByFlag = new Map(Object.entries(passed).map(([kase, flag]) => [flag as string, kase]));
+  const whose = walkedPast(game);
   const line: string[] = [];
   const walked: string[] = [];
   for (const f of flags) {
-    const kase = roomByFlag.get(f);
-    const first = kase === undefined ? undefined : casesOf(game)[kase]?.enemies[0]?.enemy;
+    const first = whose.get(f);
     if (first === undefined) continue;
     walked.push(f);
     const near = Math.min(line.length + 1, NEAR_THE_FRONT);
-    line.splice(rollBelow(seed(0), walked.join(" ") as RngKey, 0, near), 0, first as string);
+    line.splice(rollBelow(seed(0), walked.join(" ") as RngKey, 0, near), 0, first);
   }
   return line;
+}
+
+/** Each Hard room's first thing, by the flag that says the room was walked past. */
+const walkedPast = (game: Game): ReadonlyMap<string, string> =>
+  new Map(Object.entries(game.content.map?.passed ?? {}).flatMap(([kase, flag]) => { const first = casesOf(game)[kase]?.enemies[0]?.enemy; return first === undefined ? [] : [[flag as string, first as string] as const]; }));
+
+/** A run's flags without those of whoever it walked past and has in a cell by now. */
+export function stillLoose<F extends string>(game: Game, flags: readonly F[], inCells: ReadonlySet<string>): F[] {
+  const whose = walkedPast(game);
+  return flags.filter((f) => !inCells.has(whose.get(f) ?? ""));
 }
 
 /** The enemy ids of a case's room: its first wave's, every written wave's (Hard's too), and what its boss can call in. */

@@ -22,13 +22,13 @@ import { cardPage } from "../wiki/pages.ts";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { CardLine, LINE, Many } from "./CardLine.tsx";
 import type { ListLay, ListSizes } from "./CardList.tsx";
-import { CardList, LISTED, LISTED_WORDS, listArrows, listLay, usePutBack } from "./CardList.tsx";
+import { CardList, LISTED, LISTED_WORDS, PartHead, listArrows, listLay, startsPart, usePutBack } from "./CardList.tsx";
 import { Card, saidText } from "./card/Card.tsx";
 import { wordsOf } from "./card/faces.ts";
 import { titleOf } from "./card/name.ts";
 import { swallowAgain } from "./click.ts";
 import { useEscape } from "./escape.ts";
-import { ScrollMore } from "./ScrollMore.tsx";
+import { ScrollBack, ScrollMore } from "./ScrollMore.tsx";
 import { useTextPx } from "./text-px.ts";
 import { TAP_WHOLE, against, useThing, useTip } from "./Tip.tsx";
 
@@ -48,6 +48,8 @@ export type ListedCard = {
   readonly word?: ReactNode;
   /** Why it can't be done to this one. */
   readonly why?: string | null | undefined;
+  /** The part of the list it stands in, by the word over it: the cards of a part come one after another, those of none first. */
+  readonly part?: string;
 };
 
 /** What the page does to the card picked: the button's word, what comes of it, and the button's name (page.ts `data-control`). */
@@ -64,7 +66,7 @@ export const pickThen = (uid: number, key: string): Gesture => ({ kind: "steps",
 /** All that is seen of a listed card: two that are drawn alike, and come to the same, are equal. */
 const alike = (c: ListedCard): string => {
   const drawn = (f: CardFace | undefined) => (f === undefined ? null : { ...f, uid: 0 });
-  return JSON.stringify([drawn(c.face), drawn(c.becomes), c.takes == null, c.why ?? null, ...[c.says, c.word].map((s) => (typeof s === "string" ? s : null))]);
+  return JSON.stringify([drawn(c.face), drawn(c.becomes), c.takes == null, c.why ?? null, c.part ?? null, ...[c.says, c.word].map((s) => (typeof s === "string" ? s : null))]);
 };
 /** Equal cards once with their count, in the place of the first, by `copy`: what equal ones share. */
 export function onceEach(cards: readonly ListedCard[], copy: (c: ListedCard) => string = alike): readonly ListedCard[] {
@@ -275,13 +277,15 @@ export function CardsBeside(props: BesideProps) {
         )}
         {cards.length === 0 && <p style={{ margin: 0 }}>No cards.</p>}
         {lay !== null ? (
-          <CardList items={cards} keyOf={(c) => String(c.face.uid)} draw={(c) => listed(c, lay.card)} lay={lay} sizes={z} tall={room.h - (room.over === 0 ? 0 : room.over + GAP)} name={name} point={(c) => setPointed(c?.face.uid ?? null)} rests={act !== undefined} attrs={attrs} rows={rows} />
+          <CardList items={cards} keyOf={(c) => String(c.face.uid)} draw={(c) => listed(c, lay.card)} lay={lay} sizes={z} tall={room.h - (room.over === 0 ? 0 : room.over + GAP)} name={name} point={(c) => setPointed(c?.face.uid ?? null)} rests={act !== undefined} attrs={attrs} rows={rows} part={(c) => c.part} />
         ) : (
-          <div className="col" style={{ flex: "0 1 auto", minHeight: 0 }}>
+          <div className="col" style={{ position: "relative", flex: "0 1 auto", minHeight: 0 }}>
             <div ref={lines} {...attrs} {...rows} onKeyDown={listArrows} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LINE.least}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: 4, overflowY: "auto", minHeight: 0 }}>
-              {cards.map((c) => listed(c, null))}
+              {cards.map((c, i) => [startsPart(c.part, cards[i - 1]?.part) && <PartHead key={`part ${c.part}`} says={c.part!} />, listed(c, null)])}
             </div>
-            <ScrollMore list={lines} name={name} bare />
+            <ScrollMore list={lines} name={name} bare wayUp />
+            {/* The way up at the right, beside the way down, and over the end of the last line (a player on a phone, 2026-12-27: one round button led down, and none up again). */}
+            <ScrollBack list={lines} pieces="[data-card-line]" style={{ position: "absolute", right: 8, bottom: 2, zIndex: 2 }} />
           </div>
         )}
       </div>

@@ -255,3 +255,21 @@
 | There was food aboard for thousands, and nothing between it and the Melk but us. | open | The Melk: people, a ship, a place? Slow: enemies, from the sense |
 | The Court had not forbidden us anything yet, but we had only just come in. | open | What Court, and come into what? Is it the siege?; The Court: who are they? (both readers) |
 | Fourth Gate kept one eye on it. | rides warden | Fourth Gate: a person, a hand, a place? |
+
+## From the two on Hard, with the picture before them (11)
+
+Both lost in act 3, day 33. Each line stood on a page of theirs.
+
+| Line | In the stock | What stopped the reader, or what was not so |
+|---|---|---|
+| One can still fly a ship with {left}, if nobody interrupts… / …and {foe} interrupted. | lost | "with most of our blood": left, or gone? There were 59 of 70 |
+| We closed one wound, and it opened the next. That left us with {left}… | lowest | Told of blunt blows: no wound was open in the whole fight. "hurt" is not enough for it |
+| Our {part} closed on {foe}, and the two short arms pulled the wire tight behind it. | kept bagOfBolts | Whose arms? And the net held the Snatcher, never the Conclave it is told of |
+| We loaded the {part} with a wreck and gave it to {foe} a splinter at a time. | kept niceGun | It held a container the whole fight, never a wreck |
+| went for it. It does nothing by halves, except ships, and… / …this was a ship. | breaks bootScraper | Read twice; and the Anvil broke because it was thrown at the Magpie |
+| {When} Talok called us on the radio and knew all our names. Then he came. | comes talok | On the landing page he has already come and speaks from his hatch |
+| They throw the iron over the Shieldwall without looking. / They do not need to look. We are quite large. | hits glasshouse | Who are they? |
+| A shutter opened, and instead of a face came a ram. | cuts1 everythingInItsPlace | Neither shutter nor ram is in the picture |
+| We looked for the gap between them, and somebody had closed it. | hook glasshouse | Between whom? Known only on reading the run again, after the Shieldwall |
+| On our chart there were stars there. | hook everythingInItsPlace | Known for Absolute only after the last fight |
+| Every finger had been measured. | hook talok | Who says it, and who measured? |

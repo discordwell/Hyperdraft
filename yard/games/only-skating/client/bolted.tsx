@@ -7,7 +7,9 @@ import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { part } from "../content/keys.ts";
 import type { Fit } from "../mechanics/line/fit.ts";
+import { WheelFound } from "./brakes.tsx";
 import { FitStrip } from "./fit.tsx";
 import type { Raised } from "./raise.tsx";
 import { Raise } from "./raise.tsx";
@@ -34,13 +36,13 @@ export function Bolted(props: { readonly parts: readonly Part[]; readonly keep: 
         <div key={p.relic} data-offer={ART.part(p.relic)} style={{ position: "absolute", left: props.at(i) - (wide * k) / 2, top: props.top, width: wide * k }}>
           <Raise k={props.keep(p.relic)} raised={props.raised} name={p.name} line="It works for the rest of the run." page={`r:${p.relic}`} moveOn="relic" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 0, whiteSpace: "normal" }}>
             <span aria-hidden="true" style={{ position: "relative", display: "block", width: u(z.d), height: u(z.d), marginTop: u(z.over), rotate: `${ASKEW[i % ASKEW.length]}deg`, transformOrigin: `50% ${u(z.bolt / 2 - z.over)}` }}>
-              <Art artKey={ART.part(p.relic)} w={z.d * k} h={z.d * k} fit="contain" style={ROUND} />
+              {p.relic === part("no_brakes") ? <WheelFound d={z.d * k} /> : <Art artKey={ART.part(p.relic)} w={z.d * k} h={z.d * k} fit="contain" style={ROUND} />}
               <span style={{ position: "absolute", left: "50%", top: u(-z.over), width: u(z.bolt), height: u(z.bolt), translate: "-50% 0", filter: `drop-shadow(0 ${u(4)} ${u(4)} #000a)` }}>
                 <Art artKey="thing/bolt" w={z.bolt * k} h={z.bolt * k} fit="contain" />
               </span>
             </span>
             <Slip name={p.name} w={wide} f={z.name} words={z.words} middle style={{ marginTop: u(z.gap) }}>
-              <span data-words="rules">
+              <span data-words="rules" data-tip-clear="">
                 <RulesText text={p.text} size={z.words * k} tips />
               </span>
               <FitStrip fit={props.fit(p.relic)} phone={phone} />

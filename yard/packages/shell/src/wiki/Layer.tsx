@@ -88,7 +88,7 @@ function WikiPanel(props: { readonly state: WikiState; readonly box: DesignBox }
   const tap = phone ? 44 : Own === undefined ? 32 : 40;
   // Under the plan's page the rules stand unseen, so the way back finds what he asked and read there.
   const read = stack.some((p) => p !== PLAN_PAGE) && (
-    <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} head={(phone || Own !== undefined) && !planning ? head : null} more={Own !== undefined} /> : game.wiki?.index !== undefined && !panel.lost && stack.at(-1) === null ? <Early Index={game.wiki.index} tap={tap} phone={phone} /> : <Coming lost={panel.lost} tap={tap} />}</div>
+    <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} head={(phone || Own !== undefined) && !planning ? head : null} /> : game.wiki?.index !== undefined && !panel.lost && stack.at(-1) === null ? <Early Index={game.wiki.index} tap={tap} phone={phone} /> : <Coming lost={panel.lost} tap={tap} />}</div>
   );
   if (Own !== undefined)
     return (

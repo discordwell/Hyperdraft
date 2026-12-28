@@ -194,8 +194,20 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 .on-one:has(b[data-more]) { gap: 8px; }
 .on-one-gives { display: grid; gap: 3px; }
 .on-one-gives > span { display: flex; align-items: center; gap: 7px; }
+.on-one-gives > span > i { min-width: 1.7em; font-style: normal; text-align: right; }
 .on-one[data-lit] { box-shadow: inset 0 0 0 1.5px rgba(${LAMP}, 0.66), 0 0 18px rgba(255, 176, 70, 0.3); }
 .on-one[data-lit] b, .on-one [data-now] { color: rgb(${LAMP}); }
+/* The press under Pip's lantern in a beacon's fight (spend.tsx): lit as the lantern is. */
+.spend-at { position: absolute; translate: -50% 0; z-index: var(--z-live); }
+.spend { display: grid; justify-items: center; gap: 2px; padding: 7px 16px 8px; border: none; border-radius: 14px; background: rgba(${NIGHT}, 0.78); box-shadow: inset 0 0 0 2px rgba(${LAMP}, 0.8), 0 0 26px rgba(255, 176, 70, 0.42); color: rgb(${LAMP}); font-size: 21px; line-height: 1.15; white-space: nowrap; transition: box-shadow 160ms, translate 80ms; }
+.spend:hover { translate: 0 -1px; box-shadow: inset 0 0 0 2px rgb(${LAMP}), 0 0 38px rgba(255, 176, 70, 0.7); }
+.spend:active { translate: 0 1px; }
+.spend b { font-weight: 400; }
+.spend small { display: flex; align-items: center; gap: 12px; font: 600 18px/1.2 var(--font-body); color: #f3ead6; }
+.spend .token-sum { display: inline-flex; align-items: center; gap: 4px; }
+.spend .token-sum[data-of="dark"] { color: #8fb2c8; }
+.ph-spend .spend { min-height: calc(44px * var(--k, 1)); padding: 3px 10px 4px; border-radius: 10px; font-size: calc(14px * var(--k, 1)); }
+.ph-spend .spend small { gap: 8px; font-size: calc(13px * var(--k, 1)); }
 [data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }
 [data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; }
 

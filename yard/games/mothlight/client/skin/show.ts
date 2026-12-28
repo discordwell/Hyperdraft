@@ -18,7 +18,7 @@ import { makePen, tint } from "./pen.ts";
 import { heldNow, takesUp } from "./held.ts";
 import { makePip } from "./pip.ts";
 import type { Doing, Guest, Place } from "./places.ts";
-import { DOING } from "./places.ts";
+import { DOING, makeGates } from "./places.ts";
 import type { Silk } from "./silk.ts";
 import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
@@ -196,6 +196,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   let unseen: THREE.Mesh[] = [];
   const at = new THREE.Vector3(), edge = { value: 1 };
   let half = 4, width = 0, height = 0;
+  const hideGate = makeGates(scene, (place) => night.build(place));
   /** The sky as the last frame had it, and whether something of a card is still going out of it. */
   let last: { readonly at: number; readonly of: Record<"calm" | "blood" | "dawn" | "dark", number> } | null = null, fading = false;
 
@@ -330,7 +331,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       inked = true;
       return true;
     }
-    const theirs = placeOf(arts), wanted = theirs === null ? places : [theirs, ...places], place = wanted.find((p) => ready.get(p) !== "whole");
+    const theirs = placeOf(arts), wanted = theirs === null ? places : [theirs, ...places];
+    // Somebody more is in it by now than when it was made ready (scenes/company.ts).
+    for (const p of wanted) if (ready.get(p) === "whole" && night.build(p).lacks?.() === true) ready.set(p, "growing");
+    const place = wanted.find((p) => ready.get(p) !== "whole");
     if (place !== undefined) {
       settle(place);
       return true;
@@ -614,11 +618,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     }
     camera.position.set(-sky.knock, sky.knock * 0.4, 10);
 
-    const gate = within === null ? undefined : night.build(within.place).gate;
-    if (gate !== undefined) {
-      if (gate.parent === null) scene.add(gate);
-      gate.visible = false;
-    }
+    hideGate(within?.place ?? null);
     night.reflect(renderer, water, render, () => {
       const hides = end?.hides ?? 0;
       if (hides === 1) return;

@@ -20,8 +20,8 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isGameId } from "../../packages/core/src/manifest.ts";
-import { withWorld, worldOf } from "../run/own.ts";
-import { NOTHING_ADDED, NOTHING_WRITTEN, Refused, oneLine, refuse, samey, setJobs, tableOf, textOf } from "../run/picture-set.ts";
+import { notIn, withWorld, worldOf } from "../run/own.ts";
+import { NOTHING_WRITTEN, Refused, lastWords, oneLine, refuse, samey, setJobs, tableOf, textOf } from "../run/picture-set.ts";
 import { paste, sizeOf, writeKey, writeSet, writeSheet } from "../run/world-page.ts";
 
 export const about = "--game <id> --scene <file> | --take <number> | --right|--wrong \"<number>: <what they saw>\" | --set <table> | --place <picture> --at x,y,w,h: one scene in six manners, then the thing the game is about in six designs, then four pictures in that hand, each seen by somebody told nothing before he sees it (`pnpm yard picture` says the rest)";
@@ -49,9 +49,11 @@ const USAGE = `usage: pnpm yard picture --game <id>, and one of
                                   always bracing or moving, never in a heap"), not by what it is made of ("a living knot of
                                   tentacles" came back as a heap of roots). "does" is what it does in the game: whoever sees
                                   the picture half guesses the rule. A format that begins with "cut out" has no ground,
-                                  and any says how much of it the game covers, where, and how small it is seen. A column
-                                  that says one thing more than four times (what stands before a cell's first comma) is not
-                                  ordered; where that is meant, a line under the table: same <column>: <why>. The pictures
+                                  and any says how much of it the game covers, where, and how small it is seen. The light is
+                                  that of the place, the same in every row where they stand in one place; only where it is
+                                  what the picture is about does its cell begin with "the subject". Another column that says
+                                  one thing more than four times (what stands before a cell's first comma) is not ordered;
+                                  where that is meant, a line under the table: same <column>: <why>. The pictures
                                   come back on one sheet, first in black, then in colour, to be judged as a set
   --place <picture> --at x,y,w,h  a finished picture in the key picture at its place, in the key picture's pixels
 
@@ -89,7 +91,7 @@ const MANNERS: readonly string[] = [
   "Chalk on rough black paper: the dark is the paper itself, the forms are rubbed in with the thumb, and a few hard strokes of pure colour stand where the light falls.",
   "Thick oil paint on canvas, put on wet with a broad brush and a knife: no outlines, strong colour laid plane beside plane, the light in ridges on top.",
   "A print from cut wooden blocks in five flat inks: carved outlines that swell and taper, hard edges, the grain of the wood in every colour, nothing shaded.",
-  "One frame of a film, shot with real things in real light: a wide lens, deep shadow, haze in the air, every surface as a camera sees it.",
+  "One frame of a film, shot with real things in real light: a wide lens, deep shadow, every surface as a camera sees it.",
 ];
 
 /** Six builds of one thing, as far apart as they go: in outline, in what it does, and in where one stands to see it. */
@@ -233,7 +235,7 @@ const WIDE = `One wide picture, 16 by 9, painted to its edges. The bottom quarte
 const HAND = "The reference is a finished picture. Paint with the same hand: the same marks, the same colours, the same light, the same finish.";
 
 /** The orders of a round. A picture's file is named for its number and for all it is ordered from. */
-function jobsOf(round: RoundName, { scene, things, his, lines, designs, from }: Order): readonly Job[] {
+function jobsOf(round: RoundName, { scene, things, his, lines, designs, from }: Order, never: string | null): readonly Job[] {
   const where = sentences(scene)[0]!;
   const said = `The man it is painted for says of it: ${quoted(his)}`;
   const parts = `What is in it, by its parts:\n${things.map((t) => `- ${capital(t.name)}: ${t.says}`).join("\n")}`;
@@ -251,7 +253,7 @@ function jobsOf(round: RoundName, { scene, things, his, lines, designs, from }: 
   return prompts.map((p, i) => {
     const prompt = p.join("\n\n");
     const name = createHash("sha256").update(prompt + (from?.is ?? "")).digest("hex").slice(0, 8);
-    return { prompt: `${prompt} ${NOTHING_ADDED}`, out: `${round}/${ROUNDS[round] + i}-${name}.png`, key: false, ...(from === undefined ? {} : { refs: [from.file] }) };
+    return { prompt: `${prompt} ${lastWords(never)}`, out: `${round}/${ROUNDS[round] + i}-${name}.png`, key: false, ...(from === undefined ? {} : { refs: [from.file] }) };
   });
 }
 
@@ -281,6 +283,7 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
   if (id === undefined) return refuse(`which game? --game <id>\n\n${USAGE}`);
   if (!isGameId(id)) return refuse(`'${id}' is not a game's id: small letters, digits and dashes, a letter or a digit first`);
   const own = join(yard, "games", id, "own.md");
+  const never = existsSync(own) ? notIn(readFileSync(own, "utf8")) : null;
   const key = join(yard, "games", id, "key.png");
   const world = resolve(yard, "../art-runs", `yard-${id}`, "world");
 
@@ -302,10 +305,10 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
     if (!existsSync(key)) return refuse(`${id} has no key picture yet, and every set is painted in its hand: \`--take <7 to 12>\` makes it`);
     const table = tableOf(o.set);
     const often = samey(table);
-    if (often.length > 0) return refuse(`${o.set} would come back as one picture painted ${table.rows.length} times:\n${often.map((l) => `  ${l}`).join("\n")}\nGive them other places, moments, lights. Where it is meant (they stand in a row in the fight), a line under the table: same <column>: <why>`);
+    if (often.length > 0) return refuse(`${o.set} would come back as one picture painted ${table.rows.length} times:\n${often.map((l) => `  ${l}`).join("\n")}\nGive them other places and moments. Where it is meant (they stand in a row in the fight), a line under the table: same <column>: <why>`);
     const name = basename(o.set, extname(o.set));
     const sets = join(world, "sets");
-    const jobs = setJobs(table, name, readFileSync(key));
+    const jobs = setJobs(table, name, readFileSync(key), never);
     const list = join(sets, `${name}.json`);
     mkdirSync(sets, { recursive: true });
     writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
@@ -403,7 +406,7 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
 
   // A picture that was seen rightly stays when the words are mended for the others; in another hand all are new.
   const same = was !== undefined && was.order.from?.is === order.from?.is;
-  const slots = jobsOf(name, order).map((job, i): { readonly job: Job; readonly saw: Saw | null } => {
+  const slots = jobsOf(name, order, never).map((job, i): { readonly job: Job; readonly saw: Saw | null } => {
     const [old, saw] = [was?.jobs[i], was?.saw[i] ?? null];
     if (old !== undefined && painted(old) && (old.out === job.out || (same && saw?.right === true))) return { job: old, saw };
     return { job, saw: null };

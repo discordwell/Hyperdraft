@@ -14,7 +14,7 @@ const DRAWN: GlyphSet = {
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
   gold: { svg: `<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5a4.3 4.3 0 0 1-5-4.2A4.3 4.3 0 0 1 12 2.5ZM8.5 7a1.6 1.6 0 1 0 .01 0ZM7.5 13a1.6 1.6 0 1 0 .01 0ZM13.2 14.8a1.6 1.6 0 1 0 .01 0ZM12.7 10a1.2 1.2 0 1 0 .01 0Z" fill="currentColor"/>`, title: "Cookies" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
-  energy: { svg: line("M5 3h14v18H5ZM12 3v18M5 11h14"), title: "Tokens" },
+  energy: { svg: `<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 .01 0ZM12 5.200a6.800 6.800 0 1 1-.01 0ZM12 7.600a4.400 4.400 0 1 0 .01 0Z" fill="currentColor"/>`, title: "Tokens" },
   // The clock over the hand, by the turn it stands at, and as it resets.
   reset: { svg: line("M12 3a9 9 0 1 0 .01 0ZM12 7v5"), title: "Reset" },
   full: { svg: line("M12 3a9 9 0 1 0 .01 0ZM12 3v9"), title: "The full turn" },
@@ -46,14 +46,20 @@ const DRAWN: GlyphSet = {
   waits: { svg: line("M8 7a2.5 2.5 0 1 0 .01 0M5 20v-5a3 3 0 0 1 6 0v5M16 7a2.5 2.5 0 1 0 .01 0M13 20v-5a3 3 0 0 1 6 0v5"), title: "Waiting" },
   cold: { svg: line("M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2"), title: "Cold" },
   warm: { svg: line("M12 3C13 7 18 9 18 14A6 6 0 0 1 6 14C6 11.5 7.5 10 8.5 9C9 11 10 11.5 10.5 11.5C11.5 9 10.5 6 12 3Z"), title: "Warm" },
+  // The stops of the map as they stand on it: one floor, two floors, the clock over the door, the machine, the skylight in the roof.
+  house: { svg: line("M2.500 12.500L12 4.500l9.500 8M5 10.500V21h14V10.500M10 21v-5.500h4V21"), title: "House" },
+  tall: { svg: line("M4 8L12 2l8 6M6 6.800V22h12V6.800M6 14h12M10 22v-4h4v4M9.500 10.300h5"), title: "Hacker house" },
+  office: { svg: line("M2.500 11L12 3.500 21.500 11M5 9.500V21h14V9.500M12 9.500a4.500 4.500 0 1 0 .01 0ZM12 11.800v2.400h2"), title: "Office" },
+  machine: { svg: line("M5 2.500h14v19H5ZM8 5.500h5.500v9H8ZM8 10h5.500M16.300 6v3M8 18.200h8"), title: "Vending machine" },
+  skylight: { svg: line("M2 20L7 5h10l5 15ZM9.500 15.500l1-5.500h5l1 5.500Z") + fill("M9.500 15.500l1-5.500h5l1 5.500Z"), title: "Skylight" },
   // What the foes of this game do and carry (content/ways.ts), by its word there.
   eats: { svg: line("M4 3h16v18H4ZM12 3v18M4 11h16") + fill("M12 11h8v10h-8Z"), title: "Takes tokens" },
   owes: { svg: line("M4 3h16v18H4ZM12 3v18M4 11h16M1 22L23 2"), title: "Fewer tokens at the clock reset" },
   letters: { svg: line("M3 5h18v14H3ZM3 6l9 7 9-7"), title: "Letters" },
   around: { svg: line("M12 9v6M9 12h6M4 6L1 12l3 6M20 6l3 6-3 6"), title: "Every other foe too" },
   warms: { svg: fill("M12 2C13 7 19 9 19 15A7 7 0 0 1 5 15C5 12 7 10 8 9C9 11 10 12 10.5 12C11.500 9 10.500 6 12 2Z"), title: "Warms" },
-  gone: { svg: line("M5 19L19 5M12 5h7v7"), title: "Is gone" },
-  rises: { svg: line("M4 21h16M12 17V4M6 10l6-6 6 6"), title: "Gets up again" },
+  gone: { svg: line("M6 6l12 12M18 6L6 18"), title: "Is gone" },
+  rises: { svg: line("M4 21h16M12 17V4M6 10l6-6 6 6"), title: "Goes up" },
   tap: { svg: line("M3 9h11a4 4 0 0 1 4 4v2M9 9V4M5 4h8") + fill("M18 17c2 2.500 2 5 0 5s-2-2.500 0-5Z"), title: "The tap" },
   time: { svg: line("M5 3h14M5 21h14M7 3c0 6 10 6 10 9s-10 3-10 9M17 3c0 6-10 6-10 9s10 3 10 9"), title: "Its time" },
   wants: { svg: line("M3 12h18c0 5-3 8-9 8s-9-3-9-8ZM8 8V4M12 8V3M16 8V4"), title: "Wants" },
@@ -91,6 +97,7 @@ const DRAWN: GlyphSet = {
   grown: { svg: line("M4 20L18 6M18 6h-6M18 6v6M4 10V4h6"), title: "Your attacks deal more" },
   taught: { svg: line("M12 6L2 10l10 4 10-4zM6 12v5c3 3 9 3 12 0v-5"), title: "Your subagents deal more" },
   lightson: { svg: fill("M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2Z") + line("M9 20h6"), title: "Block stays" },
+  fine: { svg: line("M10 3a7 7 0 1 0 .01 0ZM15 15l6 6M7 8.500h6M7 11.500h4"), title: "The fine print" },
   reads: { svg: line("M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21ZM8.500 8h7M8.500 12h5"), title: "Puts cards on his list" },
   takes: { svg: line("M4 10h16l-2 11H6ZM4 10c2-3 14-3 16 0M12 2v5M9.500 5L12 7.500 14.500 5"), title: "Takes a card" },
   links: { svg: line("M9.500 14.500L14.500 9.500M10.500 6.500L13 4a4.950 4.950 0 0 1 7 7l-2.500 2.500M13.500 17.500L11 20a4.950 4.950 0 0 1-7-7l2.500-2.500"), title: "More links" },
@@ -104,7 +111,7 @@ const STEPS: GlyphSet = Object.fromEntries([1, 2, 3].map((i) => [`steps${i}`, { 
 export const glyphs: GlyphSet = { ...DRAWN, ...STEPS, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
 
 /** The glyph of a mark a foe carries, by the trait's id. What a boss carries is drawn on the boss (carried.tsx). */
-const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_pulled: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "wagon", zone: "time", glass: "open", above: "above", string: "eats", ants: "ant", root: "root", behind: "behind", clear: "open",
+const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", catch: "fine", wants: "wants", cord_nothing: "cord", cord_pulled: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "wagon", zone: "time", glass: "open", above: "above", string: "eats", ants: "ant", root: "root", behind: "behind", clear: "open",
   due: "time", copies: "copies", warming: "time", printing: "copies", bar: "atmost", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "says", sleeve: "barred", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "flap", lane: "atmost", waiting: "time", line: "lane", vote: "eats", outsoon: "time", knocks: "knocks", remembers: "remembers" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 

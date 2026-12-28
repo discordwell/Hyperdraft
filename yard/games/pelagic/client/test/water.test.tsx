@@ -69,6 +69,23 @@ describe("a fish let go", () => {
     for (const what of ["s", "w", "e", "g", "never", "new", "tired", "empty"]) expect(met.get(what) ?? 0, what).toBeGreaterThan(0);
   });
 
+  // Regression (two strangers, one at a desk and one on a phone, 2026-12-27): a new one let go a little over the edge of the food went home without a word,
+  // where one that had been there a turn would have eaten.
+  it("is told why, new, wherever one that is not new would strike or eat", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper", "rockfish"], food: 4 });
+    w.follower("rockfish").isNew = true;
+    for (const box of BOTH) {
+      const { u, led } = into(stateOf(w), box), met = { s: 0, e: 0 };
+      for (let x = u.bed.l + 20; x < u.bed.r + 60; x += 40) for (let y = 20; y < u.H; y += 16) {
+        const { kind } = led(w.follower("grouper").id, { x, y }).order;
+        if (kind !== "s" && kind !== "e") continue;
+        met[kind]++;
+        expect(led(w.follower("rockfish").id, { x, y }).said, `at ${x}, ${y} on a ${box.form}, where another ${kind === "s" ? "strikes" : "eats"}`).toBe(REFUSED.new);
+      }
+      expect([met.s > 20, met.e > 20]).toEqual([true, true]);
+    }
+  });
+
   // Regression (Auntie Glim's five strikes and two of her kin's, 2026-12-23): put on the fourth it guarded the third.
   it("guards the strike it is put on, however close they lie and whichever it guarded before", () => {
     const w = new Water({ hunt: "boss-2", floor: ["grouper^9", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"], health: 90, food: 4 });
@@ -93,6 +110,38 @@ describe("a fish let go", () => {
       seen.add(scene.lanes.size);
     }
     expect(Math.min(...seen)).toBeGreaterThan(1);
+  });
+
+  // Regression (played by finger, 2026-12-27): the fish is held over the finger, and its numbers lay on the shield, lit under them.
+  it("guards on a phone where its numbers are on the shield, brought there out of the attack", () => {
+    let met = 0;
+    for (const s of every(3)) {
+      const { b, u, scene, at, led } = into(s, PHONE), [way, ...more] = strikesIn(scene);
+      if (way === undefined || more.length > 0) continue;
+      const g: OrderChoice = { kind: "g", guards: way.lane.ref }, q = guardSpot(way, 0, 1, u), p = { x: q.x, y: q.y - 56 };
+      const f = b.fish.find((x) => mayOf(s, x.id, g) && mayOf(s, x.id, { kind: "s" }));
+      if (f === undefined || p.y < u.zone.b + 12) continue;
+      met++;
+      expect(led(f.id, at.attack, p).order, `${f.name} before ${way.lane.ref}`).toEqual(g);
+    }
+    expect(met).toBeGreaterThan(0);
+  });
+
+  // Regression (the Man o' War, played by finger, 2026-12-27): the shield of a strike lay half under the body before it, and whoever was
+  // let go on the shield went to strike that body, three times out of four.
+  it("guards where it is let go on a shield that lies half under a body, and strikes the body over its middle", () => {
+    const s = stateOf(new Water({ hunt: "boss-1d", floor: Array<string>(6).fill("rockfish") }).end());
+    let half = 0;
+    for (const box of BOTH) for (const { way: { lane: { ref } } } of into(s, box).scene.lanes.values()) for (let there = 0; there < 4; there++) {
+      const { b, u, scene } = into(s, box, (q) => ({ ...q, fish: q.fish.map((x, i) => (i < there ? { ...x, order: { kind: "g", guards: ref } } : x)) })), f = b.fish.at(-1)!;
+      scene.may = () => true;
+      const q = guardSpot(scene.lanes.get(ref)!.way, there, there + 1, u);
+      const bodies = b.kin.filter((k) => k.part).map((k) => ({ k, a: scene.actor(k.fig)! })), at = (p: Pt) => placeAt(scene, p, f, { kind: "s" })?.order;
+      if (bodies.some(({ a }) => Math.abs(q.x - a.x) < a.w / 2 && Math.abs(q.y - a.y) < a.h / 2)) half++;
+      expect(at(q), `${there} before ${ref} on a ${box.form}`).toEqual({ kind: "g", guards: ref });
+      for (const { k, a } of bodies) expect(at(a), `over ${k.name} on a ${box.form}`).toEqual({ kind: "s", at: k.uid });
+    }
+    expect(half).toBeGreaterThan(0);
   });
 
   // Regressions: a new one led to the hand said nothing there (a stranger, 2026-12-23), nor did one with no Rise (2026-12-24); on a
@@ -144,7 +193,8 @@ describe("a fish taken up by its number", () => {
   // Regression (2026-12-24): no letter that was refused said why.
   it("takes the order of each place by the place's letter, a guard round every strike in turn, and is told why where it may not", () => {
     const met = { given: 0, refused: 0 };
-    for (const s of [stateOf(new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["krill"], food: 3 }).cast("krill")), ...every(20)]) {
+    // With one strike alone G pressed again sent the same order, and the engine refused it (2026-12-28).
+    for (const s of [stateOf(new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["krill"], food: 3 }).cast("krill")), stateOf(new Water({ hunt: "a1-shark", floor: ["rockfish"] })), ...every(20)]) {
       const { m, b, t } = into(s);
       for (const [i, f] of b.fish.entries()) {
         expect(pressed(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });

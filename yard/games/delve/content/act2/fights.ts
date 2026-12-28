@@ -219,7 +219,7 @@ function caseOf(f: ActTwoFight): CaseDef {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
     opening: f.foes.includes("maren") ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [(f.hardLast === true ? last : second)(slotsTwo(joins, f.hardOpens))] }),
-    scene: { name: "The King's Stair", pattern: null },
+    scene: { name: "Where the Houses Go", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],
     optional: null, rival: null,

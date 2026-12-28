@@ -104,7 +104,7 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view === "board") t[VALUE.restHeal] = o.screen.restHeals;
     if (o.screen.view !== "encounter") return t;
     const e = o.screen;
-    Object.assign(t, { [valueField.block(FIG.hero)]: e.block, [VALUE.energy]: e.energy, [VALUE.draw]: e.unseenCount, [VALUE.discard]: e.discard.length });
+    Object.assign(t, { [valueField.block(FIG.hero)]: e.block, [VALUE.energy]: e.energy, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.discard]: e.discard.length });
     if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
     for (const x of e.enemies) Object.assign(t, { [valueField.hp(FIG.foe(x.uid))]: x.hp, [valueField.maxHp(FIG.foe(x.uid))]: x.maxHp, [valueField.block(FIG.foe(x.uid))]: x.block });
     const mech = mechOf(o);
@@ -114,7 +114,9 @@ export const facts: FactsTable<Shape> = {
     // The multiplier raises the tricks' points; the plain cards' are written after it, on their own.
     if (showsTricks(sumOf(l))) t[VALUE.line] = l.points.tricks;
     if (l.points.plain > 0) t[VALUE.linePlain] = l.points.plain;
-    for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
+    // As the multiplier counts them: with the Halo's, and those in her hand under Hand-Me-Downs.
+    const counted = l.times.parts.find((p) => p.what === "tricks")?.of ?? l.bar;
+    for (const k of KINDS) t[VALUE.bar(k)] = counted[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
     if (l.thing !== null) t[VALUE.landsThing] = l.thing.each;
     return t;

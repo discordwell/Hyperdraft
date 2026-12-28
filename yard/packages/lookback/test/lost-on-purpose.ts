@@ -14,9 +14,9 @@ import { Session, expectOf } from "../../shell/src/session/session.ts";
 import { cardOf, everyChange, sizeOf } from "../src/changes.ts";
 import type { Rules, Turn } from "../src/fight.ts";
 import { keysOf, markOf, packOf, startOf, turnsOf } from "../src/fight.ts";
-import { answer, lookBack } from "../src/look.ts";
 import { ownTurn, playFrom, taken } from "../src/play.ts";
 import { leftOf } from "../src/words.ts";
+import { askedInNode } from "./in-node.ts";
 
 /** The blunder: a card kept in the hand, or one played or laid elsewhere than it was. */
 export type Blunder = "kept" | "elsewhere";
@@ -32,13 +32,8 @@ export function lostOnPurpose<G extends GameShape>(r: Rules<G>) {
   const isLost = (s: StateOf<G>): boolean => leftOf(r, s).lost;
   const route = (s: StateOf<G>, keys: readonly string[]): readonly ActionKey[] => (r.engine.pack === undefined ? (keys as readonly ActionKey[]) : r.engine.pack.route(s, keys));
 
-  /** The whole answer in Node, one play after another; a clock that counts plays holds the trying to what a slow device gets. */
-  async function told(fight: FightKept<G>): Promise<readonly Told[]> {
-    const turns = turnsOf(r, fight) ?? [], all: Told[] = [];
-    let ms = 0;
-    await lookBack(r, fight, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(r, turns, job))) });
-    return all;
-  }
+  /** The whole answer in Node, on a clock that holds the trying to what a slow device gets. */
+  const told = async (fight: FightKept<G>): Promise<readonly Told[]> => (await askedInNode(r, fight)).told;
 
   /** The strong player's line from a state to the fight's end, on the cards as they lie. */
   function line(from: StateOf<G>): { readonly keys: readonly ActionKey[]; readonly end: StateOf<G> } {

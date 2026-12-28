@@ -36,6 +36,9 @@ export const FOES: readonly EnemyDef[] = [
   icicle("timeout_small", 6, 10, 1), icicle("timeout", 9, 14, 2), icicle("timeout_big", 14, 22, 5),
   byTheClock("spam", "Spam", "regular", 48, [], move("push", "Pushes one through", "bite", strikes(3), limit("letters", 1)), move("more", "Pushes two through", "bite", strikes(4), limit("letters", 2)), move("snap", "The flap snaps", "bite", strikes(each(5, 4, "letter in your hand")))),
 
+  // The offer itself, and its catch (the owner, 2026-12-27: "there is a catch"): twice the usage, and all of it is in the hit on the dry turn.
+  byTheClock("terms", "The Fine Print", "regular", 90, [trait("twice", "Twice the usage", "While it is here, each clock reset gives you 10 more tokens.")], move("offer", "Unrolls", "reach", strikes(5)), move("clause", "Paper cut", "bite", strikes(9)), move("catch", "The catch", "club", strikes(each(3, 2, "token gone since the clock reset")))),
+
   byTheClock("heisenbug", "Heisenbug", "elite", 62, [trait("look", "Gone as soon as you look", "You can hit it only once each turn. Every further hit does nothing.")], move("near", "Brushes past you", "reach", strikes(4)), move("pull", "Pulls at you", "reach", strikes(7)), move("bite", "Bites", "bite", strikes(21))),
   // (the owner, 2026-12-25: "Maybe he hits like a truck but every time you use it it takes another card") The same bite on every turn, too much to block; the words are the owner's side's.
   byTheClock("watchdog", "Watchdog", "elite", 105, [trait("fed", "Wants feeding", "Give it 1 card and it does nothing this turn. Each time you feed it, it wants 1 more. When the clock resets, you get the cards back.")], move("growl", "Bites", "bite", strikes(24)), move("snarl", "Bites", "bite", strikes(24)), move("chain", "Bites", "bite", strikes(24))),

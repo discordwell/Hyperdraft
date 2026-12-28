@@ -10,12 +10,12 @@
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
+import type { Said } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { useFontsIn } from "./fonts.ts";
 import { struck } from "./struck-out.tsx";
 
-/** A line as a caption draws it: who says it (null: the telling's own), and the line. */
-export type Said = { readonly by: string | null; readonly text: string };
+export type { Said };
 
 /** The most of a line's box its speaker's name takes, where what is said stands on more than one line beside it: there the name goes onto more lines too. */
 const NAME_SHARE = 0.4;

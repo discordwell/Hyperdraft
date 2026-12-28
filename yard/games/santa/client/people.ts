@@ -3,7 +3,7 @@
 
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS, type Developer } from "../content/developers.ts";
+import { type Developer, devOf } from "../content/developers.ts";
 import { game } from "../content/index.ts";
 import type { Place } from "../content/stops.ts";
 import type { Tried } from "./engine.tsx";
@@ -24,10 +24,9 @@ export type Night = {
   readonly gave: readonly Developer[];
 };
 
-const byId = (id: string | undefined): Developer | null => DEVELOPERS.find((d) => d.id === id) ?? null;
 export function nightOf(o: Observation | null): Night {
-  const c = (o ?? {}) as Partial<Tried>, gave = c.gave ?? [];
-  return { at: (stop) => byId(c.lives?.[stop]), got: (dev) => gave.includes(dev), asks: c.desk ?? null, sack: c.onMap ?? 0, left: c.left ?? 0, brings: c.brings ?? [], pulls: (o?.run.relics ?? []).map((r) => r.relic as unknown as Puller).filter((r) => PULLERS.includes(r)), gave: gave.flatMap((id) => byId(id) ?? []) };
+  const c = (o ?? {}) as Partial<Tried>, gave = c.gave ?? [], at = (stop: string): Developer | null => { const d = devOf(c.lives?.[stop], undefined), name = c.called?.[stop]; return d === null || name === undefined ? d : { ...d, name }; };
+  return { at, got: (dev) => gave.includes(dev), asks: c.desk ?? null, sack: c.onMap ?? 0, left: c.left ?? 0, brings: c.brings ?? [], pulls: (o?.run.relics ?? []).map((r) => r.relic as unknown as Puller).filter((r) => PULLERS.includes(r)), gave: gave.flatMap((id) => devOf(id, c.names) ?? []) };
 }
 
 /** What stands at a stop of the map, by what the chassis does there. */

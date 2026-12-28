@@ -2,10 +2,13 @@
 // it takes and what it gives. A gift is chosen on the page that follows; what only this game has is done here (`OWN`).
 
 import type { CallerGift } from "../../../packages/core/src/index.ts";
-import type { EventDef, EventGain, EventOwn } from "../../../packages/mechanics/src/index.ts";
-import { DEVELOPERS, type Developer } from "./developers.ts";
+import type { EventChoice, EventDef, EventGain, EventOwn } from "../../../packages/mechanics/src/index.ts";
+import { giveRelic, relicId } from "../../../packages/core/src/index.ts";
+import { type Developer, devOf } from "./developers.ts";
 import { lightsUp } from "./desk.ts";
 import type { Night } from "./night.ts";
+import { DEERS, saysOf } from "./relics.ts";
+import { GUESTS, has } from "./things.ts";
 
 const gift = (says: string, g: CallerGift): EventGain => ({ gift: g, says });
 const an_artifact = gift("an artifact", { relics: 1 });
@@ -19,10 +22,10 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "calendar", name: "The Advent Calendar", says: "Somebody has not opened theirs. It is the last night for it.", leave: "Leave them shut",
+    id: "calendar", name: "The Advent Calendar", says: "Christmas is over. Eleven of its doors are still shut.", leave: "Leave them shut",
     choices: [
       { label: "Look for the twenty-fourth", pays: [{ health: 9 }], gets: [an_artifact] },
-      { label: "Open the eleven somebody forgot", pays: [], gets: [{ gold: 55 }] },
+      { label: "Open the eleven", pays: [], gets: [{ gold: 55 }] },
     ],
   },
   {
@@ -47,6 +50,17 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
+    id: "guest", name: "The Guest Pass", says: "It lies on the doormat. It is good for 3 fights.", leave: "Leave it there",
+    choices: DEERS.map((id): EventChoice => ({ label: `Give it to ${id[0]!.toUpperCase()}${id.slice(1)}`, pays: [], gets: [{ own: `guest:${id}`, says: saysOf(`${GUESTS}${id}`) }] })),
+  },
+  {
+    id: "tonight", name: "One Manual Reset", says: "It lies in the cupboard. It expires tonight.", leave: "Leave it there",
+    choices: [
+      { label: "Take it along", pays: [], gets: [{ relic: "tonight" }] },
+      { label: "Run back with it", pays: [{ health: 6 }], gets: [{ own: "light", says: "the last developer you gave no present gets one after all, and you get their gift" }] },
+    ],
+  },
+  {
     id: "wireless", name: "Open Wireless", says: "It comes from next door and has no password.", leave: "Stay off it", acts: [2, 3],
     choices: [
       { label: "Use it", pays: [{ curse: "parcel" }], gets: [{ relic: "wifi" }] },
@@ -61,14 +75,14 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "socket", name: "One Socket, Two Plugs", says: "The plastic fir and an old server.", leave: "Leave both in", acts: [2],
+    id: "socket", name: "One Socket, Two Plugs", says: "A plastic fir that should have come down by now, and an old server.", leave: "Leave both in", acts: [2],
     choices: [
       { label: "Pull out the tree", pays: [], gets: [{ relic: "dark" }] },
       { label: "Pull out the server", pays: [], gets: [gift("it is quiet: 16 health back", { heal: 16 })] },
     ],
   },
   {
-    id: "box", name: "The Secret Santa Box", says: "In an empty office. Nobody has come for it.", leave: "Leave it", acts: [3],
+    id: "box", name: "The Secret Santa Box", says: "In an empty office. It is left over from before Christmas. Nobody has come for it.", leave: "Leave it", acts: [3],
     choices: [
       { label: "Put a card in, take one out", pays: [], gets: [gift("take 1 card out of your deck", { work: "remove", n: 1 }), gift("choose 1 of 3 improved ones", { cards: "any", better: true })] },
       { label: "Only take one out", pays: [], gets: [gift("choose 1 of 3 cards", { cards: "any" })] },
@@ -84,8 +98,9 @@ export const EVENTS: readonly EventDef[] = [
 ];
 
 /** The last one whose desk he stood at and left nothing on. */
-const inBasket = (r: Night): Developer | undefined => DEVELOPERS.find((d) => d.id === r.been.filter((id) => !r.gave.includes(id)).at(-1));
+const inBasket = (r: Night): Developer | undefined => devOf(r.been.filter((id) => !r.gave.includes(id)).at(-1), r.names) ?? undefined;
 export const OWN: EventOwn = {
-  can: (_, r, own) => own !== "light" || (r !== null && inBasket(r as never) !== undefined),
-  does: (sim, r, own) => { const night = r as never as Night; return (own === "light" ? { ...lightsUp(sim, night, inBasket(night)!) } : { moved: true }) as never; },
+  // A pass is no use to one that pulls already.
+  can: (run, r, own) => (own.startsWith("guest:") ? !has(run, own.slice(6)) : own !== "light" || (r !== null && inBasket(r as never) !== undefined)),
+  does: (sim, r, own) => { if (own.startsWith("guest:")) { giveRelic(sim, relicId(`${GUESTS}${own.slice(6)}`)); return {} as never; } const night = r as never as Night; return (own === "light" ? { ...lightsUp(sim, night, inBasket(night)!) } : { moved: true }) as never; },
 };

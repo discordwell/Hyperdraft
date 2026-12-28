@@ -3,10 +3,11 @@
 
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { PICTURES } from "./painted.ts";
+import { BOARD, Board } from "./promo.tsx";
 
 const KEY = "cover.up";
-/** In the picture's pixels (art/pictures.py `upright`): how much night was put over the title's picture, the middle between his present and his elbow, how wide he is with both, and how far down he goes before the roof. */
-const NIGHT = 460, MIDDLE = 645, HE = 650, KNEES = 760, ROOF = 960;
+/** In the picture's pixels (art/pictures.py `upright`): how much night was put over the title's picture and how much of it was cut off at the left, the middle between his present and the edge of his board, how wide he is with both, and how far down he goes before the roof. */
+const NIGHT = 460, LEFT = 320, MIDDLE = 650, HE = 750, KNEES = 760, ROOF = 960;
 /** The air between the words and him. */
 const OVER = "min(22px, var(--room-h) * .06)";
 
@@ -21,7 +22,7 @@ export function UprightNight() {
   return (
     <>
       <style>{CSS}</style>
-      <div className="u-him"><Art artKey={KEY} w={760} h={Math.round((760 * h) / w)} fit="fill" /></div>
+      <div className="u-him"><Art artKey={KEY} w={760} h={Math.round((760 * h) / w)} fit="fill" /><Board x={BOARD.x - LEFT} y={BOARD.y + NIGHT} /></div>
     </>
   );
 }

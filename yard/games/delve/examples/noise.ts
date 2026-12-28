@@ -4,7 +4,7 @@
 //
 // Each deck is dealt in the order it is listed (one shuffle, top first) and holds a hand for every turn the example
 // plays, so no later shuffle is rolled: a turn's hand is the next six cards on the meadow, seven in the caves, eight in
-// the Old Country (rule course.draw). No deck holds a card the first hand deals ahead of the rest (a Drystone Wall, a
+// the King's Country (rule course.draw). No deck holds a card the first hand deals ahead of the rest (a Drystone Wall, a
 // Lampstone, a Cairn, a Hone, Ring Wall, Temper), so the first hand is the list's first cards (rule
 // course.first-hand). The run's examples (run.ts) build their fights with the helpers here.
 

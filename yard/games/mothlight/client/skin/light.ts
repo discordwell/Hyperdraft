@@ -19,6 +19,8 @@ export const AHEAD = "ahead", PLACES = "places";
 export const WARES = "wares";
 /** The lantern the run began with, by name: it is in Pip's hand for the whole of it. */
 export const HOLDS = "holds";
+/** Who is at a cove with Pip (mechanics/road.ts `companyOf`), for their bodies to be there before he is. */
+export const COMPANY = "company";
 /** What the fight that is ending pays, "gold health": it comes up where its last foe goes down (spoils.ts). */
 export const PAID = "paid";
 /** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
@@ -59,10 +61,11 @@ export type Mood = {
   readonly home?: number;
 };
 
-/** How near the beacon is from where a run stands on its chart, a stop nearer each time; with no run, at its foot. */
+/** How near the beacon is from where a run stands on its chart, a stop nearer each time: as far as it goes before there is a chart, and with no run at its foot. */
 function nearOf(o: Observation | null): number {
-  const map = o?.run.map;
-  if (map === undefined) return 1;
+  if (o === null) return 1;
+  const map = o.run.map;
+  if (map === undefined) return 0;
   // The keeper's own row comes after the last of them.
   return (map.stops.find((s) => s.id === map.at)?.row ?? 0) / Math.max(1, map.rows);
 }

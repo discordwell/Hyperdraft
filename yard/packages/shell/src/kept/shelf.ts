@@ -4,7 +4,7 @@
 // here never leaves the browser but as the file he saves (file.ts).
 //
 // Under the game's own keys: `yard.<ns>.runs`, the index, oldest first; `yard.<ns>.run.<id>`, a run's log, its lines as
-// JSONL (@yard/protocol `readRunLog`); `yard.<ns>.kept.<id>`, its story as the build that played it tells it (tell.ts).
+// JSONL (@yard/protocol `readRunLog`); `yard.<ns>.kept.<id>`, its story as it was told while it was played (tale.ts).
 // Every game of the site shares one store of about 5 MB. Measured 2026-12-24: a run of 280 to 490 steps takes 14,000 to
 // 24,000 characters and its story 42,000 to 55,000, its save up to 205,000. So a run is kept only while the save of the next one still fits beside it
 // (`SAVE_ROOM`), and one that finds no room is not kept: no other run goes for it.
@@ -20,6 +20,22 @@ import { storyOf } from "./story.ts";
 
 /** Characters that stay free for the save of the run that is played next. */
 export const SAVE_ROOM = 300_000;
+
+/** Whether so much is free now, tried under the key `at`. */
+export function roomFor(storage: KeyValueStore, at: string): boolean {
+  try {
+    storage.setItem(at, " ".repeat(SAVE_ROOM));
+    return true;
+  } catch {
+    return false;
+  } finally {
+    try {
+      storage.removeItem(at);
+    } catch {
+      // A store that is shut holds nothing.
+    }
+  }
+}
 
 /** The name of the drawer that is a kept run's page (app/App.tsx `DrawerLayer`), and the run a drawer's name says, or null. */
 export const keptDrawer = (runId: string): `kept:${string}` => `kept:${runId}`;
@@ -132,28 +148,25 @@ export class Shelf {
     for (const t of [...this.told]) t();
   }
 
-  /** Keeps a run whole, in place of the same run kept at an earlier end of it. */
-  keep(lines: readonly KeptLine[]): Keeping {
+  /** Keeps a run whole, its `story` with it, in place of the same run kept at an earlier end of it. No later build can tell it again, so where the story finds no room the run is not kept either. */
+  keep(lines: readonly KeptLine[], story: KeptStory | null): Keeping {
     const { storage, keys } = this, run = keptRunOf(lines);
     if (storage === null || run === null) return "shut";
-    const key = keys.run + run.runId, was = this.get(key);
+    const parts = [keys.run + run.runId, keys.story + run.runId] as const, was = parts.map((key) => this.get(key));
     const others = this.runs().filter((r) => r.runId !== run.runId), same = this.runs().some((r) => r.runId === run.runId && r.endedAt === run.endedAt);
     try {
-      storage.setItem(key, textOfRun(lines));
-      storage.setItem(keys.room, " ".repeat(SAVE_ROOM));
-      storage.removeItem(keys.room);
+      // The story told at an earlier end of it is not this one's.
+      if (story !== null || !same) storage.removeItem(parts[1]);
+      storage.setItem(parts[0], textOfRun(lines));
+      if (story !== null) storage.setItem(parts[1], JSON.stringify(story));
+      if (!roomFor(storage, keys.room)) throw new Error("no room for the next save");
       storage.setItem(keys.runs, JSON.stringify([...others, run]));
     } catch {
-      this.drop(keys.room);
-      this.drop(key);
-      if (was !== null) {
-        // It lay here before, so there is room for it.
-        storage.setItem(key, was);
-      }
+      for (const key of parts) this.drop(key);
+      // What lay here before has its room.
+      parts.forEach((key, i) => was[i] != null && storage.setItem(key, was[i]!));
       return this.shut() ? "shut" : "full";
     }
-    // Its story went on past the one told then.
-    if (!same) this.drop(keys.story + run.runId);
     this.changed();
     return "kept";
   }
@@ -178,7 +191,7 @@ export class Shelf {
     return storyOf(this.get(this.keys.story + runId));
   }
 
-  /** Lays a run's story beside its log; one that finds no room is told again when the run is opened. */
+  /** Lays a run's story beside its log. */
   tell(runId: string, story: KeptStory): void {
     if (!this.runs().some((r) => r.runId === runId)) return;
     try {

@@ -100,7 +100,7 @@ const CELL_HARDER = NOISE.cellHarder / NOISE.unit;
 
 /**
  * Each place's plate, as the client draws a fight's place (client/art.tsx `PLATE`, the stage's backdrop by its key): the
- * meadow's night, the caves' stair, the Old Country's hall.
+ * meadow's night, the caves' stair, the King's Country's hall.
  */
 const PLATE: Readonly<Record<Place, string>> = { fell: "bg/meadow/night", salt: "bg/caves/stair", hall: "bg/oldcountry/hall" };
 
@@ -330,7 +330,7 @@ export const DARK: Readonly<Record<Place, string>> = {
   hall: "No foe's intent shows until a light stands.",
 };
 
-/** What the cards and keepsakes named again on 2026-12-24 were called before, those still in the game: the search finds each by its old name too. */
+/** What the cards and keepsakes named again on 2026-12-24 and 2026-12-27 were called before, those still in the game: the search finds each by its old name too. */
 const WAS: Was = {
   cards: {
     delve_adze: "Adze",
@@ -339,7 +339,7 @@ const WAS: Was = {
     delve_behindstones: "Stand Behind the Stones",
     delve_buttress: "Buttress",
     delve_claimcairn: "Claim Cairn",
-    delve_commission: "Keld's Commission",
+    delve_commission: "Keld's Favour",
     delve_counterweight: "Counterweight",
     delve_digin: "Dig In",
     delve_dowsing: "Dowsing",
@@ -363,6 +363,8 @@ const WAS: Was = {
     delve_swing: "Swing Through",
     delve_tailings: "Tailings Heap",
     delve_throughstone: "Through-Stone",
+    delve_heirloom: "Keld's Heirloom",
+    delve_mark: "Keld's Mark",
     delve_waymark: "Waymark",
   },
   relics: {
@@ -370,10 +372,13 @@ const WAS: Was = {
     delve_coldchisel: "Cold Chisel",
     delve_crook: "Shepherd's Crook",
     delve_dovetail: "Dovetail Gauge",
+    delve_file: "Keld's File",
     delve_hobnails: "Hobnail Boots",
     delve_masonplumb: "Mason's Plumb",
     delve_plumb: "Plumb Line",
+    delve_oldapron: "Keld's Old Apron",
     delve_saltpouch: "Salt Pouch",
+    delve_stamp: "Keld's Stamp",
   },
 };
 
@@ -397,7 +402,7 @@ export const wikiData: PackWikiData = {
       {
         title: "Width, not energy",
         // looker-first-timer F6: the found cards' draw, rule course.found-draw.
-        text: `A card takes as many touching free blocks as its width. Width is its only cost: there is no energy. There are ${MEADOW} blocks on the meadow, ${CAVES} in the caves and ${OLD_COUNTRY} in the Old Country. Each turn you draw ${said(COURSE.drawOver)} more cards than there are blocks, and one more for every ${said(DRAW_PER_FOUND)} different cards you have found.`,
+        text: `A card takes as many touching free blocks as its width. Width is its only cost: there is no energy. There are ${MEADOW} blocks on the meadow, ${CAVES} in the caves and ${OLD_COUNTRY} in the King's Country. Each turn you draw ${said(COURSE.drawOver)} more cards than there are blocks, and one more for every ${said(DRAW_PER_FOUND)} different cards you have found.`,
         rules: rules("course.width", "course.draw", "course.found-draw"),
       },
       {
@@ -445,7 +450,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The dark",
-        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
+        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit. In the caves, every unlit night thing is Ravenous. In the King's Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),
       },
       {

@@ -7,7 +7,7 @@ import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState }
 import { bossCase, changeEnergy, changeStacks, createLog, defeatEnemy, encSim, enemyDef, enemyId, faceOf, hesitate, showMove, staticsOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { ahead } from "./ahead.ts";
 import { LIMIT, fightOf, nightOf, now, passedBy, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
-import { fullOf, lengthened, refill } from "./things.ts";
+import { fullIn, fullOf, lengthened, refill } from "./things.ts";
 import { inParts } from "./words.ts";
 import { byClock, comesIn, hitOf, tokens, type Way } from "./foe.ts";
 
@@ -36,7 +36,7 @@ function gives(n: number, last?: Last, also?: Also): number {
   return Math.max(0, Math.min(LIMIT, plain + by));
 }
 /** What the clock reset that is there now gives: all of it in every fight but this one. */
-export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
+export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullIn(es));
 /**
  * The links he still adds before the clock resets if nothing more is done, read off the moves he makes till then: one that was put off, one begun anew and
  * a turn in which nobody acts count as they come. Regression (a reader of the text, 2026-12-25): put off by Reschedule he
@@ -219,7 +219,7 @@ const him = (way: Last["way"], more: Way = {}): Way => ({
     return [clock(es),
       ...(next === undefined || last === undefined ? [] : [{ id: "bars", name: "Not his last bar", says: `When this bar is empty, he ${PUTS_DOWN[last.way]}. For the rest of that turn nothing hurts him, and he makes no move. Then he has ${THINGS[next]} and a new bar.`, n: bars!.then.length }]),
       ...(anger === 0 ? [] : [{ id: "anger", name: "Hits harder and harder", says: `Each time the clock resets, his hits deal ${anger} more damage.`, n: anger }]),
-      ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: `Cards on his list cost double. Play one, and it is off the list and the next clock reset gives ${STRUCK} more tokens.`, n: list.names.length }]),
+      ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: `Cards on his list cost double. Play one, and it is off the list and the next clock reset gives ${STRUCK} more tokens, up to ${fullOf(es.run)} in all.`, n: list.names.length }]),
       ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: "Each link takes 1 token from the next clock reset. Every hit on him breaks one, and a present breaks them all.", n: chain.links }])];
   },
 });

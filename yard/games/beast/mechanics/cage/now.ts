@@ -6,9 +6,9 @@
 // card's number to what playing it gives.
 
 import type { CardFace, CardNow, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
-import { partsNow } from "../../../../packages/core/src/index.ts";
+import { copyState, partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
-import { CAGE } from "../types.ts";
+import { CAGE, key } from "../types.ts";
 import { foeKnows, takenBy } from "./foes/index.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
@@ -16,7 +16,7 @@ import { aimedIn } from "./lands.ts";
 import { pointOf } from "./point.ts";
 import { beforeItsLoud } from "./ops/show.ts";
 import { isSavedUp } from "./ops/volume.ts";
-import { loudOf, ownLoud, shareFloor } from "./rules.ts";
+import { cagePush, loudOf, ownLoud, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
@@ -25,6 +25,13 @@ export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => {
   const spent = ctx.r.confetti ? Math.floor(s.hype / 2) : s.hype;
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, spent) : spent;
 };
+
+/** What the push on the bars falls by where each thing in the cage keeps `keep` percent of its extra push. A trophy or a rule there takes its part off a push, so it is no sum of the extra push. */
+function pushOff(keep: number, { s, port, ctx }: PointCtx): number {
+  const then = copyState(s);
+  for (const uid of then.inCage) then.panic[key(uid)] = shareFloor(then.panic[key(uid)] ?? 0, keep);
+  return cagePush(s, port, ctx) - cagePush(then, port, ctx);
+}
 
 /** What each of the cage's own words that counts something would give now. */
 const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => number | null>>> = {
@@ -35,6 +42,9 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
   drawByHeads: (n, { kit }) => n * kit.heads(),
   barsByClasses: (n, { kit }) => n * new Set(kit.inside().map((th) => th.cls)).size,
+  // What a calm that leaves a share takes off. Regression (2026-12-27): Duck wears the push's own sign with a half, and in a cage pushing 7, 1 of it extra, 3 or 4 off was looked for.
+  // Regression (a player, 2026-12-28): with The Architect it said 39 less push, and the push fell by 29.
+  calm: (keep, f) => (keep === 0 || f.s.inCage.length === 0 ? null : pushOff(keep, f)),
   // What the calm before it on the face took off; none where the calm comes after the card's noise, or took none.
   barsByCalm: (n, { s }) => (s.calming === undefined ? null : shareFloor(s.calming.taken, n)),
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
@@ -55,6 +65,9 @@ export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "double", "blockT
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
 const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByNoise", "hypeByHeads", "hypeByLoose", "hypeByMarks", "trend"]);
 
+/** The words that double what he has: what they count is what stands before it, and they say what stands after it. */
+const DOUBLES: ReadonlySet<string> = new Set(["double", "doubleHype"]);
+
 /** The words whose number is Fright of the card's own. */
 export const FRIGHTENS: ReadonlySet<string> = new Set([
   "scare", "scareLoose", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright", "rattle", "scareByNoise", "scareByStar",
@@ -74,8 +87,8 @@ const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknow
 
 /** A clause of a card's face: its last operation by its place on the face, and the floor's before it where one clause says both. */
 export type ClauseAt = { readonly op: number; readonly floor: number | null };
-/** The number a clause makes now: the operation that counts, the floor's said with it, and the whole both would give; `was`, for one that stands in the place of the number printed: that number, with no trophy held; `hushed`, for a Loud: what a hush takes off it, as its horn would say it with none. */
-export type AmountNow = ClauseAt & { readonly n: number; readonly was?: number; readonly hushed?: number; readonly saved?: true };
+/** The number a clause makes now: the operation that counts, the floor's said with it, and the whole both would give; `was`, for one that stands in the place of the number printed: that number, with no trophy held; `hushed`, for a Loud: what a hush takes off it, as its horn would say it with none; `over`: the aim goes over whom it is reckoned for (SCP-4723), and whether what still lands is its noise alone; `to`, for a doubling: what he then has. */
+export type AmountNow = ClauseAt & { readonly n: number; readonly to?: number; readonly was?: number; readonly hushed?: number; readonly saved?: true; readonly over?: "noise" | "lost" };
 
 /** What a floor gives by itself: a cage word's number, or core's Block. */
 const floorOf = (op: Op | undefined): number => (op === undefined ? 0 : op.op === "block" && typeof op.amount === "number" ? op.amount : op.op === "mech" && typeof op.n === "number" ? op.n : 0);
@@ -126,6 +139,7 @@ export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = nu
     const p: WordNow = { run, cells, shut: here.length, fight: f, aim: f?.port.things().find((th) => th.uid === (play?.aim as number | null | undefined)) ?? null };
     const got = own === undefined ? family!(op.ev as PoolCardEv, op.n, p) : p.fight === null ? null : own(op.n, p.fight);
     if (got === null || (floor !== null && got === 0) || got === OWN_FLOOR[op.ev as CageCardEv]?.(op.n)) return null;
-    return { op: i, floor, n: putBy(op, got, p.fight) + (floor === null ? 0 : putBy(face.effect[floor], floorOf(face.effect[floor]), fightAt(floor))) };
+    const n = putBy(op, got, p.fight) + (floor === null ? 0 : putBy(face.effect[floor], floorOf(face.effect[floor]), fightAt(floor)));
+    return { op: i, floor, n, ...(DOUBLES.has(op.ev) && got > 0 ? { to: got + n } : {}) };
   };
 }

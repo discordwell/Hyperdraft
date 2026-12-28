@@ -41,7 +41,7 @@ import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import { TRIAL } from "./trying.ts";
 import { findsNone, turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, endDraft, gangOf, goesByName, handUids, lightKey, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, toldNow, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, endDraft, gangOf, goesByName, goesOn, handUids, lightKey, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, toldNow, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -62,25 +62,6 @@ const beater = (s: GameState): string | null => {
   const last = s.run.lastEncounter;
   return s.screen.screen !== "over" || last === null || last.result !== "loss" ? null : (game.content.cases[last.case]?.enemies[0]?.enemy ?? null);
 };
-
-/**
- * A new turn's draft with each order carried into it that its follower would now die of let go: it comes home and waits,
- * and dies there only where she sends it again. Regression (Pelagic's screen, 2026-12-22): a Rockfish that had struck the
- * hunter opened the next turn held by a kin and dying, and END TURN alone would have killed it. One let go frees the kin
- * that held it, so the rest are read again. A turn that wins as it stands is left as it stands.
- */
-function safely(d: FallPayload | null, inner: GameState): FallPayload | null {
-  let now = d;
-  for (;;) {
-    if (now === null || now.orders.length === 0) return now;
-    const outcome = outcomeOf(inner, now);
-    if (winsOf(outcome, theHunter(quiet(inner)))) return now;
-    const dies = Object.entries(outcome?.after.followers ?? {}).flatMap(([id, f]) => (f.dies === null ? [] : [Number(id)]));
-    const left: Order[] = now.orders.filter((o) => o.kind === "w" || !dies.includes(o.follower));
-    if (left.length === now.orders.length) return now;
-    now = { ...now, orders: left };
-  }
-}
 
 /** A state of the pack's as this engine holds it: every follower waiting, no spend step. */
 const held = (inner: GameState): PgState => ({ inner, draft: redraft(null, inner), spending: false });
@@ -167,10 +148,8 @@ function packStep(s: PgState, a: Action, key: ActionKey): Stepped<Shape> | { rea
   const { r, step: by } = lookedOn(() => step(played(s.inner), { ...s.inner, run: byHand(s.inner.run) }, a));
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
-  // Her orders outlast the turn; a Dazzle lies on a strike of this one.
-  const draft = redraft(carried === null || a.t !== "endTurn" ? carried : { ...NO_DRAFT, orders: carried.orders }, r.state);
   const loose = [s.inner, r.state].every((x) => x.screen.screen !== "encounter") && keptBy({ t: "pack", action: a }, r.events) === null;
-  const now = cameBy(by, { ...(loose ? { undoable: [...(s.undoable ?? []), key] } : {}), inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false, ...(s.named !== undefined && carried !== null && a.t !== "endTurn" ? { named: s.named } : {}) });
+  const now = cameBy(by, { ...(loose ? { undoable: [...(s.undoable ?? []), key] } : {}), inner: r.state, draft: a.t === "endTurn" ? goesOn(carried, r.state) : redraft(carried, r.state), spending: false, ...(s.named !== undefined && carried !== null && a.t !== "endTurn" ? { named: s.named } : {}) });
   const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
   return { ok: true, state: s.stands === true ? { ...now, inner: state, stands: true } : now, action: { t: "pack", action: a }, log: [...events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
 }
@@ -311,7 +290,8 @@ function nameOf(o: PgObs, key: ActionKey): string {
   const setting = o.gang?.settings.find((x) => (x.key as string) === key);
   if (setting !== undefined) return setting.name;
   // An Unknown's step after the price is paid costs nothing more: its name was "Take Firefly Squid, for paid" (2026-12-24, UNDO says it now).
-  return playSaid(o, key) ?? spokenName(o, key).replace(/, for paid$/, "");
+  // And one practised has its + in every name (say.ts `withPlus`): UNDO read "Take Greenland Shark (practised)" (2026-12-27).
+  return playSaid(o, key) ?? spokenName(o, key).replace(/, for paid$/, "").replace(/ \(practised\)/g, "+");
 }
 
 /** What she did by it, where its name does not turn into that by itself. */

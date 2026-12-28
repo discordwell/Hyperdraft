@@ -10,12 +10,12 @@ import { game } from "../content/index.ts";
 import type { SpotDone, SpotPay } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import type { Chance } from "./chance.ts";
-import type { Best, Left } from "./counted.ts";
-import { bestOf, leftOf, overHer } from "./counted.ts";
+import type { Best, Left, Rounds } from "./counted.ts";
+import { bestOf, leftOf, overHer, roundsOf } from "./counted.ts";
 import type { Road } from "./hindsight.ts";
 import { NEW_ROAD, hindsight, roadAfter } from "./hindsight.ts";
 import type { Beaten, EndingKey, PlacePaid, SkateObs } from "./shape.tsx";
-import { placeOfFight } from "./shape.tsx";
+import { mechOf, placeOfFight } from "./shape.tsx";
 import type { LaidIn } from "./table.tsx";
 import { laidIn } from "./table.tsx";
 
@@ -26,7 +26,7 @@ export function walkedIn(run: Pick<SkateObs["run"], "act" | "map">): Walked {
   return { act: run.act, stops: stops.filter((s) => s.been === "taken" || s.id === (run.map?.at as string | null | undefined)).sort((a, b) => (a.row ?? 0) - (b.row ?? 0)).map(({ id, kind, name, case: kase }) => ({ id, kind, ...(name === undefined ? {} : { name }), ...(kase === undefined ? {} : { case: kase }) })) };
 }
 
-/** `won`, `beaten`, `place`: what a fight won says on each page it pays. `left`, `hindsight`: of a run lost. `ending`: of one won in the Last Park. `stood`: the fight either ended in. `walked`: the acts behind her. */
+/** `won`, `beaten`, `place`, `rounds`: what a fight won says on each page it pays; `rounds`, of the landing that won it with No Brakes, `most`, the most of them in one turn of the run, and `went`, whether she has ridden one in the fight she is in. `left`, `hindsight`: of a run lost. `ending`: of one won in the Last Park. `stood`: the fight either ended in. `walked`: the acts behind her. */
 export type Diary = {
   readonly won: number | null;
   readonly beaten: Beaten | null;
@@ -38,6 +38,9 @@ export type Diary = {
   readonly ending: EndingKey | null;
   readonly stood: Stood | null;
   readonly walked?: readonly Walked[];
+  readonly rounds?: Rounds | null;
+  readonly most?: number;
+  readonly went?: boolean;
 };
 export const NEW_DIARY: Diary = { won: null, beaten: null, place: null, best: null, road: NEW_ROAD, left: null, hindsight: null, ending: null, stood: null };
 
@@ -48,7 +51,9 @@ export function diaryAfter(step: Step, was: Diary): Diary {
   const left = leftOf(step);
   const came = flat(step.shown).some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.spotDone);
   const road = roadAfter({ ...step, came }, was.road);
-  return { won: wonOf(step, was), beaten: beatenOf(step, was), place: placeOf(step, was), best: bestOf(step, was.best), road, left, hindsight: hindsight(step, left, road), ending: endingOf(step), stood: stoodOf(step), walked: step.after.run.act === step.before.run.act ? (was.walked ?? []) : [...(was.walked ?? []), walkedIn(step.before.run)] };
+  const won = wonOf(step, was), rounds = won === null ? null : step.before.screen.view === "encounter" ? roundsOf(step) : (was.rounds ?? null), most = Math.max(was.most ?? 0, mechOf(step.after)?.line.wheel?.rounds ?? 0);
+  const evs = flat(step.shown), went = step.after.screen.view === "encounter" && ((was.went === true && !evs.some((e) => e.e === "encounterStarted")) || evs.some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.round));
+  return { won, rounds, most, went, beaten: beatenOf(step, was), place: placeOf(step, was), best: bestOf(step, was.best), road, left, hindsight: hindsight(step, left, road), ending: endingOf(step), stood: stoodOf(step), walked: step.after.run.act === step.before.run.act ? (was.walked ?? []) : [...(was.walked ?? []), walkedIn(step.before.run)] };
 }
 
 /** Every event of a step's log, depth first. */

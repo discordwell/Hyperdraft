@@ -91,10 +91,13 @@ const act1: Scene[] = [
     ],
   },
   {
-    // The Doorman holds his cell door, everybody runs, and a boot comes down on the chalk he counts his days with (that picture: art-runs/yard-beast/asks/2026-12-26-no-broken-camera.json).
+    // The Doorman holds his cell door, everybody runs, and a boot comes down on the chalk he counts his days with. How all the doors came
+    // open is seen and not said (2026-12-27): on the page before this one his arm, much too long, pulls the one lever for all of them down
+    // behind Ruth's back, and on this one she hangs on it. No keys (BRIEF 5.165).
     key: "a1-open", act: 1, day: 0.5, slot: "call", title: "After You",
     lines: [
-      say("villain", "After you.", { when: "holding the door of his cell" }),
+      host("Why did you open the doors?"),
+      say("villain", "They were shut, sir. After you.", { when: "holding the door of his cell" }),
       host("No, after you!"),
       host("Hey! You can't leave! There's one day left! Everybody back in!"),
     ],
@@ -226,8 +229,8 @@ const act2: Scene[] = [
     lines: [
       host("How's it going?"),
       say("keeper", "I'm not in the challenge."),
-      host("Oh! You're crew!"),
-      host("Don't tell the others.", { when: "whispering, the door in his hand" }),
+      host("Oh! Then I'll let you out!"),
+      host("Don't tell the others. They'd all want out.", { when: "whispering, a finger on his lips, the door in his hand" }),
     ],
   },
   {
@@ -241,9 +244,9 @@ const act2: Scene[] = [
     ],
   },
   {
-    // The same in a run that ended on SCP-1471, which stood behind him in every picture he took.
+    // The same in a run that ended on SCP-1471, which stood behind him in every picture he took, and stands in the cage behind the two of them in the one he takes now.
     key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "Only the Old Ones",
-    lines: [say("keeper", "Is it still in your pictures?"), host("Only the old ones! Smile!")],
+    lines: [say("keeper", "SCP-1471 was in every picture you took."), host("Not any more! Smile!")],
   },
   {
     // The same in a run that ended on SCP-3199.
@@ -353,15 +356,20 @@ const act3: Scene[] = [
     lines: [say("keeper", "I'll do that one on Monday."), host("Monday's good!")],
   },
   {
+    // Every cell of his block is shut and has somebody in it, and one stands open and empty (2026-12-27). It is his. Nobody says so.
+    key: "a3-end-last", act: 3, day: 13.05, slot: "ending", title: "One Left",
+    lines: [say("keeper", "There's still one out there.", { when: "her list ticked off, looking up at him" }), host("Where?")],
+  },
+  {
     key: "a3-end-inside", act: 3, day: 13.1, slot: "ending", title: "After You",
-    lines: [say("villain", "After you, sir.", { when: "holding the cell door open, from the inside" }), host("Oh, I'm not going anywhere.")],
+    lines: [say("villain", "After you, sir.", { when: "behind his own bars across the corridor, his arm holding the Beast's door open" }), host("Oh, I'm not going anywhere.")],
   },
   // Later that night, without a word: he looks at the sole of his sneaker, and there is wet grass on it, and a daisy.
   { key: "a3-end-grass", act: 3, day: 13.2, slot: "ending", title: "A Daisy", lines: [] },
   {
-    // In the morning, only where an SCP he walked past was never shut in.
+    // In the morning, only where an SCP he walked past was never shut in: it is named there (content/act3 `STILL_OUT`).
     key: "a3-end-one-out", act: 3, day: 13.3, slot: "ending", title: "Part Two",
-    lines: [say("keeper", "There's still one out there."), host("That's part two!")],
+    lines: [say("keeper", "Something is still out there."), host("That's part two!")],
   },
   {
     key: "a3-end-morning", act: 3, day: 13.3, slot: "ending", title: "Day One Hundred",
@@ -419,7 +427,7 @@ export const story: Pick<Bible, "cast" | "scenes" | "strings"> = {
     // 8: the loss. One picture, the report and one line; the joke turns on him here and nowhere else.
     // Act 2, the Rest page while Ruth is held: he has her binder, upside down.
     { path: "rest/reading", text: "\"Subject is loud and cannot be reasoned with.\" Who's Subject?", story: true },
-    { path: "loss/report", text: "Incident closed. SCP-9538 is back in its cell.", story: true },
+    { path: "loss/report", text: "SCP-9538 is back in its cell.", story: true },
     { path: "loss/line", text: "Who locked this? I want to talk to the producer!", story: true },
     { path: "loss/ruth", text: "Subject wants to talk to the producer.", story: true },
     // 6.1: the plan's key, the game's own plain words for the kinds of stop (LN22). T7 sets the final words.

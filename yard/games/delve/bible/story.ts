@@ -109,11 +109,13 @@ const act1: Scene[] = [
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
   // 2026-12-23, as asked: no fight says its opening or its close (content/told.ts). They stand here as its reasons.
-  { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
+  // Their names stand over "The King sent his miners to tear down your house." on the run's first page, so each says whose these
+  // are (2026-12-27: a fresh reader was told of miners, and then met wolves).
+  { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "The Miners' Wolves", fight: true, names: { people: ["villain"] },
     opening: n(`Wolves come down off ${MOUNTAIN}, straight for your door.`), close: n("The last of them runs back up the mountain.") },
-  { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,
+  { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "The Miners' Rocks", fight: true, names: { people: ["villain"] },
     opening: n("The rocks in the meadow get up and walk toward your light."), close: n("They fall apart in front of your door.") },
-  { key: "a1.open.floor", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Under the Floor", fight: true, names: HOUSE,
+  { key: "a1.open.floor", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "The Miners' Diggers", fight: true, names: { people: ["villain"], ...HOUSE },
     opening: n("Something is digging up through the floor of your house."), close: n("You fill the hole with stone and sit on it till morning.") },
   {
     key: "a1.morning", act: 1, day: 1.5, slot: "office", title: "The First Morning",
@@ -211,7 +213,7 @@ const act1: Scene[] = [
 
 // ---- 7.2 and 7.3, Acts 2 and 3 ---------------------------------------------------------------------------------------
 //
-// A4 (2026-12-18): the King's Stair's pieces and the Old Country's are written beside their fights, each act's words in
+// A4 (2026-12-18): the King's Stair's pieces and the King's Country's are written beside their fights, each act's words in
 // one place that its fights read (content/act2/scenes.ts, content/act3/scenes.ts). Act 1's stay here, where
 // content/act1/index.ts reads them.
 
@@ -236,8 +238,8 @@ export const story: Bible = {
   // 8: the order between acts. The heal's share is A6's; the story asks for full on Regular and near-full on Hard,
   // and into Act 3 for half on Hard (2026-12-24, as asked; content/index.ts `HARD_BOSS_HEALS`).
   seams: [
-    { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Two: The King's Stair" }, { kind: "opening", scene: "a2.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a2.open.crawlers" }] },
-    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.5 }, { kind: "act-card", words: "Act Three: The Old Country" }, { kind: "opening", scene: "a3.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a3.open.folk" }] },
+    { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Two: Where the Houses Go" }, { kind: "opening", scene: "a2.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a2.open.crawlers" }] },
+    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.5 }, { kind: "act-card", words: "Act Three: The King's Country" }, { kind: "opening", scene: "a3.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a3.open.folk" }] },
   ],
   // 1 and 8: the house carries the hook from the second picture to the last block on its roof. No other building is
   // called a house: Keld's is a cottage and the King's is a hall.

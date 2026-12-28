@@ -25,9 +25,9 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
   const saved = (): Envelope => { const l = readSave(store, noir); if (l.kind !== "ok") throw new Error("no save"); return l.envelope; };
   let s = Session.newRun(noir, { seed: n, difficulty }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: box });
   let state: GameState = newRun(noir, { seed: seed(n), difficulty, profile: NEW_CLIENT_PROFILE });
-  /** All of the run there is to see and to save, but the record, how many steps go back, and the day that led into a case. */
+  /** All of the run there is to see and to save, but the record, its story (kept.test.ts), how many steps go back, and the day that led into a case. */
   const seen = (): string => {
-    const { rec: _, eve: _eve, back: _back, ...rest } = JSON.parse(store.getItem(SAVE_KEY)!) as Envelope;
+    const { rec: _, tale: _tale, was: _was, eve: _eve, back: _back, ...rest } = JSON.parse(store.getItem(SAVE_KEY)!) as Envelope;
     return JSON.stringify([s.obs(), s.told(), rest]);
   };
   const r = rand(n * 17 + 3), did = new Set<string>();
@@ -41,7 +41,7 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
   for (let i = 0; i < steps; i++) {
     const over = s.obs().screen.view === "over";
     if (over || r.chance(0.03)) {
-      const now = saved(), { back: _, ...old } = now;
+      const now = saved(), { back: _, tale: _tale, was: _was, ...old } = now;
       // A save on Regular from before 2026-12-26 does not say how many go back.
       s = Session.resume(noir, difficulty === "regular" && (over || r.chance(0.5)) ? old : now, store, box);
       expect(seen()).toBe(page);
@@ -97,8 +97,10 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
 }
 
 it("goes over anything on Regular since the case began or he came between two, the blow he lost the run by too, and the same comes again", () => {
-  const { over, far, cases } = walk(36, "regular", 2000);
-  expect([over, far > 20, cases > 2]).toEqual([true, true, true]);
+  // The first run that is lost after three cases won and goes back further than twenty, whatever the game deals.
+  let whole = false;
+  for (let n = 36; n < 46 && !whole; n++) { const { over, far, cases } = walk(n, "regular", 2000); whole = over && far > 20 && cases > 2; }
+  expect(whole).toBe(true);
 });
 
 it("takes back on Hard what showed him nothing, all he does in a shop with it, and no more", () => {
@@ -144,6 +146,29 @@ it("takes a card laid in a spend slot back out of it, and what was done last goe
     for (const was of pages.reverse()) { expect(store.undo()).toBe(true); expect(at()).toEqual(was); }
   }
   expect(store.getSnapshot().undoDepth).toBe(depth);
+});
+
+// Regression (a player by hand, 2026-12-27): the page was opened again in the middle of a turn, and the cards he had laid for a step
+// were back in his hand.
+it("a page opened again has the cards in the spend slots that lay there, and UNDO takes them out as before", () => {
+  const storage = memoryStore(), { store } = testStore(noir, storage);
+  store.newRun("regular", { seed: 1 });
+  while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+  while (store.getSnapshot().screen !== "encounter") { store.press(store.getSnapshot().obs!.legal[0]!.key); store.timeline.finish(); }
+  store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play")!.key);
+  store.timeline.finish();
+  for (const uid of [...store.spendable()].slice(0, 2)) store.stage(uid as CardUid);
+  const lay = store.getSnapshot().staging;
+  expect(lay.spend).toHaveLength(2);
+  const later = testStore(noir, storage).store;
+  expect(later.continueRun()).toBe(true);
+  expect(later.getSnapshot().staging).toEqual(lay);
+  expect([later.undo(), later.getSnapshot().staging.spend]).toEqual([true, lay.spend.slice(0, 1)]);
+  // The turn after has nothing of it.
+  later.press(later.endTurnKey()!);
+  const third = testStore(noir, storage).store;
+  third.continueRun();
+  expect(third.getSnapshot().staging.spend).toEqual([]);
 });
 
 it("stands as it stood wherever he goes back to on Regular, in the middle of what is being told too", () => {

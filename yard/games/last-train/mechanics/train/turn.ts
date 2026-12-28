@@ -122,6 +122,7 @@ export function copyTrain(s: TrainState): TrainState {
       worn: { ...fight.worn },
       notes: { ...fight.notes },
       worked: { ...fight.worked },
+      ...(fight.firstOn === undefined ? {} : { firstOn: [...fight.firstOn] }),
       ...(fight.blockLeft === undefined ? {} : { blockLeft: { ...fight.blockLeft } }),
     },
     lastRun: { ...s.lastRun },

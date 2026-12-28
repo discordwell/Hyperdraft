@@ -10,7 +10,7 @@ import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
 import { ADDER_COMES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, NEXT_COMES, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS, thrownFor, BOSS_COMES, STONE_HITS, CALLS_ANEW, DROPS_IN, GOES_DOWN, HANGS_OVER, CLOSES_UP, FALLS_AGAIN, FALLS_IN, FALLS_FOR, RUNS_OUT } from "../foe-looks.ts";
-import { BELOW, IN_HOLE, RIDES, belowOf, boardOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, ridesOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
+import { BELOW, IN_HOLE, RIDES, belowOf, boardOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, overOf, ridesOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -420,7 +420,7 @@ export class FightStage {
       this.boss = BOSSES[boss.is]();
       this.whose = boss.is;
     }
-    this.boss.seen(boss, time.now(), playing, level === "off" || snap);
+    this.boss.seen(boss, time.now(), playing, level === "off" || snap, overOf(scene));
     this.restsBoss();
     this.comesIn();
     const seen = holeOf(scene), had = this.hole;

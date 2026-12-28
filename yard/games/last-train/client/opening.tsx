@@ -1,7 +1,8 @@
-// The run's opening (intro.ts), drawn over the whole page: three pictures, edge to edge, that go by as from a train's
+// The run's opening (intro.ts), drawn over the whole page: seven pictures, edge to edge, that go by as from a train's
 // window. Each brings its own words with it: the telling's in the logo's letters where the picture is empty, and then what is
-// said, one after another, in a plate at the mouth that says it, so no name is written beside it. The shell tells which
-// comes, goes on at a press anywhere and by the keys, and draws SKIP, RULES and CONTINUE (its app/Intro.tsx).
+// said, one after another, in a plate at the mouth that says it, so no name is written beside it. Who says more than one
+// thing has a plate for each, one under the other, a breath apart. The shell tells which comes, goes on at a press anywhere
+// and by the keys, and draws SKIP, RULES and CONTINUE (its app/Intro.tsx).
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -21,13 +22,13 @@ import { CutTitle, Say } from "./kit.tsx";
 import type { Past } from "./covers.ts";
 import { covers, pastOf } from "./covers.ts";
 import { LEAF_CSS } from "./leaf.ts";
-import { AFTER, JAW, STILLS, fetchNow, openingLeft } from "./telling.ts";
+import { AFTER, STILLS, fetchNow, openingLeft } from "./telling.ts";
 import type { TextPx } from "./text.ts";
 import { DRAWN_PX } from "./text.ts";
 import { TURNS } from "./turn.tsx";
 
-/** A plate of speech: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along that side of the plate its corner stands, from the left or the top, and which way that leans; how wide the plate is; where its lines end. Px of the page as it was drawn. */
-type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[]; readonly larger?: number };
+/** What one says on a picture: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along that side of the first plate its corner stands, from the left or the top, and which way that leans; how wide each plate is and where its lines end, one after another. Px of the page as it was drawn. */
+type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly toward: "left" | "right"; readonly along: number; readonly says: readonly { readonly w: number; readonly lines: readonly string[] }[]; readonly larger?: number; /** The corner is the last plate's, `along` up from its foot, and what is said first stands over it: where the room is over the mouth. */ readonly foot?: true };
 /** The least a painting has stood on the glass when a press goes on from it, ms. */
 const STOOD = 400;
 /**
@@ -44,6 +45,10 @@ export class Standing {
   drawn(at: number, ms: number): void {
     if (this.from === Infinity) this.from = at + (this.cut ? STOOD : Math.max(ms, STOOD));
   }
+  /** Something more is said on it at `at`: that is to be seen too. */
+  said(at: number): void {
+    this.from = Math.max(this.from, at + STOOD);
+  }
   /** Whether a press at `at` goes on; the first that does not cuts the coming short. */
   goesOn(at: number): boolean {
     if (at >= this.from) return true;
@@ -55,44 +60,71 @@ export class Standing {
 
 /** What stands on a painting on one form: which part of it a page of another shape keeps, the telling's lines (their left as a share of the width, their top, the size of the type), and what is said. */
 type Placed = { readonly keeps: readonly [x: number, y: number]; readonly told?: { readonly x: number; readonly y: number; readonly px: number }; readonly said: readonly Said[] };
-type Page = { readonly shows: string; readonly breaks: readonly string[]; readonly chews?: true; readonly whole?: true } & Readonly<Record<Form, Placed>>;
+type Page = { readonly shows: string; readonly breaks: readonly string[]; readonly whole?: true } & Readonly<Record<Form, Placed>>;
 
-/** The pictures in the order of `INTRO.screens`. `shows`: what a picture says in itself, for who hears the page; `breaks`: where the telling's lines end; `chews`: Daisy does; `whole`: what it tells stands at both its sides (`lies`). */
+/** The pictures in the order of `INTRO.screens`. `shows`: what a picture says in itself, for who hears the page; `breaks`: where the telling's lines end; `whole`: what it tells stands at both its sides (`lies`). */
 const PAGES: readonly Page[] = [
   {
-    // 2026-12-23, the owner's wording on the banner: keep it.
-    shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Daisy stands in front of it and chews.",
+    // 2026-12-23, the owner's wording on the banner: keep it. 2026-12-27, he: "Your character would be a ghost, at best, in
+    // the beginning. You're not alive, you're hamburger!"
+    shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Out of a bitten hamburger with ear tag 904 stuck in it comes the ghost of a cow, and chews.",
     breaks: ["You are a cow and you were eaten", "by the worst fucking people"],
-    chews: true,
     whole: true,
     // A page less wide than the painting loses its left: the banner is read to its end.
-    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 54 }, said: [] },
-    phone: { keeps: [0.9, 0.4], told: { x: 18 / 844, y: 14, px: 26 }, said: [] },
+    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 36, px: 54 }, said: [] },
+    phone: { keeps: [0.9, 0.35], told: { x: 18 / 844, y: 12, px: 26 }, said: [] },
   },
   {
-    // 2026-12-23, the owner's wording on the sign and the doors: keep it.
-    shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him, 904 on her ear tag.",
-    breaks: ["And so you were sent"],
-    whole: true,
-    // Under the walk before the upper doors, by his chin: clear of every sign, of the two who watch the parking and of who
-    // waits. 2026-12-23, the owner: "a shot of the Devil asking what he's going to do with you": the question is as large
-    // as the names on the doors, for it was the smallest thing to read here.
-    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.803, 0.538], side: "right", toward: "right", along: 18, w: 206, larger: 1.36, lines: ["Now, what am I", "going to do"] }] },
-    phone: { keeps: [0.9, 0.45], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.803, 0.538], side: "right", toward: "right", along: 9, w: 110, larger: 1.22, lines: ["Now, what am I", "going to do"] }] },
-  },
-  {
-    shows: "Daisy in the cab of a steam engine under way, and the Devil riding beside it with a hand to his hat.",
+    // 2026-12-23, the owner's wording on the sign and the upper doors, and 2026-12-27 on the last: keep it.
+    shows: "The Devil's desk before a motel with a big sign: LOSERTOWN. Over the doors: return to middle school, fired on the first day, 40 and single, called the teacher mom, reply all, bullied for enjoying trains. Daisy stands at his desk, and he holds out a room key with the number 6 to her, that of the last door, the only one that is shut.",
     breaks: [],
-    // Clear of his hat's brim and his shoulder, between the moon and the coal: a page less wide than the painting keeps the
-    // room for it at his right, and on a phone, whose type does not shrink with the page, its lines are short.
-    desk: { keeps: [0.85, 0.5], told: { x: 470 / 1728, y: 36, px: 60 }, said: [{ mouth: [0.821, 0.258], side: "left", toward: "left", along: 84, w: 243, lines: ["That's my engine,", "ma'am. Step down,", "and we'll say no"] }] },
-    phone: { keeps: [0.85, 0.22], told: { x: 262 / 844, y: 14, px: 28 }, said: [{ mouth: [0.821, 0.258], side: "left", toward: "left", along: 49, w: 108, lines: ["That's my", "engine, ma'am.", "Step down, and", "we'll say no"] }] },
+    whole: true,
+    desk: { keeps: [0.4, 0.5], said: [{ mouth: [0.256, 0.556], side: "below", toward: "left", along: 10, larger: 1.08, says: [{ w: 330, lines: ["You're in hell. Human Hell,", "to be precise. Cow Heaven", "was too crowded and, well,"] }, { w: 320, lines: ["Though in your case it's"] }, { w: 270, lines: ["Now, what am I going"] }] }] },
+    phone: { keeps: [0.4, 0.22], said: [{ mouth: [0.256, 0.556], side: "below", toward: "left", along: 6, says: [{ w: 180, lines: ["You're in hell. Human Hell,", "to be precise. Cow Heaven", "was too crowded and, well,"] }, { w: 160, lines: ["Though in your case it's"] }, { w: 140, lines: ["Now, what am I going"] }] }] },
+  },
+  {
+    shows: "A room with a model railway under the sign BULLIED FOR ENJOYING TRAINS. Six men tell a big red bull demon in studded leather everything about trains, all at once; on his badge stands: Staff, Clinker. He looks at Daisy in the door, and his eyes are two hearts.",
+    breaks: [],
+    whole: true,
+    desk: { keeps: [0.9, 0.5], said: [{ mouth: [0.7955, 0.49], side: "above", toward: "right", along: 108, larger: 1.2, says: [{ w: 222, lines: ["Hey big guy.", "Wanna blow this"] }] }] },
+    phone: { keeps: [0.9, 0.2], said: [{ mouth: [0.7955, 0.49], side: "above", toward: "right", along: 58, larger: 1.15, says: [{ w: 116, lines: ["Hey big guy.", "Wanna blow this"] }] }] },
+  },
+  {
+    shows: "The bull demon pours his heart out to Daisy. Behind him two of the men go on: one holds up a map with tin soldiers on it, one a model engine.",
+    breaks: [],
+    whole: true,
+    desk: { keeps: [0.4, 0.5], said: [{ mouth: [0.545, 0.43], side: "right", toward: "right", along: 40, foot: true, larger: 1.3, says: [{ w: 330, lines: ["Do you have any idea how"] }, { w: 160, lines: [] }, { w: 402, lines: ["I wanna eat grass and smoke weed,", "not be forced to learn about the", "politics of Napoleonic-era Sweden"] }] }] },
+    phone: { keeps: [0.4, 0.5], said: [{ mouth: [0.545, 0.44], side: "right", toward: "right", along: 26, foot: true, larger: 1.2, says: [{ w: 180, lines: ["Do you have any idea how"] }, { w: 90, lines: [] }, { w: 210, lines: ["I wanna eat grass and smoke weed,", "not be forced to learn about the", "politics of Napoleonic-era Sweden"] }] }] },
+  },
+  {
+    shows: "The harness and the collar lie on the floor with his badge. The bull demon ties a green neckerchief round his neck, beaming, and all six men have an arm up: a watch, a ring of keys, a timetable, a lantern, a shovel, a flag. Daisy is half out of the door and waits.",
+    breaks: [],
+    whole: true,
+    desk: { keeps: [0.7, 0.5], said: [] },
+    phone: { keeps: [0.7, 0.3], said: [] },
+  },
+  {
+    shows: "The Devil's black engine rolls out of its shed at night. Daisy is in the cab, the bull demon shovels coal, and the six men open the gates, throw the switch, oil a wheel and look at a watch.",
+    breaks: [],
+    whole: true,
+    desk: { keeps: [0.1, 0.5], told: { x: 48 / 1728, y: 36, px: 60 }, said: [{ mouth: [0.14, 0.425], side: "below", toward: "left", along: 150, larger: 1.25, says: [{ w: 312, lines: ["Nobody's in the shed from"] }] }] },
+    phone: { keeps: [0.1, 0.8], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.14, 0.425], side: "below", toward: "left", along: 80, larger: 1.2, says: [{ w: 160, lines: ["Nobody's in the shed from"] }] }] },
+  },
+  {
+    shows: "Daisy in the cab of the engine under way, the bull demon at the coal behind her, caught, and the Devil riding beside it with a hand to his hat. Behind his back two of the six men look out of the coal in the tender.",
+    breaks: [],
+    desk: { keeps: [0.85, 0.3], said: [{ mouth: [0.757, 0.185], side: "below", toward: "right", along: 400, says: [{ w: 432, lines: ["That's my engine, ma'am. Step down,"] }] }] },
+    phone: { keeps: [0.85, 0.05], said: [{ mouth: [0.757, 0.185], side: "below", toward: "right", along: 208, says: [{ w: 226, lines: ["That's my engine, ma'am. Step down,"] }] }] },
   },
 ];
-/** The type's size in a plate as the pages were drawn, and the least it is on the desk; and the corner drawn out to the mouth (kit.tsx `data-say`). */
-const SAID = { desk: { px: 26, least: 16, tail: { w: 26, h: 24 } }, phone: { px: 13.5, least: 13.5, tail: { w: 14, h: 13 } } } as const;
+/** The type's size in a plate as the pages were drawn, and the least it is on the desk; and the corner drawn out to the mouth, longer than elsewhere (`CSS`): there are up to eight in a picture, and one of them speaks. Regression (a stranger's look, 2026-12-27): he gave the bull's lines to the man beside him, and hers to the bull. */
+const SAID = { desk: { px: 26, least: 16, tail: { w: 30, h: 42 } }, phone: { px: 13.5, least: 13.5, tail: { w: 16, h: 24 } } } as const;
 /** The least a plate stands off the page's edge. */
 const EDGE = 12;
+/** A plate's own room over and under its words (kit.tsx `data-say`). */
+const PAD = { desk: 26, phone: 13 } as const;
+/** Between two plates of one speaker, px as drawn. */
+const BREATH = { desk: 12, phone: 6 } as const;
 /** The least of its width a painting that is told at both its sides may show. */
 const LEAST_SEEN = 0.86;
 /**
@@ -112,9 +144,10 @@ function plateAt(on: Rect, size: Size, form: Form, s: Said, tx: TextPx = DRAWN_P
   const px = tx(Math.max(t.least, t.px * drawnAt(form, size)) * (s.larger ?? 1));
   const k = px / t.px;
   const [mx, my] = [on.x + s.mouth[0] * on.w, on.y + s.mouth[1] * on.h];
-  const w = s.w * k;
-  if (s.side === "right") return { x: Math.max(EDGE, mx - t.tail.h - w), edge: my - s.along * k, mouth: s.along * k, px, w };
-  if (s.side === "left") return { x: Math.min(size.w - EDGE - w, mx + t.tail.h), edge: my - s.along * k, mouth: s.along * k, px, w };
+  const w = s.says[0]!.w * k;
+  const edge = s.foot === true ? my + s.along * k : my - s.along * k;
+  if (s.side === "right") return { x: Math.max(EDGE, mx - t.tail.h - w), edge, mouth: s.along * k, px, w };
+  if (s.side === "left") return { x: Math.min(size.w - EDGE - w, mx + t.tail.h), edge, mouth: s.along * k, px, w };
   const from = s.toward === "right" ? t.tail.w : 0;
   const x = Math.max(EDGE, Math.min(size.w - EDGE - w, mx - from - s.along * k));
   return { x, edge: s.side === "below" ? my - t.tail.h : my + t.tail.h, mouth: Math.max(6, Math.min(w - t.tail.w - 6, mx - from - x)), px, w };
@@ -137,52 +170,45 @@ function broken(text: string, breaks: readonly string[]): ReactNode {
   ));
 }
 
+/** When each part of a page comes, ms at Normal: the telling as its painting comes to a stand, then the first that is said; and how long that stands alone before the next is said, by its words, `beat` at the least. */
+const COMES = { told: 220, said: 460, word: 110, beat: 1300, most: 3200, takes: 180 } as const;
+/** How long `text` stands before the same one goes on. 2026-12-27: "As a dom?" is to stand alone for a moment. */
+const standsFor = (text: string): number => Math.max(COMES.beat, Math.min(COMES.most, text.split(" ").length * COMES.word));
 /**
- * She chews, and nothing else in the picture moves. The painting has her jaw to one side; two small stills of her muzzle and the stalk
- * lie over it in turn, at rest and to the other side. A bite takes 1.1 s, and after five or six of them she stops a while.
+ * Whether this is drawn for the page that stands before the script (packages/shell/node/early-story.ts): nothing counts there, so
+ * each plate comes by its own delay. Asked as it is drawn, for there is a document while the module is read. Regression (found
+ * at a build, 2026-12-27): on a slow line the Devil stood at his desk and said nothing.
  */
-const BITE = [["rest", 250], ["other", 300], ["rest", 250], ["side", 300]] as const;
-const STOPS = [["rest", 1500]] as const;
-const CHEWS = [5, 6].flatMap((bites) => [...Array.from({ length: bites }, () => BITE).flat(), ...STOPS]);
-const CHEWS_MS = CHEWS.reduce((ms, [, takes]) => ms + takes, 0);
-/** Where the two lie on the painting, in its own px (art/scenes/bbq.ts `MOVES`). */
-const MUZZLE = { left: `${(334 / 1672) * 100}%`, top: `${(649 / 941) * 100}%`, width: `${(284 / 1672) * 100}%`, height: `${(160 / 941) * 100}%` } as const;
-/** When one of the two is seen, over all of it. */
-function seen(jaw: keyof typeof JAW): string {
-  let ms = 0;
-  return CHEWS.map(([at, takes]) => {
-    const from = `${((ms / CHEWS_MS) * 100).toFixed(3)}% { opacity: ${at === jaw ? 1 : 0} }`;
-    ms += takes;
-    return from;
-  }).join(" ");
-}
-
-/** Her jaw over the painting: once both stills are here, or she stands as painted. They are asked for after the painting. */
-function Jaw() {
-  const [here, setHere] = useState(0);
-  const stills = (Object.keys(JAW) as (keyof typeof JAW)[]).flatMap((jaw) => {
-    const url = art.picture(JAW[jaw]);
-    return url === null ? [] : [{ jaw, url }];
+const early = (): boolean => typeof document === "undefined";
+/** How long after the painting the page's plate `n` comes, ms at Normal, where nobody presses. */
+const comesAfter = (said: readonly { readonly text: string }[], n: number): number => said.slice(0, n).reduce<number>((ms, l) => ms + standsFor(l.text), COMES.said);
+/** What one speaker says without another between, in the order it is said; `first`: how many plates of the page came before. */
+type Turn = { readonly by: string; readonly first: number; readonly says: readonly string[] };
+const saidOn = (screen: IntroScreen): readonly { readonly by: string; readonly text: string }[] => screen.lines.map(introLine).flatMap((l) => (l.by === null ? [] : [{ by: l.by, text: l.text }]));
+function turnsOf(screen: IntroScreen): readonly Turn[] {
+  const out: { readonly by: string; readonly first: number; readonly says: string[] }[] = [];
+  saidOn(screen).forEach((l, i) => {
+    const last = out.at(-1);
+    if (last?.by === l.by) last.says.push(l.text);
+    else out.push({ by: l.by, first: i, says: [l.text] });
   });
-  return stills.map(({ jaw, url }) => <img key={jaw} data-jaw={jaw} src={url} alt="" draggable={false} fetchPriority="low" onLoad={() => setHere((n) => n + 1)} style={{ position: "absolute", ...MUZZLE, opacity: 0, ...(here < stills.length ? {} : { animation: `lt-jaw-${jaw} ${CHEWS_MS}ms step-end infinite` }) }} />);
+  return out;
 }
-
-/** When each part of a page comes, ms at Normal: the telling as its painting comes to a stand, what is said after it. */
-const COMES = { told: 220, said: 460, each: 420, takes: 180 } as const;
 
 const CSS = `
 /* The run's bar comes with its first page. */
 body:has([data-region="intro"]) [data-region="run-bar"] { visibility: hidden }
 ${LEAF_CSS}
+/* Their corners reach to the mouth, and a pale edge goes round plate and corner, so both are seen on a dark shelf too. */
+[data-opening-said] [data-say] { filter: drop-shadow(1.5px 0 0 var(--game-ink-bone)) drop-shadow(-1.5px 0 0 var(--game-ink-bone)) drop-shadow(0 1.5px 0 var(--game-ink-bone)) drop-shadow(0 -1.5px 0 var(--game-ink-bone)) }
+[data-opening-said] :is([data-say="below"], [data-say="above"])::after { width: ${SAID.desk.tail.w}px; height: ${SAID.desk.tail.h}px }
+[data-opening-said] :is([data-say="left"], [data-say="right"])::after { width: ${SAID.desk.tail.h}px }
+[data-form="phone"] [data-opening-said] :is([data-say="below"], [data-say="above"])::after { width: ${SAID.phone.tail.w}px; height: ${SAID.phone.tail.h}px }
+[data-form="phone"] [data-opening-said] :is([data-say="left"], [data-say="right"])::after { width: ${SAID.phone.tail.h}px }
 @keyframes lt-told { from { translate: 0 .35em; opacity: 0 } }
 @keyframes lt-said { from { scale: .7; opacity: 0 } }
 [data-opening] img { transition: opacity 160ms ease-out }
 [data-opening] img[data-art-coming] { opacity: 0; transition: none }
-@keyframes lt-jaw-rest { ${seen("rest")} }
-@keyframes lt-jaw-other { ${seen("other")} }
-/* Over the painting alone, never over its small copy; their edges run into it. */
-[data-jaw] { transition: none !important; mask: linear-gradient(90deg, transparent, var(--game-ink-plum-deep) 4% 96%, transparent) intersect, linear-gradient(transparent, var(--game-ink-plum-deep) 6% 94%, transparent) }
-[data-art-coming] ~ [data-jaw] { visibility: hidden }
 [data-opening-press] button { height: 100%; min-width: 0; min-height: 0; font-size: inherit; padding: 0 1em }
 [data-opening-press="skip"] [data-control="rules"] { min-width: 44px }
 [data-opening-press="go"] button { width: 100%; padding: 0 }
@@ -191,45 +217,53 @@ ${LEAF_CSS}
 `;
 
 /** One page of it: its painting and its words, on their way in, standing, or on their way out. */
-function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonly size: Size; readonly past: Past; readonly form: Form; readonly goes: boolean; readonly k: number; readonly still: boolean }) {
+function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonly size: Size; readonly past: Past; readonly form: Form; readonly goes: boolean; readonly k: number; readonly still: boolean; /** How many plates are on it. */ readonly shown: number }) {
   const { screen, size, past, form, k } = props;
   const tx = useTextPx();
   const page = PAGES[props.n] ?? PAGES[0]!;
   const placed = page[form];
   const on = lies(page, form, size, past);
   const d = drawnAt(form, size);
-  const lines = screen.lines.map(introLine);
+  const told = screen.lines.map(introLine).find((l) => l.by === null)?.text;
   const after = (ms: number, name: string): CSSProperties => (k === 0 ? {} : { animation: `${name} ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) ${ms * k}ms both` });
   const url = art.picture(screen.picture);
-  let said = 0;
   return (
     <div {...(props.goes ? { "aria-hidden": true } : { "data-region": "intro-picture" })} style={{ position: "absolute", top: 0, bottom: 0, left: -past.left, right: -past.right, overflow: "hidden", background: "var(--game-ink-plum)", ...(k === 0 ? {} : { animation: `${props.goes ? "lt-pan-out" : "lt-pan-in"} ${TURNS.leaves * k}ms linear both` }) }}>
       <div style={{ position: "absolute", top: 0, bottom: 0, left: past.left, width: size.w }}>
         <div data-opening="" role="img" aria-label={page.shows} style={at(on, { background: `center / 100% 100% url("${STILLS[screen.picture] ?? ""}")` })}>
           {url !== null && <Picture url={url} artKey={screen.picture} style={{ display: "block", width: "100%", height: "100%" }} />}
           {!props.still && <Alive picture={screen.picture} />}
-          {page.chews === true && !props.still && <Jaw />}
         </div>
-        {lines.map((l, i) => {
-          if (l.by === null) {
-            const t = placed.told;
-            return t === undefined ? null : (
-              <div key={i} data-words="story" style={{ position: "absolute", left: t.x * size.w, top: t.y * d, whiteSpace: "nowrap", ...after(COMES.told, "lt-told") }}>
-                <CutTitle own as="p" px={t.px * d}>
-                  {broken(l.text, page.breaks)}
-                </CutTitle>
-              </div>
-            );
-          }
-          const s = placed.said[said++];
+        {told !== undefined && placed.told !== undefined && (
+          <div data-words="story" style={{ position: "absolute", left: placed.told.x * size.w, top: placed.told.y * d, whiteSpace: "nowrap", ...after(COMES.told, "lt-told") }}>
+            <CutTitle own as="p" px={placed.told.px * d}>
+              {broken(told, page.breaks)}
+            </CutTitle>
+          </div>
+        )}
+        {turnsOf(screen).map((turn, i) => {
+          const s = placed.said[i];
           if (s === undefined) return null;
           const p = plateAt(on, size, form, s, tx);
+          const k1 = p.px / SAID[form].px;
+          // The corner is that of the plate said last; one that does not stand at the mouth has it halfway down.
+          const corner = props.shown - 1 - turn.first, at = s.foot === true ? turn.says.length - 1 : 0, beside = s.side === "left" || s.side === "right";
+          const tall = (n: number): number => p.px * 1.2 * ((s.says[n]?.lines.length ?? 0) + 1) + PAD[form];
+          const mouth = (n: number): number => (!beside || (n === at && s.foot !== true) ? p.mouth : n !== at ? tall(n) / 2 : tall(n) - p.mouth);
           return (
-            <div key={i} style={{ position: "absolute", ...(s.side === "right" ? { right: size.w - p.x - p.w } : { left: p.x }), ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: s.side === "left" || s.side === "right" ? `${s.side === "left" ? "0" : "100%"} ${p.mouth}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
-              <Say mouth={{ side: s.side, at: p.mouth, toward: s.toward }} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
-                <span className="sr-only" data-intro-by="">{`${l.by}: `}</span>
-                <span data-words="story">{broken(l.text, s.lines ?? [])}</span>
-              </Say>
+            <div key={i} data-opening-said="" style={{ position: "absolute", display: "flex", flexDirection: "column", gap: BREATH[form] * k1, alignItems: "flex-start", ...(s.side === "right" ? { right: size.w - p.x - p.w } : { left: p.x }), ...(s.side === "below" || s.foot === true ? { bottom: size.h - p.edge } : { top: p.edge }) }}>
+              {turn.says.map((text, n) => {
+                const here = n <= corner;
+                // Each has its room from the first, so none is moved by the next.
+                return (
+                  <div key={`${n}${here}`} style={{ transformOrigin: beside ? `${s.side === "left" ? "0" : "100%"} ${mouth(n)}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...(!here ? { visibility: "hidden" } : k === 0 ? {} : { animation: `lt-said ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) ${early() ? comesAfter(saidOn(screen), turn.first + n) * k : 0}ms both` }) }}>
+                    <Say {...(n === corner ? { mouth: { side: s.side, at: mouth(n), toward: s.toward } } : {})} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
+                      {n === 0 && <span className="sr-only" data-intro-by="">{`${turn.by}: `}</span>}
+                      <span data-words="story">{broken(text, s.says[n]?.lines ?? [])}</span>
+                    </Say>
+                  </div>
+                );
+              })}
             </div>
           );
         })}
@@ -250,6 +284,16 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
   const [standing] = useState(() => new Standing());
   /** The page whose coming a press has ended. */
   const [ended, setEnded] = useState(-1);
+  /** How many of the page's plates are on it. They come one after another, each when the one before it can have been read, or at a press. */
+  const said = saidOn(props.screen);
+  const [told, setTold] = useState({ n: -1, plates: 0 });
+  const shown = k === 0 || props.stood === true || early() ? said.length : told.n === n ? told.plates : 0;
+  useEffect(() => {
+    if (shown > 0 && !(k === 0 || props.stood === true)) standing.said(performance.now());
+    if (shown >= said.length) return;
+    const next = setTimeout(() => setTold({ n, plates: shown + 1 }), (shown === 0 ? COMES.said : standsFor(said[shown - 1]!.text)) * k);
+    return () => clearTimeout(next);
+  }, [n, shown, k]);
   useLayoutEffect(() => {
     standing.comes(props.stood === true);
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => standing.drawn(performance.now(), TURNS.leaves * k))));
@@ -261,9 +305,11 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
     // One who skips it is not shown them: the cab has the line. Its page stays till that is here (next.ts `needs`).
     const skips = (e.target as Element).closest('[data-opening-press="skip"]') !== null;
     if (skips) stops.current();
-    if (skips || standing.goesOn(performance.now())) return;
+    if (skips || (standing.goesOn(performance.now()) && shown >= said.length)) return;
     e.stopPropagation();
     setEnded(n);
+    // What he has not been told yet comes first: a press goes on from nothing unread.
+    if (shown < said.length) setTold({ n, plates: shown + 1 });
   };
   useEffect(() => {
     const [first, ...others] = [...screens.map((s) => s.picture), AFTER].flatMap((picture) => art.picture(picture) ?? []);
@@ -280,7 +326,7 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
       <style>{CSS}</style>
       <div style={{ position: "absolute", top: 0, bottom: 0, left: past.left, width: W }}>
         {/* The one before goes as this one comes: the window's next view. */}
-        {screens.map((screen, i) => (i === n || (i === n - 1 && k > 0 && ended !== n) ? <Leaf key={i} screen={screen} n={i} size={box.size} past={past} form={form} goes={i !== n} k={ended === n ? 0 : k} still={props.level === "off"} /> : null))}
+        {screens.map((screen, i) => (i === n || (i === n - 1 && k > 0 && ended !== n) ? <Leaf key={i} screen={screen} n={i} size={box.size} past={past} form={form} goes={i !== n} k={ended === n ? 0 : k} still={props.level === "off"} shown={i === n ? shown : saidOn(screen).length} /> : null))}
         <div data-opening-press="skip" style={at(skip, { fontSize: asText(form === "desk" ? 25 * d : 17) })}>
           {props.skip}
         </div>

@@ -76,11 +76,12 @@ describe("UNDO", () => {
     const offered = (o: BeastObs): readonly string[] => (o.screen.view === "reward" ? o.screen.choice.options.map((x) => JSON.stringify(x)) : []);
     const taken = new Set<string>(), KINDS = ["takeCard", "skipCard", "takeRelic", "leaveRelic", "buyCard", "buyRelic", "removeCard", "leaveFence", "offDuty", "upgrade", "finishStudy", "mech"];
     let dealt = 0;
-    // Runs until they have had every kind of choice there is at a stop. At each he chooses at random, and before he sets out he takes back all that goes back, then does it again.
-    for (const n of [2, 10, 20]) {
+    // Runs until they have had every kind of choice there is at a stop, and four that showed him a new prize. He can pay for all of it. At each he chooses what no run has chosen yet, else at random, and before he sets out he takes back all that goes back, then does it again.
+    for (const n of [2, 10, 20, 30, 40]) {
       const any = dice(n);
-      let state = fresh(n * 1009 + 17, "hard");
-      for (let stop = 0; stop < 90 && state.screen.screen !== "over" && KINDS.some((k) => !taken.has(k)); stop++) {
+      let state = cloneState(fresh(n * 1009 + 17, "hard"));
+      state.run.gold = 9999;
+      for (let stop = 0; stop < 90 && state.screen.screen !== "over" && (dealt < 4 || KINDS.some((k) => !taken.has(k))); stop++) {
         if (state.screen.screen === "encounter") {
           state = won(state);
           continue;
@@ -88,7 +89,8 @@ describe("UNDO", () => {
         const s = at(state);
         let steps: { readonly hash: string; readonly key: string }[] = [];
         for (;;) {
-          const l = any(s.legal()), was = { hash: hash(s), key: l.key }, had = offered(s.obs()), depth = s.undoDepth(), sets = s.copy();
+          const all = s.legal(), untried = all.filter((x) => KINDS.includes(x.action.t) && !taken.has(x.action.t));
+          const l = any(untried.length > 0 ? untried : all), was = { hash: hash(s), key: l.key }, had = offered(s.obs()), depth = s.undoDepth(), sets = s.copy();
           if (!sets.act(l.key).ok) throw new Error(`${l.key} was refused`);
           if (l.action.t === "travel" || ["encounter", "over"].includes(stateOf(sets).screen.screen)) {
             expect(sets.undoDepth(), l.key).toBe(0);
@@ -320,10 +322,17 @@ describe("KEEP THIS RUN", () => {
     }
   });
 
+  // Regression (a player on a phone, 2026-12-28): a square of dashes stood for six stops of the way, and money was "Gold".
+  it("its page has the plan's mark for every kind of stop, and the sign of money", () => {
+    const marks = client.stopGlyphs?.() ?? {}, kinds = [...Object.keys(game.content.map!.kinds), LAST_STOP];
+    expect(kinds.filter((kind) => client.glyphs[marks[kind] ?? kind] === undefined)).toEqual([]);
+    expect(client.glyphs["gold"]).toEqual(client.glyphs["prize"]);
+  });
+
   // On a phone the title had no room for his mark beside a saved run's button (2026-12-25).
   it.each(SIZES)("a run kept is opened from the title too, with another one begun or none: %s, %i by %i", async (...size) => {
     const store = lost();
-    store.shelf.keep(store.endedRun()!.lines);
+    store.shelf.keep(store.endedRun()!.lines, null);
     const { runId } = store.shelf.runs()[0]!;
     for (const begun of [false, true]) {
       if (begun) store.newRun("regular", { seed: 5, intro: false });

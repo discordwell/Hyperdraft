@@ -143,11 +143,11 @@ const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", in
 // It began with three hits while two cards of the first hand were locked, and ended 6 of the 14 runs that met it (test players, 2026-12-24).
 const verger = foe(2, "verger", "The Verger", "elite", 190, [{ is: "locks", n: 2 }],
   ["Shoot the bolts", block(16), flame(2), hit(10)], ["Rattle", hit(6, 3)], ["Slam the door", hit(24)], ["Put out the candles", on("shaken"), hit(16)]);
-const bell = foe(2, "bell", "The Great Bell", "boss", 190, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
+const bell = foe(2, "bell", "Mother's Great Bell", "boss", 190, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
-  { is: "answers" }, returns("When it falls, 3 Choristers rise. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
+  { is: "answers" }, returns("When it falls, 3 Choristers rise. When they fall, Mother's Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), flame(1), hit(9)], attack: ["Final chord", hit(22)] });
 const organist = foe(2, "organist", "The Organist", "boss", 185, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(10), hit(5)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
@@ -187,7 +187,7 @@ const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: s
 const last = foe(3, "last", "The Last Dark", "boss", 240, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
-const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
+const eclipse = foe(3, "boss", "The Eclipse", "boss", 215, [
   returns("When it falls, the Diamond Ring (spines) comes if you have energy left, Totality (a hide) if you have none. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 // It struck for a third more than the last shapes of the other two, and cost twice the health (test players, 2026-12-24).
@@ -200,11 +200,11 @@ const lighthouse = foe(3, "light", "The Walking Eclipse", "boss", 195, [
   ["Slam", hit(22)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
 const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(4, 3)], ["Close up", block(10), hit(6)]);
-const heart = foe(3, "heart", "The Swallowed Eclipse", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
+const heart = foe(3, "heart", "The Eclipse", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
   ["Beat", hit(7)], ["Flutter", on("shaken", 1), hit(4, 2)], ["Quicken", block(14), flame(1), hit(6)]);
 const whale = foe(3, "whale", "The Eclipse's Whale", "boss", 440, [
   { is: "swallows", n: 2, every: 80, hits: 3 },
-  { ...returns("When it falls, it swallows you. The Swallowed Eclipse is inside, behind 3 Ribs. The cards the whale still holds cost you nothing there.", [rib, rib, rib, heart]), apart: true }],
+  { ...returns("When it falls, it swallows you. The Eclipse is inside, behind 3 Ribs. The cards the whale still holds cost you nothing there.", [rib, rib, rib, heart]), apart: true }],
   ["Fluke", hit(5, 3)], ["Come down", hit(26)], ["Old song", on("exposed"), hit(13)], ["Draw breath", block(20), flame(2), hit(13)]);
 
 // ---- The hard rooms that had only the act's ordinary foes in them (2026-12-23) ----

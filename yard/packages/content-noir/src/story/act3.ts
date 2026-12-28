@@ -8,28 +8,19 @@ import { JOE_PUT_DOWN } from "../act3/flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "../act3/cases.ts";
 import { THE_CIVIC_IMPROVEMENT_BALL, THE_READING_ROOM } from "../act3/spine.ts";
 import { fightCaseStories, fightLeadStories } from "../act3/fights/index.ts";
+import { lastWord } from "../act3/last-word.ts";
+import { served } from "../act3/served.ts";
 import { houseCases } from "../act3/house.ts";
 import { COAL_CELLAR_3, DEAD_CART, JUNGLE_COFFEE_3, LAST_CAR, PADDY_WAGON_3, SHELL_GAME_3, TRUCK_3, TWO_DRUNKS_3 } from "../act3/street.ts";
 import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_7, A3_MIDPOINT } from "../act3/leads.ts";
 import { on } from "./act1.ts";
 import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 
-/** The last how of the run, before the ending's panels: the doorstep and the last image are theirs, not the how's. */
-const underCrownHill = {
-  speaker: "bust/ashworth",
-  knows: [],
-  cracked: ["I find I'm overdrawn, Mr. Sloane."],
-  picture: { cracked: "close/ashworth_house" },
-} as const;
-
 export const act3Cases: readonly CaseStory[] = [
   // --- The cold open
   {
-    case: THE_CIVIC_IMPROVEMENT_BALL, speaker: "bust/ashworth", knows: ["hill", "press"],
+    case: THE_CIVIC_IMPROVEMENT_BALL, ...served,
     picture: { cracked: "close/ball" },
-    cracked: ["Thank you, Mr. Sloane. I've been served before. I simply outlive the paper."],
-    passed: [],
-    hands: {},
   },
 
   // --- The midpoint
@@ -137,7 +128,7 @@ export const act3Cases: readonly CaseStory[] = [
   },
 
   // --- The boss, the Ashworth House in each of its ten forms (story v2 C10): one close, his gloves and homburg in the dust.
-  ...houseCases.map((c) => ({ case: c.id, ...underCrownHill })),
+  ...houseCases.map((c) => ({ case: c.id, ...lastWord, picture: { cracked: "close/ashworth_house" } })),
 
   // --- The new fights (act3/fights/)
   ...fightCaseStories,

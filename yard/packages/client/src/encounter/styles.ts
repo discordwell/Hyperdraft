@@ -108,9 +108,9 @@ button.enc-block { --tick: 1.05; }
 [data-ends="lost"] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
 [data-ends] .enc-pays-list { display: none; }
 [data-ends="lost"] .enc-leaves { --after: 0ms; }
-[data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
+[data-ends="lost"] :is([data-region="player-plate"], [data-region="his-health"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
 [data-ends="lost"] { --gone: -300px; }
-[data-ends="lost"] [data-region="player-plate"] { --gone: 420px; }
+[data-ends="lost"] :is([data-region="player-plate"], [data-region="his-health"]) { --gone: 420px; }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }
@@ -153,6 +153,8 @@ button.enc-block { --tick: 1.05; }
 }
 /* A line that would lie on the odd rule comes once that is back in the file. */
 [data-region="app"]:has(.enc-slip[data-out]) .enc-say[data-on-rule] { visibility: hidden !important; }
+/* Who is still to come stands under the file and what hangs from it, but on the head the slip has left bare for him. Regression (2026-12-27, a phone 667 wide): in four rooms his sign lay behind the slip. */
+[data-region="app"]:has(.enc-slip[data-out][data-bare]) { --comes-z: calc(var(--z-live) + 1); }
 /* The odd rule (Says.tsx): yellow paper, never taken for somebody's speech, that lies under the case's file and slides out below it. Only what is out from under it shows. */
 .enc-slip { --in: translateY(calc(-100% - 8px)); position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
 .enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
@@ -209,6 +211,7 @@ button.enc-block { --tick: 1.05; }
 .enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -88%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 .enc-price { display: inline-flex; align-items: center; gap: 0.1em; border-radius: 0.2em; }
 .enc-tab-marks { position: absolute; right: 0; bottom: 0; z-index: 3; display: flex; align-items: stretch; border-radius: 3px 0 0 0; overflow: hidden; }
+.enc-tab-paired { display: grid; place-items: center; padding: 1px 3px; background: var(--ink); --cut: var(--ink); color: var(--paper); }
 .enc-phone-tab .enc-wanted { position: static; transform: none; align-items: center; padding: 1px 3px; border-radius: 0; box-shadow: none; }
 /* Over the tab's picture where it has one, clear of the name. */
 .enc-phone-tab:has([data-tab-picture]) .enc-tab-marks { top: 0; bottom: auto; border-radius: 0 0 0 3px; }
@@ -308,7 +311,10 @@ button.enc-block { --tick: 1.05; }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
 /* On the step pressed to go first, at its corner: a name begins 11 units from the tile's edge, so the sign ends there (3px: the tile's border). */
 .enc-first { position: absolute; left: calc(-11 * var(--u) - 3px); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
-.enc-put { position: absolute; left: calc(-3 * var(--u)); top: calc(100% - 1 * var(--u)); display: flex; gap: calc(2 * var(--u)); pointer-events: none; z-index: 1; }
+/* Regression (a new player by thumb, 2026-12-28): the tab lay over the picture of the second card put on its step. */
+.enc-foot { position: absolute; left: calc(-3 * var(--u)); right: calc(-3 * var(--u)); top: 100%; display: flex; align-items: flex-start; justify-content: center; gap: calc(5 * var(--u)); pointer-events: none; z-index: 2; }
+.enc-put { display: flex; flex: none; gap: calc(2 * var(--u)); margin-top: calc(1 * var(--u)); }
+.enc-put:only-child { margin-right: auto; }
 .enc-put > span { position: relative; width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
@@ -333,7 +339,7 @@ button.enc-block { --tick: 1.05; }
 .enc-ko-done { position: absolute; right: calc(-4 * var(--u)); bottom: calc(-4 * var(--u)); display: inline-flex; padding: 2px; border-radius: 50%; background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
 /* An on-fill tab hangs under its tile (layout/encounter.ts BAND.tab is its room). */
 .enc-tab {
-  position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 2px;
+  position: relative; top: 2px; flex: none; display: flex; align-items: center; gap: 2px; pointer-events: auto;
   height: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); background: var(--chip-board); color: var(--on-chip-board);
   border: 1.5px solid var(--chip-board-rim); border-top: none; border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); --cut: var(--chip-board);
 }

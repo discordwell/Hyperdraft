@@ -26,7 +26,7 @@ const TURNS = [], LAID = new Set(), ABOARD = new Set(), ALL = Object.keys(CARDS)
 {
   const cards = shoe(ALL), parts = shoe(Object.keys(PARTS)), deals = () => [...ALL.filter((id) => !LAID.has(id)).slice(0, 4), ...cards(8)] // what nobody could lay yet comes again
   for (const [n, id] of Object.keys(rules.FOES_OF).entries()) {
-    const has = parts(2); let s = rules.start(n + 1, id, 'regular', { deck: deals(), parts: has, lights: 60, of: 60 }); for (const p of has) ABOARD.add(p)
+    const has = parts(2); let s = rules.start(n + 1, id, 'regular', { deck: deals(), parts: has, lights: 60, of: 60, ...(n % 3 === 1 && { ship: 'rake' }) /* some in a ship one can set out in: what its arm does is told and comes like all else */ }); for (const p of has) ABOARD.add(p)
     for (let turn = 1; turn < 10 && !over(s);) {
       if (s.waits) { s = press(s, his(s)); continue }
       const keys = legal(s), idOf = (k) => s.hand.find((c) => c.uid === k.card)?.id, fresh = keys.filter((k) => k.kind === 'card' && !LAID.has(idOf(k))), k = fresh.length ? pick(fresh) : ofAKind(keys)
@@ -95,7 +95,7 @@ test('what an order is said to do to one of his before it is given is what it do
     if (sends.length) {
       const { key, ship, to: { id } } = pick(sends), told = rules.does(s, key), { state, events } = step(press(s, key), 'end'), gone = events.filter((e) => e.t === 'gone'), why = gone.find((e) => e.id === ship)?.why ?? null; breaks += told.breaks.length
       if (id === 'him' || [...v.foes, ...v.ships].some((q) => q.id === id)) assert.equal(sum(told.work.filter((w) => w.to === id), (w) => w.lands ?? 0), brought(hitsOn(events, id).filter((e) => e.by === ship)), `${at}, ${key}: what comes to him`)
-      assert.deepEqual(told.breaks, gone.filter((e) => e.why === 'destroyed' && ![ship, 'me'].includes(e.id) && !was.has(e.id)).map((e) => e.id), `${at}, ${key}: who breaks of it`)
+      if (state.over !== 'lost') assert.deepEqual(told.breaks, gone.filter((e) => e.why === 'destroyed' && ![ship, 'me'].includes(e.id) && !was.has(e.id)).map((e) => e.id), `${at}, ${key}: who breaks of it`) // in the turn that ends her it is told as if she came through
       if (state.over !== 'lost' || why) assert.equal(told.ends, why === 'destroyed' ? 'lost' : why, `${at}, ${key}: how it ends`)
     }
     for (const [side, q] of Object.entries(rules.brings(s) ?? {}).filter(([, q]) => q.can.length).slice(0, 1)) { // everything that could be brought to a side of his
@@ -237,6 +237,14 @@ const SAID = {
   'a Decoy draws the guns of a captain on its side, and none from behind her': () => [[2, -2].map((off) => { const s = bare([0, 6], {}, { fire: 1 }); for (const b of [0, 1, 2]) s.him.bays[b] = gun(); put(s, 'decoy', cell(s, 0, off)); return lost(s) > 0 }), [false, true]],
   'a mine brings what its card says, past the armor of the bow that comes over it': () => { const s = bare([14, 0], {}, { lights: 20, lightsMax: 20, speed: 2 }); torpedo(s, cell(s.him, 4, 0), 0, { kind: 'mine', card: 'mine', mine: 1, n: CARDS.mine.hits, run: 0 }); return [20 - press(s, 'end').him.lights, CARDS.mine.hits] },
 }
+test('the arm of a ship one sets out in strikes whom it comes over once a turn, and all it sweeps over take the same', () => {
+  let struck = 0; for (const { events, at } of TURNS.filter(({ s }) => s.ship === 'rake')) {
+    const i = events.findIndex((e) => e.t === 'arm'), all = (l) => l.filter((e) => e.t === 'hit' && e.by === 'reap'), goes = all(i < 0 ? events : events.slice(0, i)), sweeps = i < 0 ? [] : all(events.slice(i)); struck += goes.length + sweeps.length
+    for (const l of [goes, sweeps]) assert.equal(new Set(l.map((e) => e.to)).size, l.length, `${at}: one is struck twice`); for (const e of sweeps) assert.equal(e.n ?? e.dmg, events[i].n, `${at}: all that it comes over take the same`)
+  }
+  assert.ok(struck > 3, `${struck} struck`)
+})
+
 test('what a card, a sign or the wiki says is what the fight does', () => { for (const [what, does] of Object.entries(SAID)) { const [is, said] = does(); assert.deepEqual(is, said, what) } })
 
 test('three torpedoes of one side that turn in one turn fly past one another, hers and his', () => { // 23 December 2026, found by hand: two of three of a Spread were gone
@@ -329,4 +337,8 @@ test('what he has aboard is his, whatever bays of hers her parts work on', () =>
 })
 test('a match knows which captain sits there, also when he has the ship of another', () => { // 24 December 2026: the box of Ice Wall said what The Other One asks of her
   for (const id of Object.keys(rules.CAPTAIN_OF)) { const { who, form } = see(rules.start(1, id, 'hard', { deck: ['gun'] })).him; if (who) assert.equal(`match.${who}${form > 1 ? form : ''}`, id) }
+})
+test('what a Second Watch has kept is there for one turn', () => { // a ruling of 28 December 2026: it had no end, and eight orders lay there
+  let s = board([['monitor', 20, 20, 1, { held: 99 }]], { at: [6, 8] }); s = { ...s, parts: ['watch'] }; const own = s.crew, had = []; for (let i = 0; i < 4; i++) { s = press(s, 'end'); had.push(s.orders) } assert.deepEqual(had, [2 * own, 2 * own, 2 * own, 2 * own])
+  s = press({ ...s, orders: 1 }, 'end'); assert.equal(s.orders, own + 1, 'and what is given does not come back')
 })

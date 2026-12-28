@@ -43,9 +43,8 @@ export function herRoof(r: Raster, x: number, y: number, z: number, u: number) {
     r.box(x+(j*3-2+6*i)*u,y+j*2*u,z-2*u,6*u,2*u,16*u,I.copper,"bed",-2+j%2,j*3+10+6*i+j*2);
 }
 
-/** Her house; not `lit`, its windows are dark. */
-export function house(r: Raster, x: number, y: number, z: number, u: number, lit = true) {
-  const pane = lit ? I.lamp : I.slateDeep;
+/** Her house, lit. */
+export function house(r: Raster, x: number, y: number, z: number, u: number) {
   const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string,
     grain: Parameters<Raster["box"]>[7] = "grain", light = 0) =>
     r.box(x+a*u,y+b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,a+b);
@@ -57,16 +56,41 @@ export function house(r: Raster, x: number, y: number, z: number, u: number, lit
   put(8,0,-2,4,8,1,I.oak);
   put(11,3,-3,1,1,1,I.brass,"steel");
   for (const i of [3,14]) {
-    put(i,4,-1,3,4,1,pane,"glass");
+    put(i,4,-1,3,4,1,I.lamp,"glass");
     put(i-1,3,-2,5,1,2,I.wood);
     r.lives("window",x+i*u,y+4*u,z-u,3*u,4*u,u);
   }
-  put(20,4,4,1,4,4,pane,"glass");
+  put(20,4,4,1,4,4,I.lamp,"glass");
   herRoof(r,x,y+12*u,z,u);
   put(12,12,6,4,10,4,I.granite,"rock");
   put(11,22,5,6,1,6,I.iron,"steel");
   put(12,23,6,4,1,4,I.peat,"bed");
   r.lives("smoke",x+12*u,y+23*u,z+6*u,4*u,u,4*u);
+}
+
+/** Her house as the miners leave it: its roof and its door lie on the grass, and of its walls the windows still stand, dark. */
+export function tornHouse(r: Raster, x: number, y: number, z: number, u: number) {
+  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Parameters<Raster["box"]>[7] = "grain") =>
+    r.box(x+a*u,y+b*u,z+c*u,w*u,h*u,d*u,ink,grain,0,a+b);
+  const wall = (a: number, c: number, w: number, d: number, high: number) => {
+    for (let j=0; j<high; j++) r.box(x+a*u,y+4*j*u,z+c*u,w*u,4*u,d*u,I.stone,"rock",-(a+j)%2,a+4*j);
+  };
+  put(0,0,0,20,1,12,I.bark);
+  // So many stones high each piece of the back, the right side and the front is yet.
+  [3,3,2,3,2].forEach((n,i) => wall(4*i,10,4,2,n));
+  wall(18,6,2,4,2);
+  wall(18,2,2,4,2);
+  [3,2,0,2,2].forEach((n,i) => wall(4*i,0,4,2,n));
+  for (const [a,b,h] of [[0,-1,12],[18,-1,7],[0,11,12]] as const) put(a,0,b,2,h,2,I.oak);
+  for (const [i,h] of [[3,4],[14,3]] as const) {
+    put(i,4,-1,3,h,1,I.slateDeep,"glass");
+    put(i-1,3,-2,5,1,2,I.wood);
+  }
+  put(12,0,6,4,15,4,I.granite,"rock");
+  put(3,8,3,2,2,12,I.bark);
+  put(7,0,-8,8,1,4,I.oak);
+  put(13,1,-7,1,1,1,I.brass,"steel");
+  for (const [a,b,c] of [[22,0,-3],[24,0,3],[23,2,-1]] as const) put(a,b,c,6,2,5,I.copper,"bed");
 }
 
 // Each spruce is a stack of square whorls, with exposed side branches.

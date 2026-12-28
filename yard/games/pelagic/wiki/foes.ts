@@ -11,7 +11,7 @@
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import type { FightKey, Kin, Turn } from "../content/foes.ts";
 import type { OwnWord } from "../mechanics/types.ts";
-import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, easierOf, kinKey, kinMoves } from "../content/foes.ts";
+import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, easierOf, hasMore, kinKey, kinMoves, onHard } from "../content/foes.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS, KIN, hunterOf } from "../content/keys.ts";
 import { KINDS } from "../content/map.ts";
@@ -111,6 +111,8 @@ const given = <T>(of: Readonly<Record<string, T | undefined>>, key: string): T =
   return x;
 };
 const huntOf = (key: FightKey) => given(HUNTER_SPECS, key);
+/** The same as it is at a difficulty: a boss and a plain hunt of Act 3 have turns of their own on Hard. */
+const huntAt = (key: FightKey, hard: boolean) => (hard ? onHard(key) : huntOf(key));
 /** Who comes to a fight, one by one, and the turn each comes on. */
 const kinOf = (key: FightKey): readonly { readonly turn: number; readonly kin: Kin }[] => Object.entries({ ...given(FIGHT_SPECS, key).kin, ...(({ every }) => (every === undefined ? {} : { 2: every }))(given(FIGHT_SPECS, key)) }).flatMap(([turn, kin]) => [kin].flat().map((k) => ({ turn: Number(turn), kin: k as Kin })));
 const actOf = (key: FightKey): 1 | 2 | 3 => FIGHTS.find((f) => f.key === key)!.act;
@@ -177,7 +179,7 @@ export type HuntPart = { readonly kind: "turn" | "awake" | "frenzy" | "answers" 
 
 /** What lands on each turn, with what its strikes have grown by then counted: a turn each, then its frenzy, then what may turn it. */
 function huntParts(key: FightKey, hard: boolean): readonly HuntPart[] {
-  const h = huntOf(key);
+  const h = huntAt(key, hard);
   const start = grownFirst(h.turns[0]);
   const grows = h.grows ?? 1;
   const from = h.turns.length + 1;
@@ -220,6 +222,8 @@ function huntParts(key: FightKey, hard: boolean): readonly HuntPart[] {
 function turnLines(key: FightKey): string[] {
   // None is less than 1 on Regular.
   const { strike } = easierOf(key);
+  // Of these they are other turns there, so they are told one by one.
+  if (hasMore(key)) return [...huntParts(key, false).map((p) => p.said), ...huntParts(key, true).slice(1).map((p) => `On Hard, ${p.said.charAt(0).toLowerCase()}${p.said.slice(1)}`)];
   const same = huntOf(key).turns.flatMap((t, i) => (t.some((m) => m.does === "strike" && m.n <= strike) ? [i + 1] : []));
   const hard = `On Hard each strike is ${strike} stronger${same.length === 0 ? "" : `, but ${strike === 1 ? "not" : "less"} on turn${same.length === 1 ? "" : "s"} ${and(same.map(String))}`}.`;
   return [...huntParts(key, false).map((p) => p.said), hard];
@@ -246,7 +250,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
 function turnedParts(key: FightKey, hard: boolean, drawn: (t: Turn, on: number, grown: number, allThrough?: boolean) => HuntTurn): readonly HuntPart[] {
-  const h = huntOf(key);
+  const h = huntAt(key, hard);
   if (h.turned === undefined) return [];
   const { turns, frenzy, answers } = h.turned;
   const less = hard ? 0 : easierOf(key).strike;
@@ -337,8 +341,8 @@ function ownMore(key: FightKey, own: OwnRule, first: Turn, tails: boolean, at: A
     ];
   if (own.word === "blinds")
     return [
-      "All that a card costs you counts for the colour on the card, whichever mana you pay it with. A card of two colours counts for both, and one of no colour for none. If you spend as much on one colour as on another, she takes neither.",
-      "No source of that colour gives you mana through your next turn, not one you lay in it either, and no mana stone of it. A source of two colours gives the other one. Once her second lamp is open she takes the two colours you spend most on, even when they are equal.",
+      "All that a card costs you counts for the colour on the card, whichever mana you pay it with. A card of two colours counts for both, and one of no colour for none. If the cards of one colour cost you as much as those of another, she takes neither.",
+      "No source of that colour gives you mana through your next turn, not one you lay in it either, and no mana stone of it. A source of two colours gives the other one. Once her second lamp is open she takes the two colours whose cards cost you most, even when they are equal.",
     ];
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
@@ -378,7 +382,8 @@ const jetMore = (who: "it" | "he"): string => `Tricks, Vents and Sting count as 
 /** A mark on a hunter's health as it is on Regular. */
 const onRegularHealth = (key: FightKey) => (hard: number): number => Math.round((hard * easierOf(key).health) / 100);
 /** Its own rule; of a boss also how that turns the hunt, and the body one rises in. */
-const healthAt = (key: FightKey, at: At) => (at === "hard" ? (hard: number): number => hard : onRegularHealth(key));
+const onHardHealth = (key: FightKey) => (mark: number): number => Math.round((mark * onHard(key).health) / huntOf(key).health);
+const healthAt = (key: FightKey, at: At) => (at === "hard" ? onHardHealth(key) : onRegularHealth(key));
 function ruleLines(key: FightKey, at: At): string[] {
   const { own, second, turns } = huntOf(key);
   const health = healthAt(key, at);
@@ -386,9 +391,9 @@ function ruleLines(key: FightKey, at: At): string[] {
   return [
     own!.says,
     ...(later === null ? [] : [later]),
-    ...(at === "both" && (own!.word === "mouth" || own!.word === "blood") ? [`On Hard that is at ${own!.at} health.`] : []),
+    ...(at === "both" && (own!.word === "mouth" || own!.word === "blood") ? [`On Hard that is at ${onHardHealth(key)(own!.at)} health.`] : []),
     ...ownMore(key, own!, turns[0], turns.some((t) => t.some((m) => m.does === "tail")), at),
-    ...(second === undefined ? [] : [`He rises with ${health(second.health)} health${at === "both" ? `, ${second.health} on Hard,` : ""} and ${second.each} more for each he ate.`]),
+    ...(second === undefined ? [] : [`He rises with ${health(second.health)} health${at === "both" ? `, ${onHardHealth(key)(second.health)} on Hard,` : ""} and ${second.each} more for each he ate.`]),
   ];
 }
 

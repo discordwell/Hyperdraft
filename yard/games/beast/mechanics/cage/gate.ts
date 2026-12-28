@@ -30,7 +30,7 @@ import { ASKED, FIGHT_TURNS, LAST_TURN, LIMBS, PREPARES, RUTH_COMES, SCRIPT, TYP
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageEvent, CageState, DoormanGate, GateData, GateStage, GateState, WholeGate } from "../types.ts";
 import { CAGE, key } from "../types.ts";
-import { caseDataOf, keyStepIn, queueOf } from "./data.ts";
+import { caseDataOf, keyStepIn, queueOf, stillLoose } from "./data.ts";
 import { isLetIn } from "./let-in.ts";
 import { cagePort } from "./port.ts";
 import { beastMode } from "./beast-mode.ts";
@@ -38,6 +38,7 @@ import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
 import { fieldSays } from "./field-words.ts";
 import { COMES_TO, FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
+import { sits } from "./videos.ts";
 import { numberWord, scriptSaid } from "./words.ts";
 
 /** Which of the last fights this is, or undefined in any other room. */
@@ -172,16 +173,20 @@ export function gateCleared(es: EncSim, s: CageState): boolean {
 export function afterDoors(es: EncSim, s: CageState): void {
   const g = gateOf(es);
   if (g === undefined || es.enc.outcome !== null) return;
-  if (es.enc.enemies.length > 0 && es.enc.enemies.every((e) => isLetIn(s, e.uid))) {
-    s.inCage = [];
-    leave(es, es.enc.enemies.map((e) => e.uid));
+  // Whoever stays in the cage (videos.ts) is waited for by nobody, and stays.
+  const here = es.enc.enemies.map((e) => e.uid).filter((uid) => !sits(s, uid)), staying = s.inCage.filter((uid) => sits(s, uid));
+  if (here.length > 0 && here.every((uid) => isLetIn(s, uid))) {
+    s.inCage = staying;
+    leave(es, here);
     return;
   }
   if (g.fight !== "doorman" || s.gate?.stage !== "two" || !shutIn(es, g.risen)) return;
-  if (queueOf(es.game, es.run.flags).some((enemy) => !s.cells.some((c) => c.kinds.includes(enemy)))) setFlag(es, g.out as FlagId);
+  // Who was walked past and is shut in by now is loose no more; whoever still is, the ending names.
+  es.run.flags = stillLoose(es.game, es.run.flags, new Set(s.cells.flatMap((c) => c.kinds)));
+  if (queueOf(es.game, es.run.flags).length > 0) setFlag(es, g.out as FlagId);
   s.waiting = [];
-  s.inCage = [];
-  if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));
+  s.inCage = staying;
+  if (here.length > 0) leave(es, here);
 }
 
 /**

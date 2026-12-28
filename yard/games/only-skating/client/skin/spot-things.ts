@@ -37,7 +37,7 @@ export const THINGS = {
   bell,
   /** The press gang's doors, and the Pay Wagon's, open. */
   doors: P("M2.500 2.400h19", 2.200) + F("M3 4.200l6.400 2.400v14L3 23ZM4.800 8.200v4.600l2.800.7V9.200Z") + F("M21 4.200l-6.400 2.400v14L21 23ZM19.200 8.200v4.600l-2.800.7V9.200Z"),
-  /** The Town Clock's dial, with its one hand. */
+  /** The Gatehouse Clock's dial, with its one hand. */
   hour: F("M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22ZM12 3.200a8.800 8.800 0 1 1 0 17.600a8.800 8.800 0 1 1 0-17.600Z") + P("M12 4.800v1.400M12 17.800v1.400M4.800 12h1.400M17.800 12h1.400", 1.700) + D(12, 12, 2.300) + F("M10.660 11.330L13.340 12.670L16.100 7.150L17.440 7.820L16.800 3.900L13.150 5.670L14.440 6.320Z"),
   /** The Giant's two hammers, each on its own side. */
   hammers: F("M1 3h9v6.500H1ZM14 3h9v6.500h-9Z") + P("M5.500 9.500L8.200 21.500M18.500 9.500L15.800 21.500", 2.300),
@@ -46,7 +46,7 @@ export const THINGS = {
   /** Three flights, each higher. */
   flight: F("M1.5 21.500v-5.500h7V10.500h7V4.500h7v17Z"),
   wheels: P("M2.500 3h19", 2.200) + P("M7 3.400v5M17 3.400v7.600", 1.600) + O(7, 12.500, 3.700, 2.400) + D(7, 12.500, 1.200) + O(17, 15.800, 4.300, 2.600) + D(17, 15.800, 1.300),
-  /** The great wheel on the work table: rim, hub and six spokes. With half of them out, as it stands there, two were the hands of the Town Clock's dial (`hour`). */
+  /** The great wheel on the work table: rim, hub and six spokes. With half of them out, as it stands there, two were the hands of the Gatehouse Clock's dial (`hour`). */
   wheel: O(12, 12, 9.300, 3) + D(12, 12, 3.200) + P("M4 12h16M8 5.070L16 18.930M16 5.070L8 18.930", 2),
   poster: F("M4.500 2h15v20h-15ZM12 4.800a3.300 3.300 0 1 0 0 6.600a3.300 3.300 0 1 0 0-6.600ZM6.900 16.600c.3-3 2.500-4.200 5.100-4.200s4.800 1.200 5.100 4.200ZM7 18.200h10v1.800H7Z"),
   /** A bell off its yoke, on its way down. */
@@ -71,7 +71,7 @@ export const THINGS = {
   signs: P("M12 15.500v7.300", 2.400) + O(12, 8.600, 6.800, 2.700, SIGN_RED) + P("M7.300 3.900l9.400 9.400", 2.700, SIGN_RED),
   // ---- Act 2 ----
   /** The Greedygut dragged on his stomach, and the track he leaves. */
-  furrow: D(17.600, 9.200, 2.600) + P("M15 12L8.600 14.600", 4.200) + P("M8 14.400L3.600 13.600M8.400 15.400L4.600 17.600", 2.200) + P("M16.600 12.200L22.600 13.400", 2.200) + P("M1.500 21.600q3-1.600 6 0t6 0t6 0t3-.8", 2.200) + P("M1.200 10.600h3.600M2.400 7.400h4.400", 1.600),
+  furrow: D(17.600, 9.200, 2.600) + P("M15 12L8.600 14.600", 4.200) + P("M8 14.400L3.600 13.600M8.400 15.400L4.600 17.600", 2.200) + P("M16.600 12.200L22.600 13.400", 2.200) + P("M1.500 21.200h21", 2.200) + P("M1.200 10.600h3.600M2.400 7.400h4.400", 1.600),
   /** Three holes, one behind another. */
   holes: E(7.300, 17.200, 6, 3.500, 2.500) + E(14.700, 9.900, 4.300, 2.400, 2.200) + E(20, 4.300, 2.800, 1.500, 1.900),
   stamp: F("M12 1.600a3.700 3.700 0 0 1 3.700 3.700c0 2.500-1.800 3.300-1.500 6.100h4.600a1.800 1.800 0 0 1 1.800 1.800v3.600H3.400v-3.600a1.800 1.800 0 0 1 1.800-1.800h4.600c.3-2.800-1.500-3.600-1.500-6.100A3.700 3.700 0 0 1 12 1.600Z") + P("M4.600 21h14.800", 2.300),

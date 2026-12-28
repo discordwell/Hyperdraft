@@ -34,7 +34,7 @@ import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSlot, EnemyDef
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
-import { pagesOf, rowScene } from "../pages.ts";
+import { pagesOf, paintingOf, rowScene, saysOf } from "../pages.ts";
 import type { CaseData, GateData, GateWay, RoomSize } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
@@ -499,15 +499,25 @@ export const BEFORE_LAST: Readonly<Record<CaseId, readonly EndingSlot[]>> = {
  */
 const is = (flag: FlagId, set = true): Condition => ({ cond: "flag", flag, set });
 const page = (key: string, when: readonly Condition[] = [], painting?: string): EndingSlot[] => pagesOf(sceneOf(key), linesOf(key), when, painting);
+/** Who was walked past in a Hard room and never shut in, by its name: the first of them still loose as the Doorman is shut in for good (mechanics/cage/gate.ts). A run that came past him before it was kept who says no name. */
+const WALKED = { room_173: "scp_173", room_096: "scp_096", room_1048: "scp_1048", a2_clockworks: "scp_914", a2_surgery: "scp_049", a2_rot: "scp_106", a3_machine_room: "scp_079", a3_mask: "scp_035", a3_reptile: "scp_682" } as const satisfies Readonly<Record<string, Foe>>;
+/** The morning with all his days still on the wall. They are wiped off once she has said "Day one hundred. You did it." and he that it does not count (2026-12-27, a cold reader: she said it before a wall that was wiped already). */
+const ALL_HIS_DAYS = `${paintingOf("a3-end-morning")}-99`;
+const MORNING: readonly EndingSlot[] = pagesOf(sceneOf("a3-end-morning"), linesOf("a3-end-morning")).map((slot, i) => (i > 0 ? slot : nonEmpty(slot.map((p) => ({ ...p, panel: ALL_HIS_DAYS })), "the morning's first page")));
+const stillOut = (when: readonly Condition[], name: string): EndingSlot[number] => ({ when, panel: ALL_HIS_DAYS, says: saysOf(linesOf("a3-end-one-out").map((l) => ({ ...l, says: l.says.replace("Something", name) }))) });
+const STILL_OUT: EndingSlot = nonEmpty([...Object.entries(WALKED).map(([room, who]) => stillOut([is(OUT), is(flagId(`${PREFIX}${room}_loose`))], foeName(who))), stillOut([is(OUT)], "Something")], "the page of who is still out");
 const ENDING: readonly EndingSlot[] = [
   ...page("a3-end", [is(WON), is(KEPT)]),
   ...page("a3-end", [is(WON), is(KEPT, false)], "scene/a3-end-loose"),
   ...page("a3-end-kept", [is(KEPT)]),
   ...page("a3-end-w", [is(WON, false)]),
+  ...page("a3-end-last"),
   ...page("a3-end-inside"),
   ...page("a3-end-grass"),
-  ...page("a3-end-one-out", [is(OUT)], "scene/a3-end-morning"),
-  ...page("a3-end-morning"),
+  STILL_OUT,
+  ...MORNING,
+  // 2026-12-27, the owner's exact words, for the painting of this page: "someone has written "redesignate to Apollyon?" in pen under
+  // Keter and then scratched it out, kinda underneath and at an angle" (art/pen-note.py). It stays through any new look of the page.
   ...page("a3-end-page"),
   ...page("a3-day-one", [], "panel/end_card"),
 ];

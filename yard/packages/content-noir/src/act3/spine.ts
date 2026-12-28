@@ -169,7 +169,8 @@ const HIS_NAME: EndingSays = [{ who: { by: "person", person: TUESDAY }, says: "W
  * The owner, 2026-12-08 (BRIEF 5.17): the hook is Ida's carbon. Story v3 7.4: the doorstep plays on every won run, Ida
  * asking what her carbon says and Dot answering; the dot_willing choice and the shut door go. The court comes just
  * before it, Augie's narration under it, so "Nothing now, Ma." follows the voiding it answers (Her Mark stage 1's look,
- * defect 3: after the Ledger alone the line needed the documents).
+ * defect 3: after the Ledger alone the line needed the documents). "Then": the courtroom is won with fists too, his own
+ * oath still open, and two readers saw him do the one and read the other (2026-12-27).
  *
  * The last image is for a run that has met him, and Tuesday says who he is, by the name Doc put on his tag two acts before
  * (a first player's evening, 2026-12-24: he had put that name on the tag himself and did not know the man at the fire). A
@@ -177,7 +178,7 @@ const HIS_NAME: EndingSays = [{ who: { by: "person", person: TUESDAY }, says: "W
  */
 export const act3Ending: readonly EndingSlot[] = [
   [{ when: [], panel: "panel.ledger", says: [] }],
-  [{ when: [], panel: "panel.end.court", says: [{ who: { by: "augie" }, says: "I swore to what I'd witnessed, and the court threw out every debt in his books." }] }],
+  [{ when: [], panel: "panel.end.court", says: [{ who: { by: "augie" }, says: "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books." }] }],
   [{ when: [], panel: "panel.doorstep_home", says: [{ who: { by: "person", person: IDA }, says: "What's it say?" }, { who: { by: "person", person: DOT }, says: "Nothing now, Ma." }] }],
   [
     { when: [{ cond: "flag", flag: JOE_PUT_DOWN, set: true }], panel: "panel.last_image_alone", says: [] },

@@ -16,7 +16,6 @@ import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
-import { game } from "../../content/index.ts";
 import type { Shape, Stood } from "../engine.tsx";
 import { useHome, useSea } from "../sea.tsx";
 import { lostBy } from "../water.ts";
@@ -34,8 +33,8 @@ import { list } from "../../mechanics/road.ts";
 import { grows } from "../skin/grows.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
-/** What the run came to, in one line: where it ended. */
-export const endedWords = (won: boolean, run: RunView): string => (won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}.`);
+/** What the run came to, under the headline: the Eclipse, the beacons and the ferry. */
+export const endedWords = (won: boolean): string => (won ? "The Eclipse is gone. Three beacons are lit, and the ferry comes in." : "The ferry is still out at sea.");
 
 export function LastPage(props: { /** Who stands on the sea it was lost on. */ readonly stood: Stood | null; readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
@@ -68,7 +67,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
             <div style={{ flex: "none" }}>
               <h1 className="display" style={{ margin: 0, fontSize: asText(64), lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
               <p style={{ margin: "8px 0 0", fontSize: asText(22), color: "var(--pale)" }}>
-                {endedWords(won, run)}
+                {endedWords(won)}
               </p>
             </div>
             <Why />

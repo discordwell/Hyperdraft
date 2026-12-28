@@ -5,8 +5,8 @@
 // speaker's name counted). Regression (T7 r1 verifier finding 1): no fight's line reached the screen, so after the
 // intro a player heard the story only at the shop, the station and the ending.
 
+import type { Said } from "../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
-import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { story } from "../bible/story.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";

@@ -14,7 +14,7 @@ export const act2LeadHooks: Readonly<Record<LeadId, string>> = {
   [A2_2]: "My Walt filed four safety reports on Number Nine, and they put him on the deep shift.",
   [A2_3]: "I've got a bookkeeper in my back room who talks after his fourth drink.",
   [A2_3B]: "A bookkeeper took a police sergeant's whole pension at my card table, and he's back tonight.",
-  [A2_4]: "Every Friday the company banks its silver for somebody up on Crown Hill. I want to know who.",
+  [A2_4]: "Every Friday the company banks its silver for Crown Hill. I want to see who signs for it.",
   [A2_5]: "Leland Coyle's burning the special police payroll tonight. The union needs those pages.",
   [A2_7]: "It's Benny Lusk, from the precinct. Let me buy you a drink, Augie.",
   [A2_10]: "The cops are raiding me at midnight. Get a briefcase out of my coat room first.",

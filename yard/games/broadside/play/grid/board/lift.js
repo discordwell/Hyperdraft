@@ -36,6 +36,7 @@ const SIGNS = {
   call: '<path d="M32 44L42 62H22Z"/><path fill-rule="evenodd" d="M25 6H39V38H25ZM28 9V35H36V9Z"/><path fill-rule="evenodd" transform="rotate(-48 32 60)" d="M25 6H39V38H25ZM28 9V35H36V9Z"/><path transform="rotate(48 32 60)" d="M21 2H43V40H21Z"/>', // the three ways he can go, and the one that was named
   hitrun: '<path d="M44 4L48 15L60 12L53 22L63 29L51 31L52 43L44 34L35 41L37 30L26 26L37 21L35 10Z"/><path d="M2 24L30 34L24 38C30 46 40 50 60 48V57C38 60 24 55 16 43L9 46Z"/>', // the blow, and the way that goes on from it
   wait: `<path d="M0 4H11V60H0ZM53 4H64V60H53Z"/><path d="M46 14L16 32L46 50L39 32Z"/>`, // one of his, and it goes neither on nor back: as it is marked on the board (still.js)
+  scuttle: '<path d="M2 38H40L52 46L40 54H2Z"/><path d="M26 2L30 14L42 8L37 20L50 22L39 28L44 34H8L14 27L2 22L15 20L11 8L22 14Z"/>', // a hull, and it goes up
   seam: '<path d="M3 8H29L22 24L33 35L25 56H3Z"/><path d="M38 8H61V56H33L42 35L31 24Z"/>', // a side of him, torn from top to bottom
   side: `${[8, 20, 32, 44].map((x) => `<path d="M${x} 14L${x + 4} 1L${x + 8} 14Z"/>`).join('')}<path d="M4 17H50L62 25L50 33H4Z"/><path d="M22 37H42V47H53L32 63L11 47H22Z"/>`, // her far edge burns, and all of her goes to the side
   hold: '<path d="M2 20H18L24 26H42V38H24L18 44H2Z"/><path d="M48 6H56V58H48Z"/>',

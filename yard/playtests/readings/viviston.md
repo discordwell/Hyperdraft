@@ -1,9 +1,10 @@
-# HOLD FAST: the comic with a narrator, on 290aae7a84 (live since 27 December, 01:57 UTC), read by 03:00 UTC on 27 December 2026
+# HOLD FAST with its new loot (a6889f29bc; live 103087e113 on 28 December 2026 has the same numbers, and a Ship Hook no longer catches what can't be caught), counted by 04:40 UTC that day
 
-- **Hard has become much easier for the strongest.** It won 66 of 96 runs at its usual pace, before 39. Hurrying to the city in 22 days it won 57, before 38, and collecting until about day 57 it won 47, before 17.
-- **It is the game that changed, and no single rule does it.** With the older list of what weapons are worth the strongest wins as many, 67. Taken out by itself, "hands that hold a ship don't count for the ten" leaves 60, and "a Melk hand is back next turn when its ship breaks" leaves 62.
-- **A first run is as kind as it should get.** On Hard 16 of 200 were won, before 9, and on Regular 89 of 200, before 73. One who plays by habit won 23 of 96 on Hard, before 15.
-- **Act 2 ends more first runs on Hard,** 92 of 200, before 76. Its prison ships ended 24 of 148 such fights, before 8 of 160.
-- **Each people's weapons have a last ship they fail at.** With the Court's only, Talok ended 16 of 23 runs, with the Melk's only Appeal 18 of 30. The Bitaxi's lost to Appeal once in 24, and to Talok 10 times in 24.
-- **The three peoples stand about as far apart as before.** Whoever took the weapons of one people only won 63 of 96 runs with the Bitaxi's, 51 with the Melk's and 40 with the Court's; before 46, 41 and 28.
-- How: whole runs from the same starts as on the build before (562f6fb25c). All see only what a player sees. Every game beside the others: [hard.md](hard.md).
+- **Hard:** the strongest won 27 of 40 runs, one who plays by habit 28 of 96, a first run 13 of 200; Act 2 ends 121 of these, Act 3 61 and Act 1 five. **Regular:** a first run won 62 of 200, the strongest 72 of 80.
+- **On Hard the new loot changes nothing:** before it, on the same starts, 26, 29 and 13 were won.
+- **On Regular it makes a first run harder:** 62 of 200, and 96 on the same starts before. It ends in Act 2 (80) or Act 3 (58), never in Act 1. The strongest won 78 of 80 there before. **Blows on Regular no harder than on Hard** (8c4a9884a8, tried on 28 December, not live when this was written): 79 of the same 200 won.
+- **Rare parts are rare no more.** A wreck shows its ship's own part first, however rare that is. Two or more of six such parts (Pair Line, Chain Flail, Slow Fuse, In Tow, Override, Spare Heart) lay in the last deck of 72 of the 96 runs by habit, 20 before, and of 77 of the 200 first runs on Hard, 17 before. The strongest seldom takes them: 3 of 40 decks. 9a75ffa003, not live either, makes them rare again; nobody has counted that.
+- **The last battle of the strongest is short:** the Infernal Course takes 4 turns in the middle, Absolute 5, Appeal 6. One of 27 was over in one turn.
+- **Harder blows were tried in three ways and are not in the game.** 842a7fce7d raised them in every act where a ship struck harder on Regular, 36f7412d9e only in Act 3, 7c9e2d36de there and over more bays. A first run won 5, 5 and 4 of 100, 9 on the same starts without them; the strongest 27, 28 and 27 of 40, and 27 without.
+- **Why they miss the strongest:** more than half of the Act 3 fights it wins cost it no health, with or without them. 11 of the 12 it lost there it began with 60 health or more. It goes down in one fight that gets away from it.
+- How: whole runs, all see only what a player sees, the same starts for before (7957bc9570) and after. Forty runs can be some fifteen in a hundred off, two hundred seven. Every game beside the others: [hard.md](hard.md).

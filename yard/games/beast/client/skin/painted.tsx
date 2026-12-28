@@ -1,9 +1,10 @@
-// A painted thing on a page: a canvas the brush (brush.ts) draws on once a size.
+// A painted thing of the Site on a page: a canvas the brush (brush.ts) draws on once a size.
 
 import { useLayoutEffect, useRef } from "react";
 import { keepPainted } from "../../../../packages/shell/src/stage/graphics.ts";
 import type { Brush, Pen } from "./brush.ts";
 import { brush, DEEP_CELLS } from "./brush.ts";
+import { PRINTED } from "./stock.ts";
 
 /** The most pixels a painted thing has to a CSS pixel: more is not seen, and costs memory. */
 const SHARPEST = 2;
@@ -22,5 +23,5 @@ export function Painted(props: { readonly w: number; readonly h: number; readonl
     });
     // `draw` is new at every render; what it paints is named by the rest.
   }, [w, h, k, of]);
-  return <canvas ref={el} width={Math.round(w * k)} height={Math.round(h * k)} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, pointerEvents: "none" }} />;
+  return <canvas ref={el} width={Math.round(w * k)} height={Math.round(h * k)} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, pointerEvents: "none", filter: PRINTED }} />;
 }

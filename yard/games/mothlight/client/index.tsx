@@ -18,6 +18,7 @@ import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { STOP_GLYPHS, glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson/waters.ts";
+import { askForLight } from "./light-trial.ts";
 import { PILE_NAMES } from "./pages/deck.tsx";
 import { installPress } from "./press.ts";
 import { STORY } from "./story.tsx";
@@ -59,6 +60,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
+    // 2026-12-27: what the last fight's page says as the beacon lights, before any other opens. A lost run's next page is the same sea, and says "Your light went out." over it.
+    over: { won: "You lit the last beacon.", lost: null },
     drawers: { deck: "Deck", map: "The map", ...PILE_NAMES, piles: "Your piles" },
     // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
     terms,
@@ -84,6 +87,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     const at = `[data-action-key="${l.key}"]`;
+    if (a.t === "mech" && obs.screen.view === "encounter") return { kind: "click", at };
     // An answer that burns a card is asked for first, then the card.
     const [, burning] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
     const asks = a.t === "removeCard" ? ["burn"] : burning !== undefined ? [`ask-${burning}`] : [];
@@ -105,4 +109,5 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { ground: "title", figure: "hero" },
 };
 
+askForLight();
 export default defineGame<Shape>(clientWith(DRESS));

@@ -74,8 +74,8 @@ export const SOUNDS = [
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
   "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "door.latch", "gate.knocks", "gate.unlocks", "gate.changes", "line.door", "room.takes",
-  // After the Doorman (client/after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks
-  "front.goes", "front.meets", "lamp.red", "cable.sparks",
+  // After the Doorman (client/after.tsx): the front door's two leaves go to and meet, and the one lamp goes red
+  "front.goes", "front.meets", "lamp.red",
   "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
@@ -177,6 +177,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pinPaid: "silent",
   hunch: "silent",
   floor: "silent",
+  matched: "silent",
+  late: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",
@@ -239,6 +241,12 @@ const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   gone: null,
   // The ones asleep in the cage, up at once.
   woken: "thing.found",
+  // He stays behind as the others go, and is off as the cage bursts, which is heard.
+  sitsDown: "thing.calms",
+  sitsOut: null,
+  worksTwice: null,
+  passedOver: null,
+  awaits: null,
   // What the cells pay is heard behind the win, by its beats (client/beats.tsx `PAYS`).
   paid: null,
   paidRungs: null,
@@ -270,6 +278,8 @@ const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   beastMode: "show.power",
   replaced: null,
   stunned: "thing.prized",
+  // Every lamp of his name at once, and then the crowd (client/beats.tsx).
+  offAir: "lamps.out",
   ruthComes: null,
   terminalWakes: null,
   // SCP-035 loses its move as it falls off somebody, as a prize's thing does; SCP-096 looked at comes at him.
@@ -292,7 +302,7 @@ const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
 export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter", sends: "term.sends" };
 
 /** What is heard in the scene after the Doorman as it is seen (client/after.tsx). */
-export const AFTER_SOUND: Readonly<Record<AfterHeard, BeastSound>> = { doorsGo: "front.goes", doorsMeet: "front.meets", redLamp: "lamp.red", sparks: "cable.sparks" };
+export const AFTER_SOUND: Readonly<Record<AfterHeard, BeastSound>> = { doorsGo: "front.goes", doorsMeet: "front.meets", redLamp: "lamp.red" };
 
 /**
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,

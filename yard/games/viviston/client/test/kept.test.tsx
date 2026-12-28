@@ -22,6 +22,7 @@ import type { Shape } from "../engine.ts";
 import { engine } from "../engine.ts";
 import { OWN } from "../kept/own.ts";
 import type { Story } from "../kept/story.ts";
+import { TELLS } from "../kept/tell.ts";
 import { storyOf } from "../kept/story.ts";
 import { fresh, update } from "../local.ts";
 import { skins } from "../theme.ts";
@@ -29,7 +30,7 @@ import { skins } from "../theme.ts";
 const game = {
   id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
   slice: { init: () => fresh, model: (i: { readonly obs: unknown }) => ({ obs: i.obs }), update },
-  cues: { panels: () => [], beats: () => [] }, views: { route: () => ({ view: "run" }), over: () => null },
+  kept: { tells: TELLS }, cues: { panels: () => [], beats: () => [] }, views: { route: () => ({ view: "run" }), over: () => null },
 } as unknown as GameClient<Shape>;
 
 /** A run played to its end by one of the game's own players, as the browser records it. */
@@ -43,7 +44,7 @@ function played(difficulty: "regular" | "hard", seed: number) {
   return { won: end === "won", state, storage, lines: s.recordLines()! };
 }
 function told(text: string): Story {
-  const steps = tellRun(game, readRunLog(text).log, null, OWN); let at = steps.next(); while (at.done !== true) at = steps.next();
+  const steps = tellRun(game, readRunLog(text).log, null); let at = steps.next(); while (at.done !== true) at = steps.next();
   expect(at.value!.story.whole).toBe(true);
   // As it comes back out of the browser.
   return storyOf(stored(JSON.stringify(at.value!.story))!.own)!;
@@ -61,7 +62,7 @@ describe.each([["won", true], ["lost", false]] as const)("a run that was %s", (_
 
   it("is kept by the press alone, and opens again as the run that was played", () => {
     expect(shelf.runs()).toEqual([]);
-    expect(shelf.keep(lines)).toBe("kept");
+    expect(shelf.keep(lines, null)).toBe("kept");
     const [kept] = new Shelf(game.ns, storage).runs(), story = told(shelf.text(kept!.runId)!), obs = engine.observe(state), { end } = story;
     expect(kept!.result).toBe(won ? "won" : "lost");
     expect([end.day, end.people, end.deck.reduce((n, d) => n + d.n, 0), end.containers, end.to]).toEqual([obs.day, obs.people.map((p) => p.id), obs.deck.length, obs.containers, obs.tally.lostTo]);

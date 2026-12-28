@@ -11,7 +11,7 @@ import { andList, enemyDef } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { foeOf, idOf } from "../../mechanics/fall/data.ts";
 import { eatSaid, hushedSaid } from "../../mechanics/fall/observe.ts";
-import { reachOf } from "../../mechanics/fall/own.ts";
+import { reachOf, wakesSaid } from "../../mechanics/fall/own.ts";
 import type { OwnRule, OwnWord, Told } from "../../mechanics/types.ts";
 import { FALL, FALL_EV } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
@@ -140,10 +140,10 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
     const fed = b.fish.filter((f) => f.feeds).length;
     return { left: [hers("dies", many(fed))], right: [its("life", { n: plus(rule.each * Math.max(1, fed)) })], lit: fed > 0, now: fed > 0 ? `This turn that is ${rule.each * fed}.` : own.grown > 0 ? `So far it has had ${own.grown}.` : null };
   },
-  sleeps: ({ own, rule }) =>
+  sleeps: ({ b, own, rule }) =>
     own.until === null && own.wakes === null ? null
     : own.wakes !== null ? { left: [its("wakes")], right: [its("strike")], lit: true, now: `This wakes it, and it strikes from turn ${own.wakes}.` }
-    : { left: [its("wait")], right: [its("life", { n: plus(rule.fat) }), its("strike", { n: plus(rule.harder) })], lit: true, now: `A hit of ${rule.from} or more wakes it, or turn ${rule.until}.` },
+    : { left: [its("wait")], right: [its("life", { n: plus(rule.fat) }), its("strike", { n: plus(rule.harder) })], lit: true, now: wakesSaid(rule, b.turn) },
   // ---- what ends the hunt
   leaves: ({ b, n, to, rule, h }) => {
     const meal = h.eats === null ? actsOf(h)[b.turn]?.evs.get("eat") : undefined;

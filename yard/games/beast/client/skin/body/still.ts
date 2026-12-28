@@ -7,24 +7,20 @@
 
 import * as THREE from "three";
 import { smooth } from "../../../../../packages/shell/src/cinema/figure/limbs.ts";
+import { himself } from "../photo-files.ts";
+import { pictureOf, type Picture } from "../photo.ts";
 import { GROUND, HIM, pictureNow, type Man } from "./man.ts";
 import { posed, poseOf, type Measure } from "./pose.ts";
 
 /** What of the room round him the picture shows, in the drawn one's heights from that one's middle: as still-shot.ts takes it. */
 export const FRAME = { left: -0.78, right: 0.78, low: -0.58, high: 0.72 } as const;
 
-let shown: { readonly texture: THREE.Texture; readonly came: Promise<boolean> } | null = null;
-/** Asks for the picture, once; whether it came. */
-function wantStill(): Promise<boolean> {
+let shown: Picture | null = null;
+/** Asks for the picture, once, before every other of a fight (photo-files.ts): null where the build has none. */
+function wantStill(): Picture | null {
   const url = pictureNow();
-  if (url === null || shown !== null) return shown?.came ?? Promise.resolve(false);
-  let done = (_: boolean): void => {};
-  const came = new Promise<boolean>((then) => { done = then; });
-  const texture = new THREE.TextureLoader().load(url, () => done(true), undefined, () => done(false));
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  shown = { texture, came };
-  return came;
+  if (url !== null) shown ??= pictureOf(himself(url));
+  return shown;
 }
 
 const { tall } = HIM, at = (x: number, y: number, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z).multiplyScalar(tall);
@@ -41,13 +37,10 @@ export function makeStill(): Man {
   const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(FRAME.right - FRAME.left, FRAME.high - FRAME.low), material);
   sheet.position.set((FRAME.left + FRAME.right) / 2, (FRAME.low + FRAME.high) / 2, 0);
-  sheet.visible = false;
   root.add(place.add(sheet, hat, face));
-  void wantStill().then((came) => {
-    material.map = came ? shown!.texture : null;
-    material.needsUpdate = true;
-    sheet.visible = came;
-  });
+  const picture = wantStill();
+  sheet.visible = picture !== null;
+  material.map = picture?.texture ?? null;
   const palms = [new THREE.Vector3(), new THREE.Vector3()], other = new THREE.Vector3(), lean = new THREE.Euler();
   return {
     root, hat, face,

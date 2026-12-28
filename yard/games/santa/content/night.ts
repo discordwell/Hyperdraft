@@ -52,8 +52,9 @@ export type Cord = "nothing" | "next" | "you" | "limit";
  */
 export type Fight = {
   readonly left: number; readonly fresh: boolean; readonly resets: number;
+  /** A card asked for is marked first (deeds.ts `marksFirst`). */ readonly marks?: true;
   readonly sack: number; readonly opened: number;
-  readonly used: number; readonly owed: number; readonly refill?: "kept" | "gone" | null; readonly again: readonly string[];
+  readonly used: number; /** Of the limit since the clock last reset it, whoever took it. */ readonly spent?: number; readonly owed: number; readonly refill?: "kept" | "gone" | null; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
   readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null; readonly stayed?: CardUid | null;
   readonly later?: Readonly<Record<string, { readonly turn: number; readonly move: string }>>;
@@ -78,16 +79,17 @@ export type Fight = {
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that
- * is in every first hand, or "choose" while he is asked which. `all`: he may take as many of the cards of the fight just won as he likes. `stamp`: how many fights the stamp he has was good for; it was 3 until 25 December 2026, and none is written down. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
+ * is in every first hand, or "choose" while he is asked which. `all`: he may take as many of the cards of the fight just won as he likes. `better`: the stickers were still there as the last fight was won, so its cards have them too. `stamp`: how many fights the stamp he has was good for; it was 3 until 25 December 2026, and none is written down. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
  * `fills`: an act is over and its last desk is not: what is in the sack is still this act's, and the next one's comes as the desk is done.
  * `ends`: the act that is over, and who had been met before it: till the next one begins, `before` is already for that one.
  */
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
-  readonly first?: CardUid | "choose"; readonly all?: true; readonly stamp?: 4; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true; readonly ends?: { readonly act: number; readonly before: readonly string[] };
+  readonly first?: CardUid | "choose"; readonly all?: true; readonly better?: true; readonly stamp?: 4; readonly bested?: CardUid; /** What those he has met are called, by id, where it is not the first name of theirs (developers.ts `calledIn`). */ readonly names?: Readonly<Record<string, string>>; readonly moved?: true; readonly fills?: true; readonly ends?: { readonly act: number; readonly before: readonly string[] };
   /** The first house was won when there were 34 developers (houses.ts `everybody`). */
   readonly all34?: true;
+  /** Whoever sleeps in the last house before the last has something for one fight (houses.ts `atTheEnd`). */ readonly fits?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;

@@ -64,14 +64,14 @@ export function onTwo(words: readonly string[]): string {
   return at(words.reduce((best, _, i) => (i > 0 && longer(i) < longer(best) ? i : best), 1)).join(" ");
 }
 
-export function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
+export function Rest({ card, width, live, one }: { readonly card: HandCard; readonly width: number; readonly live: boolean; /** Played, it leaves 1 energy. */ readonly one?: boolean | undefined }) {
   const fx = useStore().fx;
   const flying = () => fx.flying(card.uid);
   const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
   const title = cardLabel(card), words = title.split(" ");
   const name = useRef<HTMLSpanElement>(null), larger = useTextFactor();
   const room = width - 8, set = `${title} ${room}`;
-  const marks = marksOf(card.text), said = marks.map((m) => m.n).join();
+  const marks = marksOf(card.text, one), said = marks.map((m) => m.n).join();
   // Two numbers one over the other leave the name two lines, or they would stand under the cost.
   const stacked = width < 66 && marks.length > 1;
   const [thin, setThin] = useState({ set: "", broken: false });
@@ -152,6 +152,8 @@ export function HandCardButton(props: {
   readonly lifted: boolean;
   /** It can be played or chosen now. */
   readonly live: boolean;
+  /** Played now, it leaves 1 energy. */
+  readonly one: boolean;
   /** It lies low in the water: it can't be paid for, or played for another reason. */
   readonly low: boolean;
   readonly says: Says | null;
@@ -170,7 +172,7 @@ export function HandCardButton(props: {
       <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
         <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
       </UiButton>
-      <Rest card={card} width={r.inSight} live={props.live} />
+      <Rest card={card} width={r.inSight} live={props.live} one={props.one} />
       <Lock on={props.lock} size={30} seen={r.inSight} />
       <Marked by={props.taken} size={19} seen={r.inSight} />
     </div>

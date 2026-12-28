@@ -11,6 +11,7 @@ import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts"
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
+import { laidFace, laidMarks } from "./again.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
@@ -36,7 +37,7 @@ import type { Shape } from "./shape.tsx";
 import { FORMS_LAID, partyGlyph } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { faceOf, meantBy } from "./table.tsx";
+import { meantBy } from "./table.tsx";
 import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 import { WAY, WayStrip, stood } from "./way-back.tsx";
@@ -66,6 +67,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // 2026-12-27: what the last fight's page says before any other opens. A lost run's next page is the same picture gone on, and says YOU LOST in it.
+  over: { won: "You set Velvet free.", lost: null },
   // The map is "Map", never the zine (VOICE.md: a control's words stay plain).
   drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", map: "Map" },
   keywords: {},
@@ -133,7 +136,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
   // A card of a look at the draw pile (Scout's) is the card it is in her hand, with its picture and its number.
-  sort: { face: (c) => faceOf(c as unknown as Parameters<typeof faceOf>[0]) },
+  sort: { face: laidFace, marks: laidMarks },
   // Its own sounds over one track (audio.ts).
   audio,
   // What she meets next is fetched behind the page (next.ts).
@@ -142,6 +145,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   // What the page of a run she kept is told by, the gods' gifts with it (kept.ts).
   kept: { look },
+  // Which cards of her line a part goes with is said by the strip on it (fit.tsx).
+  worksWith: "own",
   sent,
   hooks: null,
   // `frame`: the wiki every game has, in this game's dress, which comes with it.

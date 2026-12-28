@@ -5,7 +5,7 @@
 // so that a game may rename them and no row has to be changed (2026-12-25: Santa Claude's minutes became health in an evening).
 // Kept short: a fact that the interface lacks is told to whoever makes it, and is not written down here.
 
-import { DEVELOPERS } from "../games/santa/content/developers.ts";
+import { DEVELOPERS, namesOf } from "../games/santa/content/developers.ts";
 import { EVENTS } from "../games/santa/content/events.ts";
 import { oneNumber, sentencesOf } from "./told-match.ts";
 
@@ -51,7 +51,7 @@ const ALL: Pairs = {
 };
 
 /** Santa Claude's people and stops each have a line of story in the game's own words, and no rule stands in it. */
-const TALES = [...DEVELOPERS.flatMap((d) => [d.name, ...sentencesOf(d.did)]), ...EVENTS.flatMap((e) => sentencesOf(e.says ?? ""))];
+const TALES = [...DEVELOPERS.flatMap((d) => [...namesOf(d), ...sentencesOf(d.did)]), ...EVENTS.flatMap((e) => sentencesOf(e.says ?? ""))];
 
 const GAMES: Readonly<Record<string, Pairs>> = {
   // Harrow's page is an app of its own: its bubbles stand on each step, symbol and face.
@@ -381,7 +381,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^Ride on: ends your turn, no Undo(?:: (\d+))?$/, by: /^ *(?:\d+\. )?Ride on: you take (\d+)|^ *(?:\d+\. )?Ride on: /, why: "the act of riding on" },
       { says: /^Their order stays hidden\.$/, by: /\(\d+ unseen\)/, why: "the draw pile hides its order" },
       { says: /^You (?:end your turn and )?take (\d+)\.?$/, by: /you lose (\d+) health|you take (\d+)\b/, why: "what trying says" },
-      { says: /^\d+ (?:from their hits|as they close in|to this place|in his pot)\b.*\.$/, by: /\binto Block\b|\band you take \d+/, why: "trying says it blow by blow" },
+      { says: /^\d+ (?:in hits|as (?:they close|.+ closes) in|to this place|in his pot)\b.*\.$/, by: /\binto Block\b|\band you take \d+/, why: "trying says it blow by blow" },
       { says: /^Land on .+: (\d+) damage(?:: \d+)?$/, by: /Land on .+ = (\d+)\b|: (\d+)\. Fells/, why: "the act's own sum" },
       { says: /^.+ falls(?:,| and) .*(?:takes \d+|more fall)\b.*\.$/, by: /\bFells .+ is hit for \d+|\bis hit for \d+/, why: "trying says who falls, and each blow by itself" },
       { says: /^This Bailiff collects your debt to (?<god>the \w+)\.$/, by: /^ *(?<god>The \w+)'s Bailiff/, why: "his name" },

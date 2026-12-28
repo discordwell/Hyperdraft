@@ -10,10 +10,10 @@ import type { Place } from "../shape.tsx";
 import { GROUND, INK as I, RUN } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
-import { B, DEEP, PLACE, bedsOf, cellsOf, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
-import { fallenLamp } from "./equipment.ts";
+import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
+import { fallenLamp, implement } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
-import { fir, house, lampPost } from "./land.ts";
+import { fir, house, lampPost, tornHouse } from "./land.ts";
 import { ownSeat } from "./remains.ts";
 import { Raster, noise } from "./voxels.ts";
 
@@ -71,6 +71,28 @@ export function seatOf(f: Frame, act: number, row: number): Seat {
   return { x: grid(goesRight(act) ? f.left + across : w - across - wide), y: grid(first + ((last - first) * Math.min(row, ROWS)) / ROWS), w: wide, h: high };
 }
 
+/** The run's first fight is on the grass by her house, before she goes down (plan.ts `Cave`). Regression (a fresh reader, 2026-12-27): on the pictures of a run its wolves lay in a room under the ground. */
+export const onMeadow = (o: At): boolean => o.act === 0 && o.row === 0;
+/** Where the shaft comes down from the grass: no room, but the foot of her ladder. */
+const footOf = (f: Frame): Seat => ({ ...seatOf(f, 0, 0), w: 4 * B });
+/** The grass that fight was on: by the shaft's mouth, on the side of it her house leaves free. */
+function meadowOf(f: Frame): Seat {
+  const { x: mouth, w, h } = seatOf(f, 0, 0), x = homeOf(f) < mouth ? mouth + 3 * B : Math.max(B, mouth - 2 * B - w);
+  return { x, y: grassAt(f, x + w / 2) + 1, w, h: Math.min(h, grid(f.sky * 0.4)) };
+}
+/** Where a stop of the run is in the picture. */
+export const placeOf = (f: Frame, o: At): Seat => (onMeadow(o) ? meadowOf(f) : seatOf(f, o.act, Math.min(o.row, ROWS)));
+/** Whether the run came to its end down there: he is beaten in his hall. */
+export const kingsHall = (dug: Dug, o: Hollow): boolean => dug.won && o.stop === "boss" && o.act === ACTS - 1;
+
+/** Her lamp once she is home again, by its foot's left corner: on the grass between the shaft and her house. */
+export function homeLamp(f: Frame): { readonly pic: Raster; readonly x: number; readonly y: number } {
+  const lamp = implement("lamp"), pic = new Raster(lamp.w, lamp.h), { x: mouth } = seatOf(f, 0, 0), x = homeOf(f) < mouth ? mouth - lamp.w - B : Math.max(mouth + 3 * B, homeOf(f) + 10 * unitOf(f) - lamp.w - 2);
+  stamp(pic, lamp, 0, 0);
+  pic.living.push({ what: "lamp", x: 0, y: 0, w: lamp.w, h: lamp.h });
+  return { pic, x, y: grassAt(f, x) + 1 };
+}
+
 /** The shaft that comes down from the height `from` into an act's first hollow, at its outer edge. */
 const shaftInto = (s: Seat, act: number, from: number): Seat => ({ x: goesRight(act) ? s.x : s.x + s.w - 2 * B, y: s.y + s.h - B, w: 2 * B, h: from - s.y - s.h + 2 * B });
 /** How far across the shaft's mouth by the house lies, for a run whose way it draws. */
@@ -106,7 +128,7 @@ function waiting(r: Raster, f: Frame, s: Seat, o: Shut) {
   thinRock(r, s, bed, dim);
 }
 
-/** Her health along the way, under its floors and beside its ladders: a groove as wide as her most, and in it what she had. */
+/** Her health along the way, from the grass of her first fight on, under its floors and beside its ladders: a groove as wide as her most, and in it what she had. */
 function health(r: Raster, f: Frame, dug: Dug, seats: readonly Seat[], top: number) {
   const low = bandOf(f, 0).high < 48, most = low ? 5 : 7, half = most >> 1, gap = low ? 3 : 4;
   const beside = (act: number): number => {
@@ -132,6 +154,15 @@ function health(r: Raster, f: Frame, dug: Dug, seats: readonly Seat[], top: numb
       return;
     }
     const still = () => from, enter = right ? s.x : s.x + s.w;
+    if (onMeadow(dug.hollows[i]!)) {
+      // Under the grass to where her ladder goes down, and to its foot.
+      const before = s.x < beside(0);
+      [x, y] = [before ? s.x : beside(0), top - gap - half];
+      to(beside(0), y, (u) => from + (left - from) * Math.min(1, u * 1.05));
+      if (i + 1 < seats.length) to(x, footOf(f).y - gap - half, () => left);
+      knew = true;
+      return;
+    }
     if (!knew) [x, y] = [beside(act), i === 0 ? top : s.y + s.h];
     else to(dug.hollows[i - 1]!.act === act ? enter - (right ? B : -B) : beside(act), y, still);
     to(x, floor, still);
@@ -152,13 +183,18 @@ export function grassAt(f: Frame, x: number): number {
   return grid(top) - grid(high * 0.22 * u * u * (3 - 2 * u));
 }
 
+const MINER = "enemy/delve_household";
 /** Her house by the shaft's mouth and the lamp beside it; how large they are drawn. */
 function* herHouse(r: Raster, f: Frame, lit: boolean): Generator<void, number> {
   const u = unitOf(f), home = homeOf(f), top = grassAt(f, 0) + 2;
-  // 2026-12-23, as asked of a lost run: "Lamp and windows out."
-  house(r, home + 10 * u, top, 6, u, lit);
+  // 2026-12-23, as asked of a lost run: "Lamp and windows out." And the miners got through: it stood there whole under those
+  // words (a fresh reader, 2026-12-27). The press on the next run has it whole again, and lit (`litHouse`).
+  if (lit) house(r, home + 10 * u, top, 6, u);
+  else tornHouse(r, home + 10 * u, top, 6, u);
   yield;
   lampPost(r, home + 46 * u, top, 6, u, lit);
+  // "The King's miners got through.": two of them stand there (a fresh reader, 2026-12-27: no miner was to be seen).
+  if (!lit) for (const [at, tall] of [[64, 15], [77, 14]] as const) stamp(r, onGrid(MINER, "idle", tall * u), home + at * u, grassAt(f, home + (at + 6) * u) + 1, darker(1));
   return u;
 }
 
@@ -174,7 +210,7 @@ export function litHouse(f: Frame): Raster {
 /** The picture, a part at each step. */
 export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   const { w, h } = f, r = new Raster(w, h), top = grassAt(f, 0), final = dug.hollows.length - 1;
-  const seats = dug.hollows.map((o) => seatOf(f, o.act, o.row)), closed = dug.shut.map((o) => seatOf(f, o.act, o.row));
+  const seats = dug.hollows.map((o) => placeOf(f, o)), closed = dug.shut.map((o) => seatOf(f, o.act, o.row)), under = seats.filter((_, i) => !onMeadow(dug.hollows[i]!));
   // The sky: morning over a house that stands, night over one the miners got past.
   r.fill(0, 0, w, h, dug.won ? RUN.sky : GROUND.fell.sky);
   if (!dug.won) for (let i = 0; i < w / 9; i++) r.fill(noise(i, 5) % w, top + 14 + (noise(i) % Math.max(1, f.sky - 14)), 1, 1, i % 5 ? I.mist : I.moon);
@@ -183,11 +219,13 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   // The way down from the house, and every opening after it: into each act by a shaft, and on from stop to stop.
   const shafts: { readonly way: Seat; readonly floor: number }[] = [], ways: Seat[] = [];
   seats.forEach((s, i) => {
-    const { act } = dug.hollows[i]!, was = seats[i - 1];
+    const { act } = dug.hollows[i]!, on = i > 0 && onMeadow(dug.hollows[i - 1]!), was = on ? footOf(f) : seats[i - 1];
+    if (onMeadow(dug.hollows[i]!)) return;
+    if (on) shafts.push({ way: shaftInto(was!, 0, top - B), floor: was!.y }), ways.push(was!);
     if (was !== undefined && dug.hollows[i - 1]!.act === act) ways.push(wayTo(was, s));
     else shafts.push({ way: shaftInto(s, act, was?.y ?? top - B), floor: s.y });
   });
-  const isOpen = (x: number, y: number): boolean => seats.some((s) => hollowed(s, x, y)) || shafts.some((s) => within(s.way, x, y)) || ways.some((s) => within(s, x, y));
+  const isOpen = (x: number, y: number): boolean => under.some((s) => hollowed(s, x, y)) || shafts.some((s) => within(s.way, x, y)) || ways.some((s) => within(s, x, y));
   const rows = Math.ceil(top / B);
   // The rock first, unlit; then what is open, by the lamp she hung in it.
   for (let j = 0; j < rows; j++) {
@@ -205,7 +243,7 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   }
   yield;
   // No lamp hangs in the last hollow of a lost run: what light there is comes from the way in.
-  seats.forEach((s, i) => r.lamp(mid(s), s.y + s.h * 0.6, DEEP - 3, Math.max(s.w, s.h) * (!dug.won && i === final ? 0.5 : s.w > s.h * 2 ? 0.62 : 0.72)));
+  seats.forEach((s, i) => onMeadow(dug.hollows[i]!) || r.lamp(mid(s), s.y + s.h * 0.6, DEEP - 3, Math.max(s.w, s.h) * (!dug.won && i === final ? 0.5 : s.w > s.h * 2 ? 0.62 : 0.72)));
   for (let j = 0; j < rows; j++) {
     const y = j * B, back = GROUND[bedAt(f, y).place].course;
     for (let x = 0; x < w; x += B) if (isOpen(x, y)) r.box(x, y, DEEP, B, B, 2, back, "rock", -8, noise(x, y, 7));
@@ -231,19 +269,19 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   for (const [i, a] of [0.93, 0.965, 0.99].entries()) fir(r, Math.round(w * a), grassAt(f, w * a) + 1, 10, u + (i % 2), i, dug.won ? 0 : -2);
   yield;
   // Each hollow's floor and what is in it.
-  const kings = (o: Hollow): boolean => dug.won && o.stop === "boss" && o.act === ACTS - 1;
   for (const [i, s] of seats.entries()) {
     const o = dug.hollows[i]!;
+    if (onMeadow(o)) continue;
     r.box(s.x, s.y - 2, -1, s.w, 3, DEEP + 1, GROUND[bedAt(f, s.y + 2).place].course, "rock", 0, i);
     // He has brought his seat with him, or it is empty.
-    if (kings(o)) ownSeat(o.felled) || seat(r, s);
+    if (kingsHall(dug, o)) ownSeat(o.felled) || seat(r, s);
     else if (o.felled.length + o.stood.length === 0) furnish(r, s, o.stop, o.event);
     if (i % 4 === 3) yield;
   }
   yield;
   for (const [i, s] of seats.entries()) {
     const o = dug.hollows[i]!;
-    foes(r, s, o, kings(o));
+    foes(r, s, o, kingsHall(dug, o));
     // Her lamp lies where she fell, and has gone out (climb.ts has it lit till the page has left it).
     if (!dug.won && i === final) stamp(r, fallenLamp(false), s.x + 3, s.y + 1);
     // What she took from it hangs at its top corner.
@@ -252,6 +290,10 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
       const pic = keepsake(id, Math.min(1, s.h / 78));
       if (pic === null) continue;
       hung -= pic.w + 2;
+      if (onMeadow(o)) {
+        stamp(r, pic, hung, s.y);
+        continue;
+      }
       const y = s.y + s.h - pic.h - 7;
       r.fill(Math.round(hung + pic.w / 2), y + pic.h - 2, 1, 9, I.ash);
       stamp(r, pic, hung, y);

@@ -16,12 +16,12 @@ import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
-import { barCounted, blessingSize, mostOn } from "./bar.ts";
+import { barCounted, barFound, barLands, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stampOf, stamps, takesLeft, wormsStart } from "./company.ts";
 import { crowdCount } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
-import { clausesOf, fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
+import { clausesOf, fire, jams, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
@@ -31,9 +31,10 @@ import { answerFirst, risen } from "./tolls.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
+import { oneOf } from "./say.ts";
+import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTakesCoin, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
-import { freshLine } from "./state.ts";
+import { freshLine, landingOpens } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The act whose feats the Last Park asks (2.6): the 8x4 is two of Act 4's Groove. */
@@ -116,7 +117,7 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
   const v = heldUp(es);
   if (v === null) return null;
-  const bar = barCounted(es, s.bar);
+  const bar = barLands(es, s);
   if (!s.doubled && !holds8x4(bar)) return null;
   return freeAndClearAfter(es, bar) ? v.uid : null;
 }
@@ -128,8 +129,8 @@ export function heldTo(es: EncSim, s: LineState): NonNullable<LineView["marks"][
 }
 /** Why it can be made on nobody and nothing else. */
 function heldBy(es: EncSim, s: LineState, g: EnemyUid): string {
-  const { him, thing } = heldTo(es, s), on = [...(him ? [foeLabel(es, g)] : []), ...(thing === undefined ? [] : [thing])];
-  return `${foeLabel(es, g)} has you Grabbed: you can land only on ${on.join(" or ")}.`;
+  const { him, thing } = heldTo(es, s), on = [...(him ? ["him"] : []), ...(thing === undefined ? [] : [thing])];
+  return `${oneOf(foeLabel(es, g))} has you Grabbed: you can land only on ${on.join(" or ")}.`;
 }
 
 /** Why no landing can be named on this one of them, whatever line it is, in the words that refuse it; null where one can. */
@@ -304,6 +305,7 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const reached = all ? open.length : 1;
   const made = stampOf(es, s);
   landOn(es, s, foe, { all });
+  spotTakesCoin(es, s);
   if (es.enc.outcome === null) weigh(es, s);
   // One that wins the fight ends the turn with it.
   else if (es.enc.outcome === "victory") stamps(es, s, made);
@@ -358,15 +360,16 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const t = lineTuning(es.game);
   const spot = spotNow(es, s);
   const thing = mid?.on;
+  landingOpens(es);
   // It is counted whole: nobody who steps in after it takes a point of it.
   delete s.crumples;
   // The bar as it lies there, and as the landing, the gods and her parts count it.
-  const lies: BarRead = { ...s.bar };
-  const bar = barCounted(es, lies);
+  const lies: BarRead = { ...s.bar }, found = barFound(es, s);
+  const bar = barCounted(es, found);
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
-  s.longest = Math.max(s.longest, tricksIn(s));
+  s.longest = Math.max(s.longest, tricksIn(es, s));
   const started = new Map(es.enc.enemies.map((e) => [e.uid as number, e.maxHp]));
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
@@ -391,7 +394,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (thing === undefined && s.owes !== undefined) s.owes = mid?.all === true ? [] : s.owes.filter((x) => x.foe !== (foe as number));
   const most = landing.parts.find((p) => p.what === "most");
   if (most !== undefined) partDid(es, "training_wheels", most.n);
-  if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
+  if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(found));
+  partDid(es, "hand_me_downs", barSize(found) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   notchLast(es, s, landing);
   // The golden hand answers the blow itself, before anything the landing sets off.
@@ -439,6 +443,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const { mult, gave, trickPoints } = s;
   const counted = landed.reduce((n, c) => n + (c.into ?? 0), 0);
   freshLine(es, s);
+  const came = s.trickPoints;
   if (es.enc.outcome === null) wormsStart(es, s);
   if (es.enc.outcome === null && barSize(lies) > 0 && holds(es, "folded_deck")) {
     s.bar[mostOn(lies)] += t.parts.foldStays;
@@ -463,9 +468,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (stays.rest) {
     s.mult = mult;
     if (gave !== undefined) s.gave = gave;
-    s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints - counted);
+    s.trickPoints = came + landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints - counted);
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }
+  jams(es, s);
   // What a landed card does as it lands is done on the empty line her next turn starts from.
   fire(es, s, "land", { bar: lies, landed }, landed);
   fire(es, s, "end", { bar: lies, landed }, landed);
@@ -485,7 +491,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
 function skateWith(es: EncSim, s: LineState, velvet: EnemyUid): void {
-  emitLanded(es, s, velvet, barCounted(es, s.bar));
+  emitLanded(es, s, velvet, barLands(es, s));
   emitMech(es, LINE, LINE_EV.skated, velvet as number, undefined, { foe: velvet });
   freshLine(es, s);
   defeatEnemies(

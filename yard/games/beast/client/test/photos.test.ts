@@ -1,0 +1,104 @@
+// What a fight is drawn with comes in its order (the site on a slow line, 2026-12-27: the first fight stood 4.5 s in a black room without the Beast).
+
+import { Box3, Vector3 } from "three";
+import { afterEach, expect, it, vi } from "vitest";
+import { game } from "../../content/index.ts";
+import { storyOf } from "../../../../packages/shell/src/app/early-draw.tsx";
+import { BOSSES_LATER } from "../acts.ts";
+import { look, paintingOf } from "../art.tsx";
+import { engine, fightsNext } from "../engine.tsx";
+import client from "../index.tsx";
+import { INTRO } from "../intro.tsx";
+import { nextPictures } from "../next.ts";
+import type { BeastObs } from "../shape.tsx";
+import { BAYS } from "../skin/back_in.ts";
+import { fights } from "../skin/body/film-figure.ts";
+import { makeCast } from "../skin/cast.ts";
+import type { Mood } from "../skin/kit.ts";
+import { HIM, himself, personPhoto, photo, photosOf, roomPhoto, shotsOf } from "../skin/photo-files.ts";
+import { WHOLE } from "../script-stage.tsx";
+import { DAY_ONE } from "../whole.ts";
+import { boxAt, plain } from "./page.tsx";
+
+const names = (glob: Readonly<Record<string, unknown>>): readonly string[] => Object.keys(glob).map((file) => file.replace(/^.*\/|\.webp$/g, ""));
+const ROOMS = names(import.meta.glob("../skin/rooms/film/*.webp", { query: "?url" })), PEOPLE = names(import.meta.glob("../skin/figures/film/*.webp", { query: "?url" }));
+
+it("has a small copy of the Beast, of every room and of everybody photographed in the page's code, so that nothing on the stage is ever black or missing", () => {
+  expect(ROOMS.length * PEOPLE.length).toBeGreaterThan(0);
+  const photos = [himself(HIM!), ...ROOMS.map(roomPhoto), ...PEOPLE.map(personPhoto)];
+  for (const p of photos) expect(p?.small, `${p?.url} has no small copy: yard/games/beast/art/film-small.py makes it`).toMatch(/^data:image\/webp;base64,/);
+  expect(Math.max(...photos.map((p) => p!.small!.length))).toBeLessThan(1500);
+});
+
+it("fetches him first, then the room and who stands in it, then what they turn into, then the rooms he can go to next, and no place this run may not meet", () => {
+  const o = engine.observe(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh)) as BeastObs, { now, ahead } = fightsNext(o);
+  expect(now).not.toBeNull();
+  const list = nextPictures(o, false), here = photosOf(look.backdrop(now!.fight), now!.fight, now!.stand.map(look.figureArt));
+  expect(list.slice(0, 1 + here.first.length)).toEqual([HIM, ...here.first]);
+  const at = (url: string): number => (expect(list).toContain(url), list.indexOf(url)), next = ahead.flatMap((f) => photosOf(look.backdrop(f.fight), f.fight, []).first);
+  if (here.then.length > 0) for (const url of next.filter((u) => !here.first.includes(u))) expect(at(url)).toBeGreaterThan(Math.max(...here.then.map(at)));
+  const met = new Set([...here.first, ...next]), places = ROOMS.map((room) => roomPhoto(room)!.url);
+  expect(places.filter((url) => list.includes(url) && !met.has(url))).toEqual([]);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+it("lets him have the line to himself, and asks again for a picture that did not come", async () => {
+  const asked: string[] = [], waits: { url: string; done: () => void; fails: () => void }[] = [];
+  vi.stubGlobal("Image", class {
+    onload = (): void => {};
+    onerror = (): void => {};
+    set src(url: string) {
+      asked.push(url);
+      waits.push({ url, done: () => this.onload(), fails: () => this.onerror() });
+    }
+  });
+  vi.useFakeTimers();
+  const room = photo("room.webp");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(asked).toEqual([HIM]);
+  waits[0]!.done();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(asked).toEqual([HIM, "room.webp"]);
+  waits[1]!.fails();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(asked).toEqual([HIM, "room.webp", "room.webp"]);
+  waits[2]!.done();
+  await room;
+  vi.useRealTimers();
+});
+
+// 2026-12-27: the houses on hen's legs had no size once they were photographs, and their small pictures (a lost run's card, his block, the wiki) were empty.
+it("gives everybody who is photographed a size, by which his small picture is taken", () => {
+  const arts = [...new Set(Object.keys(game.content.enemies).map(look.figureArt))].filter((art) => shotsOf("", art.replace(/^.*beast_/, ""), 0) !== null);
+  expect(arts.length).toBeGreaterThan(0);
+  for (const art of arts) {
+    const { y } = new Box3().setFromObject(makeCast(art).root).getSize(new Vector3());
+    expect(y, art).toBeGreaterThan(0.5);
+    expect(y, art).toBeLessThan(1.6);
+  }
+});
+
+// 2026-12-28, filmed: whoever strikes from where it stands goes a seventh of the way, and SCP-3092 shot without ever being seen to.
+it("shows somebody in his blow however little he leans into it, and as he stands on his way home", () => {
+  const calm = { eyes: 1, down: 0, flees: 0, pale: 0, goes: 0 } as Mood;
+  expect([fights(calm, 0), fights(calm, 0.14), fights({ ...calm, goes: 1 }, 0.14), fights({ ...calm, down: 1 }, 0.14)]).toEqual([0, 1, 0, 2]);
+});
+
+// 2026-12-27: his cell and the doors round it were asked for only as the page stood, and for five seconds a won run ended on a black wall.
+it("has SCP-3125 whole, which is seen for one second, and all that the last picture of a won run is drawn of on their way before they are seen", () => {
+  const o = engine.observe(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh)) as BeastObs;
+  const list = nextPictures({ ...o, run: { ...o.run, act: 3, onward: BOSSES_LATER.cases.last[0] } } as BeastObs, false);
+  for (const url of [paintingOf(WHOLE), paintingOf(DAY_ONE), ...BAYS]) expect(list).toContain(url);
+});
+
+it("says the opening's words and shows its painting before the script is here", () => {
+  const story = storyOf(client as unknown as Parameters<typeof storyOf>[0], { still: false, text: "normal" }, { seed: 3, difficulty: "regular" });
+  if (story === null || typeof story === "string") throw new Error(String(story));
+  const box = boxAt("desk"), pages = INTRO.screens!.map((_, n) => story.page(n, box, { w: 1440, h: 900 }, (url) => url));
+  for (const [n, { lines }] of INTRO.screens!.entries()) {
+    const page = pages[n]!, words = /<div data-scene-lines="" style="([^"]*)"/.exec(page)![1]!, painting = /<div style="([^"]*)"><img[^>]*data-art=/.exec(page)![1]!;
+    expect(words).not.toContain("opacity:0");
+    expect(painting).toContain("opacity:1");
+    for (const line of lines) expect(plain(page.replace(/<[^>]*>/g, ""))).toContain(plain(typeof line === "string" ? line : line.text));
+  }
+});

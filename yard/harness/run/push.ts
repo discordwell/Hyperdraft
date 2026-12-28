@@ -134,6 +134,17 @@ export async function pushTrunk(repo: string, remote: string, trunk: string, lim
   return { ok: false, code: "push.failed", message: said || `git push exited ${r.code}` };
 }
 
+/**
+ * The pictures of `from`, ahead of the branch. A push that sends them itself keeps its line to the host open meanwhile, and the
+ * host closes it: all pictures up, and no branch (Last Train, 2026-12-27). A push that leaves them out puts pictures on the
+ * trunk that nobody can fetch, and a fresh clone does not build (Only Skating, 220 of them, 2026-12-22).
+ */
+export async function sendPictures(repo: string, remote: string, from: string, limitS: number): Promise<{ readonly ok: true } | { readonly ok: false; readonly code: PushFault; readonly message: string }> {
+  const r = await runTimed("git", ["lfs", "push", remote, from], repo, limitS * 1000, GIT_ENV());
+  if (r.hung) return { ok: false, code: "push.hung", message: `the pictures were not all sent in ${limitS} s, and the branch was not pushed. What is up is kept: the next try sends the rest` };
+  return r.code === 0 ? { ok: true } : { ok: false, code: "push.failed", message: `the pictures did not go up, and the branch was not pushed: ${(r.err || r.out).trim().split("\n").slice(-3).join(" ")}` };
+}
+
 export type FetchOut = { readonly ok: true } | { readonly ok: false; readonly code: "fetch.hung" | "fetch.failed"; readonly message: string };
 
 /** `git fetch <remote> <trunk>`, under a time limit. */

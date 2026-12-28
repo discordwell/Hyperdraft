@@ -10,6 +10,7 @@ import { worth } from "./deeds-worth.ts";
 import * as deeds from "./deeds.ts";
 import { deskApply, deskMenu } from "./desk.ts";
 import { EVENTS, OWN } from "./events.ts";
+import { stillHeld } from "./foe.ts";
 import * as green from "./green.ts";
 import { livesAt } from "./houses.ts";
 import * as krampus from "./krampus.ts";
@@ -28,7 +29,7 @@ export { ahead, type TurnAhead } from "./ahead.ts";
 export { away, comes, paying, type Away, type Pays } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
-export { cardsMore, fullOf, leftOver, type LeftOver } from "./things.ts";
+export { cardsMore, fullIn, leftOver, type LeftOver } from "./things.ts";
 export { brought } from "./krampus.ts";
 export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, passedBy, sackOnMap, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
@@ -63,12 +64,12 @@ function opens(es: EncSim, half: number | null = null): void {
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1, [stayed = null] = things.stays(es);
-  set(es, { kept: {}, stayed, holds: stayed, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
+  set(es, { kept: deeds.isShift(es) ? stillHeld(es) : {}, stayed, holds: stayed, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) { set(es, { feedings: 0, refill: null }); things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
   things.plastered(es);
-  set(es, { used: 0 });
+  set(es, { used: 0, ...(fresh ? { spent: 0 } : {}) });
   turnStarts(es, fresh);
   deeds.turnStarts(es);
   if (fresh) fireHook(es, { on: "mech", id: "limit", ev: "reset" });
@@ -77,6 +78,7 @@ function tick(es: EncSim): void {
 /** What a card or a move may count, by the words its text says it with: "2 for each present in the sack". */
 const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   used: (_, s) => s.used,
+  "token gone since the clock reset": (_, s) => s.spent ?? s.used,
   sack: (_, s) => s.sack,
   "present in your sack": (_, s) => s.sack,
   "present you opened here": (_, s) => s.opened,
@@ -115,10 +117,10 @@ export const own: Mechanic<Fight, Night> = {
   rules: [
     { id: "limit.clock", text: `You pay for cards with tokens. You have ${LIMIT}, and they come back every third turn, not every turn: a clock reset.` },
     { id: "limit.present", text: `Open a present: your tokens go back to ${LIMIT}, and you discard your hand and draw ${HAND} new cards. Then you have one less to give away.` },
-    { id: "limit.sack", text: `Your sack is filled up to ${SACK} presents as each act begins, and none can be bought or found. One more lies at the bottom that cannot be opened: it has a name on it.` },
+    { id: "limit.sack", text: `Your sack is filled up to ${SACK} presents as each act begins, and none can be bought. One more lies at the bottom that cannot be opened: it has a name on it.` },
     { id: "limit.desk", text: "After a won fight you may give a present away. You get something for it. In the last fight, they send you 1 token." },
   ],
-  init: (_, run) => ({ deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
+  init: (_, run) => ({ marks: true as const, deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
   keepsEnergy: () => true,
   // What is left as the clock resets is gone, but not with Sonnet in front.
   energyStays: (es, s) => (s.left > 1 || things.has(es.run, "sonnet") ? es.enc.player.energy : 0),
@@ -132,7 +134,7 @@ export const own: Mechanic<Fight, Night> = {
     blockGained: (es, s, n, by) => { if (by?.src === "card") set(es, { gained: (s.gained ?? 0) + n }); },
     turnEnd: (es) => { turnEnds(es); deeds.turnEnds(es); },
     foesDone: (es) => { deeds.foesDone(es); foesDone(es, !deeds.sitsOut(es)); },
-    energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after }); deeds.moved(es, before, after); if (after === 0 && before > 0) things.emptied(es); },
+    energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after, spent: (s.spent ?? s.used) + before - after }); deeds.moved(es, before, after); if (after === 0 && before > 0) things.emptied(es); },
   },
   ...deeds.cardRules, ...worth,
   canPlay: (es, _, card, face) => (minutesOf(face) >= es.run.hp ? "You do not have that much health." : (red.refused(es, card) ?? deeds.refused(es, card, face))),
@@ -143,9 +145,9 @@ export const own: Mechanic<Fight, Night> = {
   beforeBlock: (es, _, hit) => things.softer(es, hit),
   foeDeals: (es, _, __, amount) => things.louder(es, amount),
   afterHit: (es, _, { lost = 0 }) => { things.hurt(es, lost); if (lost > 0) deeds.lost(es); },
-  offersCard: (_, run, card) => deeds.offered(run, card),
   keepsUp: things.keepsUp,
   economy: things.economy,
+  offerTier: (_, run, r, tier) => (r?.better === true || things.has(run, "stickers") ? Math.max(1, tier) : tier),
   relicText: (g, relic, run) => (relic.id === SUITCASE ? suitcaseSays((relic.fights ?? 0) - (run?.worn?.[SUITCASE] ?? 0)) : relic.id === THREAD && run !== undefined ? threadSays(g, run) : null),
   relicWorth: (g, relic) => { const its = g.content.relics[relic]?.passives; return its !== undefined && its.triggers.length + its.statics.length === 0 ? (WORTH[relic] ?? 0) : 0; },
   counter: (es, s, of, ctx) => COUNTED[of]?.(es, s) ?? deeds.COUNTED[of]?.(es, ctx) ?? 0,
@@ -184,7 +186,7 @@ export const own: Mechanic<Fight, Night> = {
     },
   },
   run: {
-    init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [] }),
+    init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [], fits: true as const }),
     // In a fight the sack is the fight's own, and stands with its other lines.
     carried: (_, r, fight) => (fight === undefined ? presentsLeft(r.sack).title : null),
     // A stamp from before it was good for 4 fights keeps what was left of its 3.
@@ -194,9 +196,9 @@ export const own: Mechanic<Fight, Night> = {
       return { ...r, stamp: 4 };
     },
     close: (es, s, r) => {
-      const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
-      const been = desk === null ? r.been : [...r.been, desk], sack = s === null ? r.sack : s.sack + deeds.mended(es);
-      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST ? { all34: true as const, ...(s?.ended !== undefined ? { bested: s.ended } : {}) } : {}) };
+      const { map } = es.run, at = map === undefined ? null : stopAt(map), who = at === null ? null : livesAt(es.run, at.id), desk = who?.id ?? null;
+      const been = desk === null ? r.been : [...r.been, desk], has = s === null ? r.sack : s.sack + deeds.mended(es), sack = things.has(es.run, "tonight") ? Math.min(has, r.sack) : has;
+      const { all: _, better: __, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(who === null || es.run.act === 1 ? {} : { names: { ...r.names, [who.id]: who.name } }), ...(things.has(es.run, "stickers") ? { better: true as const } : {}), ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST ? { all34: true as const, ...(s?.ended !== undefined ? { bested: s.ended } : {}) } : {}) };
       if (es.enc.tier !== "boss") return won;
       // A new act: the sack is as full as at the start, but not for the last house, where there is only what he kept. A present left at this act's
       // last desk is still out of this act's sack (the owner, 2026-12-25: "it should count as the current act").

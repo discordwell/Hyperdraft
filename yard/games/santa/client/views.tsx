@@ -27,7 +27,8 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import type { Model, Shape, Tried } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { DEVELOPERS } from "../content/developers.ts";
+import { devOf } from "../content/developers.ts";
+import { isForNow } from "../content/given.ts";
 import { DeskPage, TakeIt, deskOf, firstOf, sleeperOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
@@ -37,10 +38,11 @@ import { WonPage, useWon } from "./won.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
 import { HourBack, MachinePage, OfficePage, TablePage } from "./places.tsx";
+import { BarStrip } from "./promo.tsx";
 import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
 import { StablePage, isStable } from "./stable.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, standsNow, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -59,15 +61,16 @@ export function Bar(props: Dressed) {
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
-      {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
+      {...(dress === null ? {} : { dress: dress.bar(o) })}
       left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`${hp} of ${o.run.maxHp} health`} tip={{ title: `${hp} of ${o.run.maxHp} health`, line: "At 0 it is dawn, and the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`${o.run.gold} cookies`} tip={{ title: `${o.run.gold} cookies`, line: "You get them after fights, and you pay with them at vending machines." }} />
+          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`${o.run.gold} cookies`} tip={{ title: `${o.run.gold} cookies`, line: "Left over from Christmas. You get them after fights, and you pay with them at vending machines." }} />
           <Held o={o} />
           <BehindItem o={o} />
         </>
       }
+      middle={<BarStrip />}
       // The bar says itself which lines his list has ("Hard +2"); as a variant it would be called a tuning.
       variant={null}
     />
@@ -85,7 +88,7 @@ export function RunCorner(props: Props) {
 function Heading(props: { readonly children: ReactNode; readonly line?: ReactNode }) {
   return (
     <div style={{ textAlign: "center" }}>
-      <h1 className="display" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.children}</h1>
+      <h1 className="display" data-tip-clear="" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.children}</h1>
       {props.line !== undefined && <p style={{ margin: "6px 0 0", fontSize: "var(--fs-lg)", opacity: 0.85 }}>{props.line}</p>}
     </div>
   );
@@ -139,12 +142,13 @@ function Layer(props: Dressed) {
 }
 
 /** A new act: where he is now, on its map, before anything is chosen there. */
-function ActOver(props: Dressed) {
-  const { map } = layerOf(props.model), o = pageObs(props.model), phone = props.box.form === "phone", health = props.model.came?.health ?? 0;
+function ActOver({ model, ...props }: Dressed) {
+  // The new act's from its first frame, and not what the step began with. Regression (a reader, 2026-12-27): "The Village. On the way here you got 27 health back.", and then the same under The Suburbs.
+  const now = { ...model, shown: null }, { map } = layerOf(now), o = now.obs, phone = props.box.form === "phone", health = model.came?.health ?? 0;
   if (map === undefined || o === null) return null;
   return (
     <div data-region="act" style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" as never }}>
-      <Roofs map={map} open={{}} size={props.box.size} act={o.run.act} night={nightOf(o)} phone={phone} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still>
+      <Roofs map={map} open={{}} size={props.box.size} act={o.run.act} night={nightOf(o)} phone={phone} moves={moves(levelOf(model.shell.settings.motion))} gifts={giftsOf({ ...props, model })} still>
         <div className="i-note" style={{ position: "absolute", left: "50%", bottom: phone ? 14 : 40, transform: "translateX(-50%)", zIndex: 173, display: "flex", alignItems: "center", gap: phone ? 18 : 40, padding: phone ? "6px 14px 8px" : "16px 28px 18px", whiteSpace: "nowrap" }}>
           <div>
             <h1 className="display" style={{ margin: 0, fontSize: phone ? 28 : 56, lineHeight: 1 }}>{game.content.acts.find((a) => a.act === o.run.act)?.name}</h1>
@@ -161,7 +165,7 @@ function ActOver(props: Dressed) {
 export function MapDrawer(props: Props) {
   const map = layerOf(props.model).map, o = props.model.obs, room = fullDrawer(props.box.size, props.box.form === "phone");
   if (map === undefined) return null;
-  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still /></div>;
+  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still whole /></div>;
 }
 
 /** A rest just taken: an hour goes back. It goes by itself, or by a press. */
@@ -173,8 +177,8 @@ const deskProps = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phon
 
 /** A present was left: the desk as it happens, over whatever page comes next. It goes by itself, or by a press. */
 function LeftOver(props: Dressed) {
-  const { left, shell } = props.model, who = DEVELOPERS.find((d) => d.id === left?.who);
-  if (left === null || who === undefined) return null;
+  const { left, shell } = props.model, o = (props.model.shown ?? props.model.obs) as unknown as { readonly names?: Readonly<Record<string, string>> } | null, who = devOf(left?.who, o?.names);
+  if (left === null || who === null) return null;
   return <DeskPage {...deskProps(props)} who={who} sack={0} phase={{ at: "left", gives: left.gives, moves: moves(levelOf(shell.settings.motion)), onGo: () => props.send({ kind: "local", msg: { t: "leftSeen" } }) }} />;
 }
 
@@ -191,7 +195,7 @@ function Reward(props: Dressed) {
   if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
     return (
       <>
-        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit, all: choice.all === true, ...(choice.any === undefined ? {} : { any: choice.any }) } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit }} />
+        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit, all: choice.all === true, ...(choice.any === undefined ? {} : { any: choice.any }) } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit, ...(relics.length > 1 ? { from: devOf("luca", (o as unknown as { readonly names?: Readonly<Record<string, string>> } | null)?.names)!.name } : {}) }} />
         <Bar {...props} />
       </>
     );
@@ -230,6 +234,8 @@ export function removalEnds(f: FenceView, gold: number): boolean {
 export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[]): string | null {
   const type = (id: CardId) => game.content.cards[id]?.type;
   if (type(card) === "junk") return "Nothing takes it out of your deck.";
+  // A player, 2026-12-27: two grey cards said "It stays in your deck.", and nothing that they were what a present had brought.
+  if (isForNow(card)) return "You got it for a present, and it stays in your deck.";
   return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
@@ -276,6 +282,7 @@ export function tileOf(deck: readonly { readonly uid: unknown; readonly name: st
   return (deck.find((x) => x.name === c?.name && x.text === c?.text)?.uid as number | undefined) ?? uid;
 }
 
+const listOf = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 /** What is done to a card of the deck at a table: improved, taken out, or doubled. */
 const WORK = { upgrade: { t: "upgrade", word: "Improve", one: "Improve a card", n: (n: number) => `Improve ${n} cards` }, remove: { t: "removeCard", word: "Take out", one: "Take a card out of your deck", n: (n: number) => `Take ${n} cards out of your deck` }, copy: { t: "copyCard", word: "Copy", one: "Which card do you want twice?", n: (n: number) => `Copy ${n} cards` } } as const;
 
@@ -286,6 +293,8 @@ export function Study(props: Dressed) {
   const legal = props.model.legal, does = o.screen.does, work = WORK[does === "remove" || does === "copy" ? does : "upgrade"], ups = new Map(o.screen.upgrades.map((u) => [u.uid, u]));
   const back = o.screen.back === true, finish = legal.find((l) => l.action.t === "finishStudy"), key = (uid: unknown): ActionKey | null => legal.find((l) => l.action.t === work.t && "card" in l.action && l.action.card === uid)?.key ?? null;
   const cards = o.run.deck.flatMap((c): ListedCard[] => { const up = work.t === "upgrade" ? ups.get(c.uid) : undefined, takes = key(c.uid); return takes === null && up === undefined ? [] : [{ face: faceOf(c), ...(up === undefined ? {} : { becomes: faceOf(up) }), takes }]; });
+  // A player, 2026-12-27, went in to improve All Hands, and it was not there.
+  const kept = work.t === "upgrade" ? [...new Set(o.run.deck.filter((c) => isForNow(c.card)).map((c) => c.name))] : [];
   return (
     <>
       <TablePage {...placeAt(props)} region="study">
@@ -293,7 +302,7 @@ export function Study(props: Dressed) {
           cards={cards}
           zone="study"
           act={{ word: work.word, title: work.word }}
-          over={<h1 className="display" style={{ fontSize: props.box.form === "phone" ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{o.screen.left === 1 ? work.one : work.n(o.screen.left)}</h1>}
+          over={<><h1 className="display" style={{ fontSize: props.box.form === "phone" ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{o.screen.left === 1 ? work.one : work.n(o.screen.left)}</h1>{kept.length > 0 && <p data-words="rules" style={{ margin: "4px 0 0", fontSize: "var(--fs-md)", lineHeight: 1.2 }}>You got {listOf(kept)} for a present. {kept.length === 1 ? "It" : "They"} cannot be improved.</p>}</>}
           under={finish !== undefined && <ActionButton actionKey={finish.key} className="i-press" attrs={{ "data-quiet": "" }} {...(back ? {} : { moveOn: "done" })}>{back ? "Back" : "Leave it"}</ActionButton>}
         />
       </TablePage>
@@ -385,7 +394,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const enemies = standsNow(enc, v);
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   return {

@@ -22,14 +22,13 @@ import { UprightCover } from "./title-line.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs, opened } from "./grid.tsx";
 import { ON_HARD, hardLine } from "./hard.ts";
 import { INTRO } from "./intro.tsx";
-import { nextPictures } from "./next.ts";
+import { dealing, nextPictures, photosNow } from "./next.ts";
 import { storySince } from "./seam.ts";
 import { goesOn, runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
@@ -106,6 +105,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // 2026-12-27: what the last fight's page says before the gate opens, or the tape runs back.
+  over: { won: "Everybody's back in.", lost: "They got you." },
   // G2: the cover's two drawers (history.tsx); the history unit settles their words.
   drawers: { deck: "Deck", map: "Map", videos: "Past videos", book: "The Site's book", draw: "Draw pile", discard: "Discard pile" },
   block: { word: "Block", line: BLOCK_LINE },
@@ -150,12 +151,15 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   coached,
   // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
   comesIn: true,
-  engine,
+  engine: dealing,
   // "Why did I lose?" (packages/lookback): the workers it is worked out in, made when a player presses it.
   lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   skin: skins,
   art,
-  glyphs,
+  // The page of a run kept looks for money's sign as `gold`, and for the plan's marks. Regression (a player on a phone, 2026-12-28): it wrote
+  // "Gold +2", and a square of dashes stood for the fights every way leads through and for the boss.
+  glyphs: { ...glyphs, gold: glyphs.prize },
+  stopGlyphs: () => mapGlyphs(),
   // The way back's lines have the signs of the plan of their act: Act 3's last stop is the gate (2026-12-24).
   stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o.run.map === undefined ? o : { ...o, run: { ...o.run, map: opened(o.run.map) } }),
   slice,
@@ -179,7 +183,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   nextPictures,
   // A fight comes with the Site it is drawn in, and is not drawn under the story before that is here. Regression (a line of
   // 130 KB a second, 2026-12-24): its hand asked for the Site's 460 KB beside the story's first picture, which came 2 s later for it.
-  needs: (page) => (page === "fight" ? siteComes() : null),
+  needs: (page, obs) => {
+    if (page !== "fight") return null;
+    photosNow(obs);
+    return siteComes();
+  },
   storySince: (m) => storySince(m.history?.scenes),
   sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).

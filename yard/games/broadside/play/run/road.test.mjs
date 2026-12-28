@@ -57,6 +57,15 @@ test('begun with the ship that was lost last, a run can end at The Other One wit
   let s = null; for (const first of last(ship)) { s ??= goes(first, (v) => v.act === 2 && v.stop.kind === 'end', dice(first.seed ?? 1, 'lost')) } assert.equal(s.fighting, LOST); for (const id of ['slow2', 'destroyer2', 'long2']) assert.ok(s.fight.captain.deck.includes(id), id); assert.ok(ship.parts.every((id) => s.fight.him.parts.includes(id)))
 })
 
+test('whoever has beaten a captain can set out in his ship: it is chosen before all else, it starts as small as hers and with a deck of its own, and what made him strong is found at the end of an act', () => { // the owner, 27 December 2026: "if you beat the boss ... you get to start in the starter version"
+  assert.ok(R.legal(R.start(1, 'hard', null, [])).every((k) => !k.key.startsWith('ship:')), 'nobody has been beaten')
+  for (const [id, { beaten, deck, own }] of Object.entries(R.starters)) {
+    assert.ok(ACTS.some((_, act) => R.act(act).end.includes(beaten)), `${beaten} holds no end`); const first = R.start(2, 'hard', null, [id]), keys = R.legal(first).map((k) => k.key); assert.ok(keys.includes('ship:hers') && keys.includes(`ship:${id}`))
+    const hers = R.step(first, 'ship:hers').state, his = R.step(first, `ship:${id}`).state; const out = R.see(his).then; assert.deepEqual([out.ship, out.deck, out.parts, out.hull, out.of], [id, deck, [], hers.hull, hers.of])
+    for (const [s, was] of [[his, true], [hers, false]]) { const at = goes(s, (v) => v.act === 1 && v.at === 0, dice(3, 'ship')); assert.equal(at.here.one.parts.some((p) => own[p]), was, `${id}: his own part at the end of act 1`) }
+  }
+})
+
 test('what a signal says lies there is what one gets', () => { // 23 December 2026: "one ship still in its hangar" gave an order card, and a mine that was picked up was a Spread
   for (const [id, { acts, choices }] of Object.entries(SIGNALS)) for (const [, , { card: [kind, how, { is, ship } = {}] = [] }] of Object.values(choices)) for (const act of kind ? acts : []) assert.ok(Object.entries(rules.ROAD.cards).some(([card, [k, r]]) => k === kind && r === how && (is ?? card) === card && (!ship || R.isShip(card)) && (rules.ROAD.from?.[card] ?? 1) <= act + 1), `${id}, act ${act + 1}: there is no such card`)
   for (const id of Object.keys(SIGNALS).filter((id) => Object.values(SIGNALS[id].choices).some(([, , g]) => g.card?.[2]))) { let n = 0; for (let seed = 1; n < 3 && seed < 200; seed++) { const s = goes(R.start(seed), (v) => v.act > SIGNALS[id].acts.at(-1) || (v.choices && v.stop.signal === id), dice(seed, id)); if (s?.here?.signal === id) { n++; assert.ok(id === 'mines' ? s.here.card === R.refitted('mine') : R.isShip(s.here.card), `${id}: ${s.here.card}`) } } assert.ok(n, id) }

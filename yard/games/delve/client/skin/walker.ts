@@ -162,7 +162,7 @@ function roseHouse(m: Model, him: Pick<Walk, "tip" | "out" | "nod"> | null) {
   const { w } = HOUSE, x = -3, { x: a, y: b, wide, rows } = WINDOW;
   m.add(I.stone, x-1,-3,-1, w+2,3,HOUSE.d+2, "rock", -3);
   gabled(m, [x,0,0], HOUSE, ROSE.wall, ROSE.roof);
-  rows.forEach((n, i) => m.add(ROSE.frame, x+a+(wide-n)/2,b+i,-1.4, n,1,2, "bed"));
+  rows.forEach((n, i) => m.add(ROSE.ring, x+a+(wide-n)/2,b+i,-1.4, n,1,2, "bed"));
   rows.slice(2, -2).forEach((n, i) => m.add(ROSE.pane, x+a+(wide-n)/2+1.6,b+2+i,-1.8, n-3.2,1,1, "glass"));
   // Its own green door, and nothing under that now.
   m.add(ROSE.frame, x+w-10,0,-1, 7,9,1.4, "bed");
@@ -220,7 +220,7 @@ export function ruin(m: Model) {
   // The window has rolled off a little way, and stands.
   m.joint(-14,4,-9, () => WINDOW.rows.forEach((n, i, all) => {
     const inner = i > 1 && i < all.length-2 ? n-4 : 0;
-    for (const x of inner > 0 ? [-n/2, n/2-2] : [-n/2]) b(ROSE.frame, x,i,0, inner > 0 ? 2 : n,1,2.4, "bed");
+    for (const x of inner > 0 ? [-n/2, n/2-2] : [-n/2]) b(ROSE.ring, x,i,0, inner > 0 ? 2 : n,1,2.4, "bed");
   }));
   m.joint(12,3,0, () => {
     b(I.mantleDeep, -5,0,0, 11,10,7, "weave"); b(I.brass, -5,3,-.6, 11,1.6,8, "steel");

@@ -1,7 +1,7 @@
 import type { Size } from "../../../../packages/shell/src/game.ts";
-import { box, ellipse, flat, n, stroke } from "../lines.ts";
-
-const INK = "#023627";
+import { box, flat, n, stroke } from "../lines.ts";
+import cell from "./block/cell.webp?url";
+import door from "./block/door.webp?url";
 
 // The ending's last picture (the coordinator, 2026-12-23): the camera has pulled back from his cell on day one, and round
 // it is his whole block, each cell he shut this run with the very things he shut in it. Here is where each cell stands and
@@ -45,41 +45,37 @@ export function seats(count: number, { w, h }: Size): { readonly his: Seat; read
   }
 }
 
-// His cell's own concrete and steel (its painting; 2026-12-24).
-const WALL = "#454953", WALL_SHADE = "#2f333c", TILE = "#3a3e48", JOINT = "#2e323b", FLOOR = "#2b3340", FLOOR_EDGE = "#171c26";
-const FRAME = "#5a6170", FRAME_SHADE = "#3a404c", FRAME_LIT = "#868e9d", BACK = "#2b3442", BACK_FOOT = "#1f2631", BAR = "#8d939d", BAR_LIT = "#c9ced5", TAG = "#e23aae", DARK = "#10151d";
-
-const inked = (d: string, fill: string, w: number): string => flat(d, fill) + stroke(d, INK, w);
-/** The thickness of the picture's lines, by a row's height. */
-const pen = (s: Seat): number => Math.max(1.2, s.h * 0.018);
+// The bays of his block as they were filmed: one with its steel door shut, one whose cell has bars (art-runs/yard-beast/asks/2026-12-27-block.json).
+const DOOR = { url: door, w: 520, h: 520, /** Its door's frame, in its px. */ x: 170, y: 124, wide: 180, high: 380 } as const;
+/** The barred front alone, its frame at its edges; its five bars' middles and how thick they are, in shares of its width, and how low they stand, of its height. */
+const CELL = { url: cell, bars: [0.107, 0.304, 0.497, 0.692, 0.886], thick: 0.042, to: 0.962 } as const;
+/** Both, for whoever has them come before the picture stands there (../next.ts). */
+export const BAYS: readonly string[] = [door, cell];
+const FLOOR = "#1b1b16", EDGE = "#0e0f0b", FRAME = "#6a6e62", TAG = "#e23aae";
 
 /** The inside of a cell's frame, where its things stand. */
 export const room = (s: Seat): Seat => ({ x: s.x + s.w * 0.09, y: s.y + s.h * 0.2, w: s.w * 0.82, h: s.h * 0.72 });
 
-/** The wall of the block behind every cell, its rows' floors, and the floor at its foot. */
-export function blockWall({ w, h }: Size, rows: readonly Seat[]): string {
-  let out = flat(box(0, 0, w, h), WALL);
-  for (const y of new Set(rows.map((s) => s.y))) {
-    const tall = rows.find((s) => s.y === y)!.h;
-    out += flat(box(0, y + tall * 0.5, w, tall * 0.5), TILE) + stroke(Array.from({ length: Math.ceil(w / (tall * 0.16)) }, (_, i) => `M${n(i * tall * 0.16)} ${n(y + tall * 0.5)}V${n(y + tall)}`).join("") + [0.66, 0.82].map((f) => `M0 ${n(y + tall * f)}H${n(w)}`).join(""), JOINT, Math.max(0.6, tall * 0.006));
-    out += flat(box(0, y + tall * 0.5 - 2, w, 2), WALL_SHADE) + flat(box(0, y + tall * 0.955, w, tall * 0.045), FLOOR_EDGE);
-  }
-  return out + flat(box(0, h * 0.945, w, h * 0.06), FLOOR) + flat(box(0, h * 0.945, w, h * 0.008), FLOOR_EDGE);
+const front = (s: Seat): Seat => ({ x: s.x + s.w * 0.045, y: s.y + s.h * 0.045, w: s.w * 0.91, h: s.h * 0.91 });
+const picture = (url: string, r: Seat, more = ""): string => `<image href="${url}" x="${n(r.x)}" y="${n(r.y)}" width="${n(r.w)}" height="${n(r.h)}" preserveAspectRatio="none"${more}/>`;
+
+/** The dark under the rows, and the floor at the block's foot. */
+export const blockWall = ({ w, h }: Size): string => flat(box(0, 0, w, h), FLOOR) + flat(box(0, h * 0.945, w, h * 0.008), EDGE);
+
+/** A bay of the block's wall with nobody in it: its door shut, with no mark on it. */
+export function spareCell(s: Seat): string {
+  const k = (s.h * 0.85) / DOOR.high, x = s.w / 2 - (DOOR.x + DOOR.wide / 2) * k, y = s.h * 0.1 - DOOR.y * k;
+  return `<svg x="${n(s.x)}" y="${n(s.y)}" width="${n(s.w + 0.6)}" height="${n(s.h + 0.6)}">${picture(DOOR.url, { x, y, w: DOOR.w * k, h: DOOR.h * k })}</svg>`;
 }
 
-/** A cell behind its things: its frame, and the room in it. */
-export function cellBehind(s: Seat): string {
-  const r = room(s), p = pen(s);
-  return inked(box(s.x + s.w * 0.045, s.y + s.h * 0.045, s.w * 0.91, s.h * 0.91), FRAME, p) + flat(box(s.x + s.w * 0.06, s.y + s.h * 0.06, s.w * 0.88, s.h * 0.025), FRAME_LIT) + inked(box(r.x, r.y, r.w, r.h), BACK, p) + flat(box(r.x, r.y + r.h * 0.84, r.w, r.h * 0.16), BACK_FOOT) + flat(box(r.x, r.y, r.w, r.h * 0.07), DARK);
-}
+/** A cell behind its things: the bay's wall, its frame, and the room in it. */
+export const cellBehind = (s: Seat): string => spareCell(s) + picture(CELL.url, front(s));
 
-/** A cell before its things: its bars, and his pink tag on the lock. */
+/** A cell before its things: its bars and the rail they stand on, and his pink tag on the lock. */
 export function cellBars(s: Seat): string {
-  const r = room(s), p = pen(s), many = Math.max(3, Math.min(6, Math.round(r.w / (r.h * 0.24)))), thick = Math.max(2, s.h * 0.026);
-  let out = "";
-  for (let i = 1; i <= many; i++) { const x = r.x + (r.w * i) / (many + 1); out += inked(box(x - thick / 2, r.y, thick, r.h), BAR, p * 0.7) + flat(box(x - thick / 2 + thick * 0.18, r.y, thick * 0.26, r.h), BAR_LIT); }
-  const t = s.h * 0.09;
-  return out + inked(box(r.x, r.y + r.h - thick * 0.6, r.w, thick * 1.2), FRAME_SHADE, p * 0.7) + inked(box(r.x + r.w - t * 0.7, r.y + r.h * 0.46, t, t * 1.3), TAG, p * 0.8);
+  const f = front(s), r = room(s), t = s.h * 0.09, id = `bars-${n(s.x)}-${n(s.y)}`;
+  const bars = CELL.bars.map((at) => box(f.x + (at - CELL.thick / 2) * f.w, f.y, CELL.thick * f.w, CELL.to * f.h)).join("") + box(f.x, f.y + CELL.to * f.h, f.w, f.h);
+  return `<clipPath id="${id}"><path d="${bars}"/></clipPath>${picture(CELL.url, f, ` clip-path="url(#${id})"`)}${flat(box(r.x + r.w - t * 0.7, r.y + r.h * 0.46, t, t * 1.3), TAG)}`;
 }
 
 /** The light that falls into a cell from the lamp under its lintel, and out over its foot. */
@@ -88,15 +84,8 @@ export function lampLight(s: Seat): string {
   return `M${n(r.x + r.w * 0.36)} ${n(r.y)}H${n(r.x + r.w * 0.64)}L${n(r.x + r.w)} ${n(foot)}H${n(r.x)}Z`;
 }
 
-/** A cell nobody is in: its door shut, with no mark on it. */
-export function spareCell(s: Seat): string {
-  const p = pen(s), x = s.x + s.w * 0.5, w = Math.min(s.w * 0.62, s.h * 0.5), y = s.y + s.h * 0.14, h = s.h * 0.81;
-  const bars = [0.25, 0.5, 0.75].map((f) => box(x - w * 0.22 + w * 0.44 * f - p, y + h * 0.13, p * 2, h * 0.2)).join("");
-  return inked(box(x - w / 2 - s.h * 0.03, y - s.h * 0.03, w + s.h * 0.06, h + s.h * 0.03), FRAME_SHADE, p) + inked(box(x - w / 2, y, w, h), FRAME, p) + inked(box(x - w * 0.22, y + h * 0.13, w * 0.44, h * 0.2), DARK, p * 0.8) + flat(bars, BAR) + flat(ellipse(x + w * 0.34, y + h * 0.55, w * 0.05, w * 0.05), BAR);
-}
-
 /** His own cell's frame round the painting of it: no bars, and its door open. */
-export const hisFrame = (s: Seat): string => stroke(box(s.x + 3, s.y + 3, s.w - 6, s.h - 6), INK, 9) + stroke(box(s.x + 3, s.y + 3, s.w - 6, s.h - 6), FRAME_LIT, 4);
+export const hisFrame = (s: Seat): string => stroke(box(s.x + 3, s.y + 3, s.w - 6, s.h - 6), EDGE, 9) + stroke(box(s.x + 3, s.y + 3, s.w - 6, s.h - 6), FRAME, 4);
 
 /** Where `count` things stand in a cell, each a square of the picture: the back ones first. */
 export function crowdIn(s: Seat, count: number): readonly Seat[] {

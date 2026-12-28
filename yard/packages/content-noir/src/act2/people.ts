@@ -74,7 +74,7 @@ export const act2People: readonly PersonDef[] = [
   // Her Mark 4c (Act 3's people): Ashworth's name is the table's; the others are names the table lacked, written under
   // VOICE.md as wave b's were. A thing's name starts "The" so lint 20 reads it whole: "The mayor's portrait" never names
   // the Mayor of "Defeat Mayor Hale", and "The black candle" never names "a" or "candle" in another step.
-  { id: ASHWORTH_PERSON, name: "Alderman Ashworth" },
+  { id: ASHWORTH_PERSON, name: "Corwin Ashworth" },
   { id: HALE_CREPE, name: "The mayor's portrait" },
   { id: LAUNDRY_DRIVER, name: "The laundry driver" },
   { id: MARKED_MAN, name: "The marked man" },

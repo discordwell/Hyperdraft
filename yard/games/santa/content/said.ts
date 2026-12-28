@@ -74,12 +74,12 @@ const SAYS: Readonly<Record<string, string>> = {
   fan: "Send {up to 3|any number of} cards from your hand as subagents. Next turn they are played for free. Attacks hit this foe.",
   crunch: "On your dry turn, your attacks cost 1 less and deal {50% more|double} damage.",
   // The owner, 2026-12-25: "your tokens don't refill at the next reset".
-  refund: "Put a present you opened this turn back into your sack. Your tokens don't refill at the next reset.",
-  friday: "Your next {4|5} cards this turn cost 0. The next clock reset leaves you with 0 tokens.",
+  refund: "Put a present you opened this turn back into your sack. Your tokens don't refill at the next reset. This card stays in your hand until you play it.",
+  friday: "Your next {4|5} cards this turn cost 0, but not one you pay in parts. The next clock reset leaves you with 0 tokens.",
   logging: "Each of your hits puts 1 Fault on the foe.",
   allhands: "Spend all your tokens. Send a subagent for each one. Next turn each deals {8|11} damage to the weakest foe.",
-  scratch: "Pay any part of the cost on any turn. This card stays in your hand until it is paid. Then it deals {100|130} damage.",
-  paste: "Do again what the last card you played this turn did.",
+  scratch: "Pay any part of the cost on any turn. Nothing else can pay for it. This card stays in your hand until it is paid. Then it deals {100|130} damage.",
+  paste: "Do again what the last card you played this turn did, with the same numbers.",
   holiday: "Open one of your presents. No foe does anything this turn.",
   shift: "After this turn, take another one before the foes act. The clock counts both turns.",
   half: "Gain 5 tokens and draw {2|3} cards. This counts as a reset, like opening a present.",
@@ -92,6 +92,7 @@ const SAYS: Readonly<Record<string, string>> = {
 /** In the hand, where more changes there than the first number: an attack that begins with its hit needs none. */
 const HAND: Readonly<Record<string, string>> = {
   ship: "Deal # damage.", heavy: "Deal # damage.", window: "Deal # damage.", favour: "Gain # Block.", expense: "Gain # Block.", launch: "Deal # damage to every foe. A present does not discard this card.",
+  byhand: "Play this only at 0 tokens. Deal # damage. Played or not, this card is back in your hand next turn.",
   pushback: "Deal # damage. You keep the Block.", trace: "Deal # damage.", coredump: "Remove all Faults from a foe. Deal # damage.", makedo: "Gain # Block.", useit: "Spend all your tokens. Deal # damage{| to every foe}.", pool: "Gain # tokens.{| Draw 2 cards.}",
 };
 const both = (text: string): readonly [string, string] => [text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$1"), text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$2")];

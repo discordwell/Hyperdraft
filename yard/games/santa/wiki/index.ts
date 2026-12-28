@@ -35,7 +35,7 @@ const mechChips: MechChips = (op) => [{ glyph: WORD[op.ev] ?? (op.ev.startsWith(
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
   differ: {
-    lede: "Santa Claude is a roguelike deckbuilder. You go from roof to roof with a sack of account resets for developers who have run out of tokens, and you have tokens of your own.",
+    lede: "Santa Claude is a roguelike deckbuilder. Christmas is over and the promotion is not, so he still works: you go from roof to roof with a sack of account resets for developers who have run out of tokens, and you have tokens of your own.",
     standard: [
       `You draw ${tuning.draw} cards a turn. When you end your turn, your hand goes to your discard pile.`,
       "Foes show what they will do before they act. Block stops that much damage from hits.",
@@ -44,7 +44,7 @@ export const wikiData: PackWikiData = {
     ],
     different: [
       { title: "Your tokens do not come back each turn", text: `You pay for cards with ${LIMIT} tokens, and you have ${LIMIT} again only every ${WINDOW} turns: a full turn, a middle turn, a dry turn. You see what every foe does until then.`, rules: ["limit.clock"] },
-      { title: "A present is a reset", text: `Open one from your sack: your tokens go back to ${LIMIT} at once, and you discard your hand and draw ${HAND} new cards. You have ${SACK} when an act begins, and you cannot buy or find any.`, rules: ["limit.present", "limit.sack"] },
+      { title: "A present is a reset", text: `Open one from your sack: your tokens go back to ${LIMIT} at once, and you discard your hand and draw ${HAND} new cards. You have ${SACK} when an act begins, and you cannot buy any.`, rules: ["limit.present", "limit.sack"] },
       { title: "The developers are waiting for the same presents", text: "After every fight you win, somebody is asleep at a desk. Give them a present, and you get what they are good at, for the rest of the run. In the last fight, they send you 1 token.", rules: ["limit.desk"] },
       { title: "Somebody goes in front", text: `Before the first house you choose who pulls the sleigh: ${front.slice(0, -1).join(", ")} or ${front.at(-1)}. Each changes how your tokens work.`, rules: [] },
     ],

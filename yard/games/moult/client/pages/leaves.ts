@@ -65,7 +65,7 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   },
   stones: {
     desk: { words: COLUMN, parts: [{ ground: "round", r: 40, y: 150, w: 560, h: 560 }, { piece: "stones", r: 62, y: 4, h: 890 }] },
-    phone: { words: PHONE, parts: [{ ground: "round", r: 20, y: 60, w: 150, h: 150 }, { piece: "stones", r: 24, y: 6, h: 250 }] },
+    phone: { words: PHONE, parts: [{ ground: "round", r: 37, y: 62, w: 140, h: 140 }, { piece: "stones", r: 41, y: 12, h: 233 }] },
     small: { words: small(16, 492, 120, 166), parts: [{ ground: "round", r: 7, f: 102, w: 106, h: 106 }, { piece: "stones", r: 2, f: 60, h: 198 }] },
   },
   /** The rope is strung along the head of the leaf, and he works under it. */
@@ -77,13 +77,13 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   /** An inn stands on the ground it is built on, and its roof is over the frame. */
   crown: {
     desk: { words: COLUMN, parts: [{ ground: "square", r: 44, y: 150, w: 540, h: 620 }, { piece: "crown", r: 60, y: -2, h: 880 }] },
-    phone: { words: PHONE, parts: [{ ground: "square", r: 8, y: 66, w: 162, h: 206 }, { piece: "crown", r: 6, y: 4, h: 296 }] },
+    phone: { words: PHONE, parts: [{ ground: "square", r: 38, y: 74, w: 136, h: 180 }, { piece: "crown", r: 27, y: 20, h: 258 }] },
     small: { words: small(16, 440, 140, 70), parts: [{ ground: "square", r: 8, y: 104, w: 150, h: 184 }, { piece: "crown", r: 5, y: 48, h: 268 }] },
   },
   /** Its poles cross like the letter its name begins with, and it stands where a great one would. */
   foot: {
     desk: { words: { x: 580, w: 896 }, parts: [{ ground: "square", x: 76, y: 40, w: 420, h: 660 }, { piece: "foot", x: 26, y: -14, h: 900 }] },
-    phone: { words: PHONE, parts: [{ ground: "square", r: 22, y: 8, w: 130, h: 200 }, { piece: "foot", r: 4, y: -8, h: 290 }] },
+    phone: { words: PHONE, parts: [{ ground: "square", r: 37, y: 8, w: 122, h: 188 }, { piece: "foot", r: 22, y: -4, h: 268 }] },
     small: { words: FULL, parts: [] },
   },
   /** The bank is the outer margin itself, from the head of the leaf to its foot. */
@@ -120,7 +120,7 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   },
   butter: {
     desk: { words: COLUMN, parts: [{ ground: { step: [200, 330] }, r: 56, y: 30, w: 520, h: 830 }, { piece: "butter", r: 66, y: -4, h: 880 }] },
-    phone: { words: PHONE, parts: [{ ground: { step: [56, 110] }, r: 16, y: 8, w: 150, h: 270 }, { piece: "butter", r: 16, y: 0, h: 284 }] },
+    phone: { words: PHONE, parts: [{ ground: { step: [50, 100] }, r: 37, y: 19, w: 132, h: 244 }, { piece: "butter", r: 32, y: 12, h: 257 }] },
     small: { words: FULL, parts: [] },
   },
   /** Two brothers, and the words between them. */
@@ -160,12 +160,12 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   /** His roll is longer than his frame is high, and goes on down the leaf. */
   clerk: {
     desk: { words: COLUMN, parts: [{ ground: "square", r: 86, y: 40, w: 440, h: 600 }, { piece: "clerk", r: 50, y: -8, h: 936, upto: 0.672 }, { piece: "clerk-roll", x: 1093, y: 617, h: 284 }] },
-    phone: { words: PHONE, parts: [{ ground: "square", r: 24, y: 10, w: 132, h: 190 }, { piece: "clerk", r: 14, y: 0, h: 300, upto: 0.61 }, { piece: "clerk-roll", x: 606, y: 190, h: 110 }] },
+    phone: { words: PHONE, parts: [{ ground: "square", r: 37, y: 10, w: 132, h: 190 }, { piece: "clerk", r: 27, y: 0, h: 300, upto: 0.61 }, { piece: "clerk-roll", x: 606, y: 190, h: 110 }] },
     small: { words: under(small(16, 400, 150, 90)), parts: [{ ground: "square", r: 32, y: 10, w: 132, h: 190 }, { piece: "clerk", r: 22, y: 0, h: 300, upto: 0.61 }, { piece: "clerk-roll", r: 95, y: 190, h: 110 }] },
   },
   rooms: {
     desk: { words: COLUMN, parts: [{ ground: "arch", r: 80, y: 20, w: 440, h: 800 }, { piece: "rooms", r: 48, y: 10, h: 880 }] },
-    phone: { words: PHONE, parts: [{ ground: "arch", r: 24, y: 8, w: 132, h: 270 }, { piece: "rooms", r: 8, y: 8, h: 290 }] },
+    phone: { words: PHONE, parts: [{ ground: "arch", r: 37, y: 8, w: 132, h: 270 }, { piece: "rooms", r: 21, y: 8, h: 290 }] },
     small: { words: FULL, parts: [] },
   },
   /** The King's flank is the edge of the leaf, and the ladder leans on the words. */

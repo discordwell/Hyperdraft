@@ -11,7 +11,7 @@ import { playerView } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import type { TimedCue } from "../../src/shared/timeline/cue.ts";
-import { CLOSED_AT, CLOSED_HOLD } from "../../src/shared/timeline/durations.ts";
+import { CLOSED_AT, LAST_HOLD } from "../../src/shared/timeline/durations.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 
 const view = playerView(firstTurnState(noir, "the_powder_shed"));
@@ -40,6 +40,6 @@ describe("the last press of a run", () => {
     const comes = [ev({ e: "waveIn", wave: 0, why: "again", from: null }), ev({ e: "arrived", enemy: 77, def: "goon", name: "Goon", hp: 9, cast: null, from: null })];
     const { cues } = laid([deed("play", ...struck(one!), ...comes), deed("encounterEnd", won, deed("reward"), ev({ e: "ending", panels: [] }))]);
     expect([...of(cues, "waveIn"), ...of(cues, "arrived")]).toEqual([]);
-    expect(of(cues, "ending")[0]!.at - of(cues, "encounterEnded")[0]!.at).toBeGreaterThanOrEqual(CLOSED_AT + CLOSED_HOLD);
+    expect(of(cues, "ending")[0]!.at - of(cues, "encounterEnded")[0]!.at).toBeGreaterThanOrEqual(CLOSED_AT + LAST_HOLD);
   });
 });

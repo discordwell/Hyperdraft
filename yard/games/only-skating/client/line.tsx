@@ -63,7 +63,7 @@ const KIND_FOR: Readonly<Record<Kind, string>> = {
   spin: "Spin is the best for dealing large damage. Four is a 720.",
   grind: "Grind is Block.",
   hands: "Each hand trick gives one Grip. Grip lets you take a hit without wiping out.",
-  flip: "Every flip saves one symbol when the line decays.",
+  flip: "Every flip goes in place of another symbol when the line decays.",
 };
 
 /**
@@ -171,7 +171,7 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands" | "comes
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** The health it costs her that is on the stamp, and whether that is all she has. */ readonly takes?: number; readonly fatal?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** What else is so of it, with a picture of its own. */ readonly also?: Pick<Stamp, "glyph" | "says">; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** The health it costs her that is on the stamp, and whether that is all she has. */ readonly takes?: number; readonly fatal?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** What its picture is drawn in, where that says something. */ readonly ink?: string; /** What else is so of it, with a picture of its own. */ readonly also?: Pick<Stamp, "glyph" | "says" | "ink">; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
 
 /** What is not so yet has loose edges, what is has whole ones, and what the landing pointed at makes so has them in their red. */
 export const notYet = (next: "may" | "will" | undefined): CSSProperties => ({ background: "var(--ink)", color: "var(--paper)", border: next === "may" ? "2px dashed var(--paper)" : `2px solid ${next === "will" ? COSTS.theirs : "var(--hot)"}` });
@@ -225,12 +225,12 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
   );
 }
 /** A picture and what it says, on a little board. */
-function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash: off the price, where three lines of words leave the picture low. */ readonly under?: boolean }) {
-  const { glyph, says, size } = props, brief = size === "brief";
+function Board(props: Pick<Stamp, "glyph" | "says" | "ink" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash: off the price, where three lines of words leave the picture low. */ readonly under?: boolean }) {
+  const { glyph, says, size } = props, brief = size === "brief", sign = <Glyph name={glyph} size={STAMP.sign[size]} />;
   return (
     <span data-stamp="" style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...(props.under === true ? { marginTop: -4 } : {}), ...notYet(props.next) }}>
       {props.next !== undefined && <Glyph name="turns" size={brief ? 12 : 16} />}
-      {!(brief && says !== null && !/\d/.test(says)) && <Glyph name={glyph} size={STAMP.sign[size]} />}
+      {!(brief && says !== null && !/\d/.test(says)) && (props.ink === undefined ? sign : <span style={{ display: "contents", color: props.ink }}>{sign}</span>)}
       {brief && says === NOTHING ? null : says}
     </span>
   );

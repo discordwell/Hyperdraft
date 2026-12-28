@@ -1,4 +1,4 @@
-// Where each fight of the King's Stair and of the Old Country stands (2026-12-23, as asked: "A fight stands in the place its
+// Where each fight of the King's Stair and of the King's Country stands (2026-12-23, as asked: "A fight stands in the place its
 // name tells. Each has ONE large shape nobody forgets, ONE light with its own colour and direction, and ONE thing that tells
 // its story without a word"). One file paints one place, and an act's table (act2.ts, act3.ts) says whose it is; a fight
 // that is in neither stands in its act's own room (land.ts `salt`, `hall`).

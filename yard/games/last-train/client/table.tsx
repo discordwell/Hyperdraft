@@ -39,6 +39,7 @@ import { carDrop, foeDrop, stageDrop } from "./held.ts";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
+import type { Whose } from "./whose.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import { ART, DROP, FIG, isHouse, isTakes, liftKey, moveOf, pageObs, troubleOf } from "./shape.tsx";
 
@@ -609,12 +610,13 @@ export type Fell = "before" | "after" | "then" | "next";
 
 /**
  * Who falls by a turn's end, in the order they stand: before it can act, once it has acted (the house she runs into too), to
- * fight on, or with the next of its kind in its place (`next`), which falls in its turn or stands.
+ * fight on, or with the next of its kind in its place (`next`), which falls in its turn or stands. A herd that is spared
+ * does not fall.
  */
 export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly Fell[] =>
   foes.flatMap(({ uid, kind }) => {
     const falls = turn?.foes[String(uid)]?.falls ?? null;
-    if (falls === null) return [];
+    if (falls === null || falls === "spared") return [];
     const came = turn!.arrives.filter((x) => x.inPlaceOf === uid);
     const last = came.at(-1)?.falls ?? null;
     if (came.length > 0) return [...came.map((): Fell => "next"), ...(last === null ? [] : [last === "before" ? ("before" as const) : ("after" as const)])];
@@ -881,18 +883,20 @@ export type TrainCard = {
   readonly gives?: FlatcarView["gives"];
   /** For a dead carriage that works: the kind of the card whose Couple side it does. */
   readonly does?: FlatcarView["does"];
+  /** A dead carriage that nothing has work. */
+  readonly dead?: FlatcarView["dead"];
   readonly alight: number | null;
   /** Whether its fire goes out then, and leaves it. */
   readonly goesOut: boolean;
 };
 
-/** Whether a carriage is drawn in the dark: it sits out, and that stops something of what it does. */
-export const isDark = (c: Pick<TrainCard, "sits" | "unstopped">): boolean => c.sits !== null && c.unstopped !== true;
+/** Whether a carriage is drawn in the dark: it is dead, or it sits out and that stops something of what it does. */
+export const isDark = (c: Pick<TrainCard, "sits" | "unstopped" | "dead">): boolean => c.dead === true || (c.sits !== null && c.unstopped !== true);
 
 /** What holds a card laid this turn where it is: a card played since has counted it, or a foe has climbed onto it. */
 export type StaysFor = "counted" | "foe" | "full";
-/** What a flatcar holds as the page draws it: the card coupled there, and the card laid there (its lift while legal, what it `stays` for where it has none, and the energy it `paid`, which a lift gives back). */
-export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null; readonly paid: number }) | null };
+/** What a flatcar holds as the page draws it: whose own carriage it is, where it has a rule (whose.tsx), the card coupled there, and the card laid there (its lift while legal, what it `stays` for where it has none, and the energy it `paid`, which a lift gives back). */
+export type FlatcarCards = { readonly flatcar: number; readonly whose: Whose | null; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null; readonly paid: number }) | null };
 
 /**
  * Every flatcar's cards as the page draws them: the card the presented view couples there (its line and whether it
@@ -904,7 +908,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const tierOf = (uid: number): number => deckCard(m, uid)?.tier ?? 0;
   const hired = (m.obs?.fight ?? o?.fight)?.train.hired ?? {};
-  const works = (at: FlatcarView | null | undefined): Pick<TrainCard, "gives" | "does"> => ({ ...(at?.gives === undefined ? {} : { gives: at.gives }), ...(at?.does === undefined ? {} : { does: at.does }) });
+  const works = (at: FlatcarView | null | undefined): Pick<TrainCard, "gives" | "does" | "dead"> => ({ ...(at?.gives === undefined ? {} : { gives: at.gives }), ...(at?.does === undefined ? {} : { does: at.does }), ...(at?.dead === true ? { dead: true as const } : {}) });
   const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const c = deckCard(m, uid);
     const kind = c === undefined ? null : String(c.card);
@@ -925,8 +929,8 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const line = laid === null || laid.kind === null ? "" : (said?.chip ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const there = views[0]!.find((x) => x.flatcar === f);
     const stays: StaysFor | null = there?.laid?.stays !== true ? (there?.laid?.noRoom === true ? "full" : null) : there.boarded ? "foe" : "counted";
-    const marked = laid === null ? null : { ...laid, line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
-    return { flatcar: f, coupled, marked };
+    const marked = laid === null ? null : { ...laid, ...(there?.laid?.better === true ? { name: `${laid.name}+`, upgraded: true } : {}), line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
+    return { flatcar: f, whose: views.map((vs) => vs.find((x) => x.flatcar === f)?.whose).find((x) => x !== undefined) ?? null, coupled, marked };
   });
 }
 

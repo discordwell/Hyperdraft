@@ -1,7 +1,8 @@
 # What a toy is
 
-One idea for the fight, small enough to build in a day and whole enough to judge by playing. Three or four are built at once, each by its own
-designer, each around a different heart. The owner drags them and picks one. A toy has no world: plain working names, grey shapes, no story.
+One idea for the fight, small enough to build in a day and whole enough to judge by playing. Four are built at once, by four designers who do not see
+each other's, each around a different heart. The owner drags them and picks one. A toy is grey shapes and plain working names until the story is written
+(`under.md`, about half an hour); then all four take its words at once, the same word for the same thing in all of them.
 
 A brief for a designer is this page, the owner's words about the fight, and one sentence that says which heart is theirs.
 
@@ -42,6 +43,8 @@ over(state)                           // null | 'won' | 'lost'
   you end the turn now. The preview is the same function as the fight.
 - UNDO stands beside END TURN, as a word, and goes back to the last thing that showed something hidden.
 - The end of the turn plays as motion that can be followed, two or three seconds, a press to hurry it.
+- **WATCH A GREAT TURN,** in the corner menu and at the end of the lesson: the last half minute of a won Hard fight, played on the page itself out of
+  recorded moves, without a word. A first fight never shows what a heart can become.
 - A key for each card and for END TURN. It fits 1728 by 934 and a phone on its side, 844 by 390, with no scrolling.
 - A corner menu picks the fight, the deck and a new seed.
 - **A rule nobody knows from elsewhere is taught first,** as the battleship does it: about six small steps on the real board, one thing to do
@@ -58,16 +61,20 @@ over(state)                           // null | 'won' | 'lost'
 - Against stalling, one plain clause at most, and it never punishes attacking.
 - One word for one thing, sayable aloud, never also spelled out.
 
-## Proving it, in a minute
+## Proving it
 
-Write the lazy plans your toy invites, a line each, and let each play it: hide, park, run away, take the safest square, defend every turn. The toy is
-good when each of them loses most Hard fights that a player looking three turns ahead wins.
+**What he asked for in his message is counted** (in Make Them Work! that nobody is "best off building for one combo": one kind of deck against two and three of
+them, 100 fights each). And the lazy plans your toy invites, a line each, each playing it: hide, park, run away, take the safest square, defend
+every turn. The toy is good when each of them loses most Hard fights that a player looking three turns ahead wins.
 
 For a fight on a grid they are written: `yard/design/broadside/grid/players/` (its README says what `rules.mjs` must give; `table.mjs` prints one table),
 and `yard/design/broadside/grid/lesson/` makes the refresher's positions. Use them where they are: a toy on a grid gives
 what that README asks for, `start` and `see` in its form, in place of the list above. For another kind of fight, copy the shape of
 `minds.mjs`: a plan is the keys before 'end', every player weighs the same plans, and only what it looks at afterwards differs.
 
-The link goes to the owner as soon as the fight can be played to its end. Meanwhile a stranger plays it, with no word from you, tells its rules back and says which card made a difference: what they
-can't say after pointing at it, the icon, its explanation or the lesson doesn't show yet, and that is the next version. That they had to point is no fault, and no
-sentence goes on the page for it.
+**Your report says first what is still wrong with it.** The best one was half faults.
+
+The link goes to the owner as soon as the fight can be played to its end. In the same minute the lead, not you, sends a reader with
+[`cold.md`](cold.md) to it, who tells the rules back and counts how often a drag did what was meant. What they cannot say after pointing at it, the
+icon, its explanation or the lesson does not show yet, and that is the next version. That they had to point is no fault, and no sentence goes on
+the page for it.

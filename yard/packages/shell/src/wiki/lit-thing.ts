@@ -45,5 +45,9 @@ type Flat = { readonly x: number; readonly y: number; readonly w: number; readon
 /** A part of a box, each of the four as a share of the whole. */
 export type Part = Flat;
 
-/** Where a thing stands, in the page's own px. `seam`: where the plate under a figure begins, which is a place for its name; `signs`: its smaller parts, its plate and the signs on it, which no name may cover. */
-export type Stands = Flat & { readonly seam?: number; readonly signs?: readonly Flat[] };
+/**
+ * Where a thing stands, in the page's own px. `seam`: where the plate under a figure begins, which is a place for its name;
+ * `signs`: its smaller parts, its plate and the signs on it, which no name may cover; `main`: the largest of its parts, where
+ * it has more than one.
+ */
+export type Stands = Flat & { readonly seam?: number; readonly signs?: readonly Flat[]; readonly main?: Flat };

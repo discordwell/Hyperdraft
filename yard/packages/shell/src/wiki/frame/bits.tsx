@@ -9,6 +9,7 @@ import { bare, runs, wayAt, wayName } from "../../../../wiki/src/entries.ts";
 import { tokens } from "../../../../wiki/src/find.ts";
 import { struck } from "../../ui/struck-out.tsx";
 import { ROOM } from "../room.ts";
+import type { FrameSign as FrameSignName } from "../signs.tsx";
 import { Sign as FrameSign } from "../signs.tsx";
 import { addressOf, byReason, cap, costs, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
@@ -69,11 +70,11 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
   const box: CSSProperties = { width: props.w, height: props.h };
   // An entry's address is drawn as what it shows: a stop its sign, an event its scene.
   const own = props.pic !== null && /^[tvsdu]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
-  if (own === null || own.startsWith("glyph:")) {
+  if (own === null || /^(glyph|frame):/.test(own)) {
     const size = Math.min(props.w, props.h);
     return (
       <span className={cls("wk-pic wk-glyph", props.className)} style={box}>
-        {own === null ? <FrameSign name="book" size={size * 0.6} /> : <draw.Sign name={own.slice(6)} size={size} />}
+        {own === null ? <FrameSign name="book" size={size * 0.6} /> : own.startsWith("frame:") ? <FrameSign name={own.slice(6) as FrameSignName} size={size} /> : <draw.Sign name={own.slice(6)} size={size} />}
       </span>
     );
   }
@@ -292,8 +293,9 @@ export function TurnSignOf(props: { readonly s: TurnSign; readonly at?: boolean 
       <draw.Sign name={s.sign} size={form !== "desk" ? 17 : 21} />
       {s.n !== undefined && (
         <b>
+          {/* As over a foe's head in the fight (ui/plate/IntentChips.tsx). Regression (a player, 2026-12-27): six hits of 3 were "6×3" there and "3×6" here. */}
+          {s.times !== undefined && s.times > 1 && <i>{s.times}×</i>}
           {s.n}
-          {s.times !== undefined && s.times > 1 && <i>×{s.times}</i>}
         </b>
       )}
       {props.at === true && s.at !== undefined && /^each\b/.test(s.at) && <i>each</i>}
@@ -391,6 +393,16 @@ export const SmallAsk = ({ ask }: { readonly ask: Ask }) => (
   </>
 );
 
+/**
+ * What led to this page is in sight on it: the page rolls no further than it has to. Regression (a newcomer, 2026-12-28): it
+ * rolled to put a line in the middle that was in sight already, and the page began in the middle of its own name.
+ */
+export function useInSight(lit: { readonly current: HTMLElement | null }, asked: string | null | undefined): void {
+  useEffect(() => {
+    lit.current?.scrollIntoView({ block: "nearest" });
+  }, [lit, asked]);
+}
+
 /** How many questions stand open; the rest behind a press. */
 const FEW = 5;
 /** The small questions about a thing. `asked`: the one that led here stands open and lit. */
@@ -401,9 +413,7 @@ export function SmallAsks(props: { readonly on: string; readonly title?: string;
   const at = all.findIndex((a) => a.id === props.asked);
   const [more, setMore] = useState(false);
   const lit = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    lit.current?.scrollIntoView({ block: "center" });
-  }, [props.asked]);
+  useInSight(lit, props.asked);
   if (all.length === 0) return null;
   const shown = more || at >= FEW ? all : all.slice(0, FEW);
   return (
@@ -538,8 +548,8 @@ export function Things(props: { readonly of: readonly string[] }) {
 
 // ---- the row of a list -----------------------------------------------------------------------------------------------
 
-/** A text's sentences, each whole. */
-const sentencesOf = (text: string): readonly string[] => text.match(/\S.*?(?:[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
+/** A text's sentences, each whole: "Mr. Skelling" ends none. */
+const sentencesOf = (text: string): readonly string[] => text.match(/\S.*?(?:(?<!\b(?:Mr|Mrs|Ms|Dr|St|Lt|Sgt|Capt|Prof|vs))[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
 
 /** From this share of a sentence's words on, a line that has them says the same. */
 const SAME_SAID = 0.8;

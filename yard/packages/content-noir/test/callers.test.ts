@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, CallerDef, Game, GameState } from "@yard/core";
-import { casesOfLead, caseSteps, leadId, legalActions, midpointsOf, observe } from "@yard/core";
+import { casesOfLead, caseSteps, leadId, legalActions, midpointsOf, observe, seed } from "@yard/core";
 import { DROWNED_MEN } from "../src/act2/flags.ts";
 import { SEALED_LETTER } from "../src/act1/callers.ts";
 import { start } from "./verify/helpers.ts";
@@ -58,6 +58,16 @@ describe("every caller", () => {
       const s = morning(c.id, { gold: 0, hp: 70, maxHp: 70 });
       const heals = c.ways.filter((w) => w.gets.length > 0 && w.gets.every((g) => "heal" in g && g.heal === "all")).map((w) => w.id);
       expect([open(s).length > 0, open(s).filter((w) => heals.includes(w))], c.id).toEqual([true, []]);
+    }
+  });
+
+  // Regression (a stranger, 27 December 2026): "Somebody owes you one", and the page kept who, though it was settled already.
+  it("names whoever will owe you one, and it is he who does", () => {
+    for (const c of list) for (const w of c.ways.filter((x) => x.gets.some((g) => "favors" in g))) for (const at of [3, 14, 159]) {
+      const s = morning(c.id, { seed: seed(at), favors: [] }), shown = office(s)!.ways.find((x) => x.label === w.label)!;
+      expect(shown.gets.toLowerCase(), `${c.id}: ${w.id}`).toContain(`${shown.owes?.name.toLowerCase()} owes you one`);
+      const s2 = answered(s, w.id);
+      if (s2.screen.screen === "board") expect(s2.run.favors, `${c.id}: ${w.id}`).toContain(shown.owes?.favor);
     }
   });
 });

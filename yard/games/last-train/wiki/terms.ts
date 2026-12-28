@@ -22,7 +22,7 @@ import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
-import { carriedWords } from "../mechanics/road/terms.ts";
+import { riderWords } from "../mechanics/road/terms.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
@@ -32,6 +32,7 @@ import { HOOKED, ONE_WAITS, bossNames, runLines } from "./parts.ts";
 import { QUESTIONS, STARTS_WITH } from "./questions.ts";
 import type { TermId } from "./reads.ts";
 import { CLIMBS_AGAIN, T, actOn, cardsThat, fittingNumber, limitWith, numberOn, reading } from "./reads.ts";
+import { BUCKS_TOO, OWN, STANDS } from "./road.ts";
 
 export { T, reading } from "./reads.ts";
 
@@ -97,6 +98,13 @@ const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.heat, T.cinder, T.cows, T.loose, T.alight, T.highball, T.flagged, T.rattled, T.block, T.money],
+  kinds: [
+    // Whatever makes a carriage work once more than the train's one pass makes it repeat, and says "activate".
+    { forms: ["[Rr]epeat(?:s|ed)?"], says: "(?<!\\b(?:[Ww]hen|[Ii]f|[Tt]ime) (?:your train|a carriage|it) )(?<!n't |still )\\b[Aa]ctivates?\\b(?! every other time)|\\b[Hh]ighballs?\\b(?! costs)" },
+    { forms: ["extra cards?"], says: "\\b[Dd]raws? (?:you )?(?:a card|\\d|that many|until)" },
+  ],
   terms: [
     // ---- the train --------------------------------------------------------------------------------------------------
     row({
@@ -137,7 +145,8 @@ export const terms: GameTerms = {
       forms: ["carriages?"],
       short: "A place on your train for one card. The card you couple there activates as you end your turn, then at the start of every turn.",
       page: [
-        `You start a run with ${START}, numbered from the locomotive back. Buck brings one more at the first switch, and so does each rider from a Pick-up, until you have ${MOST}. Then your train is full, and a rider brings ${t.pickUpAtCap} money instead.`,
+        `You start a run with ${START}, numbered from the locomotive back. Buck brings one more at the first switch, and so does each rider from a Pick-up, until you have ${MOST}. Then your train is full, and ${OWN ? `a rider's carriage takes the place of a plain one, and you get ${t.pickUpAtCap} money` : `a rider brings ${t.pickUpAtCap} money instead`}.`,
+        ...(OWN ? [`A rider's carriage has a rule of its own for the card on it, and the sign over it is that rider's face. ${STANDS} ${BUCKS_TOO}`] : []),
         `${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
         `A fitting that adds a carriage or takes one moves the limit too. With ${fit("old_flatcar")} you can have ${limitWith("old_flatcar")}, with ${fit("flying_switch")} or ${fit("gravity_yard")} ${limitWith("flying_switch")}. Your riders bring as many as without it.`,
         `The boxcars of ${fit("long_siding")} ride behind your train and take hits. They hold no card and don't count.`,
@@ -397,7 +406,7 @@ export const terms: GameTerms = {
       name: "cows aboard",
       kind: "keyword",
       forms: ["[Cc]ows?(?: (?:(?:climbs? )?aboard|in the cab))?", "(?<=(?:in|to) the )cab"],
-      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line. A cow in the cab adds nothing yet: as your turn ends, it climbs aboard the front card you coupled this turn.",
+      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line. A cow waiting in the cab adds nothing yet: as your turn ends, it climbs aboard the front card you coupled this turn. Daisy drives. She isn't one of them.",
       page: [
         `It adds 1 each time the number is dealt. ${card("buckshot")} coupled deals ${SHOT.n} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}. With 2 cows aboard it deals ${SHOT.n + 2} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}.`,
         `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab. As your turn ends, it climbs aboard the front card you coupled this turn.`,
@@ -787,7 +796,7 @@ export const terms: GameTerms = {
       id: T.rattled,
       name: "Rattled",
       kind: "status",
-      forms: ["Rattled?"],
+      forms: ["Rattle[ds]?"],
       short: "The foe's hits deal a quarter less, for as many turns as it says. This turn is the first.",
       page: [
         `Its hit of 8 does ${rattled(8)}. Anything over a whole number is lost: its hit of 10 does ${rattled(10)}.`,
@@ -881,7 +890,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Pick-ups?"],
       short: "A stop where two riders wait, and you can stop for one.",
-      page: ["A rider brings one more carriage, and helps you for the rest of the run.", "The one you leave is at the act's next Pick-up, beside another.", `A train takes ${MOST} carriages at most. Once yours is full, a rider brings ${t.pickUpAtCap} money instead of a carriage. The stop on the map and each rider's ticket say so before you choose.`],
+      page: [OWN ? "A rider brings one more carriage for the rest of the run, with a rule of its own for the card on it." : "A rider brings one more carriage, and helps you for the rest of the run.", "The one you leave is at the act's next Pick-up, beside another.", `A train takes ${MOST} carriages at most. Once yours is full, ${OWN ? `a rider's carriage takes the place of a plain one, and you get ${t.pickUpAtCap} money` : `a rider brings ${t.pickUpAtCap} money instead of a carriage`}. The stop on the map and each rider's ticket say so before you choose.`],
       rules: ["train.cars", "train.pick-up", "train.pick-up-cap", "train.fitting-cars"],
     }),
     row({
@@ -889,8 +898,8 @@ export const terms: GameTerms = {
       name: "rider",
       kind: "term",
       forms: ["[Rr]iders?"],
-      short: "Someone you stop for at a Pick-up. A rider brings one more carriage, and helps you for the rest of the run.",
-      page: [`Three wait along each act, two at a time. The one you leave is at the act's next Pick-up, beside the third.`, ...RIDER_KEYS.filter((k) => RIDERS[k].act < 3).map((k) => `${RIDERS[k].name.replace(/^The /, "The ")}, in Act ${RIDERS[k].act}: ${carriedWords(game, RIDERS[k])}`)],
+      short: OWN ? "Someone you stop for at a Pick-up. A rider brings one more carriage, with a rule of its own for the card on it." : "Someone you stop for at a Pick-up. A rider brings one more carriage, and helps you for the rest of the run.",
+      page: [`Three wait along each act, two at a time. The one you leave is at the act's next Pick-up, beside the third.`, ...RIDER_KEYS.filter((k) => RIDERS[k].act < 3).map((k) => `${RIDERS[k].name.replace(/^The /, "The ")}, in Act ${RIDERS[k].act}: ${riderWords(game, k)}`)],
       rules: ["train.pick-up", "train.pick-up-cap"],
     }),
     row({

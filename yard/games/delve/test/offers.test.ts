@@ -1,4 +1,4 @@
-// What a run is offered (KEPT.md, bugs 9, 10 and 39; rulings 8, 10, 12, 47 and 51): the rewards after a fight, the stall's two shelves,
+// What a run is offered (KEPT.md, bugs 9, 10 and 39; rulings 8, 10, 12 and 47): the rewards after a fight, the stall's two shelves,
 // and the keepsakes of the harder fights and the bosses.
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { ROAD_POOL, RUN_POOL } from "../content/pool/skeleton.ts";
 import { keepsakesLeft } from "../mechanics/course/changes.ts";
 import { PRICED, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { brings, canAct, keepsakeSuits, waitsFor } from "../mechanics/course/offers.ts";
+import { canAct, keepsakeSuits } from "../mechanics/course/offers.ts";
 
 const ACTS = [1, 2, 3] as const;
 type Offer = { readonly card: string; readonly tier: number };
@@ -39,17 +39,12 @@ describe("a card offered", () => {
     expect(Object.entries(ROAD_POOL).flatMap(([road, { partners }]) => partners.filter((k) => !seen.has(kindId(k)) && !game.content.starterDeck.includes(kindId(k))).map((k) => `${road}: ${k}`))).toEqual([]);
   });
 
-  // 2026-12-23. Regression: somebody's first Landslide came before any Cairn.
-  it("comes in Act 1, where it only reads Cairns or Cracks, after one that brings them, and from Act 2 on to every deck", () => {
-    const early = (act: 1 | 2): readonly string[] => {
-      const { run } = cloneState(newRun(game, { seed: seed(464), difficulty: "hard" })), deck = Object.values(run.deck).map((c) => c.card);
-      run.act = act;
-      return Array.from({ length: 300 }, (_, i) => rollCardOffer(game, run, `offer/early-${i}` as RngKey, "normal").map((o) => o.card)).flatMap((page) => page.filter((card, i) => {
-        const needs = waitsFor(game, card);
-        return needs !== null && ![...deck, ...page.slice(0, i)].some((x) => brings(game, x, needs));
-      }));
-    };
-    expect([early(1), early(2).length > 0]).toEqual([[], true]);
+  // 2026-12-27, the owner: "if you find a combo enabler early you can build your run around it [...] it's totally fine to allow a skilled player to just get
+  // lucky!" Four cards that read Cairns or Cracks waited in Act 1 for one that brings them, and Tinker's Box for Act 2.
+  it("may be anything in every act: nothing waits for a later one", () => {
+    const first = new Set(OFFERED[0]!.rewards.map((c) => c.card));
+    expect(OFFERED.slice(1).flatMap((o) => o.rewards.map((c) => c.card)).filter((c) => !first.has(c))).toEqual([]);
+    expect(Object.values(game.content.relics).filter((r) => r.acts !== undefined).map((r) => r.name)).toEqual([]);
   });
 
   // BRIEF 5.56 (LN538).
@@ -102,7 +97,7 @@ describe("a keepsake laid out", () => {
     for (const act of ACTS)
       for (const run of runsAt(act, (s) => s.kind === "vein")) {
         expect(canAct(game, run, "On the meadow, every foe's move shows.")).toBe(act === 1);
-        expect(canAct(game, run, "In the Old Country, every foe's move shows.")).toBe(true);
+        expect(canAct(game, run, "In the King's Country, every foe's move shows.")).toBe(true);
         for (const id of pool(run)) expect([act, id, canAct(game, run, game.content.relics[id as never]!.says ?? "")]).toEqual([act, id, true]);
         expect(pool(run)).toContain(keepsakeId("hardhat"));
       }
@@ -116,7 +111,7 @@ describe("a keepsake laid out", () => {
       return Object.values(game.content.relics).filter((r) => !suits(r.id)).map((r) => r.id);
     };
     const none = unfit("brace");
-    expect([unfit(), unfit("brace", "wall", "pick", "chisel")]).toEqual([[], []]);
+    expect([unfit(), unfit("brace", "brace", "wall", "pick", "chisel")]).toEqual([[], []]);
     for (const more of ["wall", "pick"] as const) expect([more, unfit("brace", more).length < none.length, unfit("brace", more).length > 0]).toEqual([more, true, true]);
     // One of a hard fight's two has one.
     for (let n = 1; n <= 40; n++) {

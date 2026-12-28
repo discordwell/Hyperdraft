@@ -10,7 +10,8 @@ import { makeGuest } from "./cove-pip.ts";
 import { beach } from "./cove-beach.ts";
 import { choir } from "./cove-choir.ts";
 import { cliff } from "./cove-cliff.ts";
-import { planOf, seatOn } from "./cove-plan.ts";
+import { makeCompany } from "./company.ts";
+import { groupAt, planOf, seatOn, waterOf } from "./cove-plan.ts";
 import type { CovePlan } from "./cove-plan.ts";
 import type { Light, V3 } from "./cove-stuff.ts";
 import { Heap, makeLight, makeStuff, mix, ramp, sin, unshade } from "./cove-stuff.ts";
@@ -18,14 +19,10 @@ import { Heap, makeLight, makeStuff, mix, ramp, sin, unshade } from "./cove-stuf
 /** What an act's own cove is made of. */
 export type Cove = {
   readonly skies: Skies;
-  /** Where on the glass the water lies. */
-  readonly water: number;
   /** Its lights: the moon's own way in, how bright, and the sky's over and under. */
   readonly moon: { readonly color: string; readonly way: V3; readonly shine: number }; readonly over: string; readonly under: string; readonly dim: number;
   /** How much of the way in what stands far off comes along: 0 for land over the sea, more for walls. */
   readonly along?: number;
-  /** How deep in it each of its three is where the glass is measured for it. */
-  readonly depths?: V3;
   /** How far the lantern's light goes over its water, and how bright. */
   readonly spill?: readonly [reach: number, power: number];
   /** Each puts one part of it together: no longer than a frame has room for. */
@@ -50,7 +47,6 @@ export type Seats = Readonly<Record<"sits" | "sleeps" | "works", THREE.Object3D>
 export type Now = Within & { readonly plan: CovePlan; readonly doing: Doing; /** How bright the lantern burns, flicker and all. */ readonly burn: number; /** Where its flame is. */ readonly flame: THREE.Vector3 };
 
 const COVES: Readonly<Record<1 | 2 | 3, () => Cove>> = { 1: beach, 2: choir, 3: cliff };
-const EYE = 5;
 
 export function makeCove(act: 1 | 2 | 3): Elsewhere {
   const cove = COVES[act](), [reach, power] = cove.spill ?? [6.2, 1], root = new THREE.Group(), light = makeLight(cove.moon.color, cove.moon.way), frames: ((now: Now) => void)[] = [];
@@ -83,19 +79,27 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
   pin.limb({ color: "#f2f6fb", rough: 0.2, glow: 0.5 }, [[0, 0, 0], [-0.03, 0.01, 0.13]], (t) => 0.007 - 0.005 * t, 3, 6);
   const guest = makeGuest(light, making.seats, pin.mesh(makeStuff(light)));
   let made = 0, burn = 1;
+  const company = makeCompany(act, making);
   const pieces = [...cove.pieces, () => { near.add(guest.root, halo(light), motes(light, 90, [2.6, 1.5, 1.4]), moths(light, 4)); }];
 
   return {
     skies: cove.skies, root,
-    grow() { pieces[made]?.(making); made = Math.min(pieces.length, made + 1); return made < pieces.length; },
+    grow() {
+      const piece = pieces[made];
+      if (piece === undefined) return company.grow();
+      piece(making);
+      made++;
+      return made < pieces.length || company.lacks();
+    },
+    lacks: company.lacks,
     rests() { unshade(lantern); },
     leave() { unshade(lantern); lantern.dispose(); making.ember.dispose(); },
     hosts: {
-      water: cove.water, near, seat: (half, does) => seatOn(act, half, does === "stands" ? "sits" : does),
-      glow: (): Glow => ({ x: flame.x, y: flame.y + cove.water, z: flame.z, reach, power: power * burn, color: light.warm.value }),
+      water: waterOf(act), near, seat: (half, does) => seatOn(act, half, does === "stands" ? "sits" : does),
+      glow: (): Glow => ({ x: flame.x, y: flame.y + waterOf(act), z: flame.z, reach, power: power * burn, color: light.warm.value }),
     },
     set(f) {
-      const { time, doing, half } = f, plan = planOf(half, act), [z0, z1, z2] = cove.depths ?? [-0.5, -0.2, -0.8], in_ = 1 - doing.comes;
+      const { time, doing, half } = f, plan = planOf(half, act), in_ = 1 - doing.comes;
       // He turns the lantern low to sleep: it is not put out.
       const flicker = 1 + 0.035 * sin(time * 11.3) + 0.03 * sin(time * 17.9 + 1) + 0.02 * sin(time * 5.1);
       burn = mix(1, 0.17, ramp(doing.sleeps, 0.45, 1)) * flicker * (1 - f.dark);
@@ -104,7 +108,7 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
       far.position.copy(near.position).multiplyScalar(cove.along ?? 0);
       light.clock.value = time;
       light.power.value = burn;
-      for (const [g, x, z] of [[bed, plan.bed, z0], [lamp, plan.lamp, z1], [bench, plan.bench, z2]] as const) g.position.x = (x * (EYE - z)) / EYE;
+      for (const [g, by] of [[bed, "bed"], [lamp, "lamp"], [bench, "bench"]] as const) g.position.x = groupAt(act, half, by);
       swings.rotation.z = 0.035 * sin(time * 1.05) + 0.018 * sin(time * 1.73 + 1);
       swings.rotation.x = 0.02 * sin(time * 0.87 + 2);
       swings.updateWorldMatrix(true, false);
@@ -120,6 +124,7 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
       const now: Now = { ...f, plan, burn, flame };
       guest.set(now);
       making.moves(now);
+      company.set(now);
     },
   };
 }

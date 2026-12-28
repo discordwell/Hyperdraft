@@ -105,8 +105,12 @@ function plays(moves: readonly Animation[], clock: Clock, pace: number): () => v
   };
 }
 
+/** Where a piece's box begins, and where what it draws begins: what a cage pays stands over its plate, and the fan of cards over its number. */
+const boxFrom = (el: Element): number => el.getBoundingClientRect().top;
+const drawnFrom = (el: Element): number => Math.min(boxFrom(el), ...[...el.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().height > 0).map(boxFrom));
+
 /** What `page` has of these pieces, from the left, none of them in another; each with how far it is from there out of the picture. */
-function piecesOf(page: HTMLElement, pieces: string): readonly Pick<Drop, "el" | "far">[] {
+function piecesOf(page: HTMLElement, pieces: string, from = boxFrom): readonly Pick<Drop, "el" | "far">[] {
   const app = page.closest<HTMLElement>('[data-region="app"]');
   if (app === null) return [];
   const foot = app.getBoundingClientRect(), scale = foot.width / app.offsetWidth;
@@ -114,7 +118,7 @@ function piecesOf(page: HTMLElement, pieces: string): readonly Pick<Drop, "el" |
     .filter((el) => el.parentElement?.closest(pieces) == null)
     .map((el) => ({ el, at: el.getBoundingClientRect() }))
     .sort((a, b) => a.at.left - b.at.left)
-    .map(({ el, at }) => ({ el, far: (foot.bottom - at.top) / scale + 10 }));
+    .map(({ el }) => ({ el, far: (foot.bottom - from(el)) / scale + 10 }));
 }
 
 /** The rail and all that hangs on it or lies under it, and what stands on the picture for the fight alone: each thing's plate and sign, and his counts. */
@@ -128,14 +132,17 @@ function comesDown(page: HTMLElement, clock: Clock, pace: number): () => void {
   const from = FLOOR_AFTER + DESK.after, desk = piecesOf(page, DESK_PIECES);
   // The rail falls with what hangs on it, so they go one way in one time.
   const far = Math.max(0, ...desk.map((d) => d.far));
-  const plates = piecesOf(page, PLATES).filter((d) => d.el.closest(`${DESK_PIECES}, ${STAYS}`) === null);
+  const plates = piecesOf(page, PLATES, drawnFrom).filter((d) => d.el.closest(`${DESK_PIECES}, ${STAYS}`) === null);
   return plays([...desk.map((d) => drops({ ...d, far, from, ms: DESK.falls })), ...plates.map((d, i) => drops({ ...d, from: from + DESK.each * i, ms: DESK.plates }))], clock, pace);
 }
 
-/** The pegs open, and what hung there falls out of the picture one after the other, and the ends of the turn after it. */
+/** What goes with his hand: the piles, what was played, UNDO and the ends of the turn. What the run keeps, his money and his deck, stays where it is. */
+const TABLE_PIECES = `[${HANGS}], [data-next-card], [data-zone="draw"], [data-zone="discard"], [data-zone="exhausted"], [data-zone="played"], [data-control="undo"], [data-region="ends"]`;
+
+/** The pegs open, and what hung there falls out of the picture one after the other, and the rest of the table with it. */
 function letsGo(page: HTMLElement, clock: Clock, pace: number): () => void {
   const pegs = [...page.querySelectorAll<SVGElement>('[data-zone="hand"] [data-peg]')];
-  return plays([...pegs.map((peg) => peg.animate([{ scale: "1 1" }, { scale: "1.5 1" }, { scale: "1 1" }], { duration: LETS_GO.opens })), ...piecesOf(page, `[${HANGS}], [data-next-card], [data-region="ends"]`).map((d, i) => drops({ ...d, from: LETS_GO.each * i, ms: LETS_GO.falls }))], clock, pace);
+  return plays([...pegs.map((peg) => peg.animate([{ scale: "1 1" }, { scale: "1.5 1" }, { scale: "1 1" }], { duration: LETS_GO.opens })), ...piecesOf(page, TABLE_PIECES).map((d, i) => drops({ ...d, from: LETS_GO.each * i, ms: LETS_GO.falls }))], clock, pace);
 }
 
 /** How a fight is over while its page still stands: he has `fell`, or the door that wins it has slammed. */
@@ -147,7 +154,7 @@ type Over = "fell" | "won";
  * (filmed on a Mac, 2026-12-23): the hand and the desk were gone in one cut, under the sound of something falling with
  * nothing falling.
  *
- * From the slam of the door that wins it the pegs let his hand go, the ends of the turn fall with it, and a press anywhere
+ * From the blow that wins it the pegs let his hand go, the ends of the turn fall with it, and a press anywhere
  * off the bar hurries his win on (as asked, 2026-12-23). Regression (filmed, 2026-12-23): they hung there dead for the two
  * seconds of his win, and a second press on END TURN did nothing.
  */
@@ -182,7 +189,7 @@ export function FightPage(props: { readonly over: Over | null; readonly send: Se
     if ((e.target as Element).closest('[data-region="run-bar"]') === null) send({ kind: "skip" });
   };
   return (
-    <div ref={page} {...clicks} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
+    <div ref={page} {...clicks} {...(moves ? { "data-ends": "own" } : {})} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
       {props.children}
     </div>
   );

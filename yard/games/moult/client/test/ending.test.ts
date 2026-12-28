@@ -1,10 +1,17 @@
 // The last page says what the run was, whoever opened it. It once counted what it had seen itself, so a run closed and opened again ended
 // on "0 fights, 0 turns, 0 moults" (2026-12-23).
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { storageKey } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { Fallen } from "../pages/fallen.tsx";
+import { beast } from "../pages/figures.tsx";
+import { rowsOf } from "../pages/run.tsx";
+import { PICTURES } from "../stage/pictures.ts";
 import type { Open } from "./page.tsx";
 import { draw, openStore, press } from "./page.tsx";
 
@@ -42,4 +49,17 @@ it("goes on with a run saved before the rules counted, and leaves out the number
   const page = draw(played(again));
   expect(tally(page)).toEqual([]);
   expect(page).not.toMatch(/NaN|undefined/);
+});
+
+it("has whoever beat her whole, with every limb the stage lays on it, in the picture, in the run at its foot and in the wiki", () => {
+  const pieced = Object.keys(game.content.enemies).flatMap((foe) => { const over = PICTURES[`foe/${foe.replaceAll("_", "-")}/rest`]?.arm; return over === undefined ? [] : [{ foe, over: over.map((a) => a.url) }]; });
+  expect(pieced.length).toBeGreaterThan(5);
+  const lacks = pieced.flatMap(({ foe, over }) => {
+    const page = renderToStaticMarkup(createElement(Fallen, { her: undefined, foes: [beast(foe)], room: { w: 900, h: 600 } }));
+    const row = rowsOf({ bouts: [], last: { by: foe, worn: true } }, 1400, [138], 0).rows.flat().flatMap((f) => f.puts.flatMap((p) => p.sheets));
+    // The wiki lays what the table of pictures says (2026-12-27).
+    const wiki = client.art.over?.(`enemy/${foe}`, "idle") ?? [];
+    return over.filter((url) => !page.includes(url) || !row.includes(url) || !wiki.includes(url)).map((url) => `${foe}: ${url.split("/").at(-1)}`);
+  });
+  expect(lacks).toEqual([]);
 });

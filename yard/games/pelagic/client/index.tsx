@@ -43,7 +43,7 @@ import { cues, meantBy } from "./later.tsx";
 import { lesson } from "./lesson/waters.ts";
 import { lore } from "./lore.tsx";
 import { pageNamed } from "./named.ts";
-import { goesOn, runSaid } from "./run-said.ts";
+import { STAYED, goesOn, runSaid } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -63,6 +63,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? manifest.title,
   hook: (env["VITE_YARD_HOOK"] ?? manifest.hook).split(/(?<=[.!?]) /)[0]!,
+  // 2026-12-27: a won run goes on in a picture without a word (ended.tsx), so the fight's own page says it first. What beat her the last page says, in the same water.
+  over: { won: "The whale is yours.", lost: null },
   ...GAME_WORDS,
   credits: CREDITS,
   terms: { ...terms, names: thingNames(game) },
@@ -77,7 +79,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   stopGlyphs: () => mapGlyphs(),
-  kept: { map: "down" },
+  kept: { map: "down", out: { says: STAYED, of: (obs) => (obs.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : [])) } },
   // The map's "Rest" is no place in a sentence: "The rest: before you chose" is what is left over.
   stood: (obs) => {
     const s = stoodAt({ sort: "own", stopGlyphs: mapGlyphs }, obs);

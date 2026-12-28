@@ -34,11 +34,14 @@ export const useReading = () => useContext(Reading);
 const LIES = { page: "var(--z-inspect)", drawer: "var(--z-dialog)" } as const;
 /** The card of `text` 210 by 300 at the largest, side by side with its upgrade and the buttons on the narrowest phone. */
 const SIZE = { h: 300, w: 0.7, edge: 14 } as const;
+/** A card that is only told of, beside one of that size. */
+const TOLD = 0.74;
 
 function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: DesignBox; readonly close: () => void }) {
   const h = Math.min(SIZE.h, box.size.h - 2 * SIZE.edge), w = Math.round(h * SIZE.w);
   const [first, second] = offer.now !== undefined ? [offer.now, offer.face] : [offer.face, upgradesOf(offer.face)?.[0] ?? null];
-  const card = (face: CardFace) => <ReadCard face={face} w={w} h={h} zone="sheet" />;
+  /** An upgrade that is only told of stands back, and the one that is taken has the light. Regression (a new player, 2026-12-27): "Take it" stood beside the better card, and it was the other. */
+  const told = offer.now === undefined, card = (face: CardFace, size = 1) => <ReadCard face={face} w={Math.round(w * size)} h={Math.round(h * size)} zone="sheet" />;
   const store = useStore(), pace = paceOf(useSnap()), offered = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
   const taken = pageTakenBy(store), on = useRef(taken).current, z = on === null ? LIES.page : LIES.drawer;
   /** The card read goes from here, sewn first where it is made better; what else lies here thins away, and the page behind sends nothing of its own. */
@@ -65,14 +68,14 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
   };
   return createPortal(
     <div ref={sheet} className="ph ph-sheet" data-region="card-sheet" inert={taken !== on} style={{ ...scaled(box), zIndex: z }} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && shuts()}>
-      <div ref={first === offer.face ? offered : undefined}>{card(first)}</div>
+      <div ref={first === offer.face ? offered : undefined} data-taken={first === offer.face ? "" : undefined}>{card(first)}</div>
       {second !== null && (
         <>
           <span className="ph-becomes" aria-label="upgraded" role="img">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
-            {offer.now === undefined && <small>Upgraded</small>}
+            {told && <small>Once upgraded</small>}
           </span>
-          <div ref={second === offer.face ? offered : undefined}>{card(second)}</div>
+          <div ref={second === offer.face ? offered : undefined} data-taken={told ? undefined : ""} data-told={told ? "" : undefined}>{card(second, told ? TOLD : 1)}</div>
         </>
       )}
       <div className="ph-deeds">

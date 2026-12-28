@@ -4,6 +4,7 @@
 import { expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { STARTER } from "../content/keys.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import { spotKeys, spotSays } from "../mechanics/line/spots.ts";
 import type { Kind } from "../mechanics/types.ts";
@@ -58,6 +59,21 @@ it("a place's price is what the landing takes, whatever is on the line", () => {
   const quiet = edit(game, unhurt(spotFight("a3-ledges")), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { justIn: true, hp: 9000 })));
   const [one, ollie] = held(quiet, ["ollie"]), plain = play(game, one, ollie!).state, tricks = tricksFor(quiet, KINDS.map((k) => [3, k]));
   expect([price(plain), price(tricks)]).toEqual([takes(plain), takes(tricks)]);
+});
+
+// Regression (played by hand, 2026-12-28): Cannonball cleared a room of the Private View and LAND the next one in the same turn. The sign said 15 coin for
+// each that fell, and the first room cost her nothing: whoever was to take it fell before anybody moved.
+it("two rooms cleared in one turn cost her both, whoever has fallen by then", () => {
+  const room = (s: GameState, kind: Kind, n: number): GameState => tricksFor(s, Array.from({ length: n }, () => [900, kind] as const));
+  /** The first room by Cannonball, which has three hand tricks of its own, on a line of `n` of `kind`; the second by LAND, on spins, which cost health. */
+  const cleared = (kind: Kind, n: number) => {
+    const [s, cannonball] = held(unhurt(spotFight("a3-private", { gold: 200 }, [...STARTER, "cannonball"])), ["cannonball"]);
+    const first = play(game, room(s, kind, n), cannonball!).state, second = room(edit(game, first, (es) => void es.enc.enemies.splice(1)), "spin", 3);
+    return { first, next: endTurn(game, second, `land:${standing(second)[0]!.uid}`).state };
+  };
+  const hands = cleared("hands", 3), flips = cleared("flip", 4), spins = cleared("spin", 4), drawn = (s: GameState): number => read(game, s).enc.piles.hand.length;
+  expect([hands.first.run.gold, hands.next.run.gold]).toEqual([150, 150]);
+  expect(drawn(spins.next) - drawn(flips.next)).toBe(2);
 });
 
 // Regression (2026-12-24, somebody new to it): "While both stand, land four tricks, each worth more", and an Ollie laid among them was counted for

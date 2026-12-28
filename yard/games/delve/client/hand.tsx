@@ -7,6 +7,7 @@
 import type { CSSProperties, PointerEvent } from "react";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -204,12 +205,16 @@ function handCardBox(s: Stand, at: { readonly z: number; readonly raised: boolea
 export const feetOf = (hand: Pick<Rect, "x">, places: readonly Pick<Rect, "x" | "w">[], takes: readonly number[]): Feet =>
   places.flatMap((r, i) => Array.from({ length: takes[i]! }, (_, k): Feet[number] => [hand.x + r.x + (k * (r.w + 6)) / takes[i]! + 2, hand.x + r.x + ((k + 1) * (r.w + 6)) / takes[i]! - 6]));
 
-/** What the hand's cards stand in: a block of the ground for each block a card takes. */
-export const HandFeet = (props: { readonly place: Ground; readonly l: FightLayout; readonly feet: Feet }) => (
-  <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: props.l.hand.y + props.l.hand.h, pointerEvents: "none", zIndex: "var(--z-live)" }}>
-    <Lip w={props.l.size.w} rock={bedrockOf(props.place)} phone={isPhone(props.l)} feet={props.feet} />
-  </span>
-);
+const NO_FEET: Feet = [];
+/** What the hand's cards stand in: a block of the ground for each block a card takes, and none once the fight is decided and they have gone. */
+export function HandFeet(props: { readonly place: Ground; readonly l: FightLayout; readonly feet: Feet }) {
+  const over = useSnap().shell.decided !== undefined;
+  return (
+    <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: props.l.hand.y + props.l.hand.h, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      <Lip w={props.l.size.w} rock={bedrockOf(props.place)} phone={isPhone(props.l)} feet={over ? NO_FEET : props.feet} />
+    </span>
+  );
+}
 
 /**
  * The keys that pick a focused hand card up, as a click does: then Tab reaches each block that takes it, and Enter lays

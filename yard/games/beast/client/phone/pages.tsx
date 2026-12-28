@@ -110,12 +110,12 @@ const column = (size: Size): Rect => ({ x: size.w - SIDE - COL_W, y: BAR_H + GAP
 const content = (size: Size, col: boolean): Rect => ({ x: SIDE, y: BAR_H + GAP, w: (col ? size.w - SIDE - COL_W - GAP : size.w - SIDE) - SIDE, h: size.h - FOOT - BAR_H - GAP });
 
 /** The ways on at the column's foot (SKIP, LEAVE, BACK), from the foot up; returns their top. */
-function wayParts(col: Rect, names: readonly string[]): { readonly parts: Part[]; readonly top: number } {
+function wayParts(col: Rect, names: readonly string[], tall: (name: string) => number = () => TAP): { readonly parts: Part[]; readonly top: number } {
   const parts: Part[] = [];
   let y = col.y + col.h;
   for (const name of [...names].reverse()) {
-    y -= TAP;
-    parts.push(part(name, "control", { x: col.x, y, w: col.w, h: TAP }, { px: 14 }));
+    y -= tall(name);
+    parts.push(part(name, "control", { x: col.x, y, w: col.w, h: tall(name) }, { px: 14 }));
     y -= GAP;
   }
   return { parts, top: names.length === 0 ? col.y + col.h : y + GAP };
@@ -223,6 +223,9 @@ const MANY_FACE_LEAST = 88;
  */
 export const LOW_FACE_W = 168;
 
+/** How high a bonus's row is: two lines of its name, one of its price, and room over and under them. */
+const BONUS_H = 56;
+
 /**
  * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
  * in sight, a tap raising its whole face and TAKE), the fight's cells between them where those gave them,
@@ -230,8 +233,9 @@ export const LOW_FACE_W = 168;
  */
 export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean } {
   const col = column(size);
-  // A room's bonus (A4: its prize money for the crowd's thumbs-up) a finger's row each, above the ways out.
-  const ways = wayParts(col, [...Array.from({ length: need.bonus ?? 0 }, (_, k) => `bonus ${k + 1}`), ...Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`)]);
+  // A room's bonus (A4: its prize money for the crowd's thumbs-up) a row each, above the ways out, as high as its three lines need. Regression
+  // (2026-12-28): in a finger's row the first line of "Leave them an enormous tip" lay on the upper edge and the last on the lower.
+  const ways = wayParts(col, [...Array.from({ length: need.bonus ?? 0 }, (_, k) => `bonus ${k + 1}`), ...Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`)], (name) => (name.startsWith("bonus") ? BONUS_H : TAP));
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
   let y = col.y;
   if (need.paid) {
@@ -314,7 +318,8 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
  */
 export function phoneTraySheet(room: Rect, things: number): { readonly faces: readonly Rect[]; readonly close: Rect; readonly act: Rect } {
   const act: Rect = { x: room.x + room.w - SIDE - COL_W, y: room.y + room.h - FOOT - TAP - 8, w: COL_W, h: TAP + 8 };
-  const h = Math.min(250, room.h - FOOT - 10);
+  // As tall as the page. Regression (2026-12-28): at 250 of the 328 there are, Triple Dog Dare's words took its picture's place.
+  const h = room.h - FOOT - 10;
   const across = act.x - 2 * GAP - (room.x + SIDE) - (things - 1) * GAP;
   const w = Math.min(Math.floor(across / Math.max(1, things)), Math.round(h / 1.2));
   const x0 = room.x + SIDE + Math.max(0, Math.floor((across + (things - 1) * GAP - things * w - (things - 1) * GAP) / 2));
@@ -370,15 +375,17 @@ export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; rea
 
 // ---- the title ------------------------------------------------------------------------------------------------------
 
-/** The title's name on a phone (cover.tsx's h1): as large as fits across and as the room over the ways lets it be, `usual` before anything else gives its room to it; and how far under the box's top it stands. */
+/** The title's name on a phone (cover.tsx's h1): as large as fits across and as the room over the ways lets it be, `usual` before anything else gives its room to it, and no less for the quiet keys beside it; and how far under the box's top it stands. */
 const TITLE_PX = { least: 24, usual: 30, most: 46 } as const;
 export const TITLE_TOP = 8;
 /** His line's size at the least, his hook's, and that of what is refused or recorded. */
 export const TITLE_LINES = { line: 16, hook: 13, small: 12 } as const;
-/** A quiet key of the title: its word's size, a smaller one where they would take more than `rows` lines beside him, and the room at its sides. */
-const TITLE_KEY = { px: 16, small: 14, rows: 3, gap: 6 } as const;
+/** A quiet key of the title: its word's size, a smaller one where they take fewer lines by it, and the room at its sides. */
+const TITLE_KEY = { px: 16, small: 14, gap: 6 } as const;
 /** Under the shell's own two at the top right (ui/RunBar.tsx `PageRules`). */
 const KEYS_Y = 12 + TAP + TITLE_KEY.gap;
+/** How wide those two are, PLAN A RUN and WIKI, at their usual size. */
+const SHELLS = 228;
 /** The ways to begin (title-ways-css.ts): the widest row of three, and with CONTINUE before them; a still's word with its frame; the room over them for his arrow and its words. */
 const TITLE_WAYS = { row: 610, saved: 690, word: WAYS.word + 4, joke: 22 } as const;
 /** The least a way is wide: under it the room for its line would take more than its picture has. */
@@ -386,6 +393,7 @@ const WAY_LEAST = 90;
 /** How far left of his middle (title-lies.ts `himOn`) the ways to begin end, so that of the young man too something is seen down to his shoe, and how far right of it the quiet keys begin, past his horn; in heights of the box. (As asked, 2026-12-24: nothing lies over his mouth or his eyes.) */
 const CLEAR = { ways: 0.1, keys: 0.14 } as const;
 
+type TitleKey = { readonly word: string; readonly w: number };
 /** A quiet key's width by its word. */
 export const titleKeyW = (word: string, px: number = TITLE_KEY.px): number => Math.ceil(textW(word, px, "display")) + px + 2;
 
@@ -402,7 +410,7 @@ export function phoneTitleLayout(
   size: Size,
   need: { readonly keys: readonly string[]; readonly ran: boolean; readonly title: string; readonly hook: string; readonly saved: boolean; readonly refused?: string | null; readonly notice?: string | null },
   /** A size as the player has the words. */ textPx: (px: number) => number = (px) => px,
-): Page & { readonly titlePx: number; readonly linePx: number; readonly wordsW: number; readonly keysW: number; readonly keyPx: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean; readonly hooked: boolean; readonly joke: "whole" | "arrow"; readonly more: number } {
+): Page & { readonly titlePx: number; readonly linePx: number; readonly wordsW: number; readonly keysW: number; readonly keyPx: number; /** How many of the quiet keys, the speaker the first of them, stand on the shell's own line, and how far from the right edge they end. */ readonly up: number; readonly upRight: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean; readonly hooked: boolean; readonly joke: "whole" | "arrow"; readonly more: number } {
   const { line } = TITLE_LINES, W = TITLE_WAYS;
   const { middle } = himOn(size, true);
   let more = textPx(16) / 16 - 1;
@@ -442,6 +450,23 @@ export function phoneTitleLayout(
   while (!fits(least) && one > WAY_LEAST) one--;
   let titlePx = least;
   while (titlePx < titleMost && fits(titlePx + 1)) titlePx++;
+  // The quiet keys, the speaker the first of them, against the right edge, over as many lines as they take.
+  // Where they would take more than one, the first of them stand on the shell's own line, between his name and its two: over
+  // one line they lay on his fist, his arm and the cage (a new player's phone after a run, 2026-12-28: PAST VIDEOS, THE BOOK, SETTINGS and THE STORY).
+  const keysW = size.w - SIDE - Math.max(x + wordsW + 12, middle + CLEAR.keys * size.h);
+  const wide = (on: readonly { readonly w: number }[]): number => on.reduce((sum, k) => sum + k.w + TITLE_KEY.gap, 0);
+  const upW = (name: number): number => size.w - SIDE - SHELLS * (1 + more) - TITLE_KEY.gap - (x + Math.ceil(textW(need.title, name, "display")) + 12);
+  const sorted = (px: number, name = titlePx): { readonly up: readonly TitleKey[]; readonly rows: readonly (readonly TitleKey[])[] } => {
+    const all: readonly TitleKey[] = [{ word: "sound", w: TAP }, ...need.keys.map((word) => ({ word, w: titleKeyW(word, px) }))];
+    const inRows = (keys: readonly TitleKey[]): TitleKey[][] => keys.reduce<TitleKey[][]>((rows, k) => (rows.length > 0 && wide(rows.at(-1)!) + k.w <= keysW ? [...rows.slice(0, -1), [...rows.at(-1)!, k]] : [...rows, [k]]), []);
+    let n = 0;
+    if (inRows(all).length > 1) while (n < all.length && wide(all.slice(0, n)) + all[n]!.w <= upW(name)) n++;
+    return { up: all.slice(0, n), rows: inRows(all.slice(n)) };
+  };
+  // His name gives some of its size where that saves the last line of them.
+  const less = Array.from({ length: Math.max(0, titlePx - usual) }, (_, k) => titlePx - k - 1).find((name) => sorted(TITLE_KEY.small, name).rows.length === 1);
+  if (less !== undefined && sorted(TITLE_KEY.small).rows.length > 1) titlePx = less;
+  const keyPx = sorted(TITLE_KEY.small).rows.length < sorted(TITLE_KEY.px).rows.length ? TITLE_KEY.small : TITLE_KEY.px;
   const linePx = lines(titlePx)[1]!.px;
   const rowW = one * shares + gaps;
   const parts: Part[] = [part("him", "picture", { x: 0, y: 0, w: size.w, h: size.h }, { layer: -1 })];
@@ -455,24 +480,12 @@ export function phoneTitleLayout(
     parts.push(part("wins in a row", "words", { x, y, w: wordsW - marks - 8, h: TAP }, { px: hook() }));
     for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: x + wordsW - marks + k * TAP, y, w: TAP, h: TAP }));
   }
-  // The quiet keys, the speaker the first of them, against the right edge, over as many lines as they take.
-  const keysW = size.w - SIDE - Math.max(x + wordsW + 12, middle + CLEAR.keys * size.h);
-  const inRows = (px: number): readonly { readonly word: string; readonly w: number }[][] => {
-    const rows: { word: string; w: number }[][] = [[{ word: "sound", w: TAP }]];
-    for (const word of need.keys) {
-      const w = titleKeyW(word, px), on = rows.at(-1)!;
-      if (on.reduce((sum, k) => sum + k.w + TITLE_KEY.gap, 0) + w > keysW) rows.push([{ word, w }]);
-      else on.push({ word, w });
-    }
-    return rows;
-  };
-  const keyPx = inRows(TITLE_KEY.px).length > TITLE_KEY.rows ? TITLE_KEY.small : TITLE_KEY.px;
-  const rows = inRows(keyPx);
-  rows.forEach((on, i) => {
-    let right = size.w - SIDE;
+  const { up, rows } = sorted(keyPx), upRight = SIDE + Math.ceil(SHELLS * (1 + more)) + TITLE_KEY.gap;
+  [up, ...rows].forEach((on, i) => {
+    let right = size.w - (i === 0 ? upRight : SIDE);
     for (const { word, w } of [...on].reverse()) {
       right -= w;
-      parts.push(part(word, "control", { x: right, y: KEYS_Y + i * (TAP + TITLE_KEY.gap), w, h: TAP }, { px: keyPx }));
+      parts.push(part(word, "control", { x: right, y: KEYS_Y + (i - 1) * (TAP + TITLE_KEY.gap), w, h: TAP }, { px: keyPx }));
       right -= TITLE_KEY.gap;
     }
   });
@@ -486,7 +499,7 @@ export function phoneTitleLayout(
     at += ww + WAYS.gap;
   }
   if (notice() > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice() + 4, w: size.w - 2 * SIDE, h: notice() - 4 }, { px: small() }));
-  return { size, parts, titlePx, linePx, wordsW, keysW, keyPx, rowW, most, foot: size.h - feet, ran, hooked, joke: need.saved || joke > 0 ? "whole" : "arrow", more };
+  return { size, parts, titlePx, linePx, wordsW, keysW, keyPx, up: up.length, upRight, rowW, most, foot: size.h - feet, ran, hooked, joke: need.saved || joke > 0 ? "whole" : "arrow", more };
 }
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------

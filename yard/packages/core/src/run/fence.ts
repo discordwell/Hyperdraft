@@ -1,7 +1,7 @@
 // The Fence (rules 126-127). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CardDef, FenceDef } from "../content.ts";
+import type { ByRarity, CardDef, Content, FenceDef, RelicRarity } from "../content.ts";
 import type { CardFaceView, FenceCardView, FenceView } from "../observe.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { CardOffer, FenceCard, FenceStock, GameState, RunState } from "../state.ts";
@@ -15,9 +15,10 @@ import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { economyValue } from "./economy.ts";
 import { onMap } from "./map.ts";
+import { shopped } from "./met.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard, RewardRarity } from "./rewards.ts";
-import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, ofUse, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards, showRelics } from "./rewards.ts";
+import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, ofUse, offerTier, relicPool, relicWeight, rewardCards, roadRelics, rollRarity, rollSuited, shopOnlyCards, showRelics } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawWeighted):
@@ -29,9 +30,11 @@ const COUNTER_ROLL = 290;
 /** The fence's card tiers' rolls (A4 r2: `Economy.offerTierByAct`), apart from the rarities', prices' and relics'. */
 const TIER_ROLLS = 300;
 
-/** Rule 127. Fence-only relics are priced as common ones. */
-function relicPrice(game: Game, rarity: "common" | "uncommon" | "rare" | "fence"): number {
-  return game.content.economy.relicPrice[rarity === "fence" ? "common" : rarity];
+/** Rule 127. Fence-only relics are priced as common ones; the act's find has a price of its own (content `Economy.finds`). */
+export function relicPrice({ economy }: Content, rarity: RelicRarity): number {
+  if (rarity !== "boss") return economy.relicPrice[rarity === "fence" ? "common" : rarity];
+  if (economy.finds?.price === undefined) throw new Error("a boss's relic on the shelf of a shop that has no price for one");
+  return economy.finds.price;
 }
 
 /** Rule 127: 75 plus 25 for each removal already bought this run. */
@@ -134,25 +137,24 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   // A shop that always has some of its own (content `Fence.ownRelics`) draws those first and none of them after.
   const always = eco.fence.ownRelics ?? 0;
   const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
-  const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
+  const onShelf: readonly RelicRarity[] = always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"];
+  const anyRelic = eco.finds?.price === undefined ? relicPool(game, run, onShelf) : roadRelics(game, run, onShelf);
   const suits = mechRelicSuits(game, run);
   for (let j = 0; j < eco.fence.relics + economyValue(game, run, "fenceRelics"); j++) {
     const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
     // The cheap one (content `Fence.cheapRelic`), while a common is left to sell.
     const cheap = eco.fence.cheapRelic !== undefined && j === always ? anyRelic.filter((r) => relicDef(game.content, r).rarity === "common") : [];
     const from = cheap.length > 0 ? cheap : relicChoices;
-    // The first of the ordinary ones is drawn from those that suit what the run holds, where the game says which do.
-    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic)) ? from.filter(suits) : [];
+    // The first of the ordinary ones is one that suits what the run holds, where the game says which do.
+    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic));
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
-    const relic = drawWeighted(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : from, (r) => r, (r) => mechLikelier(game, run, r));
+    const relic = suited ? rollSuited(game, run, key, from, suits, RELIC_ROLLS + j) : drawWeighted(run.seed, key, RELIC_ROLLS + j, from, (r) => r, (r) => relicWeight(game, run, r));
     if (relic === undefined) break;
     relicChoices.splice(relicChoices.indexOf(relic), 1);
-    const rarity = relicDef(game.content, relic).rarity;
-    if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
-    relics.push({ relic, price: off(cheap.length > 0 ? eco.fence.cheapRelic! : relicPrice(game, rarity)), sold: false });
+    relics.push({ relic, price: off(cheap.length > 0 ? eco.fence.cheapRelic! : relicPrice(game.content, relicDef(game.content, relic).rarity)), sold: false });
   }
   // Under the counter, a boss relic, after the others so the shelf's own rolls stand.
-  const under = eco.fence.counter === undefined ? undefined : drawWeighted(run.seed, key, COUNTER_ROLL, relicPool(game, run, ["boss"]), (r) => r, (r) => mechLikelier(game, run, r));
+  const under = eco.fence.counter === undefined ? undefined : drawWeighted(run.seed, key, COUNTER_ROLL, relicPool(game, run, ["boss"]).filter((r) => !relics.some((s) => s.relic === r)), (r) => r, (r) => relicWeight(game, run, r));
   if (under !== undefined) relics.push({ relic: under, price: eco.fence.counter!, sold: false });
   const second = eco.fence.secondShelf;
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
@@ -187,6 +189,7 @@ export function openFence(sim: Sim): void {
   const run = sim.state.run;
   spendOffDuty(run);
   run.fenceVisits += 1;
+  shopped(sim.game.content, run);
   const stock = rollFenceStock(sim.game, run);
   showRelics(sim.game, run, stock.relics.map((r) => r.relic));
   sim.state.screen = { screen: "fence", stock };

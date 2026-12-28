@@ -50,7 +50,7 @@ describe("the King", () => {
   });
 
   // Regression (2026-12-23): in the dark the block said 14 and Work said that nothing would be lost.
-  it("30: his staff on a block is in what Work says she will lose, in the Old Country's dark too", () => {
+  it("30: his staff on a block is in what Work says she will lose, in the King's Country's dark too", () => {
     const f = fight([{ ...HIM, move: "Blow" }], [], (es, c) => {
       Object.assign(c, { place: "hall" });
       c.foes![firstOf(es).uid]!.at = 2;
@@ -131,7 +131,7 @@ describe("the King's men", () => {
     expect([late.lost > early.lost, early.lost > 0]).toEqual([true, true]);
   });
 
-  it("36: a King's Miner in the Old Country digs under her thickest wall on turns two and four, and says so a turn before", () => {
+  it("36: a King's Miner in the King's Country digs under her thickest wall on turns two and four, and says so a turn before", () => {
     let f = fight([{ key: "household" }], [null, wall(400), wall(90)], (_, c) => void Object.assign(c, { place: "hall" }));
     const seen = [1, 2, 3, 4, 5].map(() => {
       const { mines } = stateOfFoe(f.s, f.foes[0]!)!, t = asShown({ ...f, payload: "" });

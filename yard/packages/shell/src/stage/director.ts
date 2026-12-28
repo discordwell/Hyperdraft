@@ -4104,7 +4104,7 @@ export class Director {
 
   /** Whether one left behind would go through another as it slides off (looks `slides`). */
   private blocked(r: Rig): boolean {
-    return r.looks.defeat === "slides" && r.looks.passes !== true && r.rides === null && this.onTheWay(r, r.slot.final(), this.width);
+    return r.looks.defeat === "slides" && r.looks.passes !== true && r.rides === null && (r.looks.passes === "off" || this.onTheWay(r, r.slot.final(), this.width));
   }
 
   /** How long a figure left behind takes to go off the stage's right edge from where it stands, or off its ground. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate images through a headless Codex session on the owner's own login.
 
-  codex_image.py gen   --prompt TEXT --out PATH [--ref PATH ...] [--transparent]
+  codex_image.py gen   --prompt TEXT --out PATH [--ref PATH ...] [--transparent] [--about-light]
   codex_image.py batch JOBS.json [-j 3]
   codex_image.py matte IN.png OUT.png [--key auto|#rrggbb] [--tol N] [--holes N] [--contract 1]
 
@@ -12,7 +12,11 @@ public. It exits 2 when no image was
 made, and 3 when the tool did not get the references, the transparency flag or the
 prompt (whitespace aside) that the call asked for.
 
-batch reads a JSON list of {"prompt", "out", "refs"?, "transparent"?}; relative
+Every order ends with a sentence on plain light (PLAIN_LIGHT), which nobody has to
+write. A picture whose subject is its light goes without it: --about-light, or
+"about_light": true in a job.
+
+batch reads a JSON list of {"prompt", "out", "refs"?, "transparent"?, "about_light"?}; relative
 paths resolve against the JSON file's folder. Jobs whose out exists are skipped,
 so a batch stopped half way is run again whole. The game's key picture
 (yard/games/<id>/key.png) goes first among the references of every job, with a
@@ -24,6 +28,10 @@ that no table made (a job of `yard picture --set` has a "row") get a line of
 advice, and are painted. After --stop-after jobs in a row
 fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
+
+gen and batch paint on the plan's allowance and on nothing else: with it used up (FULL), no
+picture is begun until its five hours, or its week, start anew. What is used is read from the
+record of the last picture and kept beside the lock (codex-allowance.json).
 
 gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
 ~/.cache/yard/codex-image.lock, whatever TMPDIR is) while they run, so one batch runs at a time on the
@@ -148,6 +156,7 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     work = tempfile.mkdtemp(prefix="codex-image-")
     cmd = ["codex", "local", "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", work,
            INSTRUCTION.format(args=json.dumps(args, ensure_ascii=False, indent=1))]
+    wait_for_allowance()
     t0 = time.time()
     proc = start_session(cmd)
     try:
@@ -166,6 +175,7 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     shutil.rmtree(work, ignore_errors=True)
     if rollout is None:
         raise GenError(2, f"no Codex rollout found (exit {proc.returncode}): {tail}")
+    note_allowance(rollout)
     gens, call_at, last_msg, has_tool = read_rollout(rollout)
     done = [(g, t) for g, t in gens if g.get("status") == "completed" and not g.get("failure")]
     if not done:
@@ -239,7 +249,7 @@ def start_session(cmd):
     with _LIVE_LOCK:
         if STOPPING.is_set():
             raise GenError(5, "the run was stopped")
-        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
         _LIVE[proc.pid] = proc
         _write_record()
     return proc
@@ -286,7 +296,7 @@ def foreign_sessions():
     except (OSError, ValueError):
         pass
     try:
-        listing = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True, timeout=10).stdout
+        listing = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True, errors="replace", timeout=10).stdout
     except (OSError, subprocess.TimeoutExpired):
         listing = ""
     for line in listing.splitlines():
@@ -349,6 +359,47 @@ def lock_path():
     folder = Path.home() / ".cache" / "yard"
     folder.mkdir(parents=True, exist_ok=True)
     return folder / "codex-image.lock"
+
+
+# With the plan's allowance used up, Codex paints on from the credits the login holds and says nothing (seen on 27 December 2026).
+# So no picture is begun with this much used, in percent; one takes about 1 of the five hours, and three are painted at once.
+FULL = {"primary": 94, "secondary": 97}
+
+
+def allowance_path():
+    return lock_path().with_name("codex-allowance.json")
+
+
+def note_allowance(rollout):
+    """Keeps what this session's record says of the plan last: how much is used, and when it starts anew."""
+    said = [line for line in rollout.read_text(errors="replace").splitlines() if '"rate_limits"' in line and '"used_percent"' in line]
+    if not said:
+        return
+    limits = (json.loads(said[-1]).get("payload") or {}).get("rate_limits") or {}
+    noted = {k: {"used": limits[k]["used_percent"], "anew": limits[k]["resets_at"]} for k in FULL if limits.get(k)}
+    path = allowance_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(json.dumps(noted))
+    os.replace(tmp, path)
+
+
+def wait_for_allowance():
+    """Returns when the plan has room for one more picture."""
+    said = None
+    while not STOPPING.is_set():
+        try:
+            noted = json.loads(allowance_path().read_text())
+        except (OSError, ValueError):
+            return
+        until = max((w["anew"] for k, w in noted.items() if w["used"] >= FULL[k]), default=0)
+        left = until - time.time()
+        if left <= 0:
+            return
+        if said != until:
+            said = until
+            print(f"codex_image: the plan's allowance is used up; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}, and none is painted on credits", file=sys.stderr, flush=True)
+        STOPPING.wait(min(left + 1, 30))
 
 
 def in_line(path):
@@ -418,8 +469,19 @@ def image_lock(wait=True):
     return fh
 
 
+# "I do think that agents do too much with light" (the owner, 2026-12-25, BRIEF 5.177). All eight orders for the hero he said it of had
+# let light come out of a parcel, and a rule in a document has to be thought of by whoever writes the next order. The tool says it.
+PLAIN_LIGHT = ("Ordinary light: daylight, or the lamps, windows and fires that are in the picture, and they light it as such things do. "
+               "Nobody and nothing glows, shines or throws a beam because it matters.")
+
+
+def in_plain_light(prompt, about_light=False):
+    """An order with the sentence on its light at the end. One whose subject is its light stays as it was written."""
+    return prompt if about_light or prompt.endswith(PLAIN_LIGHT) else f"{prompt}\n\n{PLAIN_LIGHT}"
+
+
 def cmd_gen(a):
-    prompt = Path(a.prompt_file).read_text().strip() if a.prompt_file else a.prompt
+    prompt = in_plain_light(Path(a.prompt_file).read_text().strip() if a.prompt_file else a.prompt, a.about_light)
     lock = image_lock(not a.no_wait)
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
@@ -485,7 +547,7 @@ def cmd_batch(a):
             return {"out": shown(out), "status": "not started"}
         try:
             prompt, refs = with_key(job, key, base)
-            meta = generate(prompt, out, refs, job.get("transparent", False), a.timeout)
+            meta = generate(in_plain_light(prompt, job.get("about_light") is True), out, refs, job.get("transparent", False), a.timeout)
             res = {"out": shown(out), "status": "ok", "mode": meta["mode"], "wall_seconds": meta["wall_seconds"],
                    "tool_seconds": meta["tool_seconds"]}
         except Exception as e:  # one bad job must not stop the batch
@@ -508,6 +570,9 @@ def cmd_batch(a):
     if state["stopped"] is not None:
         summary.update(not_started=not_started, stopped=f"{a.stop_after} jobs in a row failed; the last: {state['stopped']}")
     print(json.dumps(summary))
+    if a.game and summary["skipped"] + failed < len(results):
+        print(f"codex_image: once they are in the game: `pnpm yard art people {a.game} [<name>]` shows who is in every picture of it, whoever is named nowhere first; "
+              f"`pnpm yard film seams {a.game} run` has somebody who knows nothing go through a whole run", file=sys.stderr)
     return 1 if failed or not_started else 0
 
 
@@ -696,6 +761,7 @@ def main(argv=None):
     g.add_argument("--out", required=True)
     g.add_argument("--ref", action="append", default=[], help="reference image path, repeatable")
     g.add_argument("--transparent", action="store_true", help="set transparent_background: true")
+    g.add_argument("--about-light", action="store_true", help="its light is what the picture is about: the order goes without the sentence on plain light")
     g.add_argument("--timeout", type=int, default=900)
     g.add_argument("--no-wait", action="store_true", help="exit 4 when another run holds the image tool")
     b = sub.add_parser("batch", help="a JSON list of jobs")

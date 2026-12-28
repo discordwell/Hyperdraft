@@ -320,7 +320,7 @@ export const PROOFS: Proofs = {
   },
   "see-in-the-dark": {
     says: "fact",
-    shows: "on the meadow the front foe's intent shows and the one behind hides, in the Old Country both hide; after a Lampstone's Work all show, and after a Work without one nothing changes",
+    shows: "on the meadow the front foe's intent shows and the one behind hides, in the King's Country both hide; after a Lampstone's Work all show, and after a Work without one nothing changes",
     play: () => {
       for (const [place, dark] of [["fell", [true, false]], ["hall", [false, false]]] as const) {
         const f = fight(["lamp", "brace"], { place, foes: [{ hit: 1 }, { hit: 1 }] });

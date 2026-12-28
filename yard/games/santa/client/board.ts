@@ -20,6 +20,8 @@ export const areaOf = (act: number): Area => (act === 2 ? "suburb" : act === 3 ?
 
 /** How large the kinds of piece are drawn at most, wide and high, in px of a page 1440 wide; a thing is `THING` of its own px. */
 const LARGE: Readonly<Record<Exclude<Piece["kind"], "thing" | "lamp" | "station">, readonly [number, number]>> = { low: [109, 84], tall: [119, 112], office: [105, 78], skylight: [106, 78], machine: [66, 76], last: [230, 174] };
+/** The very last house, with the roof the last fight is on (painted/lastroof): not of town.py. */
+export const LAST_HOUSE: Piece = ((url) => ({ kind: "last", w: 520, h: 239, foot: 231, window: [395, 137, 25, 34], lit: url, dark: url }))(new URL("./town/last-house.webp", import.meta.url).href);
 /** The street, wide without its edges. */
 const WIDE = 24;
 /** So far apart two columns stand at least, in u, and so much further where two streets climb between them. */
@@ -47,6 +49,8 @@ export type Board = {
   readonly ground: { readonly top: number; readonly h: number; /** Where the snow begins. */ readonly snow: number };
   /** Strokes of the wind on the open snow. */
   readonly drifts: readonly Pt[];
+  /** The coast the very last house stands on, from the woods down to the foot of the picture: the sea is right of it, as it is behind Krampus in the fight on its roof (lastroof.tsx). Null everywhere else. */
+  readonly coast: readonly Pt[] | null;
 };
 
 /** The whole piece on the page, and the window in it. */
@@ -120,9 +124,9 @@ function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
     const middles = two.reduce<number[]>((x, t) => [...x, x.at(-1)! + least + rest + (t ? more : 0)], [left]);
     const at = new Map<string, Lot>();
     columns.forEach((stops, c) => stops.forEach((s, i) => { const y = heights[c]![i]! * u; at.set(s.id, { ...house.get(s.id)!, x: middles[c]! + (area === "city" || c === 0 ? 0 : (rnd(seed + s.id, 11) - 0.5) * 9 * u), y, row: deep(y) }); }));
-    // The very last house is a plain one with one floor, drawn as large as the great ones.
+    // The very last house is a plain one with one floor, by the sea, drawn as large as the great ones.
     if (last !== undefined) {
-      const doors = heights.at(-1)!.map((y) => y * u), piece = act >= 4 ? TOWN.village["cabin"]! : piecesOf(area, "last")[0]![1], s = act >= 4 ? 0.62 * u : size(piece), mean = doors.reduce((a, b) => a + b, 0) / Math.max(1, doors.length);
+      const doors = heights.at(-1)!.map((y) => y * u), piece = act >= 4 ? LAST_HOUSE : piecesOf(area, "last")[0]![1], s = act >= 4 ? 0.54 * u : size(piece), mean = doors.reduce((a, b) => a + b, 0) / Math.max(1, doors.length);
       // Level with one of the last doors, so that the avenue takes the others up and that one straight.
       const line = few ? h * 0.72 : doors.reduce((a, b) => (Math.abs(b - mean - 30 * u) < Math.abs(a - mean - 30 * u) ? b : a));
       const v = Math.min(foot, Math.max(line, bar + 128 * u + piece.foot * s)); at.set(last.id, { x: few ? w * 0.7 : w - 118 * u, y: v, s, row: deep(v), piece, flip: false });
@@ -147,10 +151,15 @@ function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
 
   const named = (id: string) => { const l = at.get(id)!; return small ? { x: Math.max(l.x, 0), y: l.y + front + wide / 2 + 3 * u, under: true } : { x: l.x, y: boxOf(l).y - u, under: false }; };
   // What must stay free: every house with its name, the snowmen, the sack's corner, and Krampus's.
-  const kept: Box[] = [...at].flatMap(([id, l]) => { const b = boxOf(l), m = snowman(id), named = small && home(id); return [{ x: b.x, y: b.y - over(id), w: b.w, h: b.h + over(id) }, ...(named ? [{ x: l.x - 34, y: l.y + front + wide / 2, w: 68, h: NAME + 2 }] : []), ...(m === null ? [] : [{ x: m.x - 17 * u, y: m.y - m.h, w: 34 * u, h: m.h }])]; });
+  const its = last === undefined || act < 4 ? null : at.get(last.id)!, end = its === null ? null : boxOf(its);
+  const coast: readonly Pt[] | null = its === null || end === null ? null : ((x: number, y: number, low: number): readonly Pt[] => [
+    [w * 0.845, snow + 22 * u], [w * 0.83, snow + 60 * u], [w * 0.862, snow + (y - snow) * 0.42], [w * 0.85, snow + (y - snow) * 0.62], [x + 34 * u, y - 74 * u], [x + 8 * u, y - 30 * u], [x + 2 * u, y + 6 * u], [x - 40 * u, y + 24 * u], [x - 58 * u, y + low * 0.4], [x - 26 * u, y + low * 0.66], [x - 70 * u, h + 8 * u],
+  ])(end.x + end.w, its.y, h - its.y);
+  const wet = (coast ?? []).slice(1).map(([x, y], i): Box => { const [a, b] = coast![i]!; return { x: Math.min(a, x) - 14 * u, y: Math.min(b, y), w, h: Math.abs(y - b) + 34 * u }; });
+  const kept: Box[] = [...wet, ...[...at].flatMap(([id, l]) => { const b = boxOf(l), m = snowman(id), named = small && home(id); return [{ x: b.x, y: b.y - over(id), w: b.w, h: b.h + over(id) }, ...(named ? [{ x: l.x - 34, y: l.y + front + wide / 2, w: 68, h: NAME + 2 }] : []), ...(m === null ? [] : [{ x: m.x - 17 * u, y: m.y - m.h, w: 34 * u, h: m.h }])]; })];
   kept.push({ x: w - 190 * u, y: 0, w: 190 * u, h: Math.max(bar, 50) + 130 * u }, { x: 0, y: start[1] - 86 * u, w: 36 * u, h: 90 * u });
   return {
-    area, u, wide, streets, snowman, start, ground, named, at: (id) => at.get(id) ?? { x: 0, y: 0, s: u / 2, row: 1, piece: TOWN.village["fir"]!, flip: false },
+    area, u, wide, streets, snowman, start, ground, named, coast, at: (id) => at.get(id) ?? { x: 0, y: 0, s: u / 2, row: 1, piece: TOWN.village["fir"]!, flip: false },
     ...yardsOf({ area, size: { w, h }, u, wide, seed, snow, few, small, lots: [...at.values()], streets: [...streets.values()].map((s) => s.points), kept, deep }),
   };
 }

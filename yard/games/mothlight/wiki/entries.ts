@@ -192,7 +192,7 @@ const RULES: Readonly<Record<string, string>> = {
   moth_2_boss: "Your last card chooses her move. After an attack it is one heavy blow.",
   moth_2_pane: "Half of the Rose Window. Two of them stand where it broke, each with the health it had left.",
   moth_3_boss: "It isn't over when it falls. What comes then hangs on whether you still hold energy.",
-  moth_3_rib: "One of the three that guard the heart. While any of them stands, the heart takes only half the damage.",
+  moth_3_rib: "One of the three that guard the Eclipse. While any of them stands, the Eclipse takes only half the damage.",
   moth_3_crab: `Each hit does ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.n] : []))[0]} less, until one of ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.cracks] : []))[0]} or more cracks its shell.`,
 };
 /** What each sign looks like, for whoever saw one and does not know its name. */
@@ -205,7 +205,7 @@ const SIGN_LOOKS: Readonly<Record<string, string>> = {
   "foe-locks": "closed padlock", "foe-calls": "music notes", "foe-withdraws": "turtle in its shell", "foe-joins": "three drops together", "foe-cornered": "two slanted lines pulled apart", "foe-baits": "fishing rod with a ball", "foe-last": "man with sword on rock", "foe-heavy": "ship's anchor", "foe-mends": "heart with a plus",
   "foe-eats": "flame in a toothed mouth", "foe-learns": "snail shell", "foe-falls": "big drop and two small", "foe-swallows": "arrow into a mouth", "foe-hatches": "cracked egg", "foe-burns": "burning candle with wax", "foe-buries": "card in a grave", "foe-wing": "one bird's wing", "foe-pulls": "moon over waves",
   "foe-crust": "hexagon in a hexagon", "foe-shoal": "two fish", "foe-swells": "sword and an arrow up", "foe-drinks": "flame over a cup", "foe-counts": "metronome with a hand", "foe-hide": "fish scales in rows", "foe-spines": "spiky star", "foe-wave": "big wave curling", "foe-down": "man lying down", "foe-planks": "planks falling in the water",
-  "foe-drawn": "closed shell dome", "foe-hushed": "music note crossed out", "foe-belly": "card in a circle", "foe-aloft": "bird over a shadow", "foe-rising": "arrow up to a line", "foe-new": "clock face with hands", "foe-next": "two people one behind", "foe-returns": "arrow up out of water",
+  "foe-drawn": "closed shell dome", "foe-hushed": "music note crossed out", "foe-belly": "card in a circle", "foe-aloft": "bird over a shadow", "foe-new": "clock face with hands", "foe-next": "two people one behind", "foe-returns": "arrow up out of water",
 };
 const LOOKS: Readonly<Record<string, string>> = {
   moth_1_boss: "red black buoy round gold crown", moth_1_catfish: "blue catfish whiskers", moth_1_clam: "clam shell gold coin", moth_1_crab: "red blue crab with a bottle cap", moth_1_egg: "speckled egg in a nest", moth_1_gull: "white seagull with bread", moth_1_horse: "blue horse white mane wave", moth_1_jelly: "teal jellyfish bell",
@@ -242,7 +242,7 @@ const stops: readonly StopEntry[] = [
   stop("cove", "Cove", `Resting heals ${percent(eco.restHeal)} of your health. A warm bed heals you as well, for ${BED.asks} ${MONEY} for each ${BED.for} health.`, "There is a cove before every beacon."),
   stop("shop", "Shop", `It sells ${eco.fence.cards} cards and ${eco.fence.relics} relics, and takes a card out of your deck for ${buttons(eco.removal.base)} the first time. It buys the lights in your lantern, too, for ${SALE.each} each.`),
   stop("wreck", "Wreck", `You choose one of two relics, or ${WRECK_PAYS} ${MONEY}.`),
-  stop("beacon", "Beacon", `Its boss pays ${range(eco.gold.boss)} ${MONEY}, a rare card, and one of three relics that only bosses leave.`),
+  stop("beacon", "Beacon", `Its boss pays ${range(eco.gold.boss)} ${MONEY}, a rare card, and one of three relics of its own.`),
 ];
 
 // ---- the signs ------------------------------------------------------------------------------------------------------
@@ -277,9 +277,8 @@ const MARKS: readonly (readonly [mark: string, name: string, line: string])[] = 
   ["hushed", "Silent", "The other one has fallen, and it has lost its rule."],
   ["belly", "In its belly", "So many of your cards. It hits harder for each."],
   ["aloft", "In the air", "Nothing more hurts it this turn."],
-  ["rising", "Rising", "It has only just come. Until your next hand only Bleeding hurts it."],
-  ["new", "Just in", "It makes no move this turn. The one it shows is for the next."],
-  ["next", "More to come", "When everybody here has fallen, somebody else comes. The number is how many are still to come."],
+  ["new", "Just in", "It makes no move this turn, and does not bleed yet. The move it shows is for the next."],
+  ["next", "More to come", "When everybody here has fallen, somebody else comes, and what is left of the blow goes on into them. The number is how many are still to come."],
   ["returns", "Comes back", "It isn't over when this one falls. The number is how many are still to come."],
 ];
 /** The foes whose name may stand in the open: none that a boss rises as (index.ts `comesBack`). */
@@ -315,7 +314,7 @@ export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: MONEY,
     acts: content.acts.map((a, i) => ({ name: a.name, ground: i === 0 ? "panel/sea" : `panel/sea-${i + 1}` })),
-    relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too." },
+    relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "At a beacon. Some lie in a hard fight, a wreck or a shop, too, now and then. Most take something." },
     helper: { name: "Pip", pic: "panel/pip" },
     examples: ["what does Flame do", "how do I keep Block", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
   },
@@ -352,6 +351,7 @@ export const entries: OwnEntries = {
   fightLines,
   stops,
   once,
+  beside: { "e:moth_3_heart": "in the Whale" },
   questions: [
     { id: "first-lantern", on: "t:relic", q: "Which lantern do I choose at the start?", a: "Any of them can win. [r:moth_flint] helps in every fight, whatever is in your deck. [r:moth_storm] and [r:moth_bullseye] work when you keep 1 energy, and [r:moth_coal] needs cards that burn.", also: ["which starting lantern is best", "best first relic", "what do I pick at the start"] },
     { id: "take-card", on: "t:deck", q: "Should I take a card after every fight?", a: "You may leave all of them. At first nearly any card is better than the ones you set out with. Later, take one only if you would rather draw it than what you have.", also: ["can I skip a card", "how many cards should I have", "is a small deck better"] },

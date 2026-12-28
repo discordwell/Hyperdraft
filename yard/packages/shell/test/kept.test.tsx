@@ -9,14 +9,17 @@ import { describe, expect, it } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import { later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
-import type { CardFace, GameClient, GameShape, KeptOwn } from "../src/game.ts";
+import type { CardFace, GameClient, GameShape, KeptOwn, KeptTells } from "../src/game.ts";
 import { KeptRunPage } from "../src/kept/Kept.tsx";
 import type { CardLook, RelicLook, RunLook } from "../src/kept/look.ts";
 import { KEY, storageKey } from "../src/game.ts";
+import { lookOf } from "../src/kept/run-look.ts";
 import { SAVE_ROOM, Shelf, textOfRun } from "../src/kept/shelf.ts";
 import type { FightTold, KeptStory } from "../src/kept/story.ts";
 import { storyOf } from "../src/kept/story.ts";
-import { closed, sameBuild, summed, tellRun } from "../src/kept/tell.ts";
+import { storyAt, taleFrom } from "../src/kept/tale.ts";
+import { keepEnded } from "../src/kept/telling.ts";
+import { sameBuild, summed, tellRun } from "../src/kept/tell.ts";
 import type { RecordLine } from "../src/session/record.ts";
 import type { Transport } from "../src/session/runlog.ts";
 import { RunLogBox } from "../src/session/runlog.ts";
@@ -83,7 +86,7 @@ describe("a run that has ended", () => {
     expect(kept(storage.data)).toEqual([]);
     const { run, lines: all } = store.endedRun()!;
     expect(run).toMatchObject({ result: "lost", difficulty: "hard" });
-    expect(store.shelf.keep(all)).toBe("kept");
+    expect(store.shelf.keep(all, null)).toBe("kept");
     // The next run takes the save's place, and nothing of the kept one.
     play();
     const again = testStore({ storage }).store;
@@ -103,7 +106,7 @@ describe("a run that has ended", () => {
   it("can be kept with the switch off, and nothing of it is ever queued or sent, though the switch goes on again", async () => {
     const storage = memoryStore(), { store, runlog, sent } = played(storage, false);
     const { run, lines: all } = store.endedRun()!;
-    expect(store.shelf.keep(all)).toBe("kept");
+    expect(store.shelf.keep(all, null)).toBe("kept");
     store.setSettings({ record: true });
     store.currentSession()!.pageHidden();
     await runlog.flush();
@@ -111,6 +114,27 @@ describe("a run that has ended", () => {
     expect(store.shelf.text(run.runId)).toContain('"t":"end"');
     expect(storage.data.has(storageKey(tiny.ns, KEY.player))).toBe(false);
   });
+});
+
+// The coordinator, 2026-12-28: "Never may the store being full lose the run itself." Every game of the site shares one store.
+it("a run whose story finds no room any more goes on being saved without it, and is kept whole all the same", () => {
+  // Its story is large from its first page on.
+  const look = (): RunLook => ({ act: 1, map: { stops: [{ id: "a", kind: "fight", name: "x".repeat(3_000) }], paths: [], kinds: {}, at: "a", next: [] }, hp: 9, most: 9, gold: 0, deck: [], relics: [] });
+  const storage = small(SAVE_ROOM + 60_000), { box: runlog } = box(tiny.ns, storage), { store } = testStore({ storage, runlog, game: { ...tiny, kept: { look } } }), slot = storageKey(tiny.ns, KEY.save), saved = () => JSON.parse(storage.getItem(slot)!) as { readonly tale?: unknown; readonly state: unknown };
+  const turn = () => (expect(store.press(store.obs()!.page === "reward" ? "skip" : "end")).toBeNull(), store.settleNow());
+  store.newRun("hard", { seed: 4 });
+  turn();
+  expect(saved().tale).toBeDefined();
+  // Another game's runs come to lie there, and leave this one's save hardly any more room than it has.
+  const { tale: _, ...bare } = saved(), used = [...storage.data].reduce((n, [k, v]) => n + (k === slot ? 0 : k.length + v.length), 0);
+  storage.data.set("yard.other.run.r-1", "x".repeat(SAVE_ROOM + 60_000 - used - JSON.stringify(bare).length - 1_500));
+  turn();
+  expect([saved().tale, store.getSnapshot().shell.saveError, saved().state]).toEqual([undefined, null, JSON.parse(JSON.stringify(store.obs() && store.currentSession()!["now" as never]["state"]))]);
+  storage.data.delete("yard.other.run.r-1");
+  for (let i = 0; i < 400 && store.endedRun() === null; i++) turn();
+  const page = store as unknown as Store<GameShape>, ended = page.endedRun()!;
+  expect(keepEnded(page, ended, store.obs())).toBe("kept");
+  expect(page.shelf.story(ended.run.runId)!.whole).toBe(true);
 });
 
 describe("the shelf", () => {
@@ -121,27 +145,27 @@ describe("the shelf", () => {
     const shelf = new Shelf(tiny.ns, storage);
     expect(shelf.runs()).toHaveLength(30);
     expect(shelf.text("r-old-0")).toBeNull();
-    expect(shelf.keep(lines(30))).toBe("kept");
+    expect(shelf.keep(lines(30), null)).toBe("kept");
     expect(shelf.runs().map((r) => r.runId)).toEqual(Array.from({ length: 31 }, (_, i) => `r-old-${i}`));
     for (let i = 1; i < 31; i++) expect(shelf.text(`r-old-${i}`)).toBe(textOfRun(lines(i)));
   });
 
   it("keeps no run that finds no room beside the next one's save, says so, and leaves the others as they were", () => {
     const storage = small(SAVE_ROOM + 100_000), shelf = new Shelf(tiny.ns, storage);
-    expect(shelf.keep(lines(1, 60_000))).toBe("kept");
+    expect(shelf.keep(lines(1, 60_000), null)).toBe("kept");
     const before = new Map(storage.data);
-    expect(shelf.keep(lines(2, 60_000))).toBe("full");
+    expect(shelf.keep(lines(2, 60_000), null)).toBe("full");
     expect(storage.data).toEqual(before);
     // Nor does the same run at a later end of it take the place of what was kept, where it has grown too large.
-    expect(shelf.keep(lines(1, 120_000))).toBe("full");
+    expect(shelf.keep(lines(1, 120_000), null)).toBe("full");
     expect(storage.data).toEqual(before);
     shelf.remove("r-old-1");
-    expect(shelf.keep(lines(2, 60_000))).toBe("kept");
+    expect(shelf.keep(lines(2, 60_000), null)).toBe("kept");
   });
 
   it("says that a browser that stores nothing keeps nothing", () => {
     const shut: KeyValueStore = { getItem: () => null, removeItem: () => {}, setItem: () => { throw new DOMException("no", "SecurityError"); } };
-    expect([new Shelf(tiny.ns, shut), new Shelf(tiny.ns, null)].map((s) => s.keep(lines(1)))).toEqual(["shut", "shut"]);
+    expect([new Shelf(tiny.ns, shut), new Shelf(tiny.ns, null)].map((s) => s.keep(lines(1), null))).toEqual(["shut", "shut"]);
   });
 
   it("tells the page that reads it of every change, and gives the same list until there is one", () => {
@@ -150,7 +174,7 @@ describe("the shelf", () => {
     const stop = shelf.subscribe(() => void told++);
     const none = shelf.runs();
     expect(shelf.runs()).toBe(none);
-    shelf.keep(lines(1));
+    shelf.keep(lines(1), null);
     expect(shelf.runs()).toBe(shelf.runs());
     shelf.remove("r-old-1");
     expect([told, shelf.runs(), shelf.text("r-old-1")]).toEqual([2, [], null]);
@@ -241,6 +265,30 @@ describe("a kept run's story", async () => {
     expect(raised.end!.deck.map((d) => raised.faces[d.card]!.title)).toEqual(["pick", "pick+", "pick++"]);
   });
 
+  // Regression (one game's lead, 2026-12-28): a card that one raise lifts by two stood there with the face of a level it never had.
+  it("shows a card at the level it had where one raise lifts it by two", () => {
+    const face = (id: string, tier: number): CardFace => ({ ...template.wiki!.cardFace!(Object.keys(story.faces)[0]!.replace(/\+.*$/, ""))!, id, tier, title: `${id}${"+".repeat(tier)}` });
+    const deck = [0, 2, 4].map((tier): CardLook => ({ card: "pick", name: "pick", text: "", type: "Attack", rarity: "common", cost: 1, tier }));
+    const raised = told(text, { ...strange, sort: "own", wiki: { cardFace: (id) => face(id, 0) }, upgradesOf: (f) => [2, 4].filter((t) => t > f.tier!).map((t) => face(f.id!, t)), kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }) } })!;
+    expect(raised.end!.deck.map((d) => raised.faces[d.card]!.title)).toEqual(["pick", "pick++", "pick++++"]);
+  });
+
+  // Regression (a player by hand, 2026-12-28): a run began with two cards picked as one, and only the first of them was framed as taken.
+  it("has both cards of a pair among those offered", () => {
+    const c = (card: string): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1 });
+    const seen = { run: { act: 1, day: 1, hp: 9, maxHp: 9, gold: 0, deck: [], relics: [] }, screen: { view: "reward", choice: { options: [{ ...c("a"), partner: c("b") }, { ...c("d"), partner: c("e") }] } } };
+    expect(lookOf({ sort: { observation: () => seen } } as unknown as GameClient<GameShape>, seen as never)!.offers!.cards.map((x) => x.card)).toEqual(["a", "b", "d", "e"]);
+  });
+
+  // Regression (a player by hand, 2026-12-28): a relic made her cards cheaper, and in the deck of a kept run those met before it had their old cost beside the others.
+  it("has every card of the deck a run ended with as that deck had it", () => {
+    const c = (card: string, cost: number): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost }), decks = [[], [c("a", 2)], [c("a", 1), c("b", 1)]];
+    const face = template.wiki!.cardFace!(Object.keys(story.faces)[0]!.replace(/\+.*$/, ""))!, sort = { ...(typeof template.sort === "object" ? template.sort : {}), observation: () => ({}), face: (card: CardLook): CardFace => ({ ...face, title: card.name, cost: card.cost }) } as unknown as NonNullable<GameClient<GameShape>["sort"]>;
+    let at = -1;
+    const cheaper = told(text, { ...strange, sort, engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ((at = Math.min(at + 1, 4)), { act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck: decks[Math.floor(at / 2)]! }) } })!;
+    expect(cheaper.end!.deck.map((d) => [d.card, cheaper.faces[d.card]!.cost])).toEqual([["a", 1], ["b", 1]]);
+  });
+
   // Regression (a look at one game's kept runs, 2026-12-25): two empty wagons ride behind the train in every fight, and stood at every stop as got on the way there and lost in the fight.
   it("says nothing of a card that a game lays into the deck for a fight alone", () => {
     const c = (card: string): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1 }), decks = [[c("a")], [c("a"), c("wagon")], [c("a")]], steps = [{ t: "fight", id: "x", name: "X", hp: 9 }, { t: "fought", result: "won", hp: 9, turns: 1 }] as const;
@@ -257,18 +305,14 @@ describe("a kept run's story", async () => {
   });
 
   // One game's lead, 2026-12-25: with several builds a day most long runs were begun on another than they ended on, and all that stood there was that they can't be told.
-  it("has at least what the run's last page showed where none of its steps can be told, or not all of them", () => {
-    const later: GameClient<GameShape> = { ...template, engine: { ...engine, contentHash: () => "another" } }, { log } = readRunLog(text);
-    const said = summed(later, log, null), end = closed(said, later, last, null);
-    expect(end).toMatchObject({ whole: false, summed: true, stops: said.stops, end: story.end });
+  it("has at least what the run's last page showed where none of its steps can be told", () => {
+    const model = () => null, ended = (game: GameClient<GameShape>) => storyAt(game, taleFrom(game, last, model), last, model), end = ended(template);
+    expect(end).toMatchObject({ whole: false, summed: true, stops: [], end: story.end });
     expect(end.acts).toEqual(story.acts.slice(-1));
     expect([...end.end!.deck.map((d) => d.card), ...end.end!.relics].filter((k) => end.faces[k] === undefined && end.relics[k] === undefined)).toEqual([]);
     expect(storyOf(JSON.stringify(end))).toEqual(end);
-    // Torn in the middle, it ended with what it had at its end and not with what it had there.
-    const torn = told(text.replace(/("t":"act","n":12,"key":")[^"]*/, "$1no-such-key"))!;
-    expect(closed(torn, template, last, null)).toMatchObject({ stops: torn.stops, end: story.end });
     // A game that does not say what its states show leaves it at that.
-    expect(closed(said, strange, last, null)).toBe(said);
+    expect(ended(strange)).toMatchObject({ summed: true, stops: [], end: null });
   });
 
   it("is not told by a build with other content, which says what the run's last line does", () => {
@@ -283,26 +327,34 @@ describe("a kept run's story", async () => {
     expect(fights(said)).toMatchObject([{ name: "The Alley", cost: 60, took: 4, result: "lost", turns: [] }]);
   });
 
-  const own: KeptOwn = { tells: (first) => { let n = 0; return { step: () => void n++, story: (end) => ({ steps: n, began: first !== null, ended: end !== null }) }; }, Page: ({ story: of, won }) => <p data-own="">{JSON.stringify([of, won])}</p> };
-  /** The page of the run, told by `by` and laid on the shelf. */
-  const page = (game: GameClient<GameShape>, by: KeptOwn | null): string => {
-    const store = testStore({ game: game as never, storage: memoryStore() }).store as unknown as Store<GameShape>, steps = tellRun(game, readRunLog(text).log, null, by);
+  const own: KeptOwn = { Page: ({ story: of, won }) => <p data-own="">{JSON.stringify([of, won])}</p> };
+  const tells: KeptTells<GameShape, { readonly steps: number; readonly began: boolean }> = { begins: (first) => ({ steps: 0, began: first !== null }), step: (was) => ({ ...was, steps: was.steps + 1 }), story: (was, end) => ({ ...was, ended: end !== null }) };
+  /** The page of the run, told as `by` tells it and laid on the shelf. */
+  const page = (game: GameClient<GameShape>, by = game): string => {
+    const store = testStore({ game: game as never, storage: memoryStore() }).store as unknown as Store<GameShape>, steps = tellRun(by, readRunLog(text).log, null);
     let at = steps.next();
     while (at.done !== true) at = steps.next();
-    store.shelf.keep(played);
+    store.shelf.keep(played, null);
     const { runId } = store.shelf.runs()[0]!;
     store.shelf.tell(runId, at.value!.story);
     return renderToStaticMarkup(<StoreContext.Provider value={store}><KeptRunPage runId={runId} room={{ w: 1600, h: 840 }} phone={false} /></StoreContext.Provider>);
   };
 
   it("is told and drawn by the game itself where it does that, once that part of its script is here, and the shell's where it draws none or the run was told before it did", async () => {
-    const part = later(() => Promise.resolve(own)), game = { ...template, kept: { own: part } };
-    expect(page(game, own)).toContain("Loading the run");
+    const part = later(() => Promise.resolve(own)), game: GameClient<GameShape> = { ...template, kept: { tells, own: part } };
+    expect(page(game)).toContain("Loading the run");
     await part.want();
-    const html = page(game, own), steps = played.filter((l) => l.t === "act").length;
+    const html = page(game), steps = played.filter((l) => l.t === "act").length;
     expect(html).toContain(`<p data-own="">${JSON.stringify([{ steps, began: true, ended: true }, false]).replaceAll('"', "&quot;")}</p>`);
     expect([html.includes('data-control="kept-delete"'), html.includes("data-kept-fight")]).toEqual([true, false]);
-    expect(page(template, null)).toContain("data-kept-fight");
-    expect(page(game, null)).toBe(page(template, null));
+    expect(page(template)).toContain("data-kept-fight");
+    expect(page(game, template)).toBe(page(template));
+  });
+
+  // Regression (two players by hand, 2026-12-28): in a game that leaves cards at home, a kept run's deck listed those among the others, and nobody could tell with which the run was won.
+  it("lists the cards that were out of the last fight after the others, under the game's word for it", () => {
+    const c = (card: string, uid: number): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1, uid }), deck = [c("a", 1), c("a", 2), c("b", 3)];
+    const html = page({ ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }), out: { says: "Stayed home", of: () => [1] } } });
+    expect([...html.matchAll(/aria-label="Read (\w+)|(Stayed home)/g)].map((m) => m[1] ?? m[2])).toEqual(["a", "b", "Stayed home", "a"]);
   });
 });

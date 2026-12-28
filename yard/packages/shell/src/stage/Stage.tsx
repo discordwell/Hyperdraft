@@ -52,6 +52,7 @@ export function Stage(props: StageProps) {
 export function beatsOnly(replay: StageProps["replay"]): StageProps["replay"] {
   return {
     progress: () => replay.progress(),
+    lingers: () => replay.lingers?.() === true,
     setReach: (f) => replay.setReach(f),
     setGoing: (f) => replay.setGoing(f),
     setPlaced: (f) => replay.setPlaced(f),

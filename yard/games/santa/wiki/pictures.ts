@@ -8,9 +8,10 @@ import { roomOf } from "../client/rooms.ts";
 import { looksOf, pictureOf } from "../client/stand.ts";
 import { FOR_NOW, isForNow } from "../content/given.ts";
 import { game } from "../content/index.ts";
+import { GUESTS } from "../content/things.ts";
 import { FRONT } from "./look.ts";
 
-const { cards, cases, enemies } = game.content;
+const { cards, cases, enemies, relics } = game.content;
 
 /** Every painted picture, by its name in the table: a card's and an artifact's is the key the wiki asks for it by. */
 const painted = (name: string): string => `yard/games/santa/client/painted/${name}.webp`;
@@ -22,6 +23,8 @@ const foe = (id: string): string => { const name = `${pictureOf(id)}.${looksOf({
 export const pictures: Readonly<Record<string, string>> = Object.fromEntries([
   // A card that is only there for now is the same card.
   ...Object.keys(cards).filter(isForNow).map((id) => [`card/${id}`, `card/${id.slice(0, -FOR_NOW.length)}`]),
+  // And a guest pass looks the same whoever has it.
+  ...Object.keys(relics).filter((id) => id.startsWith(GUESTS)).map((id) => [`relic/${id}`, "relic/guest"]),
   ...Object.keys(enemies).map((id) => [`char/${id}/idle`, foe(id)]),
   // A fight is shown by the room it is in.
   ...Object.keys(cases).map((id) => [`bg/case/${id}`, isLastRoom(`bg/${id}`) ? "lastroof" : `room/${roomOf(id)}`]),

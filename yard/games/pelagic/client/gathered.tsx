@@ -283,7 +283,7 @@ function Those(props: { readonly of: Kind; readonly side: Side; readonly w: numb
   const at: SlotAt = { form: "desk", w };
   const body = face.head?.body ?? null;
   const marks = (
-    <span data-marks="" style={phone ? { flex: "none" } : { position: "relative", marginTop: 3, minHeight: 22 }}>
+    <span data-marks="" style={phone ? { flex: "none" } : { position: "relative", marginTop: 3, minHeight: 22, /* A price of two colours and the numbers beside it ran under the words of the card before (a player, 2026-12-28). */ flexWrap: "wrap", maxWidth: place.w + 8 }}>
       {costMarks(face, at)}
       {body !== null && bodyTag(body, { borderRadius: 5, padding: "3px 5px", fontSize: 16 })}
     </span>
@@ -344,7 +344,7 @@ function Large(props: { readonly card: CardView; readonly lay: Rect; readonly fr
           <Face face={faceOf(card, card.uid)} high={lay.h} drawn={1.25} />
         </span>
       </div>
-      <div className="col" style={{ position: "absolute", left: -60, right: -60, top: lay.h + 12, alignItems: "center", gap: 4, textAlign: "center", pointerEvents: "none" }}>{props.children}</div>
+      <div className="col" style={{ position: "absolute", left: -14, right: -14, top: lay.h + 12, alignItems: "center", gap: 4, textAlign: "center", pointerEvents: "none" }}>{props.children}</div>
     </div>
   );
 }

@@ -1,14 +1,16 @@
 // The page as those on it go and the next ones step in, drawn each time the replay has somebody else stand there.
 
 import { expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, type GameState } from "../../../../packages/core/src/index.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS } from "../../content/keys.ts";
+import { FIGHTS, fight } from "../../content/keys.ts";
 import { edit, read } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
-import { encounterOf, weightOf } from "../table.tsx";
+import { inLines } from "../boss-name.tsx";
+import { atDoor } from "../doors.ts";
+import { encounterOf, kindOfFoe, weightOf } from "../table.tsx";
 import { FORMS, boxAt, markup, storeAt } from "./page.tsx";
 
 /** Her landing on the first of them, played as a page plays it, with the page drawn each time somebody else stands there: who does in the end. */
@@ -40,4 +42,33 @@ it("is drawn whoever goes and whoever comes, a boss too, on both settings", () =
     }), [[4000, "flip"]]));
     if (f === "a4-park") expect(left, difficulty).toEqual(["receiver"]);
   }
+});
+
+/** Whom a hard fight is against, by name; null for one against nobody in particular. */
+const againstIn = (key: string): string | null => {
+  const him = FIGHTS[key]!.tier === "elite" ? game.content.cases[fight(key)]!.enemies.find((e) => kindOfFoe(e.enemy) === "hard") : undefined;
+  return him === undefined ? null : game.content.enemies[him.enemy]!.name;
+};
+/** Whether the page says this name in large as she goes in to this fight from the map, where it stands in place of the act's boss. */
+function saysAs(key: string, name: string, form: (typeof FORMS)[number]): boolean {
+  const s = atDoor(Object.keys(FIGHTS).find((f) => FIGHTS[f]!.tier === "boss" && FIGHTS[f]!.act === FIGHTS[key]!.act)!, 0), clock = new ManualClock();
+  const stop = s.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
+  Object.assign(stop, { kind: "hard", case: fight(key) });
+  const store = storeAt(s, { clock, replayer: createReplayer });
+  store.setSettings({ speed: "normal" });
+  store.press(`travel:${stop.id}`);
+  for (let t = 0; t < 12000; t += 200) {
+    clock.advance(200);
+    if (store.getSnapshot().model.comes == null) continue;
+    const page = markup(store, boxAt(form)), at = page.indexOf("data-boss-name");
+    if (at >= 0) return inLines(name).every((x) => page.slice(at).includes(`>${x}<`));
+  }
+  return false;
+}
+
+// Regression (2026-12-27, a reader new to the game): the Huntsman had a name only on the page of a run lost to him.
+it("says whom a hard fight is against as it begins, on both forms", () => {
+  const hard = Object.keys(FIGHTS).flatMap((f) => { const name = againstIn(f); return name === null ? [] : [[f, name] as const]; });
+  expect(hard.map(([f]) => f)).toContain("a2-hunt");
+  for (const [f, name] of hard) for (const form of FORMS) expect(saysAs(f, name, form), `${f}, ${form}`).toBe(true);
 });

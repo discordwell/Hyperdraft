@@ -14,7 +14,7 @@ import { ownStage, useOwnStage } from "../../../packages/shell/src/cinema/availa
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { gameAt } from "./acts.ts";
 import { CorridorAlive } from "./alive.tsx";
-import { look } from "./art.tsx";
+import { filmed, look } from "./art.tsx";
 import { useBarsBehind, useMoves } from "./door.tsx";
 import { wholePicture } from "./corners.ts";
 import type { Dress } from "./dress.tsx";
@@ -109,14 +109,14 @@ export function RoomWon(props: { readonly won: Model; readonly dress: Dress | nu
 /** The place a stop with no fight behind it stands in: its floor's corridor. */
 export const placeOfStop = (m: Model): string => look.corridor(pageObs(m)?.run.act ?? 1);
 
-/** A picture of a place, as wide and as high as the window. */
+/** A picture of a place, as wide and as high as the window: as it was filmed, else as the stage paints it. */
 export function PlaceBehind(props: { readonly place: string; readonly w: number; readonly h: number }) {
-  return useOwnStage() ? <Corridor place={props.place} w={props.w} h={props.h} /> : <Art artKey={props.place} w={props.w} h={props.h} fit="cover" />;
+  return useOwnStage() && filmed(props.place) === null ? <Corridor place={props.place} w={props.w} h={props.h} /> : <Art artKey={props.place} w={props.w} h={props.h} fit="cover" />;
 }
 
 /** What lives in that picture, over the shade: the light of the stage's wall alone, since a style's plate has no lamps of ours. */
 export function PlaceAlive(props: { readonly place: string; readonly w: number; readonly h: number }) {
-  return useOwnStage() ? <CorridorAlive {...props} /> : null;
+  return useOwnStage() && filmed(props.place) === null ? <CorridorAlive {...props} /> : null;
 }
 
 /** From where to where a page is written, across: its words, pictures and controls, in the window's px. */

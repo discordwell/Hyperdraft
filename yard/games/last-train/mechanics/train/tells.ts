@@ -17,7 +17,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
 
 /**
  * The log's line for each event the train emits, by its `ev`; what `n` and `about` are, by event:
- * - `couple`: a laid card couples on (`about` its card and carriage); `fire`: a carriage activates (`n` the damage it dealt).
+ * - `couple`: a laid card couples on (`about` its card and carriage; `n` 1: a card played stands there, a dead one); `fire`: a carriage activates (`n` the damage it dealt).
  * - `run`: the turn's pass (`n` the carriages that activated); `highball`: a Highball's pass (`n` the same); `wide`: the
  *   whole train is set alight (`n` the carriages that were not alight yet), told before that pass.
  * - `light`: a carriage is set alight; `burnUp`: its time is up and it is destroyed, its damage to each foe the chassis's lines after.
@@ -62,13 +62,13 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place) and
  *   `closeUp` (the place of a boxcar that is gone leaves the train) are the screen's marks and say no line.
  * - `reply` and `replied` (a carriage answers something, from the one to the other), and `works` and `worked` (what is bolted
- *   on does), are the screen's marks too.
+ *   on does), are the screen's marks too, and so is `theirs` (a rider's own carriage does what its rule says).
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
  */
 const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
-  couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
+  couple: (ev, _w, card) => `${card ?? "A card"} ${ev.n > 0 ? "stands" : "couples"} on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}${ev.n > 0 ? ", a dead carriage" : ""}.`,
   firing: () => "",
   aim: () => "",
   gather: () => "",
@@ -121,6 +121,7 @@ const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: 
   replied: () => "",
   works: () => "",
   worked: () => "",
+  theirs: () => "",
   moved: (ev, _w, card) => `${card ?? "A carriage"} moves from carriage ${ev.n} to ${flatcarOf(ev) === null ? "another place" : `carriage ${flatcarOf(ev)}`}.`,
   lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   out: (ev, _w, card) => `The fire on ${named(ev, card) ? `${card}, carriage ${flatcarOf(ev)},` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes out.`,

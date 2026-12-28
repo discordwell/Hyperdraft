@@ -9,6 +9,12 @@ and the workflow that turns the asks into a game. Items marked **(owner)** are
 the owner's own design details and stay as written until the owner changes
 them. Items marked **(decision)** are the maintainer's calls and can change.
 
+**A message of his goes in whole, at the end, under the next number, and nothing is added to it:** no
+bullets, no "what it asks". Only what is private is left out, marked "[...]". What we think of it stands
+in the order for the job (`yard/tools/lead/order.md`), marked as ours.
+**A rule for every game comes only from [AGAIN.md](AGAIN.md),** when a thing has been said of a second one.
+Below, a line marked *Ours* is our reading of one message about one game, from before 27 December 2026.
+
 ## 1. Asks
 
 ### 1.1 How to work
@@ -3809,7 +3815,7 @@ Mac.
   Live Stream's +1 Hype is his example of the kind (+2 would be strong).
   A card with a main effect and a second one, whose upgrade only nudges
   one of them, is not exciting.
-- **For every game**: an upgrade is judged by whether a player wants
+- **Ours**: an upgrade is judged by whether a player wants
   it, not by whether a number went up.
 
 ### 5.78 His play is compared with the strongest test players (2026-12-21)
@@ -3841,7 +3847,7 @@ avoid Hard fights, and that this was the game's fault alone):
 
 Read as:
 
-- **For every game**: the shape to tune toward is that a run which
+- **Ours**: the shape to tune toward is that a run which
   takes no risk early (no cards, no upgrades, no Hard fights) arrives
   in Act 3 a bit too weak, and a run that takes every risk dies early.
   The line between them, some risk taken early and paid for, is the
@@ -3958,7 +3964,7 @@ Said about 16:35 UTC:
 
 Read as:
 
-- **A rule for every game** (one word, one meaning, 5.50): where a
+- **Ours** (one word, one meaning, 5.50): where a
   game has a keyword, nothing else in it does that keyword's job in
   spelled-out words. It gives the keyword, or it does something
   different and its words show the difference.
@@ -4030,10 +4036,10 @@ Read as:
   changed). "The ray" is read as the Pelican Eel, whose bonus reads
   Gulp: the Stone's Gulp may be kept out of the Eel's count if the
   pair measures as too strong. The eat-now trick clause is the same
-  fault. The rule for every game is 5.83's.
+  fault. The rule is 5.83's.
 - **A keep, for every game**: the wiki with links from every term is
   done well.
-- **A rule for every game's wiki**: the page of a base mechanic says
+- **Ours, for a wiki**: the page of a base mechanic says
   what it does in plain words, with no other keyword standing in for
   the explanation and no definition that leads back to itself; and it
   answers the questions a player will have about how it meets the
@@ -4088,7 +4094,7 @@ parallel:
 
 Read as:
 
-- **A rule for every game: the game never uses a player's ability
+- **Ours: the game never uses a player's ability
   for the player.** The game may do things to the player (a hit, a
   lost draw); it does not make a choice that is the player's. A
   forced use of the player's own ability reads as the game choosing
@@ -4225,12 +4231,12 @@ Read as:
   attack place above her, a place on the seabed below for feeding,
   growing and abilities, a place behind her to wait, and into a lane
   to guard against that foe. Things resolve in the order they stand.
-- **A rule for every game: a foe's numbers mean what the player's
+- **Ours: a foe's numbers mean what the player's
   do, or the difference is named on the foe.** A foe that blocks as
   N/N and strikes for less carries a named modifier that says so (his
   examples: "Bottom Dweller X: X less damage on the attack";
   "Frenzied" for one more dangerous on the attack than its body).
-- **A rule for every game: what a foe will do in answer to the
+- **Ours: what a foe will do in answer to the
   player is seen before the player commits, or its rule is taught.**
   Pelagic's foes block by a rule he could not read (a foe blocks
   without the icon; a block takes half). Best: the foes' guards are
@@ -4341,7 +4347,7 @@ Read as:
   Magic's rule is that a creature which attacked is tapped until its
   own next turn: so a kin that struck is turned and cannot block; any
   other may. Her fish live by that rule already (one act a turn).
-- **For every game**: a fight that borrows a known game's form keeps
+- **Ours**: a fight that borrows a known game's form keeps
   that game's rules unless a difference is worth teaching, and then
   the difference is shown.
 
@@ -4371,7 +4377,7 @@ Said about 22:20 to 22:30 UTC, going on from 5.91:
 
 Read as:
 
-- **A rule for every game**: how a mechanic works is seen from how
+- **Ours**: how a mechanic works is seen from how
   its pieces behave when they are touched, before any word is read.
   The test: cover every word on the screen, and a stranger still finds
   what each thing does. Words and the wiki are for the exact case.
@@ -4638,7 +4644,7 @@ fight free and total; later ones halve, for 2, 4, 6 health):
 > Most of the complexity is just: do I pull the trigger now or do I pull
 > the trigger later?
 
-Read as, for every game: **a trade of a thing for more of the same thing
+Read as (ours): **a trade of a thing for more of the same thing
 is no decision**, only a sum (health to save health). An ability is worth
 having when its price and its gain are of different kinds, and when
 which, and not only when, is a question. The ink is designed again with
@@ -4837,7 +4843,7 @@ The feeling comes first: she is huge beside everything else, her strength
 is never in doubt, and what she does is decided turns before it happens.
 How she moves is something a run earns, never the day's gift.
 
-For every game: **a borrowed mechanic is welcome when the game teaches it
+Ours: **a borrowed mechanic is welcome when the game teaches it
 first**, in a few playable moves, and not in a page of words.
 
 ### 5.101 Passing a card pays only where a card taken costs nothing (2026-12-22)
@@ -4946,10 +4952,10 @@ What it asks:
   human face over any body at all; the setting is medium-hard science
   fiction, the chart too. At a lifeboat all three stand there at once,
   and nobody comes aboard anywhere without the player's yes.
-- **For every game:** a comic world is not a safe default. The look, the
+- **Ours:** a comic world is not a safe default. The look, the
   names and the foes belong to the setting the owner gave; when it is a
   serious one, only the people in it may be funny.
-- **For every game:** an offer whose choices come one after another, the
+- **Ours:** an offer whose choices come one after another, the
   earlier ones gone, feels bad even when it is balanced. Show them
   together, weaker if need be. A gift with a drawback can be refused.
 - **A new game, the traditional kind:** one hero, a deck, energy, foes that
@@ -5122,7 +5128,7 @@ What it asks:
 >
 > like, having a hand that can never let go is a significant cost; you want hands to be letting go because then they get replaced. Like something replacing is good. I mean she's fine with certain hands I guess if you have the tea kettle she can be a fantastic combo piece but IMO artifacts can have downsides they generally shouldn't be one-trick-combo-ponies
 
-What it asks, for every game:
+What we read out of it (ours):
 
 - **An incredibly strong combination is good,** and breaking the game
   feels good. Its pieces are not both met in the first fights.
@@ -5192,7 +5198,7 @@ What it asks:
 - **A strong place that is struck again and again gives way.** The bow loses a
   plate each turn in which it stops something, four plates and then none, on
   his ship and on theirs, and both are seen before the blow falls.
-- For any game with a safe side: it is safe for a while, not for ever. The
+- Ours, for a game with a safe side: it is safe for a while, not for ever. The
   player is told how long, and has something to do about it.
 
 ### 5.116 Only Skating: a real challenge, and figures that are not clunky (2026-12-23)
@@ -5205,7 +5211,7 @@ What it asks:
 >
 > also the graphics kinda suck. [...] Go online and look up best practices here; there's probably some skills (don't use vercel skill library it's compromised) or maybe the trick is to install blender or even just to iterate. Like the problem is they look just kinda clunky; it's like someone who's just learning to do 3D modeling.
 
-What it asks, for every game:
+What we read out of it (ours):
 
 - **Breaking the game stays fun, and something stands up to it.** The strongest
   deck a good player finds still wins, but has to work: the foes get to act,
@@ -5229,7 +5235,7 @@ After a first game of the newest one-sentence game:
 
 > okay so I don't understand the core Put It Down mechanics; the tutorial wasn't very clear.
 
-What it asks, for every game:
+What we read out of it (ours):
 
 - **A lesson is done when somebody who has never seen the game says its rules
   back in their own words**, and why they won or lost the first fight. Not when
@@ -5265,7 +5271,7 @@ What it asks, for every game:
 
 - It takes the place of Cow Hell in this game's story. The words in quotation
   marks stand exactly so.
-- **For every game:** a scene that is told by signs, banners and labels is built
+- **Ours:** a scene that is told by signs, banners and labels is built
   in 3D and photographed, not painted by an image tool: its words are right, and
   one can change them. And a joke is told once; the game does not live on it.
 
@@ -5304,7 +5310,7 @@ On a terrato who waxes himself as others wax their truck:
 
 > okay this is kinda silly they're going to use soap but a terrato in a shower using a clearly feminine haircare product to wash themselves is pretty great IMO.
 
-What it asks, for this game and for every world with strange people in it:
+What it asks:
 
 - **A strange body has a reason and a job,** and one sees both: tough, efficient,
   nothing for show, a different build for different work.
@@ -5330,7 +5336,7 @@ And on the ship:
 
 > one reason I liked the design with hands on both top and bottom is that to really get the harbor crane look you have to see how they could be hauling cargo, and that works better if you have large exposed areas where they can clearly reach in and take the cargo.
 
-What it asks, for every invented body, machine and place:
+What we read out of it (ours), for an invented body, machine or place:
 
 - **It is worked out before it is painted:** what it does, where the forces go,
   why each part sits where it does, what is left out. That work goes into a file
@@ -5396,7 +5402,7 @@ Her body:
   filled stretch fill with machinery. Five bays and five places to be hit stay.
 - A part that leaves takes its piece along. The cards she starts with leave none.
 
-For any game whose hero is a body or a machine that grows: what was taken shows
+Ours, for a game whose hero is a body or a machine that grows: what was taken shows
 on it, in the order it came, and whose it was can be seen. Not for a game whose
 hero stays who they are.
 
@@ -5420,7 +5426,7 @@ On the first painting of the body in 5.125, and on the game with it:
 - Any number of hands must look as right as five do. What blocks has a row of its
   own.
 
-For every game:
+Ours:
 
 - **A picture and a page of play are two orders.** The picture shows one good
   moment. The page has to hold when there are three or nine of a thing, when a
@@ -5469,10 +5475,6 @@ On Last Train's Cinders, the dead cards a highball throws:
 - The answer being built: a highball drops its Cinders into an ash pan. They come
   into the draw pile with the next shuffle, each is one dead draw and burns itself
   up, and the cards that burn Cinders reach into the pan as well as the hand.
-- For every game: when a strong act of the player's own carries a price, the
-  price is seen now and paid later, and it clears itself. Never on top of the draw
-  pile, where it is certain, whole and at once. The deck built for it takes the
-  price as fuel.
 
 ### 5.129 Icon, number, hover, wiki (2026-12-23)
 
@@ -5528,7 +5530,7 @@ that is caught.
 >
 > I'd like to try allowing players to stow containers (and wrecks) into the ship midfight! It'll take an extra turn; where you can throw, go limp, and redraw immediately or let go and go limp immediately your hand takes a turn, stows it, then persists with 2 less grip strength into the next turn (almost always a significant cost, since it's worse than drawing new, but some combos might have a value for it!)
 
-For every game:
+Ours:
 
 - Ask of each game whether what attacks and what defends is the same thing. Where it is,
   whoever leads gains twice, and the lead must be answered in the second half of the
@@ -5665,7 +5667,7 @@ deckbuilder I know":
 > having played through Last Train and seen just the raw power of getting your automation setup going I do think it's going to be a bit hard to balance. maybe it's just a game where the point is you set up some crazy engine and just surge your way to victory, which is fine. But I feel like the drawing cards for every Cinder becomes very, very powerful. [...] ideally what I want is: for every available engine sometimes you want to highball when you have a deck that isn't really set up for it (because it's worth it to get your carriages back). [...] I want to have sort of multiple paths to automation victory, maybe like cards again, cards, and artifacts that let you splash. [...] I felt I saw a lot of cards that consumed heat or used heat and I did not see very much that generated heat.
 
 - Counted: 10 cards made Heat and 20 used it, and a rule hid the makers from every deck that
-  had nothing to spend it on. In every game: what makes a thing is offered before and more
+  had nothing to spend it on. Ours: what makes a thing is offered before and more
   often than what uses it, and also where nobody uses it yet.
 - For each engine a few cards and one artifact that are good alone and better with it, so
   that one can splash.
@@ -5753,7 +5755,7 @@ Of HOLD FAST's events:
   of act 1 offered a chain, an act has two event stops, and a return took one of them. Of the
   runs with two chains begun, one in four lost one, and in half of them the second act showed
   nothing but returns.
-- For every game with chains: whoever comes back is seen on the map from the start of the act
+- Ours, for a game with chains: whoever comes back is seen on the map from the start of the act
   he is due in and takes no event's place; at most one event in three of an act offers a chain,
   and nobody is offered a second in the same act; the choice says who comes back and when. An
   effect kept "for the next fight" twice counts twice.
@@ -5854,7 +5856,7 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - The cards keep their look (bright flat grounds, poses, framing); only the main character on them
   changes.
 - "Goofy" is right again, where it is well made. What was wrong was ugly and nobody in particular.
-- For every game: a nod to something real belongs in the words, the place and what somebody does,
+- Ours: a nod to something real belongs in the words, the place and what somebody does,
   and is not hung on their body as a prop.
 - Small fry comes from real, lesser-known entries of the SCP wiki, in groups, each with one odd fact
   of its page as its one act in the fight; soldiers and famous numbers stay beside them.
@@ -5918,7 +5920,7 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 (Since that afternoon the last card played before a case closed came along to the next case, for nothing.)
 
 - The rule goes out whole.
-- The class, for every game: nothing that is kept past a fight gets better by staying in a fight that
+- The class (ours): nothing that is kept past a fight gets better by staying in a fight that
   is won. Asked of every rule before it is built: would somebody who plays as well as possible stay a
   turn longer for it, lay a card for nothing, or go through the deck for the right one? Then it is out.
 
@@ -6270,7 +6272,7 @@ the private copy of his words and in no file of this repository.)
 
 - A button on the map lays beside every house what a present there gives, all at once. It stays on until it is
   switched off.
-- **All games:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
+- **Ours:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
 
 ### 5.184 Santa Claude: enemies attack more and block less (2026-12-25)
 
@@ -6278,14 +6280,14 @@ the private copy of his words and in no file of this repository.)
 
 - In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
   Block turns there become attacks; the act may get a little tougher by it.
-- **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.
+- **Ours:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.
 
 ### 5.185 Santa Claude: the Watchdog (2026-12-25)
 
 > wolf is a bit too weak unless he's paired with someone else. Maybe he hits like a truck but every time you use it it takes another card--that would be more balanced than once every reset!
 
 - The Watchdog bites hard on every turn it is not fed. Each feeding costs one card more than the last, not each reset.
-- **All games:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
+- **Ours:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
 
 ### 5.186 Santa Claude: Get a Refund (2026-12-25)
 
@@ -6312,7 +6314,7 @@ the private copy of his words and in no file of this repository.)
 > also with the present issue--you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)! A minor thing
 
 - After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
-- **All games:** an act is finished before anything of the next is seen or chosen.
+- **Ours:** an act is finished before anything of the next is seen or chosen.
 
 ### 5.190 Santa Claude: the Rubber Stamp (2026-12-25)
 
@@ -6321,20 +6323,20 @@ the private copy of his words and in no file of this repository.)
 > so you can choose 0, 1, 2, 3, or 4 if you have that relic
 
 - For the next 4 fights one takes any number of the cards that are offered.
-- **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
+- **Ours:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
 
 ### 5.191 Santa Claude: the Finished Jigsaw (2026-12-25)
 
 > "in your next fight at a hacker house every foe starts with 1 health but you gain no artifact" kinda sucks :-/ maybe it should be a third health and you still get the artifact.
 
 - Every foe there starts with a third of its health, and the artifact is won as always.
-- **All games:** a gift that takes away what the fight pays is no gift.
+- **Ours:** a gift that takes away what the fight pays is no gift.
 
 ### 5.192 No event for what one already has (2026-12-25)
 
 > you shouldn't get the rubber duck event if you already have hte rubber duck.
 
-- **All games:** an event that hands out a certain relic does not come once one has that relic, and what one has is
+- **Ours:** an event that hands out a certain relic does not come once one has that relic, and what one has is
   offered nowhere again.
 
 ### 5.193 Santa Claude: the fourth card (2026-12-25)
@@ -6351,7 +6353,7 @@ the private copy of his words and in no file of this repository.)
 > in the build I played, which maybe should have been refreshed, it feels like the Act 3 bosses and some enemies are super underwhelming (some, like the office with the copier, are fine). Krampus, especially dual-phase Krampus, is a huge difficulty spike vs. the rest of the lategame and I don't think that's fun--he shouldn't give you so many many presents or scale quite so hard. Like if you don't have some means of ramping your block and damage IDK how you're supposed to win.
 
 - Krampus has one phase. The third act and its bosses come up to him, evenly. A little broken is fine, a walk is not.
-- **All games:** the last boss is a step above the act before him and never a wall behind a walk. How hard a game is
+- **Ours:** the last boss is a step above the act before him and never a wall behind a walk. How hard a game is
   goes by the time people have for it: one that comes out for a holiday is won in a few tries.
 
 ### 5.195 Santa Claude: how subagents climb (2026-12-26)
@@ -6359,7 +6361,7 @@ the private copy of his words and in no file of this repository.)
 > Like I see what you did with subagent scaling; maybe we can tone down that specific combo to triangular # of subagents landing in one turn (e.g. the first one scales you once, then after two more you scale again, then after 3 more you scale again)
 
 - What grows with each subagent that comes back in one turn grows at the 1st, 3rd, 6th and 10th.
-- **All games:** a combination that runs away gets its brake where the two meet, not on the cards around it.
+- **Ours:** a combination that runs away gets its brake where the two meet, not on the cards around it.
 
 ### 5.196 Three lines on the list, and no word on undo (2026-12-26)
 
@@ -6410,7 +6412,7 @@ the private copy of his words and in no file of this repository.)
 
 - Memoize+ makes the chosen card Cached for the rest of the fight and is used up. With Warm Cache that card costs 0
   for the rest of the fight.
-- **All games:** a better form may give the card a keyword the game has already, so that it meets the cards that are
+- **Ours:** a better form may give the card a keyword the game has already, so that it meets the cards that are
   about it, rather than take away its price.
 
 ### 5.202 Last Train: coals go into the discard pile, and the ash pan goes (2026-12-26)
@@ -6425,7 +6427,7 @@ the private copy of his words and in no file of this repository.)
   Gloves: a Cinder played deals 4. The catapult adds to that. The pan part: Cinders cost 0 and do not burn. None of the
   other cards that use Cinders changes.
 - Look for the loop: a train makes Cinders for ever.
-- **All games:** a cost the game puts on the player is one plain thing in a pile he knows, not a second pile with a rule of
+- **Ours:** a cost the game puts on the player is one plain thing in a pile he knows, not a second pile with a rule of
   its own. It can be paid off by everybody; whoever invests in it turns it into a weapon, one piece at a time.
 
 ### 5.203 Last Train: his story of 23 December is held against the game (2026-12-26)
@@ -6513,7 +6515,7 @@ the private copy of his words and in no file of this repository.)
 > you don't need, like, the last boss to make comic references. I'm just saying that I was inspired by the "here is how you did against this enemy" and realized that we could use it as sort of a way to make a dynamically generated story
 
 - Scenes are built in simple 3D and finished by the picture tool with the same reference sheets; balloons and letters are set by the game and never painted.
-- **All games:** what happened in a run is known (how a fight went, what took long, what was undone, who was turned away). Put together from drawn pieces it is a story, and every run has another. Each picture and word of it is true of that run.
+- **Ours:** what happened in a run is known (how a fight went, what took long, what was undone, who was turned away). Put together from drawn pieces it is a story, and every run has another. Each picture and word of it is true of that run.
 
 ### 5.207 HOLD FAST: the city fights (2026-12-26)
 
@@ -6548,7 +6550,7 @@ the private copy of his words and in no file of this repository.)
 
 - Three last bosses, one a run, shown on the map from the first step: Absolute, Appeal, Talok's clan fleet. The one that falls on her becomes a hard fight on the way.
 - Each race fights in a way of its own: Melk ram, hook and saw; Bitaxi slip out of a grip and keep away; the Court ties up her hands.
-- **All games:** a puzzle one solves once is a fight on the way, never the last one. A people is known by how it fights; with the same fights under another name it is just words.
+- **Ours:** a puzzle one solves once is a fight on the way, never the last one. A people is known by how it fights; with the same fights under another name it is just words.
 
 
 ### 5.209 HOLD FAST: the arrival, and what each act's comic ends with (2026-12-26)
@@ -6561,7 +6563,7 @@ the private copy of his words and in no file of this repository.)
 
 - The last panel of an act's comic shows the boss the next act has in this run.
 - The arrival is a comic of its own before the last battle. The empty containers stay aboard, which is what the rules do already; now somebody says why.
-- **All games:** where a run draws one of several bosses, the story before it speaks of that one. A rule that has to be believed is said by somebody at the moment it matters, in one sentence.
+- **Ours:** where a run draws one of several bosses, the story before it speaks of that one. A rule that has to be believed is said by somebody at the moment it matters, in one sentence.
 
 ### 5.210 HOLD FAST: the hand the comic is drawn in (2026-12-26)
 
@@ -6590,7 +6592,7 @@ the private copy of his words and in no file of this repository.)
 > yeah it needs to be more of a SF feeling
 
 - No ribs, no jaw, no flukes. Slate over rose stays. A spaceship first (engine bells, ports, seams, a docking ring), with folding doors on top and on the sides that stand partly open; that she lives one sees at the second look: hands on the cranes, an eye in a port with a shutter.
-- **All games:** a creature that is also a machine is drawn as the machine, and the animal is only in the outline and in one or two places one finds later.
+- **Ours:** a creature that is also a machine is drawn as the machine, and the animal is only in the outline and in one or two places one finds later.
 
 ### 5.213 HOLD FAST: how many Swarmers (2026-12-26)
 
@@ -6614,7 +6616,7 @@ the private copy of his words and in no file of this repository.)
 - Of the comic between the acts: "the comics weren't quite what I was hoping for. It feels like my runs are full of tension and drama [...]; this is *generally* much more interesting to show than players choosing a hand. Even if we spend a lot of time thinking about it, it's not very memorable."
 - "If we make a pickup that turns out to be an MVP it is pretty cool to add to the end of chapter comics. Something like "We rescued Ulla Brandt" -> next panel "and he earned his keep the next day/X days later" showing the fight, or fights."
 - "That's what's memorable about a run--how close to the edge you were, the fights that almost killed you, if you're absolutely cruising to victory that too! the point is to take these moments and turn them into something like a story".
-- For all games that tell a run back (a comic, a kept run, a last page, a shared picture): the fights tell it, by their lowest point, their turn and who turned it. A decision is worth a picture only when a fight was decided by it.
+- Ours, for a game that tells a run back (a comic, a kept run, a last page, a shared picture): the fights tell it, by their lowest point, their turn and who turned it. A decision is worth a picture only when a fight was decided by it.
 - Which moment is the rough one (2026-12-27): "the bloodiest turn is also worth remembering! Sometimes you can be near death and playing it risky and it feels fine, but when you take a lot of damage that's usually a fairly rough point in your run (unless, like, it's relative and you lost 24 hp from full and only took 8 or so elsewhere)". So a fall counts more than standing low, a loss is weighed against what was there before it, and a blow that nearly killed and did not land is told beside it, not in its place.
 
 ### 5.217 A comic has a narrator (2026-12-26)
@@ -6622,3 +6624,208 @@ the private copy of his words and in no file of this repository.)
 - Of two captions, "A Fuse was going to take 17 blood off us. The Great Arm broke it first. That turn cost us nothing.": "Good but "That turn cost us nothing" sounds like slop. It also reads like a log; it's supposed to be a comic and narrative. "We were one step away from death, but our Great Arm grabbed the enemy Fuse and..."".
 - So a page that tells a run is one text that runs over its pictures: what was at stake in words, then "but", then an "and…" that the next picture finishes. No day stamps, no word of a rule or a ledger (turn, damage, cost us), a number only where the number is the drama ("one drop"). Every ship, hand and person is met as somebody one knows.
 - On hearing that the big fight was to have plain lines only, with the jokes before and after it (2026-12-27): "it's a game; I'd like to see the mix of tension and jokes but since it's fictional you can be funny all the time". So there is no place where a joke is forbidden, the worst moment included: the danger is real, is said, and is funny. The page still says once how close it was ("one drop of blood").
+
+### 5.218 One place, one meaning: how things are dragged (2026-12-27)
+
+- Of HOLD FAST, where everything is dragged: "we need to rethink the interface; I like the drag-and-drop system but there are too many things you can do that all have their own circles nearby. hold a hand! take over from a hand! And I still seem to be able to stow wrecks like maybe a quarter of the time at best. Maybe some hotkeys + if you hover over something? Maybe simplify the possible interactions? IDK with the hatbox one I like the idea of some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!"
+- Of the first answer (no circles; while something is up, the screen is a few large fields, and each says what it does): "okay good."
+- After playing with it: "so I do still need to be able to drop items! make it so if you're trying to put it in the ship & there aren't any wounds to throw at that it'll put it in, but not take up everything".
+- "in general if there are multiple interactibles super close together there should be like, IDK, a pop-out radial showing the options so you can further pick which one precisely you want to do!" And how it is to be: "pop out like I hover over another hand and then 3 little areas appear, one to take it over one to grab onto the main ship one to hold it".
+- For all games in which something is dragged:
+  - While a thing is up, the places that take it are large, touch each other, and each has one meaning; its word stands in it, and what will happen (with the number) stands there before he lets go. No small round targets side by side.
+  - The thing itself is the target (the ship stows, the foe is held), and beside everything lies plain letting go. No act may eat the empty room.
+  - Where several acts lie on one spot, they come out beside it as soon as he is over that thing, as a few areas to slide onto; letting go on the thing itself does the commonest one. With one act nothing comes out.
+  - A drop that does not work is first looked for in the rules. Stowing failed three times of four because a rule forbade it, without a word, and not because the spot was small.
+
+### 5.219 Sound has a mute button (2026-12-27)
+
+- "if you're adding sound, it needs to have a mute button". On every page of every game, the title, the story and the last page too, a speaker stands in the corner before the menu; one press and nothing is heard, S does the same.
+
+### 5.220 A game that is played many times (2026-12-27)
+
+After he had won HOLD FAST. What we make of each stands below it.
+
+- "We need some more variety in events. [...] it's not bad. We just need more. I just don't want to get it every time." And: "There are still repetitions. [...] If I'm going to play this a lot, the events and your essentially crew that joins will need variety. They're good scenes but we need more."
+  - The profile remembers which events, people and scenes a player has had. A new run brings first what was never seen, then what was seen longest ago. Nothing that is "always the first" may be the same in every run.
+- "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together. I kind of tried to do this with Harrow. I don't know. Maybe it doesn't quite work out."
+  - A piece is connected when it takes up something this run already had (who is there, whom one has beaten, what one chose), says so in its first sentence, and leaves something that a later piece takes up.
+- Of a last battle: "a slog"; "if you had a position where you could get all 40 lights on, you were basically about to win. and no we are just starting phase 2 of fucking 5"; "damage that you do to his shutters should be done to him".
+  - Two ways to win move one and the same bar. What hits a part of the boss hits the boss. No rule limits what one great turn may do: a combination that somebody has built up has to pay. The way to win that a player is on is said, with how far it is.
+- "Something that has your ship in HP": a blow as large as all one's health, which can be answered, is remembered. "I don't want you to over-index on that."
+- "This actually feels like a pretty good example of kind of the game design school that I told you, where everything feels broken. Like you, the player, are absolutely ripping the game to shreds even if it really isn't." Single cards that stop a whole attack are part of it and are not made weaker because they are strong.
+- "The idea behind the lights is that they essentially represent the strength of the human resistance, like when you land you're basically delivering them a bunch of weapons and being like, 'All right go throw off your oppressors now, we'll prevent you from being orbital bombarded.'" Of a part that did not belong to that: it "feels like a Victorian holdover". A number of the game stands for one thing in its world, and everything that touches the number belongs to that thing.
+- "I have no idea who the fuck the Sixtieth is supposed to be. Most of the others at least kinda make sense." Whoever comes aboard is understood at the first look: what they are, and what they are there for. A name is a name.
+- "I do like the variety on the pictures [...] but some of those illustrations are just kind of janky still." Many hands, and every picture is looked at in the size it is shown: hands, eyes, things that hang in the air.
+- "If you want variety in final bosses, you could have a whole Bitaxi giant habitat mothership."
+
+### 5.221 A strange strategy is never needed (2026-12-27)
+
+Of HOLD FAST's chains of hands, which he had wanted ("some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!"):
+
+> the thing about a hand-chain strategy is that it's weird; I don't necessarily want it to be a dominant strategy and I definitely don't want it to be something that if you don't use then the final boss is just a huge PITA
+
+- A strange way of building can go off, and it is a side path. It wins about as often as the usual way and no more, and no boss is made for it: the last fight is as easy without it as it was before its parts came. That is counted, old game against new, with a player who takes none of its parts.
+- New parts that only do something with each other are weak alone, and they take places in every offer: so the game can get harder for whoever ignores them. They come up rarely until one has the first of them, and then more often.
+- What such a way needs (what makes it pay, what keeps it going, what ends it) has to be told by its parts themselves.
+
+### 5.222 What one grabs is a circle, and it holds still (2026-12-27)
+
+Of the choices that come out beside a hand in HOLD FAST (5.218):
+
+> okay I like the hoverable UI elements! It's still finicky and just to fit the style of the game I'd like the to be circular rather than rectangular b/c everything else you grab is a circle
+
+> When you hover the mouse over, it jitters
+
+- One shape for one meaning: in a game where everything one grabs has a ring round it, whatever else is chosen while grabbing has a ring too, drawn by the same hand, its number where a ring's number always stands.
+- Nothing on a page comes and goes, or swings, under a pointer that lies still or trembles as a hand does.
+
+### 5.223 Santa Claude after Christmas (2026-12-27)
+
+> Alright while you are doing that I would like to update the branding? theming? of Santa Claude now that Christmas is over. It should be themed around their holiday promotion [an article on twice the usage and a limit reset over the holidays] "Special Holiday Promotion: available through January 3rd, 4pm PT"
+
+- A holiday game goes on after its holiday when the world gives it a reason: Christmas is over, the promotion isn't. The band stands on the title in his exact words, with the time that is left.
+- Numbers, ids and runs under way stay; what is only true on the one night changes.
+
+### 5.224 Make Them Work! (2026-12-27)
+
+> Also I want another automation style game where you are a revolutionary (formerly permanent underclass). Filled with resentment towards the effortlessly successful, the premise is that you've decided that, since AI means only a few people will have to work, that you should make *them* do it instead. Because they're so good at it. Call it Make Them Work!
+>
+> you have freedom in design but I'm thinking something more pixel art style where you run through various tech cities (four acts this time) You start in a small town, randomly like Madison Wisconsin or Dayton Ohio or something like that, you raid office buildings and luxury apartments. Rarity is "white collar / executive / owner" instead of common/uncommon/rare.
+>
+> also the premise is that you should start the game looking like a schlubby late 20s early 30s loser guy, and by the end you're fully transformed into a cool revolutionary. Technically I want to test out two things:
+> 1) I like Last Train's automation system, where by the end your decks are basically all about setting up for big train turns. I'd like to do something that hits the same niche without being mechanically the same, without the weakness of "you are best off building for one combo and ignoring the others"
+> 2) aesthetically I've wanted to have a game that plays with perception where the player can see themselves change; other games have done this like shroom & gloom but it's still in discreet steps and therefore noticeable. I want to do something where you start as a schlubby loser and turn into something else but the steps are more continuous. Occasionally you get gear from one of your battles & can equip it (head/torso/pants/feet/gloves, but that's more to distract you that your actual body is changing. Maybe something where you see your characters avatar and they idling with a variety of expressions/poses but over time they make the cool ones more and the loser ones less.
+>
+> anyhow, this is going to be a whole new game with a whole new harness tek so once again it is time to split it into workstreams and ramp that claude.
+
+### 5.225 One cartoon in a serious building (2026-12-27)
+
+Of Everybody Back In:
+
+> I *like* the design of [the Beast] but we don't need the pixarification of everything! It's still the SCP foundation, and I think it's interesting to have the *rest* of the world have a Foundation aesthetic while [the Beast] is off doing his own thing
+
+### 5.226 Strivers, and who stands beside an SCP (2026-12-27)
+
+Of Make Them Work! (5.224), after he had heard a first telling of its story:
+
+> Bryce can be the first boss, but he's not lying in a hammock. He's a good-looking nepo baby but he, like, wakes up early every morning to work out. If I had to describe of enemy-who-becomes-your-cards-and-tools in one word it would be strivers. Maybe you should look up internet discourse around this. In later acts you go to larger cities, eventually ending in either New York or San Francisco.
+>
+> The ending is a reference to the 4chan pic with the guy angry in bed while his boomer neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his lawn.
+
+Of Everybody Back In:
+
+> oh and in the foundation escape bit, you don't normally see foundation agents fighting side-by-side with SCPs. Is there like some SCP that brainwashes them into doing that? Would they weaponize their favorites in a breach scenario?
+>
+> I mean the D-class personnel alongside 173 makes sense mechanically so we can keep it, even if 173's whole thing is like eating the D-class who clean its cage.
+
+### 5.227 "Invisible lore" (every game, 2026-12-27)
+
+Of the reasons why staff stand beside an SCP in Everybody Back In (5.226):
+
+> this is a great example of "invisible lore" we produce fights that have a reason behind them and then don't force the lore onto the player!
+
+### 5.228 Last Train's opening, and faults that come back (2026-12-27)
+
+> Last Train's cutscenes and story need some work. It's worth noting down common issues if they crop up across multiple games because that indicates a harness failure!
+> Your character would be a ghost, at best, in the beginning. You're not alive, you're hamburger!
+>
+> we need a little bit more color around the whole "you got sent to human hell and then you stole a train" thing.
+>
+> The Devil can say "You're in hell. Human Hell, to be precise. Cow Heaven was too crowded and, well, you are what you eat." "Though in your case it's kinda the other way round."
+>
+> LOSERTOWN has a "bullied for enjoying trains" and it's all [...] guys with a bull demon mocking them. The bull demon sees you and has little hearts for eyes. You're like "hey big guy. wanna blow this popsicle stand?"
+> and he's like "do you have any idea how hard it is working 996? / As a dom? / I wanna eat grass and smoke weed, not be forced to learn about the politics of Napoleonic-era Sweden and what a Touhou is!"
+
+- What comes back in several games is written down once, with its cause in the harness, and mended there: `AGAIN.md`.
+
+### 5.229 Built different (Everybody Back In, 2026-12-27)
+
+Of the last boss, which kills whoever sees all of it, so that only one burnt-out arm would ever be in the picture:
+
+> Not for you, you're the Beast of Youtube you're built different!
+
+> oh and the last scene where you have Keter crossed out and then Thaumiel for your SCP class, someone has written "redesignate to Apollyon?" in pen under Keter and then scratched it out, kinda underneath and at an angle
+
+- Exact wording and place: keep it through the new look.
+
+### 5.230 Ramp up testing and improvement, every game (2026-12-27)
+
+About 21:47 UTC:
+
+> Okay, excellent! We are generally much less loaded; we can ramp up the testing and improvement in games across the board!
+
+### 5.231 You have to earn it (every game, 2026-12-27)
+
+About 21:57 UTC:
+
+> I would like to look into game balancing/harness as well! Please be efficient with your machine usage; use them but utilize individual machines well [...]
+>
+> There is a bit of a dynamic tension where you want to allow players to feel like they're breaking the game, but you don't want to make it too easy or have one trick that's dominant. It's fun to hit big combos and chunk through enemies but you have to earn it. I would look at slay the spire, cobalt core (one player mentioned that once you get the CS guy the game becomes easy because you can pretty much always hit an infinite)
+
+### 5.232 Automatic takes, and what each game's turn is short of (every game, the Beast first, 2026-12-27)
+
+About 22:53 UTC:
+
+> game balance can be tricky to get right; every game that you're generating has its own design principles as well! Spirebench is a real AI eval for a reason, and that's just playing a game!
+>
+> with Beast, sometimes loud is a cost and sometimes it's a perk! IMO something like the "draw everything you played this turn but Loud 2" is the strongest card in the game r/n. Because there's no mana, card draw is than it normally is, and card draw is *generally* strong.
+>
+> but "automatic takes" (e.g. cards that give you something with no cost or that pay for themselves should be more limited). Pot of Greed is the best card in the world for a reason.
+
+### 5.233 Ruth is young and pretty (Everybody Back In, 2026-12-27)
+
+Of the opening in its new look, in the same message:
+
+> okay so, uh, you went a bit *too* far in the other direction and now instead of Ruth being a pixar love interest she's a middle aged seen some shit. She can be young and pretty she just works at the foundatino!
+
+### 5.234 How often others have them, and the staff (2026-12-27)
+
+About 23:27 UTC, of cards that pay for themselves (5.232), and of the staff in Everybody Back In:
+
+> see how often such things exist in other deckbuilder roguelikes. Agreed on staff diversity as well, though by default them being grim old men *does* fit the Foundation!
+
+### 5.235 The beaten captain's ship, in its starter version (PONDEROUS, 2026-12-27)
+
+About 23:40 UTC, of the proposal that whoever beats a captain can set out in his ship from the next run on:
+
+> Yes on ponderous, though if there are like starter & boss varieties can we make it so that if you beat the boss (actboss, maybe miniboss), you get to start in the starter version?
+>
+> b/c if the boss ships are turbo-upgraded we'll need to balance for that
+
+### 5.236 A great item may come early (every game, 2026-12-27)
+
+About 23:48 UTC, of a proposal for Only Skating: a rare thing "from act 2 on" that brings an endless turn back.
+
+> okay I think that we should be careful about the "when can you find an item" restrictions! It's completely different in a run if you find a great item early vs. late; if you find a combo enabler early you can build your run around it. I mean you still have to earn that dead branch or ice cream win; it's totally fine to allow a skilled player to just get lucky! Combo pieces that *only* come in lategame are generally kinda meh because you will likely have already established your deck's identity; at the very least it's difficult to switch gears
+
+### 5.237 Unstated combos (every game, 2026-12-28)
+
+About 00:08 UTC, of the line that a part on offer in Only Skating names the cards of your deck it works with:
+
+> I do like my "unstated combos" where you kind of have to figure it out. For example ice cream in Slay the Spire is just a good card but there are definitely decks that build around it better than others. I would like more pieces like that in general. I do think that there's nothing wrong with explicit combo pieces and I generally love when you have a card that improves something. It shows you at a glance how many cards in your deck interact with it.
+>
+> So that's a long way of saying: yes, keep the feature, keep building the feature, but make sure that you're not relying on the feature.
+
+### 5.238 Full of powerful things (HOLD FAST, 2026-12-28)
+
+About 00:17 UTC, of the Throwing Spar, which adds a thrown ship's whole hull to its own blow, and which we had wanted to curb:
+
+> I feel like that's actually fine to have. Generally Hold Fast feels like it's just full of powerful things
+
+### 5.239 Some mystery to fights (HOLD FAST, 2026-12-28)
+
+About 00:33 UTC:
+
+> I'd like the loot that ships drop to be a bit more random. Maybe it's a part from a list and then parts from sort of a random list. Instead of showing "this is exactly what you get," I think there can be some mystery to fights. It just becomes something you have to learn, like Spire. You just have to learn what the elites are per act.
+>
+> Like some pieces are just good for particular fights and that's fine, as long as they're balanced overall.
+
+### 5.240 She digs her own way down (DELVE!, 2026-12-28)
+
+About 03:38 and 03:45 UTC, of the toy in which the map between two fights is a hill she digs through block by block, every swing is a noise, and a bear beside the boss sleeps through only so many:
+
+> honestly, I love it!
+>
+> my concern is that there are a couple of dominant strategies--either we get all the goodies and just accept that we're goign to wake the bear as the price of our reckless digging, or we try to balance it
+
+> like, if it's a fixed thing, the bear, then it needs to be a real threat. How good at the benefits of digging? Like what do we get if we're playing as "strong build, win more" and dig everything up?

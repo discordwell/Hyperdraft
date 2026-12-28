@@ -6,8 +6,8 @@
 //
 // The road: Temper lifts the edges to its right by the edges there. A4 r2 (2026-12-18; LN445, LN449, LN450, LN451,
 // LN456): no card marks an edge for longer than the player can see. 2026-12-22 (the cards round): what stands round Temper
-// makes the count (Draw the Edge makes an edge of any card, Sledgehammer counts as two), climbs over a fight (Hone, Keld's Mark,
-// Keld's Heirloom) or runs through a line of foes (Hatchet, Crowbar).
+// makes the count (Draw the Edge makes an edge of any card, Sledgehammer counts as two), climbs over a fight (Hone, Smith's Mark,
+// Heirloom) or runs through a line of foes (Hatchet, Crowbar).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 import { LIFT_NEXT } from "../../mechanics/course/tiers.ts";
@@ -31,7 +31,7 @@ export const EDGE_KINDS = {
   // 2026-12-24: a tool's place is worth coming back to. Every tool laid marks its block, so a row laid the same way climbs a
   // level a turn and one spread about climbs a little everywhere; what a foe does to a block he does to its marks. It made
   // two noise and gave every tool everywhere a level a turn; its price now is the place.
-  mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", beside: true, ops: [{ op: "marks", n: [1, 1, 2, 3, 4] }] } },
+  mark: { name: "Smith's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", beside: true, ops: [{ op: "marks", n: [1, 1, 2, 3, 4] }] } },
   // 2026-12-24: it goes between a high card and a low one, a tool or not (it gave the next card a level, wherever it lay).
   drawedge: { name: "Sharpen", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "asHigh", at: "next", n: [1, 1, 2, 3, 4] }] } },
   // The smith's bridge to the quarry: a hit, and the front foe Undermined for a turn (a status that counts turns, so its
@@ -51,5 +51,5 @@ export const EDGE_KINDS = {
   // A4 r2 (LN456: it needs a new reason to be a rare, since no edge is worked any more): each time it fires it fires a
   // tier higher for the rest of the fight, so it grows in every Work it is laid, and in each of its fires. 2026-12-22: and it
   // is laid in every Work, since it comes back.
-  heirloom: { name: "Keld's Heirloom", width: 1, type: "attack", rarity: "rare", course: { kind: "edge", arch: "edge", digs: 1, forgeStep: 2, comesBack: true, ops: [{ op: "hit", who: "front", size: s(1) }, { op: "tierKeep", at: "self", n: 1 }] } },
+  heirloom: { name: "Heirloom", width: 1, type: "attack", rarity: "rare", course: { kind: "edge", arch: "edge", digs: 1, forgeStep: 2, comesBack: true, ops: [{ op: "hit", who: "front", size: s(1) }, { op: "tierKeep", at: "self", n: 1 }] } },
 } as const satisfies Record<string, Kind>;

@@ -118,7 +118,9 @@ function signHas(line: LineView) {
   const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? ("done" as const) : ("lost" as const);
   /** What of the place still counts: all of it, what outlives its trick, or nothing. */
   const says = trick === null || (gone && !trick.still) ? null : trick;
-  return { gone, over, says, priced: trick?.sign.priced, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays, /** What it would have paid, struck out. */ lost: trick?.state === "gone" ? trick.pays : [] };
+  /** Paid for each of what the sign counts: what all she has now would pay. Regression (played, 2026-12-28): "2" stars and "20" coin beside them, for a landing that paid 40. */
+  const times = Math.max(1, Number(says?.sign.n) || 1);
+  return { gone, over, says, priced: trick?.sign.priced, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays.map((p) => (p.pays === "coin" && p.each !== undefined ? { ...p, n: p.n * times } : p)), /** What it would have paid, struck out. */ lost: trick?.state === "gone" ? trick.pays : [] };
 }
 /** The place has nothing to say, and hangs no sign. */
 const bare = ({ says, over, kinds, priced }: ReturnType<typeof signHas>): boolean => says === null && over === null && kinds.length === 0 && priced === undefined;
@@ -376,6 +378,8 @@ export const SAYS_PLACE = "data-says-place";
 /** What on the sign has words of its own, which lie by it: the sentence would come back over that very thing. */
 const OWN_WORDS = "[data-tag], [data-price-tag], [data-favours]";
 const placeAsked = (): boolean => ((el) => el?.closest(`[${SAYS_PLACE}]`) != null && el.closest(OWN_WORDS) === null)(tips.get()?.el);
+/** Whether the sentence is back, for whatever hangs under it: what does goes down with its foot (`saidOn`). */
+export const usePlaceAsked = (): boolean => useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
 
 /** What else lies over a fight than a drawer or the wiki. */
 const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="tolls"], [data-region="lesson"], [role="dialog"]`;
@@ -440,7 +444,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const goes = paid !== null && paid.to === null && row?.again !== true;
   const then = props.then ?? null;
   const first = useFirstPress(props.fresh && trick !== null);
-  const asked = useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
+  const asked = usePlaceAsked();
   const whole = useRef<HTMLSpanElement>(null);
   const shows = useFigure(trick, props.plays);
   const means = says === null ? undefined : line.tolls != null ? tollsMean(line.tolls) : signMeans(says.sign, pays, row?.either === true);

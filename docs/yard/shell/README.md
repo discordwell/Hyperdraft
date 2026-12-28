@@ -30,7 +30,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Words on a card that stay large whatever it costs the picture | `textLeast` with `wordsFirst` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
 | WHY DID I LOSE? on a lost run: the turn that lost it, and the one change that wins | `lookback`, one line, and a worker file of a few; `<WhyLost>` on an ending the game draws itself | [looking-back.md](looking-back.md) |
-| KEEP THIS RUN on an ending: the whole run stays in his browser, and its mark in the row of last runs opens its page | nothing; `<KeepRun>` on an ending the game draws itself | [kept-runs.md](kept-runs.md) |
+| KEEP THIS RUN on an ending: the whole run stays in his browser, told by each version that played a part of it, and its mark in the row of last runs opens its page | nothing; `<KeepRun>` on an ending the game draws itself; `kept.out` where cards of the deck stay out of a fight | [kept-runs.md](kept-runs.md) |
 | Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
 | The ways by a stop of the map that is pointed at: those there, those on from it (BRIEF 5.178) | `usePointedStop()` for the element round the stops and `waysBy(map, id)` for which road is which; a map drawn by `<RunMap>` alone has them | [pages.md](pages.md#the-map) |
 | A stop of the map one can go to now, marked without going there | nothing with `<RunMap>`; `marking` on a map the game draws itself | [pages.md](pages.md#the-map) |
@@ -48,10 +48,12 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A foe that goes down with the blow that fells it | nothing, or `late` on its `defeat` beat | [moves.md](moves.md) |
 | The box under a figure as high as what it says: it opens for the first sign and closes after the last, never under a blow | nothing; `tall` on a `<Plate>` the game draws into below its bar | `src/ui/plate/Plate.tsx` |
 | The plates and intents of those who close up after it, on their way with them | nothing; `useAlong` and `data-goes-with` for a part of the game's own | [moves.md](moves.md) |
+| A fight is seen to be over: with the blow that decides it the hand and the table leave, and at the end of a run a few large words say so there, before any other page opens | its words, `words.over`, five at the most for a won run and for a lost one; nothing for the rest | [ends.md](ends.md) |
 | One page fades into the next, the page that comes live at once; a turn in the game's own manner | nothing, or `turn` and the game's own sheet | [turns.md](turns.md) |
 | A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
 | A turn that has ended comes back whole, for a first lesson: hand, piles, foes and all, and neither the save nor the record says it was played | `holds` on the slice, and a control that sends `turnBack` | `src/game.ts` |
 | UNDO that goes back to where the fight or the stop began on Regular, out of a lost run too, and over what was chosen at a stop on Hard; held, a list of the way back | nothing, or `<UndoButton>` where the table wants it; `undoable`, `stood` | [going-back.md](going-back.md) |
+| A small number on each card and each thing that is offered: how many of the player's cards it interacts with; pointed at, or under a held finger, which they are (BRIEF 5.237) | nothing for a card the shell draws; `<WorksWith>` on a thing the game draws itself; `kinds`, `goes` and `foes` in its terms; `worksWith: "own"` where the game says it itself | [pointing.md](pointing.md) |
 | Command+Z, play again in one press, Escape shuts what is open | nothing | |
 
 Rules that hold for every game:

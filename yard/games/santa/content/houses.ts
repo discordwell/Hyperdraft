@@ -1,9 +1,10 @@
 // Who sleeps in which house.
 
 import type { MapState, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, aheadOf, shuffled } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS, type Developer } from "./developers.ts";
+import { LAST_STOP, aheadOf, relicId, shuffled } from "../../../packages/core/src/index.ts";
+import { DEVELOPERS, type Developer, calledIn } from "./developers.ts";
 import { LAST_ACT, metBefore, nightOf } from "./night.ts";
+import { RELICS } from "./relics.ts";
 import type { Place } from "./stops.ts";
 
 /** The kinds of stop somebody sleeps behind, and what the map says stands there: a fight, a hard one, the act's last. */
@@ -16,7 +17,11 @@ const LATER = ["darnell", "dolores", "camille", "madison", "klaus", "priya", "we
 const everybody = (run: RunState): readonly Developer[] => { const night = nightOf(run); return night?.all34 === true || (run.act === 1 && night?.bested === undefined) ? DEVELOPERS : DEVELOPERS.filter((d) => !LATER.includes(d.id)); };
 
 /** Who sleeps in the last house of each act, chosen as the night begins: with everybody on the way, Acts 2 and 3 had met them all by then and nobody was left for it. */
-const atTheEnd = (run: RunState): readonly Developer[] => shuffled(run.seed, "santa/last" as never, everybody(run)).slice(0, LAST_ACT - 1);
+const atTheEnd = (run: RunState): readonly Developer[] => {
+  const all = shuffled(run.seed, "santa/last" as never, everybody(run)), last = LAST_ACT - 2;
+  // After the third there is one fight more: nobody is there whose present is for the next few of them (a player, 2026-12-27). A night that began before keeps who it has.
+  return nightOf(run)?.fits !== true ? all.slice(0, last + 1) : [...all.slice(0, last), all.slice(last).find((d) => (RELICS.find((r) => r.id === relicId(d.id))?.fights ?? 0) < 2) ?? all[last]!];
+};
 
 const count = (of: readonly number[], n: number): number => of.filter((x) => x === n).length;
 
@@ -68,6 +73,9 @@ export function livesHere(run: RunState): ReadonlyMap<string, Developer> {
   if (last !== undefined && waits !== undefined) home.set(last.id, waits);
   const houses = map.stops.filter((s) => HOUSE.has(s.kind) && !home.has(s.id)).sort((a, b) => a.row - b.row), who = handOut(map, houses, people.length);
   for (const [i, house] of houses.entries()) { const d = people[who[i]!]; if (d !== undefined) home.set(house.id, d); }
+  // Nobody's name is on two houses of a night: another in each act, and another again for the second house of one of them.
+  const often = new Map<string, number>();
+  for (const [stop, d] of home) { const n = often.get(d.id) ?? 0; often.set(d.id, n + 1); home.set(stop, calledIn(d, run.act, n)); }
   kept = { of, home };
   return home;
 }

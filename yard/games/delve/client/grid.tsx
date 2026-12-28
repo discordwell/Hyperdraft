@@ -37,7 +37,7 @@ import { WaitMark, WaitMarks } from "./waits.tsx";
 import { Arrives, StandsIn } from "./walk.tsx";
 import { enamel } from "./enamel.ts";
 
-/** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
+/** The act's place: the meadow, the caves, the King's Country (mechanics/types.ts `Place`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
 
 // ---- the run layer's state ---------------------------------------------------------------------------------------

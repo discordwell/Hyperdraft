@@ -15,8 +15,8 @@
 //
 // A line that turns on what the run has done (bible `only`) is chosen by the run's flags as its picture is shown, and one
 // about one of an act's several bosses (bible `boss`) by the boss the run was dealt; a whole scene about one plays in no
-// other run. Where a scene's picture shows the act's own boss (bible `showsBoss`), a run with another has its words with
-// `ON_THE_LAND` behind the picture's name: they are said over the train as it runs.
+// other run. Where a scene's picture shows the act's own boss (bible `showsBoss`), a run with another has the scene's second
+// painting, without him: `ON_THE_LAND` behind the picture's name.
 
 import type { Condition, EnemyId, EndingSays, EndingSlot, Line, PersonDef, Speaker } from "../../../packages/core/src/index.ts";
 import { HERO, flagId, personId } from "../../../packages/core/src/index.ts";
@@ -67,8 +67,8 @@ function twoByTwo(panel: string, lines: readonly StoryLine[]): { readonly panel:
   });
 }
 
-/** Behind a scene's picture's name: said over the running land, for the picture shows somebody who is not there. */
-export const ON_THE_LAND = "@land";
+/** Behind a scene's picture's name: its second painting, for runs whose boss is not the one the first shows. */
+const ON_THE_LAND = "_land";
 
 /** What holds in a run that ends its act on this boss. The act's own waits in a run that was dealt nobody too. */
 function waits(k: FightKey): readonly Condition[] {

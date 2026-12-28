@@ -48,14 +48,16 @@ export function tierName(tier: number): string {
   return TIER_NAMES[tier] ?? `${TIER_NAMES[TIER_NAMES.length - 1]} +${tier - (TIER_NAMES.length - 1)}`;
 }
 
-/** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the Old Country). */
-export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the Old Country" };
+/** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the King's Country). */
+export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the King's Country" };
 
 export { levels };
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
 /** A small count as a person says it ("two"); exported for the rules' sentences, which read the tuning as the cards do. */
 export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
+/** That a raise is one card's, where the deck holds more just like it, before what the raise costs (2026-12-28, a player by hand: with three of a card and one line for them, she could not tell whether all three rise). */
+export const ofAlike = (alike: number): string => (alike > 1 ? `It raises one of your ${numberWord(alike)}. ` : "");
 export { timesWord };
 
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
@@ -206,7 +208,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // Ring Wall, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
       const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t, null) * sizeAt(t, { m: 1, plus: 0 }, tier);
-      const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
+      const out = [`a card left of a wall heals it ${gives}${op.who === null ? "" : `, one right of it hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -263,7 +265,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     // Cave-In: the foes it has just hit.
     if (op.op === "stone" && op.who === before.who && op.who === "every" && say.n(op.size) === 0) return ". They lose their next move";
   }
-  // Keld's Heirloom: that it comes back a level higher is said where it comes back (`fieldText`).
+  // Heirloom: that it comes back a level higher is said where it comes back (`fieldText`).
   if (op.op === "tierKeep" && op.at === "self") return "";
   // 2026-12-22: a card that acts on the foe it has just named says no more than how much.
   if (before.op === "status" && before.who !== "self") {
@@ -367,8 +369,8 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, what" : "What"} it gains is your Guard too`);
   if (spike) return out;
   // 21 letters with its stop, one line on a phone's card: a letter more and Turf Wall has no room for its picture (2026-12-24).
-  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up");
-  else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Broken, it stands up again unless a card is laid over it");
+  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Stands up again if broken");
+  else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Stands up again if broken, unless a card is laid over it");
   return out;
 }
 
@@ -411,7 +413,7 @@ function saidOf(data: CourseCardData, tier: number, t: CourseTuning, edges: stri
   parts.push(...(data.beside === true ? [...built, ...acts] : [...acts, ...built]));
   if (data.digs !== undefined) digText(parts, data, tier, t, say);
   if (data.edgesAs !== undefined) parts.push(`Counts as ${numberWord(data.edgesAs)} tools`);
-  // Keld's Heirloom: back in the hand, and a level higher for each time it did its work.
+  // Heirloom: back in the hand, and a level higher for each time it did its work.
   if (data.comesBack === true) {
     const up = data.ops.find((o) => o.op === "tierKeep" && o.at === "self");
     parts.push(`Returns next turn${up?.op === "tierKeep" ? `, ${levels(say.n(up.n))} higher` : ""}`);
@@ -460,7 +462,7 @@ const OPENS: readonly { readonly on: RegExp; readonly first: (m: RegExpExecArray
   { on: /^Give (\d+ [A-Z][a-z]+)(?:, | |$)(.*)$/, first: (m) => [m[1]!, m[2]!] },
   { on: /^Give (every[a-z ]*?|the last foe) (\d+ [A-Z][a-z]+)(.*)$/, first: (m) => [m[2]!, `${m[1]}${m[3]}`] },
   { on: /^(The next card|Cards to its right|Tools to its right) gains? (a|\d+) (levels?)(.*)$/, first: (m) => [`+${m[2] === "a" ? 1 : m[2]} ${m[3]}`, `${m[1]!.toLowerCase()}${m[4]}`] },
-  { on: /^(The next card|Cards to its right) activates? twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
+  { on: /^((?:The next card|Cards to its right) activates?) twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
   { on: /^Light (every foe.*)$/, first: (m) => ["Light", m[1]!] },
   // 2026-12-24: the cards that ask where they lie.
   { on: /^Hit for (\S+?)( times| of)? (the health .*)$/, first: (m) => [`Hit ${m[1]}${m[2] === " times" ? "×" : ""}`, `${m[2] === " of" ? "of " : ""}${m[3]}`] },
@@ -817,6 +819,14 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A foe you felled joins your deck: a wall of ${n}.`;
     case "rose":
       return `A wall breaks and gets up with ${n} health.`;
+    case "strewn":
+      return `An empty block gives ${n} Guard.`;
+    case "carried":
+      return `What is left of the hit, ${n}, hits the next foe.`;
+    case "fed":
+      return n === 1 ? "The card still waiting heals you." : `The ${n} cards still waiting heal you.`;
+    case "guardKept":
+      return `${n} Guard stays from last turn.`;
     case "swung":
       return "A block breaks, and something hears it.";
     case "stirred":
@@ -836,7 +846,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
  * What a course event is about, by name (port.ts names the card, its block from 0, and the foe as the screen does), and
  * for the words that need them: the cards an edge is (Temper's), the noise one ring makes and the cards on a card's right.
  */
-export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number; readonly right?: number };
+export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number; readonly right?: number; /** The keepsake that did it. */ readonly relic?: string };
 
 /**
  * A course event's words when the narration knows what it is about (T5 r3 looker-screen S17, looker-first-timer F9: "A
@@ -847,6 +857,13 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
   const at = a.block === undefined ? "" : ` on block ${a.block + 1}`;
   // A piece of the King's house is no card of hers, and is gone (port.ts `toppled`). Regression (2026-12-26): the log sent it to the discard pile.
   const discarded = card === PIECE ? "" : " and goes to the discard pile";
+  // What a keepsake does in the row, by its name (28 December 2026).
+  if (a.relic !== undefined) {
+    if (ev === "carried") return `${a.relic}: what is left of the hit, ${n}, hits ${foe ?? "the next foe"}.`;
+    if (ev === "strewn") return `${a.relic}: ${a.block === undefined ? "an empty block" : `block ${a.block + 1} is empty, and`} gives ${n} Guard.`;
+    if (ev === "fed") return `${a.relic}: ${n === 1 ? "the card still waiting heals" : `the ${n} cards still waiting heal`} you.`;
+    if (ev === "guardKept") return `${a.relic}: ${n} Guard stays from last turn.`;
+  }
   if (foe !== undefined) {
     // A3 r1: a status put on a foe, or dealt by one, names the foe.
     if (ev === "statused") return `${foe} gains ${n}${card === undefined ? "" : ` from ${card}`}.`;
@@ -1096,7 +1113,7 @@ export type CourseView = {
    */
   readonly lights: number;
   /**
-   * The tiers each card of the deck keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone, Keld's
+   * The tiers each card of the deck keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone,
    * Heirloom): its face in the hand shows the tier it fires at with them (A4 r2 fixer, 2026-12-19; LN449, LN450). A card
    * that keeps none is absent.
    */
@@ -1170,7 +1187,7 @@ function blockSpan(from: number, to: number): string {
 }
 
 /**
- * Where an unlit foe stands, by place: the Old Country's foes stand in starlight too dim to read a move by (2.11; the
+ * Where an unlit foe stands, by place: the King's Country's foes stand in starlight too dim to read a move by (2.11; the
  * story's 5.3), not in a dark of their own (T5 r3 looker-screen S21 found a place's light called a dark).
  */
 const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the dim starlight" };

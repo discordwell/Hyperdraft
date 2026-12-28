@@ -7,7 +7,8 @@
 // - `lift:<card>` takes it back until then, to its place in the hand, with the energy it took or the use of what made it
 //   free. Two things hold it there: a card played since has counted the cards laid (`laysCounted`), or a foe stands on it.
 // - Where a `bothLines` holds, the card does its Play line as well (acts.ts `doesPlayLine`), before it stands: as the turn
-//   ends, or at once over a loaded carriage. The lay takes the use, and taking the card back returns it.
+//   ends, or at once over a loaded carriage. The lay takes the use, and taking the card back returns it. One laid on a rider's
+//   carriage that says so of itself does it by where it lies: moved off it, it does not.
 // - `lay:` onto a loaded flatcar, where a `swingLay` holds: it couples there at once, and the old card is back in the hand
 //   to play or lay this turn. It activates as the turn ends, as any laid card does, and is not taken back.
 //   Regression (a player's look, 2026-12-21): "the old card goes to your hand" happened as the turn ended, so the card was
@@ -16,13 +17,13 @@
 //   wherever it stands by then. Regression (2026-12-24): with a card that lays for nothing once it is back in the hand,
 //   two cards were laid over each other for as long as anybody liked, each time heard by the whole train.
 //
-// `move:<card>@<flatcar>`, where a `moves` holds: a coupled carriage goes to another place, for nothing and as often as she
+// `move:<card>@<flatcar>`, where a `moves` holds for it: a coupled carriage goes to another place, for nothing and as often as she
 // likes. An empty place takes it, and with one that is loaded, or has a card laid on it, it changes places.
 //
 // The end of the turn takes lays as well (payload.ts), for a player that thinks a whole turn through at once. What a lay
 // costs and where one may stand is one rule for both.
 
-import type { Lay, Laid, Tally, TrainCtx } from "../types.ts";
+import type { Lay, Laid, Rule, Tally, TrainCtx } from "../types.ts";
 import { at, countsOf } from "../types.ts";
 import type { ActAt } from "./acts.ts";
 import { doesPlayLine } from "./acts.ts";
@@ -32,12 +33,13 @@ import { changePlaces, setOff } from "./family/pass.ts";
 import { layPriceOf } from "./data.ts";
 import { settleFoes } from "./foes.ts";
 import type { Held } from "./holds.ts";
-import { giveBack, held, holding, holdsNow, stays, useUp, usesLeft } from "./holds.ts";
+import { giveBack, held, holdsNow, stacked, stays, useUp, usesLeft } from "./holds.ts";
 import { isEmpty } from "./places.ts";
 import { newChain, sitsOut } from "./run.ts";
 import { dataOfCard, isBoxcar, sideOf } from "./side.ts";
 import { flatcarOf } from "./who.ts";
 import { doneAsPlayed } from "./cards.ts";
+import { placeRules, tellsTheirs } from "./whose.ts";
 
 /** A card's name in a line a player reads ("Coal Shovel"); a search, which shows none, names nothing. */
 export type Namer = (uid: number) => string;
@@ -126,13 +128,25 @@ export function payLay(ctx: TrainCtx, card: number): Pick<Laid, "paid" | "free" 
   return n === 0 ? { paid, free } : { paid, free, lines: { n, by: useUp(ctx, "bothLines") } };
 }
 
-/** How often a card laid now would do its Play line too. */
-export const linesLaid = (ctx: TrainCtx, card: number): number => (dataOfCard(ctx, card) === null ? 0 : holding(ctx, "bothLines", 0));
+const linesOf = (rules: readonly Rule[]): number => stacked("bothLines", rules, 0);
 
-/** A laid card does its Play line, as often as its lay has it do so, before it stands. */
+/** How often a card laid now does its Play line too, wherever it is laid. */
+export const linesAnywhere = (ctx: TrainCtx): number => linesOf(held(ctx, "bothLines").flatMap((h) => (h.rule.who === undefined ? [h.rule] : [])));
+/** The same for this card, which may have none. */
+export const linesLaid = (ctx: TrainCtx, card: number): number => (dataOfCard(ctx, card) === null ? 0 : linesAnywhere(ctx));
+
+/** The rules of the rider's carriage a laid card lies on that have it do its Play line too. */
+const linesHere = (ctx: TrainCtx, l: Laid): readonly Rule[] => (dataOfCard(ctx, l.card) === null ? [] : placeRules(ctx.s, l.flatcar).filter((r) => r.do === "while" && r.what === "bothLines" && r.who === "self"));
+
+/** How often a laid card does its Play line before it stands: as its lay has it do so, and as the rider's carriage it lies on does. */
+export const linesDone = (ctx: TrainCtx, l: Laid): number => (l.lines?.n ?? 0) + linesOf(linesHere(ctx, l));
+
+/** A laid card does its Play line, as often as it is to, before it stands. */
 export function doesBothLines(ctx: TrainCtx, l: Laid): void {
-  if (l.lines === undefined || ctx.port.over()) return;
-  doesPlayLine(ctx, { card: l.card, flatcar: l.flatcar, tier: dataOfCard(ctx, l.card)?.tier ?? 0 }, l.lines.n, newChain("hand"));
+  const n = linesDone(ctx, l);
+  if (n === 0 || ctx.port.over()) return;
+  for (const r of linesHere(ctx, l)) tellsTheirs(ctx, r, l.card, l.flatcar);
+  doesPlayLine(ctx, { card: l.card, flatcar: l.flatcar, tier: dataOfCard(ctx, l.card)?.tier ?? 0 }, n, newChain("hand"));
   settleFoes(ctx);
 }
 
@@ -204,7 +218,7 @@ export function lay(ctx: TrainCtx, l: Lay): void {
   if (over) {
     doesBothLines(ctx, laid);
     if (port.over()) return;
-    stand(ctx, laid);
+    stand(ctx, laid, linesDone(ctx, laid) > 0);
     s.turn.swung.push(l.card);
     return settleFoes(ctx);
   }
@@ -239,22 +253,34 @@ export function lift(ctx: TrainCtx, card: number): void {
 
 // ---- moving a carriage ---------------------------------------------------------------------------------------------
 
+/** The rules that let her move this carriage now: those that are about any of them, and that of the place it stands on. */
+const letMove = (ctx: TrainCtx, card: number): readonly Held<"moves">[] => held(ctx, "moves").filter((h) => h.rule.who === undefined || h.card === card);
+
+/** Why nothing lets her move this carriage, though something may let her move another. */
+function movesProblem(ctx: TrainCtx): string {
+  const which = [...new Set(held(ctx, "moves").flatMap((h) => (h.flatcar === null ? [] : [h.flatcar])))];
+  return which.length === 0 ? "nothing lets you move your carriages now" : `you can move only the card on carriage ${which.join(" or ")}`;
+}
+
 /** Why this carriage cannot be moved there now, or null. */
 export function moveProblem(ctx: TrainCtx, m: Lay, name: Namer): string | null {
   const from = flatcarOf(ctx, m.card);
   if (from === null) return laidNow(ctx, m.card) === undefined ? `${name(m.card)} is on none of your carriages` : `${name(m.card)} has not coupled yet: couple it on another carriage instead`;
   if (isBoxcar(ctx, m.card)) return "a boxcar stays where it is";
-  if (!holdsNow(ctx, "moves")) return "nothing lets you move your carriages now";
+  if (letMove(ctx, m.card).length === 0) return movesProblem(ctx);
   if (m.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${m.flatcar} to move ${name(m.card)} to`;
   if (m.flatcar === from) return `${name(m.card)} is on carriage ${from} already`;
   const on = ctx.s.cars[at(m.flatcar)];
   return on !== undefined && isBoxcar(ctx, on) ? `a boxcar is on carriage ${m.flatcar}, and stays where it is` : null;
 }
 
-/** The rule that has this carriage activate once it is moved, one of the first so many of a turn; undefined where none does, or it has done so this turn. */
-function activatesMoved(ctx: TrainCtx, card: number): Held<"moves"> | undefined {
-  const did = ctx.s.turn.movers ?? [];
-  return did.includes(card) ? undefined : held(ctx, "moves").find((h) => (h.rule.activate ?? 0) > did.length);
+/** The use a turn has of a place that has the card moved from it activate (`who: "self"`): kept by the place, for the card that comes there by the move is one of those on it. */
+const movedFrom = (flatcar: number): string => `moves@${flatcar}`;
+
+/** Of these rules the one that has this carriage activate once it is moved, one of the first so many of a turn; undefined where none does, or it has done so this turn. */
+function activatesMoved(ctx: TrainCtx, card: number, lets: readonly Held<"moves">[] = letMove(ctx, card)): Held<"moves"> | undefined {
+  const { movers = [], used } = ctx.s.turn;
+  return lets.find(({ rule: { who, activate = 0 }, flatcar }) => (who === "self" ? activate > (used[movedFrom(flatcar!)] ?? 0) : activate > movers.length && !movers.includes(card)));
 }
 
 /** Whether this carriage activates if it is moved now: a rule says so, and it can. */
@@ -277,15 +303,22 @@ function whoLets({ key, card, flatcar, lasting }: Held<"moves">): ActAt {
 export function moveCarriage(ctx: TrainCtx, m: Lay): void {
   const { s, port } = ctx;
   const from = flatcarOf(ctx, m.card)!;
+  // What the place it leaves says of it: the card says it no more once it has gone.
+  const left = letMove(ctx, m.card).filter((h) => h.rule.who === "self");
   changePlaces(ctx, from, m.flatcar);
   s.laid = s.laid.map((l) => (l.flatcar === m.flatcar ? { ...l, flatcar: from } : l));
   port.emit("moved", from, m);
-  const rule = activatesMoved(ctx, m.card);
+  const rule = activatesMoved(ctx, m.card, [...left, ...held(ctx, "moves").filter((h) => h.rule.who === undefined)]);
   s.turn.movers ??= [];
   if (rule === undefined) return;
+  const own = rule.rule.who === "self";
+  if (own && sideOf(ctx, m.card) !== null && !sitsOut(ctx, m.flatcar, "hand")) tellsTheirs(ctx, rule.rule, m.card, from);
   const before = s.turn.acted[String(m.card)] ?? 0;
-  setOff(ctx, { at: whoLets(rule), chain: newChain("hand"), about: null, dealt: 0, took: 0 }, [m.card], 1);
-  if ((s.turn.acted[String(m.card)] ?? 0) > before) s.turn.movers.push(m.card);
+  setOff(ctx, { at: whoLets(own ? { ...rule, flatcar: m.flatcar } : rule), chain: newChain("hand"), about: null, dealt: 0, took: 0 }, [m.card], 1);
+  if ((s.turn.acted[String(m.card)] ?? 0) > before) {
+    if (own) s.turn.used[movedFrom(from)] = (s.turn.used[movedFrom(from)] ?? 0) + 1;
+    else s.turn.movers.push(m.card);
+  }
   settleFoes(ctx);
 }
 
@@ -394,14 +427,14 @@ export function swapMenu(ctx: TrainCtx): string[] {
 
 /**
  * The lays worth making before the turn ends: where another card of the hand counts them, the first copy of each kind on
- * the first free flatcar and on the last. Any other card is laid as well with the end of the turn, which lists it.
+ * the first free flatcar, on the last and on each rider's. Any other card is laid as well with the end of the turn, which lists it.
  */
 export function layMenu(ctx: TrainCtx): string[] {
   const hand = ctx.port.hand().filter((h) => !isBottle(ctx, h.uid));
   const readers = hand.filter((h) => countsLays(ctx, h.uid));
   if (readers.length === 0) return [];
   const free = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);
-  const ends = [...new Set([free[0], free.at(-1)])].flatMap((f) => f ?? []);
+  const ends = [...new Set([free[0], free.at(-1), ...free.filter((f) => ctx.s.whose?.[at(f)] !== undefined)])].flatMap((f) => f ?? []);
   const kinds = new Set<string>();
   const energy = ctx.port.energy();
   const out: string[] = [];

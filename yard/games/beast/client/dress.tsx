@@ -224,7 +224,7 @@ function Chapter(props: { readonly act: number; readonly place: string; readonly
   const wide = place === "" ? `Act ${props.act}` : `Act ${props.act}: ${place}`;
   const tip = useTip(actTip(props.act, wide, props.acts), { focusable: false });
   return (
-    <span {...tip} {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap", pointerEvents: "auto" }}>
+    <span {...tip} {...{ [ATTR.dress]: "item" }} data-chapter="" style={{ display: "flex", whiteSpace: "nowrap", pointerEvents: "auto" }}>
       <style>{`[${NARROW}] { display: none; } @media (max-width: ${CHAPTER_NARROW}px) { [${WIDE}] { display: none; } [${NARROW}] { display: inline; } }`}</style>
       <span {...{ [WIDE]: "" }}>{wide}</span>
       {place !== "" && <span {...{ [NARROW]: "" }}>{place}</span>}

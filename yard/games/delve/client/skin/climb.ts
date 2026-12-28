@@ -8,10 +8,11 @@
 
 import { GROUND, INK as I } from "../skin.tsx";
 import type { Seat } from "./cut.ts";
-import { B, DEEP, PLACE, bedsOf, foes, furnish, grid, hollowed, mid, stamp, within } from "./cut.ts";
+import { B, DEEP, PLACE, bedsOf, foes, furnish, grid, hollowed, mid, seat, stamp, within } from "./cut.ts";
 import { fallenLamp } from "./equipment.ts";
-import type { Dug, Frame } from "./lastdig.ts";
-import { grassAt, mouthOf } from "./lastdig.ts";
+import { ownSeat } from "./remains.ts";
+import type { Dug, Frame, Hollow } from "./lastdig.ts";
+import { grassAt, kingsHall, mouthOf, onMeadow } from "./lastdig.ts";
 import { Raster, noise } from "./voxels.ts";
 
 /** The way up in cells: the shaft's picture, every stop's room in it from the picture's left and foot, the ladders between them, and where each act's ground begins. */
@@ -29,9 +30,12 @@ const GAP = 5 * B, DEEPER = 4 * B, OVER = 6 * B;
 /** The rooms' width of their height, and a hall's size against a room's. */
 const WIDE = 1.9, HALL = { high: 1.5, wide: 1.55 } as const;
 
+/** The stops the way up goes by: every one of the run but its first fight, which was on the grass. */
+export const downThere = (dug: Dug): readonly Hollow[] => dug.hollows.filter((o) => !onMeadow(o));
+
 /** The shaft of a run: `high`, how high a room is, in cells. It goes from the mouth by the house to the picture's middle, and to and fro there. */
 export function shaftOf(f: Frame, dug: Dug, high: number): Shaft {
-  const { hollows } = dug, wide = grid(high * WIDE), sizes = hollows.map((o) => (o.stop === "boss" ? { w: grid(wide * HALL.wide), h: grid(high * HALL.high) } : { w: wide, h: grid(high) }));
+  const hollows = downThere(dug), wide = grid(high * WIDE), sizes = hollows.map((o) => (o.stop === "boss" ? { w: grid(wide * HALL.wide), h: grid(high * HALL.high) } : { w: wide, h: grid(high) }));
   let down = OVER;
   const roofs = hollows.map((o, i) => {
     if (i > 0) down += sizes[i - 1]!.h + GAP + (hollows[i - 1]!.act === o.act ? 0 : DEEPER);
@@ -52,7 +56,7 @@ export function shaftOf(f: Frame, dug: Dug, high: number): Shaft {
 
 /** The picture, a part at each step; nothing over the grass. */
 export function* climbUp(f: Frame, dug: Dug, high: number): Generator<void, Raster> {
-  const s = shaftOf(f, dug, high), { w, h, rooms, downs, acts } = s, r = new Raster(w, h), last = rooms.length - 1, grass = grassAt(f, 0);
+  const s = shaftOf(f, dug, high), { w, h, rooms, downs, acts } = s, r = new Raster(w, h), last = rooms.length - 1, grass = grassAt(f, 0), hollows = downThere(dug);
   const actAt = (y: number) => acts.findLast((a) => y < a.top) ?? acts[0]!;
   const bedAt = (x: number, y: number): string => {
     const { act, top } = actAt(y), slip = grid(Math.sin(x / 130 + act) * 9);
@@ -80,10 +84,12 @@ export function* climbUp(f: Frame, dug: Dug, high: number): Generator<void, Rast
   }
   yield;
   for (const [i, o] of rooms.entries()) {
-    const stop = dug.hollows[i]!;
+    const stop = hollows[i]!, his = kingsHall(dug, stop);
     r.box(o.x, o.y - 2, -1, o.w, 3, DEEP + 1, GROUND[PLACE[stop.act]!].course, "rock", 0, i);
-    if (stop.felled.length + stop.stood.length === 0) furnish(r, o, stop.stop, stop.event);
-    foes(r, o, stop, false);
+    // As the last page has him. Regression (a fresh reader, 2026-12-27): with more than six of his folk felled after him he was not there on the way up.
+    if (his) ownSeat(stop.felled) || seat(r, o);
+    else if (stop.felled.length + stop.stood.length === 0) furnish(r, o, stop.stop, stop.event);
+    foes(r, o, stop, his);
     if (i === last && !dug.won) stamp(r, fallenLamp(true), o.x + 3, o.y + 1);
     yield;
   }

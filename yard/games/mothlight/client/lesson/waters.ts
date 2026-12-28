@@ -61,7 +61,7 @@ const steps = (): readonly Step<Water>[] => [
     given: () => false,
     then: [],
     good: (now) => now.flame > 0,
-    answer: `Your wick lit: every hit does ${WICK_TUNING.spark} more.`,
+    answer: `You gained ${WICK_TUNING.spark} Flame: every hit does ${WICK_TUNING.spark} more.`,
   },
   {
     over: "",

@@ -199,7 +199,7 @@ const sal: RunExample = {
 const aim: RunExample = {
   kind: "run",
   id: "v2-aim",
-  title: "Somebody's Been in Her Room, turn 1, a killing blow in hand",
+  title: "Somebody's Been in Dot's Room, turn 1, a killing blow in hand",
   teaches: [],
   setup: inCase("somebodys_been_in_her_room", {
     day: 2,

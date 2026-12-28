@@ -42,6 +42,7 @@ import { SOUND, begin } from "./sound/index.ts";
 import { dims, sound } from "./sound/mouth.ts";
 import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
+import { TELLS } from "./kept/tell.ts";
 import { hear, lies as learns } from "./lesson/when.ts";
 import { goesOnWith, needs } from "./needs.ts";
 import { routeOf } from "./route.ts";
@@ -129,7 +130,7 @@ export default defineGame<Shape>({
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
-  words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
+  words: { title: TITLE, hook: TITLE_WORDS.hook, over: { won: null, lost: null }, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING, ...(SMALL === null ? {} : { small: SMALL }) },
   // The fight is a page of ours, and no scene stands on the shell's canvas.
   stage: { pages: [], poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
@@ -169,7 +170,7 @@ export default defineGame<Shape>({
   // What the mark of a run says of it where one points at it: how far she got, and to whom she was lost.
   runSaid: ({ act, day, tally, difficulty }) => ({ where: END.where(act, day), by: tally.lostTo === null ? null : { name: groupSaid(tally.lostTo, difficulty), foe: null } }),
   // Our observation is our own, so we write a run he keeps down ourselves, and draw it (asked for so, 2026-12-24).
-  kept: { own: later(() => import("./kept/own.ts").then(({ OWN }) => OWN)) },
+  kept: { tells: TELLS, own: later(() => import("./kept/own.ts").then(({ OWN }) => OWN)) },
   wayBack: WAY_SIZE,
   gestures: (legal) => ({ kind: "click", at: `[data-action-key="${legal.key}"]` }),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },

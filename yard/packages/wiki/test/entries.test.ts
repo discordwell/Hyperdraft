@@ -105,6 +105,7 @@ it("finds nothing wrong with a whole file, and says each fault of another", () =
   expect(faults({ events: [{ id: "well", name: "The Well", kind: "sea" }] })).toContain("v:well: no kind of event has the id sea");
   expect(faults({ fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) })).toBe("fight beach: nothing stands at v:no_such");
   expect(faults({ same: { "Mana cost": "energy" } })).toContain("same");
+  expect(faults({ words: [{ ...tiny.words[0]!, plain: "[c:low_wall] takes hits for you." }] })).toMatch(/^t:block: its plain words read out an address/);
 });
 
 it("says what a game's own lines name that is not there: a fight, a sign, a picture, an old name still written out", () => {

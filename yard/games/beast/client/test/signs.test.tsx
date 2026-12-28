@@ -5,10 +5,11 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { type ActionId, caseId, cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { type ActionId, caseId, cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, legalActions, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
 import { story } from "../../bible/story.ts";
@@ -41,14 +42,18 @@ import { figureLine } from "../fight.tsx";
 import client from "../index.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
 import { backIn } from "../pay.tsx";
+import { widthOf } from "../letters.ts";
+import { type PhoneFightLayout, TAB_MARKS_H } from "../phone/fight.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
-import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, lostBy, thingFigure, VALUE } from "../shape.tsx";
+import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, HERO, lostBy, thingFigure, VALUE } from "../shape.tsx";
+import { AFTER_DOOR } from "../signs.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
-import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
+import { cardNumbers, comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { asWho } from "../who.ts";
-import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, storeAt, tagged, words } from "./page.tsx";
+import { cardFace } from "../wiki.tsx";
+import { around, boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, readOf, storeAt, tagged, words } from "./page.tsx";
 
 const BOX = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
 /** A store at a fight, with a card of the hand held (its place in it as it was given) or none. */
@@ -155,6 +160,15 @@ describe("the plate under a thing", () => {
     expect(page(foeFight(["clerk"], ["surprise"]))).toContain("Each point past that adds one to his push.");
   });
 
+  // Regression (a player, 2026-12-28): the door went to a row of its own, and the plate rose over the prize its thing slept on.
+  it("has room on one row for its numbers, a bar that still reads and the door it runs to", () => {
+    const f = foeFight([{ key: "monitor", fright: 23 }, { key: "monitor", fright: 11 }], ["surprise"]), { els } = readOf(page({ ...f, s: edit(f.s, (es) => void (es.enc.enemies[1]!.block = 12), game) }));
+    const pills = els.filter((e) => e.attrs["data-pill"] !== undefined).map((pill, i) => ({ basis: Number(/flex:1 1 ([\d.]+)px/.exec(pill.attrs["style"] ?? "")?.[1]), needs: widthOf(`${lineOf(f, i).fright}`, 17, "loud") + widthOf(`/${lineOf(f, i).nerve}`, 16, "loud") + 5 + 30 + 5 + 20 + (i === 1 ? 30 : 0) }));
+    expect(els.filter((e) => e.tag === "span" && e.attrs["data-gate"] !== undefined)).toHaveLength(2);
+    expect(pills).toHaveLength(2);
+    for (const { basis, needs } of pills) expect(basis).toBeGreaterThanOrEqual(needs);
+  });
+
   // Regression (2026-12-15): its marks could be drawn wrong or not at all and nothing said so.
   it("marks only the exact break as one, between a point short of it and a point past", () => {
     const bare = foeFight(["moth", "moth", "moth"], ["hello"]), { nerve } = lineOf(bare, 0), adds = lineOf(playIn(bare, 0), 0).fright;
@@ -240,6 +254,26 @@ describe("the plate under a thing", () => {
     }
     expect(hits).toBeGreaterThan(30);
   });
+
+  // Regression (a player, 2026-12-27): a fist went from 4 to 6 as its thing was driven into the cage, and nothing in sight said why.
+  it("has the sign of what makes it harder beside the hit of a thing that is in a cage that will not hold it, and of no other", () => {
+    const f = foeFight([{ key: "moth", in: true }, "moth"], ["duck"], { bars: 0 }), ends = enemiesOf(f).map((e) => intentOf(e)!.chips.filter((c) => c.glyph === "hit").map((c) => c.ends));
+    expect(ends).toEqual([["cornered"], [undefined]]);
+  });
+
+  // Regression (a player, 2026-12-27): the dark that keeps his white numbers clear of the picture lay round the dark number on the white shield too.
+  it.each(FORMS)("has his Block's number clear on its shield, with no shadow round it, on a %s", (form) => {
+    const f = foeFight(["moth"], ["duck"]), page = whole({ ...f, s: edit(f.s, (es) => void (es.enc.player.block = 11), game) }, form);
+    const on = (field: string) => readOf(page).els.filter((e) => e.attrs["data-value-of"] === field).map((e) => around(e).some((x) => /text-shadow/.test(x.attrs.style ?? "")));
+    expect([on(valueField.block(HERO)), on(valueField.hp(HERO))]).toEqual([[false], [true]]);
+  });
+});
+
+// Regression (a player, 2026-12-28): Wall of Sound+ wore the sign for the turn's noise so far, and after Loud 7 it put up no bars, for it counts what comes after it.
+it("the sign for this turn's noise so far is on no card whose words don't count this turn's Loud", () => {
+  const wears = Object.values(game.content.cards).filter((c) => cardNumbers(null, { card: c.id, tier: 0 }).some((x) => x.per === "noise")).map((c) => [c.name, /this turn's Loud/.test(cardFace(c.id)!.text)]);
+  expect(wears.length).toBeGreaterThan(2);
+  expect(wears.filter(([, says]) => says !== true)).toEqual([]);
 });
 
 // Regressions (2026-12-24): the sign counted things where the door counts heads, so it stood on a dare that was then won; and on a phone it was nowhere. As
@@ -261,6 +295,9 @@ describe("the sign that a dare can't be won", () => {
     expect(taken(["moth"])).toEqual([["This dare can't be won", LOST]]);
     expect(taken(["moth", "moth"])[0]![0]).toBe("Dare: the next door shuts on two or more");
     if (form === "desk") expect(page(foeFight(["moth"], ["bet_cant", "duck"]))).toContain(LOST);
+    // Regression (a player, 2026-12-28): the second dare cost 5 where its card had said 3, and nothing said why.
+    const two = foeFight(["moth", "moth", "moth", "moth"], ["last_to_leave", "last_to_leave"]), lines = tagged(page(playIn(playIn(two, 0), 1), form), "data-dare").map((t) => / data-tip-line="([^"]*)"/.exec(t.tag)![1]!);
+    expect(lines.map((l) => [/you lose (\d+) health/.exec(l)?.[1], l.includes("Each dare still open makes the next one cost more.")])).toEqual([["7", false], [expect.not.stringMatching(/^7$/), true]]);
   });
 
   it("stands on a dare on an empty hand once a card is left that can't be played, and on none that may still be won", () => {
@@ -277,6 +314,17 @@ describe("the sign that a dare can't be won", () => {
 });
 
 describe("what a thing's own rule does, before he lets go of the card", () => {
+  // Regression (a player, 2026-12-28): "WALKS IN 11" stood on SCP-3092's way to the open cage. He let it hit him to have it shut in with the other,
+  // and the door shut on that one alone.
+  it.each(FORMS)("says of whoever goes into the cage by itself whether this turn's door still takes it, on a %s", (form) => {
+    const door = { key: "guard", in: true } as const, moth = { key: "moth", fright: enemyDef(game.content, thingId("moth")).hp - 1 };
+    for (const [row, who] of [[[door, "tapper"], 1], [[door, "gorilla"], 1], [[door, moth, "scout"], 1]] as const) {
+      const f = foeFight(row, ["put_up_bars"], { bars: 90 }), uid = f.things[who]!, ends = turnOf(f.game, f.s)!.ends[0]!, takes = ends.caught.includes(uid), isIn = () => viewOf(press(f).after).things.find((t) => t.uid === uid)?.inCage === true;
+      expect([uid, takes || isIn()]).toEqual([uid, true]);
+      expect([uid, words(page(f, form)).includes(AFTER_DOOR)]).toEqual([uid, !takes]);
+    }
+  });
+
   // BRIEF 5.162 (2026-12-25): the third card in a row that isn't aimed at SCP-173 brings one very hard blow. Nobody takes it without having seen it.
   it.each(FORMS)("SCP-173: how many cards it still lets pass, then its fist, and on every card what it brings down on him, on a %s", (form) => {
     const HAND = ["put_up_bars", "put_up_bars", "duck", "surprise", "hello", "put_up_bars"] as const;
@@ -364,6 +412,25 @@ type Marks = Readonly<Record<string, readonly (string | number)[]>>;
 /** A fight, the card held (its place in the hand; with the thing it is over, or none) and the marks that stand then. */
 type Row = readonly [f: FoeFight, holds: null | number | readonly [card: number, over: number], marks: Marks];
 const will = (x: string | number): string => `→${x}`;
+
+// Regression (a player, 2026-12-28): on a phone the two lay on the foot of every card of the hand, so none said how loud it is.
+it("what SCP-7416 and SCP-2303 do with a card left in the hand stands on its tab clear of the row that says how loud it is", () => {
+  const f = foeFight(["grub", "ink"], ["hello", "surprise", "put_up_bars", "duck"]), markup = page(f, "phone"), px = (tag: string, side: string) => Number(new RegExp(`[;"]${side}:([\\d.]+)px`).exec(tag)?.[1]);
+  const slips = [tagged(markup, "data-cut"), tagged(markup, "data-blank")];
+  expect(slips.map((x) => x.length)).toEqual([4, 4]);
+  for (const { tag } of slips.flat()) expect(px(tag, "bottom")).toBeGreaterThan(TAB_MARKS_H);
+  const louds = (p: string) => tagged(p, "data-tab-loud").map((t) => t.v);
+  expect(louds(markup)).toEqual(louds(page(foeFight(["moth"], ["hello", "surprise", "put_up_bars", "duck"]), "phone")));
+  expect(louds(markup).length).toBeGreaterThan(1);
+});
+
+// Regression (a player, 2026-12-28): on a phone SCP-914's dial lay on "First card next turn", the line that asks which card to keep.
+it("SCP-914's dial stands on a phone under the line that asks for a card", () => {
+  const f = playIn(foeFight([{ key: "scp_914", move: "Very Fine" }], ["triple_dog", "surprise", "duck"], { bars: 8 }), 0), markup = page(f, "phone");
+  const { caption } = (layoutOf(storeAt(f.s).getSnapshot().model as Model, BOX.phone) as PhoneFightLayout).phone, tops = tagged(markup, "data-dial").map((t) => Number(/[;"]top:([\d.]+)px/.exec(t.tag)?.[1]));
+  expect([markup.includes('data-region="choice"'), tops.length]).toEqual([true, 1]);
+  expect(tops[0]).toBeGreaterThanOrEqual(caption.y + caption.h);
+});
 /** The values of an attribute on a page, each once; "name[other]": those of the tags that have the other as well; "name^x": those that start with x; "name=x": what is written where it is x. */
 function shows(markup: string, mark: string): readonly string[] {
   const [, name, other, how, x = ""] = /^([\w-]+)(?:\[([\w-]+)\])?(?:([\^=])(.*))?$/.exec(mark)!;
@@ -497,6 +564,14 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = at("catcher", "regular"), g = at("a3_dogs", "hard"), soon = press(g).after;
     return [[f, null, { "data-tip^Next: ": next(f), "data-coming-hit": [] }], [g, null, { "data-tip^Next: ": next(g), "data-coming-hit": [] }], [soon, null, { "data-tip^Next: ": next(soon), "data-coming-hit": [thingFigure(comingOf(storeAt(soon.s).getSnapshot().model as Model)[0]!.uid)] }], [at("moths", "regular"), null, { "data-tip^Next: ": [] }]];
   },
+  // Regression (2026-12-27): a man stood in the dark behind the first thing with no plate; as it was shut in he was the next one to fight, and 24 bars were gone.
+  "whoever waits in the dark, and that he comes in and the bars go once the last one here is in": () => {
+    const f = asFight(encounterState(game, { caseId: caseId("beast_drains"), difficulty: "regular", soured: false, deck: deckOf(...Array<KindKey>(10).fill("surprise")), relics: [], flags: [], hp: 70 }, 1)), [first] = read(f.s, game).enc.enemies, him = thingFigure(comingOf(storeAt(f.s).getSnapshot().model as Model)[0]!.uid);
+    const near = { ...f, s: edit(f.s, (es, cage) => (void (es.enc.enemies[0]!.hp = 3), void (cage.bars = 24)), game) }, shut = { ...f, s: edit(f.s, (es, cage) => (putIn(es, cage, first!.uid), void (cage.bars = 24)), game) }, { after } = press(shut), came = read(after.s, game).enc.enemies.length;
+    expect([came, viewOf(after).bars]).toEqual([1, 0]);
+    const plate = `data-thing-line^${him}`;
+    return [[f, null, { [plate]: [him], "data-comes-now": [], "data-brings": [], "data-cell-takes": [] }], [near, 0, { [plate]: [him], "data-comes-now": [will("held")] }], [shut, null, { [plate]: [him], "data-comes-now": ["comes"], "data-brings": [came], "data-cell-takes": [24] }], [after, null, { [plate]: [], "data-comes-now": [], "data-brings": [] }]];
+  },
   "the room's bonus: open, lit once he has it, and gone once he can't": () => {
     const f = asFight(encounterState(game, { caseId: fightId("chairs"), difficulty: "regular", soured: false, deck: deckOf("duck"), relics: [], flags: [], hp: 70 }, 1));
     // It asks for a Little Bear in the first cell.
@@ -525,7 +600,58 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = foeFight(["monitor", { key: "rats", in: true }, { key: "eyes", in: true }], ["trick_or_treat"]);
     return [[f, 0, { "data-aim-at": f.things.map((uid) => thingFigure(uid)) }]];
   },
-  "the cards Just a Rehearsal brings back": () => [[playIn(foeFight(["monitor"], ["just_a_rehearsal", "surprise"]), 1, 0), 0, { "data-aim-at": ["played"] }]],
+  // As asked, 2026-12-27: how many he may pick, where he played more than come back; and 2026-12-28, on the page too.
+  "the cards Just a Rehearsal brings back, and of how many he picks": () => {
+    const after = (...played: number[]) => played.reduce((f, i) => playIn(f, i, i === 1 ? 0 : null), foeFight(["monitor"], ["just_a_rehearsal", "surprise", "duck", "duck"]));
+    const f = after(1, 2, 3), page = { ...f, s: act(f.s, `play:${f.hand[0]}`, game).state }, one = { ...f, s: act(page.s, `chooseCard:${f.hand[1]}`, game).state };
+    return [[after(1, 2), 0, { "data-aim-at": ["played"], "data-picks": [] }], [f, 0, { "data-aim-at": ["played"], "data-picks": [will(2)] }], [page, null, { "data-pick-left": [2] }], [one, null, { "data-pick-left": [1] }]];
+  },
+  "the prize money Give It Away leaves him": () => {
+    const f = foeFight(["monitor"], ["give_away", "duck"], { before: (es) => void (es.run.gold = 20) }), g = act(act(f.s, `play:${f.hand[0]}`, game).state, "doneChoosing", game).state;
+    return [[f, null, { "data-gold-then": [] }], [f, 1, { "data-gold-then": [] }], [f, 0, { "data-gold-then": [will(g.run.gold)] }]];
+  },
+  "how many cards fewer his next turn deals after Sneak Peek": () => {
+    const f = foeFight(["monitor"], ["sneak_peek", "sneak_peek", "duck"]), played = playIn(f, 0), g = { ...played, s: act(played.s, legalActions(game, played.s)[0]!.key, game).state };
+    return [[f, null, { "data-next-fewer": [] }], [f, 2, { "data-next-fewer": [] }], [f, 0, { "data-next-fewer": [will(2)] }], [g, null, { "data-next-fewer": [2] }], [g, 1, { "data-next-fewer": [will(4)] }]];
+  },
+  // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
+  "the card SCP-738 handed back, though a play of it would drive it in": () => {
+    const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);
+    return [[f, null, { "data-harder": [] }], [g, null, { "data-harder": [will(1)] }]];
+  },
+  // Regression (2026-12-27): a Surprise!+ aimed at a thing 6 short of its nerve said 7 where it says 9, and nothing said that it had 2 to spare.
+  "the Fright a card has to spare for its thing, whether another takes it or it is lost": () => {
+    const short = (key: string, by: number) => ({ key, fright: enemyDef(game.content, thingId(key)).hp - by });
+    const two = foeFight([short("eyes", 6), "monitor"], [["surprise", 1], "duck"], { bars: 40 }), one = foeFight([short("eyes", 6), { key: "monitor", in: true }], [["surprise", 1], "duck"], { bars: 40 });
+    return [[two, null, { "data-spare": [] }], [two, [0, 0], { "data-spare": [2] }], [two, [0, 1], { "data-spare": [] }], [one, null, { "data-spare": [2] }]];
+  },
+  // 2026-12-28: what a trophy of his will do stands on the page before he lets go of the card or ends the turn.
+  "all the Fright Newton's Cradle sends on, a card's and its noise's": () => {
+    const row = ["security", { key: "eyes", fright: enemyDef(game.content, thingId("eyes")).hp - 1 }], [f, g] = [["newton"], []].map((trophies) => foeFight(row, ["surprise", "duck"], { bars: 40, trophies: trophies as TrophyKey[] }));
+    const went = lineOf(playIn(f!, 0, 1), 0).fright - lineOf(playIn(g!, 0, 1), 0).fright;
+    return [[f!, null, { "data-spare": [] }], [f!, [0, 1], { "data-spare": [went] }], [g!, [0, 1], { "data-spare": [] }]];
+  },
+  "the Fright Baby Monitor gives whoever is loose as the door shuts, 1 short of breaking them, and none where the cage bursts": () => {
+    const row = ["security", { key: "moth", fright: enemyDef(game.content, thingId("moth")).hp - 3 }, { key: "eyes", in: true }] as const, hand = ["duck", "slam"] as const;
+    const f = foeFight(row, hand, { bars: 40, trophies: ["baby_monitor"] }), short = foeFight(row, hand, { trophies: ["baby_monitor"] }), then = press(f).after;
+    const gave = [0, 1].map((i) => lineOf(then, i).fright - lineOf(f, i).fright), on = f.things.slice(0, 2);
+    expect(lineOf(then, 1)).toMatchObject({ fright: lineOf(then, 1).nerve - 1, inCage: false });
+    return [[f, null, { "data-at-door-on": on.map(will), "data-at-door-n": gave.map(will), "data-door-gives": [gave[0]!] }], [short, null, { "data-at-door-on": [], "data-door-gives[data-count]": [] }]];
+  },
+  "what END TURN takes once a card has left the hand Oven Mitts counts": () => {
+    const [f, g] = [["oven_mitts"], []].map((trophies) => foeFight(["security", "eyes"], ["put_up_bars", "duck"], { trophies: trophies as TrophyKey[] })), takes = (x: FoeFight) => turnOf(x.game, x.s)!.ends[0]!.costs;
+    expect(turnOf(f!.game, f!.s)!.previews[`play:${f!.hand[0]}`]!.ends!.map((o) => o.costs)).toEqual([takes(playIn(f!, 0))]);
+    expect(takes(playIn(f!, 0))).toBeGreaterThan(takes(f!));
+    return [[f!, null, { "data-costs": ["press"] }], [f!, 0, { "data-costs": [will("press")] }], [g!, 0, { "data-costs": ["press"] }]];
+  },
+  "the cards Top Hat draws for the last card of a hand": () => {
+    const f = foeFight(["security"], ["duck", "surprise"], { trophies: ["top_hat"], pile: ["duck", "duck", "duck"] }), g = playIn(f, 0);
+    return [[f, null, { "data-hat-draws": [] }], [g, null, { "data-hat-draws": [will(read(playIn(g, 1, 0).s, game).enc.piles.hand.length)] }]];
+  },
+  "the cards Top Hat draws for a last card that has Fright to spare, beside that": () => {
+    const f = foeFight([{ key: "eyes", fright: enemyDef(game.content, thingId("eyes")).hp - 6 }, { key: "monitor", in: true }], [["surprise", 1]], { bars: 40, trophies: ["top_hat"], pile: ["duck", "duck", "duck"] });
+    return [[f, null, { "data-spare": [2], "data-hat-draws": [will(read(playIn(f, 0, 0).s, game).enc.piles.hand.length)] }]];
+  },
 };
 /** And those that have one on a desk alone: a phone says them in the thing's own line. */
 const ON_A_DESK: typeof RULES = {
@@ -724,7 +850,8 @@ describe("he, she or it", () => {
       wrong.push(...bad.map((s) => `${d.name}: ${s}`));
     }
     expect(wrong).toEqual([]);
-    expect(asWho("SCP-4723", saysOf("beast_a2_suit", false)!)).toBe("A card you aim at the man goes over the cat. Everything else finds the cat.");
+    expect(asWho("SCP-4723", saysOf("beast_a2_suit", false)!)).toBe("A card you aim at him goes over, man or cat. Only noise and cards you don't aim reach him.");
+    expect(asWho("The Doorman", "Its cell, your dares and your cards all count it that way.")).toBe("His cell, your dares and your cards all count him that way.");
   });
 });
 

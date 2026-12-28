@@ -24,12 +24,14 @@
 // 4 three times and landed 4, 4 and 3).
 //
 // A card that targets is played on a copy for each enemy you could choose; a
-// sentence every target agrees on is shown as it lands. Where they differ, it
-// is read with no target: a hit before the target's own statuses, and the
-// counts after a part on the target as their rule. What it reads aimed at each
-// of them goes beside it (`against`), for the card while it is aimed. A Habit's
-// passive text and a Spent: text happen later, so their counts print as their
-// rule too.
+// sentence every target agrees on is shown as it lands. Where they do not
+// agree it is read with no target: a count of the target's as its rule in words
+// ("plus 3 for each Bleeding on the target"), which is as true of each. Where
+// that would say one bare number of them all, it says theirs from the least to
+// the most (`leastToMost`). What it
+// reads aimed at each of them goes beside it (`against`), for the card while it
+// is aimed. A Habit's passive text and a Spent: text happen later, so their
+// counts print as their rule too.
 
 import type { Action } from "../actions.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
@@ -44,7 +46,7 @@ import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
-import { cardText, countedSentences, effectSentences, opLess } from "./render.ts";
+import { allLess, cardText, countedSentences, effectSentences, opLess } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
 
 const quiet = createLog(false);
@@ -63,34 +65,63 @@ export type HandText = {
    * for a screen to say where one asks: the number on the face is all that Grit and the rest make of it. Null when it has none.
    */
   readonly rule: string | null;
+  /** Why it does less now than is printed on it: every part of it that does, for a screen to say beside the raised card. Null where none does. */
+  readonly less: string | null;
 };
+
+const unnumbered = (text: string): string => text.replace(/\d+/g, "#");
+
+/**
+ * One sentence for what is said of several foes: each number that is another for one of them from the least to the most, "Deal 8 to 12
+ * damage." Null where they say other words. Regression (a newcomer to a game, 2026-12-27): with two foes there a card said 8, the number
+ * of neither's marks, and dealt 12.
+ */
+export function leastToMost(texts: readonly string[]): string | null {
+  if (new Set(texts.map(unnumbered)).size !== 1) return null;
+  const numbers = texts.map((t) => (t.match(/\d+/g) ?? []).map(Number));
+  let k = 0;
+  return texts[0]!.replace(/\d+/g, () => {
+    const each = numbers.map((ns) => ns[k]!), least = Math.min(...each), most = Math.max(...each);
+    k++;
+    return least === most ? `${least}` : `${least} to ${most}`;
+  });
+}
+
+/** A sentence for all it could be aimed at: `each` as aimed at one of them, `none` with nobody aimed at. */
+function ofAll(none: string, each: readonly (string | undefined)[]): string {
+  const said = each.filter((t) => t !== undefined);
+  if (said.length < each.length || said.length === 0) return none;
+  if (new Set(said).size === 1) return said[0]!;
+  return unnumbered(none) === unnumbered(said[0]!) ? (leastToMost(said) ?? none) : none;
+}
 
 export function handCardText(es: EncSim, uid: CardUid): HandText {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
   const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
-  if (words !== null) return { text: words, against: [], rule: null };
+  if (words !== null) return { text: words, against: [], rule: null, less: null };
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
   const face = faceNow(es, uid);
-  if (face === null) return { text: cardText(later, def, upgraded), against: [], rule: null };
+  if (face === null) return { text: cardText(later, def, upgraded), against: [], rule: null, less: null };
   const aimed = needsTarget(face);
   const parts = playParts(es, uid, null);
   const blind = effectSentences(parts, face.effect);
   const targets = aimed ? targetsOf(es, uid, face) : [];
   const each = aimed ? targets.map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
-  const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
+  const body = blind.map((s, k) => ofAll(s, each.map((t) => t[k])));
   const text = cardText(later, def, upgraded, body);
   const against = targets.map((target, i) => ({ target, text: cardText(later, def, upgraded, each[i]!) })).filter((a) => a.text !== text);
   // One that already reads as printed says it itself; an attack that misses says other sentences, and none of this.
   const counted = countedSentences(face.effect);
   const printed = effectSentences(() => ({ game: es.game, combat: null }), face.effect);
   const rule = body.length !== printed.length ? [] : printed.filter((s, k) => counted[k]! && s !== body[k]);
-  // One that does less than is printed on it says why.
-  const less = face.effect.map((op, i) => opLess(parts(i), op)).find((s) => s !== null) ?? null;
+  // One that does less than is printed on it says why. Regression (a player by thumb, 2026-12-28): of a card that drew
+  // fewer and filled nothing only the first was explained.
+  const less = allLess(face.effect.map((op, i) => opLess(parts(i), op)));
   const said = less === null ? rule : [...(rule.length > 0 ? rule : printed.filter((s, k) => s !== body[k])), less];
-  return { text, against, rule: said.length === 0 ? null : said.join(" ") };
+  return { text, against, rule: said.length === 0 ? null : said.join(" "), less };
 }
 
 /**
@@ -107,9 +138,11 @@ export function partsNow(es: EncSim, uid: CardUid, target: EnemyUid | null = nul
 /**
  * The same as text contexts, for a module that words its cards itself: who plays, whether a number can still be told
  * (`countsUnknown`), and the only enemy there is as the target, where there is one alone. `effect`: what the module would
- * make of the card's own as it is played (mechanic.ts `playing`), where that is another.
+ * make of the card's own as it is played (mechanic.ts `playing`), where that is another. `at`: aimed at this one, whoever else
+ * stands there.
  */
-export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect): PartCtx {
+export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect, at?: EnemyUid): PartCtx {
+  if (at !== undefined) return playParts(es, uid, at, effect);
   const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
   return playParts(es, uid, only !== undefined && others.length === 0 ? only : null, effect);

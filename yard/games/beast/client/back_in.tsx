@@ -15,7 +15,7 @@ import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, Stroke, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { blockRows } from "./phone/views.tsx";
 import { listedWords } from "./phone/parts.tsx";
-import type { BlockCell } from "./shape.tsx";
+import type { BeastObs, BlockCell } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import type { Seat } from "./skin/back_in.ts";
@@ -29,6 +29,15 @@ const ELSEWHERE: ReadonlySet<string> = new Set([foeId("gate_one"), ...Object.val
 /** The cells of a block with somebody in them on day one, each with its place in the block and its things. */
 export const whoIsIn = (block: readonly BlockCell[]): readonly { readonly i: number; readonly cell: BlockCell; readonly things: readonly string[] }[] =>
   block.map((cell, i) => ({ i, cell, things: cell.kinds.filter((k) => !ELSEWHERE.has(k)) })).filter((c) => c.things.length > 0);
+
+/**
+ * On a won run, each cell nobody is in any more, by who was: the count of his cells says so (grid.tsx `CellsItem`).
+ * Regression (a player, 2026-12-28): "37 cells" stood over a picture of 34, and nothing said where the other three were.
+ */
+export function outAgain(o: BeastObs, game: Game): readonly string[] {
+  if (o.screen.view !== "over" || o.screen.result !== "won") return [];
+  return (o.block ?? []).filter((c) => c.kinds.length > 0 && c.kinds.every((k) => ELSEWHERE.has(k))).map((c) => cellTip(c, game).title);
+}
 
 /** Asks for the pictures of everything in a block, so that they are drawn before its page is reached; draws again as each comes. */
 export const useCaughtPictures = (block: readonly BlockCell[]): void => usePicturesOf(whoIsIn(block).flatMap((c) => c.things));
@@ -78,7 +87,7 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
   }, []);
   const inside = whoIsIn(props.block);
   const plan = seats(inside.length, size);
-  const behind = blockWall(size, [...plan.cells, ...plan.spare]) + plan.spare.map(spareCell).join("") + plan.cells.map(cellBehind).join("");
+  const behind = blockWall(size) + plan.spare.map(spareCell).join("") + plan.cells.map(cellBehind).join("");
   const his = dayOneCell();
   const { his: h } = plan;
   return (
@@ -91,23 +100,13 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
             <stop offset="0" stopColor={LAMP.near} />
             <stop offset="1" stopColor={LAMP.far} />
           </linearGradient>
-          {/* The dark line round each figure that every painted one has. */}
-          <filter id="back-in-line" x="-5%" y="-5%" width="110%" height="110%">
-            <feMorphology in="SourceAlpha" operator="dilate" radius={Math.max(0.6, size.h / 560)} result="wide" />
-            <feFlood floodColor={PALETTE.ink} />
-            <feComposite in2="wide" operator="in" />
-            <feMerge>
-              <feMergeNode />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
         <g dangerouslySetInnerHTML={{ __html: behind }} />
         {inside.map((c, k) => {
           const stand = crowdIn(plan.cells[k]!, c.things.length);
           return c.things.map((id, j) => {
             const s = stand[j]!;
-            return <image key={`${c.i}.${j}`} data-caught={id} href={pictureNow(look.figureArt(id))} x={s.x} y={s.y} width={s.w} height={s.h} filter="url(#back-in-line)" />;
+            return <image key={`${c.i}.${j}`} data-caught={id} href={pictureNow(look.figureArt(id))} x={s.x} y={s.y} width={s.w} height={s.h} />;
           });
         })}
         <g dangerouslySetInnerHTML={{ __html: plan.cells.map(cellBars).join("") }} />
@@ -134,7 +133,7 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
 type Shown = { readonly block: readonly BlockCell[]; readonly game: Game; /** About how large its place is, until it is measured. */ readonly at: Size; /** How far its lamps have come. */ readonly lit: Lit };
 
 /** The block with its lamps off. */
-const NIGHT = "#04121c";
+const NIGHT = "#0a0b08";
 
 /** The picture at the desk: each cell says who is in it. */
 export const BackIn = (props: Shown) => (
@@ -143,11 +142,21 @@ export const BackIn = (props: Shown) => (
   </div>
 );
 
-/** On a phone, one tap anywhere on it lists every cell: its cells are under a finger's size. */
+/** The cell a finger at this point of the window is on, by its place in the block, or null. */
+function cellUnder(wall: Element, x: number, y: number): number | null {
+  const on = [...wall.querySelectorAll("[data-block-cell]")].find((c) => ((r) => x >= r.left && x < r.right && y >= r.top && y < r.bottom)(c.getBoundingClientRect()));
+  return on === undefined ? null : Number(on.getAttribute("data-block-cell"));
+}
+
+/**
+ * On a phone a finger reads the cell it comes down on; beside them all, on his own in the middle, it lists every cell, for they are under a finger's size.
+ * Regression (a player, 2026-12-28): on each of them it opened that one list, which ends before the later cells.
+ */
 export function PhoneBackIn(props: Shown) {
-  const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, props.at.h), "ending-block"), { acts: false });
+  const [on, setOn] = useState<number | null>(null), cell = on === null ? undefined : props.block[on];
+  const tip = useTip(cell === undefined ? listedWords(LOCKED_UP, blockRows(props.block, props.at.h), "ending-block") : cellTip(cell, props.game), { acts: false });
   return (
-    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", inset: 0 }}>
+    <div {...tip} onPointerDownCapture={(e) => setOn(cellUnder(e.currentTarget, e.clientX, e.clientY))} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", inset: 0 }}>
       <div style={{ pointerEvents: "none" }}>
         <Block {...props} reads={false} />
       </div>

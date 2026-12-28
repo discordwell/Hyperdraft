@@ -60,6 +60,17 @@ const made = new WeakSet<Event>();
 /** Whether a click is one of the page's own (`clickFor`), and none of the browser's. */
 export const isMade = (click: Event): boolean => made.has(click);
 
+const kept = new WeakSet<Event>();
+/** Marks a click as that of a press kept for the page that comes (ui/kept-press.ts). */
+export const keptClick = (click: Event): void => void kept.add(click);
+/**
+ * Whether a click is a kept press's: the page swallows the browser's own click of that press, and not this one. Nor does a
+ * guard against one press too many, for the last press before a page came may be that very one. Regression (2026-12-27): it
+ * was taken for its own second (`pageCame`), and whoever began a run on the title and pressed at once where the story has its
+ * way on had pressed for nothing.
+ */
+export const isKept = (click: Event): boolean => kept.has(click);
+
 /**
  * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a
  * click after a touch held that long and some send none: where none has come once the lift has been heard, this one is it,
@@ -111,7 +122,7 @@ export function pageCame(press: PressAt, on: string | null, to: EventTarget = wi
   const click = (e: Event): void => {
     // A key's click has no place.
     if ((e as Partial<MouseEvent>).detail === 0) return;
-    if (!fallsThrough(pressAt(e), controlAt(e))) return mine.ends();
+    if (isKept(e) || !fallsThrough(pressAt(e), controlAt(e))) return mine.ends();
     e.preventDefault();
     e.stopImmediatePropagation();
   };
@@ -170,7 +181,7 @@ export function swallowAgain(first: PressAt, on: EventTarget = window, frames: (
     "click",
     (e) => {
       // A key's click has no place, and is no second press of a finger or a mouse.
-      if ((e as Partial<MouseEvent>).detail === 0 || !isAgain(first, pressAt(e), mine.drawn)) return;
+      if ((e as Partial<MouseEvent>).detail === 0 || isKept(e) || !isAgain(first, pressAt(e), mine.drawn)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     },

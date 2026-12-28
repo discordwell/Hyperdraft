@@ -8,6 +8,7 @@ import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { plainFace } from "../../../packages/shell/src/ui/sort.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import { game } from "../content/index.ts";
 import MANIFEST from "../game.json" with { type: "json" };
@@ -36,7 +37,7 @@ import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, stood, views } from "./views.tsx";
 import { HARD_SAYS } from "../content/second.ts";
 import { hardLine } from "./hard.ts";
-import { cardFace, cardPicture, upgradesOf, why } from "./wiki.tsx";
+import { cardFace, cardFaceAt, cardPicture, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
 import { meantBy } from "./meant.ts";
 import { terms } from "../wiki/terms.ts";
@@ -55,6 +56,8 @@ export const words: GameWords = {
   // code or test spells it: the build hands it in, and outside a build it is read from there too.
   title: env["VITE_YARD_TITLE"] ?? MANIFEST.title,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // 2026-12-27: what the last fight's page says before any other opens.
+  over: { won: "He won't come up again.", lost: "Nobody's left to stop them." },
   // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
   credits: CREDIT_PARTS,
   // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.
@@ -117,8 +120,10 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
-  // The chassis's observation inside its own: the shell reads off it where each page of the way back stands.
-  sort: { observation: (o) => o.inner },
+  // The chassis's observation inside its own: the shell reads off it where each page of the way back stands. A card's face at its own level.
+  // Regression (a player by hand, 2026-12-28): the page of a run she kept counts the faces above a card one a level, and an Heirloom, which a raise
+  // lifts by two, stood there as "Heirloom+++" though she had it as "Heirloom++".
+  sort: { observation: (o) => o.inner, face: (c) => cardFaceAt(c.card, (c as typeof c & { readonly tier?: number }).tier ?? 0) ?? plainFace(c) },
   // Its hand goes aside for a raised card by itself (hand.tsx).
   handMoves: { way: 0 },
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh

@@ -132,6 +132,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   sound: () => fixed(0),
   pace: () => fixed(0),
   under: () => fixed(0),
+  decided: () => fixed(0),
 };
 
 /** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */

@@ -9,7 +9,7 @@ import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
-import { barCounted } from "./bar.ts";
+import { barLands } from "./bar.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
 import { lineEnemyOp } from "./foes.ts";
@@ -163,7 +163,7 @@ const BIB_UP = actionId("brute_2");
 
 /** How many her two longest kinds have, as they are counted. */
 const longest = (es: EncSim, s: LineState): readonly [number, number] => {
-  const bar = barCounted(es, s.bar);
+  const bar = barLands(es, s);
   return KINDS.map((k) => bar[k]).sort((x, y) => y - x) as unknown as [number, number];
 };
 /** Whether her two longest kinds are level, two or more each. */
@@ -175,14 +175,14 @@ function level(es: EncSim, s: LineState): boolean {
 
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-first-scouts": {
-    says: (h) => `Landing costs ${heldAt(h)} health. Ride on: he takes half the damage, and bites you.`,
+    says: (h) => `Landing costs ${heldAt(h)} health. Ride on: half your line hits him, and he bites you.`,
     rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${heldAt(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
     more: (h) => `You needn't tear loose of him, and you keep the line. The bite is a ${h ? "tenth" : "twentieth"} of the health he loses and goes past Block, and then he does what he shows.`,
     name: "Drag him",
     thing: "furrow",
     sign: (h, at) => {
       const by = at === null ? null : drag(at);
-      return figure(by === null ? null : by.bite, [by === null ? { does: "strikes", n: HALF } : strikes(by.loses), costs(heldAt(h))], { bad: by !== null && by.bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
+      return figure(by === null ? null : by.bite, [by === null ? { does: "strikes", n: HALF, rides: true } : strikes(by.loses), costs(heldAt(h))], { bad: by !== null && by.bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
     },
     pays: [],
     allFight: true,
@@ -308,9 +308,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-air": {
     beside: true,
-    says: "While both stand, land four tricks, each worth more: nobody else comes.",
+    says: "While both stand, land four tricks in a row, each worth more: nobody comes.",
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
-    more: "In a row, and each has to be worth more points than the one before it. Plain cards between them don't count.",
+    more: "One worth no more points than the last starts the count again. Plain cards between them don't count.",
     name: "Four up",
     thing: "floater",
     sign: (_, at) => figure(`${at === null ? 0 : Math.min(rising(at.s), FLOATER)}/${FLOATER}`, [NOBODY]),

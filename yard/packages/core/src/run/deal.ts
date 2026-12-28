@@ -66,8 +66,10 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
     const callers = calling.length < 2 ? undefined : pile(setup.seed, act.act, "callers", calling, (c) => [c.id], met).map((c) => c.id);
     const first = (game.content.map?.early ?? []).filter((e) => e.act === act.act).flatMap((e) => e.rooms);
     const early = first.length < 2 ? undefined : pile(setup.seed, act.act, "early", first, (c) => [c], met);
-    if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined && callers === undefined && early === undefined) continue;
-    places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }), ...(early === undefined ? {} : { early }) };
+    const known = (game.content.map?.asks?.[act.act] ?? []).filter((id) => met[id] !== undefined);
+    const asks = known.length === 0 ? undefined : pile(setup.seed, act.act, "asks", known, (id) => [id], met);
+    if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined && callers === undefined && early === undefined && asks === undefined) continue;
+    places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }), ...(early === undefined ? {} : { early }), ...(asks === undefined ? {} : { asks }) };
   }
   const runs = setup.runsPlayed ?? 0;
   const lastMet = runs === 0 ? [] : Object.keys(met).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -82,10 +84,10 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
 export const bossesShown = (run: RunState): readonly CaseId[] =>
   run.map === undefined ? [] : Object.entries(run.deal?.places ?? {}).flatMap(([act, p]) => (Number(act) <= run.act && p.boss !== undefined ? [p.boss] : []));
 
-/** The cases this run met, each one closed and the one it was lost in, the bosses its maps showed, the callers, and the relics of its first choice. */
+/** The cases this run met, each one closed and the one it was lost in, the bosses its maps showed, the callers, what the module's event stops asked, and the relics of its first choice. */
 export function metIn(state: GameState): readonly string[] {
   const lost = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
-  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost]), ...bossesShown(state.run), ...(state.run.called ?? []).map((c) => c.id), ...(state.run.shown?.first ?? [])])];
+  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost]), ...bossesShown(state.run), ...(state.run.called ?? []).map((c) => c.id), ...(state.run.asked ?? []), ...(state.run.shown?.first ?? [])])];
 }
 
 const dealt = new WeakMap<ActDef, Map<string, ActDef>>();

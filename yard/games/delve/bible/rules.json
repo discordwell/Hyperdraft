@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line, a Freeze and Thaw, a Prospector's Lamp and a Look for Flaws keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, a Smith's Mark, a Glowworm Jar, an Ore Cart, a Fault Line, a Freeze and Thaw, a Prospector's Lamp and a Look for Flaws keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",
@@ -134,7 +134,7 @@
     {
       "id": "course.face",
       "by": "course",
-      "text": "Most seams hold 4 bluesilver ore on the meadow, 6 lake-iron in the caves and 8 roots-metal in the Old Country. While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is high enough: bluesilver ore takes level 1, lake-iron level 2 and roots-metal level 3. Ore goes to the pack as the fight is won.",
+      "text": "Most seams hold 4 bluesilver ore on the meadow, 6 lake-iron in the caves and 8 roots-metal in the King's Country. While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is high enough: bluesilver ore takes level 1, lake-iron level 2 and roots-metal level 3. Ore goes to the pack as the fight is won.",
       "kind": "exact",
       "examples": [
         "face-dig",
@@ -153,7 +153,7 @@
     {
       "id": "course.plain-pay",
       "by": "course",
-      "text": "A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: 3 on the meadow, 4 in the caves, 6 in the Old Country, about one raise at the forge.",
+      "text": "A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: 3 on the meadow, 4 in the caves, 6 in the King's Country, about one raise at the forge.",
       "kind": "exact",
       "examples": [
         "plain-pay"
@@ -162,7 +162,7 @@
     {
       "id": "course.draw",
       "by": "course",
-      "text": "There are 4 blocks on the meadow, 5 in the caves and 6 in the Old Country. Each turn Wren draws two more cards than there are blocks.",
+      "text": "There are 4 blocks on the meadow, 5 in the caves and 6 in the King's Country. Each turn Wren draws two more cards than there are blocks.",
       "kind": "pile",
       "examples": [
         "draw",
@@ -239,7 +239,7 @@
     {
       "id": "course.on-block",
       "by": "course",
-      "text": "The marks of tools (Keld's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies.",
+      "text": "The marks of tools (Smith's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies.",
       "kind": "behaviour",
       "examples": [
         "on-block"
@@ -304,7 +304,7 @@
     {
       "id": "light.hall",
       "by": "course",
-      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the blocks, or to a light, shows all the same, and so does a move that is none of those it repeats.",
+      "text": "In the King's Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the blocks, or to a light, shows all the same, and so does a move that is none of those it repeats.",
       "kind": "behaviour",
       "examples": [
         "hall-dark"
@@ -436,7 +436,7 @@
     {
       "id": "course.forge-more",
       "by": "course",
-      "text": "Keld's Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does.",
+      "text": "An Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does.",
       "kind": "exact",
       "examples": [
         "forge-step",
@@ -446,7 +446,7 @@
     {
       "id": "course.dig-on",
       "by": "course",
-      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: 2 on the meadow, 5 in the caves and 8 in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every 20 health he has gained so.",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the King's Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: 2 on the meadow, 5 in the caves and 8 in the King's Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every 20 health he has gained so.",
       "kind": "exact",
       "examples": [
         "dig-on"
@@ -504,7 +504,7 @@
     },
     {
       "n": 4,
-      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the marks Keld's Mark has tools leave on a block last the fight.",
+      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Heirloom) and the marks Smith's Mark has tools leave on a block last the fight.",
       "rules": [
         "course.tier"
       ],
