@@ -21,7 +21,7 @@ export const DEEP_CELLS_SEEN: Inks = { deep: filmInk(DEEP_CELLS.deep), steel: fi
 export const PLACES = [
   { ...DEEP_CELLS, label: "DEEP CELLS" },
   { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
-  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
+  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE WAY OUT" },
 ] as const;
 
 /** The rooms that are not an act's hall (skin/rooms/): the inks of each, by its name in its backdrop's key. */

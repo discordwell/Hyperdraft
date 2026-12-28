@@ -60,7 +60,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   catcher: { in: [it(one("moth"), "Run! There's a house after me!"), he("How big?"), it(one("moth"), "Two bedrooms!")] },
   drains: { comes: [it(one("guard"), "I wasn't asleep."), he("You were snoring!")] },
   // Why somebody of the Foundation stands beside an SCP is seen in the room and never said (2026-12-27, the owner: "invisible lore"
-  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Flagpole's are jokes and no reasons.
+  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Open Box's are jokes and no reasons.
   guards: { in: [it(GUARD, "It thinks I'm its mother.")] },
   wish: { in: [it(SHIELD, "I read most of it.")] },
   wheels: { in: [he("Hi, Doctor! Your legs just growled at me!")] },
