@@ -20,8 +20,8 @@ import { Session } from "../../src/shared/session/session.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 
-/** Past the boss's reward, the first relic taken and the rare card left: the first page of the seam to `act`. Nobody stands at the office, who would be answered before a lead is followed. */
-function crossed({ act = 2, difficulty = "regular", storage = null, profile = NEW_CLIENT_PROFILE }: { act?: 2 | 3; difficulty?: Difficulty; storage?: KeyValueStore | null; profile?: ClientProfile } = {}): Store {
+/** Past the boss's reward, the first relic taken and the rare card left, or taken: the first page of the seam to `act`. Nobody stands at the office, who would be answered before a lead is followed. */
+function crossed({ act = 2, card = "skipCard", difficulty = "regular", storage = null, profile = NEW_CLIENT_PROFILE }: { act?: 2 | 3; card?: "skipCard" | "takeCard"; difficulty?: Difficulty; storage?: KeyValueStore | null; profile?: ClientProfile } = {}): Store {
   const state = structuredClone(seamState(noir, act, 30));
   nobodyCalls(noir, state.run);
   const { store, clock } = testStore(noir, storage);
@@ -29,7 +29,7 @@ function crossed({ act = 2, difficulty = "regular", storage = null, profile = NE
   for (let i = 0; i < 4 && store.getSnapshot().obs!.screen.view === "reward"; i++) {
     clock.advance(1000);
     const { legal } = store.getSnapshot().obs!;
-    expect(store.press((legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard"))!.key)).toBeNull();
+    expect(store.press((legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === card))!.key)).toBeNull();
   }
   expect(store.getSnapshot().obs!.run).toMatchObject({ act, day: 1 });
   return store;
@@ -60,6 +60,12 @@ describe("from an act's boss's last reward to the next act's day 1 (rule 186)", 
     expect([seam, screen]).toEqual([null, "board"]);
     expect(obs!.legal.filter((l) => l.action.t === "follow").length).toBeGreaterThanOrEqual(3);
     expect(tagsWith(render(store), { "data-region": "office" })).toHaveLength(1);
+  });
+
+  it("counts the card he took last on the first page after it", () => {
+    const store = crossed({ card: "takeCard" }), { seam, obs } = store.getSnapshot();
+    expect(seam!.phase).toBe("close");
+    expect(tagsWith(render(store), { "data-deck": String(obs!.run.deck.length) })).toHaveLength(1);
   });
 
   // What a place takes is said there, with its number, before anybody can choose (docs/yard/four-dollars/level.md, 2026-12-25), on both settings.

@@ -884,6 +884,13 @@ export function lineKeyOf(o: Pick<DelveObs, "inner">): string | null {
 export type Came = Outcome["came"][number];
 
 /**
+ * Whom the noise woke: they come up out of the hollow past the course, and never from the edge, where another of their kind may wait.
+ * Regression (a reader, 2026-12-28): a wolf the noise woke took the outline of the wolf at the edge for his own, so he ran in from
+ * there, the edge stood empty, and nobody could tell which of the two had come.
+ */
+const outOfTheHollow = (n: NoiseView | null): ReadonlySet<number> => new Set([...(n?.woken ?? []), ...(n?.bone?.foes ?? [])]);
+
+/**
  * Each figure of a wave waiting for the cleared room that the Work as laid brings in, with the foe it comes in as: the
  * k-th of its kind to come for the k-th of its kind waiting, as the replay hands each foe it brings in to the first
  * waiting figure of its kind (`waitingOf`). A4 carry (2026-12-19; ADDENDUM 10 item 4): the fires after the felling blow
@@ -896,12 +903,12 @@ export function wavesCameIn(o: Observation, enc: EncounterView, after: Pick<Outc
   const forward = after.came.find((c) => c.uid === after.noise?.forward);
   const waits = ((enc.mech?.[NOISE] as NoiseView | undefined)?.told ?? []).findIndex((t) => t.waited === "boss");
   if (forward !== undefined && waits >= 0) out.set(toldFigure(waits), forward);
-  const seen = new Map<string, number>();
+  const seen = new Map<string, number>(), up = outOfTheHollow(after.noise);
   wavesComing(o, enc).forEach(({ enemy, when }, k) => {
     if (when !== "cleared") return;
     const n = seen.get(enemy) ?? 0;
     seen.set(enemy, n + 1);
-    const came = after.came.filter((c) => c.enemy === enemy)[n];
+    const came = after.came.filter((c) => c.enemy === enemy && !up.has(c.uid))[n];
     if (came !== undefined) out.set(waveFigure(k), came);
   });
   return out;
@@ -937,9 +944,9 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
   const v = m.view?.inner.encounter ?? null;
   const came = v === null ? [] : rosterOf(m).filter((e) => !enc.enemies.some((x) => x.uid === e.uid) && v.enemies.some((x) => x.uid === e.uid));
-  const gone = new Set<FigureId>();
+  const gone = new Set<FigureId>(), up = outOfTheHollow(noiseOf(m.obs));
   for (const e of came) {
-    const w = all.find((x) => !gone.has(x.id) && x.enemy === e.enemy);
+    const w = all.find((x) => !gone.has(x.id) && x.enemy === e.enemy && (x.from === "noise" || !up.has(e.uid as unknown as number)));
     if (w !== undefined) gone.add(w.id);
   }
   return all.filter((x) => !gone.has(x.id));
@@ -1521,6 +1528,8 @@ export type Mark = { readonly glyph: GlyphName; readonly n: number | null; reado
  * PLACE of the plain arrow ... with its number beside it".
  */
 const BLOW: ReadonlySet<string> = new Set(["hit", "batter", "reach", "behind"]);
+/** Whether a chip is a blow's, on his feet too (`onFeet`). */
+export const isBlowSign = (glyph: string): boolean => glyph === "foot" || BLOW.has(glyph);
 
 /**
  * A foe's move as its head wears it, and the rest of it, which is in the row of its moves (2026-12-23, as asked: "BODIES FIRST. Above
@@ -2346,8 +2355,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const rise = keeps && strikes ? riseOf(o) : 0;
   const more = !strikes ? 0 : keeps && o.screen.view === "encounter" ? ((o.screen.mech?.[COURSE] as CourseView | undefined)?.hitsMore ?? 0) : hitsMore(held);
   const text = def === undefined ? null : cardText(played, def, tier - always, held, own);
-  const raised = firesAt !== undefined && firesAt > base + kept;
-  const why = raised ? `This Work raises it to ${levelName(tier)}.` : [...higherWords(back, kept), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
+  const raised = data !== null && firesAt !== undefined && firesAt > base + kept;
+  const why = data === null ? "" : raised ? `This Work raises it to ${levelName(tier)}.` : [...higherWords(back, kept), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
@@ -2531,6 +2540,19 @@ export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onT
 }
 
 /**
+ * Why a card let go on a block now lies further off than beside it (`letGo`): what keeps it from there, in the course's words without where
+ * else it goes, which it has done. Null where it lies by the pointer. Regression (a player, 2026-12-28): let go over a Digging Cairn on block 1
+ * a Rampart went to block 5, the nearest free one, and nothing said why.
+ */
+export function sentOff(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, h: Held): { readonly why: string; readonly at: number } | null {
+  const on = /^block:(\d+)$/.exec(h.over ?? "")?.[1], to = letGo(turn, h);
+  if (on === undefined || to === null || "why" in to) return null;
+  const block = Number(on), all = turn.moves[h.uid] ?? turn.spots[h.uid] ?? [], at = all.findIndex((s) => s !== null && "key" in s && s.key === to.key), width = turn.widths[h.uid] ?? 1;
+  const no = at + width < block || at > block + 1 ? putFor(turn, h.uid, block) : null;
+  return no === null || !("why" in no) ? null : { why: no.why.split(", so lay ")[0]!, at: block };
+}
+
+/**
  * Whether a held card let go on a block lies there, or on the one the course sends it on to: what `startDrag` is told as
  * `takes`. Where a laid card lies already is a place of its own too: were it none, a card let go there would go back to the
  * hand. The page frames the blocks itself, and the shell draws nothing by it.
@@ -2610,7 +2632,7 @@ export function scaleSize(data: CourseCardData | null, tier: number, t: CourseTu
 }
 
 /** "Bite", "Bite and Howl", "Bite, Howl and Lash". */
-const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+export const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /**
  * A foe's moves in order, for its hover (rule light.order; ask T3-moves-order, LN53, LN67): the dark hides which move
@@ -2964,14 +2986,36 @@ export function faceSoft(o: DelveObs, uid?: number): Soft | null {
  */
 export function digFires(o: DelveObs, uid?: number): FaceDig | null {
   const on = onFace(o, uid);
-  const fires = on === null ? [] : (on.turn.dug[on.uid] ?? []);
-  const took = fires.reduce((a, n) => a + n, 0);
-  const blast = blastName(o);
-  return took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length, ...(blast === null ? {} : { blast }) };
+  return on === null ? null : digOf(o, on.uid);
 }
 
-/** What `digFires` says of the face's dig; `blast`: whose blast that ore goes up in. */
-export type FaceDig = { readonly took: number; readonly hits: number; readonly blast?: string };
+/** The ore the card or thing `uid` takes in the Work as laid, from wherever it lies or stands, or null for none. */
+function digOf(o: DelveObs, uid: number): FaceDig | null {
+  const fires = o.turn?.dug[uid] ?? [], took = fires.reduce((a, n) => a + n, 0);
+  if (took === 0) return null;
+  const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.card, blast = blastName(o);
+  // Only a dig that takes the place of the card's hit leaves a hit where it digs nothing (a Pick, not a Digging Cairn).
+  const instead = card !== undefined && keptData(heldOf(o), cardData(playedGame(o.inner), card)!, card).digs !== undefined;
+  return { took, hits: instead ? fires.filter((n) => n === 0).length : null, ...(blast === null ? {} : { blast }) };
+}
+
+/**
+ * Who digs in the Work as laid with nothing at the ore to say it, by its first block: a thing that stands, and on a phone, whose tiles hold no words, a card
+ * laid. Regression (a player on a phone, 2026-12-28): a Digging Cairn on the first block took 3 ore, and later 7, and the ore said what was left of it as ever.
+ */
+export function digsAfar(o: DelveObs, phone: boolean): ReadonlyMap<number, FaceDig> {
+  const { turn } = o, out = new Map<number, FaceDig>(), at = onFace(o)?.uid;
+  if (turn === null) return out;
+  const stand = turn.course.blocks.flatMap((b) => (b.stands === null ? [] : [{ uid: b.stands.uid, at: b.at }]));
+  for (const x of [...(phone ? o.row : []), ...stand]) {
+    const dig = x.uid === at || [...out.keys()].some((k) => turn.course.blocks[k]?.stands?.uid === x.uid) ? null : digOf(o, x.uid);
+    if (dig !== null && !out.has(x.at)) out.set(x.at, dig);
+  }
+  return out;
+}
+
+/** What `digFires` says of a dig: the ore it takes, and how often the card hits in its place, or null for one that never does; `blast`: whose blast that ore goes up in. */
+export type FaceDig = { readonly took: number; readonly hits: number | null; readonly blast?: string };
 
 /**
  * The laid card in whose blast the ore of this Work goes up (Burst the Vein), by its name, or null. Read off the preview, so

@@ -16,7 +16,26 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    It has its rows clear of that line, with CONTINUE beside it too (8a58f63834).
 19. ~~Act 1, stop 2, turn 1: the note on the hollow fist over SCP-3092 was headed "Hits next turn" and said "hits for 11 the turn after next" (H4).~~
    Its head is "Hits later", and its line says which turn (246c29870f).
-17. Act 1, stop 2, on a phone: after a finger had rested on an open note, its cross opened the wiki. The lifted finger had closed the note, and the book lies under the cross (P8).
+17. Act 1, stop 2, on a phone: a finger that rested between two lines of an open note opened the note on the nearest word, elsewhere on the page. The next tap, where the first one's cross had been, met the wiki's book (P8).
+   Open. How a note opens under a resting finger is the shell's, so it is with whoever works on the shell.
+20. ~~Between Act 1 and Act 2, "YOU HEALED BETWEEN ACTS.": a second key for the sound lay on the health bar, and round the picture stood a strip of the next room (D6).~~
+   The key stands on the one in the row at the top, and the picture reaches the window's edges (3a60a7447b).
+21. ~~In every fight: the number on Block's shield was a dark blot (P12).~~
+   The dark that keeps the white numbers clear of the room lay round it too. It lies round the white ones alone now (85c661ecdc).
+25. ~~On a phone, act 2, asleep: over the cat, the sign for its push lay on the tag of what it pays (P21).~~
+   Two signs over the narrowest line stand in one row, clear of the tag (76398493de).
+26. ~~On a phone, between Act 1 and Act 2, with Block left over: the health bar was cut off at its lower edge (P20).~~
+   The page of what was healed starts under the bar's own edge (eda42531ba).
+33. ~~On a phone, act 2, stop 6, SCP-2303 and SCP-7416: what a card left in the hand does lay on the foot of every card and hid how loud it is (P25).~~
+   Those two slips have a row of their own over the foot, with ten cards in the hand too (f96b5209a3).
+34. ~~On a phone, SCP-914 after Triple Dog Dare: the dial's VERY FINE lay on "First card next turn" (P24).~~
+   The dial stands beside the machine's next move, under that line (b96f68ac65).
+35. ~~"Make 3 better": the mark on a card just made better lay on its name (H9).~~
+   It stands on the card's upper edge (e5d36ab391).
+36. ~~Act 2, asleep in the lift: The Hider's next move lay on the trophies, and under HOLD DOOR a sign of SHUT THE DOOR lay on the prize trophy (D8).~~
+   A thing's height counts what it reaches over it (89224fea3f). A trophy beside another prize is its cup alone there (5e1392dc61).
+37. The wiki, searched for "2006": the last line of the hint on SCP-2006 is cut off over SEE IT (H8).
+   Open. The search's answer is the shell's (`yard/packages/shell/src/wiki/frame/Found.tsx`), so it is with whoever works on the shell.
 
 ## Can't tell
 
@@ -38,13 +57,37 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    "This fight, cards that give Hype are N louder for each Hype they give" (900ab8530e).
 14. ~~After stop 2, a card to take out: Hello, Everybody!+ lay grey among the others and nothing said why (P9).~~
    On a phone a card that stays says why in place of its words; a tap still opens it whole (d5bad5e281).
-15. Act 1, map after stop 1: three ways to the same room lie against one another, so where the middle room leads is seen only by pointing at it (H3).
-16. Act 1, stop 1, turn 1: the fist over a thing went from 4 to 6 as it was driven into the cage, and only the fist's own note says that it hits 2 harder once it is out again (P4).
+15. ~~Act 1, map after stop 1: three ways to the same room lay against one another, so where the middle room leads was seen only by pointing at it (H3).~~
+   Every way begins with a knob at its room's side, and the knobs lie over all the ways (6c982f2fb4).
+16. ~~Act 1, stop 1, turn 1: the fist over a thing went from 4 to 6 as it was driven into the cage, and only the fist's own note said that it hits 2 harder once it is out again (P4).~~
+   The sign for "hits harder", which the thing wears once it is out, stands beside the 6 (fdb6247910).
+22. ~~The words for Hype said "with one card it holds the door for you", and not with which (P10).~~
+   They name it: Crowd Barrier (252bc22705).
+27. ~~Act 1, stop 12: Wall of Sound+, played after 7 Loud, put up no bars, and its sign was the one for the turn's noise so far (P17).~~
+   It says "your noise after this card", and wears the sign for a card's own Loud (2c9992f571).
+28. ~~Triple Dog Dare said "put one on top", and the next card drawn that turn was another (P16).~~
+   It says "keep one for next turn", which is what it does (d5cad5428e).
+29. ~~Last to Leave says 3 health, and the dare it became cost 5 (P18).~~
+   An open dare that costs more than the one before it says why: each dare still open makes the next one cost more (2439699bc8).
+30. ~~Act 2, map after stop 4: a fight's words began with "Held.", its name or a state it was in; and the tip had named another fight than the nearest (D7).~~
+   A name stands in the title, "Fight: Held", and the tip names "the nearest Fight ahead that it has no name for yet" (3691348736).
+31. ~~On a phone, "Take a second one": the card and the card made better stood side by side, and nothing said which one he gets (P22).~~
+   The card stands alone there, and where one is taken out (7f9e1e7ddb).
+32. ~~Under "Hype: 2" the words said "You have none yet" (H6).~~
+   They meant the cards that use it, and say so: "No card of yours does yet" (ca432ae5c8).
+38. ~~The map of act 2: one fight had got a name on a slip, and nothing said why (P23).~~
+   Its words begin with "A tip gave you its name." (d6453f29e3).
+39. ~~SCP-106: "He is behind Hello, Everybody!+ now, and Star Power is next" did not say when he moves on (P26).~~
+   "Play any other card, and he moves to Star Power" (83432dbc41).
 
 ## Unfinished
 
 18. ~~On a phone, the note on a card one may take said its words twice, and to tap it for them (P6).~~
    Once, and no more (d5bad5e281).
+23. ~~On a phone, after a fight: "Leave them an enormous tip" and its price filled their button from edge to edge (P13).~~
+   The button is as high as its three lines need, with room over and under them (389799e24c).
+24. ~~On a phone, in the Shop: Triple Dog Dare, raised with its tray, had no picture and an empty space for it (P15).~~
+   A raised tray is as tall as the page, so the card with the most words has its picture, larger in the others too (285cbfdbca).
 
 ## Great turns
 

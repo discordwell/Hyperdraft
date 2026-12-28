@@ -74,6 +74,8 @@ export function done(game: Game, before: GameState, payload: string) {
   let waits: number | null = null;
   const acted = new Set<number>();
   const felled = new Map<number, Falls>();
+  /** Whether the herd has been spared: who goes after that rides with her, and nobody felled it. */
+  let rides = false;
   const came = new Map<number, number>();
   /** The damage her side has dealt the foes so far, whoever came in among them: not what the Town pays of its own health, and no less for what a foe gives back. */
   let damage = 0;
@@ -131,7 +133,9 @@ export function done(game: Game, before: GameState, payload: string) {
     if (e.e === "mech" && e.by === TRAIN && e.ev === "leaps") [freed, waits] = [e.about!.foe as number, e.n];
     if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
-    if (e.e === "defeated" && hp.has(e.enemy as number)) {
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "spared") rides = true;
+    if (e.e === "defeated" && rides && e.how === "fled") felled.set(e.enemy as number, "spared");
+    else if (e.e === "defeated" && hp.has(e.enemy as number)) {
       hp.set(e.enemy as number, 0);
       felled.set(e.enemy as number, !acted.has(e.enemy as number) ? "before" : e.how === "fled" ? "leaves" : "after");
     }
@@ -154,7 +158,11 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
       continue;
     }
     if (f.sure) expect(`${where}: foe ${uid} ${hp} ${d.felled.get(Number(uid)) ?? "stands"}`).toBe(`${where}: foe ${uid} ${f.n} ${f.falls ?? "stands"}`);
-    else expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
+    else {
+      expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
+      // A player by hand, 28 December: "≤0" on a foe's plate, and no skull.
+      expect(f.n, `${where}: foe ${uid} has none left and is not said to fall`).toBeGreaterThan(0);
+    }
     sure &&= f.sure;
   }
   // One draw's number, or the least of what the draws played come to.

@@ -30,8 +30,6 @@ export type Room = {
   readonly floor: string;
   /** Colours the floor asks for by name, each a `uniform vec3`. */
   readonly tints: Readonly<Record<string, string>>;
-  /** The middle of the sign a scene hangs up, a boss's name; the hall's place for it where a room says none. */
-  readonly name?: readonly [x: number, y: number];
   /** What moves in it (moves.ts), the farthest first. */
   readonly moves: readonly Part[];
 };

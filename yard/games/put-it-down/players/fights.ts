@@ -2,14 +2,14 @@
 // [floor] [things]`, lists with commas: `12 plain,rock near party,lift 7 oil,cage`. The higher the floor, the more everybody wants it put down. What one key more does is in keys.ts.
 // `ahead` weighs whole turns by the door's value, and the best few of them a turn further with cards dealt again. The lazy ones have a plan.
 
-import { type Fight, broken, clone, over, people, signOf } from "../fight/beam.ts";
+import { PLAYS, type Fight, broken, clone, over, people, playsIn, signOf } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
 import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
 
 type Line = { readonly keys: readonly FightAct[]; readonly f: Fight; readonly worth: number };
-const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.slid, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.made, f.winded, f.prop, f.lean, f.lift, f.cage, f.lid, f.skate, f.hand, f.waits.map((w) => w.want), f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slick, w.plan, w.inside, w.weight, w.fell])]);
+const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.slid, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.made, f.winded, f.prop, f.lean, f.lift, f.cage, f.corner, f.lid, f.skate, f.hand, f.waits.map((w) => w.want), f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slick, w.nap, w.plan, w.inside, w.weight, w.fell])]);
 
 /** Won is won, and the better for every rung that is left, and for a cake that still stands. */
 const won = (g: Fight): number => 1000 + door.health(g).you + (g.lid.includes("cake") ? 2 : 0);
@@ -73,7 +73,7 @@ function glance(f: Fight): number {
   if (over(f) === "won") return 1000;
   // Worse than any number over their heads: with 1000 taken off he let the piano fall on purpose wherever they wanted more than that together (test/players.test.ts).
   if (f.down !== null) return -1e6;
-  return -[...people(f), ...f.waits].reduce((n, w) => n + HE.body + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), people(f).reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone) + (f.cage === undefined ? 0 : HE.rung * f.cage.lit);
+  return -[...people(f), ...f.waits].reduce((n, w) => n + HE.body + (w.want * PLAYS) / playsIn(f), 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), people(f).reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone) + (f.cage === undefined ? 0 : HE.rung * f.cage.lit) + (f.corner === undefined ? 0 : 2 * HE.rung * (2 * f.corner.n + (f.corner.been[0] !== f.corner.been[1] ? 1 : 0)));
 }
 /** `d`: a roll of his own, 0 to 1. */
 export const newcomer = (d: () => number): ((f: Fight) => readonly FightAct[]) => (f) => turns(f, HE.wide, 8, (g) => glance(g) + (d() - 0.5) * HE.off)[0]!.keys;

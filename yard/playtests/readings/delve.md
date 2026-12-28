@@ -1,4 +1,4 @@
-# Delve!: Hard and Regular (live since 28 December is ccc9a54f79; the numbers were counted before it. In it Tinker's Box, Capstone, Landslide, Brittle Ground and Shatter can be met from the first night), read by 13:40 UTC on 26 December 2026
+# Delve!: Hard and Regular (e97b892c11 on 28 December, words only since 37c347aff9; the numbers were counted before it. Since then Tinker's Box, Capstone, Landslide, Brittle Ground and Shatter can be met from the first night), read by 13:40 UTC on 26 December 2026
 
 - **On Hard a first run still ends in Act 2.** Since three plain rooms of Act 2 were made kinder, somebody who knows such games and has never seen this one won 0 of 40: four ended in Act 1, 31 in Act 2, five in Act 3. Before, it was 1 of 40, with 34 in Act 2.
 - **On Hard the Rubble can now be laid, and is gone for the fight.** It changes little: on the same forty starts a first run won 0 with it and 0 without, and Act 2 ended 31 each time. It is worth more than its words say. Laid just right of a Ring Wall, it makes the wall hit, as any card there does.

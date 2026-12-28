@@ -14,7 +14,7 @@
 // (BRIEF 5.27, "plot your way out"), so `screen.map-shows-ahead` and `screen.harder-way` read it as they read RunMap.
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
@@ -32,6 +32,7 @@ import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
 import { pageOf } from "../../../packages/wiki/src/registry.ts";
 import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
@@ -49,7 +50,7 @@ import { Deed, Plaster, Price, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
 import { HER, StopFigure, bossFoe, caseAt, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
-import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
+import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf, wonWords } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
@@ -142,8 +143,8 @@ const isHole = (s: MapStopFacts | undefined): boolean => s !== undefined && (s.k
 export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string | null => trickAt(g, s);
 
 /** What of her run a stop is read with (mechanics/line/stops.ts `StopReads`), by the rules of the board she is on, and the stops where the place's trick came off. */
-export type Reads = StopReads & { readonly came?: readonly string[] };
-export const readsOf = ({ run, marks }: Pick<Observation, "run"> & { readonly marks?: ActMarks }, came: readonly string[] = []): Reads => ({ ...stopReads(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name }), run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came });
+export type Reads = StopReads & { readonly came?: readonly string[]; /** She is in no fight: the one where she stands is won. */ readonly over?: boolean };
+export const readsOf = ({ run, marks, screen }: Pick<Observation, "run"> & { readonly marks?: ActMarks; readonly screen?: Observation["screen"] }, came: readonly string[] = []): Reads => ({ ...stopReads(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name }), run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came, over: screen !== undefined && screen.view !== "encounter" });
 const NO_READS: Reads = { hard: false, kinds: false };
 
 const THEN_LAST = thenLast(game);
@@ -180,9 +181,9 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 
-/** What a stop says on her map, and the page it leads to: who waits there (`stopWords`), and that it is over once it is behind her (roped.tsx `behindWords`). Where she stands it is the fight she is in. */
+/** What a stop says on her map, and the page it leads to: who waits there (`stopWords`), and that it is over once it is behind her (roped.tsx `behindWords`). Where she stands it is the fight she is in, and once that is won, that it is, and what the ring under her is for. Regression (played by thumb, 2026-12-28): it went on telling of the fight just won, and nobody could say what the gold ring was. */
 function useStopWords(s: Stop, word: string, reads: Reads, here: boolean): { readonly title: string; readonly line: string; readonly page: string | null } {
-  const page = usePageOf(s, word), behind = s.been !== undefined && !here ? behindWords(s, word, reads.came?.includes(s.id) === true ? trickOf(s) : null) : null;
+  const page = usePageOf(s, word), did = reads.came?.includes(s.id) === true ? trickOf(s) : null, behind = s.been === undefined ? null : here ? (reads.over === true && caseAt(s) !== undefined ? wonWords(s, word, did) : null) : behindWords(s, word, did);
   return behind === null ? { ...stopWords(s, word, reads), page } : { ...behind, page: behind.page ?? page };
 }
 
@@ -378,6 +379,40 @@ function useCourse(map: MapFacts, ahead: ReadonlySet<string>): readonly [readonl
   return [course, toggle];
 }
 
+// ---- a map laid out anew under the pointer ----------------------------------------------------------------------------------
+
+/** So long after the act is laid out anew a press may still be one on the map as it stood, in ms: the way of a hand over the page. */
+const AS_IT_STOOD = 900;
+type Laid = { readonly w: number; readonly h: number; readonly on: { readonly x: number; readonly y: number }; readonly geo: ZineGeometry };
+
+/** The stop of `ids` whose room a point of the map lies in, as the act is `laid`. */
+export const stopAt = (laid: Pick<Laid, "on" | "geo">, ids: Iterable<string>, p: { readonly x: number; readonly y: number }): string | null =>
+  [...ids].find((id) => ((q) => Math.hypot(p.x - laid.on.x - q.x, p.y - laid.on.y - q.y) <= laid.geo.press / 2)(laid.geo.at(id))) ?? null;
+
+/**
+ * Hears a press on the map before its stops do, and lets one go nowhere that was for a stop which has just gone from under it:
+ * the gods' offer under the map goes, the map grows, and another stop stands there. The next press is as any.
+ * Regression (a fight begun in haste, 2026-12-28): WALK ON, and a press where the shop had stood, was a fight with the
+ * Privateers, and nothing takes back the way into a fight.
+ */
+function useAsItStood(now: Laid, map: MapFacts, next: ReadonlySet<string>, stopUnder: (e: MouseEvent) => string | null): (e: MouseEvent) => void {
+  const act = signature(map), laid = useRef({ now, act }), stood = useRef<{ readonly was: Laid; readonly until: number } | null>(null);
+  useLayoutEffect(() => {
+    const { now: was, act: then } = laid.current;
+    if (was.w !== now.w || was.h !== now.h) stood.current = then === act ? { was, until: performance.now() + AS_IT_STOOD } : null;
+    laid.current = { now, act };
+  });
+  return (e) => {
+    const s = stood.current, is = stopUnder(e);
+    if (e.detail === 0 || s === null || is === null || performance.now() > s.until) return;
+    const p = designPoint(e.clientX, e.clientY), home = designRect(e.currentTarget), meant = stopAt(s.was, next, { x: p.x - home.x, y: p.y - home.y });
+    if (meant === null || meant === is) return;
+    stood.current = null;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+}
+
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
 /** The share of the page the place's sky takes along the top, over the stops. */
@@ -450,6 +485,7 @@ export function ZineMap(props: ZineMapProps) {
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
   const next = new Set(map.next ?? Object.keys(props.open));
+  const asItStood = useAsItStood({ w, h, on, geo }, map, next, stopUnder);
   const bound = props.bound ?? null;
   // From no stop of this page she comes from where she stands as it opens, or in at its left edge.
   const start = map.at == null ? startOf([...next].map(geo.at), geo) : null;
@@ -478,7 +514,7 @@ export function ZineMap(props: ZineMapProps) {
   };
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
-    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...points} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
+    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...points} onClickCapture={asItStood} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
       <style>{QUIET}</style>
       {props.looked !== true && <Wall w={props.w} h={props.wall ?? props.h} />}
       <PaperMap act={props.act} x={sheet.x} y={sheet.y} w={sheet.w} h={sheet.h} u={wide / 1728} signs={corner?.x ?? null} foot={corner?.foot ?? 0} phone={phone} />
@@ -990,7 +1026,7 @@ function ZineStop(props: {
   /** The room beside it for its words (`besideStop`). */
   readonly beside: number;
 }) {
-  const s = props.stop;
+  const s = props.stop, store = useStore();
   const open = props.actionKey !== undefined;
   const ahead = !open && !props.lit && s.been === undefined && !props.here && props.leads, off = s.been === undefined && !open && !props.lit && !props.here && !props.leads;
   // The page of whoever the map says stands there, else its kind's: a click on a stop behind her opens it, and a held
@@ -1001,7 +1037,7 @@ function ZineStop(props: {
   const line = [props.here ? "Scuff is here." : "", words.line, ahead && !end ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : marks.line].filter((x) => x !== "").join(" ");
   const lifts = props.finger === "down" && (open || ahead);
   const sign = s.been === undefined && !end ? stopSign(s, props.reads, props.finger === null ? null : props.beside) : undefined;
-  const tip = marks.on(useTip({ title: words.title, line, ...marks.words, ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) }));
+  const tip = marks.on(useTip({ title: words.title, line, ...marks.words, ...(props.finger !== null && open ? { goes: { label: "Go there", go: () => store.send({ kind: "act", key: props.actionKey! }) } } : {}), ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) }));
   const size = props.size;
   const hole = isHole(s) && s.been === undefined;
   const far = ahead && !props.near && !props.planned && !hole;

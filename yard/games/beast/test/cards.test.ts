@@ -81,7 +81,7 @@ function said(text: string, what: keyof typeof GAIN): number | null {
     const both = /\((\d+) and (\d+) now\)/.exec(s), now = both?.[what === "bars" ? 2 : 1] ?? /\((\d+) now\)/.exec(s)?.[1];
     // With no number now, a count found nothing: the floor before it is all the card gives. One with no floor leaves it to what it finds, and one by each thing's own Fright to the thing.
     if (now === undefined && (/its Fright/.test(s) || (/for (each|every)/.test(s) && !/plus|, \+/.test(s)))) return null;
-    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/put one on top/.test(s) ? 1 : 0);
+    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/keep one for next turn/.test(s) ? 1 : 0);
   }
   return sum;
 }
@@ -169,8 +169,8 @@ describe("every card of the game", () => {
       room("surprise", 0, { rich: true }),
       // It is all he holds, and the bars hold whoever is in there.
       foeFight(["monitor", { key: "eyes", in: true }], ["surprise"], { bars: 90 }),
-      // Another was played before it, and somebody is at half its nerve.
-      playIn(foeFight([{ key: "monitor", fright: 25 }], ["surprise", "duck"]), 1),
+      // Another was played before it, somebody is at half its nerve, and somebody is in the cage.
+      playIn(foeFight([{ key: "monitor", fright: 25 }, { key: "guard", in: true }], ["surprise", "duck"]), 1),
     ];
     expect(KIND_KEYS.filter((k) => !rooms.some((f) => {
       const uid = f.hand[0] as CardUid, s = edit(f.s, (es) => void Object.assign(es.run.deck[uid]!, { card: kindId(k) }), game);
@@ -194,8 +194,8 @@ describe("every card of the game", () => {
   // The plan's seventeenth promise.
   it("does something where what it counts is not there, and spends what it turns into another thing (promise 17)", () => {
     const role = (k: KindKey): unknown => (KINDS[k] as { readonly role?: string }).role;
-    // More than its noise, or it is refused.
-    const idle = KIND_KEYS.filter((k) => role(k) === "reader").filter((k) => {
+    // More than its noise, or it is refused. Head Count draws nothing for an empty cage, as asked, 2026-12-27.
+    const idle = KIND_KEYS.filter((k) => role(k) === "reader" && k !== "head_count").filter((k) => {
       const got = gives(room(k, 0, {}), 0);
       return got !== null && !got.marked && got.Block + got.Hype + got.bars + got.cards + got.fright[0]! + got.fright[1]! <= 2 * got.noise;
     });

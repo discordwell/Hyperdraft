@@ -119,6 +119,8 @@ const HOLDS: Readonly<Partial<Record<Rule, readonly RoleOf[]>>> = {
   neverLit: reads(T.lantern), fee: makes(T.light), stone: makes(T.light), star: reads(T.light), reading: reads(T.light), porch: [...reads(T.light), ...makes(T.free)],
   ashpan: [...makes(T.burn), ...reads(T.soot, T.shadow)], gaff: [...reads(T.mark), ...makes(...MARKS)], dial: reads(T.later), chart: makes(T.soot), candle: makes(T.twice),
   whale: [{ term: T.flame, role: "makes", on: "you", way: "puts" }, { term: T.block, role: "reads" }],
+  // The Old Cork, the Oilskin Bag and the Harbour Wall are left out: a page would then say what goes with them, which is for the player to find (the owner, 2026-12-28).
+  snuffer: [{ term: T.flame, role: "makes", on: "you", way: "puts" }],
   ballast: reads(T.free), grate: [...makes(T.burn, T.flame), ...reads(T.hand)], glass: reads(T.flame), chain: makes(T.block), bullseye: reads(T.flame, T.energy),
 };
 
@@ -358,7 +360,7 @@ export const terms: GameTerms = {
         `Win at a beacon with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light, the new one too. Then all but one go out.`,
         `Win with ${card("leftlight")} in your hand, and any energy but none keeps it lit. Upgraded, it keeps it lit on none too.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${buttons(n)}.`),
-        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, and the dark takes no card from you and gives foes no Flame.`),
+        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, but with it the dark no longer takes a card from you or gives foes Flame.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
       rules: ["wick.carry", "wick.dark"],
@@ -391,7 +393,7 @@ export const terms: GameTerms = {
       name: "energy",
       kind: "keyword",
       forms: ["energy"],
-      short: `What cards cost to play. You start each turn with ${eco.energy}.`,
+      short: `What cards cost to play. You start each turn with ${eco.energy}, and with more by some relics.`,
       page: [
         "What you don't use is gone when your turn ends.",
         ...each(RELICS.keepsEnergy, (it, n) => `With the ${it} it is kept, up to ${n}, and added to the ${eco.energy} of your next turn.`),
@@ -1002,7 +1004,7 @@ export const terms: GameTerms = {
       short: "The last stop of a chart, where a boss waits. Beat it and the beacon is lit.",
       page: [
         `There are ${word(game.content.acts.length)}, one at the end of each act. Light them all and you have won.`,
-        `It pays ${pays("boss")} buttons, one of ${word(eco.offerSize)} rare cards and one of ${word(eco.offerSize)} relics found nowhere else. The last one ends the run instead.`,
+        `It pays ${pays("boss")} buttons, one of ${word(eco.offerSize)} rare cards and one of ${word(eco.offerSize)} relics you seldom find anywhere else. The last one ends the run instead.`,
         `Before the next act you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
         `Win it with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light in your lantern, and as much healed. Then all but one go out.`,
       ],

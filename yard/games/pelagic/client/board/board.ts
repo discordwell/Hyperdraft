@@ -78,6 +78,11 @@ export type Fish = {
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
   /** What its strike has beyond its power, from a keepsake, its shoal or a held trick: seen on it while it stands to strike (a 1/1 with the Sword Tip hit for 5 and said 1/1, 2026-12-23). */
   readonly adds: number;
+  /**
+   * How often it strikes as its strike comes, which the plan may change. Regression (a player on a phone, 2026-12-28): Rent Book has her biggest
+   * strike once more, and "1/4 ×2" stood on a Brittle Star that struck once, for the Goatfish that ate first was the biggest by then.
+   */
+  readonly times: number;
   /** Each of its strikes, in order: the first may be the harder one ("37 x2" was read as 74 and dealt 70: a stranger's play, 2026-12-23). */
   readonly blows: readonly number[];
   /** What it throws at a hunter that does not take all of it: no hit takes so much from it, its kin ward it, or it is curled up; null where all of it lands. */
@@ -206,6 +211,8 @@ export type Board = {
   readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };
   /** What falls as her next turn starts for the health that goes in this one: so much for each, and all of it by the orders shown (Chum). */
   readonly bait: Outcome["bait"];
+  /** The mana that waits for her next turn beside what her sources and stones give, by the orders shown, and the food that turns into it (Oil Flask). */
+  readonly mana: Outcome["mana"];
   /** `arms`: how many cards her ink takes, so many places stand over her head. */
   readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number; /** How many of her own arms are off her and fight for themselves. */ readonly given: number; /** The card in the hand would have one more go. */ readonly gives: boolean };
   /** A hidden strike of the hunt's may do more than anything here says. */
@@ -217,6 +224,8 @@ export type Board = {
   readonly heals: ReadonlyMap<string, number>;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
+  /** Those who come with the ink in her arms and have no place yet (whose.tsx): what they are, as they join. */
+  readonly waits: readonly string[];
   readonly swift: readonly Swift[];
   /** Cards the key in the hand would draw or look at, which nobody can know yet. */
   readonly draws: number;
@@ -273,7 +282,9 @@ const isOf = (t: Told, id: number): boolean => t.who !== undefined && "f" in t.w
 
 /** What a run does with a guest that rides now: the first of what it tells of it. One that joins has come off a host that went (mechanics/fall/verbs/join.ts `swimOn`). */
 export function guestGoes(told: readonly Told[], id: number): Rider["goes"] {
-  const first = told.find((t) => isOf(t, id) && (t.ev === FALL_EV.sink || t.ev === FALL_EV.join));
+  const mine = told.filter((t) => isOf(t, id));
+  // Grown up at its host's meal it joins too, and stays (played, 2026-12-28: a young Sunfish floated loose over the fry it was one body with).
+  const first = mine.find((t, i) => t.ev === FALL_EV.sink || (t.ev === FALL_EV.join && mine[i - 1]?.ev !== FALL_EV.grown));
   return first === undefined ? null : first.ev === FALL_EV.sink ? "sinks" : "off";
 }
 
@@ -363,6 +374,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const blunts = fall.hunter?.own?.word === "wards" || fall.hunter?.own?.word === "curls";
   const fate = fateOf(fall, out, chief === undefined ? null : ruleOf({ foe: chief }));
   const mealOf = (who: FigureId): number | null => (fate?.word === "smallest" ? (fate.meals.find((x) => x.who === who)?.n ?? null) : null);
+  // The first told to strike has a shield to put somewhere too, for as long as it is the first (Glass Eye).
+  const first = fall.firstGuards ? draft?.orders.find((x) => x.kind === "s")?.follower : undefined;
   const fish = fall.followers.map((f): Fish => {
     const a = after?.followers[f.id];
     const throws = out?.strikers[f.id]?.parts.reduce((n, x) => n + x.n, 0) ?? 0;
@@ -376,7 +389,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       return struck === undefined ? ends : ends !== null && x!.strikes.some((l) => l.bites === f.id) ? { power: struck.power, toughness: ends.toughness } : struck;
     };
     const mine = key?.hers[f.id];
-    const body = bodyIn(out);
+    // What the slime leaves of it is what the turn makes of it. Regression (a player, 2026-12-28): what it struck with stood between, and as they struck "2/5 → 3/5 → 2/5" meant nothing.
+    const slimes = (out?.told ?? []).find((x) => x.ev === FALL_EV.slimes && isOf(x, f.id))?.n ?? null;
+    const body = ((b) => (b === null || slimes === null || a?.dies != null ? b : { ...b, power: slimes }))(bodyIn(out));
     const planned: OrderChoice = draft === null ? { kind: "w" } : orderOf(draft, f.id);
     const left = next === null || planned.guards === undefined || (mine !== undefined && mine.fate !== "stays") ? planned : orderOf(next, f.id);
     const order = left.guards === undefined ? left : planned;
@@ -387,7 +402,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       fig: FIG.follower(f.id),
       name: f.name,
       art: figureOf("follower", f.kind),
-      view: f,
+      view: f.id === first ? { ...f, both: true } : f,
       order,
       nth: draft?.orders.findIndex((x) => x.follower === f.id) ?? -1,
       plate: f.plate,
@@ -405,6 +420,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       rise: f.rise,
       takes: a?.takes ?? 0,
       strike: capped ? { n: most, at: "h" } : (a?.strike ?? null),
+      times: out?.strikers[f.id]?.times ?? f.strikes,
       blows: (a?.lands ?? []).map((x, i, all) => {
         if (i === 0) return capped ? most : (a?.strike?.n ?? x.n);
         // Of a blow that a kin or the hunter's last health stops short it is said what it throws, as of the first one.
@@ -414,7 +430,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       cut: cut ? throws : null,
       lost: (out?.told ?? []).some((x) => x.ev === FALL_EV.unfound && isOf(x, f.id)),
       feeds: (out?.told ?? []).some((x) => x.ev === FALL_EV.feeds && isOf(x, f.id)),
-      slimes: (out?.told ?? []).find((x) => x.ev === FALL_EV.slimes && isOf(x, f.id))?.n ?? null,
+      slimes,
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
       adds: (out?.strikers[f.id]?.parts ?? []).reduce((n, x) => n + (x.by === "power" ? 0 : x.n), 0),
@@ -494,7 +510,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const rule = h === undefined ? null : ruleOf({ foe: h });
   // One that sleeps through this turn is the harder for it.
   const slept = rule?.word === "sleeps" && own !== null && sleepsOn(own) ? rule.harder : 0;
-  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (splits ?? ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own, greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.gives ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0) + slept) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, blind: (key?.fall ?? fall).blind, body: ownBody, splits };
+  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : begun ? hpNow(h) : (splits ?? ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own, greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.gives ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0) + slept) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, blind: (key?.fall ?? fall).blind, body: ownBody, splits };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
   const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [], answers: [], lit: x.lit }));
@@ -551,6 +567,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     // A place that the card in the hand opens is open while it is held (Says Who? against a ring); one it closes has its sign (scene.ts `offers`), and stays a place to let it go on.
     floor: { now: Math.max(fall.floor, key?.fall.floor ?? 0), all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
     bait: out === null || out.after.hp === 0 || over ? { each: 0, comes: 0 } : out.bait,
+    mana: out === null || out.after.hp === 0 || over ? { more: 0, food: 0 } : out.mana,
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes, given: fall.armsOff, gives: (key?.fall.armsOff ?? 0) > fall.armsOff },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,
@@ -558,6 +575,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,
+    waits: key?.waits ?? [],
     swift: swiftOf(key?.told ?? []),
     draws: key?.unknown.draws ?? 0,
     // Once the hunt has turned none comes but those that brings, and the plan that turns it says so.

@@ -120,11 +120,11 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as con
  * r1): the sheet drew its face without its keywords' words, so no keyword's meaning (Frighten, Loud, bar, door...) could
  * be read on a phone at all.
  */
-export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** What it lies over. */ readonly over?: keyof typeof SHEET_OVER; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; /** It is offered: it says what of the deck gives what it counts. */ readonly offered?: boolean; readonly close: () => void; readonly act?: ReactNode; readonly note?: string | null }) {
+export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** What it lies over. */ readonly over?: keyof typeof SHEET_OVER; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; /** It is offered: it says what of the deck gives what it counts. */ readonly offered?: boolean; /** The page does not make it better, so it stands there without the card it could become. */ readonly asItIs?: boolean; readonly close: () => void; readonly act?: ReactNode; readonly note?: string | null }) {
   const ground = useRef(groundPress()).current;
   const closeTip = useTip(SHEET_CLOSE);
   const face = (props.offered === true ? offeredFace : faceOf)(props.card, props.uid, props.o);
-  const raised = raisedOf(props.card, props.uid, props.o);
+  const raised = props.asItIs === true ? null : raisedOf(props.card, props.uid, props.o);
   const s = phoneCardSheet(sheetRoom(props.size), props.act !== undefined, raised !== null, typeof props.note === "string");
   const both = raised !== null && s.peek !== null ? [face, raised.face] : [face];
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });

@@ -49,6 +49,8 @@ export function seats(count: number, { w, h }: Size): { readonly his: Seat; read
 const DOOR = { url: door, w: 520, h: 520, /** Its door's frame, in its px. */ x: 170, y: 124, wide: 180, high: 380 } as const;
 /** The barred front alone, its frame at its edges; its five bars' middles and how thick they are, in shares of its width, and how low they stand, of its height. */
 const CELL = { url: cell, bars: [0.107, 0.304, 0.497, 0.692, 0.886], thick: 0.042, to: 0.962 } as const;
+/** Both, for whoever has them come before the picture stands there (../next.ts). */
+export const BAYS: readonly string[] = [door, cell];
 const FLOOR = "#1b1b16", EDGE = "#0e0f0b", FRAME = "#6a6e62", TAG = "#e23aae";
 
 /** The inside of a cell's frame, where its things stand. */

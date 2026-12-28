@@ -124,7 +124,7 @@ export const HOLD = {
   receiver: 1400,
 } as const;
 
-/** The Town Clock's strike, in ms from its cue at Normal: when the hammer is on the bell, and when what it costs is with her. */
+/** The Gatehouse Clock's strike, in ms from its cue at Normal: when the hammer is on the bell, and when what it costs is with her. */
 export const STRUCK = { on: 209, there: 640 } as const;
 
 /** Velvet's pose at 1 (the pose plan's `hang`, style/poses.json); a stage with no move for it shows her hit. */

@@ -10,11 +10,12 @@
 // Warehouse makes its count from the hand it uses up, so the hand is its floor (the fixer's F2).
 
 import type { Kind } from "../kind.ts";
-import { block, c, face, giveAway, topdeck } from "../kind.ts";
+import { block, c, face, giveAway } from "../kind.ts";
 
 export const GIVEAWAY_KINDS = {
-  // A give-away that keeps the hand's size: one card used up, two drawn, one put back for the next hand.
-  give_away: { name: "Give It Away", group: "giveaway", route: "giveaway", role: "maker", aimed: false, rarity: "common", base: face(0, giveAway(1), c("draw", 2), topdeck(1)), upgraded: face(0, giveAway(2), c("draw", 2), topdeck(1)) },
+  // A give-away that keeps the hand's size: one card used up, two drawn. As asked, 2026-12-27: prize money goes with it, and no card is put
+  // back any more.
+  give_away: { name: "Give It Away", group: "giveaway", route: "giveaway", role: "maker", aimed: false, rarity: "common", base: face(0, giveAway(1), c("giveMoney", 3), c("draw", 2)), upgraded: face(0, giveAway(2), c("giveMoney", 3), c("draw", 3)) },
   // Aimed, and it feeds itself: its own give-away is counted before its reader reads.
   bargain_bin: { name: "Bargain Bin", group: "giveaway", route: "giveaway", role: "reader", aimed: true, rarity: "common", base: face(1, giveAway(1), c("scare", 4), c("scareByUsed", 4)), upgraded: face(1, giveAway(1), c("scare", 4), c("scareByUsed", 6)) },
   // Used up, so it is a maker with no give-away: it leads with its draw (judge-true-text). 2026-12-22 (the cards round): its

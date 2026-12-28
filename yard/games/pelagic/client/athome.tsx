@@ -16,6 +16,7 @@ import { live } from "./board/live.ts";
 import { TAKES } from "./board/skin-paint.ts";
 import { faceInHand } from "./cards.tsx";
 import { readable } from "./letters.ts";
+import { pointing } from "./pointing.ts";
 import type { PgObs, Shape, TurnView } from "./shape.tsx";
 import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
@@ -79,9 +80,7 @@ export function AtHome(props: Props) {
             aria-label={`${c.name} comes to your hand`}
             data-home-card={c.uid}
             data-pays={c.pays ? "" : undefined}
-            onPointerEnter={(e) => e.pointerType === "mouse" && live.hold({ t: "key", key: c.key })}
-            onPointerLeave={(e) => e.pointerType === "mouse" && live.hold(null)}
-            onFocus={() => live.hold({ t: "key", key: c.key })}
+            {...pointing((on) => live.hold(on ? { t: "key", key: c.key } : null))}
             onClick={(e) => {
               if (phone && e.detail > 0 && read !== c.uid) return setRead(c.uid);
               swallowReleaseClick();

@@ -588,6 +588,9 @@ function CellPlate(props: { readonly says: string; readonly at: ReturnType<typeo
  */
 export const toldRoom = (s: MapStopFacts, g: Game): boolean => s.name !== undefined && s.been === undefined && g.content.map?.kinds[s.kind]?.dealt === "entered";
 
+/** Why a room ahead bears a name. Regression (a player, 2026-12-28): one name had come up on the map, and nothing said that a tip had brought it. */
+const TOLD_SAYS = "A tip gave you its name.";
+
 /** A told name's letters on its slip, by form, and by them the slip's height. */
 const TOLD = { px: { desk: LOUD_FS.sm, phone: 15 }, h: 1.24 } as const;
 
@@ -653,7 +656,7 @@ const CoursePin = (props: { readonly of: string; readonly box: Rect; readonly un
 );
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). `dim`: it is out of the way of the room pointed at. */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; /** What the run's last fight says of itself, title and all (last-fight.ts). */ readonly says?: TipWords | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly dim: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number; /** The plan it is on, by its rooms and ways (`planKey`). */ readonly on: string }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; /** What the run's last fight says of itself, title and all (last-fight.ts). */ readonly says?: TipWords | null; readonly who?: string | null; /** A tip named it to him. */ readonly told?: boolean; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly dim: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number; /** The plan it is on, by its rooms and ways (`planKey`). */ readonly on: string }) {
   const s = props.stop;
   const phone = useForm() === "phone", was = wasUnknown(s);
   const far = useTurnsOver(was && props.state === "open" ? `${s.id} ${props.on}` : null);
@@ -669,7 +672,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? [leaves, props.planned ? "It's on your course." : ""].filter((x) => x !== "").join(" ") : props.state === "shut" && s.been === undefined ? OUT_OF_REACH : "";
   // Who waits in a Hard room, and nothing about how it is won (hard-rooms.ts).
   const who = props.who ?? null;
-  const line = roomLine(s, plot, props.choosing === true, who !== null && who === s.name) + (was && phone ? ` ${WAS_UNKNOWN.title}.` : "");
+  // A fight with a name has it in the title. Regression (a player, 2026-12-28): "Held." at the head of the line read as a state the fight was in.
+  const titled = who ?? props.boss ?? s.name ?? "";
+  const line = (props.told === true ? `${TOLD_SAYS} ` : "") + roomLine(s, plot, props.choosing === true, titled === s.name) + (was && phone ? ` ${WAS_UNKNOWN.title}.` : "");
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
@@ -678,7 +683,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // (`page`, its boss's), where the wiki holds one. A finger's hold on the stop opens its words, whose WIKI opens that page
   // (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
   const own = useStopPage(who === null ? s : { ...s, name: who }, word), thing = props.page ?? own;
-  const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
+  const about = [titled, paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
   // An open room is gone into by a click, so a right click plots the course through it (the owner, 2026-12-25).
   const marks = marking(props.planned, props.actionKey === undefined ? null : () => props.plot(s.id), { mark: "Right-click to plot your course through it.", off: "Right-click to take it off your course.", marks: "Plot your course through it", takes: "Take it off your course" });
   const tip = marks.on(useSaid({ ...(props.says ?? { title: about === "" ? word : `${word}: ${about}`, line }), ...marks.words }));
@@ -752,7 +757,8 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
  * are faint. Each is drawn whole in turn over a margin of the sheet's paper, the shut ones
  * first, so where two cross the later passes over the earlier with a break either side, and a crossing never reads as a
  * join. Regression (the first-timer, T7 r7, 2026-12-12): every print was drawn under every tint, so crossing corridors ran
- * together, and one fight read as leading to the Rest above it. `children`: his chalk, over them all. `past`: a video's plan, whose ways lead nowhere now.
+ * together, and one fight read as leading to the Rest above it. Each begins with a knob at its room's side, over every way: where a steep one
+ * passed close by, a room seemed to have no way on (a player, 2026-12-27). `children`: his chalk, over them all. `past`: a video's plan, whose ways lead nowhere now.
  */
 export function Ways(props: { readonly map: Pick<MapFacts, "paths">; readonly sheet: Sheet; readonly lines: ReadonlyMap<string, CorridorLine>; readonly shut: (a: string, b: string) => boolean; readonly by?: WaysBy | null; readonly past?: boolean; readonly children?: ReactNode }) {
   const { sheet, lines, by = null } = props, { w, h } = sheet.paper, u = sheet.unit;
@@ -771,6 +777,10 @@ export function Ways(props: { readonly map: Pick<MapFacts, "paths">; readonly sh
             {way === "on" && <polyline points={at} fill="none" stroke={INK.highlighter} strokeWidth={CORRIDOR.tint * u * 0.45} strokeLinecap="round" />}
           </g>
         );
+      })}
+      {props.map.paths.map(([a, b]) => {
+        const from = lines.get(`${a}>${b}`)?.[0], shut = props.shut(a, b), out = CORRIDOR.knob * u;
+        return from === undefined ? null : <circle key={`${a}>${b}`} data-way-begins={`${a}>${b}`} cx={from[0] + (sheet.stands ? 0 : out)} cy={from[1] - (sheet.stands ? out : 0)} r={out} fill={shut ? INK.faded : INK.print} stroke={INK.sheet} strokeWidth={u} opacity={by !== null && goes([a, b]) === null ? DIM : shut ? 0.35 : 1} />;
       })}
       {props.children}
     </svg>
@@ -834,7 +844,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
         if (room === undefined) return null;
         const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
         const boss = s.kind === LAST_STOP ? (bossOf(g, last)?.name ?? null) : null;
-        return <RoomOf key={s.id} on={on} stop={s} map={map} room={room} unit={u} foot={paper.h} boss={boss} says={s.kind === LAST_STOP && wayIn(g, last) !== null ? bossSays(g, last) : null} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingOn(g, map)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingOn(g, map).has(s.kind)} planned={course.includes(s.id)} dim={by !== null && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+        return <RoomOf key={s.id} on={on} stop={s} map={map} room={room} unit={u} foot={paper.h} boss={boss} says={s.kind === LAST_STOP && wayIn(g, last) !== null ? bossSays(g, last) : null} who={whoIn(s, g, props.act)} told={toldRoom(s, g)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingOn(g, map)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingOn(g, map).has(s.kind)} planned={course.includes(s.id)} dim={by !== null && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
       })}
       {/* What the route left behind, by the rooms, never washed with a room walked past (BRIEF 5.27). On a phone it is in each room's words. */}
       {!phone && map.stops.flatMap((s) => {
