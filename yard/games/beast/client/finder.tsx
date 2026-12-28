@@ -236,6 +236,8 @@ export function Finder(props: {
   readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   readonly held: ReactNode;
   readonly counts: ReactNode;
+  /** Whether a list lies over the page down to his deck's sign: his money then stands beside that sign, and not over it on the list's last row (a player, 2026-12-28). */
+  readonly listed?: boolean;
 }) {
   const { o, size } = props;
   const act = props.act ?? o.run.act;
@@ -274,7 +276,7 @@ export function Finder(props: {
       </div>
       {props.film !== true && (
         <span style={{ pointerEvents: "auto" }}>
-          <TapeCounter {...props.money} rect={place.money} />
+          <TapeCounter {...props.money} rect={props.listed === true ? { ...place.money, x: place.deck.x + place.deck.w + 8, y: place.deck.y + (place.deck.h - place.money.h) / 2 } : place.money} />
           <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
         </span>
       )}

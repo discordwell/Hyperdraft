@@ -233,6 +233,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
       held={<Held o={o} works={worksOf(props.model.told, null)} />}
       counts={
+      listed={props.model.removing === true}
         <>
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
