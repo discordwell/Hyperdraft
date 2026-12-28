@@ -66,9 +66,8 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
     const callers = calling.length < 2 ? undefined : pile(setup.seed, act.act, "callers", calling, (c) => [c.id], met).map((c) => c.id);
     const first = (game.content.map?.early ?? []).filter((e) => e.act === act.act).flatMap((e) => e.rooms);
     const early = first.length < 2 ? undefined : pile(setup.seed, act.act, "early", first, (c) => [c], met);
-    // Who has met none has them as the module lays them, and a run with no profile too.
-    const known = game.content.map?.asks?.[act.act] ?? [];
-    const asks = known.some((id) => met[id] !== undefined) ? pile(setup.seed, act.act, "asks", known, (id) => [id], met) : undefined;
+    const known = (game.content.map?.asks?.[act.act] ?? []).filter((id) => met[id] !== undefined);
+    const asks = known.length === 0 ? undefined : pile(setup.seed, act.act, "asks", known, (id) => [id], met);
     if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined && callers === undefined && early === undefined && asks === undefined) continue;
     places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }), ...(early === undefined ? {} : { early }), ...(asks === undefined ? {} : { asks }) };
   }

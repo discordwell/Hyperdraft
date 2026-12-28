@@ -1476,7 +1476,7 @@ export function intentOf(i: IntentView | null, w: Called, hidden: boolean, justI
   // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
   // A move counted from her row that finds nothing there yet is drawn at 0, not as one that fizzles (2026-12-22): the next card laid gives it its number.
   const none = nothingIn(i, w);
-  if (none !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: none }], unread: false };
+  if (none !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: i.nothing === "closes" ? "late" : "void", n: null, times: 1, tip: none }], unread: false };
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, w)), unread: false };
 }
 
@@ -1488,7 +1488,7 @@ function nextChips(i: IntentView, w: Called): IntentChip[] {
   const first = `${w.He} waits this turn.`;
   if (i.hesitate) return [{ glyph: "lost", n: null, times: 1, tip: `${first} ${w.He} loses ${w.his} move after that too.` }];
   const none = nothingIn(i, w);
-  if (none !== null) return [{ glyph: "void", n: null, times: 1, tip: `${first} ${none}` }];
+  if (none !== null) return [{ glyph: i.nothing === "closes" ? "late" : "void", n: null, times: 1, tip: `${first} ${none}` }];
   return i.parts.flatMap((p) => (partsOf(p, w) ?? [{ glyph: "act", n: null, times: 1, line: sentence(i.text) }]).map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${first} After that ${w.he} uses ${i.name}. ${x.line}` })));
 }
 
@@ -2813,18 +2813,18 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
  * Who a Work's noise wakes; `ahead`, the boss he goes on to wait with, where that Work ends the fight first, and `joins`,
  * what he makes of one who waits there already; `held`, a braced door keeps him out until the next turn starts.
  */
-export type Wakes = NonNullable<NoiseView["next"]> & { readonly ahead: string | null; readonly joins: Heavier | null; readonly held: boolean; /** She has thrown him a bone: how many times as hard he hits the front foe in her place. */ readonly bone?: number };
+export type Wakes = NonNullable<NoiseView["next"]> & { readonly ahead: string | null; readonly joins: Heavier | null; readonly held: boolean; /** She has thrown him a bone: what he hits the front foe for in her place next turn, null where his move does not say. */ readonly blow?: number | null };
 
 /**
  * Who the Work as laid wakes, or null where it wakes nobody. A Work that ends the fight wakes him for the act's boss
  * (2026-12-22, noise/waits.ts), and for nobody in the boss's own fight (T7 r5 fixer, 2026-12-09, looker-rules 1: a winning
  * row's rim and face said "It comes in a turn or two", and the Work said it never came).
  */
-export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined): Wakes | null {
+export function wakesOf(after: Pick<Outcome, "won" | "noise" | "came"> | null | undefined): Wakes | null {
   const n = after?.noise ?? null;
   const woke = n?.woke ?? null;
   if (n === null || woke === null || (after!.won && n.ahead === null)) return null;
-  return { ...woke, ahead: after!.won ? n.ahead : null, joins: after!.won ? (n.joins.at(-1) ?? null) : null, held: !after!.won && n.owed !== null, ...(n.bone === undefined ? {} : { bone: n.bone.times }) };
+  return { ...woke, ahead: after!.won ? n.ahead : null, joins: after!.won ? (n.joins.at(-1) ?? null) : null, held: !after!.won && n.owed !== null, ...(n.bone === undefined ? {} : { blow: after!.came.find((c) => c.blow !== undefined)?.blow ?? null }) };
 }
 
 /**
@@ -2835,11 +2835,11 @@ export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string
 
 const TIMES_OVER = ["", "once", "twice", "three times"];
 /** What the Work as laid wakes, in words, over who is waking. `waves`: how often over the dark hears it, and `more`: the health they give him past the one that wakes him. */
-export const wakeWords = (w: Pick<Wakes, "kind" | "name" | "hp" | "ahead" | "joins" | "held"> & Partial<Pick<Wakes, "hit" | "bone">>, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }, { he, him, He } = calledOf(w.kind)): { readonly title: string; readonly line: string } => ({
+export const wakeWords = (w: Pick<Wakes, "kind" | "name" | "hp" | "ahead" | "joins" | "held"> & Partial<Pick<Wakes, "blow">>, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }, { he, him, He } = calledOf(w.kind)): { readonly title: string; readonly line: string } => ({
   title: `This Work wakes ${him}`,
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
   // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
-  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: ${he} wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so ${he} goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? `is awake, and your door holds ${him} until next turn. ${He} ${w.bone === undefined ? "strikes" : `hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`}`} the turn after.` : w.bone === undefined ? "comes in as the Work ends, and strikes next turn." : `comes in behind the others as the Work ends, and hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`} from next turn.`}`,
+  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: ${he} wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so ${he} goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? `is awake, and your door holds ${him} until next turn. ${He} ${w.blow === undefined ? "strikes" : "hits the front foe"} the turn after.` : w.blow === undefined ? "comes in as the Work ends, and strikes next turn." : `comes in behind the others as the Work ends, and hits the front foe${w.blow === null ? "" : ` for ${w.blow}`} from next turn.`}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */

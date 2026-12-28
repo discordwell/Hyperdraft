@@ -25,7 +25,7 @@ const ended = (s: Scene): { readonly a: Actor; readonly e: End; readonly t: numb
 };
 
 /** Where the blow that felled it landed: its front, a little under its middle. */
-const struck = (e: End): Pt => ({ x: e.from.x + (e.hers === true ? 0.36 : -0.3) * e.long, y: e.from.y + 8 });
+const struck = (e: End): Pt => e.limp ?? ({ x: e.from.x + (e.hers === true ? 0.36 : -0.3) * e.long, y: e.from.y + 8 });
 
 /** A star of `n` points about (0, 0), the longest of them the way the blow went. */
 function star(n: number, r: number, cut: number, seed: number): Path2D {
