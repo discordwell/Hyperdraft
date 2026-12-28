@@ -164,6 +164,8 @@ export function weighed(now: Combat | null, then: Combat | null): Combat | null 
   });
   return { ...then, lanes: [...lanes, ...fresh] };
 }
+/** Printed across: it is held up lying, and its words are told under it (a player, 2026-12-28, read them with the head turned). */
+export const isRoom = (card: Card): boolean => /\bRoom\b/.test(card.line ?? '');
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
 /** It is your turn, and this came in it: it cannot attack before the next. Whoever is in the fight already, or tapped, has no use for that. */
 export const waits = (board: MagicBoard, id: string): boolean => !!board.cards[id]?.sick && !board.cards[id].tapped && !board.combat?.lanes.some((l) => l.attacker === id) && board.active === 'you' && [...board.you.creatures, ...board.you.others].includes(id);
