@@ -240,10 +240,13 @@ describe("the comic of a run", () => {
     const armsIn = (page: Page): readonly { readonly part: string }[] => page.panels.flatMap((p) => (p.picture.lays ?? []).flatMap((l) => (shotOf(l.put)?.things ?? []).flatMap((q) => (q.t === "her" ? (q.arms ?? []) : q.t === "hand" ? [q] : []))));
     for (const [seed, who] of SEEDS) {
       const run = runOf(seed, who), has = new Set(run.end.deck.map((c) => c.id as string));
-      for (const { told, fights } of run.acts) { const hers = new Set(fights.flatMap((f) => (f.crates ?? []).map(([no]) => numbered(no)))), boxes = pagesOf(told).flatMap((p) => p.panels).flatMap((p) => (shotOf(p.picture.of)?.things ?? []).flatMap((q) => (q.t === "box" ? [q.n] : []))).filter((n) => n >= 100); thrown += boxes.length; if (boxes.some((n) => !hers.has(n))) wrong.push(`run ${seed}, act ${told.act}: a container that nobody threw`); }
+      // Of every container that went at a ship it is known which one it was.
+      for (const { fights } of run.acts) for (const f of fights) { const n = f.threw.filter(([what]) => what === "box").length; thrown += n; if ((f.crates ?? []).length !== n) wrong.push(`run ${seed}, day ${f.day}: ${n} containers thrown, ${(f.crates ?? []).length} known`); }
       if (!run.won) continue; won++;
       const arms = armsIn(runPages(run.log, run.end).pages.at(-1)!); if (arms.length !== Math.min(8, run.end.arms.length) || arms.some(({ part }) => part !== "plain-bare" && !has.has(part))) wrong.push(`run ${seed}: ${run.end.arms.length} arms, and on the last page ${arms.map((q) => q.part).join()}`);
     }
+    const box = (scene: Scene): readonly number[] => (shotOf(panelOf({ scene, id: "x", box: [48, 48, 470, 470], nth: 0 }, { act: 2, shape: "fair", seed: 4, day: 3, scenes: [scene] }, ["A whole container went into it at once."]).picture.of)?.things ?? []).flatMap((q) => (q.t === "box" ? [q.n] : []));
+    expect(box({ s: "earns", day: 3, who: "c:longLance", kind: "relief", turn: null, act: 2, threw: "box", crates: [5, 3] })).toEqual([numbered(3)]); expect(box({ s: "breaks", kind: "relief", by: "box", boxes: 1, many: false, act: 2, crates: [3] })).toEqual([numbered(3)]);
     expect(armsIn(arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship: "talok", arms: ["niceGun", "", "keelhaul"] })[0]!).map((q) => q.part).toSorted()).toEqual(["keelhaul", "niceGun", "plain-bare"]);
     expect(thrown).toBeGreaterThan(0); expect(won).toBeGreaterThan(0); expect(wrong).toEqual([]);
   }, 120_000);
