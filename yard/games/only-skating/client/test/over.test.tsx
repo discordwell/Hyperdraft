@@ -15,6 +15,7 @@ import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, STARTER } from "../../content/keys.ts";
 import { edit } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { story } from "../../bible/story.ts";
 import { ON_PHONE, besideStop, signWide, zineGeometry } from "../grid.tsx";
 import { HAND_PLACE } from "../hand-on.ts";
 import { landWide } from "../land.tsx";
@@ -25,6 +26,7 @@ import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { zineSize } from "../phone/pages.tsx";
 import { landTop } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
+import { bibleScene } from "../slice.tsx";
 import { encounterOf } from "../table.tsx";
 import { SIZES, boxAt, live, markup, storeAt } from "./page.tsx";
 
@@ -112,4 +114,21 @@ it("words that are open on a phone leave free what they are weighed against: eve
       expect(at.x + tip.w <= anchor.x || at.x >= anchor.x + anchor.w, `run ${n}, ${s.id}`).toBe(true);
     }
   }
+});
+
+// Whoever says something on a page of the story is in its picture. Regression (somebody new to it, 2026-12-27): Wheels spoke on
+// two pages of Act 3 she is not on, and the reader looked for her among those who are.
+it("nobody speaks on a page of the story who is not in its picture", () => {
+  // Who each picture has in it, as painted beside Scuff: with a picture painted anew this is looked at again.
+  const painted: Readonly<Record<string, readonly string[]>> = {
+    "a1-intro": [], "a1-intro-2": ["boss-3"], "a1-intro-3": ["mentor"], "a1-home": ["mentor", "villain"], "a1-late": ["boss-1"], "a1-close": ["mentor"], "a1-close-any": ["mentor"],
+    "a2-open": ["tagalong"], "a2-home": ["tagalong", "mentor"], "a2-mid": ["villain", "boss-2"], "a2-mid-any": ["villain"], "a2-late": ["boss-2", "tagalong"], "a2-close": ["mentor", "tagalong"], "a2-close-any": ["mentor", "tagalong"],
+    "a3-home": ["mentor"], "a3-mid": ["sweeper", "villain"], "a3-late": ["boss-3", "villain"], "a3-close": ["boss-3", "sweeper", "chaser"],
+    // The gods are in none: their sign breaks on the wall as they speak.
+    "a4-open": ["villain", "boss-3"], "a4-down": ["villain"], "a4-down-2": ["villain", "mentor"], "a4-free": ["villain", "sellers"], "a4-free-4": ["villain"], "a4-page": ["tagalong"],
+  };
+  const called = (id: string): string => ((n) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === id)!.name);
+  const pages = story.scenes.filter((s) => !s.fight).flatMap((s) => bibleScene(s.key)), here = (on: string): readonly string[] => ["Scuff", ...(painted[on] ?? []).map(called)];
+  expect(pages.length).toBeGreaterThan(20);
+  expect(pages.flatMap((p) => p.lines.filter((l) => l.by !== null && !here(p.picture!.replace("scene/", "")).includes(l.by)).map((l) => `${l.by} on ${p.picture}`))).toEqual([]);
 });
