@@ -1,6 +1,6 @@
 # No Brakes: a turn that goes round
 
-One rare find that brings back the turn without end, for whoever has earned it. Chosen on 28 December 2026 out of two designs, before anything was built; the numbers come from the rule tried in a copy of the game. Whoever builds it writes here what became different, and why.
+One rare find that brings back the turn without end, for whoever has earned it. Chosen on 28 December 2026 out of two designs, before anything was built; the numbers come from the rule tried in a copy of the game. The rule is built as it stands here; [what became different](#what-became-different-in-the-building) is at the end.
 
 The owner, 27 December: "It's fun to hit big combos and chunk through enemies but you have to earn it."
 
@@ -17,7 +17,7 @@ In an ordinary deck it is a good part: each flip in the hand is worth more than 
 3. **What counts up** is all that goes stale today: points, symbols, Block, cards, energy, what the card's words do, and the health it costs her. Grip is paid as printed. A yes or no (back to the hand, symbols off the bar, stays as she lands) stays a yes.
 4. **What outlasts the fight never counts up** and goes stale as today: coin, health, a Fix (Lunch Money, Cover Shot, Salad Grind, High Five). For the longest line of the run a card counts once.
 5. Tricks of other kinds go stale in that turn as they do today.
-6. A trick that happens again (Double Take, Twin Tail) counts as the play it repeats and is no play of its own. One that counts for nothing (hushed, heckled, refused) neither sets the kind nor is counted.
+6. A trick that happens again (Double Take, Twin Tail) counts as the play it repeats and is no play of its own. One that counts for nothing (hushed, heckled, refused) neither sets the kind nor is counted. It goes stale as ever, so two free tricks don't go round on a turn that counts them for nothing.
 7. **The stop at 30 cards a turn goes** (`playsPerTurn` at `NO_TOP`, as in the yard's other games). There is no other cap. One landing clears one room, the last boss gets up, UNDO works: all as today.
 
 ## Why it says just this
@@ -95,6 +95,39 @@ There is no new act: every play is an ordinary one, so UNDO and every foe's rule
 **Two, the moment.** `client/` with skin, phone and its tests (`partshots.ts` too, after the first commit), `audio/`, `wiki/`, `art/`; `test/hints.test.ts`, `test/wiki-questions.test.ts`, `test/questions`; here `frame.md` and `story/reasons.md`. The wiki gets the part's page and the term "round". What is there already: her ride (`lap` in `skin/tricks.ts`), a ring on the ground (`skin/chalk.ts`), the spray (`sprayed.tsx`, which needs a B and an E). For `reasons.md`: "The Levy took the board it was on in the middle of a line. The line was never landed, so the wheel never stopped."
 
 **The painter** is asked for one worn skateboard wheel straight from the side, bearing visible, plain light, on transparent, with an empty band for a colour and a small sign; and for the same wheel at an angle on its bolt, for the offer and the wiki. Until they come the page draws the first from a few circles, as it does the energy ring, and the second is sculpted: cream, worn to one side, unlike the other parts with wheels.
+
+## What became different in the building
+
+- **The view's names.** `countsUp` and `outlasts` for what was to be `times`: the view has a `times` already.
+- **The state keeps each trick's kind beside its uid.** A card can leave her deck in the same turn (High Five, a copy out of the Wood Chipper), and its kind with it.
+- **What counts for nothing goes stale as ever**, and is not only left out of the count: else two free tricks would draw each other for ever on a heckled turn, and add nothing.
+- **What stays as printed though the card counts more often:** a yes or a no whose number says something else (how long a hit is halved, which guard it is), and what doubles or triples the card's own points, since those count that often already (Slow Grind, Broken Record).
+- **A card that does the trick before it again does it that many times**, each as the play it was. It says so: "Do the trick before it two more times."
+- **Points a card gets for good** (One of These Days) go stale as coin does: they outlast the fight.
+- **A round is told as its card is played**, before the trick itself, and a landing counts every round that lies in its line, those of her last turns on it too.
+- **A long line is reckoned quicker.** The Prizefighter's blow no longer goes through a whole play-back of her landing. In processor time on a busy machine, one look at the fight (`observe`) takes about 25 ms at ten cards. At a hundred it takes 30 to 115, by who stands there, and at two hundred 65 to 240. A play and the end of a turn take a few ms each. A state, of which Undo keeps one a play, is 40 KB at two hundred cards.
+
+## What was counted once it stood
+
+On 28 December 2026, with the rule as it is in the game, Hard throughout.
+
+- **Without the part nothing goes round:** 70,700 small decks out of every card, Style and part, four searches by the finder (`packages/sim/src/loops.ts`). None goes on and adds.
+- **The table of small decks above** came out the same, cell for cell.
+- **What goes round with it** in a deck of eight or more, played by the finder, which goes for it six ways. It reaches further than the table: one lucky deal is enough.
+
+| Tricks of one kind | Pairs that do | With a third find | The biggest deck |
+|---|---|---|---|
+| Hand tricks | 6 of 10: White Knuckles with itself or a Long Game+, two Long Game+; two plain White Knuckles in nine cards | 70 of 110 | 12 |
+| Grinds | 3 of 10: two Not a Scratch, which make only Block and pay only while no hit gets through | 33 of 110 | 12 |
+| Spins | 1 of 10: two Frontside 180+ | 13 of 110 | 11 |
+| Flips | 1 of 55: two Pop Shove-It+ | 21 of 715 | 11 |
+
+- **How many rounds a fight takes,** in a deck of nine, ten fights of each. Three finds (two Pop Shove-It+, a Kickflip+, a Scout; or two White Knuckles+ and a Long Game+): one round for an ordinary or a hard fight of Act 1, two or three for its bosses; one or two in Acts 2 and 3, and two to four for the last fights there. That is 6 to 15 cards in the turn. Two plain White Knuckles take about twice as many rounds, seven at the Collection. Grinds take up to eleven, and one deal in a long while many more.
+- **What it doesn't win:** the Oathless with flips or hand tricks (4 health for every five tricks; with Not a Scratch and its Block it does), the Receiver and the Last Park, who get up again. That is the simple player of the table, who doesn't plan for them.
+- **None costs too little, by these numbers.** A round costs nothing once it goes, so its price is the finds and the small deck. The cheapest is a rare part and two plain commons, White Knuckles, in nine cards. Played out in whole fights hand tricks are surer than flips and go no further: White Knuckles+, Long Game+ and a Scout win twenty of twenty in eleven cards and none in twelve, two Pop Shove-It+ and a Kickflip+ eleven and five. So nothing was made dearer. If the whole runs say it is too easy, White Knuckles is the first to look at: it draws two for a Grip, and goes round without a Fix.
+- **Programs come to an end.** The search player and the quick one finish every fight they were given with a deck that goes round: they land once it fells the room, after 13 plays at the most.
+
+**Not counted yet:** whole runs, and a player who goes for it. The three questions below stand open.
 
 ## How we know it is good
 
